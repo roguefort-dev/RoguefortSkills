@@ -42,4 +42,31 @@ node tools/perf-retrieval/build-testset.mjs <project-name> <repo-folder>
 
 Every card cites the commits where its technique was applied, so the code as it stood just before such a commit is a known true positive for that card. For each cited commit the script records the functions the commit changed, before and after. The records with code go to `.cache/work/testset/<project>.jsonl`; a manifest without code (`testset/<project>.manifest.tsv`) is committed so the set can be rebuilt from the same clone.
 
+## Examples for a project that already has cards
+
+```sh
+node tools/perf-retrieval/make-example-batches.mjs <project-name> <repo-folder>   # pick up to 2 cited commits per card
+# one agent per batch with prompts/example.md -> .cache/work/<repo>-examples/out/batch-NN.txt
+node tools/perf-retrieval/add-examples.mjs <project-name> <repo-folder> <repo-url> <license>
+```
+
+Commits from the "index" half of the test set are preferred as example sources, so the "query" half stays clean for evaluation.
+
+## The retrieval experiment
+
+Results and conclusions are in [FINDINGS.md](FINDINGS.md). The scripts are in `experiment/` and need a Python environment with PyTorch, sentence-transformers and peft (created here with `uv venv .cache/venv --python 3.12`). Embeddings are cached in `.cache/work/exp/emb`, so re-runs are quick.
+
+| Script | What it does |
+|---|---|
+| `prep.py` | Builds `.cache/work/exp/`: all cards, and the labelled functions split by commit into an "index" and a "query" half |
+| `normalize.py` | Language-neutral code normaliser (comments, literals, identifier renaming) |
+| `embed.py` | Embedding models, their prompts, and the on-disk cache |
+| `run.py` | Code against one document type at a time: card prose, example signals, example before-code, labelled functions |
+| `fuse.py` | The same document types ranked over the whole library, alone and combined |
+| `probe.py` | Prompt, card-text and query-window variations, including an oracle that queries with the changed lines only |
+| `train.py` | A small adapter on frozen embeddings, with cards held out to test generalisation |
+| `synth.py` | Synthetic before-code for every card (`prompts/synth.md`) as documents and as adapter training data |
+| `finetune.py` | LoRA fine-tuning of the embedding model on the synthetic pairs, tested on real code |
+| `review_set.py`, `review_eval.py` | A second labelled set taken from a finished perf-opportunities report (other languages, labelled by an LLM review) |
+
 Commits that touch more than 12 functions are skipped as too broad to label, and functions are found by the column-0 brace convention, so the set covers C-family code only.

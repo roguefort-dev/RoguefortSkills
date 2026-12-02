@@ -4,9 +4,9 @@ You are given a digest of performance findings mined from one open-source projec
 
 ## Inputs
 
-- Digest: `C:\Users\kato\Documents\projects\RoguefortSkills\.cache\work\<repo>\digest.txt`. Blocks look like:
+- Digest: `<repo root>\.cache\work\<repo>\digest.txt`. Blocks look like:
   `[<commit>#<n>] <date> · <lens> · <title>` followed by `principle:`, `evidence:` and `signal:` lines. The `[<commit>#<n>]` part is the finding id.
-- Style reference: read the first 40 lines of `C:\Users\kato\Documents\projects\RoguefortSkills\skills\perf-opportunities\references\cards\curl.md` to see what finished cards look like (title, principle, why, applies elsewhere, watch out).
+- Style reference: read the first 40 lines of `<repo root>\skills\perf-opportunities\references\cards\curl.md` to see what finished cards look like (title, principle, why, applies elsewhere, watch out).
 
 Read the whole digest before writing anything.
 
@@ -20,7 +20,7 @@ Every finding in the digest must be assigned to exactly one card. A finding that
 
 ## Output
 
-Write `C:\Users\kato\Documents\projects\RoguefortSkills\.cache\work\<repo>\cards-draft.txt` with the Write tool. Plain text, cards separated by a line of `=====`, each card with exactly these fields in this order, each on ONE line:
+Write `<repo root>\.cache\work\<repo>\cards-draft.txt` with the Write tool. Plain text, cards separated by a line of `=====`, each card with exactly these fields in this order, each on ONE line:
 
 ```
 =====

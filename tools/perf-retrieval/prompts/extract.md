@@ -6,8 +6,8 @@ Your output feeds two things: technique cards in a library that code reviewers u
 
 ## Inputs
 
-- Repository: `C:\Users\kato\Documents\projects\RoguefortSkills\.cache\repos\<repo>` (a full git clone; read-only for you).
-- Batch file: `C:\Users\kato\Documents\projects\RoguefortSkills\.cache\work\<repo>\batches\batch-NN.tsv`, tab-separated: hash, date, lines added, lines deleted, files, subject.
+- Repository: `<repo root>\.cache\repos\<repo>` (a full git clone; read-only for you).
+- Batch file: `<repo root>\.cache\work\<repo>\batches\batch-NN.tsv`, tab-separated: hash, date, lines added, lines deleted, files, subject.
 
 ## For each commit
 
@@ -18,7 +18,7 @@ Your output feeds two things: technique cards in a library that code reviewers u
 
 ## Record format
 
-Write all records for the batch to `C:\Users\kato\Documents\projects\RoguefortSkills\.cache\work\<repo>\findings\batch-NN.txt` using the Write tool (create the `findings` folder by writing the file). Plain text, records separated by a line of `=====`. Every record for a performance commit has exactly these fields in this order:
+Write all records for the batch to `<repo root>\.cache\work\<repo>\findings\batch-NN.txt` using the Write tool (create the `findings` folder by writing the file). Plain text, records separated by a line of `=====`. Every record for a performance commit has exactly these fields in this order:
 
 ```
 =====
