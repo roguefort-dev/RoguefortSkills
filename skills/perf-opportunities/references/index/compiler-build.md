@@ -1,4 +1,4 @@
-# Lens: compiler-build (209 techniques)
+# Lens: compiler-build (218 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -14,6 +14,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-110 | ThinLTO with an incremental cache | Full LTO re-optimizes the whole program on every link.
 - ares-111 | Keep frequently changing constants out of widely included headers | A value that changes every release, if it is defined in a header everything includes, forces a full rebuild each time it changes. (also: H2O)
 - ares-134 | Resolve argument moves as a parallel copy | When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other.
+- cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size…
 - dolphin-024 | Specialize generated code and leave out identity operations | When you generate source code from configuration, emitting the general formula and hoping the downstream compiler simplifies it is a missed opportunity.
 - dolphin-038 | Replace a virtual stream reader with an inline pointer bump | A virtual `Read8()`/`Read32()` interface costs an indirect call per field and blocks inlining.
 - dolphin-044 | Compile out debug checks in release builds | Breakpoint lookups, memory watchpoints and checked iterators each add work to every operation.
@@ -77,6 +78,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-211 | Spill the register whose next use is furthest away | When registers run out, evicting the value needed latest minimises reloads.
 - flycast-212 | Recognise a long idiom and replace it with one operation | Guest compilers emit fixed instruction sequences for operations the guest CPU lacks.
 - flycast-215 | Specialise the parser per record type and continue through a function pointer | Use template parameters for the record layout so each vertex format compiles to straight-line code.
+- liquiddsp-052 | Make the build select hand-vectorized kernel sources per target ISA | When a project ships hand-vectorized implementations of a kernel, the build system must choose the variant matching the target (including every target name that has the ISA, and the widest available) instead…
+- liquiddsp-053 | Detect SIMD support at configure time with header and compile tests | Probe the toolchain at configure time, by checking intrinsic headers or compiling a small intrinsic test program, and enable the vectorized code paths automatically when the test passes, rather than…
+- liquiddsp-055 | Enable instruction sets per source file when dispatching at runtime | When a binary contains kernels for several ISAs selected at runtime, enable each extension only in the file that implements it, using a target pragma or attribute, instead of adding every ISA flag to the…
 - melonds-003 | Generate one specialised handler per operand variant | If an operation has a few orthogonal variants (addressing mode, shift kind, whether flags are set), produce a separate small function for each combination with macros or templates.
 - melonds-011 | Replace mode-flag parameters with dedicated entry points | A function that takes a flags argument and branches on it inside makes every caller pay for that branch, even though the call site already knows which flag it is passing.
 - melonds-014 | Lift per-batch decisions into template parameters | When a decision is fixed for a whole batch (a polygon, a scanline, a layer), make it a compile-time template or constant parameter. (also: simdjson, TigerBeetle, zstd)
@@ -88,7 +92,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-076 | Specialize hot functions on a small compile-time parameter | If a function branches on a parameter with only a few values, such as which CPU, which mode or which pixel format, make it a template or generic parameter. (also: jemalloc)
 - melonds-096 | Hoist runtime-invariant choices out of hot loops with templates | A function pointer chosen once at setup time but called in an inner loop costs an indirect call per iteration, and the compiler can't inline through it.
 - melonds-115 | Get release build flags right, and make builds faster to iterate | Overwriting release flags wholesale can silently drop important defines such as `-DNDEBUG`, leaving asserts in the shipped binary.
-- melonds-116 | Declare constant tables constexpr | A lookup table that is never written but isn't declared `const` goes into writable `.data`.
+- melonds-116 | Declare constant tables constexpr | A lookup table that is never written but isn't declared `const` goes into writable `.data`. (also: Opus)
 - melonds-122 | Hoist a mode switch out of the hot loop with a template parameter | If a flag such as "debugger attached" is checked inside an inner loop but only changes rarely, make it a template (or generic) parameter and branch once at the top level.
 - melonds-138 | Bake runtime configuration into shader source as constants | Values that are fixed for a whole session, such as resolution, tile size or buffer strides, can be injected as `#define`s before compiling.
 - melonds-152 | Set optimisation defaults in the build system without clobbering user flags | Release builds benefit from the highest optimisation level, and debug builds from `-Og`, which optimises but stays debuggable.
@@ -129,7 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-097 | Benchmark optimization flags per target; they can make things slower | LTO and aggressive inlining grow hot code.
 - mgba-110 | Inline the hot path, move the cold path out of line | When bulky rare-case code is expanded by a macro into hundreds of call sites, the hot code gets larger, i-cache misses rise, and register pressure goes up.
 - mgba-137 | Re-benchmark old flag decisions and tell the compiler the exact target | Toolchains change, so "LTO is slower here" can stop being true.
-- mgba-143 | Prefer compiler intrinsics to inline assembly | An inline asm block is opaque to the optimizer: it can't schedule around it, fold it into other operations, or delete redundant copies.
+- mgba-143 | Prefer compiler intrinsics to inline assembly | An inline asm block is opaque to the optimizer: it can't schedule around it, fold it into other operations, or delete redundant copies. (also: Opus)
 - mgba-178 | Mark rare paths unlikely so the hot path is straight-line code | `__builtin_expect` (LIKELY/UNLIKELY) tells the compiler to move cold blocks out of line.
 - mgba-179 | Validate the exact expression you will use, so the compiler can share it | If a bounds check masks the value one way and the access masks it slightly differently, the compiler has to compute both.
 - mgba-217 | Flatten recursive metaprogramming for common arities | Deeply recursive macro or template expansion costs compile time and can hit compiler limits.
@@ -137,6 +141,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-225 | Generate inline shift-and-mask accessors for packed fields | Keep packed registers or protocol fields as plain integers, with macro-generated inline get, set and test functions.
 - mgba-226 | Force shared helpers out of line when they would be inlined into many specializations | When a helper would otherwise be inlined into hundreds of generated variants, marking it noinline keeps the code footprint small and the instruction cache warm.
 - mgba-236 | Ship release builds with LTO and offer profile-guided optimization | Link-time optimization allows inlining across translation units.
+- opus-077 | Make configuration values compile-time constants in specialised builds | Access parameters like channel count through a macro that becomes a literal in specialised builds, and derive sizes from constants inside functions rather than passing them as arguments.
+- opus-080 | Let the compiler vectorise simple kernels with targeted flags | When simple numeric loops are meant to be compiler-vectorised, enable the vectorizer for that file or region with pragmas, and offer an opt-in fast-math option for builds that already accept approximate float…
+- opus-081 | Gate large constant tables behind a build-time maximum | When a library embeds large precomputed tables for many levels of a rarely used feature, expose a build-time maximum and compile only the tables up to it, returning an "unimplemented" error for higher levels.
 - pcsx2-027 | Force-inline tiny hot functions and use register calling conventions | Small functions called from very hot loops pay call overhead that can exceed their bodies, and stack-based argument passing adds memory traffic.
 - pcsx2-028 | Turn on optimization flags for bundled third-party libraries | Vendored libraries often build with default or debug-leaning settings even in release builds.
 - pcsx2-029 | Replace heavy template instantiation with runtime dispatch where it isn't hot | Templating whole class hierarchies or hundreds of functions on a parameter multiplies code size and link time. (also: Seastar, Tokio)
@@ -154,12 +161,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-287 | Run a backward liveness pass and fold known constants before emitting code | Before generating code for a block, walk it backwards and record, per instruction, which registers are used later and where each is last used.
 - ppsspp-008 | Compile a format descriptor into a step-function list, and cache it | Interpreting a format description per element means re-testing the same flags millions of times. (also: memcached)
 - ppsspp-035 | Normalize cache keys so irrelevant bits don't create variants | If a cache key includes fields that have no effect in the current mode, you get duplicate entries and repeated expensive builds.
-- ppsspp-046 | Make sure the optimizer and fast paths are actually on | Build settings fail silently: an `-O2` that never reaches the compiler, or a library's fast path gated on GCC-only macros that MSVC never defines.
+- ppsspp-046 | Make sure the optimizer and fast paths are actually on | Build settings fail silently: an `-O2` that never reaches the compiler, or a library's fast path gated on GCC-only macros that MSVC never defines. (also: liquid-dsp, Opus, CMSIS-DSP)
 - ppsspp-065 | Write code the compiler can keep in registers | Writing through a member pointer or into struct fields inside a loop makes the compiler assume aliasing and reload or store every iteration.
 - ppsspp-098 | Specialize generated code for common constant values | When generating code (shaders, queries, JIT output) from runtime parameters, detect common special values and emit a cheaper variant for them.
 - ppsspp-101 | Turn divisions into multiplies and constant divisors | Division is many times slower than multiplication. (also: libuv)
 - ppsspp-102 | Template on loop-invariant flags | If a hot loop tests the same configuration flags on every iteration, make them template (compile-time) parameters and dispatch once to the right instantiation.
-- ppsspp-145 | Move tiny hot methods into the header so they inline | Small functions defined in a .cpp file can't be inlined across translation units without LTO, so every call pays call and return overhead and blocks optimizations around it. (also: simdjson, ares)
+- ppsspp-145 | Move tiny hot methods into the header so they inline | Small functions defined in a .cpp file can't be inlined across translation units without LTO, so every call pays call and return overhead and blocks optimizations around it. (also: simdjson, ares, Opus)
 - ppsspp-157 | Hoist invariant products and use the smallest matrix that does the job | In nested loops, compute a product that only depends on the outer index once per outer iteration.
 - ppsspp-164 | Remove hidden copies: auto by value, pop-by-value, read-modify-write | Writing `auto x = getVector()` copies the whole container.
 - ppsspp-191 | Make hot accessors inlinable | A getter defined in a `.cpp` file costs a real call at every use unless link-time optimization is on.
@@ -213,3 +220,5 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-066 | One static vtable per concrete type, with thin handles to a single block | Type-erase a heterogeneous object (task, callback, request) through a header holding one `&'static` table of functions generated per concrete type.
 - tokio-067 | Prefer concrete types and enum dispatch over boxed trait objects | Return a named concrete type instead of a boxed interface. (also: libuv)
 - tokio-068 | Allocation-free combinators: state on the stack, a bitmask for bookkeeping | Multiplexing combinators (select, join, race) can keep their child futures inline and track per-branch state in a small bitmask, paying for fairness (randomness or rotation) only when the caller wants it.
+- volk-015 | Gate each kernel on exactly the instruction-set features it uses | Guard a vector kernel by the minimal set of feature flags whose instructions appear in its body, and give code that only works on one ISA revision (such as hand-written assembly) its own flag.
+- volk-016 | Compile with limited-range complex arithmetic to skip Annex G checks | Compile with a flag that lets the compiler implement complex multiply and divide with the textbook formulas, skipping the NaN and infinity recovery code required by strict C99 Annex G.

@@ -1,4 +1,4 @@
-# Lens: caching (211 techniques)
+# Lens: caching (212 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -38,7 +38,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-093 | Probe for an existing entry before doing expensive creation-time work | In get-or-create paths where most calls find an existing item, look it up first and run expensive derivation only on a miss.
 - h2o-061 | Cache open file descriptors, metadata and failures for one event-loop iteration | Keep a small LRU of refcounted open fds, with lazily formatted metadata (ETag, Last-Modified) and remembered open errors.
 - h2o-062 | Use one cache primitive for LRU, TTL, refcounted sharing and early refresh | A hash table whose entries sit on both an LRU list and an age list gives O(1) lookup, size-bounded eviction and expiry.
-- haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka)
+- haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus)
 - haproxy-079 | Memoize expensive non-indexable results, but gate the cache on cost | Cache the results of costly operations that cannot be indexed (regex or substring matching over large lists, User-Agent detection) in an LRU keyed by a hash of the input. (also: Envoy, NATS)
 - haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL)
 - haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the…
@@ -102,6 +102,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-086 | Honor authoritative TTLs and rotate cached multi-answers | Expire cached answers on the source's own TTL rather than a fixed constant.
 - nginx-087 | Key content variants with a secondary hash and confirm the full key on a match | When one key can have several representations, store a hash of the varying inputs.
 - nginx-088 | Cache huge objects as fixed-size slices | Split large objects into fixed-size ranges that are fetched and cached independently, so partial reads hit the cache and the origin sends only missing pieces.
+- opus-019 | Memoize expensive trials keyed by their quantised parameters | In an iterative search that re-runs an expensive encode or simulation per candidate, pack the quantised parameters into a compact key and reuse the stored result when the key matches an earlier trial, such as…
 - pcsx2-181 | Memoize expensive derived bitmaps by their input key | When the same parameters keep producing the same derived structure (such as a coverage bitmap), compute it once per distinct key and keep it in a hash map.
 - pcsx2-183 | Share identical derived resources through a content-keyed pool | When many objects each build their own copy of the same derived resource (a GPU texture, a copied table), deduplicate them. (also: Envoy)
 - pebble-081 | Per-file membership filters, built from one hash and keyed on a prefix | Keep a filter per immutable file so point lookups skip files that cannot contain the key.
@@ -132,7 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-117 | Persist a snapshot of hot cache entries for warm starts | Save a file with the cache entries every new process needs, and load it at startup instead of rebuilding them from source tables.
 - postgresql-118 | Carry hot reference data with the object that needs it | Embed small, frequently consulted data in the object that is checked against it, such as a snapshot holding its live subtransaction IDs, so checks don't reach into a shared or on-disk structure.
 - redis-103 | Precompute frequent output fragments once and reference them | Very common outputs (status replies, small integers, length headers such as `$3\r\n` and `*2\r\n`, frequently emitted commands) should be built once at startup and copied or referenced, not formatted per reply. (also: Aeron, NATS, Netty)
-- redis-104 | Compute derived values once per request and pass them along | Properties of an input that many helpers need (its parsed integer, hash, slot, length, lookup result) should be computed once and threaded through the call chain or attached to the request, not recomputed in…
+- redis-104 | Compute derived values once per request and pass them along | Properties of an input that many helpers need (its parsed integer, hash, slot, length, lookup result) should be computed once and threaded through the call chain or attached to the request, not recomputed in… (also: Opus)
 - redis-105 | Memoize results that cannot change for the life of the process or entity | Syscall results and formatted strings that are fixed for the process (uname, build id) or for an entity (a connection's peer address), and lookup handles that never change, should be computed once and stored. (also: libuv, H2O, curl, Seastar, Tokio)
 - redis-106 | Read the clock rarely: a cached coarse time, refreshed on a tick or bounded drift | Keep a process-wide time value refreshed once per event-loop tick (or when a cheap monotonic delta exceeds a bound) and let operations that need only coarse precision read it; use a calibrated cycle counter… (also: Aeron, memcached)
 - redis-107 | Maintain aggregates incrementally instead of recomputing them on read | Keep running totals updated at the moments their inputs change, with each part remembering the contribution it last made, so a stats query is O(1) instead of a scan over all parts. (also: NATS)

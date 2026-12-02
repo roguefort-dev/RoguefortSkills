@@ -1,0 +1,34 @@
+# Before/after examples for nginx cards (1 cards)
+
+Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
+
+## nginx-066 — Don't zero memory you are about to overwrite
+
+### Opus 4a4a5464 2011-08-29 · `libcelt/os_support.h` · `celt_alloc`
+Signal: A generic allocation wrapper that always calls calloc even though its callers initialise the memory themselves.
+Source: https://github.com/xiph/opus/commit/4a4a5464 (BSD-3-Clause)
+Before:
+```c
+static inline void *celt_alloc (size_t size)
+{
+   return calloc(size,1);
+}
+static inline void *celt_alloc_scratch (size_t size)
+{
+   /* Scratch space doesn't need to be cleared */
+   return calloc(size,1);
+}
+```
+After:
+```c
+static inline void *celt_alloc (size_t size)
+{
+   return malloc(size);
+}
+static inline void *celt_alloc_scratch (size_t size)
+{
+   /* Scratch space doesn't need to be cleared */
+   return malloc(size);
+}
+```

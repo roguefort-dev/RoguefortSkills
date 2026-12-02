@@ -1,0 +1,168 @@
+# Before/after examples for h2o cards (2 cards)
+
+Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
+
+## h2o-054 — Touch each byte once: fuse copy with transform and pass large structs by reference
+
+### Opus ee2506b2 2013-06-16 · `celt/bands.c` · `denormalise_bands`
+Signal: a function that fills a temporary per-item array from another array, followed immediately by a single loop that only reads that temporary array.
+Source: https://github.com/xiph/opus/commit/ee2506b2 (BSD-3-Clause)
+Before:
+```c
+ALLOC(bandE, nbEBands*C, celt_ener);
+log2Amp(mode, st->start, st->end, bandE, oldBandE, C);
+/* inside log2Amp: */
+for (;i<end;i++)
+{
+   opus_val16 lg = ADD16(oldEBands[i+c*m->nbEBands], SHL16((opus_val16)eMeans[i],6));
+   eBands[i+c*m->nbEBands] = PSHR32(celt_exp2(lg),4);
+}
+denormalise_bands(mode, X, freq, bandE, st->start, effEnd, C, M);
+/* inside denormalise_bands: */
+opus_val32 g = SHR32(bandE[i+c*m->nbEBands],1);
+```
+After:
+```c
+denormalise_bands(mode, X, freq, oldBandE, st->start, effEnd, C, M);
+/* inside denormalise_bands: */
+lg = ADD16(bandLogE[i+c*m->nbEBands], SHL16((opus_val16)eMeans[i],6));
+bandE = PSHR32(celt_exp2(lg),4);
+g = SHR32(bandE,1);
+```
+
+### Opus a1079c2c 2021-07-08 · `dnn/vec_neon.h` · `sgemv_accum8x4`
+Signal: a kernel that copies a float output array into a scaled integer temporary with a scalar loop, works on the temporary, then copies it back with another scalar loop.
+Source: https://github.com/xiph/opus/commit/a1079c2c (BSD-3-Clause)
+Before:
+```c
+int out[MAX_OUTPUTS];
+for (i=0;i<rows;i++) out[i] = (int)floor(.5+SCALE*_out[i]);
+for (i=0;i<rows;i+=8)
+{
+   int32x4_t acc0 = vld1q_s32(&out[i]);
+   int32x4_t acc1 = vld1q_s32(&out[i+4]);
+   /* ... dot-product loop ... */
+   vst1q_s32(&out[i], acc0);
+   vst1q_s32(&out[i+4], acc1);
+}
+for (i=0;i<rows;i++) _out[i] = SCALE_1*out[i];
+```
+After:
+```c
+const float32x4_t scale = vdupq_n_f32(SCALE);
+const float32x4_t scale_1 = vdupq_n_f32(SCALE_1);
+for (i=0;i<rows;i+=8)
+{
+   int32x4_t acc0 = vcvtnq_s32_f32(vmulq_f32(scale, vld1q_f32(&_out[i])));
+   int32x4_t acc1 = vcvtnq_s32_f32(vmulq_f32(scale, vld1q_f32(&_out[i+4])));
+   /* ... dot-product loop ... */
+   vst1q_f32(&_out[i], vmulq_f32(scale_1, vcvtq_f32_s32(acc0)));
+   vst1q_f32(&_out[i+4], vmulq_f32(scale_1, vcvtq_f32_s32(acc1)));
+}
+```
+
+## h2o-080 — Replace a slow libm call on a hot path with a bounded-error polynomial
+
+### Opus ef8115bd 2023-10-20 · `dnn/vec.h` · `tanh_approx`
+Signal: A tanh/sigmoid helper that takes the absolute value, rounds x to a table index, reads a precomputed table and applies a derivative correction.
+Source: https://github.com/xiph/opus/commit/ef8115bd (BSD-3-Clause)
+Before:
+```c
+static inline float tanh_approx(float x)
+{
+    int i;
+    float y, dy;
+    float sign=1;
+    if (x<0) { x=-x; sign=-1; }
+    i = (int)floor(.5f+25*x);
+    i = IMAX(0, IMIN(200, i));
+    x -= .04f*i;
+    y = tansig_table[i];
+    dy = 1-y*y;
+    y = y + x*dy*(1 - y*x);
+    return sign*y;
+}
+```
+After:
+```c
+#define fmadd(a, b, c) ((a)*(b)+(c))
+static OPUS_INLINE float tanh_approx(float x)
+{
+    const float N0 = 952.52801514f, N1 = 96.39235687f, N2 = 0.60863042f;
+    const float D0 = 952.72399902f, D1 = 413.36801147f, D2 = 11.88600922f;
+    float X2, num, den;
+    X2 = x*x;
+    num = fmadd(fmadd(N2, X2, N1), X2, N0);
+    den = fmadd(fmadd(D2, X2, D1), X2, D0);
+    num = num*x/den;
+    return MAX32(-1.f, MIN32(1.f, num));
+}
+```
+
+### Opus 51231750 2014-01-29 · `celt/entcode.c` · `ec_tell_frac`
+Signal: a loop that repeatedly squares a normalised mantissa to extract fractional log2 bits one at a time, when only 2-3 fractional bits are required.
+Source: https://github.com/xiph/opus/commit/51231750 (BSD-3-Clause)
+Before:
+```c
+nbits=_this->nbits_total<<BITRES;
+l=EC_ILOG(_this->rng);
+r=_this->rng>>(l-16);
+for(i=BITRES;i-->0;){
+  int b;
+  r=r*r>>15;
+  b=(int)(r>>16);
+  l=l<<1|b;
+  r>>=b;
+}
+return nbits-l;
+```
+After:
+```c
+static const unsigned correction[8] =
+  {35733, 38967, 42495, 46340,
+   50535, 55109, 60097, 65535};
+nbits=_this->nbits_total<<BITRES;
+l=EC_ILOG(_this->rng);
+r=_this->rng>>(l-16);
+b = (r>>12)-8;
+b += r>correction[b];
+l = (l<<3)+b;
+return nbits-l;
+```
+
+### Opus b15b30ce 2012-07-04 · `src/analysis.c` · `fast_atan2f`
+Signal: a per-bin or per-sample loop calling the standard library `atan2` to obtain a phase angle that is only used for a heuristic estimate.
+Source: https://github.com/xiph/opus/commit/b15b30ce (BSD-3-Clause)
+Before:
+```c
+for (i=1;i<N2;i++)
+{
+   /* ... */
+   angle = (.5/M_PI)*atan2(X1i, X1r);
+   d_angle = angle - A[i];
+   /* ... */
+   angle2 = (.5/M_PI)*atan2(X2i, X2r);
+   /* ... */
+}
+```
+After:
+```c
+#define cA 0.43157974f
+#define cB 0.67848403f
+#define cC 0.08595542f
+#define cE (M_PI/2)
+static inline float fast_atan2f(float y, float x) {
+   float x2 = x*x, y2 = y*y;
+   if(x2<y2){
+      float den = (y2 + cB*x2) * (y2 + cC*x2);
+      return -x*y*(y2 + cA*x2) / den + copysignf(cE,y);
+   }else{
+      float den = (x2 + cB*y2) * (x2 + cC*y2);
+      return  x*y*(x2 + cA*y2) / den + copysignf(cE,y) - copysignf(cE,x*y);
+   }
+}
+/* ... */
+   angle = (.5/M_PI)*fast_atan2f(X1i, X1r);
+   angle2 = (.5/M_PI)*fast_atan2f(X2i, X2r);
+```

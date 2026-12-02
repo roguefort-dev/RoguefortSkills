@@ -1,0 +1,126 @@
+# Before/after examples for pcsx2 cards (1 cards)
+
+Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
+
+## pcsx2-159 — Produce data directly in the destination buffer
+
+### liquid-dsp aeb381fcf 2011-10-25 · `src/fec/src/fec_secded.c` · `fec_secded7264_decode_symbol`
+Signal: a per-item routine that computes a full intermediate array, copies part of it to a second temporary array, then copies that to the output.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/aeb381fcf (MIT)
+Before:
+```c
+// compute estimated transmit vector
+v_hat[0] = _sym_enc[0] ^ e_hat[0];
+v_hat[1] = _sym_enc[1] ^ e_hat[1];
+v_hat[2] = _sym_enc[2] ^ e_hat[2];
+// estimated original message (last 64 bits)
+m_hat[0] = v_hat[1];
+m_hat[1] = v_hat[2];
+// copy and return
+_sym_dec[0] = m_hat[0];
+_sym_dec[1] = m_hat[1];
+```
+After:
+```c
+// first element holds the parity bits, so skip it
+_sym_dec[0] = _sym_enc[1] ^ e_hat[1];
+_sym_dec[1] = _sym_enc[2] ^ e_hat[2];
+```
+
+### liquid-dsp 5980d7fc4 2012-04-17 · `sandbox/fft_recursive_test.c` · `fft_recursion`
+Signal: a loop that writes results row-wise into a temporary matrix, immediately followed by a nested loop whose only job is to copy that matrix transposed into the output.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/5980d7fc4 (MIT)
+Before:
+```c
+for (i=0; i<p; i++) {
+    for (k=0; k<q; k++) t0[k] = _x[q*i+k];
+    fft_recursion(q, t0, t1, _dir);
+    // copy
+    for (k=0; k<q; k++)
+        _x[q*i+k] = t1[k];
+}
+
+// transpose...
+for (i=0; i<p; i++) {
+    for (k=0; k<q; k++)
+        _y[k*p+i] = _x[i*q+k];
+}
+```
+After:
+```c
+for (i=0; i<p; i++) {
+    for (k=0; k<q; k++) t0[k] = _x[q*i+k];
+    fft_recursion(q, t0, t1, _dir);
+    // copy and transpose
+    for (k=0; k<q; k++)
+        _y[k*p+i] = t1[k];
+}
+```
+
+### Opus dbeb86fd 2011-08-15 · `libcelt/celt.c` · `compute_inv_mdcts`
+Signal: A loop that copies every B-th element of an interleaved buffer into a temporary array solely to pass that temporary to a function that then reads it sequentially once.
+Source: https://github.com/xiph/opus/commit/dbeb86fd (BSD-3-Clause)
+Before:
+```c
+ALLOC(tmp, N, opus_val32);
+for (b=0;b<B;b++)
+{
+   /* De-interleaving the sub-frames */
+   for (j=0;j<N2;j++)
+      tmp[j] = X[(j*B+b)+c*N2*B];
+   clt_mdct_backward(&mode->mdct, tmp, x+N2*b, mode->window, overlap, shift);
+}
+/* in clt_mdct_backward pre-rotate: */
+const kiss_fft_scalar *xp1 = in;
+const kiss_fft_scalar *xp2 = in+N2-1;
+for (i=0;i<N4;i++) { /* ... use *xp1, *xp2 ... */ xp1+=2; xp2-=2; }
+```
+After:
+```c
+for (b=0;b<B;b++)
+{
+   /* IMDCT on the interleaved the sub-frames */
+   clt_mdct_backward(&mode->mdct, &X[b+c*N2*B], x+N2*b, mode->window, overlap, shift, B);
+}
+/* in clt_mdct_backward pre-rotate: */
+const kiss_fft_scalar *xp1 = in;
+const kiss_fft_scalar *xp2 = in+stride*(N2-1);
+for (i=0;i<N4;i++) { /* ... use *xp1, *xp2 ... */ xp1+=2*stride; xp2-=2*stride; }
+```
+
+### Opus 783ad767 2016-06-16 · `celt/celt_lpc.c` · `celt_fir_c`
+Signal: a filter function that allocates a temporary buffer each call, copies saved state and the whole input into it, and copies the tail back out to the state array.
+Source: https://github.com/xiph/opus/commit/783ad767 (BSD-3-Clause)
+Before:
+```c
+void celt_fir_c(const opus_val16 *_x, const opus_val16 *num, opus_val16 *_y,
+                int N, int ord, opus_val16 *mem, int arch)
+{
+   VARDECL(opus_val16, x);
+   ALLOC(x, N+ord, opus_val16);
+   for(i=0;i<ord;i++) x[i] = mem[ord-i-1];
+   for (i=0;i<N;i++)  x[i+ord] = _x[i];
+   for(i=0;i<ord;i++) mem[i] = _x[N-i-1];
+   for (i=0;i<N-3;i+=4) {
+      opus_val32 sum[4]={0,0,0,0};
+      xcorr_kernel(rnum, x+i, sum, ord, arch);
+      _y[i] = SATURATE16(ADD32(EXTEND32(_x[i]), PSHR32(sum[0], SIG_SHIFT)));
+      /* ... */
+   }
+}
+```
+After:
+```c
+/* caller guarantees x[-ord..-1] holds the history */
+void celt_fir_c(const opus_val16 *x, const opus_val16 *num, opus_val16 *y,
+                int N, int ord, int arch)
+{
+   for (i=0;i<N-3;i+=4) {
+      opus_val32 sum[4]={0,0,0,0};
+      xcorr_kernel(rnum, x+i-ord, sum, ord, arch);
+      y[i] = SATURATE16(ADD32(EXTEND32(x[i]), PSHR32(sum[0], SIG_SHIFT)));
+      /* ... */
+   }
+}
+```

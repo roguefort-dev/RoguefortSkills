@@ -1,4 +1,4 @@
-# Lens: laziness (418 techniques)
+# Lens: laziness (425 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -21,6 +21,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-114 | Accumulate cycle counts and flush only where they can be observed | Timing only has to be correct at points where something else can see it.
 - ares-136 | Turn per-access timing calls into a counter add | Inside compiled code, a full timing step on every bus access can trigger synchronization in the middle of a block.
 - ares-162 | Render whole scanlines, and skip rendering frames that won't be shown | A scanline-granular renderer draws each layer in one tight loop per line, which is much cheaper than drawing per dot.
+- cmsisdsp-001 | Represent a matrix-vector product as a lazy expression fused into its consumer | Model a matrix-vector product as a non-owning lazy expression that computes small blocks of output rows on demand, so it can be fused with surrounding elementwise operations such as accumulation without…
 - curl-035 | Prescan cheaply, and fast-path the input that needs nothing | Before an expensive transform (normalization, escaping, glob expansion, formatting a name), run a cheap read-only test that decides whether the transform is needed.
 - curl-036 | Add optional pipeline stages and bookkeeping only when a consumer exists | Insert writer layers, filters, queries and state-tracking structures only when the feature that needs them is active; initialize protocol state at the moment the protocol is actually switched to.
 - curl-038 | Short-circuit setup on objects that are already prepared | When an object comes from a pool or cache, the setup it already went through (name resolution, per-connection info, handler selection) is done; return early instead of repeating it.
@@ -114,7 +115,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-040 | Abandon doomed work early and skip preparation for objects about to die | Check for cancellation or errors before starting a costly operation, and when an object is taken over only to be destroyed, skip the steps that would make it reusable. (also: Varnish)
 - haproxy-041 | Carry resolved references and built objects forward instead of recomputing them | When an earlier phase already found or built something (a resolved section, a server pointer, an event payload), keep and reuse it rather than looking it up or building it again. (also: Aeron, memcached)
 - jemalloc-013 | Let callers supply what they know, and encode rare cases so a cheap test can rule them out without a lookup | Accept facts the caller already holds (the object's size), and arrange for the exceptional cases to be recognizable by a property you can test for free (pointer alignment), so the common case never consults…
-- jemalloc-015 | Skip checks and preparation the source already guarantees or the next step will overwrite | Do not validate memory whose state is guaranteed by its source, and do not prepare (purge, zero, fill) memory that the very next step rewrites.
+- jemalloc-015 | Skip checks and preparation the source already guarantees or the next step will overwrite | Do not validate memory whose state is guaranteed by its source, and do not prepare (purge, zero, fill) memory that the very next step rewrites. (also: liquid-dsp)
 - jemalloc-017 | Create expensive state on first real need, but promote callers stuck on the slow path | Allocate heavy per-thread or per-feature state only when an event actually needs it, and gather costly data only for sampled items; if lazy setup leaves some callers permanently on a slow path, promote them…
 - jemalloc-018 | Remove items from an index lazily when they tend to come back | If an item often re-enters a set soon after leaving, leave it in place with a staleness flag and clean it up when the index is next consumed.
 - kafka-023 | Stream, don't materialize, and stop as soon as the answer is known | Decompress, convert and iterate one record at a time through a streaming iterator, and close it once the search, budget or limit is satisfied instead of building the full result first.
@@ -124,6 +125,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-016 | Defer cleanup until it matters, but not when stale state can resurface | On stop, clear only the cheap userspace record and skip the kernel deregistration.
 - libuv-017 | Ask only for the data you will use | When an API can return optional outputs (peer address, extra metadata), pass NULL or pick the narrowest variant, so the provider never computes or copies them.
 - libuv-018 | Stream results in caller-sized batches instead of materializing everything | Instead of an API that reads, allocates and sorts every result before returning, offer an iterator that fills a caller-provided array of N entries per call.
+- liquiddsp-019 | Skip expensive per-sample stages until the state machine needs them | Keep updating cheap history buffers on every sample, but run costly computations such as a full correlation or a frequency-correction mixer only when the current state uses their output, for example after…
 - melonds-005 | Derive counters from elapsed time instead of ticking them | A counter that increases at a fixed rate doesn't need an event per tick.
 - melonds-013 | Evaluate invariant predicates once at setup | If a condition depends only on parameters that are fixed for the lifetime of an operation, compute it once at start and store it as a bool.
 - melonds-021 | Gate expensive secondary work on a cheap necessity check | If an expensive step only matters under a condition that is cheap to test, test the condition first and skip the step when it is false.
@@ -244,6 +246,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-031 | Stop repeating an expensive reaction to a failure that persists | When a resource is broken (disk full, cache zone full), remember when it failed, skip attempts for a while, and log the failure at most once per interval.
 - nginx-032 | Do not recompute what another layer already computes | If a library or hardware offload already produces a value (a checksum, framing), use its result instead of computing it again in your wrapper.
 - nginx-033 | Overwrite an existing entry instead of tombstoning it and appending a new one | When replacing a value in a list or table, reuse the existing slot rather than marking the old one dead and pushing a new element.
+- opus-011 | Do not clear buffer regions that no consumer reads | Remove zeroing of array regions that nothing reads, write the payload first and pad only the bytes actually left over, and let the routine that processes the active range zero the inactive part itself instead…
+- opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be…
+- opus-013 | Recompute derived values only for entries that changed | When a pass conditionally modifies some entries of an array, refresh their derived values inside the modifying branch instead of recomputing every entry afterwards, and delete per-element conversions that a…
+- opus-015 | Defer analysis until the rare event that needs it | When per-frame analysis is only consumed on a rare event such as packet loss, buffer raw input on the common path and run the analysis lazily over the buffered frames when the event happens.
 - pcsx2-003 | Jump the clock forward when code is only waiting | If a simulated program is spinning on a status register or sitting in a known idle loop, executing each iteration only burns host time until the next event fires.
 - pcsx2-017 | Validate a cached artifact against only the input bytes it used | If a cached result (compiled code, a rendered fragment) depends on only part of a large input, record which ranges were actually consumed.
 - pcsx2-019 | Canonicalize cache keys by dropping state that doesn't matter | When compiled code is keyed by the full machine state at entry, irrelevant differences such as already-expired stall counters create needless duplicate entries.
@@ -406,6 +412,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-027 | Short-circuit once the outcome is decided | Once an error or terminal decision is reached, latch it and make every later step return immediately, instead of running the rest of a chain or method.
 - varnish-029 | Set up eagerly for the overwhelmingly likely next step | When the next step is almost certain, prepare for it unconditionally at the start and remove the check-and-setup branch from the common path.
 - varnish-030 | Delete checks, features and optimizations that no longer pay | Re-measure hot-path checks, counters, fast paths and speculative features; remove those whose cost (parsing, locking, struct size, code complexity) exceeds their benefit, especially after the platform changes. (also: jemalloc)
+- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call.
 - zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too.
 - zstd-022 | Bail out early when a cheap signal says the work won't pay | Before an expensive transform, look at a statistic you already have or can sample cheaply (the most frequent symbol's count, a whole-unit size estimate, an already tiny result) and skip straight to the…
 - zstd-023 | Defer index maintenance until a query needs it | If many inserted items will never be searched, make insertion O(1) by appending them to an unsorted run, and sort them into the real structure only when a lookup touches that bucket.
@@ -417,7 +424,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-029 | Decide partitions from cheap fingerprints, with effort tiers | Before expensive per-unit work, decide where to cut the data using cheap statistics: histograms of hashed byte pairs per chunk, compared by L1 distance.
 - zstd-030 | Gate a speculative optimization on accumulated proof that it pays | An optimization that can make results worse should run only after a credit counter shows it has been paying.
 - zstd-031 | Read answers from data you already have | If a summary or handle already exists (a histogram, a `stat` result, an open descriptor), derive the answer from it instead of recomputing per element or re-querying the system.
-- zstd-032 | Skip derived work that low-effort modes don't benefit from | Some derived computations only improve quality at high effort.
+- zstd-032 | Skip derived work that low-effort modes don't benefit from | Some derived computations only improve quality at high effort. (also: Opus)
 - zstd-033 | Defer configuration decisions until enough input is visible | Don't commit to parameters on the first small chunk of a stream.
 - zstd-034 | Continue forward instead of restarting | In a random-access reader, a request slightly ahead of the current decode position should decode and discard the gap, not restart the unit from its beginning.
 - zstd-035 | Map huge read-only inputs instead of reading them | For a reference file larger than the memory budget, map it read-only and private.

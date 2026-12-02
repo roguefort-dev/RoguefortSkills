@@ -1,4 +1,4 @@
-# Lens: memory-layout (438 techniques)
+# Lens: memory-layout (444 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -22,6 +22,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-128 | Pack the valid flag into the tag word | Store a cache line's valid bit inside its tag word, so a hit test is a single compare against `tag | 1`.
 - ares-147 | Align context-save buffers for the widest stores used | Context-switch code saves registers with aligned vector moves (`movaps`), and paired stores (`ldp/stp`), which can perform better on 16-byte-aligned memory.
 - ares-154 | Round memories up to a power of two and pre-fill the mirrors | Allocate a power-of-two buffer and copy the mirrored contents into its padding once, at load time.
+- cmsisdsp-043 | Transpose the right-hand matrix into scratch so dot products read contiguous rows | Before a matrix multiply, copy the right-hand matrix transposed into a scratch buffer so every dot product walks two contiguous rows instead of one row and one strided column.
+- cmsisdsp-044 | Block and pack matrix multiply operands to fit cache levels | Split a large matrix multiply into blocks whose sizes are derived from the L1, L2 and L3 cache sizes, copy each block of both operands into contiguous packed buffers, and run a small register-tiled…
 - curl-048 | Drop per-node pointers no operation needs; store small indices or tags instead | Audit every pointer in a frequently instantiated node: remove back-links that are never followed, and replace pointers with narrower IDs or enum tags where possible. (also: jemalloc)
 - curl-049 | Store timestamps as a base plus small integer offsets, or as one absolute deadline | Keep one full-precision base time and represent other instants as integer deltas from it; store a single absolute expiry instead of a start time plus a lifetime. (also: memcached)
 - curl-050 | Use fixed slot arrays for small closed key spaces | When an object holds at most one entry per member of a small enum (timer kinds, phases), store an array indexed by that enum instead of dynamically allocated list nodes. (also: Tokio)
@@ -33,7 +35,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-061 | Drain a staging buffer by offset instead of shifting it | Consuming a buffer in fixed chunks by `memmove`-ing the remainder to the front costs O(n) per chunk.
 - dolphin-091 | Decode directly into the format the consumer wants | Decoding to an intermediate format and then converting to what the API wants costs an extra pass and an extra buffer.
 - dolphin-093 | Small set-associative cache in front of a slow translation | Address translation that walks page tables or hash tables is expensive, but accesses cluster on a few pages.
-- dolphin-129 | Order struct fields to remove padding | The compiler pads each field to its natural alignment. (also: libuv, Varnish)
+- dolphin-129 | Order struct fields to remove padding | The compiler pads each field to its natural alignment. (also: libuv, Varnish, Opus)
 - dolphin-131 | Access memory directly and patch the rare faulting sites | Routing every guest memory access through a checked slow function is safe but slow. (also: Flycast)
 - dolphin-136 | Regenerate instead of reading back from write-only memory | Memory mapped from a GPU (write-combined or write-only) is extremely slow to read, and some mapping modes forbid reads entirely.
 - dolphin-178 | Track "already clear" to skip redundant resets, and use memset when you do clear | A cache-invalidate that runs often but usually finds the cache already empty should check a cheap flag first.
@@ -76,7 +78,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-162 | Bulk-copy ring-buffer ranges with memcpy for trivial types | Popping N elements from a circular buffer one at a time costs a modulo and a branch per element.
 - duckstation-179 | Size and share buffers by actual need, not worst case | Buffers sized for the largest possible configuration, and multiplied across N history slots, waste a lot of memory. (also: Aeron, NATS, Flycast)
 - duckstation-198 | Make unused template members take zero bytes | When a field exists only in some instantiations, an empty placeholder type still takes at least one byte and its alignment padding, which bloats every object. (also: Seastar)
-- duckstation-199 | Guarantee alignment, then use aligned accesses | If an allocator rounds every record to a known alignment, the consumer can use aligned vector loads and stores, which are cheaper and on some ISAs the only fast form.
+- duckstation-199 | Guarantee alignment, then use aligned accesses | If an allocator rounds every record to a known alignment, the consumer can use aligned vector loads and stores, which are cheaper and on some ISAs the only fast form. (also: liquid-dsp)
 - duckstation-200 | Store data in the format the consumer can use as-is | If the destination can accept the source's bit layout directly, choose that format.
 - duckstation-218 | Map only the hot alias of a mirrored memory region | Mapping every mirror of a region with the MMU makes all of them fast, but each protection change then needs one `mprotect` per mirror.
 - duckstation-227 | Make hot singletons static objects, not heap pointers | A global `unique_ptr<T>` costs an extra dependent load on every access and can't be resolved at link time.
@@ -154,6 +156,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-024 | Lay out your public buffer type to be binary-identical to the OS structure | Define the library's buffer or descriptor type with exactly the field order and types of the native scatter/gather struct on each platform, so arrays can be handed to the kernel without conversion.
 - libuv-025 | Remove an index table whose mapping is always the identity | If an indirection array maps slot i to entry i, fill it once at setup or eliminate it entirely, instead of rewriting or reading through it on every operation.
 - libuv-026 | Size static tables to what is actually accessed | Audit statically allocated tables: reserve only the entries the access pattern touches, and keep a static first segment for the common case rather than the worst case.
+- liquiddsp-069 | Order matrix multiply loops so the innermost loop is unit-stride | For row-major matrices, use the i-k-j loop order: broadcast one element of the left matrix and accumulate it times a contiguous row of the right matrix into a contiguous output row, instead of a dot product… (also: CMSIS-DSP)
 - melonds-009 | Flatten configuration into a page-granular lookup table | When attributes depend on address ranges that change rarely, such as permissions, latency or cacheability, expand the range list into one table entry per page each time the configuration changes.
 - melonds-010 | Cache a direct pointer to the current region; refresh it only on region change | Sequential accesses almost always stay in the same backing buffer. (also: ares)
 - melonds-023 | Pad buffers with a sentinel border to remove edge cases | Add a margin of dummy cells around a 2D buffer so that neighbourhood reads at the edges stay in bounds and return a neutral value.
@@ -161,7 +164,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-030 | Precompute a per-row mask and test bits in the inner loops | If several inner loops all need to know whether position x is enabled for them, compute a per-position bitmask once per row.
 - melonds-045 | Copy and fill in machine-word chunks | A loop that moves one 32-bit element per iteration does half the work it could on a 64-bit machine.
 - melonds-046 | Cache a direct pointer for the common unambiguous mapping | When an address can map to zero, one or several backing stores, the general lookup has to OR together every possible source.
-- melonds-050 | Swap buffer pointers instead of copying buffers | When a producer and a consumer share a frame, give each its own buffer and flip an index at the hand-off.
+- melonds-050 | Swap buffer pointers instead of copying buffers | When a producer and a consumer share a frame, give each its own buffer and flip an index at the hand-off. (also: Opus)
 - melonds-088 | Let the MMU do address translation, and back-patch on fault | Reserve a large virtual address range and map the real backing memory into it with the same layout as the emulated or remote address space, mirrors included. (also: Flycast)
 - melonds-101 | Machine-word bitsets with count-trailing-zeros iteration | Store bit flags in 64-bit words instead of bytes.
 - melonds-120 | Store instead of read-modify-write when the result is known | `x |= 1` on a value that can only be 0 or 1 has the same result as `x = 1`, but it adds a load and a data dependency.
@@ -180,7 +183,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-002 | Shrink tables and buffers so the working set stays in cache | A lookup table only helps while it stays cache-resident.
 - mesen2-013 | Store data at the width it is accessed | If every access reassembles a value from two bytes (`a[i] | a[i+1] << 8`), store the array as native 16-bit words. (also: ares)
 - mesen2-014 | Lay out hot fields by access frequency to fit cache lines | Put the fields the inner loop touches together at the start of the object, packed with small types, and move rarely used fields to the end.
-- mesen2-015 | Interleave tables that are read together | If a kernel always reads `A[i]` and `B[i]` together, store them interleaved as one array of pairs. (also: zstd, Netty)
+- mesen2-015 | Interleave tables that are read together | If a kernel always reads `A[i]` and `B[i]` together, store them interleaved as one array of pairs. (also: zstd, Netty, Opus)
 - mesen2-019 | Cache configuration lookups in member fields | Going through an accessor chain such as `console->GetConfig().Flag` on every pixel adds pointer chasing and may block optimization.
 - mesen2-027 | Pass references to live state instead of building snapshots | Copying a large aggregate on every call, whether a local copy of a struct or a full multi-component state snapshot, costs memory bandwidth for data the callee mostly ignores.
 - mesen2-032 | Produce output at native resolution and upscale only when needed | If a pipeline always produces data at the worst-case size, every frame pays for 4× the pixels of the common case.
@@ -245,6 +248,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-043 | Make direct-indexed tables sparse: null for empty buckets, sentinel-terminated rows | In a large first-level index array, store only a pointer per slot and leave it NULL when the bucket is empty.
 - nginx-044 | Intern identical values: keep one copy and share the pointer | When many entries carry the same value, or many config entries refer to the same resource, deduplicate at build time and let them all point to a single instance. (also: Kafka, NATS, Seastar)
 - nginx-045 | Audit the per-connection memory of library defaults | Libraries can quietly allocate large state for each session for features you never use.
+- opus-097 | Store identical lookup-table rows once and index into them | When generated or computed tables contain many identical rows, emit each distinct row once, trimmed to its useful length and stored in the narrowest type, and use a small index of offsets or aliases.
+- opus-101 | Align small two-field structs so they load in one access | Give a struct of two 16-bit fields 4-byte alignment so a 32-bit CPU can load or store it with one word access.
 - pcsx2-010 | Group hot lookup tables into one cache-aligned block | Placing related hot tables as separate globals lets the linker scatter them.
 - pcsx2-014 | Store entries by value in a sorted array and binary-search it | A vector of pointers to separately allocated records costs a pointer chase and a likely cache miss per comparison.
 - pcsx2-022 | Deduplicate constants in a pool using a small hash | Appending a fresh copy of every constant that generated code references fills the constant area quickly and forces resets.
@@ -260,7 +265,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-138 | Shrink records to the fields actually consumed | Bandwidth scales with record size. When the receiver ignores some components, or treats them as constants, drop them from the wire format and supply them on the receiving side. Then check the alignment, so…
 - pcsx2-140 | Put frequently compared fields together at the front | Order struct members so the fields checked on every call sit next to each other and fill the fewest cache lines.
 - pcsx2-158 | Copy only payload bytes, not the source stride | When the source rows are wider than the region you need, a single bulk copy of rows × pitch moves padding too.
-- pcsx2-159 | Produce data directly in the destination buffer | Writing into a temporary buffer and then copying it into the final buffer moves every byte twice.
+- pcsx2-159 | Produce data directly in the destination buffer | Writing into a temporary buffer and then copying it into the final buffer moves every byte twice. (also: liquid-dsp, Opus)
 - pcsx2-175 | Pack lookup keys and cache derived values in the entry | Shrink key fields to their real range so the key fits in fewer machine words.
 - pcsx2-177 | Embed fixed-size members instead of heap-allocating them | A member that is allocated separately and reached through a pointer costs an extra dependent load on every access, and has to be null-checked or set up.
 - pcsx2-180 | Store scanned collections contiguously, not as node lists | Linked lists scatter their nodes across the heap, so each step of a scan risks a cache miss.
@@ -302,7 +307,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-083 | Spend a few header bytes on a "is there work here?" hint | Store a tiny summary in each page header so you can tell cheaply whether expensive per-page work could do anything, and keep the hint accurate.
 - postgresql-084 | Store a fixed-size fingerprint instead of a wide key | For equality-only lookups on wide keys, index a 32-bit hash and recheck the real value only on a hash match.
 - postgresql-085 | Let the record format supply missing trailing fields | If each record says how many fields it physically contains, a new field with a constant default can be stored once in the schema and synthesized when old records are read, instead of rewriting every record.
-- postgresql-086 | Shrink static lookup tables: narrower element types, sparse storage | Generated tables are read constantly but rarely examined.
+- postgresql-086 | Shrink static lookup tables: narrower element types, sparse storage | Generated tables are read constantly but rarely examined. (also: liquid-dsp, Opus)
 - ppsspp-007 | Hand over the source buffer when no conversion is needed | A staging copy is only needed when the layout changes.
 - ppsspp-013 | Walk raw pointers instead of calling checked accessors per element | An accessor like `ReadU32(addr)` may mask, bounds-check or translate the address on every call.
 - ppsspp-014 | Replace element-wise copy loops with one bulk copy | Copying arrays field by field in a loop leaves speed on the table compared with `memcpy`, which uses the widest moves and prefetch-friendly patterns.
@@ -311,7 +316,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-047 | Reset state by copying a prebuilt template | If an object goes back to the same initial state over and over, build that state once and restore it with a single `memcpy`.
 - ppsspp-059 | Hold rarely used heavy members behind a pointer | An embedded container in every element of a large array costs construction, destruction and memory for every element, even when it is almost always empty. (also: H2O, memcached, Pebble, curl, Netty)
 - ppsspp-069 | Let the consumer read with a stride instead of repacking | If data sits inside a wider buffer, many APIs (GL unpack row length, `memcpy2D`, image views) can read it in place with a pitch.
-- ppsspp-074 | Prefetch the next chunk of a streaming read | In a loop that walks memory linearly with enough work per element, an explicit prefetch a cache line or two ahead overlaps memory latency with computation.
+- ppsspp-074 | Prefetch the next chunk of a streaming read | In a loop that walks memory linearly with enough work per element, an explicit prefetch a cache line or two ahead overlaps memory latency with computation. (also: VOLK)
 - ppsspp-106 | Open-addressing hash map with a separate state array | Node-based hash maps chase pointers and allocate on every insert.
 - ppsspp-134 | Use the widest load/store the data allows | Moving a 12-byte record as three 32-bit moves, or a 16-bit field as two byte loads plus an OR, costs extra instructions and ports.
 - ppsspp-139 | Keep container entries small and stable | Large values stored inline in a map make rehashing, node allocation and iteration move more bytes, and their addresses can't be held safely.
@@ -433,6 +438,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-050 | Delete fields that are derivable, repeated, or debug-only | A pointer repeated in every chunk that the owner already knows, or a field used only by asserts or an unused feature, is pure per-instance cost.
 - varnish-051 | Point at one shared immutable descriptor instead of copying per instance | Put constant per-type data (name, function, properties) in a single static descriptor, and give each instance one pointer to it.
 - varnish-052 | Don't write statistics into read-mostly cached data | Hit counters and last-use timestamps written into otherwise read-only cached objects dirty their pages and cache lines.
+- volk-052 | Provide unaligned-load twins so misaligned buffers keep the widest vector path | For each vector kernel that requires aligned buffers, add a twin at the same register width that uses unaligned loads and stores, and let the dispatcher choose by pointer alignment.
 - zstd-044 | Store compact offsets from a movable base instead of pointers | Keep positions as 32-bit (or narrower) offsets from a base pointer that you can move.
 - zstd-045 | Store values at the narrowest width, and patch rare outliers out of band | Size table elements to the largest value they actually hold (U8 bit counts, U16 lengths).
 - zstd-047 | Keep a small fingerprint next to each entry so false candidates die without a second load | Store a few bits of an independent hash beside, or inside, each table entry.

@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+// Assign final ids to the new projects' draft cards and write the inputs for
+// the duplicate-detection pass.
+//
+//   node tools/perf-retrieval/prepare-dedupe.mjs
+//
+// Reads  .cache/work/<repo>/cards.json for every project in NEW_PROJECTS
+// Writes .cache/work/dedupe/new-cards.json          all new cards with their ids
+//        .cache/work/dedupe/bucket-NN.txt           new cards plus the existing index lines to compare against
+//
+// A bucket holds one or more lenses. Duplicates are looked for within a lens:
+// among the new cards themselves and against the existing library.
+
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { LENSES, REFS } from './library.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+export const NEW_PROJECTS = [
+  { repo: 'liquid-dsp', prefix: 'liquiddsp', name: 'liquid-dsp', url: 'https://github.com/jgaeddert/liquid-dsp', license: 'MIT' },
+  { repo: 'opus', prefix: 'opus', name: 'Opus', url: 'https://github.com/xiph/opus', license: 'BSD-3-Clause' },
+  { repo: 'volk', prefix: 'volk', name: 'VOLK', url: 'https://github.com/gnuradio/volk', license: 'LGPL-3.0-or-later' },
+  { repo: 'CMSIS-DSP', prefix: 'cmsisdsp', name: 'CMSIS-DSP', url: 'https://github.com/ARM-software/CMSIS-DSP', license: 'Apache-2.0' },
+];
+const BUCKET_MAX_BYTES = 170_000;
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const lensOrder = new Map(LENSES.map(([n], i) => [n, i]));
+  const all = [];
+  for (const p of NEW_PROJECTS) {
+    const path = join(ROOT, '.cache', 'work', p.repo, 'cards.json');
+    if (!existsSync(path)) { console.error(`missing ${path}`); process.exit(1); }
+    const cards = JSON.parse(readFileSync(path, 'utf8'))
+      .map((c, i) => ({ c, i }))
+      .sort((a, b) => lensOrder.get(a.c.lens) - lensOrder.get(b.c.lens) || a.i - b.i)
+      .map(({ c }, n) => ({ id: `${p.prefix}-${String(n + 1).padStart(3, '0')}`, prefix: p.prefix, source: p.name, ...c }));
+    all.push(...cards);
+    console.log(`${p.name}: ${cards.length} cards`);
+  }
+  const out = join(ROOT, '.cache', 'work', 'dedupe');
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'new-cards.json'), JSON.stringify(all, null, 1));
+
+  // One section per lens that has new cards, then pack sections into buckets.
+  const sections = [];
+  for (const [lens] of LENSES) {
+    const fresh = all.filter((c) => c.lens === lens);
+    if (!fresh.length) continue;
+    const existing = readFileSync(join(REFS, 'index', `${lens}.md`), 'utf8').replace(/\r\n/g, '\n').split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
+    const text = [
+      `######## LENS: ${lens}`, '',
+      `## NEW cards in this lens (${fresh.length})`, '',
+      ...fresh.map((c) => `${c.id} | ${c.title} | ${c.principle}`), '',
+      `## EXISTING library cards in this lens (${existing.length})`, '',
+      ...existing, '',
+    ].join('\n');
+    sections.push({ lens, text, fresh: fresh.length });
+  }
+  const buckets = [[]];
+  let size = 0;
+  for (const s of sections) {
+    if (buckets.at(-1).length && size + s.text.length > BUCKET_MAX_BYTES) { buckets.push([]); size = 0; }
+    buckets.at(-1).push(s); size += s.text.length;
+  }
+  buckets.forEach((b, i) => {
+    const name = `bucket-${String(i + 1).padStart(2, '0')}`;
+    writeFileSync(join(out, `${name}.txt`), b.map((s) => s.text).join('\n'));
+    console.log(`${name}: ${b.map((s) => `${s.lens} (${s.fresh} new)`).join(', ')} — ${Math.round(b.reduce((n, s) => n + s.text.length, 0) / 1024)} KB`);
+  });
+}

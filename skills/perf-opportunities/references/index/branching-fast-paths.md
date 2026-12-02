@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (152 techniques)
+# Lens: branching-fast-paths (158 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -9,6 +9,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-022 | Cumulative cases as a fall-through switch | When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison.
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
 - ares-085 | Test the steady-state case first and mark it likely | A state machine that spends almost all its time in one state should check that state first, with an early return and a `likely` hint.
+- cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape.
 - dolphin-034 | Move per-item branches to setup time | A branch on a value that is constant for a whole batch, such as a component count or a format flag, still runs once per item.
 - dolphin-043 | Check rare conditions once per slice, not every step | Testing for an external interrupt or pause request before every simulated instruction puts a load and branch in the innermost loop, though the condition changes rarely.
 - dolphin-045 | Stop a scan at a sentinel instead of checking every slot | Scanning a fixed-size array and testing each slot for "used" visits every slot even when only one or two are filled.
@@ -52,7 +53,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-109 | Replace if-chains with a switch on dense keys | A long chain of equality tests runs in linear time.
 - flycast-178 | Stop the per-tick pipeline as soon as the unit goes idle | If an early stage of a per-sample pipeline can switch the unit off, skip the remaining stages for that tick.
 - melonds-006 | Keep an active-set bitmask to skip idle units | If a hot loop updates N units and most are usually disabled, maintain a bitmask of the active ones whenever their configuration changes.
-- melonds-017 | Split a loop by region so classification happens once per region | If a loop body begins with "which zone is this element in?" and the zones are contiguous (head, middle, tail), write one loop per zone with the zone's logic built in.
+- melonds-017 | Split a loop by region so classification happens once per region | If a loop body begins with "which zone is this element in?" and the zones are contiguous (head, middle, tail), write one loop per zone with the zone's logic built in. (also: Opus)
 - melonds-018 | Clamp loop bounds up front instead of bounds-checking each iteration | Clip the iteration range to the valid interval once, before the loop. (also: zstd)
 - melonds-019 | Hoist loop-invariant work out of the inner loop | Anything that depends only on outer-loop variables should be computed outside the inner loop. (also: Aeron, NATS, Varnish)
 - melonds-020 | Fold an enable flag into a threshold so one compare covers both cases | "If feature X is on, test `v <= ref`; otherwise test `v == 0`" turns into a single comparison once the threshold is precomputed as `ref` when the feature is on and as the neutral value when it is off.
@@ -65,7 +66,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries.
 - melonds-164 | Instruction dispatch through a table indexed by extracted opcode bits | Decoding an instruction with nested ifs and switches costs several dependent branches.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.
-- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast)
+- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus)
 - mesen2-018 | Shape hot-loop control flow around the common case | Put the frequent case in the first branch, move rare code into a separate non-inlined function, and hoist calls that every branch makes.
 - mesen2-022 | Guard expensive hooks with an inline flag check | Split an instrumentation hook into a tiny inline wrapper that tests one boolean, and an out-of-line body that does the real work.
 - mesen2-045 | Rebind a function pointer when configuration changes | When a per-tick function branches on configuration that rarely changes (hardware variant, speed mode, attached peripherals), compile one specialized version per combination. (also: Flycast)
@@ -109,6 +110,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-198 | Hoist invariant masks and unroll small fixed trip counts | Compute values that don't change inside the loop before it starts.
 - mgba-200 | Cancel a drain loop by swapping the queue head aside | To make an event-dispatch loop interruptible at almost no cost, move the head pointer of the ready list into a side slot.
 - mgba-231 | Load packed sub-word data a word at a time and unpack with constant shifts | Fetch a whole row of packed elements in one memory access and extract each element in a fully unrolled sequence with constant shift amounts. (also: zstd)
+- opus-027 | Keep values away from zero at the source instead of testing every use | Floor values with a tiny epsilon where they are produced, add an epsilon instead of clamping, or take one early return for tiny inputs, so consumers can drop per-element zero tests and divisor checks.
+- opus-030 | Replace per-element range checks with one block-level test | Instead of guarding every sample against NaN or out-of-range values, compute one cheap aggregate over the block (a sum of squares, a min/max during an existing pass) and run the corrective or stricter path…
+- opus-031 | Peel the first argmax iteration and mark the update branch unlikely | In an argmax search, compute element 0 before the loop and start the best value from it instead of a sentinel, then mark the rarely taken "new best" branch with a branch-expectation hint.
 - pcsx2-002 | Gate values with an AND mask instead of multiplying by 0 or 1 | If a per-channel on/off switch is stored as 0 or 1 and applied by multiplication, every sample pays for an integer multiply.
 - pcsx2-004 | Test the hottest key before the general dispatch | When a single input dominates calls to a multi-way handler, check for it first and return directly.
 - pcsx2-090 | Drop redundant masking when the address width already bounds it | If an address or index is already limited by its type or by the lookup that follows, an extra `& mask` with a conditional choice of mask adds a compare, a select and an AND to every access for nothing.
@@ -120,13 +124,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-006 | Early-out when the operation is an identity | Generic transforms often run with neutral parameters.
 - ppsspp-016 | Specialize the loop for the common configuration | A general loop that applies offset, mask and shift per element pays for flexibility it rarely uses.
 - ppsspp-025 | Call the hottest handler directly, bypassing generic dispatch | A generic dispatcher (decode the ID, look up a table, run common prologue logic) adds overhead to every call.
-- ppsspp-050 | Turn impossible-case checks on hot accessors into debug asserts | If an accessor is called constantly and its arguments are valid by construction, move the validation into a debug-only assert and inline the function.
-- ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up.
+- ppsspp-050 | Turn impossible-case checks on hot accessors into debug asserts | If an accessor is called constantly and its arguments are valid by construction, move the validation into a debug-only assert and inline the function. (also: Opus)
+- ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up. (also: liquid-dsp)
 - ppsspp-063 | Inline the fast check, keep the slow body out of line | For a function called on every item whose usual answer is “nothing changed”, put the quick test in an inline header wrapper and the rest in an out-of-line function.
 - ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS)
 - ppsspp-096 | Inner loop for runs of the same command | If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself.
 - ppsspp-097 | Check a cheap inline condition before a virtual call | If a virtual method usually has nothing to do, test the condition through a non-virtual inline accessor at the call site.
-- ppsspp-122 | Dedicated fast path for the dominant special case | A general routine pays for generality on every call.
+- ppsspp-122 | Dedicated fast path for the dominant special case | A general routine pays for generality on every call. (also: Opus)
 - ppsspp-146 | A tight inner loop for the hot subset of commands | If a stream of commands is dominated by a few opcodes, put a small dedicated loop in front of the general dispatcher.
 - ppsspp-160 | Fast path for the aligned, full-size case | General code that handles every offset, size and permutation is slow for the usual case.
 - ppsspp-184 | Reject or short-circuit the common trivial case first | Put the cheapest test for "nothing to do" at the top of a costly routine: fully outside the bounds, no clipping needed, lane masked off, channel unused.
@@ -156,3 +160,5 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-140 | Resumable unrolled loops via switch-into-loop | When a loop body is a fixed cycle of N steps that may stop at any step and resume later, unroll the cycle inside a `do` loop and jump into it with a `switch` on the saved step index (Duff's device).
 - snes9x-151 | Branch-free clamp to a signed 16-bit range | Check for overflow by casting to the narrow type and comparing.
 - snes9x-153 | Order branches by measured frequency | Arrange if/else chains so the most frequent case is tested first and falls through, and record the measured frequencies in the code. (also: H2O)
+- volk-005 | Turn sign-threshold slicing into compare masks narrowed to bytes | When a loop writes 1 or 0 depending on a comparison, store the comparison result directly instead of branching between two stores.
+- volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant.

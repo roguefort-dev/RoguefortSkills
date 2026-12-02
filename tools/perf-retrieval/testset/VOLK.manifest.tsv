@@ -1,0 +1,169 @@
+card	folded_from	commit	date	path	function	start	end
+cmsisdsp-028	volk-048	4c957bfa69	2018-01-29	kernels/volk/volk_32f_tanh_32f.h	volk_32f_tanh_32f_a_avx2	231	278
+cmsisdsp-028	volk-048	4c957bfa69	2018-01-29	kernels/volk/volk_32f_tanh_32f.h	volk_32f_tanh_32f_u_avx2	403	450
+cmsisdsp-028	volk-048	4c957bfa69	2018-01-29	kernels/volk/volk_32f_x2_pow_32f.h	volk_32f_x2_pow_32f_a_avx2	91	195
+cmsisdsp-028	volk-048	4c957bfa69	2018-01-29	kernels/volk/volk_32f_x2_pow_32f.h	volk_32f_x2_pow_32f_u_avx2	475	580
+cmsisdsp-028	volk-048	4c957bfa69	2018-01-29	kernels/volk/volk_32f_x3_sum_of_poly_32f.h	volk_32f_x3_sum_of_poly_32f_a_avx2	186	250
+cmsisdsp-028	volk-048	4c957bfa69	2018-01-29	kernels/volk/volk_32f_x3_sum_of_poly_32f.h	volk_32f_x3_sum_of_poly_32f_u_avx2	526	590
+cmsisdsp-028	volk-048	4c957bfa69	2018-01-29	lib/kernel_tests.h	init_test_list	21	157
+cmsisdsp-030	volk-040	69ca561c26	2017-10-02	lib/kernel_tests.h	init_test_list	21	158
+cmsisdsp-030	volk-040	a9b98d1d30	2020-03-24	kernels/volk/volk_32fc_index_max_16u.h	volk_32fc_index_max_16u_a_avx2	88	163
+cmsisdsp-030	volk-040	a9b98d1d30	2020-03-24	kernels/volk/volk_32fc_index_max_16u.h	volk_32fc_index_max_16u_u_avx2	327	402
+cmsisdsp-030	volk-040	a9b98d1d30	2020-03-24	kernels/volk/volk_32fc_index_max_32u.h	volk_32fc_index_max_32u_a_avx2	81	155
+cmsisdsp-030	volk-040	a9b98d1d30	2020-03-24	kernels/volk/volk_32fc_index_max_32u.h	volk_32fc_index_max_32u_u_avx2	315	389
+duckstation-128	volk-032	eb177296a6	2017-08-23	lib/kernel_tests.h	init_test_list	21	160
+duckstation-128	volk-032	000e5187c1	2017-08-24	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_u_axv	126	148
+duckstation-128	volk-032	000e5187c1	2017-08-24	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_a_axv	156	178
+duckstation-128	volk-032	000e5187c1	2017-08-24	lib/kernel_tests.h	init_test_list	21	160
+duckstation-128	volk-032	54f5c93afb	2018-04-06	lib/kernel_tests.h	init_test_list	21	151
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_a_avx2	53	81
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_a_avx512	88	118
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_generic	124	133
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_a_sse2	141	167
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_a_avx	174	205
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_neon	213	245
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_neonv8	251	282
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_u_avx2	296	324
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_u_avx512	331	361
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_u_sse2	368	394
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_u_avx	402	433
+duckstation-128	volk-032	c137eb4efe	2026-08-30	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_rvv	440	452
+duckstation-128	volk-033	aaf2b14306	2017-08-07	lib/kernel_tests.h	init_test_list	21	149
+duckstation-128	volk-033	78769e22c7	2017-08-15	kernels/volk/volk_32fc_s32f_deinterleave_real_16i.h	volk_32fc_s32f_deinterleave_real_16i_a_avx2	83	131
+duckstation-128	volk-033	78769e22c7	2017-08-15	kernels/volk/volk_32fc_s32f_deinterleave_real_16i.h	volk_32fc_s32f_deinterleave_real_16i_u_avx2	213	261
+duckstation-128	volk-033	78769e22c7	2017-08-15	kernels/volk/volk_8ic_s32f_deinterleave_real_32f.h	volk_8ic_s32f_deinterleave_real_32f_a_avx2	65	114
+duckstation-128	volk-033	78769e22c7	2017-08-15	kernels/volk/volk_8ic_s32f_deinterleave_real_32f.h	volk_8ic_s32f_deinterleave_real_32f_u_avx2	246	295
+duckstation-128	volk-033	78769e22c7	2017-08-15	lib/kernel_tests.h	init_test_list	21	159
+duckstation-128	volk-033	000e5187c1	2017-08-24	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_u_axv	126	148
+duckstation-128	volk-033	000e5187c1	2017-08-24	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_a_axv	156	178
+duckstation-128	volk-033	000e5187c1	2017-08-24	lib/kernel_tests.h	init_test_list	21	160
+duckstation-128	volk-033	0854b232ff	2019-10-28	kernels/volk/volk_32fc_convert_16ic.h	volk_32fc_convert_16ic_neon	168	217
+duckstation-128	volk-033	d630d45e6f	2023-01-19	lib/kernel_tests.h	init_test_list	34	188
+duckstation-128	volk-033	895a1c2dd7	2025-11-21	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_a_avx2	53	80
+duckstation-128	volk-033	895a1c2dd7	2025-11-21	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_a_avx512	87	116
+duckstation-128	volk-033	895a1c2dd7	2025-11-21	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_u_avx2	252	279
+duckstation-128	volk-033	895a1c2dd7	2025-11-21	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_u_avx512	286	315
+duckstation-128	volk-033	baa6f7e7e8	2026-08-25	kernels/volk/volk_32f_s32f_x2_convert_8u.h	volk_32f_s32f_x2_convert_8u_generic	81	93
+duckstation-128	volk-033	baa6f7e7e8	2026-08-25	kernels/volk/volk_32f_s32f_x2_convert_8u.h	volk_32f_s32f_x2_convert_8u_u_avx2_fma	101	160
+duckstation-128	volk-033	baa6f7e7e8	2026-08-25	kernels/volk/volk_32f_s32f_x2_convert_8u.h	volk_32f_s32f_x2_convert_8u_u_avx2	168	235
+duckstation-128	volk-033	baa6f7e7e8	2026-08-25	kernels/volk/volk_32f_s32f_x2_convert_8u.h	volk_32f_s32f_x2_convert_8u_u_sse2	243	303
+duckstation-128	volk-033	baa6f7e7e8	2026-08-25	kernels/volk/volk_32f_s32f_x2_convert_8u.h	volk_32f_s32f_x2_convert_8u_u_sse	311	349
+duckstation-128	volk-033	baa6f7e7e8	2026-08-25	kernels/volk/volk_32f_s32f_x2_convert_8u.h	volk_32f_s32f_x2_convert_8u_a_avx2_fma	364	423
+duckstation-128	volk-033	baa6f7e7e8	2026-08-25	kernels/volk/volk_32f_s32f_x2_convert_8u.h	volk_32f_s32f_x2_convert_8u_a_avx2	431	498
+duckstation-128	volk-033	baa6f7e7e8	2026-08-25	kernels/volk/volk_32f_s32f_x2_convert_8u.h	volk_32f_s32f_x2_convert_8u_a_sse2	506	566
+duckstation-128	volk-033	baa6f7e7e8	2026-08-25	kernels/volk/volk_32f_s32f_x2_convert_8u.h	volk_32f_s32f_x2_convert_8u_a_sse	573	611
+duckstation-128	volk-033	baa6f7e7e8	2026-08-25	kernels/volk/volk_32f_s32f_x2_convert_8u.h	volk_32f_s32f_x2_convert_8u_neon	618	681
+duckstation-128	volk-033	baa6f7e7e8	2026-08-25	kernels/volk/volk_32f_s32f_x2_convert_8u.h	volk_32f_s32f_x2_convert_8u_neonv8	687	751
+liquiddsp-062	volk-025	5e92aa3eae	2011-01-25	lib/qa_volk.cc	suite	117	211
+mgba-052	volk-036	7bc5813f1b	2019-09-14	kernels/volk/volk_32fc_deinterleave_64f_x2.h	volk_32fc_deinterleave_64f_x2_u_avx	82	124
+mgba-052	volk-036	7bc5813f1b	2019-09-14	kernels/volk/volk_32fc_deinterleave_64f_x2.h	volk_32fc_deinterleave_64f_x2_u_sse2	130	168
+mgba-052	volk-036	7bc5813f1b	2019-09-14	kernels/volk/volk_32fc_deinterleave_64f_x2.h	volk_32fc_deinterleave_64f_x2_generic	173	186
+mgba-052	volk-036	7bc5813f1b	2019-09-14	kernels/volk/volk_32fc_deinterleave_64f_x2.h	volk_32fc_deinterleave_64f_x2_a_avx	202	244
+mgba-052	volk-036	7bc5813f1b	2019-09-14	kernels/volk/volk_32fc_deinterleave_64f_x2.h	volk_32fc_deinterleave_64f_x2_a_sse2	250	288
+mgba-052	volk-036	7bc5813f1b	2019-09-14	kernels/volk/volk_32fc_deinterleave_64f_x2.h	volk_32fc_deinterleave_64f_x2_a_generic	293	306
+mgba-052	volk-036	eb7315fed5	2019-09-15	kernels/volk/volk_32fc_deinterleave_real_64f.h	volk_32fc_deinterleave_real_64f_a_avx2	80	113
+mgba-052	volk-036	eb7315fed5	2019-09-15	kernels/volk/volk_32fc_deinterleave_real_64f.h	volk_32fc_deinterleave_real_64f_a_sse2	119	149
+mgba-052	volk-036	eb7315fed5	2019-09-15	kernels/volk/volk_32fc_deinterleave_real_64f.h	volk_32fc_deinterleave_real_64f_generic	155	166
+mgba-052	volk-036	eb7315fed5	2019-09-15	kernels/volk/volk_32fc_deinterleave_real_64f.h	volk_32fc_deinterleave_real_64f_u_avx2	181	214
+opus-062	volk-008	44db051e4c	2017-08-10	lib/kernel_tests.h	init_test_list	21	152
+opus-062	volk-008	cf5d05e962	2017-09-14	lib/kernel_tests.h	init_test_list	21	155
+opus-062	volk-008	4900bb6fd3	2021-05-20	include/volk/volk_neon_intrinsics.h	_neon_accumulate_square_sum_f32	280	294
+ppsspp-074	volk-053	a3321f3e09	2025-11-22	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_a_avx2	53	80
+ppsspp-074	volk-053	a3321f3e09	2025-11-22	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_a_avx512	87	116
+ppsspp-074	volk-053	a3321f3e09	2025-11-22	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_u_avx2	252	279
+ppsspp-074	volk-053	a3321f3e09	2025-11-22	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_u_avx512	286	315
+ppsspp-171	volk-019	2f0dc90ad0	2017-05-04	kernels/volk/volk_32f_accumulator_s32f.h	volk_32f_accumulator_s32f_a_sse	74	105
+ppsspp-171	volk-019	20ef7a1f2a	2025-11-23	include/volk/volk_avx512_intrinsics.h	_mm512_complexconjugatemul_ps	71	100
+redis-116	volk-007	b94615f0fd	2017-08-10	lib/kernel_tests.h	init_test_list	21	154
+volk-001		ee5390c424	2018-02-14	lib/kernel_tests.h	init_test_list	20	153
+volk-006		d64eea17f8	2017-09-19	lib/kernel_tests.h	init_test_list	21	155
+volk-006		d6eb617177	2017-10-02	lib/kernel_tests.h	init_test_list	21	155
+volk-009		c02529b3c2	2019-12-08	kernels/volk/volk_32fc_x2_s32f_square_dist_scalar_mult_32f.h	volk_32fc_x2_s32f_square_dist_scalar_mult_32f_a_sse3	255	329
+volk-011		166eb473aa	2017-09-21	kernels/volk/volk_32f_x3_sum_of_poly_32f.h	volk_32f_x3_sum_of_poly_32f_u_avx	308	374
+volk-011		166eb473aa	2017-09-21	lib/kernel_tests.h	init_test_list	21	155
+volk-012		5d888cc700	2018-01-28	kernels/volk/volk_32f_cos_32f.h	volk_32f_cos_32f_a_sse4_1	82	163
+volk-012		5d888cc700	2018-01-28	kernels/volk/volk_32f_cos_32f.h	volk_32f_cos_32f_u_sse4_1	177	245
+volk-012		5d888cc700	2018-01-28	kernels/volk/volk_32f_cos_32f.h	volk_32f_cos_32f_generic	310	320
+volk-012		5d888cc700	2018-01-28	kernels/volk/volk_32f_sin_32f.h	volk_32f_sin_32f_a_sse4_1	82	151
+volk-012		5d888cc700	2018-01-28	kernels/volk/volk_32f_sin_32f.h	volk_32f_sin_32f_u_sse4_1	164	231
+volk-012		5d888cc700	2018-01-28	kernels/volk/volk_32f_sin_32f.h	volk_32f_sin_32f_generic	238	249
+volk-012		5d888cc700	2018-01-28	kernels/volk/volk_32f_tan_32f.h	volk_32f_tan_32f_a_sse4_1	84	157
+volk-012		5d888cc700	2018-01-28	kernels/volk/volk_32f_tan_32f.h	volk_32f_tan_32f_u_sse4_1	170	242
+volk-012		5d888cc700	2018-01-28	kernels/volk/volk_32f_tan_32f.h	volk_32f_tan_32f_generic	249	260
+volk-013		d66efdb628	2023-12-14	kernels/volk/volk_32fc_s32f_magnitude_16i.h	volk_32fc_s32f_magnitude_16i_generic	70	85
+volk-013		d66efdb628	2023-12-14	kernels/volk/volk_32fc_s32f_magnitude_16i.h	volk_32fc_s32f_magnitude_16i_a_sse	192	243
+volk-015		230a4f0200	2025-11-11	kernels/volk/volk_32f_log2_32f.h	volk_32f_log2_32f_u_avx512	705	786
+volk-015		230a4f0200	2025-11-11	kernels/volk/volk_32f_log2_32f.h	volk_32f_log2_32f_a_avx512	805	886
+volk-017		a8ca543df7	2024-02-01	kernels/volk/volk_8u_x4_conv_k7_r2_8u.h	volk_8u_x4_conv_k7_r2_8u_neonspiral	612	894
+volk-018		aaf2b14306	2017-08-07	lib/kernel_tests.h	init_test_list	21	149
+volk-018		b990779b08	2017-08-10	lib/kernel_tests.h	init_test_list	21	149
+volk-018		5eeee3a1ba	2018-04-04	lib/kernel_tests.h	init_test_list	21	151
+volk-018		146ea5fe0e	2018-04-06	lib/kernel_tests.h	init_test_list	21	153
+volk-018		33a80b2c5d	2018-04-08	kernels/volk/volk_64f_x2_min_64f.h	volk_64f_x2_min_64f_a_avx	80	112
+volk-020		68d60c3f4e	2017-08-14	lib/kernel_tests.h	init_test_list	21	161
+volk-021		ee03319a79	2021-02-09	kernels/volk/volk_8i_s32f_convert_32f.h	volk_8i_s32f_convert_32f_neon	299	350
+volk-021		d7cd40c5ce	2025-12-05	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_neon	213	240
+volk-021		d7cd40c5ce	2025-12-05	kernels/volk/volk_32f_64f_add_64f.h	volk_32f_64f_add_64f_neon	87	124
+volk-021		d7cd40c5ce	2025-12-05	kernels/volk/volk_32f_x2_dot_prod_32f.h	volk_32f_x2_dot_prod_32f_neonopts	851	892
+volk-021		d7cd40c5ce	2025-12-05	kernels/volk/volk_32f_x2_dot_prod_32f.h	volk_32f_x2_dot_prod_32f_neon	898	934
+volk-021		d7cd40c5ce	2025-12-05	kernels/volk/volk_32fc_x2_multiply_32fc.h	volk_32fc_x2_multiply_32fc_neon_opttests	396	433
+volk-023		05b92b79c1	2018-01-23	lib/kernel_tests.h	init_test_list	21	157
+volk-027		6d6350ece7	2017-08-24	lib/kernel_tests.h	init_test_list	21	160
+volk-028		d64eea17f8	2017-09-19	lib/kernel_tests.h	init_test_list	21	155
+volk-028		83832b2b92	2018-04-03	kernels/volk/volk_32fc_x2_s32f_square_dist_scalar_mult_32f.h	volk_32fc_x2_s32f_square_dist_scalar_mult_32f_generic	182	199
+volk-029		8e06a65d99	2020-04-08	include/volk/volk_avx_intrinsics.h	_mm256_complexmul_ps	32	42
+volk-029		8e06a65d99	2020-04-08	include/volk/volk_avx_intrinsics.h	_mm256_complexconjugatemul_ps	50	54
+volk-029		8e06a65d99	2020-04-08	kernels/volk/volk_32fc_x2_divide_32fc.h	volk_32fc_x2_divide_32fc_generic	193	206
+volk-029		8e06a65d99	2020-04-08	kernels/volk/volk_32fc_x2_divide_32fc.h	volk_32fc_x2_divide_32fc_a_avx	284	329
+volk-029		8e06a65d99	2020-04-08	kernels/volk/volk_32fc_x2_divide_32fc.h	volk_32fc_x2_divide_32fc_a_generic	385	398
+volk-030		20ef7a1f2a	2025-11-23	include/volk/volk_avx512_intrinsics.h	_mm512_complexconjugatemul_ps	71	100
+volk-031		23f833d277	2017-08-14	lib/kernel_tests.h	init_test_list	21	149
+volk-034		a1aefccd68	2017-08-10	lib/kernel_tests.h	init_test_list	21	152
+volk-035		0e489ab443	2017-08-22	lib/kernel_tests.h	init_test_list	21	160
+volk-035		13b58f1dd2	2017-08-23	lib/kernel_tests.h	init_test_list	21	160
+volk-035		af6b294304	2017-08-24	lib/kernel_tests.h	init_test_list	21	160
+volk-037		2ad45bd210	2017-09-18	lib/kernel_tests.h	init_test_list	21	155
+volk-038		2b6c33e0d8	2017-08-14	lib/kernel_tests.h	init_test_list	21	159
+volk-038		8250c36ee8	2019-09-14	kernels/volk/volk_32f_64f_add_64f.h	volk_32f_64f_add_64f_generic	79	91
+volk-038		8250c36ee8	2019-09-14	kernels/volk/volk_32f_64f_add_64f.h	volk_32f_64f_add_64f_u_avx	105	146
+volk-038		8250c36ee8	2019-09-14	kernels/volk/volk_32f_64f_add_64f.h	volk_32f_64f_add_64f_a_avx	156	197
+volk-038		e8557902c6	2026-08-25	kernels/volk/volk_32f_convert_64f.h	volk_32f_convert_64f_u_avx	62	89
+volk-038		e8557902c6	2026-08-25	kernels/volk/volk_32f_convert_64f.h	volk_32f_convert_64f_u_sse2	96	130
+volk-038		e8557902c6	2026-08-25	kernels/volk/volk_32f_convert_64f.h	volk_32f_convert_64f_generic	136	147
+volk-038		e8557902c6	2026-08-25	kernels/volk/volk_32f_convert_64f.h	volk_32f_convert_64f_a_avx	163	190
+volk-038		e8557902c6	2026-08-25	kernels/volk/volk_32f_convert_64f.h	volk_32f_convert_64f_a_sse2	196	230
+volk-038		e8557902c6	2026-08-25	kernels/volk/volk_32f_convert_64f.h	volk_32f_convert_64f_neonv8	236	269
+volk-041		ca2b92eb77	2015-07-27	lib/kernel_tests.h	init_test_list	21	137
+volk-041		046bbd0464	2018-01-02	lib/kernel_tests.h	init_test_list	21	158
+volk-042		164f71dda2	2015-08-03	kernels/volk/volk_8u_x3_encodepolar_8u_x2.h	encodepolar_single_stage	87	101
+volk-042		164f71dda2	2015-08-03	kernels/volk/volk_8u_x3_encodepolar_8u_x2.h	volk_8u_x3_encodepolar_8u_x2_u_ssse3	151	266
+volk-042		164f71dda2	2015-08-03	kernels/volk/volk_8u_x3_encodepolar_8u_x2.h	volk_8u_x3_encodepolar_8u_x2_a_ssse3	277	392
+volk-042		164f71dda2	2015-08-03	lib/kernel_tests.h	init_test_list	21	138
+volk-043		bd8580b585	2018-01-15	kernels/volk/volk_8u_x4_conv_k7_r2_8u.h	volk_8u_x4_conv_k7_r2_8u_avx2	130	415
+volk-045		bb1ed3ba7c	2024-02-27	lib/kernel_tests.h	init_test_list	35	204
+volk-045		7f4918cfa0	2025-11-10	kernels/volk/volk_32f_atan_32f.h	volk_32f_atan_32f_a_avx512dq	85	116
+volk-045		7f4918cfa0	2025-11-10	kernels/volk/volk_32f_atan_32f.h	volk_32f_atan_32f_a_avx2_fma	122	150
+volk-045		7f4918cfa0	2025-11-10	kernels/volk/volk_32f_atan_32f.h	volk_32f_atan_32f_a_avx2	156	184
+volk-045		7f4918cfa0	2025-11-10	kernels/volk/volk_32f_atan_32f.h	volk_32f_atan_32f_a_sse4_1	190	218
+volk-045		7f4918cfa0	2025-11-10	kernels/volk/volk_32f_atan_32f.h	volk_32f_atan_32f_u_avx512dq	228	259
+volk-045		7f4918cfa0	2025-11-10	kernels/volk/volk_32f_atan_32f.h	volk_32f_atan_32f_u_avx2_fma	264	292
+volk-045		7f4918cfa0	2025-11-10	kernels/volk/volk_32f_atan_32f.h	volk_32f_atan_32f_u_avx2	297	325
+volk-045		7f4918cfa0	2025-11-10	kernels/volk/volk_32f_atan_32f.h	volk_32f_atan_32f_u_sse4_1	331	359
+volk-046		81dbe85efc	2014-06-09	kernels/volk/volk_32f_log2_32f_mine.cc	print128_num	8	13
+volk-046		81dbe85efc	2014-06-09	kernels/volk/volk_32f_log2_32f_mine.cc	print128f_num	15	20
+volk-046		81dbe85efc	2014-06-09	kernels/volk/volk_32f_log2_32f_mitLicense.cc	print128_num	18	23
+volk-046		81dbe85efc	2014-06-09	kernels/volk/volk_32f_log2_32f_mitLicense.cc	print128f_num	25	30
+volk-047		81dbe85efc	2014-06-09	kernels/volk/volk_32f_log2_32f_mine.cc	print128_num	8	13
+volk-047		81dbe85efc	2014-06-09	kernels/volk/volk_32f_log2_32f_mine.cc	print128f_num	15	20
+volk-047		81dbe85efc	2014-06-09	kernels/volk/volk_32f_log2_32f_mitLicense.cc	print128_num	18	23
+volk-047		81dbe85efc	2014-06-09	kernels/volk/volk_32f_log2_32f_mitLicense.cc	print128f_num	25	30
+volk-047		166eb473aa	2017-09-21	kernels/volk/volk_32f_x3_sum_of_poly_32f.h	volk_32f_x3_sum_of_poly_32f_u_avx	308	374
+volk-047		166eb473aa	2017-09-21	lib/kernel_tests.h	init_test_list	21	155
+volk-050		d7cd40c5ce	2025-12-05	kernels/volk/volk_16ic_convert_32fc.h	volk_16ic_convert_32fc_neon	213	240
+volk-050		d7cd40c5ce	2025-12-05	kernels/volk/volk_32f_64f_add_64f.h	volk_32f_64f_add_64f_neon	87	124
+volk-050		d7cd40c5ce	2025-12-05	kernels/volk/volk_32f_x2_dot_prod_32f.h	volk_32f_x2_dot_prod_32f_neonopts	851	892
+volk-050		d7cd40c5ce	2025-12-05	kernels/volk/volk_32f_x2_dot_prod_32f.h	volk_32f_x2_dot_prod_32f_neon	898	934
+volk-050		d7cd40c5ce	2025-12-05	kernels/volk/volk_32fc_x2_multiply_32fc.h	volk_32fc_x2_multiply_32fc_neon_opttests	396	433
+volk-052		3df7ec5305	2015-05-20	kernels/volk/volk_32f_binary_slicer_8i.h	volk_32f_binary_slicer_8i_a_avx2	117	192
+volk-059		a22145a569	2025-11-22	lib/qa_utils.cc	run_volk_tests	550	930
+volk-059		ff27a8f622	2025-11-25	apps/volk_profile.cc	main	44	160

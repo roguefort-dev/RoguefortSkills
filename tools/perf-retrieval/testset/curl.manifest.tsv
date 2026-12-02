@@ -1,0 +1,2016 @@
+card	folded_from	commit	date	path	function	start	end
+curl-001		62f0f5571d	2007-06-26	lib/hash.c	hash_str	36	48
+curl-001		62f0f5571d	2007-06-26	lib/hash.c	Curl_hash_init	65	89
+curl-001		62f0f5571d	2007-06-26	lib/hash.c	Curl_hash_alloc	91	106
+curl-001		62f0f5571d	2007-06-26	lib/hash.c	hash_key_compare	108	118
+curl-001		62f0f5571d	2007-06-26	lib/hash.c	mk_hash_element	120	143
+curl-001		62f0f5571d	2007-06-26	lib/hash.c	Curl_hash_add	151	183
+curl-001		62f0f5571d	2007-06-26	lib/hash.c	Curl_hash_delete	186	200
+curl-001		62f0f5571d	2007-06-26	lib/hash.c	Curl_hash_pick	202	217
+curl-001		62f0f5571d	2007-06-26	lib/hostip.c	Curl_global_host_cache_init	131	137
+curl-001		62f0f5571d	2007-06-26	lib/hostip.c	Curl_mk_dnscache	538	541
+curl-001		62f0f5571d	2007-06-26	lib/multi.c	sh_init	326	329
+curl-001		7632c0d25a	2022-08-27	lib/easy.c	easy_perform	704	762
+curl-001		7632c0d25a	2022-08-27	lib/hostip.c	Curl_init_dnscache	1008	1012
+curl-001		7632c0d25a	2022-08-27	lib/multi.c	curl_multi_init	451	455
+curl-001		7632c0d25a	2022-08-27	lib/share.c	curl_share_init	37	48
+curl-001		7632c0d25a	2022-08-27	tests/unit/unit1305.c	unit_setup	49	59
+curl-001		61275672b4	2023-09-14	lib/cookie.c	freecookie	113	124
+curl-001		61275672b4	2023-09-14	lib/cookie.c	Curl_cookie_init	1213	1307
+curl-001		61275672b4	2023-09-14	lib/cookie.c	dup_cookie	1370	1394
+curl-001		61275672b4	2023-09-14	lib/cookie.c	Curl_cookie_cleanup	1594	1603
+curl-001		61275672b4	2023-09-14	lib/easy.c	curl_easy_duphandle	896	1038
+curl-002		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_str	37	54
+curl-002		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_num	56	67
+curl-002		9ebcfe9dff	2002-04-12	lib/hash.c	hash_element_dtor	69	82
+curl-002		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_init	84	97
+curl-002		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_alloc	99	111
+curl-002		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_key_compare	133	152
+curl-002		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_add_or_update	154	186
+curl-002		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_extended_delete	188	210
+curl-002		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_extended_find	212	233
+curl-002		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_clean	248	259
+curl-002		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_destroy	267	277
+curl-002		62f0f5571d	2007-06-26	lib/hash.c	hash_str	36	48
+curl-002		62f0f5571d	2007-06-26	lib/hash.c	Curl_hash_init	65	89
+curl-002		62f0f5571d	2007-06-26	lib/hash.c	Curl_hash_alloc	91	106
+curl-002		62f0f5571d	2007-06-26	lib/hash.c	hash_key_compare	108	118
+curl-002		62f0f5571d	2007-06-26	lib/hash.c	mk_hash_element	120	143
+curl-002		62f0f5571d	2007-06-26	lib/hash.c	Curl_hash_add	151	183
+curl-002		62f0f5571d	2007-06-26	lib/hash.c	Curl_hash_delete	186	200
+curl-002		62f0f5571d	2007-06-26	lib/hash.c	Curl_hash_pick	202	217
+curl-002		62f0f5571d	2007-06-26	lib/hostip.c	Curl_global_host_cache_init	131	137
+curl-002		62f0f5571d	2007-06-26	lib/hostip.c	Curl_mk_dnscache	538	541
+curl-002		62f0f5571d	2007-06-26	lib/multi.c	sh_init	326	329
+curl-002		b2ea1bfcd6	2015-04-28	lib/hash.c	Curl_str_key_compare	309	321
+curl-002		8eaf884417	2016-03-14	lib/multi.c	sh_addentry	176	203
+curl-002		8eaf884417	2016-03-14	lib/multi.c	sh_delentry	207	218
+curl-002		8eaf884417	2016-03-14	lib/multi.c	singlesocket	1991	2136
+curl-002		8eaf884417	2016-03-14	lib/multi.c	Curl_multi_closed	2148	2167
+curl-002		8eaf884417	2016-03-14	lib/multi.c	multi_socket	2226	2359
+curl-002		8eaf884417	2016-03-14	lib/multi.c	curl_multi_assign	2738	2754
+curl-002		8eaf884417	2016-03-14	lib/multi.c	Curl_multi_dump	2809	2840
+curl-002		d08d16cac3	2024-09-26	lib/multi.c	trhash	243	249
+curl-010		64fa3b8d64	2016-02-04	lib/vtls/nss.c	dup_nickname	322	341
+curl-010		64fa3b8d64	2016-02-04	lib/vtls/nss.c	check_issuer_cert	924	953
+curl-010		4cfa5bcc9a	2023-04-11	lib/setopt.c	setstropt_userpwd	109	146
+curl-010		4cfa5bcc9a	2023-04-11	lib/url.c	Curl_parse_login_details	2557	2659
+curl-010		4cfa5bcc9a	2023-04-11	lib/urlapi.c	junkscan	379	399
+curl-010		4cfa5bcc9a	2023-04-11	lib/urlapi.c	parse_hostname_login	408	500
+curl-010		4cfa5bcc9a	2023-04-11	lib/urlapi.c	Curl_parse_port	502	566
+curl-010		4cfa5bcc9a	2023-04-11	lib/urlapi.c	ipv4_normalize	657	733
+curl-010		4cfa5bcc9a	2023-04-11	lib/urlapi.c	decode_host	736	763
+curl-010		4cfa5bcc9a	2023-04-11	lib/urlapi.c	dedotdotify	786	911
+curl-010		4cfa5bcc9a	2023-04-11	lib/urlapi.c	curl_url_get	1398	1666
+curl-010		4cfa5bcc9a	2023-04-11	lib/urlapi.c	curl_url_set	1668	1946
+curl-010		4cfa5bcc9a	2023-04-11	tests/libtest/lib1560.c	huge	1451	1504
+curl-010		44deccf907	2025-02-12	lib/urlapi.c	junkscan	335	358
+curl-010		44deccf907	2025-02-12	lib/urlapi.c	parseurl	932	1284
+curl-010		f228410f77	2026-09-24	lib/http.c	Curl_verify_header	3862	3895
+curl-010		1f0346f060	2026-10-23	lib/http.c	Curl_verify_header	3812	3848
+curl-010		5ac3541cb4	2025-10-15	lib/ftp.c	ftp_setup_connection	4423	4499
+curl-012		07dd60c05b	2024-01-08	src/tool_getparam.c	GetFileAndPassword	500	511
+curl-012		4464c9f2c6	2024-06-10	src/tool_writeout.c	ourWriteOut	512	676
+curl-012		4464c9f2c6	2024-06-10	src/tool_writeout_json.c	ourWriteOutJSON	103	121
+curl-014		9b6545c479	2001-11-01	lib/url.c	ConnectionExists	964	1022
+curl-014		1d7ce36791	2004-05-12	lib/mprintf.c	addbyter	983	995
+curl-014		1d7ce36791	2004-05-12	lib/mprintf.c	alloc_addbyter	1030	1061
+curl-014		1d7ce36791	2004-05-12	lib/mprintf.c	storebuffer	1115	1121
+curl-014		b12c2b91df	2022-05-18	lib/strcase.c	Curl_raw_toupper	33	38
+curl-014		b12c2b91df	2022-05-18	lib/strcase.c	raw_tolower	43	48
+curl-014		b12c2b91df	2022-05-18	lib/strcase.c	Curl_strcasecompare	60	73
+curl-014		35b0490aab	2026-09-11	lib/peer.c	peer_same_hostname	329	339
+curl-014		35b0490aab	2026-09-11	lib/url.c	url_match_multiplex_limits	685	707
+curl-015		e80c893254	2025-06-24	lib/multi.c	multi_xfers_add	339	374
+curl-015		e80c893254	2025-06-24	lib/uint-bset.c	Curl_uint_bset_resize	46	65
+curl-015		e80c893254	2025-06-24	lib/uint-bset.c	Curl_uint_bset_empty	94	102
+curl-015		e80c893254	2025-06-24	lib/uint-bset.c	Curl_uint_bset_clear	105	109
+curl-015		e80c893254	2025-06-24	lib/uint-bset.c	Curl_uint_bset_add	112	119
+curl-015		e80c893254	2025-06-24	lib/uint-bset.c	Curl_uint_bset_first	139	150
+curl-015		e80c893254	2025-06-24	lib/uint-table.c	Curl_uint_tbl_resize	67	87
+curl-015		e80c893254	2025-06-24	lib/uint-table.c	Curl_uint_tbl_add	126	160
+curl-015		e80c893254	2025-06-24	tests/libtest/lib751.c	test_lib751	32	88
+curl-015		e26f6e408a	2026-09-03	lib/uint-bset.c	Curl_uint32_bset_count	79	88
+curl-015		c5fd5eb55a	2026-07-17	lib/uint-spbset.c	uint32_spbset_get_chunk	77	117
+curl-015		c5fd5eb55a	2026-07-17	lib/uint-spbset.c	Curl_uint32_spbset_add	119	133
+curl-015		c5fd5eb55a	2026-07-17	lib/uint-spbset.c	Curl_uint32_spbset_remove	135	147
+curl-015		c5fd5eb55a	2026-07-17	lib/uint-spbset.c	Curl_uint32_spbset_contains	149	163
+curl-015		73c0180cb6	2026-09-02	lib/multi.c	multi_addmsg	216	221
+curl-015		73c0180cb6	2026-09-02	lib/multi.c	Curl_multi_remove_handle	763	900
+curl-015		73c0180cb6	2026-09-02	lib/multi.c	handle_completed	2431	2475
+curl-015		73c0180cb6	2026-09-02	lib/multi.c	curl_multi_info_read	3106	3134
+curl-016		232ad6549a	2010-08-10	lib/multi.c	curl_multi_add_handle	430	581
+curl-016		232ad6549a	2010-08-10	lib/multi.c	curl_multi_remove_handle	599	751
+curl-016		232ad6549a	2010-08-10	lib/multi.c	curl_multi_perform	1601	1671
+curl-016		232ad6549a	2010-08-10	lib/multi.c	Curl_multi_rmeasy	1675	1678
+curl-016		232ad6549a	2010-08-10	lib/multi.c	Curl_expire	2351	2423
+curl-016		232ad6549a	2010-08-10	lib/url.c	Curl_close	415	569
+curl-016		787cbd2033	2026-08-15	lib/curl_trc.c	Curl_trc_easy_timers	340	354
+curl-016		787cbd2033	2026-08-15	lib/multi.c	multi_timeouts_count	1128	1135
+curl-016		787cbd2033	2026-08-15	lib/multi.c	multi_timeouts_check	3618	3640
+curl-016		787cbd2033	2026-08-15	lib/multi.c	multi_clear_timeout	3646	3676
+curl-016		787cbd2033	2026-08-15	lib/multi.c	multi_set_timeout	3682	3710
+curl-016		787cbd2033	2026-08-15	lib/multi.c	Curl_expire	3721	3767
+curl-016		787cbd2033	2026-08-15	lib/multi.c	Curl_expire_clear	3772	3777
+curl-017		069f9d066e	2025-02-16	lib/hash.c	hash_element_dtor	42	61
+curl-017		069f9d066e	2025-02-16	lib/hash.c	mk_hash_element	93	108
+curl-017		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_add2	112	150
+curl-017		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_delete	171	190
+curl-017		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_pick	196	215
+curl-017		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_destroy	224	237
+curl-017		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_clean	243	247
+curl-017		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_clean_with_criterium	256	281
+curl-017		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_start_iterate	307	317
+curl-017		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_next_element	319	349
+curl-017		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_print	352	384
+curl-018		ef48c73783	2001-10-12	lib/progress.c	max5data	58	78
+curl-018		ef48c73783	2001-10-12	lib/progress.c	Curl_pgrsTime	106	136
+curl-018		ef48c73783	2001-10-12	lib/progress.c	Curl_pgrsUpdate	178	334
+curl-019		59f07ddf28	2010-10-20	lib/ftp.c	wc_statemach	3565	3686
+curl-019		69a358f218	2020-11-28	lib/ftp.c	wc_statemach	3804	3926
+curl-020		c5fdeef41d	2001-10-01	lib/url.c	ConnectPlease	1115	1359
+curl-020		c5fdeef41d	2001-10-01	lib/url.c	Curl_connect	2291	2311
+curl-020		83367f67de	2006-03-21	lib/http.c	Curl_http_connect	1351	1393
+curl-020		91f483c591	2005-01-29	lib/easy.c	curl_easy_perform	362	391
+curl-020		02fbc26d59	2013-10-29	lib/connect.c	trynextip	535	580
+curl-020		02fbc26d59	2013-10-29	lib/connect.c	Curl_is_connected	698	817
+curl-020		02fbc26d59	2013-10-29	lib/connect.c	singleipconnect	927	1055
+curl-020		02fbc26d59	2013-10-29	lib/ftp.c	ftp_state_pasv_resp	1878	2079
+curl-020		02fbc26d59	2013-10-29	lib/multi.c	curl_multi_wait	769	906
+curl-020		02fbc26d59	2013-10-29	lib/url.c	ConnectPlease	3259	3294
+curl-020		02fbc26d59	2013-10-29	lib/url.c	Curl_setup_conn	5555	5665
+curl-020		363a88ac9d	2020-09-05	src/tool_operate.c	post_per_transfer	333	666
+curl-020		363a88ac9d	2020-09-05	src/tool_operate.c	add_parallel_transfers	2146	2192
+curl-020		363a88ac9d	2020-09-05	src/tool_operate.c	parallel_transfers	2194	2272
+curl-020		363a88ac9d	2020-09-05	src/tool_operate.c	serial_transfers	2274	2340
+curl-020		363a88ac9d	2020-09-05	src/tool_operate.c	run_all_transfers	2466	2505
+curl-021		3ce43764be	2006-12-05	lib/select.c	Curl_select	75	189
+curl-021		f7690db37d	2009-09-15	lib/select.c	Curl_poll	341	473
+curl-021		53a8a6e5a6	2008-11-24	lib/ssh.c	ssh_multi_statemach	2018	2027
+curl-021		53a8a6e5a6	2008-11-24	lib/ssh.c	ssh_easy_statemach	2029	2038
+curl-021		07416b61e3	2008-12-19	lib/ssh.c	ssh_multi_statemach	2059	2071
+curl-021		07416b61e3	2008-12-19	lib/ssh.c	ssh_connect	2132	2191
+curl-021		07416b61e3	2008-12-19	lib/ssh.c	ssh_done	2309	2332
+curl-021		07416b61e3	2008-12-19	lib/ssh.c	Curl_scp_send	2348	2361
+curl-021		07416b61e3	2008-12-19	lib/ssh.c	Curl_scp_recv	2367	2377
+curl-021		07416b61e3	2008-12-19	lib/ssh.c	Curl_sftp_send	2478	2491
+curl-021		07416b61e3	2008-12-19	lib/ssh.c	Curl_sftp_recv	2496	2505
+curl-021		07416b61e3	2008-12-19	lib/transfer.c	readwrite_upload	1398	1562
+curl-021		66fcebdc9e	2009-09-26	lib/ssh.c	ssh_block2waitfor	2278	2291
+curl-021		66fcebdc9e	2009-09-26	lib/transfer.c	Curl_readwrite	1636	1797
+curl-021		66fcebdc9e	2009-09-26	lib/transfer.c	Transfer	1867	1964
+curl-021		0510759bc4	2008-05-09	lib/multi.c	waitconnect_getsock	717	726
+curl-021		c175d184a2	2015-05-20	lib/http2.c	http2_send	989	1183
+curl-021		c7f95fa0cc	2020-12-22	lib/http2.c	http2_perform_getsock	95	114
+curl-021		1fed8feaf1	2021-10-11	lib/http2.c	http2_getsock	96	117
+curl-021		1fed8feaf1	2021-10-11	lib/http2.c	http2_send	1885	2202
+curl-021		4fee6c644f	2021-08-27	lib/http_proxy.c	Curl_connect_getsock	144	155
+curl-021		d1c2bb3d8d	2023-11-30	lib/multi.c	multi_getsock	1025	1071
+curl-021		d1c2bb3d8d	2023-11-30	lib/progress.c	Curl_pgrsLimitWaitTime	276	315
+curl-021		5e4e62962c	2026-05-19	lib/cfilters.c	Curl_conn_adjust_pollset	883	896
+curl-021		6c7468718e	2026-09-21	lib/connect.c	Curl_conn_connect	243	363
+curl-021		39088cd295	2026-09-19	lib/vssh/libssh.c	myssh_block_statemach	2472	2508
+curl-021		39088cd295	2026-09-19	lib/vssh/libssh2.c	ssh_block_statemach	3197	3247
+curl-021		68b5e60138	2026-08-13	lib/dict.c	sendf	94	134
+curl-022		55f1e787f3	2010-02-01	lib/multi.c	curl_multi_perform	1586	1634
+curl-022		55f1e787f3	2010-02-01	lib/multi.c	multi_socket	1897	2019
+curl-022		e04ccbd506	2014-11-18	lib/multi.c	curl_multi_perform	1774	1841
+curl-022		e04ccbd506	2014-11-18	lib/multi.c	multi_socket	2203	2340
+curl-022		5c14a7f068	2013-09-10	lib/imap.c	imap_multi_statemach	1702	1715
+curl-022		5c14a7f068	2013-09-10	lib/pop3.c	pop3_multi_statemach	1366	1379
+curl-022		5c14a7f068	2013-09-10	lib/smtp.c	smtp_multi_statemach	1390	1403
+curl-024		b61c06384a	2006-10-12	lib/multi.c	curl_multi_add_handle	353	464
+curl-024		b61c06384a	2006-10-12	lib/multi.c	curl_multi_remove_handle	482	617
+curl-024		b61c06384a	2006-10-12	lib/multi.c	curl_multi_perform	1291	1346
+curl-024		b61c06384a	2006-10-12	lib/multi.c	curl_multi_setopt	1654	1681
+curl-024		b61c06384a	2006-10-12	lib/multi.c	curl_multi_socket	1684	1689
+curl-024		b61c06384a	2006-10-12	lib/multi.c	curl_multi_timeout	1698	1725
+curl-024		e3a61fba52	2006-10-17	lib/speedcheck.c	Curl_speedcheck	40	69
+curl-024		296b246b9c	2010-09-14	lib/connect.c	Curl_is_connected	621	708
+curl-024		5e92015711	2010-09-01	lib/hostthre.c	Curl_is_resolved	402	461
+curl-024		cacdc27f52	2014-08-25	lib/asyn-thread.c	Curl_resolver_is_resolved	498	548
+curl-024		cacdc27f52	2014-08-25	lib/connect.c	singleipconnect	980	1106
+curl-024		cacdc27f52	2014-08-25	lib/speedcheck.c	Curl_speedcheck	36	74
+curl-024		46ad4f7f93	2015-09-27	lib/http2.c	on_frame_recv	373	503
+curl-024		46ad4f7f93	2015-09-27	lib/http2.c	on_data_chunk_recv	521	572
+curl-024		46ad4f7f93	2015-09-27	lib/http2.c	on_header	692	788
+curl-024		64e8bf9ff4	2021-12-14	lib/asyn-ares.c	Curl_resolver_is_resolved	367	416
+curl-024		b5bb84cbef	2023-09-25	lib/connect.c	start_connect	739	833
+curl-025		eb68aa38e3	2008-05-07	lib/multi.c	curl_multi_perform	1421	1469
+curl-025		eb68aa38e3	2008-05-07	lib/multi.c	multi_socket	1681	1783
+curl-025		eb68aa38e3	2008-05-07	lib/multi.c	multi_timeout	1858	1879
+curl-025		eb68aa38e3	2008-05-07	lib/multi.c	update_timer	1897	1917
+curl-025		eb68aa38e3	2008-05-07	lib/multi.c	Curl_expire	1992	2064
+curl-025		eb68aa38e3	2008-05-07	lib/splay.c	Curl_splay	40	92
+curl-025		eb68aa38e3	2008-05-07	lib/splay.c	Curl_splayinsert	96	144
+curl-025		eb68aa38e3	2008-05-07	lib/splay.c	Curl_splayremove	152	192
+curl-025		eb68aa38e3	2008-05-07	lib/splay.c	Curl_splaygetbest	197	250
+curl-025		eb68aa38e3	2008-05-07	lib/splay.c	Curl_splayremovebyaddr	262	326
+curl-025		eb68aa38e3	2008-05-07	lib/splay.c	Curl_splayprint	330	358
+curl-025		eb68aa38e3	2008-05-07	lib/splay.c	main	369	425
+curl-025		ffd08df863	2008-12-19	lib/multi.c	curl_multi_perform	1498	1545
+curl-025		ffd08df863	2008-12-19	lib/multi.c	multi_timeout	1942	1965
+curl-025		2c72732ebf	2010-06-01	lib/multi.c	multi_socket	1890	2016
+curl-025		29bf0598aa	2013-06-03	lib/multi.c	curl_multi_wait	799	907
+curl-025		21091549c0	2013-06-10	lib/multi.c	multi_socket	2110	2236
+curl-025		980659a2ca	2014-01-08	lib/multi.c	multi_socket	2148	2292
+curl-025		3b183df9cc	2014-01-05	lib/multi.c	multi_socket	2148	2299
+curl-025		3b183df9cc	2014-01-05	lib/transfer.c	Curl_pretransfer	1268	1337
+curl-025		913b80d5fd	2022-04-05	lib/vquic/ngtcp2.c	ng_flush_egress	1689	1818
+curl-025		d39863d27a	2023-09-25	lib/multi.c	multi_timeout	3406	3448
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	eventcallback	95	103
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	remsock	105	118
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	setsock	120	141
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	fdinfo2fdset	165	204
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	writecallback	244	258
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	tvdiff	261	265
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	timer_start	271	275
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	timer_pause	288	300
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	timer_continue	304	312
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	timer_total	315	324
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	report	341	380
+curl-026		b9b06b00bf	2006-08-03	hiper/hipev.c	main	382	526
+curl-026		4c35574bb7	2019-01-08	lib/multi.c	sh_addentry	217	243
+curl-026		4c35574bb7	2019-01-08	lib/multi.c	singlesocket	2348	2485
+curl-026		4c35574bb7	2019-01-08	lib/multi.c	multi_socket	2582	2718
+curl-026		4c35574bb7	2019-01-08	lib/multi.c	Curl_expire	2992	3049
+curl-026		4c35574bb7	2019-01-08	lib/multi.c	Curl_expire_clear	3068	3101
+curl-027		779043f7a3	2001-12-03	lib/ftp.c	Curl_GetFTPResponse	170	327
+curl-027		779043f7a3	2001-12-03	lib/ftp.c	Curl_ftp_disconnect	2023	2033
+curl-027		5af0629ba5	2009-02-19	lib/transfer.c	Transfer	1800	1882
+curl-027		296b9a5af0	2013-02-15	lib/pingpong.c	Curl_pp_statemach	82	128
+curl-027		6d9cddc513	2013-09-09	lib/pingpong.c	Curl_pp_statemach	82	132
+curl-027		c368fbcb10	2013-02-27	lib/imap.c	imap_statemach_act	1337	1442
+curl-027		24726a437e	2023-03-30	lib/cf-socket.c	io_buffer_reset	740	745
+curl-027		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_ctx_init	768	776
+curl-027		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_close	778	820
+curl-027		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_destroy	822	830
+curl-027		24726a437e	2023-03-30	lib/cf-socket.c	pre_receive_plain	1158	1195
+curl-027		24726a437e	2023-03-30	lib/cf-socket.c	get_pre_recved	1197	1223
+curl-027		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_data_pending	1226	1241
+curl-027		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_send	1243	1309
+curl-027		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_recv	1311	1369
+curl-027		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_active	1401	1418
+curl-027		4bc597d27c	2023-04-13	lib/cf-socket.c	cf_socket_active	1375	1397
+curl-028		8373ca3641	2012-10-09	lib/multi.c	curl_multi_wait	945	1033
+curl-028		a1fc9b80c8	2012-12-23	lib/multi.c	curl_multi_wait	891	986
+curl-028		136a3a0ee2	2013-03-09	lib/multi.c	curl_multi_wait	794	893
+curl-028		0feeab7802	2013-06-13	lib/easy.c	curl_easy_perform	414	491
+curl-028		d529f3882b	2013-07-14	lib/easy.c	curl_easy_perform	470	577
+curl-028		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_init	107	111
+curl-028		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_cleanup	119	122
+curl-028		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_duphandle	130	135
+curl-028		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_getsock	560	568
+curl-028		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_getaddrinfo	574	595
+curl-028		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_getaddrinfo	602	682
+curl-028		3ef67c6861	2018-06-26	lib/asyn-thread.c	Curl_resolver_getsock	566	587
+curl-028		3ef67c6861	2018-06-26	lib/easy.c	easy_transfer	659	719
+curl-028		02346abc32	2019-07-29	lib/easy.c	easy_transfer	597	647
+curl-028		02346abc32	2019-07-29	lib/multi.c	curl_multi_wait	1134	1141
+curl-028		02346abc32	2019-07-29	src/tool_operate.c	wait_ms	1908	1922
+curl-028		02346abc32	2019-07-29	src/tool_operate.c	parallel_transfers	1955	2043
+curl-029		eb9a604f8d	2019-07-26	lib/asyn-thread.c	destroy_thread_sync_data	187	201
+curl-029		eb9a604f8d	2019-07-26	lib/asyn-thread.c	init_thread_sync_data	204	248
+curl-029		eb9a604f8d	2019-07-26	lib/asyn-thread.c	getaddrinfo_thread	273	306
+curl-029		eb9a604f8d	2019-07-26	lib/asyn-thread.c	Curl_resolver_getsock	594	615
+curl-029		f3c35e371c	2019-11-17	lib/multi.c	curl_multi_wait	1171	1178
+curl-029		f3c35e371c	2019-11-17	lib/multi.c	curl_multi_poll	1180	1187
+curl-029		f3c35e371c	2019-11-17	lib/multi.c	curl_multi_cleanup	2265	2317
+curl-029		f3c35e371c	2019-11-17	lib/strerror.c	curl_multi_strerror	357	403
+curl-029		62a018762e	2014-12-26	tests/server/sockfilt.c	select_ws_wait_thread	519	644
+curl-029		83baac43a8	2025-06-10	src/tool_cb_rea.c	tool_readbusy_cb	141	183
+curl-030		6080143f9d	2025-07-10	lib/easy.c	curl_easy_pause	1131	1185
+curl-030		6080143f9d	2025-07-10	lib/multi.c	curl_multi_add_handle	403	515
+curl-030		6080143f9d	2025-07-10	lib/multi.c	move_pending_to_connect	3625	3638
+curl-030		6080143f9d	2025-07-10	tests/unit/unit2600.c	cf_test_connect	130	151
+curl-030		6080143f9d	2025-07-10	tests/unit/unit2600.c	cf_test_create	162	236
+curl-030		24badd29f5	2025-09-02	lib/cf-ip-happy.c	cf_ip_happy_connect	733	794
+curl-030		24badd29f5	2025-09-02	lib/multi.c	Curl_multi_pollset	996	1151
+curl-030		24badd29f5	2025-09-02	lib/multi.c	state_performing	1883	2034
+curl-030		24badd29f5	2025-09-02	lib/multi.c	state_ratelimiting	2176	2225
+curl-030		24badd29f5	2025-09-02	lib/multi.c	Curl_expire_ex	3528	3589
+curl-030		24badd29f5	2025-09-02	lib/multi.c	Curl_expire_done	3614	3618
+curl-030		24badd29f5	2025-09-02	lib/multi.c	Curl_expire_clear	3625	3655
+curl-030		24badd29f5	2025-09-02	lib/progress.c	Curl_pgrsLimitWaitTime	283	320
+curl-030		24badd29f5	2025-09-02	lib/transfer.c	sendrecv_dl	247	367
+curl-031		7f9ce0851a	2018-03-13	lib/multi.c	curl_multi_remove_handle	623	760
+curl-031		7f9ce0851a	2018-03-13	lib/multi.c	Curl_multi_process_pending_handles	3082	3102
+curl-031		85e18a5b9a	2025-07-28	lib/multi.c	process_pending_handles	3669	3681
+curl-035		862b02f894	2017-04-04	lib/telnet.c	send_telnet_data	1224	1261
+curl-035		63c53ea627	2023-02-02	lib/urlapi.c	dedotdotify	789	910
+curl-035		804d5293f8	2023-02-01	lib/urlapi.c	parseurl	912	1311
+curl-035		eae88a7473	2026-08-12	lib/urlapi.c	dedotdotify	769	872
+curl-035		eae88a7473	2026-08-12	tests/unit/unit1395.c	test_unit1395	26	175
+curl-035		00d5562650	2026-06-25	lib/proxy.c	proxy_detect_proxy	282	358
+curl-035		91e0ed51a5	2026-09-14	src/tool_operate.c	setup_input_file	1236	1255
+curl-035		91e0ed51a5	2026-09-14	src/tool_operate.c	select_next_url	1303	1318
+curl-035		91e0ed51a5	2026-09-14	src/tool_urlglob.c	glob_inuse	544	547
+curl-035		91e0ed51a5	2026-09-14	src/tool_urlglob.c	glob_url	569	595
+curl-035		91e0ed51a5	2026-09-14	src/tool_urlglob.c	glob_cleanup	597	617
+curl-035		91e0ed51a5	2026-09-14	src/tool_urlglob.c	glob_next_url	619	699
+curl-036		4b02b84897	2015-03-23	lib/http2.c	Curl_http2_request_upgrade	629	673
+curl-036		4b02b84897	2015-03-23	lib/http2.c	Curl_http2_setup	975	1000
+curl-038		00e4f81446	2002-04-25	lib/url.c	verboseconnect	1276	1320
+curl-038		feecf63a96	2010-06-08	lib/connect.c	Curl_updateconninfo	564	604
+curl-038		017ee34bba	2011-05-25	lib/url.c	create_conn	4658	4993
+curl-039		921a0c22a6	2014-09-08	lib/vtls/polarssl.c	polarssl_connect_step1	134	367
+curl-039		921a0c22a6	2014-09-08	lib/vtls/polarssl.c	polarssl_connect_step2	369	474
+curl-039		e5e8815532	2023-03-14	lib/conncache.c	conn_llist_dtor	48	53
+curl-039		e5e8815532	2023-03-14	lib/conncache.c	bundle_create	55	67
+curl-039		e5e8815532	2023-03-14	lib/conncache.c	bundle_destroy	69	77
+curl-039		e5e8815532	2023-03-14	lib/multi.c	curl_multi_remove_handle	771	942
+curl-039		e5e8815532	2023-03-14	lib/multi.c	curl_multi_cleanup	2756	2822
+curl-039		e5e8815532	2023-03-14	lib/url.c	conn_free	695	740
+curl-039		e5e8815532	2023-03-14	lib/url.c	allocate_conn	1497	1603
+curl-040		a386562d9a	2002-04-17	lib/hostip.c	Curl_resolv	162	219
+curl-040		3788f25eac	2003-12-15	lib/hostip.c	cache_resolv_response	208	262
+curl-040		3788f25eac	2003-12-15	lib/url.c	Curl_done	3203	3257
+curl-040		e2b6a45cfa	2004-02-18	lib/hostip.c	Curl_hostcache_prune	200	215
+curl-040		92009181af	2006-02-16	lib/hostip.c	Curl_resolv	364	468
+curl-040		4073cd83b2	2018-03-30	lib/cookie.c	Curl_cookie_init	971	1050
+curl-044		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	48	56
+curl-044		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	118	127
+curl-044		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	134	143
+curl-044		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	153	160
+curl-044		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	198	208
+curl-044		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	223	232
+curl-044		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	246	256
+curl-044		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	270	280
+curl-044		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	301	311
+curl-044		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	333	342
+curl-044		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	364	371
+curl-048		069f9d066e	2025-02-16	lib/hash.c	hash_element_dtor	42	61
+curl-048		069f9d066e	2025-02-16	lib/hash.c	mk_hash_element	93	108
+curl-048		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_add2	112	150
+curl-048		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_delete	171	190
+curl-048		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_pick	196	215
+curl-048		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_destroy	224	237
+curl-048		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_clean	243	247
+curl-048		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_clean_with_criterium	256	281
+curl-048		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_start_iterate	307	317
+curl-048		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_next_element	319	349
+curl-048		069f9d066e	2025-02-16	lib/hash.c	Curl_hash_print	352	384
+curl-049		adef394ac5	2017-06-07	lib/getinfo.c	getinfo_double	249	300
+curl-049		adef394ac5	2017-06-07	lib/progress.c	Curl_pgrsResetTimesSizes	153	162
+curl-049		adef394ac5	2017-06-07	lib/progress.c	Curl_pgrsTime	164	213
+curl-049		adef394ac5	2017-06-07	lib/progress.c	Curl_pgrsUpdate	338	567
+curl-049		adef394ac5	2017-06-07	lib/timeval.c	curlx_tvdiff_secs	137	143
+curl-049		2f897694d8	2026-09-02	lib/splay.c	Curl_timeouts_init	30	35
+curl-049		2f897694d8	2026-09-02	lib/splay.c	Curl_timeouts_offset_us	43	47
+curl-049		2f897694d8	2026-09-02	tests/unit/unit1309.c	test_unit1309	57	162
+curl-050		787cbd2033	2026-08-15	lib/curl_trc.c	Curl_trc_easy_timers	340	354
+curl-050		787cbd2033	2026-08-15	lib/multi.c	multi_timeouts_count	1128	1135
+curl-050		787cbd2033	2026-08-15	lib/multi.c	multi_timeouts_check	3618	3640
+curl-050		787cbd2033	2026-08-15	lib/multi.c	multi_clear_timeout	3646	3676
+curl-050		787cbd2033	2026-08-15	lib/multi.c	multi_set_timeout	3682	3710
+curl-050		787cbd2033	2026-08-15	lib/multi.c	Curl_expire	3721	3767
+curl-050		787cbd2033	2026-08-15	lib/multi.c	Curl_expire_clear	3772	3777
+curl-053		d3f9b2a490	2000-10-03	lib/http.c	http	258	548
+curl-053		d3f9b2a490	2000-10-03	lib/sendf.c	sendf	92	116
+curl-053		d3f9b2a490	2000-10-03	lib/sendf.c	ftpsendf	121	148
+curl-053		d3f9b2a490	2000-10-03	lib/sendf.c	ssend	152	178
+curl-053		3acd1146f9	2008-09-05	lib/sendf.c	Curl_client_write	437	537
+curl-053		873e734c39	2008-09-05	lib/easy.c	curl_easy_pause	800	889
+curl-053		8646cecb78	2009-09-27	lib/transfer.c	header_append	751	777
+curl-053		b543f1fadb	2019-09-12	src/tool_paramhlp.c	file2string	59	88
+curl-053		5a10f48778	2023-03-27	lib/dynbuf.c	dyn_nappend	67	114
+curl-053		5fb7e612f3	2026-09-11	lib/dynhds.c	Curl_dynhds_add	131	175
+curl-056		09b9fc9009	2013-08-02	lib/multi.c	curl_multi_add_handle	339	490
+curl-056		09b9fc9009	2013-08-02	lib/multi.c	curl_multi_remove_handle	508	646
+curl-056		09b9fc9009	2013-08-02	lib/multi.c	curl_multi_fdset	751	799
+curl-056		09b9fc9009	2013-08-02	lib/multi.c	curl_multi_wait	801	938
+curl-056		09b9fc9009	2013-08-02	lib/multi.c	curl_multi_perform	1736	1800
+curl-056		09b9fc9009	2013-08-02	lib/multi.c	curl_multi_cleanup	1817	1880
+curl-056		09b9fc9009	2013-08-02	lib/multi.c	multi_socket	2169	2312
+curl-056		09b9fc9009	2013-08-02	lib/multi.c	Curl_multi_process_pending_handles	2713	2726
+curl-056		09b9fc9009	2013-08-02	lib/multi.c	Curl_multi_dump	2729	2760
+curl-056		e5e8815532	2023-03-14	lib/conncache.c	conn_llist_dtor	48	53
+curl-056		e5e8815532	2023-03-14	lib/conncache.c	bundle_create	55	67
+curl-056		e5e8815532	2023-03-14	lib/conncache.c	bundle_destroy	69	77
+curl-056		e5e8815532	2023-03-14	lib/multi.c	curl_multi_remove_handle	771	942
+curl-056		e5e8815532	2023-03-14	lib/multi.c	curl_multi_cleanup	2756	2822
+curl-056		e5e8815532	2023-03-14	lib/url.c	conn_free	695	740
+curl-056		e5e8815532	2023-03-14	lib/url.c	allocate_conn	1497	1603
+curl-060		e9056f5f95	2004-05-17	lib/hostip.c	Curl_addrinfo_copy	551	634
+curl-060		3d919440c8	2011-08-03	lib/ssluse.c	ossl_connect_step1	1413	1713
+curl-060		7d2abe27dd	2012-06-19	lib/curl_schannel.c	schannel_recv	705	923
+curl-060		006b83798e	2012-06-20	lib/curl_schannel.c	schannel_connect_step2	279	488
+curl-060		006b83798e	2012-06-20	lib/curl_schannel.c	schannel_recv	805	1007
+curl-060		fbf3560886	2012-10-06	lib/curl_schannel.c	schannel_connect_step2	271	479
+curl-060		fbf3560886	2012-10-06	lib/curl_schannel.c	schannel_recv	803	1020
+curl-060		212e3e26bc	2014-12-14	lib/vtls/curl_schannel.c	schannel_connect_step2	290	496
+curl-060		212e3e26bc	2014-12-14	lib/vtls/curl_schannel.c	schannel_recv	822	1038
+curl-060		c247827a8a	2024-03-27	lib/vtls/openssl.c	ossl_connect_step1	3496	3886
+curl-060		a46944a599	2025-08-08	src/tool_cb_wrt.c	win_console	114	234
+curl-060		a46944a599	2025-08-08	src/tool_cfgable.c	free_globalconfig	257	266
+curl-064		06e16167d6	2025-11-28	lib/memdebug.c	curl_dbg_cleanup	69	78
+curl-064		06e16167d6	2025-11-28	lib/memdebug.c	curl_dbg_log	506	524
+curl-064		705b02e416	2026-10-25	src/tool_writeout_json.c	jsonquoted	69	124
+curl-064		705b02e416	2026-10-25	src/tool_writeout_json.c	jsonWriteString	126	138
+curl-064		939de90296	2026-10-27	lib/urlapi.c	dedotdotify	835	937
+curl-065		e9e894905c	2011-09-05	lib/pingpong.c	Curl_pp_vsendf	182	253
+curl-066		f27b8dba73	2023-11-24	lib/fopen.c	Curl_fopen	94	153
+curl-066		63ebc48b69	2024-09-09	lib/content_encoding.c	error_do_write	908	925
+curl-066		524936fbeb	2025-12-07	lib/cookie.c	strstore	266	275
+curl-066		524936fbeb	2025-12-07	lib/cookie.c	invalid_octets	359	369
+curl-066		c6e5dfa2c6	2025-12-07	lib/cookie.c	freecookie	68	76
+curl-066		c6e5dfa2c6	2025-12-07	lib/cookie.c	remove_expired	285	327
+curl-066		c6e5dfa2c6	2025-12-07	lib/cookie.c	replace_existing	843	945
+curl-066		c6e5dfa2c6	2025-12-07	lib/cookie.c	Curl_cookie_clearall	1375	1391
+curl-066		c6e5dfa2c6	2025-12-07	lib/cookie.c	Curl_cookie_clearsess	1398	1419
+curl-068		349789e645	2017-04-24	lib/ftp.c	ftp_state_mdtm_resp	2090	2192
+curl-068		349789e645	2017-04-24	lib/ftp.c	ftp_state_size_resp	2306	2341
+curl-068		349789e645	2017-04-24	lib/ftp.c	ftp_state_get_resp	2416	2541
+curl-068		94460878cc	2017-04-24	lib/http.c	http_output_basic	279	321
+curl-068		f2fadf490f	2017-04-25	lib/sendf.c	Curl_failf	242	264
+curl-068		7c312f84ea	2017-04-25	lib/file.c	file_do	420	594
+curl-068		c79f4908d4	2017-04-25	lib/krb5.c	krb5_auth	145	311
+curl-068		799c7048dc	2017-04-25	lib/vtls/openssl.c	Curl_ossl_seed	234	311
+curl-068		799c7048dc	2017-04-25	lib/vtls/openssl.c	servercert	2800	2959
+curl-068		0cab3a394a	2017-04-25	lib/url.c	conn_free	2947	3015
+curl-068		d0688dcbdf	2021-01-19	lib/socks.c	Curl_SOCKS4	188	479
+curl-068		0e2ffa3632	2024-02-13	lib/file.c	file_upload	286	396
+curl-068		0e2ffa3632	2024-02-13	lib/file.c	file_do	406	583
+curl-068		9b863ac670	2024-10-30	lib/multi.c	multi_xfer_bufs_free	4251	4260
+curl-068		9b863ac670	2024-10-30	lib/vquic/vquic.c	do_sendmsg	118	214
+curl-068		9b863ac670	2024-10-30	lib/vquic/vquic.c	msghdr_get_udp_gro	324	350
+curl-068		9b863ac670	2024-10-30	lib/vquic/vquic.c	recvmmsg_packets	354	447
+curl-068		9b863ac670	2024-10-30	lib/vquic/vquic.c	recvmsg_packets	450	534
+curl-069		ce945bd2f0	2004-06-30	lib/cookie.c	Curl_cookie_init	636	694
+curl-069		59f07ddf28	2010-10-20	lib/ftp.c	wc_statemach	3565	3686
+curl-069		e556470c23	2024-01-07	lib/connect.c	eyeballer_new	380	413
+curl-070		2f1dda9691	2026-08-21	tests/unit/unit3211.c	t3211_check_strset1	133	221
+curl-070		d013a19fe2	2026-08-27	lib/multi.c	multi_xfers_add	413	472
+curl-071		c21f848c1c	2001-03-05	lib/ftp.c	Curl_ftp_connect	280	459
+curl-071		9b6545c479	2001-11-01	lib/url.c	ConnectionExists	964	1022
+curl-071		fd137786e5	2015-05-12	lib/bundles.c	conn_llist_dtor	40	46
+curl-071		fd137786e5	2015-05-12	lib/bundles.c	Curl_bundle_create	48	66
+curl-071		fd137786e5	2015-05-12	lib/bundles.c	Curl_bundle_destroy	68	78
+curl-071		fd137786e5	2015-05-12	lib/bundles.c	Curl_bundle_add_conn	81	91
+curl-071		fd137786e5	2015-05-12	lib/bundles.c	Curl_bundle_remove_conn	94	110
+curl-071		fd137786e5	2015-05-12	lib/conncache.c	free_bundle_hash_entry	41	46
+curl-071		fd137786e5	2015-05-12	lib/conncache.c	Curl_conncache_add_conn	108	146
+curl-071		fd137786e5	2015-05-12	lib/conncache.c	Curl_conncache_remove_conn	148	169
+curl-071		fd137786e5	2015-05-12	lib/url.c	ConnectionStore	3414	3418
+curl-071		2f11fbf208	2019-05-28	lib/conncache.c	Curl_conncache_find_bundle	214	226
+curl-071		2f11fbf208	2019-05-28	lib/conncache.c	Curl_conncache_add_conn	261	303
+curl-071		2f11fbf208	2019-05-28	lib/url.c	ConnectionExists	996	1374
+curl-071		433d73033e	2024-09-19	lib/altsvc.c	alpn2alpnid	59	68
+curl-071		433d73033e	2024-09-19	lib/url.c	url_match_conn	862	1186
+curl-071		433d73033e	2024-09-19	lib/url.c	parse_connect_to_slist	2966	3082
+curl-071		6e35eb4879	2025-10-10	lib/url.c	url_match_ssl_use	932	947
+curl-071		ff37657e4d	2025-04-11	lib/conncache.c	Curl_cpool_check_limits	351	427
+curl-071		ff37657e4d	2025-04-11	lib/cshutdn.c	Curl_cshutdn_terminate	140	182
+curl-071		ff37657e4d	2025-04-11	lib/cshutdn.c	cshutdn_destroy_oldest	184	200
+curl-071		ff37657e4d	2025-04-11	lib/cshutdn.c	Curl_cshutdn_add	403	433
+curl-071		ff37657e4d	2025-04-11	lib/url.c	create_conn	3318	3717
+curl-072		6dfe0ec31e	2002-08-13	lib/url.c	Curl_close	171	212
+curl-072		beb13a1d3e	2003-02-04	lib/connect.c	bindlocal	187	338
+curl-072		beb13a1d3e	2003-02-04	lib/ftp.c	ftp_use_port	990	1332
+curl-072		beb13a1d3e	2003-02-04	lib/ftp.c	ftp_use_pasv	1343	1525
+curl-072		beb13a1d3e	2003-02-04	lib/hostip.c	Curl_resolv	222	285
+curl-072		beb13a1d3e	2003-02-04	lib/share.c	curl_share_setopt	46	96
+curl-072		beb13a1d3e	2003-02-04	lib/share.c	Curl_share_acquire_lock	110	125
+curl-072		beb13a1d3e	2003-02-04	lib/share.c	Curl_share_release_lock	127	141
+curl-072		beb13a1d3e	2003-02-04	lib/url.c	handleSock5Proxy	1389	1571
+curl-072		beb13a1d3e	2003-02-04	lib/url.c	Curl_done	2885	2933
+curl-072		0efcb57623	2003-09-11	lib/multi.c	curl_multi_init	114	126
+curl-072		0efcb57623	2003-09-11	lib/multi.c	curl_multi_add_handle	128	171
+curl-072		0efcb57623	2003-09-11	lib/multi.c	curl_multi_perform	297	554
+curl-072		076a2f6291	2022-12-27	lib/share.c	curl_share_setopt	51	184
+curl-072		076a2f6291	2022-12-27	lib/share.c	curl_share_cleanup	186	227
+curl-072		076a2f6291	2022-12-27	lib/transfer.c	Curl_pretransfer	1330	1467
+curl-072		076a2f6291	2022-12-27	lib/url.c	Curl_close	369	490
+curl-072		cd43c92685	2025-01-12	lib/easy.c	easy_perform	744	807
+curl-072		cd43c92685	2025-01-12	lib/multi.c	curl_multi_init	454	459
+curl-072		cd43c92685	2025-01-12	lib/multi.c	curl_multi_cleanup	3091	3157
+curl-072		cd43c92685	2025-01-12	lib/setopt.c	setopt_pointers	1511	1659
+curl-072		cd43c92685	2025-01-12	lib/transfer.c	Curl_pretransfer	528	695
+curl-072		cd43c92685	2025-01-12	lib/vtls/vtls.c	Curl_ssl_close_all	527	537
+curl-073		6de7dc5879	2002-01-03	lib/connect.c	bindlocal	185	317
+curl-073		6de7dc5879	2002-01-03	lib/easy.c	curl_global_init	138	154
+curl-073		6de7dc5879	2002-01-03	lib/easy.c	curl_global_cleanup	160	173
+curl-073		6de7dc5879	2002-01-03	lib/ftp.c	ftp_use_port	956	1284
+curl-073		6de7dc5879	2002-01-03	lib/ftp.c	ftp_use_pasv	1295	1468
+curl-073		6de7dc5879	2002-01-03	lib/url.c	Curl_disconnect	915	983
+curl-073		22ac08e06d	2002-01-08	lib/hostip.c	Curl_resolv	96	114
+curl-073		22ac08e06d	2002-01-08	lib/hostip.c	Curl_freeaddrinfo	121	128
+curl-073		22ac08e06d	2002-01-08	lib/url.c	Curl_open	212	277
+curl-073		7d06185aa6	2002-01-17	lib/hostip.c	Curl_resolv	101	150
+curl-073		a386562d9a	2002-04-17	lib/hostip.c	Curl_resolv	162	219
+curl-073		3788f25eac	2003-12-15	lib/hostip.c	cache_resolv_response	208	262
+curl-073		3788f25eac	2003-12-15	lib/url.c	Curl_done	3203	3257
+curl-073		e2b6a45cfa	2004-02-18	lib/hostip.c	Curl_hostcache_prune	200	215
+curl-073		92009181af	2006-02-16	lib/hostip.c	Curl_resolv	364	468
+curl-073		1bd4b3f4e2	2021-06-08	lib/cookie.c	remove_expired	376	403
+curl-073		1bd4b3f4e2	2021-06-08	lib/cookie.c	Curl_cookie_init	1128	1217
+curl-073		9ed7d56e04	2023-05-08	lib/hostip.c	hostcache_timestamp_remove	210	219
+curl-073		9ed7d56e04	2023-05-08	lib/hostip.c	hostcache_prune	224	235
+curl-073		9ed7d56e04	2023-05-08	lib/hostip.c	Curl_hostcache_prune	241	262
+curl-073		9ed7d56e04	2023-05-08	lib/hostip.c	fetch_addr	273	335
+curl-074		3c52c53ddd	2001-08-28	lib/ssluse.c	Curl_SSL_cleanup	282	296
+curl-074		3c52c53ddd	2001-08-28	lib/ssluse.c	Curl_SSLConnect	300	454
+curl-074		3c52c53ddd	2001-08-28	lib/transfer.c	Curl_perform	888	1119
+curl-074		3c52c53ddd	2001-08-28	lib/url.c	Curl_close	146	183
+curl-074		3c52c53ddd	2001-08-28	lib/url.c	Curl_open	199	283
+curl-074		3c52c53ddd	2001-08-28	lib/url.c	Curl_disconnect	835	932
+curl-074		26983053c4	2001-08-29	lib/ssluse.c	Get_SSL_Session	362	384
+curl-074		26983053c4	2001-08-29	lib/ssluse.c	Store_SSL_Session	427	464
+curl-074		a16cca7680	2009-05-04	lib/ssluse.c	ossl_connect_step3	2175	2233
+curl-074		160312d945	2012-09-09	lib/curl_schannel.c	schannel_connect_step3	481	536
+curl-074		160312d945	2012-09-09	lib/curl_schannel.c	Curl_schannel_shutdown	1055	1145
+curl-074		160312d945	2012-09-09	lib/curl_schannel.c	Curl_schannel_session_free	1147	1155
+curl-074		bc33f2200d	2013-04-12	lib/curl_darwinssl.c	darwinssl_connect_step1	694	1012
+curl-074		395365ad2d	2023-11-27	lib/vtls/openssl.c	ossl_connect_step1	3451	3839
+curl-074		395365ad2d	2023-11-27	lib/vtls/openssl.c	servercert	4158	4371
+curl-074		8cb2d5f48a	2024-10-22	lib/vquic/curl_ngtcp2.c	quic_gtls_handshake_cb	2157	2184
+curl-074		8cb2d5f48a	2024-10-22	lib/vquic/curl_ngtcp2.c	tls_ctx_setup	2187	2231
+curl-074		8cb2d5f48a	2024-10-22	lib/vquic/curl_ngtcp2.c	cf_connect_start	2236	2318
+curl-074		8cb2d5f48a	2024-10-22	lib/vquic/vquic-tls.c	Curl_wssl_init_ssl	197	222
+curl-074		8cb2d5f48a	2024-10-22	lib/vquic/vquic-tls.c	Curl_vquic_tls_init	225	255
+curl-074		8cb2d5f48a	2024-10-22	lib/vtls/wolfssl.c	wolfssl_session_free	373	377
+curl-074		8cb2d5f48a	2024-10-22	lib/vtls/wolfssl.c	wolfssl_new_session_cb	379	403
+curl-075		542055074b	2001-10-31	lib/transfer.c	Curl_perform	895	1142
+curl-075		dbd32278f8	2001-10-30	lib/url.c	SocketIsDead	938	957
+curl-075		dbd32278f8	2001-10-30	lib/url.c	ConnectionExists	964	1022
+curl-075		01368d395c	2014-08-11	lib/conncache.c	Curl_conncache_foreach	186	219
+curl-075		01368d395c	2014-08-11	lib/url.c	ConnectionExists	2927	3215
+curl-075		e5f0b1ab43	2016-02-19	lib/url.c	IsPipeliningPossible	2907	2926
+curl-075		e5f0b1ab43	2016-02-19	lib/url.c	ConnectionExists	3189	3576
+curl-075		82245eaa56	2016-12-07	lib/connect.c	Curl_getconnectinfo	1219	1273
+curl-075		82245eaa56	2016-12-07	lib/rtsp.c	Curl_rtsp_connisdead	146	169
+curl-075		e649432e72	2019-04-14	lib/conncache.c	Curl_conncache_return_conn	426	450
+curl-075		e649432e72	2019-04-14	lib/conncache.c	Curl_conncache_extract_bundle	461	501
+curl-075		e649432e72	2019-04-14	lib/conncache.c	Curl_conncache_extract_oldest	509	564
+curl-075		e649432e72	2019-04-14	lib/url.c	Curl_init_userdefined	410	554
+curl-075		e649432e72	2019-04-14	lib/url.c	ConnectionExists	972	1344
+curl-075		755083d00d	2019-06-16	lib/url.c	extract_if_dead	893	922
+curl-075		755083d00d	2019-06-16	lib/url.c	ConnectionExists	997	1375
+curl-075		728f8d3bdc	2020-08-29	lib/url.c	ConnectionExists	1040	1435
+curl-075		f38c7290b1	2020-03-10	lib/transfer.c	Curl_retry_request	1744	1806
+curl-075		2f1e94eaed	2026-06-25	lib/conncache.c	cpool_reap_dead_cb	692	709
+curl-075		2f1e94eaed	2026-06-25	lib/conncache.c	Curl_cpool_prune_dead	718	737
+curl-075		2f1e94eaed	2026-06-25	lib/url.c	Curl_conn_seems_dead	608	657
+curl-075		2f1e94eaed	2026-06-25	lib/url.c	url_match_conn	1123	1184
+curl-075		2f1e94eaed	2026-06-25	lib/url.c	url_attach_existing	1219	1267
+curl-075		ef6b17cf12	2026-10-15	lib/conncache.c	Curl_cpool_conn_seems_healthy	1041	1079
+curl-076		bf51f05a50	2004-11-25	lib/ftp.c	Curl_ftp_done	757	880
+curl-076		bf51f05a50	2004-11-25	lib/ftp.c	ftp_use_port	1062	1433
+curl-076		bf51f05a50	2004-11-25	lib/ftp.c	ftp_use_pasv	1444	1634
+curl-076		bf51f05a50	2004-11-25	lib/ftp.c	Curl_ftp_disconnect	2342	2367
+curl-076		bf51f05a50	2004-11-25	lib/ftp.c	ftp_parse_url_path	2634	2711
+curl-076		bf51f05a50	2004-11-25	lib/ftp.c	ftp_cwd_and_create_path	2722	2746
+curl-076		bf51f05a50	2004-11-25	lib/url.c	Curl_open	279	374
+curl-076		1ce732e9d6	2007-09-11	lib/ftp.c	Curl_ftp_done	2975	3153
+curl-076		b644c47192	2013-02-27	lib/imap.c	imap_select	669	693
+curl-076		b644c47192	2013-02-27	lib/imap.c	imap_state_select_resp	1213	1249
+curl-076		b644c47192	2013-02-27	lib/imap.c	imap_perform	1590	1620
+curl-076		36ff5e37b9	2019-09-19	lib/ftp.c	ftp_state_cwd	861	906
+curl-076		36ff5e37b9	2019-09-19	lib/ftp.c	ftp_state_list	1429	1490
+curl-076		36ff5e37b9	2019-09-19	lib/ftp.c	ftp_done	3125	3344
+curl-076		36ff5e37b9	2019-09-19	lib/ftp.c	ftp_parse_url_path	4085	4273
+curl-076		bc90308328	2023-03-12	lib/multi.c	curl_multi_perform	2695	2747
+curl-076		bc90308328	2023-03-12	lib/sigpipe.h	sigpipe_ignore	44	60
+curl-076		bd8e45c6c5	2024-06-13	lib/cf-socket.c	cf_socket_open	1140	1260
+curl-076		acb9effcdd	2024-05-26	lib/cf-socket.c	Curl_sndbufset	373	397
+curl-076		acb9effcdd	2024-05-26	lib/cf-socket.c	win_update_buffer_size	403	414
+curl-076		acb9effcdd	2024-05-26	lib/cf-socket.c	cf_socket_open	986	1087
+curl-076		acb9effcdd	2024-05-26	lib/cf-socket.c	cf_socket_send	1288	1374
+curl-076		acb9effcdd	2024-05-26	lib/ftp.c	InitiateTransfer	634	671
+curl-078		2d5fc39d35	2006-09-16	lib/multi.c	curl_multi_add_handle	347	430
+curl-078		ad19f95f15	2007-05-07	lib/multi.c	curl_multi_add_handle	370	499
+curl-078		a49e78d9b7	2007-05-30	lib/multi.c	curl_multi_add_handle	370	499
+curl-078		a49e78d9b7	2007-05-30	lib/multi.c	curl_multi_setopt	1785	1819
+curl-078		8a2bb9ca24	2026-08-29	lib/conncache.c	Curl_cpool_conn_now_idle	641	685
+curl-078		0f48cf3d7f	2026-08-31	lib/conncache.c	cpool_get_oldest_idle	341	373
+curl-078		0f48cf3d7f	2026-08-31	lib/conncache.c	Curl_cpool_check_limits	453	551
+curl-078		0f48cf3d7f	2026-08-31	lib/conncache.c	Curl_cpool_conn_now_idle	641	690
+curl-078		0f48cf3d7f	2026-08-31	lib/multi.c	multi_perform	2890	2962
+curl-078		0f48cf3d7f	2026-08-31	lib/multi.c	multi_socket	3242	3319
+curl-078		0f48cf3d7f	2026-08-31	lib/multi.c	Curl_multi_xfers_running	4156	4162
+curl-078		0f48cf3d7f	2026-08-31	lib/url.c	url_find_or_create_conn	2279	2473
+curl-079		00e4f81446	2002-04-25	lib/url.c	verboseconnect	1276	1320
+curl-079		35944744f8	2004-12-05	lib/ftp.c	ftp_use_pasv	1487	1692
+curl-079		feecf63a96	2010-06-08	lib/connect.c	Curl_updateconninfo	564	604
+curl-079		017ee34bba	2011-05-25	lib/url.c	create_conn	4658	4993
+curl-081		df2b4ccc22	2025-08-04	lib/asyn-thrdd.c	async_rr_start	360	379
+curl-081		df2b4ccc22	2025-08-04	lib/hostip.c	dnscache_entry_is_stale	195	211
+curl-081		df2b4ccc22	2025-08-04	lib/hostip.c	Curl_resolv	817	946
+curl-081		df2b4ccc22	2025-08-04	lib/hostip.c	Curl_resolv_check	1494	1527
+curl-081		df2b4ccc22	2025-08-04	tests/libtest/lib655.c	test_lib655	61	115
+curl-081		df2b4ccc22	2025-08-04	tests/server/dnsd.c	store_incoming	72	163
+curl-081		df2b4ccc22	2025-08-04	tests/server/dnsd.c	test_dnsd	365	662
+curl-081		a862920246	2025-11-12	lib/hostip.c	Curl_resolv	836	978
+curl-083		1b24b89cca	2010-11-05	lib/hostip.c	Curl_resolv	396	496
+curl-083		1b24b89cca	2010-11-05	lib/transfer.c	Curl_pretransfer	1388	1445
+curl-083		1b24b89cca	2010-11-05	src/main.c	help	748	923
+curl-083		1b24b89cca	2010-11-05	src/main.c	free_config_fields	3961	4049
+curl-083		a4458c7ee3	2024-12-03	lib/hostip.c	Curl_resolv	685	855
+curl-085		a15c4a7f8c	2026-09-09	lib/headers.c	curl_easy_nextheader	143	210
+curl-085		a15c4a7f8c	2026-09-09	lib/headers.c	headers_reset	316	319
+curl-088		1691a31cab	2013-07-31	src/tool_cb_prg.c	tool_progress_cb	39	96
+curl-088		48e196426b	2026-09-01	lib/escape.c	curl_easy_escape	50	87
+curl-088		48e196426b	2026-09-01	lib/escape.c	Curl_urldecode	105	154
+curl-088		48e196426b	2026-09-01	tests/libtest/lib1396.c	test_lib1396	40	117
+curl-088		705b02e416	2026-10-25	src/tool_writeout_json.c	jsonquoted	69	124
+curl-088		705b02e416	2026-10-25	src/tool_writeout_json.c	jsonWriteString	126	138
+curl-088		939de90296	2026-10-27	lib/urlapi.c	dedotdotify	835	937
+curl-090		c6f602c93f	2022-12-05	lib/base64.c	decodeQuantum	54	85
+curl-090		c6f602c93f	2022-12-05	lib/base64.c	Curl_base64_decode	101	168
+curl-090		f1f8acb3b9	2023-01-31	lib/escape.c	Curl_urldecode	134	190
+curl-090		48e196426b	2026-09-01	lib/escape.c	curl_easy_escape	50	87
+curl-090		48e196426b	2026-09-01	lib/escape.c	Curl_urldecode	105	154
+curl-090		48e196426b	2026-09-01	tests/libtest/lib1396.c	test_lib1396	40	117
+curl-090		53be819ca8	2026-09-21	lib/escape.c	curl_easy_escape	89	139
+curl-090		53be819ca8	2026-09-21	tests/libtest/lib1396.c	test_lib1396	40	121
+curl-090		e7ea5d10b3	2026-09-11	lib/curlx/base64.c	curlx_base64_decode	61	163
+curl-091		ad700a0917	2025-02-17	lib/cf-socket.c	cf_socket_ctx_init	961	1005
+curl-091		ad700a0917	2025-02-17	lib/cfilters.c	Curl_conn_send	870	903
+curl-091		ad700a0917	2025-02-17	lib/request.c	xfer_send	184	237
+curl-092		caf7854a3c	2004-05-05	lib/progress.c	Curl_pgrsUpdate	209	388
+curl-092		7de44e0a42	2010-03-26	lib/tftp.c	tftp_set_timeouts	210	283
+curl-092		7de44e0a42	2010-03-26	lib/tftp.c	sleep_time	1180	1208
+curl-092		7de44e0a42	2010-03-26	lib/tftp.c	tftp_easy_statemach	1218	1332
+curl-092		7de44e0a42	2010-03-26	lib/transfer.c	Transfer	1191	1303
+curl-092		adef394ac5	2017-06-07	lib/getinfo.c	getinfo_double	249	300
+curl-092		adef394ac5	2017-06-07	lib/progress.c	Curl_pgrsResetTimesSizes	153	162
+curl-092		adef394ac5	2017-06-07	lib/progress.c	Curl_pgrsTime	164	213
+curl-092		adef394ac5	2017-06-07	lib/progress.c	Curl_pgrsUpdate	338	567
+curl-092		adef394ac5	2017-06-07	lib/timeval.c	curlx_tvdiff_secs	137	143
+curl-092		8a75224a69	2021-05-08	lib/progress.c	trspeed	373	392
+curl-093		bb8ec5eb65	2026-08-25	lib/strcase.c	Curl_raw_toupper	74	77
+curl-093		bb8ec5eb65	2026-08-25	lib/strcase.c	Curl_raw_tolower	81	84
+curl-095		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_str	37	54
+curl-095		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_num	56	67
+curl-095		9ebcfe9dff	2002-04-12	lib/hash.c	hash_element_dtor	69	82
+curl-095		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_init	84	97
+curl-095		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_alloc	99	111
+curl-095		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_key_compare	133	152
+curl-095		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_add_or_update	154	186
+curl-095		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_extended_delete	188	210
+curl-095		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_extended_find	212	233
+curl-095		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_clean	248	259
+curl-095		9ebcfe9dff	2002-04-12	lib/hash.c	curl_hash_destroy	267	277
+curl-095		b2ea1bfcd6	2015-04-28	lib/hash.c	Curl_str_key_compare	309	321
+curl-095		b12c2b91df	2022-05-18	lib/strcase.c	Curl_raw_toupper	33	38
+curl-095		b12c2b91df	2022-05-18	lib/strcase.c	raw_tolower	43	48
+curl-095		b12c2b91df	2022-05-18	lib/strcase.c	Curl_strcasecompare	60	73
+curl-095		c1341813bd	2025-02-12	lib/strcase.c	casecompare	92	106
+curl-095		c1341813bd	2025-02-12	lib/strcase.c	ncasecompare	119	132
+curl-095		35b0490aab	2026-09-11	lib/peer.c	peer_same_hostname	329	339
+curl-095		35b0490aab	2026-09-11	lib/url.c	url_match_multiplex_limits	685	707
+curl-097		1d7ce36791	2004-05-12	lib/mprintf.c	addbyter	983	995
+curl-097		1d7ce36791	2004-05-12	lib/mprintf.c	alloc_addbyter	1030	1061
+curl-097		1d7ce36791	2004-05-12	lib/mprintf.c	storebuffer	1115	1121
+curl-098		8bd7197a8f	2007-05-26	lib/select.c	Curl_select	502	697
+curl-098		921a0c22a6	2014-09-08	lib/vtls/polarssl.c	polarssl_connect_step1	134	367
+curl-098		921a0c22a6	2014-09-08	lib/vtls/polarssl.c	polarssl_connect_step2	369	474
+curl-100		46133aa536	2016-10-08	lib/file.c	file_connect	186	258
+curl-100		46133aa536	2016-10-08	lib/ftp.c	ftp_done	3243	3458
+curl-100		46133aa536	2016-10-08	lib/ftp.c	ftp_parse_url_path	4238	4428
+curl-100		46133aa536	2016-10-08	lib/gopher.c	gopher_do	75	167
+curl-100		46133aa536	2016-10-08	lib/ldap.c	_ldap_url_parse2	770	972
+curl-100		46133aa536	2016-10-08	lib/ldap.c	_ldap_url_parse	974	991
+curl-100		46133aa536	2016-10-08	lib/ldap.c	_ldap_free_urldesc	993	1010
+curl-100		46133aa536	2016-10-08	lib/tftp.c	tftp_send_first	446	567
+curl-100		46133aa536	2016-10-08	lib/url.c	parse_proxy	4641	4805
+curl-100		46133aa536	2016-10-08	lib/url.c	parse_proxy_auth	4810	4836
+curl-100		46133aa536	2016-10-08	lib/url.c	parse_url_login	4855	4951
+curl-100		2e645e21de	2020-09-21	lib/parsedate.c	my_timegm	296	320
+curl-100		2e645e21de	2020-09-21	lib/parsedate.c	parsedate	333	563
+curl-101		dda418266c	2019-09-13	lib/doh.c	get32bit	433	437
+curl-102		dd0b6809e8	2026-11-17	lib/md5.c	my_md5_init	204	218
+curl-102		dd0b6809e8	2026-11-17	lib/md5.c	my_md5_update	220	232
+curl-102		dd0b6809e8	2026-11-17	lib/md5.c	my_md5_final	234	248
+curl-102		dd0b6809e8	2026-11-17	lib/sha256.c	my_sha256_init	205	219
+curl-102		dd0b6809e8	2026-11-17	lib/sha256.c	my_sha256_update	221	234
+curl-102		dd0b6809e8	2026-11-17	lib/sha256.c	my_sha256_final	236	250
+curl-105		b4be97fb67	2015-03-17	lib/hostip.c	Curl_fetch_addr	325	358
+curl-105		b4be97fb67	2015-03-17	lib/hostip.c	Curl_resolv	439	522
+curl-106		ca597ad34a	2019-02-14	lib/easy.c	win32_init	100	148
+curl-106		ca597ad34a	2019-02-14	lib/timeval.c	Curl_now	28	64
+curl-106		5c22bd5384	2025-11-27	lib/vtls/mbedtls_threadlock.c	Curl_mbedtlsthreadlock_thread_setup	50	70
+curl-106		5c22bd5384	2025-11-27	lib/vtls/mbedtls_threadlock.c	Curl_mbedtlsthreadlock_thread_cleanup	72	92
+curl-109		5d4e5593d5	2011-06-03	lib/http.c	Curl_copy_header_value	196	243
+curl-109		5d4e5593d5	2011-06-03	lib/http.c	Curl_http_auth_act	437	506
+curl-109		5d4e5593d5	2011-06-03	lib/http.c	Curl_http_should_fail	831	900
+curl-110		710e370c34	2004-11-11	lib/krb4.c	krb4_auth	197	298
+curl-110		710e370c34	2004-11-11	lib/strerror.c	curl_easy_strerror	48	255
+curl-110		710e370c34	2004-11-11	lib/strerror.c	curl_multi_strerror	257	284
+curl-110		710e370c34	2004-11-11	lib/strerror.c	curl_share_strerror	286	310
+curl-110		710e370c34	2004-11-11	lib/strerror.c	get_winsock_error	316	491
+curl-110		710e370c34	2004-11-11	lib/strerror.c	Curl_idn_strerror	582	644
+curl-110		710e370c34	2004-11-11	lib/telnet.c	printoption	254	291
+curl-110		3509aa8023	2017-02-05	lib/vtls/darwinssl.c	darwinssl_connect_step3	2040	2156
+curl-110		aabc7ae5ec	2019-02-11	lib/multi.c	Curl_expire	3022	3082
+curl-111		1f31bdb10b	2021-12-16	lib/url.c	allocate_conn	1672	1811
+curl-111		07535a4f87	2022-07-20	lib/sendf.c	chop_write	527	624
+curl-111		e26c362544	2024-02-09	lib/http.c	Curl_http_body	2338	2435
+curl-111		e26c362544	2024-02-09	lib/http.c	Curl_http_bodysend	2460	2762
+curl-111		e26c362544	2024-02-09	lib/imap.c	imap_perform_append	761	824
+curl-111		e26c362544	2024-02-09	lib/imap.c	imap_done	1498	1548
+curl-111		e26c362544	2024-02-09	lib/imap.c	imap_perform	1557	1617
+curl-111		e26c362544	2024-02-09	lib/multi.c	readrewind	1813	1889
+curl-111		e26c362544	2024-02-09	lib/smtp.c	smtp_perform_mail	597	774
+curl-111		e26c362544	2024-02-09	lib/smtp.c	smtp_done	1389	1465
+curl-111		e26c362544	2024-02-09	lib/smtp.c	smtp_perform	1474	1524
+curl-111		e26c362544	2024-02-09	lib/url.c	Curl_close	227	348
+curl-111		35b1c1585b	2025-01-27	lib/multi.c	state_do	2023	2161
+curl-111		35b1c1585b	2025-01-27	lib/url.c	url_match_conn	862	1199
+curl-111		35b1c1585b	2025-01-27	lib/url.c	allocate_conn	1311	1400
+curl-113		4e2c45110c	2024-05-29	lib/vtls/sectransp.c	is_cipher_suite_strong	1254	1266
+curl-113		4e2c45110c	2024-05-29	lib/vtls/sectransp.c	sectransp_set_default_ciphers	1321	1387
+curl-113		4e2c45110c	2024-05-29	lib/vtls/sectransp.c	sectransp_set_selected_ciphers	1389	1435
+curl-113		d2c8d32b7b	2026-11-13	lib/curl_sha512_256.c	Curl_sha512_256_init	107	127
+curl-113		d2c8d32b7b	2026-11-13	lib/curl_sha512_256.c	Curl_sha512_256_finish	158	181
+curl-113		d2c8d32b7b	2026-11-13	lib/curl_sha512_256.c	Curl_rotr64	335	342
+curl-113		d2c8d32b7b	2026-11-13	lib/curl_sha512_256.c	Curl_sha512_256_init	416	439
+curl-113		d2c8d32b7b	2026-11-13	lib/curl_sha512_256.c	Curl_sha512_256_transform	447	600
+curl-113		d2c8d32b7b	2026-11-13	lib/curl_sha512_256.c	Curl_sha512_256_update	610	661
+curl-113		d2c8d32b7b	2026-11-13	lib/curl_sha512_256.c	Curl_sha512_256_finish	682	752
+curl-113		d2c8d32b7b	2026-11-13	lib/vauth/digest.c	Curl_auth_decode_digest_http_message	529	672
+curl-113		d2c8d32b7b	2026-11-13	lib/vauth/digest.c	Curl_auth_create_digest_http_message	1001	1032
+curl-115		3fef839f75	2007-05-15	lib/memdebug.c	curl_memdebug	69	77
+curl-115		31a1af5ebb	2011-08-17	lib/memdebug.c	curl_domalloc	128	152
+curl-115		31a1af5ebb	2011-08-17	lib/memdebug.c	curl_dofree	243	269
+curl-115		06e16167d6	2025-11-28	lib/memdebug.c	curl_dbg_cleanup	69	78
+curl-115		06e16167d6	2025-11-28	lib/memdebug.c	curl_dbg_log	506	524
+curl-116		96843f4ef7	2025-01-21	src/tool_help.c	tool_help	229	304
+curl-116		96843f4ef7	2025-01-21	src/tool_operate.c	operate	3151	3280
+curl-118		0d71b18153	2025-05-21	lib/curl_sspi.c	Curl_sspi_global_init	77	109
+curl-118		0d71b18153	2025-05-21	lib/curl_sspi.c	Curl_sspi_global_cleanup	120	127
+curl-118		0d71b18153	2025-05-21	lib/http_ntlm.c	Curl_output_ntlm	120	259
+curl-118		0d71b18153	2025-05-21	lib/system_win32.c	Curl_win32_init	46	121
+curl-118		0d71b18153	2025-05-21	lib/system_win32.c	Curl_win32_cleanup	124	141
+curl-118		0d71b18153	2025-05-21	lib/system_win32.c	Curl_load_library	179	242
+curl-118		0d71b18153	2025-05-21	lib/url.c	zonefrom_url	1773	1816
+curl-120		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	48	56
+curl-120		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	118	127
+curl-120		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	134	143
+curl-120		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	153	160
+curl-120		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	198	208
+curl-120		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	223	232
+curl-120		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	246	256
+curl-120		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	270	280
+curl-120		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	301	311
+curl-120		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	333	342
+curl-120		2100d9fde2	2023-10-05	CMake/CurlTests.c	main	364	371
+curl-121		62a018762e	2014-12-26	tests/server/sockfilt.c	select_ws_wait_thread	519	644
+curl-121		7f99e12e98	2014-12-26	tests/server/sockfilt.c	select_ws	669	897
+curl-123		c788efffd4	2007-09-29	ares/ares_process.c	read_udp_packets	365	410
+curl-123		b8e098a057	2024-07-04	lib/transfer.c	readwrite_data	251	364
+curl-123		21ecc7e376	2025-06-30	lib/cf-h1-proxy.c	recv_CONNECT_resp	360	526
+curl-123		21ecc7e376	2025-06-30	lib/cf-socket.c	cf_socket_data_pending	1407	1416
+curl-123		21ecc7e376	2025-06-30	lib/vquic/curl_ngtcp2.c	cf_ngtcp2_data_pending	1948	1954
+curl-123		182a5a9aae	2025-10-14	lib/cfilters.c	Curl_conn_ev_data_idle	969	973
+curl-123		182a5a9aae	2025-10-14	lib/transfer.c	sendrecv_dl	246	367
+curl-123		182a5a9aae	2025-10-14	lib/transfer.c	sendrecv_ul	372	384
+curl-123		182a5a9aae	2025-10-14	lib/transfer.c	Curl_sendrecv	390	476
+curl-123		182a5a9aae	2025-10-14	lib/vquic/curl_ngtcp2.c	cf_ngtcp2_cntrl	2013	2064
+curl-123		182a5a9aae	2025-10-14	lib/vquic/curl_osslq.c	cf_osslq_cntrl	2180	2229
+curl-123		182a5a9aae	2025-10-14	lib/vquic/curl_quiche.c	cf_quiche_cntrl	1203	1254
+curl-123		1da640abb6	2023-12-11	lib/transfer.c	readwrite_data	421	737
+curl-124		ef07903a51	2001-04-26	lib/ftp.c	Curl_GetFTPResponse	154	262
+curl-124		779043f7a3	2001-12-03	lib/ftp.c	Curl_GetFTPResponse	170	327
+curl-124		779043f7a3	2001-12-03	lib/ftp.c	Curl_ftp_disconnect	2023	2033
+curl-124		15b2a3af91	2002-04-27	lib/ftp.c	Curl_GetFTPResponse	175	385
+curl-124		24726a437e	2023-03-30	lib/cf-socket.c	io_buffer_reset	740	745
+curl-124		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_ctx_init	768	776
+curl-124		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_close	778	820
+curl-124		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_destroy	822	830
+curl-124		24726a437e	2023-03-30	lib/cf-socket.c	pre_receive_plain	1158	1195
+curl-124		24726a437e	2023-03-30	lib/cf-socket.c	get_pre_recved	1197	1223
+curl-124		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_data_pending	1226	1241
+curl-124		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_send	1243	1309
+curl-124		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_recv	1311	1369
+curl-124		24726a437e	2023-03-30	lib/cf-socket.c	cf_socket_active	1401	1418
+curl-124		4bc597d27c	2023-04-13	lib/cf-socket.c	cf_socket_active	1375	1397
+curl-124		aea336aa23	2025-06-06	lib/vtls/openssl.c	Curl_ossl_ctx_init	3961	4267
+curl-124		1cdac95e2e	2025-06-12	lib/pingpong.c	Curl_pp_statemach	86	146
+curl-124		1cdac95e2e	2025-06-12	lib/vtls/openssl.c	ossl_bio_cf_in_read	747	787
+curl-124		1cdac95e2e	2025-06-12	lib/vtls/openssl.c	ossl_data_pending	5215	5226
+curl-124		5af0629ba5	2009-02-19	lib/transfer.c	Transfer	1800	1882
+curl-125		b74bba9aad	2023-03-10	lib/vtls/vtls.c	ssl_cf_recv	1576	1588
+curl-125		9a90c9dd64	2024-01-26	lib/vtls/vtls.c	ssl_cf_recv	1712	1732
+curl-126		c5fdeef41d	2001-10-01	lib/url.c	ConnectPlease	1115	1359
+curl-126		c5fdeef41d	2001-10-01	lib/url.c	Curl_connect	2291	2311
+curl-126		83367f67de	2006-03-21	lib/http.c	Curl_http_connect	1351	1393
+curl-126		02fbc26d59	2013-10-29	lib/connect.c	trynextip	535	580
+curl-126		02fbc26d59	2013-10-29	lib/connect.c	Curl_is_connected	698	817
+curl-126		02fbc26d59	2013-10-29	lib/connect.c	singleipconnect	927	1055
+curl-126		02fbc26d59	2013-10-29	lib/ftp.c	ftp_state_pasv_resp	1878	2079
+curl-126		02fbc26d59	2013-10-29	lib/multi.c	curl_multi_wait	769	906
+curl-126		02fbc26d59	2013-10-29	lib/url.c	ConnectPlease	3259	3294
+curl-126		02fbc26d59	2013-10-29	lib/url.c	Curl_setup_conn	5555	5665
+curl-130		0b84d0cf1b	2023-02-26	lib/transfer.c	readwrite_upload	813	1042
+curl-130		5691a6cf36	2024-02-09	lib/transfer.c	readwrite_upload	614	848
+curl-130		acb9effcdd	2024-05-26	lib/cf-socket.c	Curl_sndbufset	373	397
+curl-130		acb9effcdd	2024-05-26	lib/cf-socket.c	win_update_buffer_size	403	414
+curl-130		acb9effcdd	2024-05-26	lib/cf-socket.c	cf_socket_open	986	1087
+curl-130		acb9effcdd	2024-05-26	lib/cf-socket.c	cf_socket_send	1288	1374
+curl-130		acb9effcdd	2024-05-26	lib/ftp.c	InitiateTransfer	634	671
+curl-131		2b34d4e1f7	2002-06-14	lib/url.c	SocketIsDead	1093	1112
+curl-131		82245eaa56	2016-12-07	lib/connect.c	Curl_getconnectinfo	1219	1273
+curl-131		82245eaa56	2016-12-07	lib/rtsp.c	Curl_rtsp_connisdead	146	169
+curl-131		2f1e94eaed	2026-06-25	lib/conncache.c	cpool_reap_dead_cb	692	709
+curl-131		2f1e94eaed	2026-06-25	lib/conncache.c	Curl_cpool_prune_dead	718	737
+curl-131		2f1e94eaed	2026-06-25	lib/url.c	Curl_conn_seems_dead	608	657
+curl-131		2f1e94eaed	2026-06-25	lib/url.c	url_match_conn	1123	1184
+curl-131		2f1e94eaed	2026-06-25	lib/url.c	url_attach_existing	1219	1267
+curl-131		ef6b17cf12	2026-10-15	lib/conncache.c	Curl_cpool_conn_seems_healthy	1041	1079
+curl-132		1a05a90f1c	2004-11-19	lib/ftp.c	AllowServerConnect	163	225
+curl-132		1a05a90f1c	2004-11-19	lib/http.c	Curl_ConnectHTTPProxyTunnel	921	1141
+curl-132		1a05a90f1c	2004-11-19	lib/ssluse.c	Curl_SSLConnect	1093	1490
+curl-132		1a05a90f1c	2004-11-19	lib/telnet.c	Curl_telnet	1071	1387
+curl-132		1a05a90f1c	2004-11-19	lib/transfer.c	Curl_readwrite_init	1372	1449
+curl-132		1a05a90f1c	2004-11-19	lib/transfer.c	Transfer	1499	1553
+curl-132		1a05a90f1c	2004-11-19	lib/url.c	SocketIsDead	1551	1570
+curl-132		3ce43764be	2006-12-05	lib/select.c	Curl_select	75	189
+curl-132		eed47311f8	2007-03-27	lib/easy.c	curl_easy_perform	373	440
+curl-132		eed47311f8	2007-03-27	lib/hostares.c	Curl_is_resolved	134	167
+curl-132		eed47311f8	2007-03-27	lib/hostares.c	Curl_wait_for_resolv	178	254
+curl-132		519b1cf97b	2023-09-04	lib/multi.c	curl_multi_fdset	1094	1152
+curl-132		519b1cf97b	2023-09-04	lib/multi.c	singlesocket	2926	3092
+curl-132		c72cefea0f	2024-09-30	lib/select.c	Curl_wait_ms	71	114
+curl-132		c72cefea0f	2024-09-30	lib/select.c	Curl_poll	276	407
+curl-132		c72cefea0f	2024-09-30	src/tool_sleep.c	tool_go_sleep	46	61
+curl-132		c72cefea0f	2024-09-30	tests/libtest/lib518.c	test_rlimit	123	446
+curl-132		c72cefea0f	2024-09-30	tests/libtest/lib537.c	test_rlimit	123	459
+curl-132		c72cefea0f	2024-09-30	tests/server/util.c	wait_ms	229	275
+curl-135		eb9a604f8d	2019-07-26	lib/asyn-thread.c	destroy_thread_sync_data	187	201
+curl-135		eb9a604f8d	2019-07-26	lib/asyn-thread.c	init_thread_sync_data	204	248
+curl-135		eb9a604f8d	2019-07-26	lib/asyn-thread.c	getaddrinfo_thread	273	306
+curl-135		eb9a604f8d	2019-07-26	lib/asyn-thread.c	Curl_resolver_getsock	594	615
+curl-135		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_init	107	111
+curl-135		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_cleanup	119	122
+curl-135		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_duphandle	130	135
+curl-135		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_getsock	560	568
+curl-135		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_getaddrinfo	574	595
+curl-135		67636222f4	2018-03-22	lib/asyn-thread.c	Curl_resolver_getaddrinfo	602	682
+curl-135		f3c35e371c	2019-11-17	lib/multi.c	curl_multi_wait	1171	1178
+curl-135		f3c35e371c	2019-11-17	lib/multi.c	curl_multi_poll	1180	1187
+curl-135		f3c35e371c	2019-11-17	lib/multi.c	curl_multi_cleanup	2265	2317
+curl-135		f3c35e371c	2019-11-17	lib/strerror.c	curl_multi_strerror	357	403
+curl-135		43eb798da0	2023-10-17	lib/asyn-thread.c	destroy_thread_sync_data	180	203
+curl-135		43eb798da0	2023-10-17	lib/asyn-thread.c	init_thread_sync_data	206	263
+curl-135		43eb798da0	2023-10-17	lib/asyn-thread.c	getaddrinfo_thread	288	334
+curl-135		23fe1a52dc	2024-06-02	lib/asyn-thread.c	init_thread_sync_data	223	280
+curl-135		23fe1a52dc	2024-06-02	lib/asyn-thread.c	query_complete	297	439
+curl-135		23fe1a52dc	2024-06-02	lib/asyn-thread.c	getaddrinfo_thread	456	502
+curl-135		23fe1a52dc	2024-06-02	lib/multi.c	curl_multi_wakeup	1636	1686
+curl-135		23fe1a52dc	2024-06-02	lib/multi.c	curl_multi_cleanup	2832	2895
+curl-135		23fe1a52dc	2024-06-02	lib/socketpair.c	Curl_pipe	33	47
+curl-135		23fe1a52dc	2024-06-02	lib/socketpair.c	Curl_socketpair	82	209
+curl-135		23fe1a52dc	2024-06-02	lib/vquic/curl_msh3.c	cf_msh3_connect	869	923
+curl-135		c2aa504ab9	2025-02-07	lib/asyn-thread.c	getaddrinfo_thread	279	334
+curl-135		c2aa504ab9	2025-02-07	lib/multi.c	curl_multi_wakeup	1534	1600
+curl-135		4d01de3529	2025-02-08	lib/asyn-thread.c	destroy_thread_sync_data	158	180
+curl-135		4d01de3529	2025-02-08	lib/asyn-thread.c	getaddrinfo_thread	267	313
+curl-135		4d01de3529	2025-02-08	lib/multi.c	curl_multi_wakeup	1534	1590
+curl-135		4d01de3529	2025-02-08	lib/multi.c	curl_multi_cleanup	2821	2888
+curl-136		62a018762e	2014-12-26	tests/server/sockfilt.c	select_ws_wait_thread	519	644
+curl-136		83baac43a8	2025-06-10	src/tool_cb_rea.c	tool_readbusy_cb	141	183
+curl-136		68b5e60138	2026-08-13	lib/dict.c	sendf	94	134
+curl-136		39088cd295	2026-09-19	lib/vssh/libssh.c	myssh_block_statemach	2472	2508
+curl-136		39088cd295	2026-09-19	lib/vssh/libssh2.c	ssh_block_statemach	3197	3247
+curl-136		6c7468718e	2026-09-21	lib/connect.c	Curl_conn_connect	243	363
+curl-138		38ed72cd37	2012-10-08	lib/file.c	file_upload	309	431
+curl-138		269d491b6a	2003-07-04	src/main.c	my_fwrite	2064	2102
+curl-139		67bd6f9ccd	2005-03-04	lib/ssluse.c	random_the_seed	153	241
+curl-139		b01151e81c	2005-03-04	lib/ssluse.c	random_the_seed	153	241
+curl-139		a61aafa325	2007-01-23	src/main.c	main_init	417	420
+curl-142		811443754a	2015-05-12	lib/url.c	ConnectionExists	3098	3405
+curl-142		a464f33843	2015-12-21	lib/url.c	ConnectionExists	3134	3451
+curl-142		821f6e2a89	2023-02-09	lib/http.c	http_setup_conn	222	248
+curl-143		542055074b	2001-10-31	lib/transfer.c	Curl_perform	895	1142
+curl-143		01368d395c	2014-08-11	lib/conncache.c	Curl_conncache_foreach	186	219
+curl-143		01368d395c	2014-08-11	lib/url.c	ConnectionExists	2927	3215
+curl-143		e5f0b1ab43	2016-02-19	lib/url.c	IsPipeliningPossible	2907	2926
+curl-143		e5f0b1ab43	2016-02-19	lib/url.c	ConnectionExists	3189	3576
+curl-143		e649432e72	2019-04-14	lib/conncache.c	Curl_conncache_return_conn	426	450
+curl-143		e649432e72	2019-04-14	lib/conncache.c	Curl_conncache_extract_bundle	461	501
+curl-143		e649432e72	2019-04-14	lib/conncache.c	Curl_conncache_extract_oldest	509	564
+curl-143		e649432e72	2019-04-14	lib/url.c	Curl_init_userdefined	410	554
+curl-143		e649432e72	2019-04-14	lib/url.c	ConnectionExists	972	1344
+curl-143		755083d00d	2019-06-16	lib/url.c	extract_if_dead	893	922
+curl-143		755083d00d	2019-06-16	lib/url.c	ConnectionExists	997	1375
+curl-143		728f8d3bdc	2020-08-29	lib/url.c	ConnectionExists	1040	1435
+curl-143		f38c7290b1	2020-03-10	lib/transfer.c	Curl_retry_request	1744	1806
+curl-143		d5bb459ccf	2020-07-30	lib/multi.c	curl_multi_remove_handle	692	831
+curl-143		ff37657e4d	2025-04-11	lib/conncache.c	Curl_cpool_check_limits	351	427
+curl-143		ff37657e4d	2025-04-11	lib/cshutdn.c	Curl_cshutdn_terminate	140	182
+curl-143		ff37657e4d	2025-04-11	lib/cshutdn.c	cshutdn_destroy_oldest	184	200
+curl-143		ff37657e4d	2025-04-11	lib/cshutdn.c	Curl_cshutdn_add	403	433
+curl-143		ff37657e4d	2025-04-11	lib/url.c	create_conn	3318	3717
+curl-144		bb3d6e8552	2004-03-25	src/main.c	help	274	393
+curl-144		af90becf4b	2015-09-27	lib/connect.c	tcpnodelay	860	891
+curl-144		af90becf4b	2015-09-27	lib/connect.c	singleipconnect	993	1132
+curl-144		af90becf4b	2015-09-27	lib/http2.c	Curl_http2_setup	1403	1445
+curl-144		4732ca5724	2016-06-30	lib/http2.c	Curl_http2_setup	1810	1857
+curl-144		4732ca5724	2016-06-30	lib/url.c	Curl_init_userdefined	502	614
+curl-144		4732ca5724	2016-06-30	src/tool_cfgable.c	config_init	29	44
+curl-146		15f51474c8	2020-02-27	lib/easy.c	curl_easy_pause	973	1042
+curl-146		15f51474c8	2020-02-27	lib/http2.c	populate_settings	1117	1132
+curl-146		15f51474c8	2020-02-27	lib/http2.c	http2_recv	1508	1734
+curl-146		849317ff5c	2026-06-08	lib/ws.c	ws_enc_add_cntrl	629	652
+curl-146		849317ff5c	2026-06-08	lib/ws.c	ws_cw_write	713	767
+curl-146		849317ff5c	2026-06-08	lib/ws.c	ws_flush	1627	1683
+curl-146		9ad034e5a1	2016-12-10	lib/http2.c	Curl_http2_request_upgrade	1097	1137
+curl-146		9ad034e5a1	2016-12-10	lib/http2.c	Curl_http2_switched	1998	2109
+curl-147		ead2b2d4f6	2023-02-08	lib/cf-socket.c	cf_socket_open	909	1008
+curl-147		ead2b2d4f6	2023-02-08	lib/cf-socket.c	cf_tcp_connect	1063	1147
+curl-147		ead2b2d4f6	2023-02-08	lib/http2.c	cf_h2_ctx_clear	124	134
+curl-147		ead2b2d4f6	2023-02-08	lib/http2.c	cf_h2_ctx_init	232	338
+curl-147		ead2b2d4f6	2023-02-08	lib/http2.c	send_callback	451	478
+curl-147		ead2b2d4f6	2023-02-08	lib/http2.c	h2_process_pending_input	1398	1461
+curl-147		ead2b2d4f6	2023-02-08	lib/http2.c	h2_session_send	1619	1642
+curl-147		ead2b2d4f6	2023-02-08	lib/http2.c	cf_h2_send	1888	2072
+curl-147		ead2b2d4f6	2023-02-08	lib/http2.c	http2_data_pause	2173	2215
+curl-147		c9ec851211	2023-07-11	lib/http.c	Curl_http_bodysend	2452	2801
+curl-147		c9ec851211	2023-07-11	lib/http2.c	h2_submit	1887	2021
+curl-147		c9ec851211	2023-07-11	lib/http2.c	cf_h2_send	2023	2172
+curl-147		7f43f3dc59	2022-06-06	lib/smtp.c	Curl_smtp_escape_eob	1823	1921
+curl-147		7f43f3dc59	2022-06-06	lib/transfer.c	readwrite_upload	905	1118
+curl-147		6a095da1f3	2023-11-20	lib/transfer.c	Curl_fillreadbuffer	161	363
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_ngtcp2.c	drain_stream	993	1007
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_ngtcp2.c	cb_h3_stream_close	1009	1034
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_ngtcp2.c	cf_ngtcp2_recv	1361	1432
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_ngtcp2.c	cb_h3_read_req_body	1475	1533
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_ngtcp2.c	h3_stream_open	1539	1645
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_ngtcp2.c	cf_ngtcp2_data_event	2112	2153
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_quiche.c	drain_stream	302	316
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_quiche.c	cf_recv_body	437	471
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_quiche.c	h3_process_event	495	557
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_quiche.c	h3_open_stream	892	1002
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_quiche.c	cf_quiche_send	1004	1071
+curl-147		c4bd61ddff	2023-05-25	lib/vquic/curl_quiche.c	cf_quiche_data_event	1130	1173
+curl-148		9f341f9ce5	2004-06-10	lib/connect.c	Curl_is_connected	451	518
+curl-148		9f341f9ce5	2004-06-10	lib/hostip6.c	Curl_printable_address	116	126
+curl-148		9f341f9ce5	2004-06-10	lib/hostthre.c	dump_addrinfo	137	150
+curl-148		9f341f9ce5	2004-06-10	lib/url.c	verboseconnect	1990	2009
+curl-148		6ed5feda2b	2004-06-29	lib/connect.c	Curl_is_connected	430	494
+curl-148		6ed5feda2b	2004-06-29	lib/multi.c	curl_multi_perform	306	588
+curl-148		7d7df83198	2013-10-26	lib/connect.c	checkconnect	248	273
+curl-148		7d7df83198	2013-10-26	lib/connect.c	trynextip	574	612
+curl-148		7d7df83198	2013-10-26	lib/connect.c	Curl_updateconninfo	677	723
+curl-148		7d7df83198	2013-10-26	lib/connect.c	Curl_is_connected	729	828
+curl-148		7d7df83198	2013-10-26	lib/connect.c	singleipconnect	938	1067
+curl-148		7d7df83198	2013-10-26	lib/ftp.c	ftp_state_pasv_resp	1878	2082
+curl-148		7d7df83198	2013-10-26	lib/multi.c	waitconnect_getsock	620	635
+curl-148		7d7df83198	2013-10-26	lib/url.c	ConnectPlease	3258	3299
+curl-148		7d7df83198	2013-10-26	lib/url.c	Curl_setup_conn	5560	5670
+curl-148		02fbc26d59	2013-10-29	lib/connect.c	trynextip	535	580
+curl-148		02fbc26d59	2013-10-29	lib/connect.c	Curl_is_connected	698	817
+curl-148		02fbc26d59	2013-10-29	lib/connect.c	singleipconnect	927	1055
+curl-148		02fbc26d59	2013-10-29	lib/ftp.c	ftp_state_pasv_resp	1878	2079
+curl-148		02fbc26d59	2013-10-29	lib/multi.c	curl_multi_wait	769	906
+curl-148		02fbc26d59	2013-10-29	lib/url.c	ConnectPlease	3259	3294
+curl-148		02fbc26d59	2013-10-29	lib/url.c	Curl_setup_conn	5555	5665
+curl-148		2427d94c6d	2018-01-30	lib/connect.c	Curl_is_connected	728	881
+curl-148		2427d94c6d	2018-01-30	lib/url.c	Curl_init_userdefined	403	533
+curl-148		2427d94c6d	2018-01-30	src/tool_cfgable.c	config_init	29	45
+curl-148		dc90f51065	2020-06-15	lib/connect.c	Curl_is_connected	817	1020
+curl-148		dc90f51065	2020-06-15	lib/connect.c	singleipconnect	1118	1305
+curl-148		dc90f51065	2020-06-15	lib/vquic/ngtcp2.c	quic_set_encryption_secrets	249	272
+curl-148		dc90f51065	2020-06-15	lib/vquic/ngtcp2.c	quic_init_ssl	337	366
+curl-148		dc90f51065	2020-06-15	lib/vquic/ngtcp2.c	secret_func	368	391
+curl-148		dc90f51065	2020-06-15	lib/vquic/ngtcp2.c	tp_recv_func	425	440
+curl-148		dc90f51065	2020-06-15	lib/vquic/ngtcp2.c	quic_init_ssl	467	551
+curl-148		dc90f51065	2020-06-15	lib/vquic/ngtcp2.c	Curl_quic_connect	769	845
+curl-148		dc90f51065	2020-06-15	lib/vquic/ngtcp2.c	qs_disconnect	883	907
+curl-148		dc90f51065	2020-06-15	lib/vquic/ngtcp2.c	ng_disconnect	909	914
+curl-148		3341da7dc2	2026-09-09	lib/cf-ip-happy.c	cf_ip_ballers_clear	317	330
+curl-148		3341da7dc2	2026-09-09	lib/cf-ip-happy.c	cf_ip_ballers_init	332	358
+curl-148		3341da7dc2	2026-09-09	lib/cf-ip-happy.c	cf_ip_ballers_prune	360	387
+curl-148		3341da7dc2	2026-09-09	lib/cf-ip-happy.c	cf_ip_ballers_run	389	595
+curl-148		3341da7dc2	2026-09-09	lib/vdns/asyn-ares.c	async_ares_node2addr	408	477
+curl-148		1d8f54823e	2026-08-17	lib/vdns/cf-dns.c	cf_dns_connect	283	342
+curl-149		3d5732d4e0	2002-02-18	lib/hostip.c	Curl_getaddrinfo	285	307
+curl-149		c8c47768c7	2004-08-19	lib/hostip6.c	Curl_getaddrinfo	203	260
+curl-149		cab59b4c32	2005-11-08	lib/hostip6.c	Curl_getaddrinfo	218	293
+curl-149		cab59b4c32	2005-11-08	lib/hostthre.c	Curl_getaddrinfo	774	842
+curl-149		f3d4b17a9c	2010-04-16	lib/hostip4.c	Curl_ipv4_resolve_r	135	324
+curl-149		f3d4b17a9c	2010-04-16	lib/hostip6.c	Curl_getaddrinfo	158	235
+curl-149		f3d4b17a9c	2010-04-16	lib/hostthre.c	Curl_getaddrinfo	512	586
+curl-149		35944744f8	2004-12-05	lib/ftp.c	ftp_use_pasv	1487	1692
+curl-149		8ab137b2bc	2010-12-18	lib/hostares.c	Curl_getaddrinfo	350	412
+curl-149		8ab137b2bc	2010-12-18	lib/hostasyn.c	Curl_addrinfo_callback	85	127
+curl-149		dcf92bffd2	2009-01-31	lib/hostares.c	Curl_getaddrinfo	301	359
+curl-149		6e4835c795	2011-11-04	lib/connect.c	bindlocal	221	407
+curl-149		6e4835c795	2011-11-04	lib/if2ip.c	Curl_if2ip	112	147
+curl-149		6e4835c795	2011-11-04	lib/if2ip.c	Curl_if2ip	151	158
+curl-149		80208d68dc	2019-01-15	lib/asyn-ares.c	Curl_resolver_is_resolved	337	370
+curl-149		a4458c7ee3	2024-12-03	lib/hostip.c	Curl_resolv	685	855
+curl-150		e8b00fcd6a	2023-02-08	lib/vtls/openssl.c	bio_cf_in_read	728	751
+curl-150		e8b00fcd6a	2023-02-08	lib/vtls/openssl.c	ossl_get_ssl_cf_index	933	940
+curl-150		e8b00fcd6a	2023-02-08	lib/vtls/openssl.c	ossl_attach_cf	942	956
+curl-150		e8b00fcd6a	2023-02-08	lib/vtls/openssl.c	ossl_init	1711	1763
+curl-150		e8b00fcd6a	2023-02-08	lib/vtls/openssl.c	ossl_close	1948	1978
+curl-150		e8b00fcd6a	2023-02-08	lib/vtls/openssl.c	ossl_trace	2644	2755
+curl-150		e8b00fcd6a	2023-02-08	lib/vtls/openssl.c	ossl_new_session_cb	2948	3003
+curl-150		e8b00fcd6a	2023-02-08	lib/vtls/openssl.c	ossl_connect_step2	3875	4025
+curl-150		e8b00fcd6a	2023-02-08	lib/vtls/openssl.c	ossl_connect_common	4329	4438
+curl-151		8ed44e8dfb	2004-04-06	lib/file.c	Curl_file	164	284
+curl-151		8ed44e8dfb	2004-04-06	lib/http.c	Curl_http_auth_act	167	189
+curl-151		8ed44e8dfb	2004-04-06	lib/http.c	http_auth_headers	198	310
+curl-151		8ed44e8dfb	2004-04-06	lib/transfer.c	Curl_readwrite_init	1300	1377
+curl-151		8ed44e8dfb	2004-04-06	lib/transfer.c	Transfer	1420	1474
+curl-152		29610e5f3d	2024-08-26	lib/http.c	Curl_http_header	2824	3177
+curl-152		29610e5f3d	2024-08-26	lib/transfer.c	sendrecv_dl	263	374
+curl-152		1454aa17d6	2025-06-16	lib/http2.c	http2_data_done	427	457
+curl-153		0790b27910	2011-04-05	lib/url.c	conn_free	2528	2578
+curl-153		11bf1796cd	2017-11-05	lib/version.c	curl_version	77	179
+curl-153		11bf1796cd	2017-11-05	lib/version.c	curl_version_info	342	403
+curl-153		e13357b14b	2020-05-25	lib/version.c	curl_version	91	232
+curl-153		e13357b14b	2020-05-25	lib/version.c	curl_version_info	422	506
+curl-153		b7b4dc0d49	2017-08-05	lib/ssh.c	ssh_connect	2900	2974
+curl-155		d068001102	2009-04-28	lib/connect.c	singleipconnect	709	890
+curl-155		9c788a529b	2009-05-07	lib/connect.c	sndbufset	717	723
+curl-155		9c788a529b	2009-05-07	lib/connect.c	singleipconnect	731	914
+curl-155		9c788a529b	2009-05-07	lib/ftp.c	ftp_state_stor_resp	2273	2318
+curl-155		5ed274d0b7	2009-10-01	lib/connect.c	Curl_sndbufset	664	668
+curl-155		43e045fc3e	2013-04-02	lib/connect.c	Curl_sndbufset	856	867
+curl-155		1ba1dba76a	2018-07-19	lib/transfer.c	readwrite_upload	876	1068
+curl-157		35d8fb0501	2009-01-13	ares/ares_process.c	ares__send_query	713	799
+curl-159		ad700a0917	2025-02-17	lib/cf-socket.c	cf_socket_ctx_init	961	1005
+curl-159		ad700a0917	2025-02-17	lib/cfilters.c	Curl_conn_send	870	903
+curl-159		ad700a0917	2025-02-17	lib/request.c	xfer_send	184	237
+curl-159		bb8ec5eb65	2026-08-25	lib/strcase.c	Curl_raw_toupper	74	77
+curl-159		bb8ec5eb65	2026-08-25	lib/strcase.c	Curl_raw_tolower	81	84
+curl-159		b12c2b91df	2022-05-18	lib/strcase.c	Curl_raw_toupper	33	38
+curl-159		b12c2b91df	2022-05-18	lib/strcase.c	raw_tolower	43	48
+curl-159		b12c2b91df	2022-05-18	lib/strcase.c	Curl_strcasecompare	60	73
+curl-164		62a2534e4c	2019-02-25	lib/ftp.c	ftp_setup_connection	4387	4449
+curl-164		44312b4b11	2026-01-12	lib/easy.c	dupset	885	937
+curl-164		44312b4b11	2026-01-12	lib/http.c	set_post_reader	2113	2188
+curl-164		44312b4b11	2026-01-12	lib/imap.c	imap_perform_append	846	945
+curl-164		44312b4b11	2026-01-12	lib/setopt.c	setopt_pointers	1387	1521
+curl-164		44312b4b11	2026-01-12	lib/smtp.c	smtp_perform_mail	670	848
+curl-164		44312b4b11	2026-01-12	lib/url.c	Curl_freeset	161	184
+curl-164		44312b4b11	2026-01-12	lib/url.c	Curl_init_userdefined	334	453
+curl-164		44312b4b11	2026-01-12	tests/libtest/lib589.c	test_lib589	26	72
+curl-165		adef394ac5	2017-06-07	lib/getinfo.c	getinfo_double	249	300
+curl-165		adef394ac5	2017-06-07	lib/progress.c	Curl_pgrsResetTimesSizes	153	162
+curl-165		adef394ac5	2017-06-07	lib/progress.c	Curl_pgrsTime	164	213
+curl-165		adef394ac5	2017-06-07	lib/progress.c	Curl_pgrsUpdate	338	567
+curl-165		adef394ac5	2017-06-07	lib/timeval.c	curlx_tvdiff_secs	137	143
+curl-165		a8ce5efba9	2018-01-01	lib/progress.c	Curl_pgrsUpdate	350	577
+curl-165		f5700ea88b	2018-03-15	lib/progress.c	Curl_pgrsStartNow	227	238
+curl-165		f5700ea88b	2018-03-15	lib/progress.c	Curl_pgrsLimitWaitTime	258	291
+curl-165		f5700ea88b	2018-03-15	lib/progress.c	Curl_pgrsSetDownloadCounter	293	309
+curl-165		f5700ea88b	2018-03-15	lib/progress.c	Curl_pgrsSetUploadCounter	311	327
+curl-165		e9ababd4f5	2018-11-26	lib/timeval.c	Curl_now	27	48
+curl-165		ca597ad34a	2019-02-14	lib/easy.c	win32_init	100	148
+curl-165		ca597ad34a	2019-02-14	lib/timeval.c	Curl_now	28	64
+curl-166		072a8b2955	2007-03-19	lib/progress.c	Curl_pgrsUpdate	227	424
+curl-166		8e719e3ef5	2007-04-18	lib/progress.c	Curl_pgrsUpdate	227	428
+curl-166		4d28a59fc2	2012-04-17	src/tool_cb_prg.c	tool_progress_cb	39	96
+curl-166		1691a31cab	2013-07-31	src/tool_cb_prg.c	tool_progress_cb	39	96
+duckdb-091	curl-077	3c16697ebd	2022-09-28	lib/multi.c	curl_multi_cleanup	2717	2778
+duckdb-091	curl-077	3c16697ebd	2022-09-28	lib/vtls/openssl.c	load_cacert_from_memory	2833	2892
+duckdb-091	curl-077	1fdca35ddd	2022-10-12	lib/easyoptions.c	Curl_easyopts_check	369	372
+duckdb-091	curl-077	1fdca35ddd	2022-10-12	lib/url.c	Curl_init_userdefined	504	652
+duckdb-091	curl-077	1fdca35ddd	2022-10-12	lib/vtls/openssl.c	cached_x509_store_expired	3168	3173
+duckdb-091	curl-077	1fdca35ddd	2022-10-12	lib/vtls/openssl.c	get_cached_x509_store	3185	3200
+duckdb-091	curl-077	1fdca35ddd	2022-10-12	lib/vtls/openssl.c	set_up_x509_store	3242	3271
+duckdb-091	curl-077	1af46f2f93	2023-11-03	lib/vtls/schannel_verify.c	Curl_verify_certificate	591	768
+duckdb-150	curl-161	0b84d0cf1b	2023-02-26	lib/transfer.c	readwrite_upload	813	1042
+duckstation-246	curl-037	4d28a59fc2	2012-04-17	src/tool_cb_prg.c	tool_progress_cb	39	96
+duckstation-246	curl-037	9da14a96ab	2015-03-07	lib/connect.c	Curl_conncontrol	1356	1368
+duckstation-246	curl-037	bf601472a0	2021-02-22	lib/multi.c	init_perform	109	113
+duckstation-246	curl-037	bc90308328	2023-03-12	lib/multi.c	curl_multi_perform	2695	2747
+duckstation-246	curl-037	bc90308328	2023-03-12	lib/sigpipe.h	sigpipe_ignore	44	60
+haproxy-002	curl-008	a0984eae14	2018-02-07	lib/curl_fnmatch.c	loop	253	341
+haproxy-002	curl-008	2a1b2b4ef5	2018-01-16	lib/curl_fnmatch.c	loop	304	407
+haproxy-002	curl-008	2a1b2b4ef5	2018-01-16	lib/curl_fnmatch.c	Curl_fnmatch	412	420
+haproxy-002	curl-008	404c8850da	2018-05-18	lib/curl_fnmatch.c	Curl_fnmatch	351	359
+haproxy-002	curl-008	a15c4a7f8c	2026-09-09	lib/headers.c	curl_easy_nextheader	143	210
+haproxy-002	curl-008	a15c4a7f8c	2026-09-09	lib/headers.c	headers_reset	316	319
+haproxy-002	curl-008	ded4c00884	2026-10-14	src/tool_operhlp.c	get_url_file_name	185	249
+haproxy-009	curl-011	b2d8f3f7f9	2023-11-17	lib/url.c	Curl_getn_scheme_handler	1593	1605
+haproxy-009	curl-011	522ea5420f	2024-03-18	lib/c-hyper.c	hyper_each_header	143	199
+haproxy-009	curl-011	522ea5420f	2024-03-18	lib/http.c	Curl_http_header	2830	3150
+haproxy-009	curl-011	522ea5420f	2024-03-18	lib/http2.c	h2_submit	1971	2109
+haproxy-009	curl-011	522ea5420f	2024-03-18	lib/http2.c	cf_h2_send	2111	2270
+haproxy-009	curl-011	522ea5420f	2024-03-18	lib/request.c	Curl_req_send	334	352
+haproxy-009	curl-011	93e91e965e	2025-10-08	lib/http2.c	on_header	1559	1730
+haproxy-009	curl-011	23d2782bee	2026-11-17	lib/protocol.c	two_letter_scheme	438	444
+haproxy-009	curl-011	23d2782bee	2026-11-17	lib/protocol.c	three_letter_scheme	446	464
+haproxy-009	curl-011	23d2782bee	2026-11-17	lib/protocol.c	four_letter_scheme	466	519
+haproxy-009	curl-011	23d2782bee	2026-11-17	lib/protocol.c	five_letter_scheme	521	565
+haproxy-009	curl-011	23d2782bee	2026-11-17	lib/protocol.c	six_letter_scheme	567	587
+haproxy-009	curl-011	23d2782bee	2026-11-17	lib/protocol.c	seven_letter_scheme	589	603
+haproxy-009	curl-011	23d2782bee	2026-11-17	tests/unit/unit1627.c	test_unit1627	31	158
+haproxy-009	curl-011	283db12e05	2026-04-08	lib/parsedate.c	checktz	239	254
+haproxy-009	curl-011	283db12e05	2026-04-08	tests/libtest/lib517.c	test_lib517	26	253
+haproxy-009	curl-011	e7f76c782b	2026-09-17	lib/parsedate.c	checkday	195	213
+haproxy-009	curl-011	e7f76c782b	2026-09-17	lib/parsedate.c	checkmonth	215	228
+haproxy-009	curl-011	e7f76c782b	2026-09-17	lib/parsedate.c	checktz	239	250
+haproxy-009	curl-011	e7f76c782b	2026-09-17	tests/libtest/lib517.c	test_lib517	26	256
+haproxy-009	curl-011	2c4d103bac	2026-11-03	lib/parsedate.c	checkday	212	260
+haproxy-009	curl-011	2c4d103bac	2026-11-03	lib/parsedate.c	checkmonth	265	322
+haproxy-009	curl-011	2c4d103bac	2026-11-03	lib/parsedate.c	tzcompare	324	329
+haproxy-009	curl-011	2c4d103bac	2026-11-03	lib/parsedate.c	checktz	337	386
+haproxy-009	curl-011	2c4d103bac	2026-11-03	lib/parsedate.c	skip	388	393
+haproxy-009	curl-011	2c4d103bac	2026-11-03	lib/parsedate.c	oneortwodigit	429	438
+haproxy-009	curl-011	2c4d103bac	2026-11-03	lib/parsedate.c	match_time	441	467
+haproxy-009	curl-011	2c4d103bac	2026-11-03	lib/parsedate.c	datenum	520	600
+haproxy-009	curl-011	2c4d103bac	2026-11-03	lib/parsedate.c	tzadjust	617	628
+haproxy-009	curl-011	2c4d103bac	2026-11-03	lib/parsedate.c	parsedate	651	681
+haproxy-009	curl-011	2c4d103bac	2026-11-03	tests/libtest/lib517.c	test_lib517	26	266
+haproxy-012	curl-004	4d53dc5d80	2010-08-09	lib/multi.c	curl_multi_init	358	397
+haproxy-012	curl-004	4d53dc5d80	2010-08-09	lib/multi.c	curl_multi_remove_handle	568	704
+haproxy-012	curl-004	4d53dc5d80	2010-08-09	lib/multi.c	curl_multi_cleanup	1635	1700
+haproxy-012	curl-004	4d53dc5d80	2010-08-09	lib/multi.c	curl_multi_info_read	1702	1732
+haproxy-012	curl-004	3c8c873252	2014-09-02	lib/multi.c	curl_multi_cleanup	1850	1920
+haproxy-012	curl-004	3c8c873252	2014-09-02	lib/multi.c	Curl_multi_process_pending_handles	2777	2790
+haproxy-012	curl-004	843b3baa3e	2023-03-26	lib/ftp.c	wc_statemach	3860	3986
+haproxy-012	curl-004	843b3baa3e	2023-03-26	lib/multi.c	multi_addmsg	395	401
+haproxy-012	curl-004	843b3baa3e	2023-03-26	lib/multi.c	unlink_easy	487	501
+haproxy-012	curl-004	843b3baa3e	2023-03-26	lib/multi.c	curl_multi_remove_handle	801	958
+haproxy-012	curl-004	843b3baa3e	2023-03-26	lib/multi.c	curl_multi_perform	2711	2770
+haproxy-012	curl-004	843b3baa3e	2023-03-26	lib/multi.c	curl_multi_cleanup	2772	2835
+haproxy-012	curl-004	843b3baa3e	2023-03-26	lib/multi.c	process_pending_handles	3714	3733
+haproxy-012	curl-004	843b3baa3e	2023-03-26	lib/transfer.c	Curl_pretransfer	1304	1450
+haproxy-012	curl-004	843b3baa3e	2023-03-26	lib/url.c	Curl_close	347	469
+haproxy-012	curl-004	0d1e43af8d	2025-03-07	lib/vquic/curl_ngtcp2.c	get_stream_easy	300	330
+haproxy-012	curl-004	0d1e43af8d	2025-03-07	lib/vquic/curl_ngtcp2.c	cb_extend_max_stream_data	713	739
+haproxy-012	curl-004	646ffb591a	2025-03-07	lib/vquic/curl_quiche.c	check_resumes	199	217
+haproxy-012	curl-004	646ffb591a	2025-03-07	lib/vquic/curl_quiche.c	get_stream_easy	288	318
+haproxy-012	curl-004	646ffb591a	2025-03-07	lib/vquic/curl_quiche.c	cf_quiche_expire_conn_closed	320	334
+haproxy-012	curl-004	646ffb591a	2025-03-07	lib/vquic/curl_quiche.c	cf_poll_events	560	604
+haproxy-012	curl-004	646ffb591a	2025-03-07	lib/vquic/curl_quiche.c	cf_process_ingress	666	692
+haproxy-012	curl-004	469c037fcf	2025-03-07	lib/vquic/curl_osslq.c	cf_osslq_ctx_init	304	314
+haproxy-012	curl-004	469c037fcf	2025-03-07	lib/vquic/curl_osslq.c	cf_osslq_get_qstream	669	702
+haproxy-012	curl-004	469c037fcf	2025-03-07	lib/vquic/curl_osslq.c	cf_progress_ingress	1404	1461
+haproxy-012	curl-004	469c037fcf	2025-03-07	lib/vquic/curl_osslq.c	cf_osslq_check_and_unblock	1464	1543
+haproxy-012	curl-004	73c0180cb6	2026-09-02	lib/multi.c	multi_addmsg	216	221
+haproxy-012	curl-004	73c0180cb6	2026-09-02	lib/multi.c	Curl_multi_remove_handle	763	900
+haproxy-012	curl-004	73c0180cb6	2026-09-02	lib/multi.c	handle_completed	2431	2475
+haproxy-012	curl-004	73c0180cb6	2026-09-02	lib/multi.c	curl_multi_info_read	3106	3134
+haproxy-014	curl-007	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_add_handle	339	490
+haproxy-014	curl-007	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_remove_handle	508	646
+haproxy-014	curl-007	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_fdset	751	799
+haproxy-014	curl-007	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_wait	801	938
+haproxy-014	curl-007	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_perform	1736	1800
+haproxy-014	curl-007	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_cleanup	1817	1880
+haproxy-014	curl-007	09b9fc9009	2013-08-02	lib/multi.c	multi_socket	2169	2312
+haproxy-014	curl-007	09b9fc9009	2013-08-02	lib/multi.c	Curl_multi_process_pending_handles	2713	2726
+haproxy-014	curl-007	09b9fc9009	2013-08-02	lib/multi.c	Curl_multi_dump	2729	2760
+haproxy-014	curl-007	55ecaa52b7	2026-09-12	lib/cw-pause.c	cw_pause_init	73	80
+haproxy-014	curl-007	55ecaa52b7	2026-09-12	lib/cw-pause.c	cw_pause_bufs_free	82	89
+haproxy-014	curl-007	55ecaa52b7	2026-09-12	lib/cw-pause.c	cw_pause_flush	99	144
+haproxy-014	curl-007	55ecaa52b7	2026-09-12	lib/cw-pause.c	cw_pause_write	146	205
+haproxy-014	curl-007	2cb089c698	2026-10-11	lib/cookie.c	cookie_list	1615	1651
+haproxy-014	curl-007	2cb089c698	2026-10-11	lib/slist.c	Curl_slist_duplicate	104	121
+haproxy-014	curl-007	3341da7dc2	2026-09-09	lib/cf-ip-happy.c	cf_ip_ballers_clear	317	330
+haproxy-014	curl-007	3341da7dc2	2026-09-09	lib/cf-ip-happy.c	cf_ip_ballers_init	332	358
+haproxy-014	curl-007	3341da7dc2	2026-09-09	lib/cf-ip-happy.c	cf_ip_ballers_prune	360	387
+haproxy-014	curl-007	3341da7dc2	2026-09-09	lib/cf-ip-happy.c	cf_ip_ballers_run	389	595
+haproxy-014	curl-007	3341da7dc2	2026-09-09	lib/vdns/asyn-ares.c	async_ares_node2addr	408	477
+haproxy-031	curl-032	dfe1884c25	2006-06-22	lib/multi.c	multistate	146	172
+haproxy-031	curl-032	dfe1884c25	2006-06-22	lib/multi.c	multi_runsingle	517	883
+haproxy-031	curl-032	dfe1884c25	2006-06-22	lib/transfer.c	Transfer	1603	1664
+haproxy-031	curl-032	dfe1884c25	2006-06-22	src/main.c	my_fwrite	2658	2743
+haproxy-031	curl-032	dfe1884c25	2006-06-22	src/main.c	my_fread	2771	2840
+haproxy-031	curl-032	7de44e0a42	2010-03-26	lib/tftp.c	tftp_set_timeouts	210	283
+haproxy-031	curl-032	7de44e0a42	2010-03-26	lib/tftp.c	sleep_time	1180	1208
+haproxy-031	curl-032	7de44e0a42	2010-03-26	lib/tftp.c	tftp_easy_statemach	1218	1332
+haproxy-031	curl-032	7de44e0a42	2010-03-26	lib/transfer.c	Transfer	1191	1303
+haproxy-031	curl-032	a9e46749b2	2015-04-06	lib/transfer.c	Curl_sleep_time	1246	1288
+haproxy-031	curl-032	4b86113f5e	2016-08-16	lib/progress.c	Curl_pgrsStartNow	215	221
+haproxy-031	curl-032	4b86113f5e	2016-08-16	lib/progress.c	Curl_pgrsSetDownloadCounter	223	226
+haproxy-031	curl-032	4b86113f5e	2016-08-16	lib/progress.c	Curl_pgrsSetUploadCounter	228	231
+haproxy-031	curl-032	4b86113f5e	2016-08-16	lib/transfer.c	Curl_sleep_time	1277	1319
+haproxy-031	curl-032	24badd29f5	2025-09-02	lib/cf-ip-happy.c	cf_ip_happy_connect	733	794
+haproxy-031	curl-032	24badd29f5	2025-09-02	lib/multi.c	Curl_multi_pollset	996	1151
+haproxy-031	curl-032	24badd29f5	2025-09-02	lib/multi.c	state_performing	1883	2034
+haproxy-031	curl-032	24badd29f5	2025-09-02	lib/multi.c	state_ratelimiting	2176	2225
+haproxy-031	curl-032	24badd29f5	2025-09-02	lib/multi.c	Curl_expire_ex	3528	3589
+haproxy-031	curl-032	24badd29f5	2025-09-02	lib/multi.c	Curl_expire_done	3614	3618
+haproxy-031	curl-032	24badd29f5	2025-09-02	lib/multi.c	Curl_expire_clear	3625	3655
+haproxy-031	curl-032	24badd29f5	2025-09-02	lib/progress.c	Curl_pgrsLimitWaitTime	283	320
+haproxy-031	curl-032	24badd29f5	2025-09-02	lib/transfer.c	sendrecv_dl	247	367
+haproxy-031	curl-032	221b7dda38	2025-09-25	lib/transfer.c	sendrecv_dl	247	368
+haproxy-031	curl-032	52ac8104e1	2025-12-29	lib/multi.c	mstate_perform_pollset	1073	1097
+haproxy-031	curl-032	52ac8104e1	2025-12-29	lib/request.c	Curl_req_want_send	416	426
+haproxy-044	curl-042	c788efffd4	2007-09-29	ares/ares_process.c	read_udp_packets	365	410
+haproxy-044	curl-042	86f266b004	2014-02-14	lib/vtls/axtls.c	Curl_axtls_connect_nonblocking	394	450
+haproxy-044	curl-042	8749bbe7fd	2014-02-18	lib/vtls/axtls.c	Curl_axtls_connect_nonblocking	394	451
+haproxy-046	curl-041	072a8b2955	2007-03-19	lib/progress.c	Curl_pgrsUpdate	227	424
+haproxy-046	curl-041	8e719e3ef5	2007-04-18	lib/progress.c	Curl_pgrsUpdate	227	428
+haproxy-046	curl-041	1691a31cab	2013-07-31	src/tool_cb_prg.c	tool_progress_cb	39	96
+haproxy-046	curl-041	01368d395c	2014-08-11	lib/conncache.c	Curl_conncache_foreach	186	219
+haproxy-046	curl-041	01368d395c	2014-08-11	lib/url.c	ConnectionExists	2927	3215
+haproxy-046	curl-041	0b84d0cf1b	2023-02-26	lib/transfer.c	readwrite_upload	813	1042
+haproxy-046	curl-041	5691a6cf36	2024-02-09	lib/transfer.c	readwrite_upload	614	848
+haproxy-046	curl-041	2f1e94eaed	2026-06-25	lib/conncache.c	cpool_reap_dead_cb	692	709
+haproxy-046	curl-041	2f1e94eaed	2026-06-25	lib/conncache.c	Curl_cpool_prune_dead	718	737
+haproxy-046	curl-041	2f1e94eaed	2026-06-25	lib/url.c	Curl_conn_seems_dead	608	657
+haproxy-046	curl-041	2f1e94eaed	2026-06-25	lib/url.c	url_match_conn	1123	1184
+haproxy-046	curl-041	2f1e94eaed	2026-06-25	lib/url.c	url_attach_existing	1219	1267
+haproxy-046	curl-041	ef6b17cf12	2026-10-15	lib/conncache.c	Curl_cpool_conn_seems_healthy	1041	1079
+haproxy-070	curl-063	7e8561e030	2020-09-22	lib/dynbuf.c	Curl_dyn_addf	182	198
+haproxy-070	curl-063	7e8561e030	2020-09-22	lib/mprintf.c	alloc_addbyter	1040	1050
+haproxy-070	curl-063	7e8561e030	2020-09-22	lib/mprintf.c	curl_maprintf	1052	1070
+haproxy-070	curl-063	7e8561e030	2020-09-22	lib/mprintf.c	curl_mvaprintf	1072	1087
+haproxy-070	curl-063	4cfa5bcc9a	2023-04-11	lib/setopt.c	setstropt_userpwd	109	146
+haproxy-070	curl-063	4cfa5bcc9a	2023-04-11	lib/url.c	Curl_parse_login_details	2557	2659
+haproxy-070	curl-063	4cfa5bcc9a	2023-04-11	lib/urlapi.c	junkscan	379	399
+haproxy-070	curl-063	4cfa5bcc9a	2023-04-11	lib/urlapi.c	parse_hostname_login	408	500
+haproxy-070	curl-063	4cfa5bcc9a	2023-04-11	lib/urlapi.c	Curl_parse_port	502	566
+haproxy-070	curl-063	4cfa5bcc9a	2023-04-11	lib/urlapi.c	ipv4_normalize	657	733
+haproxy-070	curl-063	4cfa5bcc9a	2023-04-11	lib/urlapi.c	decode_host	736	763
+haproxy-070	curl-063	4cfa5bcc9a	2023-04-11	lib/urlapi.c	dedotdotify	786	911
+haproxy-070	curl-063	4cfa5bcc9a	2023-04-11	lib/urlapi.c	curl_url_get	1398	1666
+haproxy-070	curl-063	4cfa5bcc9a	2023-04-11	lib/urlapi.c	curl_url_set	1668	1946
+haproxy-070	curl-063	4cfa5bcc9a	2023-04-11	tests/libtest/lib1560.c	huge	1451	1504
+haproxy-070	curl-063	48e196426b	2026-09-01	lib/escape.c	curl_easy_escape	50	87
+haproxy-070	curl-063	48e196426b	2026-09-01	lib/escape.c	Curl_urldecode	105	154
+haproxy-070	curl-063	48e196426b	2026-09-01	tests/libtest/lib1396.c	test_lib1396	40	117
+haproxy-092	curl-096	4cfa5bcc9a	2023-04-11	lib/setopt.c	setstropt_userpwd	109	146
+haproxy-092	curl-096	4cfa5bcc9a	2023-04-11	lib/url.c	Curl_parse_login_details	2557	2659
+haproxy-092	curl-096	4cfa5bcc9a	2023-04-11	lib/urlapi.c	junkscan	379	399
+haproxy-092	curl-096	4cfa5bcc9a	2023-04-11	lib/urlapi.c	parse_hostname_login	408	500
+haproxy-092	curl-096	4cfa5bcc9a	2023-04-11	lib/urlapi.c	Curl_parse_port	502	566
+haproxy-092	curl-096	4cfa5bcc9a	2023-04-11	lib/urlapi.c	ipv4_normalize	657	733
+haproxy-092	curl-096	4cfa5bcc9a	2023-04-11	lib/urlapi.c	decode_host	736	763
+haproxy-092	curl-096	4cfa5bcc9a	2023-04-11	lib/urlapi.c	dedotdotify	786	911
+haproxy-092	curl-096	4cfa5bcc9a	2023-04-11	lib/urlapi.c	curl_url_get	1398	1666
+haproxy-092	curl-096	4cfa5bcc9a	2023-04-11	lib/urlapi.c	curl_url_set	1668	1946
+haproxy-092	curl-096	4cfa5bcc9a	2023-04-11	tests/libtest/lib1560.c	huge	1451	1504
+haproxy-092	curl-096	f228410f77	2026-09-24	lib/http.c	Curl_verify_header	3862	3895
+haproxy-092	curl-096	1f0346f060	2026-10-23	lib/http.c	Curl_verify_header	3812	3848
+haproxy-093	curl-094	85f9aa08d9	2018-12-20	lib/conncache.c	Curl_conncache_unlock	181	184
+haproxy-093	curl-094	ae5fb4188d	2025-10-14	lib/cfilters.c	Curl_conn_forget_socket	933	943
+haproxy-093	curl-094	ae5fb4188d	2025-10-14	lib/connect.c	Curl_shutdown_start	157	176
+haproxy-093	curl-094	ae5fb4188d	2025-10-14	lib/http.c	http_target	1974	2077
+haproxy-093	curl-094	ae5fb4188d	2025-10-14	lib/http.c	http_add_hd	2741	2883
+haproxy-093	curl-094	ae5fb4188d	2025-10-14	lib/multi.c	mstate_protocol_pollset	939	953
+haproxy-093	curl-094	ae5fb4188d	2025-10-14	lib/multi.c	mstate_do_pollset	955	968
+haproxy-093	curl-094	ae5fb4188d	2025-10-14	lib/multi.c	mstate_domore_pollset	970	983
+haproxy-093	curl-094	ae5fb4188d	2025-10-14	lib/multi.c	mstate_perform_pollset	985	1007
+haproxy-093	curl-094	ae5fb4188d	2025-10-14	lib/vssh/libssh.c	myssh_in_AUTH_DONE	1105	1126
+haproxy-093	curl-094	ae5fb4188d	2025-10-14	lib/vssh/libssh.c	myssh_pollset	2427	2440
+haproxy-093	curl-094	ae5fb4188d	2025-10-14	lib/vssh/libssh2.c	ssh_pollset	3060	3071
+haproxy-093	curl-094	e0c8b4b451	2026-09-21	lib/curlx/base64.c	base64_encode	185	246
+haproxy-093	curl-094	e0c8b4b451	2026-09-21	tests/unit/unit1302.c	test_unit1302	35	200
+haproxy-114	curl-104	022996e5c7	2003-10-12	lib/hostip.c	Curl_resolv	273	345
+haproxy-114	curl-104	e5d574c54f	2019-02-11	lib/hostasyn.c	Curl_addrinfo_callback	69	112
+haproxy-151	curl-129	61022f3817	2007-04-20	lib/select.c	wait_ms	106	146
+haproxy-151	curl-129	61022f3817	2007-04-20	lib/select.c	Curl_socket_ready	166	298
+haproxy-151	curl-129	61022f3817	2007-04-20	lib/select.c	Curl_poll	316	419
+haproxy-151	curl-129	61022f3817	2007-04-20	lib/select.c	Curl_select	438	603
+haproxy-151	curl-129	3616912d22	2007-04-22	lib/ftp.c	AllowServerConnect	185	248
+haproxy-151	curl-129	51d4885ca0	2011-12-20	lib/progress.c	Curl_pgrsTime	158	198
+haproxy-151	curl-129	2f1e94eaed	2026-06-25	lib/conncache.c	cpool_reap_dead_cb	692	709
+haproxy-151	curl-129	2f1e94eaed	2026-06-25	lib/conncache.c	Curl_cpool_prune_dead	718	737
+haproxy-151	curl-129	2f1e94eaed	2026-06-25	lib/url.c	Curl_conn_seems_dead	608	657
+haproxy-151	curl-129	2f1e94eaed	2026-06-25	lib/url.c	url_match_conn	1123	1184
+haproxy-151	curl-129	2f1e94eaed	2026-06-25	lib/url.c	url_attach_existing	1219	1267
+haproxy-159	curl-145	a4d888857e	2016-11-16	lib/http2.c	Curl_http2_switched	1996	2096
+haproxy-159	curl-145	15f51474c8	2020-02-27	lib/easy.c	curl_easy_pause	973	1042
+haproxy-159	curl-145	15f51474c8	2020-02-27	lib/http2.c	populate_settings	1117	1132
+haproxy-159	curl-145	15f51474c8	2020-02-27	lib/http2.c	http2_recv	1508	1734
+haproxy-159	curl-145	0690b3330c	2019-08-28	lib/vquic/ngtcp2.c	quic_settings	130	146
+haproxy-159	curl-145	0690b3330c	2019-08-28	lib/vquic/ngtcp2.c	Curl_quic_connect	656	747
+haproxy-159	curl-145	7627a2dd9d	2019-11-12	lib/vquic/ngtcp2.c	cb_recv_stream_data	339	364
+haproxy-159	curl-145	7627a2dd9d	2019-11-12	lib/vquic/ngtcp2.c	cb_h3_recv_data	710	744
+haproxy-159	curl-145	7627a2dd9d	2019-11-12	lib/vquic/ngtcp2.c	cb_h3_deferred_consume	746	758
+haproxy-159	curl-145	7627a2dd9d	2019-11-12	lib/vquic/ngtcp2.c	ngh3_stream_recv	937	985
+haproxy-159	curl-145	de4b0164f2	2023-04-27	lib/http2.c	on_stream_frame	937	1042
+haproxy-159	curl-145	de4b0164f2	2023-04-27	lib/http2.c	cf_h2_recv	1761	1826
+haproxy-159	curl-145	eb0a366b70	2024-08-01	lib/http2.c	populate_settings	95	108
+haproxy-159	curl-145	eb0a366b70	2024-08-01	lib/http2.c	h2_stream_ctx_create	212	236
+haproxy-159	curl-145	eb0a366b70	2024-08-01	lib/http2.c	h2_xfer_write_resp_hd	969	982
+haproxy-159	curl-145	eb0a366b70	2024-08-01	lib/http2.c	h2_xfer_write_resp	984	1002
+haproxy-159	curl-145	eb0a366b70	2024-08-01	lib/http2.c	on_data_chunk_recv	1269	1307
+haproxy-159	curl-145	eb0a366b70	2024-08-01	lib/http2.c	on_stream_close	1309	1367
+haproxy-159	curl-145	eb0a366b70	2024-08-01	lib/http2.c	h2_progress_ingress	1883	1944
+haproxy-159	curl-145	eb0a366b70	2024-08-01	lib/http2.c	h2_submit	2032	2173
+haproxy-159	curl-145	eb0a366b70	2024-08-01	lib/http2.c	http2_data_pause	2508	2552
+haproxy-159	curl-145	b34b757c2e	2024-10-24	lib/vquic/curl_ngtcp2.c	quic_settings	413	444
+haproxy-159	curl-145	0f7b182f2f	2025-12-19	lib/vquic/curl_ngtcp2.c	cf_ngtcp2_ctx_init	156	167
+haproxy-159	curl-145	0f7b182f2f	2025-12-19	lib/vquic/curl_ngtcp2.c	h3_data_setup	261	293
+haproxy-159	curl-145	0f7b182f2f	2025-12-19	lib/vquic/curl_ngtcp2.c	quic_settings	455	491
+haproxy-159	curl-145	0f7b182f2f	2025-12-19	lib/vquic/curl_ngtcp2.c	cf_ngtcp2_ack_stream	1050	1077
+haproxy-159	curl-145	0f7b182f2f	2025-12-19	lib/vquic/curl_ngtcp2.c	h3_stream_open	1521	1652
+haproxy-173	curl-160	8144ba38c3	2019-05-23	src/tool_parsecfg.c	parseconfig	47	276
+haproxy-173	curl-160	675eeb1c94	2020-09-23	lib/imap.c	imap_connect	1411	1449
+haproxy-173	curl-160	675eeb1c94	2020-09-23	lib/pingpong.c	Curl_pp_vsendf	161	243
+haproxy-173	curl-160	675eeb1c94	2020-09-23	lib/pingpong.c	Curl_pp_flushsend	482	504
+haproxy-173	curl-160	675eeb1c94	2020-09-23	lib/pingpong.c	Curl_pp_disconnect	506	511
+haproxy-173	curl-160	675eeb1c94	2020-09-23	lib/pingpong.c	Curl_pp_moredata	513	517
+haproxy-173	curl-160	675eeb1c94	2020-09-23	lib/pop3.c	pop3_connect	1074	1109
+haproxy-173	curl-160	675eeb1c94	2020-09-23	lib/smtp.c	smtp_connect	1306	1345
+mesen2-082	curl-013	220776de6b	2012-06-15	lib/rtsp.c	Curl_rtsp_parseheader	742	811
+mesen2-082	curl-013	788c6b3864	2023-02-24	lib/doh.c	Curl_doh_is_resolved	893	982
+mesen2-082	curl-013	788c6b3864	2023-02-24	lib/hostasyn.c	Curl_addrinfo_callback	66	107
+mesen2-082	curl-013	788c6b3864	2023-02-24	lib/hostip.c	create_hostcache_id	172	182
+mesen2-082	curl-013	788c6b3864	2023-02-24	lib/hostip.c	fetch_addr	258	322
+mesen2-082	curl-013	788c6b3864	2023-02-24	lib/hostip.c	Curl_cache_addr	437	484
+mesen2-082	curl-013	788c6b3864	2023-02-24	lib/hostip.c	Curl_resolv	639	810
+mesen2-082	curl-013	788c6b3864	2023-02-24	lib/hostip.c	Curl_loadhostpairs	1059	1256
+mesen2-082	curl-013	5cc09a8479	2023-02-17	lib/parsedate.c	parsedate	310	532
+mesen2-082	curl-013	3b15ee1e34	2023-02-24	lib/rtsp.c	Curl_rtsp_parseheader	756	823
+mesen2-082	curl-013	5ed7417d2f	2023-02-24	lib/krb5.c	Curl_sec_read_msg	677	732
+mesen2-082	curl-013	5ed7417d2f	2023-02-24	lib/krb5.c	sec_set_protection_level	734	791
+mesen2-082	curl-013	676de7f580	2025-02-17	lib/curl_trc.c	trc_apply_level_by_name	344	360
+mesen2-082	curl-013	676de7f580	2025-02-17	lib/curl_trc.c	trc_opt	376	415
+mesen2-082	curl-013	676de7f580	2025-02-17	lib/ldap.c	split_str	768	794
+mesen2-082	curl-013	676de7f580	2025-02-17	lib/ldap.c	_ldap_url_parse2	810	1024
+mesen2-082	curl-013	676de7f580	2025-02-17	lib/strtok.c	Curl_strtok_r	32	66
+mesen2-082	curl-013	676de7f580	2025-02-17	lib/vauth/digest.c	auth_digest_get_qop_values	220	250
+mesen2-082	curl-013	676de7f580	2025-02-17	lib/vauth/digest.c	Curl_auth_decode_digest_http_message	503	658
+mesen2-082	curl-013	676de7f580	2025-02-17	lib/vtls/sectransp.c	GetDarwinVersionNumber	341	368
+mesen2-082	curl-013	9be5c68492	2026-09-04	lib/vauth/digest.c	Curl_auth_digest_get_pair	60	138
+mesen2-082	curl-013	9be5c68492	2026-09-04	lib/vauth/digest.c	Curl_auth_decode_digest_http_message	528	675
+mesen2-082	curl-013	9be5c68492	2026-09-04	lib/vauth/digest_sspi.c	Curl_override_sspi_http_realm	245	300
+mesen2-082	curl-013	9be5c68492	2026-09-04	lib/vauth/digest_sspi.c	Curl_auth_decode_digest_http_message	315	364
+mgba-030	curl-034	3fef839f75	2007-05-15	lib/memdebug.c	curl_memdebug	69	77
+mgba-030	curl-034	31a1af5ebb	2011-08-17	lib/memdebug.c	curl_domalloc	128	152
+mgba-030	curl-034	31a1af5ebb	2011-08-17	lib/memdebug.c	curl_dofree	243	269
+mgba-030	curl-034	3509aa8023	2017-02-05	lib/vtls/darwinssl.c	darwinssl_connect_step3	2040	2156
+mgba-030	curl-034	aabc7ae5ec	2019-02-11	lib/multi.c	Curl_expire	3022	3082
+netty-097	curl-099	e234f37897	2026-10-22	lib/ws.c	ws_enc_write_payload	1001	1034
+netty-143	curl-133	a571afc02e	2024-06-25	lib/cf-socket.c	cf_udp_setup_quic	1850	1896
+netty-143	curl-133	a571afc02e	2024-06-25	lib/vquic/vquic.c	recvmmsg_packets	333	404
+netty-143	curl-133	a571afc02e	2024-06-25	lib/vquic/vquic.c	recvmsg_packets	407	468
+netty-143	curl-133	97c0f89bd0	2024-09-12	src/tool_operate.c	get_address_family	168	175
+netty-143	curl-133	9b863ac670	2024-10-30	lib/multi.c	multi_xfer_bufs_free	4251	4260
+netty-143	curl-133	9b863ac670	2024-10-30	lib/vquic/vquic.c	do_sendmsg	118	214
+netty-143	curl-133	9b863ac670	2024-10-30	lib/vquic/vquic.c	msghdr_get_udp_gro	324	350
+netty-143	curl-133	9b863ac670	2024-10-30	lib/vquic/vquic.c	recvmmsg_packets	354	447
+netty-143	curl-133	9b863ac670	2024-10-30	lib/vquic/vquic.c	recvmsg_packets	450	534
+netty-143	curl-133	922235e56b	2024-10-31	lib/vquic/curl_ngtcp2.c	pktx_init	360	369
+netty-143	curl-133	922235e56b	2024-10-31	lib/vquic/curl_ngtcp2.c	recv_pkt	1632	1664
+netty-143	curl-133	922235e56b	2024-10-31	lib/vquic/curl_ngtcp2.c	cf_progress_ingress	1666	1697
+netty-143	curl-133	a910f5ba6a	2025-03-27	lib/vquic/vquic.c	recvmmsg_packets	352	452
+netty-143	curl-133	5cefb455d4	2025-10-17	lib/vquic/curl_ngtcp2.c	recv_pkt	1734	1767
+netty-143	curl-133	5cefb455d4	2025-10-17	lib/vquic/curl_ngtcp2.c	cf_progress_ingress	1769	1791
+netty-143	curl-133	5cefb455d4	2025-10-17	lib/vquic/curl_quiche.c	recv_pkt	628	683
+netty-143	curl-133	5cefb455d4	2025-10-17	lib/vquic/curl_quiche.c	cf_process_ingress	685	712
+netty-143	curl-133	5cefb455d4	2025-10-17	lib/vquic/vquic.c	recvmmsg_packets	377	477
+netty-143	curl-133	5cefb455d4	2025-10-17	lib/vquic/vquic.c	recvmsg_packets	480	566
+netty-143	curl-133	5cefb455d4	2025-10-17	lib/vquic/vquic.c	recvfrom_packets	569	625
+netty-143	curl-133	5cefb455d4	2025-10-17	lib/vquic/vquic.c	vquic_recv_packets	628	650
+netty-143	curl-133	079a11bcba	2026-07-28	lib/vquic/vquic.c	Curl_vquic_ctx_init	87	110
+netty-143	curl-133	079a11bcba	2026-07-28	lib/vquic/vquic.c	do_sendmsg	135	235
+netty-143	curl-133	079a11bcba	2026-07-28	lib/vquic/vquic.c	vquic_send_packets	312	343
+netty-143	curl-133	079a11bcba	2026-07-28	lib/vquic/vquic.c	Curl_vquic_send_tail_split	399	412
+netty-143	curl-133	079a11bcba	2026-07-28	lib/vquic/vquic.c	Curl_vquic_recv_packets	699	721
+netty-143	curl-133	6020bde3c2	2026-11-06	lib/vquic/vquic.c	recvmmsg_packets	631	740
+netty-143	curl-133	6020bde3c2	2026-11-06	lib/vquic/vquic.c	recvmsg_packets	854	939
+nginx-054	curl-058	2066072ff2	2017-03-28	lib/conncache.c	hashkey	131	145
+nginx-054	curl-058	2066072ff2	2017-03-28	lib/conncache.c	Curl_conncache_find_bundle	149	162
+nginx-054	curl-058	2066072ff2	2017-03-28	lib/conncache.c	Curl_conncache_add_conn	197	244
+nginx-054	curl-058	81a9fe4e92	2019-02-10	lib/hostip.c	create_hostcache_id	204	218
+nginx-054	curl-058	81a9fe4e92	2019-02-10	lib/hostip.c	fetch_addr	294	353
+nginx-054	curl-058	81a9fe4e92	2019-02-10	lib/hostip.c	Curl_cache_addr	468	522
+nginx-054	curl-058	81a9fe4e92	2019-02-10	lib/hostip.c	Curl_loadhostpairs	893	1094
+nginx-054	curl-058	0548ecaf6a	2020-09-22	lib/pingpong.c	Curl_pp_vsendf	161	241
+nginx-054	curl-058	7be53774c4	2022-08-30	src/tool_operate.c	add_parallel_transfers	2189	2244
+nginx-054	curl-058	7be53774c4	2022-08-30	src/tool_writeout.c	writeString	165	236
+nginx-054	curl-058	82ba603da4	2023-11-07	lib/content_encoding.c	Curl_all_content_encodings	853	885
+nginx-054	curl-058	82ba603da4	2023-11-07	lib/content_encoding.c	error_do_write	897	916
+nginx-054	curl-058	82ba603da4	2023-11-07	lib/content_encoding.c	Curl_all_content_encodings	1024	1027
+nginx-054	curl-058	6694a42aa0	2025-12-01	lib/idn.c	idn_curlx_convert_UTF8_to_wchar	165	184
+nginx-054	curl-058	6694a42aa0	2025-12-01	lib/idn.c	idn_curlx_convert_wchar_to_UTF8	186	205
+nginx-054	curl-058	6694a42aa0	2025-12-01	lib/idn.c	win32_idn_to_ascii	207	228
+nginx-054	curl-058	6694a42aa0	2025-12-01	lib/idn.c	win32_ascii_to_idn	230	251
+nginx-068	curl-086	64dedb45b5	2023-05-26	src/tool_cb_dbg.c	tool_debug_cb	45	196
+nginx-070	curl-084	2302acd928	2026-09-22	src/tool_cb_hdr.c	tool_header_cb	425	553
+nginx-070	curl-084	2302acd928	2026-09-22	src/tool_operate.c	create_single	1365	1513
+nginx-070	curl-084	9a1c02ce87	2026-10-26	lib/ws.c	ws_cw_dec_next	687	729
+nginx-070	curl-084	9a1c02ce87	2026-10-26	lib/ws.c	ws_cw_write	731	804
+nginx-070	curl-084	9a1c02ce87	2026-10-26	lib/ws.c	ws_cw_flush	806	855
+nginx-070	curl-084	9a1c02ce87	2026-10-26	lib/ws.c	curl_ws_meta	2029	2042
+nginx-072	curl-080	09b5a99816	2014-08-20	lib/asyn-thread.c	init_thread_sync_data	204	241
+nginx-072	curl-080	09b5a99816	2014-08-20	lib/asyn-thread.c	getaddrinfo_thread	266	287
+nginx-072	curl-080	09b5a99816	2014-08-20	lib/asyn-thread.c	gethostbyname_thread	294	311
+nginx-072	curl-080	09b5a99816	2014-08-20	lib/asyn-thread.c	destroy_async_data	318	335
+nginx-072	curl-080	09b5a99816	2014-08-20	lib/asyn-thread.c	init_resolve_thread	343	389
+nginx-072	curl-080	09b5a99816	2014-08-20	lib/hostip.c	Curl_resolv	401	505
+nginx-072	curl-080	b4be97fb67	2015-03-17	lib/hostip.c	Curl_fetch_addr	325	358
+nginx-072	curl-080	b4be97fb67	2015-03-17	lib/hostip.c	Curl_resolv	439	522
+nginx-112	curl-103	3c49b405de	2002-06-11	lib/hostip.c	Curl_resolv	194	250
+nginx-112	curl-103	3c49b405de	2002-06-11	lib/url.c	alarmfunc	141	147
+nginx-112	curl-103	7d844c430c	2004-02-20	lib/hostip.c	my_getaddrinfo	612	642
+nginx-112	curl-103	7d844c430c	2004-02-20	lib/hostip.c	Curl_is_resolved	667	674
+nginx-112	curl-103	7d844c430c	2004-02-20	lib/hostip.c	my_getaddrinfo	922	1133
+nginx-112	curl-103	09b5a99816	2014-08-20	lib/asyn-thread.c	init_thread_sync_data	204	241
+nginx-112	curl-103	09b5a99816	2014-08-20	lib/asyn-thread.c	getaddrinfo_thread	266	287
+nginx-112	curl-103	09b5a99816	2014-08-20	lib/asyn-thread.c	gethostbyname_thread	294	311
+nginx-112	curl-103	09b5a99816	2014-08-20	lib/asyn-thread.c	destroy_async_data	318	335
+nginx-112	curl-103	09b5a99816	2014-08-20	lib/asyn-thread.c	init_resolve_thread	343	389
+nginx-112	curl-103	09b5a99816	2014-08-20	lib/hostip.c	Curl_resolv	401	505
+nginx-112	curl-103	a6bbc87f9e	2023-11-17	lib/asyn-thread.c	destroy_async_data	374	417
+nginx-112	curl-103	a6bbc87f9e	2023-11-17	lib/asyn-thread.c	init_resolve_thread	425	478
+nginx-112	curl-103	a6bbc87f9e	2023-11-17	lib/asyn-thread.c	thread_wait_resolv	483	518
+nginx-112	curl-103	a6bbc87f9e	2023-11-17	lib/system_win32.c	Curl_win32_init	49	118
+nginx-112	curl-103	a6bbc87f9e	2023-11-17	lib/system_win32.c	Curl_win32_cleanup	121	138
+nginx-112	curl-103	6f9f4b3cb7	2026-03-13	lib/memdebug.c	curl_dbg_cleanup	100	117
+nginx-123	curl-134	3288e9c6d3	2022-05-23	lib/vquic/ngtcp2.c	Curl_quic_connect	864	944
+nginx-123	curl-134	3288e9c6d3	2022-05-23	lib/vquic/ngtcp2.c	qs_disconnect	982	1023
+nginx-123	curl-134	3288e9c6d3	2022-05-23	lib/vquic/ngtcp2.c	ng_flush_egress	1810	1950
+nginx-125	curl-140	c21f848c1c	2001-03-05	lib/ftp.c	Curl_ftp_connect	280	459
+nginx-125	curl-140	00e4f81446	2002-04-25	lib/url.c	verboseconnect	1276	1320
+nginx-125	curl-140	feecf63a96	2010-06-08	lib/connect.c	Curl_updateconninfo	564	604
+nginx-125	curl-140	3533def3d5	2016-08-11	lib/connect.c	Curl_conncontrol	1381	1394
+nginx-125	curl-140	3533def3d5	2016-08-11	lib/http.c	http_perhapsrewind	378	477
+nginx-125	curl-140	3533def3d5	2016-08-11	lib/http.c	Curl_http_done	1450	1540
+nginx-125	curl-140	3533def3d5	2016-08-11	lib/http2.c	on_frame_recv	444	571
+nginx-125	curl-140	3533def3d5	2016-08-11	lib/http2.c	http2_recv	1271	1487
+nginx-125	curl-140	3533def3d5	2016-08-11	lib/multi.c	curl_multi_remove_handle	646	782
+nginx-125	curl-140	3533def3d5	2016-08-11	lib/url.c	Curl_disconnect	2821	2868
+nginx-125	curl-140	433d73033e	2024-09-19	lib/altsvc.c	alpn2alpnid	59	68
+nginx-125	curl-140	433d73033e	2024-09-19	lib/url.c	url_match_conn	862	1186
+nginx-125	curl-140	433d73033e	2024-09-19	lib/url.c	parse_connect_to_slist	2966	3082
+nginx-125	curl-140	6e35eb4879	2025-10-10	lib/url.c	url_match_ssl_use	932	947
+nginx-126	curl-154	dc68f2dab9	2016-02-16	lib/url.c	Curl_init_userdefined	496	607
+nginx-126	curl-154	8f72b13660	2016-02-16	lib/connect.c	singleipconnect	1006	1145
+nginx-126	curl-154	03de4e4b21	2016-04-03	lib/connect.c	Curl_updateconninfo	660	712
+nginx-126	curl-154	03de4e4b21	2016-04-03	lib/connect.c	Curl_is_connected	718	866
+nginx-126	curl-154	03de4e4b21	2016-04-03	lib/connect.c	singleipconnect	1006	1162
+nginx-126	curl-154	03de4e4b21	2016-04-03	lib/sendf.c	Curl_send_plain	253	286
+nginx-126	curl-154	979b012eeb	2017-11-05	lib/connect.c	singleipconnect	978	1146
+nginx-126	curl-154	979b012eeb	2017-11-05	lib/sendf.c	Curl_send_plain	351	401
+nginx-128	curl-141	f44ef427a2	2006-10-24	lib/url.c	Curl_disconnect	1720	1799
+nginx-128	curl-141	f44ef427a2	2006-10-24	lib/url.c	ConnectionExists	1920	2049
+nginx-128	curl-141	f44ef427a2	2006-10-24	lib/url.c	ConnectPlease	2176	2222
+nginx-128	curl-141	f44ef427a2	2006-10-24	lib/url.c	verboseconnect	2227	2232
+nginx-128	curl-141	b3de497d83	2008-01-16	lib/url.c	Curl_close	385	517
+nginx-128	curl-141	b3de497d83	2008-01-16	lib/url.c	conn_free	2077	2123
+nginx-128	curl-141	b3de497d83	2008-01-16	lib/url.c	Curl_disconnect	2125	2200
+nginx-128	curl-141	b3de497d83	2008-01-16	lib/url.c	IsPipeliningEnabled	2231	2237
+nginx-128	curl-141	b3de497d83	2008-01-16	lib/url.c	Curl_removeHandleFromPipeline	2255	2270
+nginx-128	curl-141	b3de497d83	2008-01-16	lib/url.c	Curl_isHandleAtHead	2286	2295
+nginx-128	curl-141	b3de497d83	2008-01-16	lib/url.c	ConnectionExists	2343	2509
+nginx-128	curl-141	b3de497d83	2008-01-16	lib/url.c	ConnectionDone	2560	2566
+nginx-128	curl-141	b3de497d83	2008-01-16	lib/url.c	Curl_connect	4341	4379
+nginx-128	curl-141	25fd1057c9	2018-09-05	lib/url.c	Curl_init_userdefined	400	540
+nginx-128	curl-141	25fd1057c9	2018-09-05	lib/url.c	Curl_open	550	616
+nginx-147	curl-162	1d8f54823e	2026-08-17	lib/vdns/cf-dns.c	cf_dns_connect	283	342
+nginx-147	curl-162	2f1dda9691	2026-08-21	tests/unit/unit3211.c	t3211_check_strset1	133	221
+nginx-147	curl-162	d013a19fe2	2026-08-27	lib/multi.c	multi_xfers_add	413	472
+postgresql-183	curl-128	a9af971c59	2003-10-15	lib/connect.c	socketerror	357	368
+postgresql-183	curl-128	a9af971c59	2003-10-15	lib/connect.c	Curl_is_connected	375	443
+postgresql-183	curl-128	248c2b9bf5	2008-07-29	lib/hostthre.c	Curl_getaddrinfo	766	836
+postgresql-183	curl-128	4897f4e517	2012-01-03	lib/asyn-thread.c	destroy_async_data	324	344
+postgresql-183	curl-128	4897f4e517	2012-01-03	lib/asyn-thread.c	init_resolve_thread	352	409
+postgresql-183	curl-128	4897f4e517	2012-01-03	lib/asyn-thread.c	Curl_resolver_getsock	573	589
+postgresql-183	curl-128	8144ba38c3	2019-05-23	src/tool_parsecfg.c	parseconfig	47	276
+ppsspp-020	curl-003	77f1029ecd	2015-04-28	lib/http2.c	Curl_http2_init	570	633
+ppsspp-020	curl-003	77f1029ecd	2015-04-28	lib/http2.c	http2_send	814	991
+ppsspp-020	curl-003	2c238ea1fc	2015-04-29	lib/http.c	Curl_http_setup_conn	152	163
+ppsspp-020	curl-003	2c238ea1fc	2015-04-29	lib/http2.c	on_frame_recv	184	273
+ppsspp-020	curl-003	2c238ea1fc	2015-04-29	lib/http2.c	on_data_chunk_recv	288	323
+ppsspp-020	curl-003	2c238ea1fc	2015-04-29	lib/http2.c	on_header	421	525
+ppsspp-020	curl-003	2c238ea1fc	2015-04-29	lib/http2.c	http2_recv	699	813
+ppsspp-020	curl-003	2c238ea1fc	2015-04-29	lib/http2.c	Curl_http2_setup	1008	1046
+ppsspp-020	curl-003	c990eadd12	2018-03-30	lib/cookie.c	remove_expired	302	326
+ppsspp-020	curl-003	c990eadd12	2018-03-30	lib/cookie.c	Curl_cookie_getlist	1130	1226
+ppsspp-020	curl-003	c990eadd12	2018-03-30	lib/cookie.c	Curl_cookie_clearall	1235	1242
+ppsspp-020	curl-003	c990eadd12	2018-03-30	lib/cookie.c	Curl_cookie_clearsess	1270	1298
+ppsspp-020	curl-003	c990eadd12	2018-03-30	lib/cookie.c	Curl_cookie_cleanup	1308	1315
+ppsspp-020	curl-003	c990eadd12	2018-03-30	lib/cookie.c	cookie_output	1355	1404
+ppsspp-020	curl-003	c990eadd12	2018-03-30	lib/cookie.c	cookie_list	1406	1435
+ppsspp-020	curl-003	82dfdac5f7	2018-04-04	lib/cookie.c	get_top_domain	246	269
+ppsspp-059	curl-046	6246a1d8c6	2021-01-19	lib/doh.c	doh_done	190	206
+ppsspp-059	curl-046	6246a1d8c6	2021-01-19	lib/doh.c	Curl_doh	381	434
+ppsspp-059	curl-046	6246a1d8c6	2021-01-19	lib/doh.c	Curl_doh_is_resolved	907	993
+ppsspp-059	curl-046	6246a1d8c6	2021-01-19	lib/url.c	Curl_close	354	464
+ppsspp-059	curl-046	6246a1d8c6	2021-01-19	lib/url.c	Curl_free_request_state	2135	2144
+ppsspp-059	curl-046	9c188e771c	2023-02-27	lib/ftp.c	init_wc_data	3759	3852
+ppsspp-059	curl-046	9c188e771c	2023-02-27	lib/ftp.c	wc_statemach	3854	3980
+ppsspp-059	curl-046	9c188e771c	2023-02-27	lib/ftp.c	ftp_do	3991	4019
+ppsspp-059	curl-046	9c188e771c	2023-02-27	lib/ftplistparser.c	ftp_pl_insert_finfo	273	326
+ppsspp-059	curl-046	9c188e771c	2023-02-27	lib/transfer.c	Curl_pretransfer	1305	1445
+ppsspp-059	curl-046	9c188e771c	2023-02-27	lib/wildcard.c	Curl_wildcard_dtor	51	69
+ppsspp-059	curl-046	44312b4b11	2026-01-12	lib/easy.c	dupset	885	937
+ppsspp-059	curl-046	44312b4b11	2026-01-12	lib/http.c	set_post_reader	2113	2188
+ppsspp-059	curl-046	44312b4b11	2026-01-12	lib/imap.c	imap_perform_append	846	945
+ppsspp-059	curl-046	44312b4b11	2026-01-12	lib/setopt.c	setopt_pointers	1387	1521
+ppsspp-059	curl-046	44312b4b11	2026-01-12	lib/smtp.c	smtp_perform_mail	670	848
+ppsspp-059	curl-046	44312b4b11	2026-01-12	lib/url.c	Curl_freeset	161	184
+ppsspp-059	curl-046	44312b4b11	2026-01-12	lib/url.c	Curl_init_userdefined	334	453
+ppsspp-059	curl-046	44312b4b11	2026-01-12	tests/libtest/lib589.c	test_lib589	26	72
+ppsspp-109	curl-062	220776de6b	2012-06-15	lib/rtsp.c	Curl_rtsp_parseheader	742	811
+ppsspp-109	curl-062	788c6b3864	2023-02-24	lib/doh.c	Curl_doh_is_resolved	893	982
+ppsspp-109	curl-062	788c6b3864	2023-02-24	lib/hostasyn.c	Curl_addrinfo_callback	66	107
+ppsspp-109	curl-062	788c6b3864	2023-02-24	lib/hostip.c	create_hostcache_id	172	182
+ppsspp-109	curl-062	788c6b3864	2023-02-24	lib/hostip.c	fetch_addr	258	322
+ppsspp-109	curl-062	788c6b3864	2023-02-24	lib/hostip.c	Curl_cache_addr	437	484
+ppsspp-109	curl-062	788c6b3864	2023-02-24	lib/hostip.c	Curl_resolv	639	810
+ppsspp-109	curl-062	788c6b3864	2023-02-24	lib/hostip.c	Curl_loadhostpairs	1059	1256
+ppsspp-109	curl-062	60d8663afb	2024-10-08	lib/hsts.c	Curl_hsts	249	291
+ppsspp-109	curl-062	45b7aa6b70	2024-10-08	lib/altsvc.c	altsvc_createid	95	147
+ppsspp-109	curl-062	45b7aa6b70	2024-10-08	lib/altsvc.c	altsvc_create	149	162
+ppsspp-109	curl-062	45b7aa6b70	2024-10-08	lib/altsvc.c	Curl_altsvc_parse	487	669
+ppsspp-109	curl-062	e8c024aa99	2024-10-08	lib/http_aws_sigv4.c	make_headers	164	342
+ppsspp-109	curl-062	676de7f580	2025-02-17	lib/curl_trc.c	trc_apply_level_by_name	344	360
+ppsspp-109	curl-062	676de7f580	2025-02-17	lib/curl_trc.c	trc_opt	376	415
+ppsspp-109	curl-062	676de7f580	2025-02-17	lib/ldap.c	split_str	768	794
+ppsspp-109	curl-062	676de7f580	2025-02-17	lib/ldap.c	_ldap_url_parse2	810	1024
+ppsspp-109	curl-062	676de7f580	2025-02-17	lib/strtok.c	Curl_strtok_r	32	66
+ppsspp-109	curl-062	676de7f580	2025-02-17	lib/vauth/digest.c	auth_digest_get_qop_values	220	250
+ppsspp-109	curl-062	676de7f580	2025-02-17	lib/vauth/digest.c	Curl_auth_decode_digest_http_message	503	658
+ppsspp-109	curl-062	676de7f580	2025-02-17	lib/vtls/sectransp.c	GetDarwinVersionNumber	341	368
+ppsspp-109	curl-062	fb6a4802d7	2025-10-22	lib/imap.c	imap_perform_select	774	805
+ppsspp-109	curl-062	fb6a4802d7	2025-10-22	lib/imap.c	imap_state_select_resp	1211	1267
+ppsspp-109	curl-062	fb6a4802d7	2025-10-22	lib/imap.c	imap_perform	1668	1730
+ppsspp-109	curl-062	fb6a4802d7	2025-10-22	lib/imap.c	imap_easy_reset	1861	1874
+ppsspp-109	curl-062	fb6a4802d7	2025-10-22	lib/imap.c	imap_conn_dtor	1885	1895
+ppsspp-109	curl-062	fb6a4802d7	2025-10-22	lib/imap.c	imap_parse_url_path	2119	2243
+ppsspp-109	curl-062	9be5c68492	2026-09-04	lib/vauth/digest.c	Curl_auth_digest_get_pair	60	138
+ppsspp-109	curl-062	9be5c68492	2026-09-04	lib/vauth/digest.c	Curl_auth_decode_digest_http_message	528	675
+ppsspp-109	curl-062	9be5c68492	2026-09-04	lib/vauth/digest_sspi.c	Curl_override_sspi_http_realm	245	300
+ppsspp-109	curl-062	9be5c68492	2026-09-04	lib/vauth/digest_sspi.c	Curl_auth_decode_digest_http_message	315	364
+ppsspp-110	curl-059	5a83976c99	2003-01-20	lib/url.c	Curl_close	173	221
+ppsspp-110	curl-059	bc1ae973da	2007-04-24	lib/transfer.c	read_rewind	280	300
+ppsspp-110	curl-059	bc1ae973da	2007-04-24	lib/url.c	conn_free	1765	1809
+ppsspp-110	curl-059	be4c8fd1ef	2015-05-08	lib/http.c	Curl_http_setup_conn	153	181
+ppsspp-110	curl-059	be4c8fd1ef	2015-05-08	lib/http2.c	Curl_http2_setup	1163	1199
+ppsspp-110	curl-059	4b02b84897	2015-03-23	lib/http2.c	Curl_http2_request_upgrade	629	673
+ppsspp-110	curl-059	4b02b84897	2015-03-23	lib/http2.c	Curl_http2_setup	975	1000
+ppsspp-110	curl-059	e6e9b006f7	2018-08-17	lib/smb.c	smb_send	363	383
+ppsspp-110	curl-059	e6e9b006f7	2018-08-17	lib/smb.c	smb_flush	385	407
+ppsspp-110	curl-059	e6e9b006f7	2018-08-17	lib/smb.c	smb_send_message	409	418
+ppsspp-110	curl-059	e6e9b006f7	2018-08-17	lib/smb.c	smb_send_write	573	597
+ppsspp-110	curl-059	e6e9b006f7	2018-08-17	lib/smb.c	smb_send_and_recv	599	632
+ppsspp-110	curl-059	e6e9b006f7	2018-08-17	lib/transfer.c	readwrite_upload	896	1089
+ppsspp-110	curl-059	e6e9b006f7	2018-08-17	lib/url.c	Curl_close	306	396
+ppsspp-110	curl-059	e6e9b006f7	2018-08-17	lib/url.c	Curl_init_userdefined	402	541
+ppsspp-110	curl-059	e59371a493	2019-09-23	src/tool_metalink.c	clean_metalink	985	993
+ppsspp-110	curl-059	e59371a493	2019-09-23	src/tool_operate.c	pre_transfer	253	321
+ppsspp-110	curl-059	e59371a493	2019-09-23	src/tool_operate.c	post_transfer	326	652
+ppsspp-110	curl-059	e59371a493	2019-09-23	src/tool_operate.c	add_parallel_transfers	1929	1962
+ppsspp-110	curl-059	e59371a493	2019-09-23	src/tool_operate.c	parallel_transfers	1964	2038
+ppsspp-110	curl-059	e59371a493	2019-09-23	src/tool_operate.c	serial_transfers	2040	2087
+ppsspp-110	curl-059	e59371a493	2019-09-23	src/tool_operate.c	operate_do	2089	2187
+ppsspp-110	curl-059	e59371a493	2019-09-23	src/tool_operate.c	operate_transfers	2189	2224
+ppsspp-110	curl-059	e59371a493	2019-09-23	src/tool_operate.c	operate	2226	2336
+ppsspp-110	curl-059	e59371a493	2019-09-23	src/tool_operhlp.c	clean_getout	38	52
+ppsspp-110	curl-059	e59371a493	2019-09-23	src/tool_urlglob.c	glob_cleanup	486	504
+ppsspp-110	curl-059	38703fe261	2026-09-02	lib/multi.c	curl_multi_setopt	3339	3461
+ppsspp-110	curl-059	38703fe261	2026-09-02	lib/multi.c	Curl_multi_max_concurrent_streams	3909	3913
+ppsspp-110	curl-059	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_buf_borrow	3994	4035
+ppsspp-110	curl-059	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_buf_release	4037	4044
+ppsspp-110	curl-059	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_ulbuf_borrow	4046	4088
+ppsspp-110	curl-059	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_ulbuf_release	4090	4097
+ppsspp-110	curl-059	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_sockbuf_borrow	4099	4133
+ppsspp-110	curl-059	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_sockbuf_release	4135	4147
+ppsspp-110	curl-059	38703fe261	2026-09-02	lib/multi.c	multi_xfer_bufs_free	4149	4161
+ppsspp-110	curl-059	38703fe261	2026-09-02	lib/url.c	url_find_or_create_conn	2242	2437
+ppsspp-110	curl-059	38703fe261	2026-09-02	lib/vquic/cf-ngtcp2.c	cf_ngtcp2_query	1030	1085
+redis-002	curl-006	405d98ee63	2006-05-27	lib/multi.c	Curl_expire	1238	1299
+redis-002	curl-006	6c6e4710b5	2007-04-01	lib/multi.c	curl_multi_add_handle	369	487
+redis-002	curl-006	6c6e4710b5	2007-04-01	lib/multi.c	curl_multi_remove_handle	505	642
+redis-002	curl-006	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_add_handle	339	490
+redis-002	curl-006	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_remove_handle	508	646
+redis-002	curl-006	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_fdset	751	799
+redis-002	curl-006	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_wait	801	938
+redis-002	curl-006	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_perform	1736	1800
+redis-002	curl-006	09b9fc9009	2013-08-02	lib/multi.c	curl_multi_cleanup	1817	1880
+redis-002	curl-006	09b9fc9009	2013-08-02	lib/multi.c	multi_socket	2169	2312
+redis-002	curl-006	09b9fc9009	2013-08-02	lib/multi.c	Curl_multi_process_pending_handles	2713	2726
+redis-002	curl-006	09b9fc9009	2013-08-02	lib/multi.c	Curl_multi_dump	2729	2760
+redis-002	curl-006	335d325708	2024-10-14	lib/conncache.c	cpool_remove_bundle	269	291
+redis-002	curl-006	335d325708	2024-10-14	lib/conncache.c	cpool_remove_conn	399	419
+redis-087	curl-061	e3d342df96	2004-12-17	lib/ftp.c	Curl_ftp_done	758	907
+redis-087	curl-061	7a91296f1d	2014-10-16	lib/curl_ntlm_msgs.c	Curl_ntlm_decode_type2_message	258	343
+redis-087	curl-061	80258309b2	2025-10-30	lib/vauth/cleartext.c	Curl_auth_create_plain_message	60	95
+redis-087	curl-061	80258309b2	2025-10-30	lib/vauth/digest_sspi.c	Curl_auth_create_digest_http_message	396	651
+redis-087	curl-061	80258309b2	2025-10-30	lib/vtls/vtls.c	Curl_alpn_set_negotiated	2017	2085
+redis-087	curl-061	2e2d021d97	2026-03-17	lib/ftp.c	ftp_state_pasv_resp	2054	2244
+redis-087	curl-061	d064bc2adb	2026-08-12	lib/thrdpool.c	thrdpool_unlink	226	244
+redis-087	curl-061	d064bc2adb	2026-08-12	lib/thrdpool.c	Curl_thrdpool_create	303	356
+redis-087	curl-061	d064bc2adb	2026-08-12	lib/thrdqueue.c	thrdq_unlink	176	196
+redis-087	curl-061	d064bc2adb	2026-08-12	lib/thrdqueue.c	Curl_thrdq_create	198	243
+redis-105	curl-082	67eb679264	2011-03-23	lib/hostip6.c	Curl_ipvalid	115	126
+redis-105	curl-082	67eb679264	2011-03-23	lib/hostip6.c	Curl_getaddrinfo	158	230
+redis-105	curl-082	67eb679264	2011-03-23	lib/hostthre.c	Curl_getaddrinfo	503	575
+redis-105	curl-082	43e045fc3e	2013-04-02	lib/connect.c	Curl_sndbufset	856	867
+redis-105	curl-082	ca597ad34a	2019-02-14	lib/easy.c	win32_init	100	148
+redis-105	curl-082	ca597ad34a	2019-02-14	lib/timeval.c	Curl_now	28	64
+redis-114	curl-087	220776de6b	2012-06-15	lib/rtsp.c	Curl_rtsp_parseheader	742	811
+redis-114	curl-087	fc02a78081	2022-12-04	lib/base64.c	base64_encode	171	256
+redis-114	curl-087	fc8ad0b23c	2023-01-31	lib/escape.c	curl_easy_escape	83	116
+redis-114	curl-087	7305ca63e2	2023-02-01	lib/urlapi.c	urlchar_needs_escaping	123	126
+redis-114	curl-087	7305ca63e2	2023-02-01	lib/urlapi.c	urlencode_str	134	181
+redis-114	curl-087	7305ca63e2	2023-02-01	lib/urlapi.c	curl_url_set	1650	1915
+redis-114	curl-087	5cc09a8479	2023-02-17	lib/parsedate.c	parsedate	310	532
+redis-114	curl-087	788c6b3864	2023-02-24	lib/doh.c	Curl_doh_is_resolved	893	982
+redis-114	curl-087	788c6b3864	2023-02-24	lib/hostasyn.c	Curl_addrinfo_callback	66	107
+redis-114	curl-087	788c6b3864	2023-02-24	lib/hostip.c	create_hostcache_id	172	182
+redis-114	curl-087	788c6b3864	2023-02-24	lib/hostip.c	fetch_addr	258	322
+redis-114	curl-087	788c6b3864	2023-02-24	lib/hostip.c	Curl_cache_addr	437	484
+redis-114	curl-087	788c6b3864	2023-02-24	lib/hostip.c	Curl_resolv	639	810
+redis-114	curl-087	788c6b3864	2023-02-24	lib/hostip.c	Curl_loadhostpairs	1059	1256
+redis-114	curl-087	3b15ee1e34	2023-02-24	lib/rtsp.c	Curl_rtsp_parseheader	756	823
+redis-114	curl-087	5ed7417d2f	2023-02-24	lib/krb5.c	Curl_sec_read_msg	677	732
+redis-114	curl-087	5ed7417d2f	2023-02-24	lib/krb5.c	sec_set_protection_level	734	791
+redis-114	curl-087	f707783630	2024-12-04	src/tool_getparam.c	parse_localport	1057	1091
+redis-114	curl-087	9664d5a547	2024-12-04	src/tool_formparse.c	get_param_part	460	656
+redis-114	curl-087	03669b630e	2024-12-04	src/tool_urlglob.c	glob_range	183	332
+redis-114	curl-087	00d5562650	2026-06-25	lib/proxy.c	proxy_detect_proxy	282	358
+redis-153	curl-122	d3f9b2a490	2000-10-03	lib/http.c	http	258	548
+redis-153	curl-122	d3f9b2a490	2000-10-03	lib/sendf.c	sendf	92	116
+redis-153	curl-122	d3f9b2a490	2000-10-03	lib/sendf.c	ftpsendf	121	148
+redis-153	curl-122	d3f9b2a490	2000-10-03	lib/sendf.c	ssend	152	178
+redis-153	curl-122	862b02f894	2017-04-04	lib/telnet.c	send_telnet_data	1224	1261
+redis-153	curl-122	06e16167d6	2025-11-28	lib/memdebug.c	curl_dbg_cleanup	69	78
+redis-153	curl-122	06e16167d6	2025-11-28	lib/memdebug.c	curl_dbg_log	506	524
+redis-159	curl-127	3392f0f97e	2024-06-02	lib/cf-socket.c	cf_socket_open	1007	1108
+redis-159	curl-127	3392f0f97e	2024-06-02	lib/cf-socket.c	cf_udp_setup_quic	1683	1730
+redis-159	curl-127	23fe1a52dc	2024-06-02	lib/asyn-thread.c	init_thread_sync_data	223	280
+redis-159	curl-127	23fe1a52dc	2024-06-02	lib/asyn-thread.c	query_complete	297	439
+redis-159	curl-127	23fe1a52dc	2024-06-02	lib/asyn-thread.c	getaddrinfo_thread	456	502
+redis-159	curl-127	23fe1a52dc	2024-06-02	lib/multi.c	curl_multi_wakeup	1636	1686
+redis-159	curl-127	23fe1a52dc	2024-06-02	lib/multi.c	curl_multi_cleanup	2832	2895
+redis-159	curl-127	23fe1a52dc	2024-06-02	lib/socketpair.c	Curl_pipe	33	47
+redis-159	curl-127	23fe1a52dc	2024-06-02	lib/socketpair.c	Curl_socketpair	82	209
+redis-159	curl-127	23fe1a52dc	2024-06-02	lib/vquic/curl_msh3.c	cf_msh3_connect	869	923
+redis-164	curl-023	6eb60c2dc5	2016-08-02	lib/transfer.c	Curl_readwrite	1033	1197
+redis-164	curl-023	1da640abb6	2023-12-11	lib/transfer.c	readwrite_data	421	737
+redis-164	curl-023	00cac453c7	2026-04-22	lib/multi.c	process_pending_handles	3761	3776
+redis-164	curl-023	9ff6b22f58	2026-11-13	lib/cf-h2-proxy.c	proxy_h2_progress_ingress	346	391
+rocksdb-047	curl-033	a6d134e17a	2019-02-11	lib/transfer.c	Curl_pretransfer	1479	1578
+rocksdb-047	curl-033	9ad034e5a1	2016-12-10	lib/http2.c	Curl_http2_request_upgrade	1097	1137
+rocksdb-047	curl-033	9ad034e5a1	2016-12-10	lib/http2.c	Curl_http2_switched	1998	2109
+rocksdb-047	curl-033	942c952db6	2016-11-11	lib/vtls/openssl.c	ossl_seed	186	253
+rocksdb-047	curl-033	395365ad2d	2023-11-27	lib/vtls/openssl.c	ossl_connect_step1	3451	3839
+rocksdb-047	curl-033	395365ad2d	2023-11-27	lib/vtls/openssl.c	servercert	4158	4371
+rocksdb-047	curl-033	07535a4f87	2022-07-20	lib/sendf.c	chop_write	527	624
+rocksdb-047	curl-033	63ebc48b69	2024-09-09	lib/content_encoding.c	error_do_write	908	925
+rocksdb-047	curl-033	26c6a4d898	2026-06-25	lib/urlapi.c	free_urlhandle	68	80
+rocksdb-047	curl-033	26c6a4d898	2026-06-25	lib/urlapi.c	parse_port	353	405
+rocksdb-047	curl-033	26c6a4d898	2026-06-25	lib/urlapi.c	curl_url_dup	1338	1360
+rocksdb-047	curl-033	26c6a4d898	2026-06-25	lib/urlapi.c	urlget_url	1469	1573
+rocksdb-047	curl-033	26c6a4d898	2026-06-25	lib/urlapi.c	curl_url_get	1575	1668
+rocksdb-047	curl-033	26c6a4d898	2026-06-25	lib/urlapi.c	set_url_port	1701	1718
+rocksdb-047	curl-033	26c6a4d898	2026-06-25	lib/urlapi.c	urlset_clear	1771	1816
+rocksdb-047	curl-033	26c6a4d898	2026-06-25	lib/urlapi.c	Curl_url_same_origin	2068	2102
+rocksdb-073	curl-057	eed47311f8	2007-03-27	lib/easy.c	curl_easy_perform	373	440
+rocksdb-073	curl-057	eed47311f8	2007-03-27	lib/hostares.c	Curl_is_resolved	134	167
+rocksdb-073	curl-057	eed47311f8	2007-03-27	lib/hostares.c	Curl_wait_for_resolv	178	254
+rocksdb-073	curl-057	8bd7197a8f	2007-05-26	lib/select.c	Curl_select	502	697
+rocksdb-073	curl-057	5f1163517e	2017-04-01	lib/multi.c	curl_multi_wait	977	1115
+rocksdb-074	curl-052	89cce1e458	2014-12-30	lib/smb.c	smb_connect	241	283
+rocksdb-074	curl-052	89cce1e458	2014-12-30	lib/smb.c	smb_send	359	375
+rocksdb-074	curl-052	89cce1e458	2014-12-30	lib/smb.c	smb_flush	377	398
+rocksdb-074	curl-052	89cce1e458	2014-12-30	lib/smb.c	smb_send_message	400	409
+rocksdb-074	curl-052	89cce1e458	2014-12-30	lib/smb.c	smb_send_write	564	593
+rocksdb-074	curl-052	89cce1e458	2014-12-30	lib/smb.c	smb_send_and_recv	595	612
+rocksdb-074	curl-052	89cce1e458	2014-12-30	lib/smb.c	smb_disconnect	870	888
+rocksdb-074	curl-052	89cce1e458	2014-12-30	lib/smb.c	smb_getsock	890	904
+rocksdb-074	curl-052	675eeb1c94	2020-09-23	lib/imap.c	imap_connect	1411	1449
+rocksdb-074	curl-052	675eeb1c94	2020-09-23	lib/pingpong.c	Curl_pp_vsendf	161	243
+rocksdb-074	curl-052	675eeb1c94	2020-09-23	lib/pingpong.c	Curl_pp_flushsend	482	504
+rocksdb-074	curl-052	675eeb1c94	2020-09-23	lib/pingpong.c	Curl_pp_disconnect	506	511
+rocksdb-074	curl-052	675eeb1c94	2020-09-23	lib/pingpong.c	Curl_pp_moredata	513	517
+rocksdb-074	curl-052	675eeb1c94	2020-09-23	lib/pop3.c	pop3_connect	1074	1109
+rocksdb-074	curl-052	675eeb1c94	2020-09-23	lib/smtp.c	smtp_connect	1306	1345
+rocksdb-074	curl-052	c4693adc62	2020-09-24	lib/imap.c	imap_connect	1411	1450
+rocksdb-074	curl-052	c4693adc62	2020-09-24	lib/imap.c	imap_disconnect	1619	1644
+rocksdb-074	curl-052	c4693adc62	2020-09-24	lib/imap.c	imap_sendf	1732	1761
+rocksdb-074	curl-052	47dd957daf	2020-09-09	src/tool_parsecfg.c	parseconfig	74	293
+rocksdb-074	curl-052	47dd957daf	2020-09-09	src/tool_parsecfg.c	my_get_line	341	373
+rocksdb-074	curl-052	c1d6fe2aaa	2023-03-27	lib/fileinfo.c	Curl_fileinfo_cleanup	38	45
+rocksdb-074	curl-052	c1d6fe2aaa	2023-03-27	lib/ftplistparser.c	ftp_pl_insert_finfo	310	363
+rocksdb-074	curl-052	4399a532e9	2023-04-04	lib/rtsp.c	rtsp_setup_connection	123	134
+rocksdb-074	curl-052	4399a532e9	2023-04-04	lib/rtsp.c	rtsp_disconnect	174	181
+rocksdb-074	curl-052	4399a532e9	2023-04-04	lib/rtsp.c	rtsp_done	184	213
+rocksdb-074	curl-052	f7a3fae4cb	2023-03-16	lib/vssh/libssh.c	myssh_setup_connection	2165	2176
+rocksdb-074	curl-052	de5f66595e	2023-08-14	lib/imap.c	imap_atom	1804	1879
+rocksdb-074	curl-052	5426cd5948	2025-01-24	lib/content_encoding.c	inflate_stream	155	254
+rocksdb-074	curl-052	5426cd5948	2025-01-24	lib/content_encoding.c	brotli_do_write	438	487
+rocksdb-074	curl-052	5426cd5948	2025-01-24	lib/content_encoding.c	brotli_do_close	489	500
+rocksdb-074	curl-052	5426cd5948	2025-01-24	lib/content_encoding.c	zstd_do_init	534	553
+rocksdb-074	curl-052	5426cd5948	2025-01-24	lib/content_encoding.c	zstd_do_write	555	597
+rocksdb-074	curl-052	5426cd5948	2025-01-24	lib/content_encoding.c	zstd_do_close	599	614
+rocksdb-074	curl-052	419f6404d4	2026-08-11	lib/vtls/schannel.c	schannel_send	1961	2102
+rocksdb-074	curl-052	419f6404d4	2026-08-11	lib/vtls/schannel.c	schannel_close	2546	2584
+rocksdb-081	curl-055	d37e0160c2	2015-05-12	lib/multi.c	sh_init	255	259
+rocksdb-081	curl-055	d37e0160c2	2015-05-12	lib/multi.c	curl_multi_cleanup	1847	1910
+rocksdb-081	curl-055	d37e0160c2	2015-05-12	lib/multi.c	singlesocket	1954	2099
+rocksdb-081	curl-055	d37e0160c2	2015-05-12	lib/multi.c	Curl_multi_closed	2111	2130
+rocksdb-081	curl-055	d37e0160c2	2015-05-12	lib/multi.c	multi_socket	2189	2322
+rocksdb-081	curl-055	d37e0160c2	2015-05-12	lib/multi.c	curl_multi_assign	2705	2720
+rocksdb-081	curl-055	d37e0160c2	2015-05-12	lib/multi.c	Curl_multi_dump	2780	2811
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/conncache.c	Curl_conncache_init	48	65
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/conncache.c	Curl_conncache_destroy	67	74
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/conncache.c	Curl_conncache_find_bundle	76	87
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/conncache.c	conncache_add_bundle	89	98
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/conncache.c	conncache_remove_bundle	100	122
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/conncache.c	Curl_conncache_foreach	193	224
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/conncache.c	Curl_conncache_find_first_connection	228	251
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/connect.c	Curl_getconnectinfo	1198	1252
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/multi.c	curl_multi_add_handle	354	466
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/multi.c	close_all_connections	1831	1847
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/multi.c	curl_multi_cleanup	1849	1912
+rocksdb-081	curl-055	640296c95d	2015-05-12	lib/url.c	find_oldest_idle_connection	2932	2975
+rocksdb-081	curl-055	b419e7ae0c	2015-05-12	lib/hash.c	Curl_hash_alloc	92	114
+rocksdb-081	curl-055	b419e7ae0c	2015-05-12	lib/hash.c	Curl_hash_destroy	284	293
+rocksdb-081	curl-055	b419e7ae0c	2015-05-12	lib/hostip.c	Curl_mk_dnscache	747	750
+rocksdb-081	curl-055	b419e7ae0c	2015-05-12	lib/multi.c	curl_multi_add_handle	350	462
+rocksdb-081	curl-055	b419e7ae0c	2015-05-12	lib/multi.c	curl_multi_cleanup	1845	1908
+rocksdb-081	curl-055	b419e7ae0c	2015-05-12	lib/share.c	curl_share_init	34	42
+rocksdb-081	curl-055	b419e7ae0c	2015-05-12	lib/share.c	curl_share_setopt	45	175
+rocksdb-081	curl-055	b419e7ae0c	2015-05-12	lib/share.c	curl_share_cleanup	177	218
+rocksdb-081	curl-055	b419e7ae0c	2015-05-12	tests/unit/unit1305.c	unit_setup	47	60
+rocksdb-081	curl-055	b419e7ae0c	2015-05-12	tests/unit/unit1305.c	unit_stop	62	73
+rocksdb-081	curl-055	179927c12a	2019-02-12	lib/mime.c	curl_mime_free	1113	1129
+rocksdb-081	curl-055	179927c12a	2019-02-12	lib/mime.c	curl_mime_init	1211	1242
+rocksdb-081	curl-055	3e7ddf94a2	2024-09-04	lib/vtls/schannel.c	Curl_schannel_get_cached_cert_store	2805	2873
+rocksdb-081	curl-055	3e7ddf94a2	2024-09-04	lib/vtls/schannel.c	schannel_cert_share_free	2875	2888
+rocksdb-081	curl-055	3e7ddf94a2	2024-09-04	lib/vtls/schannel.c	Curl_schannel_set_cached_cert_store	2890	2958
+rocksdb-081	curl-055	083b4ab6e4	2024-10-13	lib/vssh/libssh2.c	sftp_readdir	1624	1690
+rocksdb-081	curl-055	083b4ab6e4	2024-10-13	lib/vssh/libssh2.c	ssh_done	3495	3517
+rocksdb-081	curl-055	5c22bd5384	2025-11-27	lib/vtls/mbedtls_threadlock.c	Curl_mbedtlsthreadlock_thread_setup	50	70
+rocksdb-081	curl-055	5c22bd5384	2025-11-27	lib/vtls/mbedtls_threadlock.c	Curl_mbedtlsthreadlock_thread_cleanup	72	92
+rocksdb-081	curl-055	074048ae80	2025-02-06	lib/asyn-thread.c	Curl_resolver_init	110	117
+rocksdb-081	curl-055	074048ae80	2025-02-06	lib/asyn-thread.c	Curl_resolver_cleanup	125	128
+rocksdb-081	curl-055	074048ae80	2025-02-06	lib/asyn-thread.c	init_resolve_thread	442	493
+rocksdb-081	curl-055	074048ae80	2025-02-06	lib/asyn-thread.c	Curl_resolver_getsock	646	694
+rocksdb-081	curl-055	074048ae80	2025-02-06	lib/asyn-thread.c	Curl_resolver_getaddrinfo	700	720
+rocksdb-081	curl-055	074048ae80	2025-02-06	lib/asyn-thread.c	Curl_resolver_getaddrinfo	727	763
+rocksdb-081	curl-055	2ee754d830	2025-02-06	lib/asyn-thread.c	destroy_thread_sync_data	158	183
+rocksdb-081	curl-055	2ee754d830	2025-02-06	lib/asyn-thread.c	init_thread_sync_data	186	243
+rocksdb-081	curl-055	2ee754d830	2025-02-06	lib/asyn-thread.c	getaddrinfo_thread	274	320
+rocksdb-081	curl-055	2ee754d830	2025-02-06	lib/asyn-thread.c	destroy_async_data	365	411
+rocksdb-081	curl-055	2ee754d830	2025-02-06	lib/asyn-thread.c	Curl_resolver_is_resolved	573	640
+rocksdb-183	curl-158	24badd29f5	2025-09-02	lib/cf-ip-happy.c	cf_ip_happy_connect	733	794
+rocksdb-183	curl-158	24badd29f5	2025-09-02	lib/multi.c	Curl_multi_pollset	996	1151
+rocksdb-183	curl-158	24badd29f5	2025-09-02	lib/multi.c	state_performing	1883	2034
+rocksdb-183	curl-158	24badd29f5	2025-09-02	lib/multi.c	state_ratelimiting	2176	2225
+rocksdb-183	curl-158	24badd29f5	2025-09-02	lib/multi.c	Curl_expire_ex	3528	3589
+rocksdb-183	curl-158	24badd29f5	2025-09-02	lib/multi.c	Curl_expire_done	3614	3618
+rocksdb-183	curl-158	24badd29f5	2025-09-02	lib/multi.c	Curl_expire_clear	3625	3655
+rocksdb-183	curl-158	24badd29f5	2025-09-02	lib/progress.c	Curl_pgrsLimitWaitTime	283	320
+rocksdb-183	curl-158	24badd29f5	2025-09-02	lib/transfer.c	sendrecv_dl	247	367
+rocksdb-183	curl-158	ea3c0e962a	2026-09-02	tests/perf/percent.c	test_percent	26	78
+rocksdb-183	curl-158	c2921730a7	2026-09-02	tests/perf/base64.c	test_base64	26	79
+rocksdb-183	curl-158	de3969f8fe	2026-10-24	lib/vtls/vtls.c	Curl_ssl_random	349	357
+rocksdb-183	curl-158	de3969f8fe	2026-10-24	lib/ws.c	ws_enc_init	865	868
+rocksdb-183	curl-158	de3969f8fe	2026-10-24	lib/ws.c	ws_enc_add_frame	892	994
+rocksdb-183	curl-158	e7f76c782b	2026-09-17	lib/parsedate.c	checkday	195	213
+rocksdb-183	curl-158	e7f76c782b	2026-09-17	lib/parsedate.c	checkmonth	215	228
+rocksdb-183	curl-158	e7f76c782b	2026-09-17	lib/parsedate.c	checktz	239	250
+rocksdb-183	curl-158	e7f76c782b	2026-09-17	tests/libtest/lib517.c	test_lib517	26	256
+rocksdb-183	curl-158	85e18a5b9a	2025-07-28	lib/multi.c	process_pending_handles	3669	3681
+rocksdb-183	curl-158	0f7b182f2f	2025-12-19	lib/vquic/curl_ngtcp2.c	cf_ngtcp2_ctx_init	156	167
+rocksdb-183	curl-158	0f7b182f2f	2025-12-19	lib/vquic/curl_ngtcp2.c	h3_data_setup	261	293
+rocksdb-183	curl-158	0f7b182f2f	2025-12-19	lib/vquic/curl_ngtcp2.c	quic_settings	455	491
+rocksdb-183	curl-158	0f7b182f2f	2025-12-19	lib/vquic/curl_ngtcp2.c	cf_ngtcp2_ack_stream	1050	1077
+rocksdb-183	curl-158	0f7b182f2f	2025-12-19	lib/vquic/curl_ngtcp2.c	h3_stream_open	1521	1652
+rocksdb-185	curl-163	3fef839f75	2007-05-15	lib/memdebug.c	curl_memdebug	69	77
+rocksdb-185	curl-163	31a1af5ebb	2011-08-17	lib/memdebug.c	curl_domalloc	128	152
+rocksdb-185	curl-163	31a1af5ebb	2011-08-17	lib/memdebug.c	curl_dofree	243	269
+rocksdb-185	curl-163	9da14a96ab	2015-03-07	lib/connect.c	Curl_conncontrol	1356	1368
+rocksdb-185	curl-163	3509aa8023	2017-02-05	lib/vtls/darwinssl.c	darwinssl_connect_step3	2040	2156
+rocksdb-185	curl-163	aabc7ae5ec	2019-02-11	lib/multi.c	Curl_expire	3022	3082
+seastar-126	curl-137	18faa50940	2008-01-10	lib/ftp.c	ftp_state_ul_setup	1521	1608
+seastar-126	curl-137	18faa50940	2008-01-10	lib/http.c	Curl_http_done	1786	1836
+seastar-126	curl-137	18faa50940	2008-01-10	lib/transfer.c	Curl_readrewind	235	277
+seastar-126	curl-137	18faa50940	2008-01-10	lib/url.c	Curl_open	637	763
+seastar-126	curl-137	e2c817731a	2008-01-11	src/main.c	help	605	754
+seastar-126	curl-137	e2c817731a	2008-01-11	src/main.c	my_ioctl	3024	3043
+seastar-126	curl-137	e2c817731a	2008-01-11	src/main.c	my_seek	3045	3059
+seastar-126	curl-137	e2c817731a	2008-01-11	src/main.c	my_fread	3063	3070
+seastar-149	curl-156	25b4e158e9	2020-12-09	lib/connect.c	bindlocal	239	485
+sqlite-006	curl-009	03bb481598	2016-09-05	lib/http2.c	http2_send	1541	1857
+sqlite-006	curl-009	f4b85d24b2	2021-04-24	lib/file.c	file_do	361	542
+sqlite-006	curl-009	f4b85d24b2	2021-04-24	lib/ftp.c	ftp_state_mdtm_resp	2067	2168
+sqlite-006	curl-009	f4b85d24b2	2021-04-24	lib/ftp.c	ftp_state_size_resp	2283	2344
+sqlite-006	curl-009	f4b85d24b2	2021-04-24	lib/ftp.c	ftp_state_rest_resp	2346	2382
+sqlite-006	curl-009	f4b85d24b2	2021-04-24	lib/openldap.c	ldap_recv	455	695
+sqlite-006	curl-009	f4b85d24b2	2021-04-24	lib/sendf.c	Curl_client_write	613	641
+sqlite-006	curl-009	b807219292	2022-02-07	lib/c-hyper.c	hyper_each_header	117	173
+sqlite-006	curl-009	b807219292	2022-02-07	lib/doh.c	store_cname	498	548
+sqlite-006	curl-009	b807219292	2022-02-07	lib/http.c	add_haproxy_protocol_header	1532	1564
+sqlite-006	curl-009	b807219292	2022-02-07	lib/http.c	expect100	1698	1723
+sqlite-006	curl-009	b807219292	2022-02-07	lib/http.c	Curl_http_bodysend	2364	2691
+sqlite-006	curl-009	b807219292	2022-02-07	lib/http.c	Curl_http_cookies	2694	2755
+sqlite-006	curl-009	b807219292	2022-02-07	lib/http2.c	on_frame_recv	674	809
+sqlite-006	curl-009	b807219292	2022-02-07	lib/http2.c	on_header	979	1126
+sqlite-006	curl-009	b807219292	2022-02-07	lib/http_chunks.c	Curl_httpchunk_read	98	293
+sqlite-006	curl-009	b807219292	2022-02-07	lib/rtsp.c	rtsp_do	241	599
+sqlite-006	curl-009	9fff7feb82	2022-02-20	lib/tftp.c	tftp_parse_option_ack	310	381
+sqlite-006	curl-009	8f384577b8	2022-10-24	lib/cookie.c	invalid_octets	453	466
+sqlite-006	curl-009	458c70db6a	2023-08-27	src/tool_paramhlp.c	getnum	132	147
+sqlite-006	curl-009	6694a42aa0	2025-12-01	lib/idn.c	idn_curlx_convert_UTF8_to_wchar	165	184
+sqlite-006	curl-009	6694a42aa0	2025-12-01	lib/idn.c	idn_curlx_convert_wchar_to_UTF8	186	205
+sqlite-006	curl-009	6694a42aa0	2025-12-01	lib/idn.c	win32_idn_to_ascii	207	228
+sqlite-006	curl-009	6694a42aa0	2025-12-01	lib/idn.c	win32_ascii_to_idn	230	251
+sqlite-006	curl-009	aad438d535	2026-09-21	lib/mprintf.c	out_string	966	1020
+sqlite-050	curl-005	159834171e	2006-08-02	lib/multi.c	multistate	147	174
+sqlite-050	curl-005	159834171e	2006-08-02	lib/multi.c	curl_multi_add_handle	293	357
+sqlite-050	curl-005	159834171e	2006-08-02	lib/multi.c	curl_multi_perform	939	984
+sqlite-050	curl-005	159834171e	2006-08-02	lib/multi.c	multi_socket	1161	1249
+sqlite-050	curl-005	1bd4b3f4e2	2021-06-08	lib/cookie.c	remove_expired	376	403
+sqlite-050	curl-005	1bd4b3f4e2	2021-06-08	lib/cookie.c	Curl_cookie_init	1128	1217
+sqlite-050	curl-005	89ca8fe80a	2026-09-09	lib/cw-out.c	cw_out_init	103	110
+sqlite-050	curl-005	89ca8fe80a	2026-09-09	lib/cw-out.c	cw_out_bufs_free	112	119
+sqlite-050	curl-005	89ca8fe80a	2026-09-09	lib/cw-out.c	cw_out_bufs_len	121	130
+sqlite-050	curl-005	89ca8fe80a	2026-09-09	lib/cw-out.c	cw_out_flush_chain	308	344
+sqlite-050	curl-005	89ca8fe80a	2026-09-09	lib/cw-out.c	cw_out_append	346	370
+sqlite-050	curl-005	89ca8fe80a	2026-09-09	lib/cw-out.c	cw_out_do_write	372	422
+sqlite-050	curl-005	89ca8fe80a	2026-09-09	lib/cw-out.c	cw_out_do_flush	450	471
+sqlite-053	curl-043	de3969f8fe	2026-10-24	lib/vtls/vtls.c	Curl_ssl_random	349	357
+sqlite-053	curl-043	de3969f8fe	2026-10-24	lib/ws.c	ws_enc_init	865	868
+sqlite-053	curl-043	de3969f8fe	2026-10-24	lib/ws.c	ws_enc_add_frame	892	994
+sqlite-056	curl-045	62a2534e4c	2019-02-25	lib/ftp.c	ftp_setup_connection	4387	4449
+sqlite-056	curl-045	e76b058f3c	2021-01-26	lib/connect.c	bindlocal	240	490
+sqlite-056	curl-045	5ad377718d	2021-01-25	lib/http_chunks.c	Curl_httpchunk_init	90	98
+sqlite-056	curl-045	5ad377718d	2021-01-25	lib/http_chunks.c	Curl_httpchunk_read	111	321
+sqlite-056	curl-045	5ad377718d	2021-01-25	lib/transfer.c	readwrite_data	554	903
+sqlite-056	curl-045	3fa343a35c	2022-07-04	lib/vtls/vtls.c	Curl_ssl_snihost	897	910
+sqlite-056	curl-045	1485e89213	2023-01-01	lib/ftp.c	ftp_state_user_resp	2556	2614
+sqlite-056	curl-045	1485e89213	2023-01-01	lib/imap.c	imap_perform_upgrade_tls	472	497
+sqlite-056	curl-045	1485e89213	2023-01-01	lib/imap.c	imap_multi_statemach	1382	1398
+sqlite-056	curl-045	1485e89213	2023-01-01	lib/imap.c	imap_sendf	1767	1791
+sqlite-056	curl-045	1485e89213	2023-01-01	lib/pop3.c	pop3_perform_upgrade_tls	367	393
+sqlite-056	curl-045	1485e89213	2023-01-01	lib/pop3.c	pop3_multi_statemach	1052	1068
+sqlite-056	curl-045	1485e89213	2023-01-01	lib/smtp.c	smtp_perform_upgrade_tls	395	420
+sqlite-056	curl-045	1485e89213	2023-01-01	lib/smtp.c	smtp_multi_statemach	1284	1300
+sqlite-056	curl-045	1485e89213	2023-01-01	lib/vtls/vtls.c	ssl_prefs_check	268	290
+sqlite-056	curl-045	65f03e507f	2023-04-25	lib/http2.c	drain_stream	192	206
+sqlite-056	curl-045	65f03e507f	2023-04-25	lib/multi.c	multi_socket	3173	3285
+sqlite-056	curl-045	65f03e507f	2023-04-25	lib/vquic/curl_msh3.c	drain_stream_from_other_thread	192	205
+sqlite-056	curl-045	65f03e507f	2023-04-25	lib/vquic/curl_msh3.c	drain_stream	207	221
+sqlite-056	curl-045	65f03e507f	2023-04-25	lib/vquic/curl_ngtcp2.c	drain_stream	993	1007
+sqlite-056	curl-045	65f03e507f	2023-04-25	lib/vquic/curl_quiche.c	drain_stream	302	316
+sqlite-056	curl-045	35b1c1585b	2025-01-27	lib/multi.c	state_do	2023	2161
+sqlite-056	curl-045	35b1c1585b	2025-01-27	lib/url.c	url_match_conn	862	1199
+sqlite-056	curl-045	35b1c1585b	2025-01-27	lib/url.c	allocate_conn	1311	1400
+sqlite-056	curl-045	e3691612ea	2026-01-07	lib/http.c	auth_spnego	897	926
+sqlite-056	curl-045	e3691612ea	2026-01-07	lib/http.c	auth_ntlm	930	955
+sqlite-056	curl-045	e3691612ea	2026-01-07	lib/http.c	auth_digest	959	986
+sqlite-056	curl-045	e3691612ea	2026-01-07	lib/http.c	auth_basic	990	1005
+sqlite-056	curl-045	e3691612ea	2026-01-07	lib/http.c	auth_bearer	1009	1023
+sqlite-056	curl-045	e3691612ea	2026-01-07	lib/setopt.c	httpauth	233	276
+sqlite-056	curl-045	d881b91133	2026-01-08	lib/getinfo.c	getinfo_long	189	375
+sqlite-056	curl-045	d881b91133	2026-01-08	lib/progress.c	pgrs_speedcheck	135	174
+sqlite-056	curl-045	d881b91133	2026-01-08	lib/rtsp.c	rtsp_done	229	267
+sqlite-056	curl-045	d881b91133	2026-01-08	lib/rtsp.c	rtsp_do	345	662
+sqlite-056	curl-045	d881b91133	2026-01-08	lib/rtsp.c	Curl_rtsp_parseheader	989	1057
+sqlite-056	curl-045	fe703df949	2026-08-14	lib/http2.c	h2_duphandle	700	712
+sqlite-056	curl-045	fe703df949	2026-08-14	lib/http2.c	sweight_wanted	1757	1762
+sqlite-056	curl-045	fe703df949	2026-08-14	lib/http2.c	sweight_in_effect	1764	1769
+sqlite-056	curl-045	fe703df949	2026-08-14	lib/http2.c	h2_pri_spec	1777	1784
+sqlite-056	curl-045	fe703df949	2026-08-14	lib/setopt.c	setopt_long_http	1022	1094
+sqlite-056	curl-045	fe703df949	2026-08-14	lib/socks.c	socks_proxy_cf_connect	1163	1228
+sqlite-056	curl-045	fe703df949	2026-08-14	lib/url.c	Curl_init_userdefined	320	439
+sqlite-056	curl-045	fe703df949	2026-08-14	lib/url.c	Curl_data_priority_clear_state	2571	2574
+sqlite-056	curl-045	eab7d91ade	2026-09-02	lib/api.c	eapi_in_event_cb	131	146
+sqlite-056	curl-045	eab7d91ade	2026-09-02	lib/api.c	Curl_mapi_enter	326	388
+sqlite-056	curl-045	eab7d91ade	2026-09-02	lib/api.c	Curl_mapi_leave	390	407
+sqlite-056	curl-045	eab7d91ade	2026-09-02	lib/api.c	Curl_cbapi_enter	409	446
+sqlite-056	curl-045	eab7d91ade	2026-09-02	lib/multi.c	Curl_update_timer	3567	3619
+sqlite-056	curl-045	eab7d91ade	2026-09-02	lib/uint-table.c	Curl_uint32_tbl_init	32	41
+sqlite-056	curl-045	eab7d91ade	2026-09-02	lib/uint-table.c	uint32_tbl_clear_rows	43	58
+sqlite-056	curl-045	eab7d91ade	2026-09-02	tests/unit/unit3212.c	t3212_setup	31	35
+sqlite-060	curl-047	b1c1df0b6b	2022-05-31	lib/url.c	Curl_init_userdefined	487	635
+sqlite-060	curl-047	e187d69e48	2023-02-17	lib/transfer.c	Curl_readwrite	1051	1235
+sqlite-060	curl-047	e187d69e48	2023-02-17	lib/url.c	Curl_init_do	3939	3975
+sqlite-060	curl-047	61275672b4	2023-09-14	lib/cookie.c	freecookie	113	124
+sqlite-060	curl-047	61275672b4	2023-09-14	lib/cookie.c	Curl_cookie_init	1213	1307
+sqlite-060	curl-047	61275672b4	2023-09-14	lib/cookie.c	dup_cookie	1370	1394
+sqlite-060	curl-047	61275672b4	2023-09-14	lib/cookie.c	Curl_cookie_cleanup	1594	1603
+sqlite-060	curl-047	61275672b4	2023-09-14	lib/easy.c	curl_easy_duphandle	896	1038
+sqlite-060	curl-047	26c6a4d898	2026-06-25	lib/urlapi.c	free_urlhandle	68	80
+sqlite-060	curl-047	26c6a4d898	2026-06-25	lib/urlapi.c	parse_port	353	405
+sqlite-060	curl-047	26c6a4d898	2026-06-25	lib/urlapi.c	curl_url_dup	1338	1360
+sqlite-060	curl-047	26c6a4d898	2026-06-25	lib/urlapi.c	urlget_url	1469	1573
+sqlite-060	curl-047	26c6a4d898	2026-06-25	lib/urlapi.c	curl_url_get	1575	1668
+sqlite-060	curl-047	26c6a4d898	2026-06-25	lib/urlapi.c	set_url_port	1701	1718
+sqlite-060	curl-047	26c6a4d898	2026-06-25	lib/urlapi.c	urlset_clear	1771	1816
+sqlite-060	curl-047	26c6a4d898	2026-06-25	lib/urlapi.c	Curl_url_same_origin	2068	2102
+sqlite-060	curl-047	b01224a377	2026-09-02	lib/multi_ntfy.c	mntfy_chunk_dispatch_all	100	122
+sqlite-060	curl-047	b01224a377	2026-09-02	lib/multi_ntfy.c	Curl_mntfy_init	124	128
+sqlite-060	curl-047	b01224a377	2026-09-02	lib/multi_ntfy.c	Curl_mntfy_resize	130	135
+sqlite-060	curl-047	b01224a377	2026-09-02	lib/multi_ntfy.c	Curl_mntfy_cleanup	137	146
+sqlite-060	curl-047	b01224a377	2026-09-02	lib/multi_ntfy.c	Curl_mntfy_enable	148	154
+sqlite-060	curl-047	b01224a377	2026-09-02	lib/multi_ntfy.c	Curl_mntfy_disable	156	162
+sqlite-060	curl-047	b01224a377	2026-09-02	lib/multi_ntfy.c	Curl_mntfy_add	164	178
+sqlite-060	curl-047	b01224a377	2026-09-02	lib/multi_ntfy.c	Curl_mntfy_dispatch_all	180	213
+sqlite-060	curl-047	337a405511	2026-09-08	lib/conncache.c	cpool_bundle_create	69	81
+sqlite-060	curl-047	337a405511	2026-09-08	lib/conncache.c	cpool_find_bundle	143	148
+sqlite-060	curl-047	337a405511	2026-09-08	lib/conncache.c	cpool_remove_bundle	150	156
+sqlite-060	curl-047	337a405511	2026-09-08	lib/conncache.c	cpool_remove_conn	158	178
+sqlite-060	curl-047	337a405511	2026-09-08	lib/conncache.c	cpool_add_bundle	303	318
+sqlite-060	curl-047	337a405511	2026-09-08	lib/conncache.c	Curl_cpool_check_limits	459	560
+sqlite-060	curl-047	337a405511	2026-09-08	lib/conncache.c	Curl_cpool_add	562	594
+sqlite-069	curl-054	9d066935e5	2001-10-03	lib/hostip.c	Curl_getaddrinfo	126	223
+sqlite-069	curl-054	4e276b1b68	2001-10-23	lib/hostip.c	pack_hostent	163	223
+sqlite-069	curl-054	21fc402c01	2002-04-22	lib/hostip.c	pack_hostent	361	429
+sqlite-069	curl-054	21fc402c01	2002-04-22	lib/hostip.c	Curl_getaddrinfo	461	563
+sqlite-069	curl-054	4f2e348f9b	2017-04-01	lib/hash.c	hash_element_dtor	34	50
+sqlite-069	curl-054	4f2e348f9b	2017-04-01	lib/hash.c	mk_hash_element	87	109
+sqlite-069	curl-054	4f2e348f9b	2017-04-01	lib/hash.c	Curl_hash_add	120	153
+sqlite-069	curl-054	54d3769761	2020-06-06	lib/curl_addrinfo.c	Curl_freeaddrinfo	80	93
+sqlite-069	curl-054	54d3769761	2020-06-06	lib/curl_addrinfo.c	Curl_getaddrinfo_ex	111	227
+sqlite-069	curl-054	54d3769761	2020-06-06	lib/curl_addrinfo.c	Curl_he2ai	271	367
+sqlite-069	curl-054	54d3769761	2020-06-06	lib/curl_addrinfo.c	Curl_unix2addr	490	532
+sqlite-069	curl-054	54d3769761	2020-06-06	lib/doh.c	doh2ai	794	894
+sqlite-069	curl-054	54d3769761	2020-06-06	tests/unit/unit1305.c	fake_ai	76	101
+sqlite-069	curl-054	14d9d79c87	2022-08-15	lib/asyn-ares.c	destroy_async_data	253	270
+sqlite-069	curl-054	14d9d79c87	2022-08-15	lib/asyn-ares.c	Curl_resolver_getaddrinfo	756	831
+sqlite-069	curl-054	0b5ece553c	2025-12-06	lib/altsvc.c	altsvc_free	67	72
+sqlite-069	curl-054	0b5ece553c	2025-12-06	lib/altsvc.c	altsvc_add	145	200
+sqlite-069	curl-054	0b5ece553c	2025-12-06	lib/altsvc.c	Curl_altsvc_parse	465	623
+sqlite-069	curl-054	9ec63d8565	2025-12-07	lib/hsts.c	hsts_free	78	82
+sqlite-069	curl-054	9ec63d8565	2025-12-07	lib/hsts.c	hsts_create	101	131
+sqlite-069	curl-054	9ec63d8565	2025-12-07	lib/hsts.c	hsts_push	287	316
+sqlite-069	curl-054	38703fe261	2026-09-02	lib/multi.c	curl_multi_setopt	3339	3461
+sqlite-069	curl-054	38703fe261	2026-09-02	lib/multi.c	Curl_multi_max_concurrent_streams	3909	3913
+sqlite-069	curl-054	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_buf_borrow	3994	4035
+sqlite-069	curl-054	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_buf_release	4037	4044
+sqlite-069	curl-054	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_ulbuf_borrow	4046	4088
+sqlite-069	curl-054	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_ulbuf_release	4090	4097
+sqlite-069	curl-054	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_sockbuf_borrow	4099	4133
+sqlite-069	curl-054	38703fe261	2026-09-02	lib/multi.c	Curl_multi_xfer_sockbuf_release	4135	4147
+sqlite-069	curl-054	38703fe261	2026-09-02	lib/multi.c	multi_xfer_bufs_free	4149	4161
+sqlite-069	curl-054	38703fe261	2026-09-02	lib/url.c	url_find_or_create_conn	2242	2437
+sqlite-069	curl-054	38703fe261	2026-09-02	lib/vquic/cf-ngtcp2.c	cf_ngtcp2_query	1030	1085
+sqlite-070	curl-067	274842ec41	2005-05-05	lib/sslgen.c	Curl_ssl_initsessions	500	528
+sqlite-070	curl-067	8bd7197a8f	2007-05-26	lib/select.c	Curl_select	502	697
+sqlite-070	curl-067	2a86817349	2008-12-20	lib/formdata.c	AddFormInfo	220	248
+sqlite-070	curl-067	2a86817349	2008-12-20	lib/share.c	curl_share_init	36	46
+sqlite-070	curl-067	9710f387c4	2011-08-16	lib/memdebug.c	curl_docalloc	153	180
+sqlite-070	curl-067	921a0c22a6	2014-09-08	lib/vtls/polarssl.c	polarssl_connect_step1	134	367
+sqlite-070	curl-067	921a0c22a6	2014-09-08	lib/vtls/polarssl.c	polarssl_connect_step2	369	474
+sqlite-100	curl-089	be7ce435c0	2004-10-03	lib/cookie.c	Curl_cookie_init	623	684
+sqlite-100	curl-089	3bd7f28000	2015-11-02	lib/rawstr.c	Curl_raw_toupper	29	86
+sqlite-100	curl-089	4272a0b0fc	2018-01-29	lib/http_chunks.c	Curl_isxdigit	79	84
+sqlite-100	curl-089	b12c2b91df	2022-05-18	lib/strcase.c	Curl_raw_toupper	33	38
+sqlite-100	curl-089	b12c2b91df	2022-05-18	lib/strcase.c	raw_tolower	43	48
+sqlite-100	curl-089	b12c2b91df	2022-05-18	lib/strcase.c	Curl_strcasecompare	60	73
+sqlite-100	curl-089	44deccf907	2025-02-12	lib/urlapi.c	junkscan	335	358
+sqlite-100	curl-089	44deccf907	2025-02-12	lib/urlapi.c	parseurl	932	1284
+sqlite-100	curl-089	597ee915c4	2025-02-12	lib/cookie.c	invalid_octets	461	473
+sqlite-100	curl-089	23d2782bee	2026-11-17	lib/protocol.c	two_letter_scheme	438	444
+sqlite-100	curl-089	23d2782bee	2026-11-17	lib/protocol.c	three_letter_scheme	446	464
+sqlite-100	curl-089	23d2782bee	2026-11-17	lib/protocol.c	four_letter_scheme	466	519
+sqlite-100	curl-089	23d2782bee	2026-11-17	lib/protocol.c	five_letter_scheme	521	565
+sqlite-100	curl-089	23d2782bee	2026-11-17	lib/protocol.c	six_letter_scheme	567	587
+sqlite-100	curl-089	23d2782bee	2026-11-17	lib/protocol.c	seven_letter_scheme	589	603
+sqlite-100	curl-089	23d2782bee	2026-11-17	tests/unit/unit1627.c	test_unit1627	31	158
+sqlite-148	curl-107	1d937d62c0	2004-02-12	src/main.c	parseconfig	1992	2167
+sqlite-148	curl-107	ac269a8f68	2004-12-05	lib/easy.c	curl_easy_duphandle	427	529
+sqlite-148	curl-107	ac269a8f68	2004-12-05	lib/share.c	curl_share_setopt	49	151
+sqlite-148	curl-107	ac269a8f68	2004-12-05	lib/share.c	curl_share_cleanup	153	184
+sqlite-148	curl-107	ac269a8f68	2004-12-05	lib/transfer.c	Curl_pretransfer	1592	1654
+sqlite-148	curl-107	ac269a8f68	2004-12-05	lib/url.c	Curl_close	200	269
+sqlite-148	curl-107	94043b1150	2004-11-12	lib/url.c	Curl_close	206	272
+sqlite-148	curl-107	90037b85d1	2004-06-09	lib/easy.c	curl_easy_duphandle	422	522
+sqlite-148	curl-107	90037b85d1	2004-06-09	lib/ftp.c	Curl_ftp_connect	466	734
+sqlite-148	curl-107	90037b85d1	2004-06-09	lib/ftp.c	ftp_use_pasv	1535	1723
+sqlite-148	curl-107	90037b85d1	2004-06-09	lib/share.c	curl_share_setopt	49	147
+sqlite-148	curl-107	90037b85d1	2004-06-09	lib/share.c	curl_share_cleanup	149	175
+sqlite-148	curl-107	90037b85d1	2004-06-09	lib/transfer.c	Curl_pretransfer	1495	1556
+sqlite-148	curl-107	90037b85d1	2004-06-09	lib/url.c	Curl_close	201	261
+sqlite-148	curl-107	f3ab5d5500	2008-09-29	lib/ftp.c	ftp_state_pasv_resp	1670	1931
+sqlite-148	curl-107	f3ab5d5500	2008-09-29	lib/url.c	ConnectPlease	2638	2699
+sqlite-148	curl-107	f3ab5d5500	2008-09-29	lib/url.c	create_conn	3936	4267
+sqlite-148	curl-107	4198bb88b6	2008-10-21	lib/http.c	Curl_http_connect	1737	1800
+sqlite-148	curl-107	9d1e914a56	2011-04-04	lib/easy.c	curl_easy_duphandle	627	740
+sqlite-148	curl-107	9d1e914a56	2011-04-04	lib/share.c	curl_share_cleanup	150	183
+sqlite-148	curl-107	9d1e914a56	2011-04-04	lib/url.c	flush_cookies	381	410
+sqlite-148	curl-107	9d1e914a56	2011-04-04	lib/url.c	Curl_close	422	586
+sqlite-148	curl-107	8321a367ee	2011-04-05	lib/ftp.c	ftp_state_pasv_resp	1512	1779
+sqlite-148	curl-107	9f20379fe4	2012-01-12	lib/tftp.c	tftp_tx	695	818
+sqlite-148	curl-107	3b06e68b77	2019-05-05	lib/progress.c	Curl_pgrsUpdate	369	607
+sqlite-148	curl-107	3cfcdf08d8	2019-05-05	lib/hostip.c	Curl_cache_addr	414	459
+sqlite-148	curl-107	b95456f4e2	2019-05-05	lib/mime.c	Curl_mime_initpart	1904	1908
+sqlite-148	curl-107	b95456f4e2	2019-05-05	lib/mime.c	Curl_mime_cleanpart	1910	1913
+sqlite-148	curl-107	b95456f4e2	2019-05-05	lib/mime.c	Curl_mime_duppart	1915	1920
+sqlite-148	curl-107	b95456f4e2	2019-05-05	lib/mime.c	Curl_mime_set_subparts	1922	1929
+sqlite-148	curl-107	b95456f4e2	2019-05-05	lib/mime.c	Curl_mime_prepare_headers	1931	1941
+sqlite-148	curl-107	b95456f4e2	2019-05-05	lib/mime.c	Curl_mime_size	1943	1947
+sqlite-148	curl-107	b95456f4e2	2019-05-05	lib/mime.c	Curl_mime_read	1949	1956
+sqlite-148	curl-107	b95456f4e2	2019-05-05	lib/mime.c	Curl_mime_rewind	1958	1962
+sqlite-148	curl-107	b95456f4e2	2019-05-05	lib/mime.c	Curl_mime_add_header	1965	1970
+sqlite-148	curl-107	e91e481612	2019-05-05	lib/connect.c	Curl_updateconninfo	680	729
+sqlite-148	curl-107	e91e481612	2019-05-05	lib/url.c	Curl_init_userdefined	411	556
+sqlite-148	curl-107	e91e481612	2019-05-05	lib/url.c	allocate_conn	1682	1819
+sqlite-149	curl-114	9cb126792c	2019-02-07	lib/url.c	idnconvert_hostname	1695	1761
+sqlite-149	curl-114	0bb56392d4	2019-03-11	lib/multi.c	multi_reconnect_request	1198	1247
+sqlite-149	curl-114	0bb56392d4	2019-03-11	lib/multi.c	multi_do	1261	1296
+sqlite-151	curl-112	1ba47e7af9	2004-12-15	lib/formdata.c	ContentTypeForFilename	251	292
+sqlite-151	curl-112	1ba47e7af9	2004-12-15	lib/formdata.c	Curl_FormBoundary	1539	1565
+sqlite-151	curl-112	1ba47e7af9	2004-12-15	lib/md5.c	MD5Transform	216	302
+sqlite-151	curl-112	1ba47e7af9	2004-12-15	lib/md5.c	Decode	324	333
+sqlite-151	curl-112	1ba47e7af9	2004-12-15	lib/security.c	Curl_sec_login	399	465
+sqlite-151	curl-112	1ba47e7af9	2004-12-15	src/main.c	msdosify	4013	4098
+sqlite-151	curl-112	4a2f0fb2be	2007-07-20	lib/ftp.c	state	703	750
+sqlite-151	curl-112	4a2f0fb2be	2007-07-20	lib/ftp.c	ftp_state_use_pasv	1231	1270
+sqlite-151	curl-112	4a2f0fb2be	2007-07-20	lib/splay.c	main	369	425
+sqlite-151	curl-112	4a2f0fb2be	2007-07-20	lib/ssh.c	state	251	320
+sqlite-151	curl-112	6d24719167	2008-09-29	lib/parsedate.c	my_timegm	226	255
+sqlite-151	curl-112	7fc4e8af0a	2008-10-22	lib/ftp.c	ftp_state_use_pasv	1251	1290
+sqlite-151	curl-112	7fc4e8af0a	2008-10-22	lib/ftp.c	ftp_statemach_act	2546	2913
+sqlite-151	curl-112	7fc4e8af0a	2008-10-22	lib/sendf.c	showit	661	728
+sqlite-151	curl-112	7fc4e8af0a	2008-10-22	lib/ssh.c	get_pathname	2466	2534
+sqlite-151	curl-112	f99fcb0fee	2017-03-23	lib/vtls/openssl.c	SSL_ERROR_to_str	163	181

@@ -1,4 +1,4 @@
-# Lens: platform (105 techniques)
+# Lens: platform (109 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -12,20 +12,20 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-130 | Back shared memory mappings with a RAM filesystem | Mapping a file from a disk-backed directory to get shared memory can cause the kernel to write the pages back to disk.
 - dolphin-132 | Keep JIT tables within reach of short addressing | On x86-64, code can reach data with a 32-bit absolute or RIP-relative displacement only if the data is within about 2 GB.
 - dolphin-184 | Swap in a native primitive when the portable one is slow on a platform | Standard-library primitives vary widely in quality between implementations.
-- dolphin-190 | Retire hand-tuned routines once the platform library is better | Copy and compare routines tuned for one old CPU family end up slower than the toolchain's `memcpy`/`memcmp`, which modern compilers inline or dispatch per CPU.
+- dolphin-190 | Retire hand-tuned routines once the platform library is better | Copy and compare routines tuned for one old CPU family end up slower than the toolchain's `memcpy`/`memcmp`, which modern compilers inline or dispatch per CPU. (also: Opus)
 - dolphin-201 | Pick the shortest encoding for constants and idioms | Code generators should choose the cheapest form for each operation: a 32-bit move when the upper half is zero, a sign-extended 32-bit immediate, `xor r,r` for zero, `lea` for add-and-move, and the negated…
 - dolphin-202 | Use bitfield and combined-logic instructions | Modern ISAs have single instructions for patterns that otherwise take three or four: and-not, bitfield extract/insert, logical ops with encoded immediates, scaled LEA for shift-and-add.
-- dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast.
+- dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast. (also: VOLK)
 - dolphin-300 | Coalesce adjacent OS mappings into one call | Each mmap or MapViewOfFile call has a fixed kernel cost, and that cost is large on some OSes.
 - duckstation-015 | Use the modern presentation model and allow tearing when unsynced | Legacy blit-model presentation adds a copy and extra compositor latency.
 - duckstation-016 | Keep debug layers and validation out of release runs | API debug callbacks, validation layers and debug devices check every call and can cut throughput several-fold.
-- duckstation-034 | Use bit-scan intrinsics instead of bit loops | Counting leading zeros or ones with a loop costs up to 32 iterations, and each one is a branch.
+- duckstation-034 | Use bit-scan intrinsics instead of bit loops | Counting leading zeros or ones with a loop costs up to 32 iterations, and each one is a branch. (also: Opus)
 - duckstation-044 | Raise OS timer resolution for sleep-based pacing | On Windows the default timer granularity is about 15.6 ms, so `Sleep(1)` can oversleep by a whole frame.
 - duckstation-084 | Pace frames against absolute deadlines with precise sleeps | "Sleep for the remaining time" accumulates drift, and default OS sleeps round up to whole milliseconds.
 - duckstation-086 | Pin the critical thread to dedicated cores | On big.LITTLE and mobile SoCs, the scheduler may migrate a latency-critical thread onto a slow core or share its core with background work.
 - duckstation-114 | Choose transfer paths per driver based on measurements | The "fast" upload or readback path in an API spec is not fast on every driver.
 - duckstation-117 | Hit precise deadlines by sleeping first and spinning at the end | OS sleep timers routinely wake up late by anywhere from a fraction of a millisecond to several.
-- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd)
+- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK)
 - duckstation-182 | Tell the scheduler your deadline, and throttle before presenting | On OSes that schedule by load heuristics, a periodic real-time workload gets inconsistent timeslices.
 - duckstation-191 | Compile the hot kernel once per ISA and dispatch at startup | Baseline builds can't assume AVX2. Compile the hot module several times into separate namespaces with different target flags, detect the CPU once, and install function pointers to the best variant. The cost…
 - duckstation-254 | Choose the fastest equivalent API per driver | Two API calls that do the same thing can differ several times in speed on a particular vendor's driver.
@@ -79,6 +79,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-132 | Let the kernel pick buffers: multishot requests with provided buffer rings | Arm one multishot request that keeps producing completions (accept, recv, poll) instead of re-arming per event.
 - netty-133 | Probe platform capabilities once, cheaply, and gate them by version | Decide platform features (native transports, unaligned access, Unsafe, io_uring opcodes, memory limits) once at startup with the cheapest reliable source: a system property, a runtime-internal field or a… (also: jemalloc)
 - netty-134 | Treat native glue as hot code: optimize the build and the calling conventions | Compile JNI and FFI glue with full optimization, mark small helpers `static inline`, pass structs by const pointer rather than by value, and keep frame pointers so profilers can walk native stacks.
+- opus-117 | Map fixed-point multiply macros onto native DSP and widening multiplies | Implement Q-format multiply, multiply-accumulate and saturate macros with the target's multiply-high, widening 32x32-to-64 or fused multiply-shift-accumulate instructions, and enable the 64-bit product path…
+- opus-119 | Factor hot loops into overridable kernels with a stable signature | Extract a hot inner loop into a standalone function, rename the portable version with a _c suffix, and make the public name a macro that resolves to the portable, compile-time SIMD or runtime-dispatched…
+- opus-120 | Audit dispatch so capable CPUs actually reach the fast kernel | Check that hot call sites go through the dispatching name rather than the _c reference, that runtime detection tests every extension the tier's code uses (AVX2 and FMA, not just AVX), that "presume level N"…
 - pcsx2-038 | Leave thread placement to the OS after a pinned measurement | Pinning a thread to one core makes sense for a timing measurement, such as calibrating a cycle counter.
 - pcsx2-039 | Use compiler-native thread-local variables instead of TLS API calls | OS TLS APIs such as `TlsGetValue` and `pthread_getspecific` make a function call and an index lookup on every access.
 - pcsx2-091 | Tell the OS scheduler that you are a real-time multimedia app | Desktop compositors and schedulers treat ordinary processes as background work.
@@ -88,7 +91,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-294 | Compile the hot module once per ISA and dispatch at runtime | Build the SIMD-heavy sources several times, once each for SSE4, AVX and AVX2, each copy in its own namespace.
 - ppsspp-045 | Suspend redraw and preallocate during bulk UI inserts | UI widgets that repaint and grow storage on every insert become quadratic when filled with thousands of rows.
 - ppsspp-075 | Sidestep target-specific pipeline penalties | Some cores punish particular patterns: unaligned loads that trap or are slow, or moving data between register files such as ARM VFP and NEON.
-- ppsspp-082 | Bind SIMD variants at compile time where you can, at runtime where you must | When the instruction set is known at build time (SSE2 on x86-64), call the optimized routine directly through a macro so it can be inlined, with no indirect call. (also: simdjson)
+- ppsspp-082 | Bind SIMD variants at compile time where you can, at runtime where you must | When the instruction set is known at build time (SSE2 on x86-64), call the optimized routine directly through a macro so it can be inlined, with no indirect call. (also: simdjson, VOLK)
 - ppsspp-140 | Pick the hash function per target from benchmarks | Hash throughput depends on the word size and the microarchitecture.
 - ppsspp-186 | Bit-deposit and extract instructions for format conversion, gated by vendor | BMI2 `PDEP`/`PEXT` scatter and gather arbitrary bit fields in one instruction, replacing chains of shifts and masks when expanding packed pixel formats.
 - ppsspp-257 | Read trapping system registers once | On some kernels, reading a CPU identification register from user space traps and is emulated, which costs on the order of a microsecond.
@@ -109,3 +112,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-076 | Sleep coarsely, then spin for the last stretch | OS sleeps overshoot by about a millisecond or more, and a pure busy-wait burns a core.
 - snes9x-095 | Drop to a low-frequency timer while idle | A main loop that runs as an "always-idle" callback spins a core even when nothing is happening.
 - snes9x-165 | Optional hand-written assembly backends behind build flags | Keep a portable implementation as the reference, and let a build flag swap in hand-tuned assembly for the hottest subsystems on a specific CPU.
+- volk-058 | Build fallback routines from a pipeline of already-dispatched vector primitives | Instead of writing a portable fallback as one fused scalar loop, compose it as a few whole-buffer passes that each call an existing runtime-dispatched primitive.

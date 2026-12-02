@@ -1,0 +1,73 @@
+# Before/after examples for nats cards (1 cards)
+
+Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
+
+## nats-065 — Allocate only on the path that needs it
+
+### Opus e17ca256 2014-01-07 · `silk/decode_frame.c` · `silk_decode_frame`
+Signal: a stack or heap scratch allocation at the top of a function whose only uses sit inside one conditional branch.
+Source: https://github.com/xiph/opus/commit/e17ca256 (BSD-3-Clause)
+Before:
+```c
+VARDECL( opus_int16, pulses );
+SAVE_STACK;
+L = psDec->frame_length;
+ALLOC( psDecCtrl, 1, silk_decoder_control );
+ALLOC( pulses, (L + SHELL_CODEC_FRAME_LENGTH - 1) &
+               ~(SHELL_CODEC_FRAME_LENGTH - 1), opus_int16 );
+if( lostFlag == FLAG_DECODE_NORMAL || /* ... */ )
+{
+   /* ... uses pulses ... */
+} else {
+   /* PLC: pulses unused */
+}
+```
+After:
+```c
+SAVE_STACK;
+L = psDec->frame_length;
+ALLOC( psDecCtrl, 1, silk_decoder_control );
+if( lostFlag == FLAG_DECODE_NORMAL || /* ... */ )
+{
+   VARDECL( opus_int16, pulses );
+   ALLOC( pulses, (L + SHELL_CODEC_FRAME_LENGTH - 1) &
+                  ~(SHELL_CODEC_FRAME_LENGTH - 1), opus_int16 );
+   /* ... uses pulses ... */
+} else {
+   /* PLC */
+}
+```
+
+### Opus 219ff79a 2025-12-17 · `silk/fixed/encode_frame_FIX.c` · `silk_LBRR_encode_FIX`
+Signal: a function that allocates a large temporary struct at its top, then uses it only inside an if-block guarded by a feature flag or threshold that is often false.
+Source: https://github.com/xiph/opus/commit/219ff79a (BSD-3-Clause)
+Before:
+```c
+VARDECL(silk_nsq_state, sNSQ_LBRR);
+SAVE_STACK;
+
+ALLOC(sNSQ_LBRR, 1, silk_nsq_state);
+if( psEnc->sCmn.LBRR_enabled && psEnc->sCmn.speech_activity_Q8 > SILK_FIX_CONST( LBRR_SPEECH_ACTIVITY_THRES, 8 ) ) {
+    psEnc->sCmn.LBRR_flags[ psEnc->sCmn.nFramesEncoded ] = 1;
+    /* Copy noise shaping quantizer state and quantization indices from regular encoding */
+    silk_memcpy( sNSQ_LBRR, &psEnc->sCmn.sNSQ, sizeof( silk_nsq_state ) );
+    /* ... */
+}
+RESTORE_STACK;
+```
+After:
+```c
+VARDECL(silk_nsq_state, sNSQ_LBRR);
+SAVE_STACK;
+
+if( psEnc->sCmn.LBRR_enabled && psEnc->sCmn.speech_activity_Q8 > SILK_FIX_CONST( LBRR_SPEECH_ACTIVITY_THRES, 8 ) ) {
+    ALLOC(sNSQ_LBRR, 1, silk_nsq_state);
+
+    psEnc->sCmn.LBRR_flags[ psEnc->sCmn.nFramesEncoded ] = 1;
+    /* Copy noise shaping quantizer state and quantization indices from regular encoding */
+    silk_memcpy( sNSQ_LBRR, &psEnc->sCmn.sNSQ, sizeof( silk_nsq_state ) );
+    /* ... */
+}
+RESTORE_STACK;
+```

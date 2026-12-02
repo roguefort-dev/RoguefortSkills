@@ -1,0 +1,173 @@
+card	folded_from	commit	date	path	function	start	end
+cmsisdsp-011	liquiddsp-039	e72f0a529d	2021-09-13	sandbox/am_demod_dsb_pll_carrier_test.c	main	11	125
+cmsisdsp-011	liquiddsp-039	e72f0a529d	2021-09-13	sandbox/am_demod_dsb_pll_costas_test.c	main	12	124
+cmsisdsp-011	liquiddsp-039	e72f0a529d	2021-09-13	sandbox/am_demod_ssb_pll_carrier_test.c	main	11	142
+cmsisdsp-011	liquiddsp-039	e72f0a529d	2021-09-13	src/modem/src/ampmodem.c	ampmodem_demod_dsb_pll_carrier	282	316
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_cccf.mmx.c	dotprod_cccf_create	94	119
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_cccf.mmx.c	dotprod_cccf_destroy	133	138
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_cccf.mmx.c	dotprod_cccf_execute_mmx	177	240
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_cccf.mmx.c	dotprod_cccf_execute_mmx4	242	338
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_crcf.mmx.c	dotprod_crcf_create	93	113
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_crcf.mmx.c	dotprod_crcf_destroy	127	131
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_crcf.mmx.c	dotprod_crcf_execute_mmx	156	206
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_crcf.mmx.c	dotprod_crcf_execute_mmx4	208	278
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_create	95	110
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_destroy	124	128
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_execute_mmx	151	200
+duckstation-199	liquiddsp-068	d64eab2ca1	2012-01-26	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_execute_mmx4	202	269
+jemalloc-015	liquiddsp-020	1c7f096613	2011-02-17	src/fec/bench/fec_encode_benchmark.h	fec_encode_bench	38	134
+jemalloc-015	liquiddsp-020	1c7f096613	2011-02-17	src/fec/src/fec_hamming74.c	fec_hamming74_encode	77	117
+jemalloc-015	liquiddsp-020	1c7f096613	2011-02-17	src/fec/src/fec_hamming74.c	fec_hamming74_decode	119	160
+liquiddsp-001		40e56a6b26	2008-11-18	src/interleaver/src/interleaver.c	interleaver_debug_print	21	54
+liquiddsp-001		40e56a6b26	2008-11-18	src/interleaver/src/interleaver.c	interleaver_interleave	56	65
+liquiddsp-001		40e56a6b26	2008-11-18	src/interleaver/src/interleaver.c	interleaver_deinterleave	67	76
+liquiddsp-001		40e56a6b26	2008-11-18	src/interleaver/src/interleaver_create.c	interleaver_create	13	35
+liquiddsp-001		40e56a6b26	2008-11-18	src/interleaver/src/interleaver_create.c	interleaver_destroy	37	41
+liquiddsp-001		82778f43d2	2009-11-23	src/multicarrier/src/ofdmoqamframe64sync.c	ofdmoqamframe64sync_create	138	248
+liquiddsp-001		82778f43d2	2009-11-23	src/multicarrier/src/ofdmoqamframe64sync.c	ofdmoqamframe64sync_destroy	250	307
+liquiddsp-001		82778f43d2	2009-11-23	src/multicarrier/src/ofdmoqamframe64sync.c	ofdmoqamframe64sync_reset	317	355
+liquiddsp-001		82778f43d2	2009-11-23	src/multicarrier/src/ofdmoqamframe64sync.c	ofdmoqamframe64sync_debug_print	410	541
+liquiddsp-001		82778f43d2	2009-11-23	src/multicarrier/src/ofdmoqamframe64sync.c	ofdmoqamframe64sync_execute_plcpshort	554	609
+liquiddsp-004		732050ed7f	2009-12-16	src/modem/src/modem_demodulate.c	modem_demodulate_apsk	155	222
+liquiddsp-005		88a1b78515	2010-04-22	src/audio/src/fbasc.c	fbasc_create	97	174
+liquiddsp-005		88a1b78515	2010-04-22	src/math/src/math.c	liquid_kbd_window	136	174
+liquiddsp-005		88a1b78515	2010-04-22	src/math/tests/kbd_autotest.h	liquid_kbd_window_test	28	57
+liquiddsp-006		932aca29c3	2010-04-23	src/fft/src/mdct.c	mdct	30	54
+liquiddsp-006		932aca29c3	2010-04-23	src/fft/src/mdct.c	imdct	56	80
+liquiddsp-008		0a5d9b9016	2011-07-27	src/fec/src/fec_hamming128.c	fec_hamming128_decode_soft	275	309
+liquiddsp-008		0a5d9b9016	2011-07-27	src/fec/src/fec_hamming128.c	fecsoft_hamming128_decode	315	351
+liquiddsp-009		4de6005c43	2011-08-17	src/filter/src/rkaiser.c	design_rkaiser_filter	38	72
+liquiddsp-009		4de6005c43	2011-08-17	src/filter/src/rkaiser.c	design_rkaiser_filter_internal	184	302
+liquiddsp-010		0065c92416	2011-10-20	src/multicarrier/src/ofdmframesync.c	ofdmframesync_S0_metrics	740	759
+liquiddsp-010		b204880a50	2012-06-29	src/matrix/src/smatrixb.c	smatrixb_vmulf	52	75
+liquiddsp-011		aad54507c5	2012-03-01	src/fft/src/fft_utilities.c	liquid_fft_estimate_method	31	46
+liquiddsp-012		8966007b42	2012-04-17	src/fft/src/fft_common.c	FFT	30	73
+liquiddsp-012		8966007b42	2012-04-17	src/fft/src/fft_utilities.c	liquid_fft_estimate_method	31	69
+liquiddsp-012		db432b0ccc	2012-04-17	src/fft/src/fft_common.c	FFT	30	57
+liquiddsp-012		db432b0ccc	2012-04-17	src/fft/src/fft_utilities.c	liquid_fft_estimate_method	31	67
+liquiddsp-015		d1568f7ced	2017-12-31	src/math/src/modular_arithmetic.c	liquid_is_prime	32	44
+liquiddsp-015		d1568f7ced	2017-12-31	src/math/tests/prime_autotest.c	autotest_prime_small	26	86
+liquiddsp-018		cf84ff082b	2026-08-21	src/filter/tests/resamp2_crcf_autotest.c	testbench_resamp2_crcf_filter	167	209
+liquiddsp-019		d2b71a141e	2009-08-04	src/multicarrier/src/ofdmframesync.c	ofdmframesync_reset	172	176
+liquiddsp-019		d2b71a141e	2009-08-04	src/multicarrier/src/ofdmframesync.c	ofdmframesync_execute	178	221
+liquiddsp-019		d2b71a141e	2009-08-04	src/multicarrier/src/ofdmframesync.c	ofdmframesync_rxpayload	223	260
+liquiddsp-019		d2b71a141e	2009-08-04	src/multicarrier/src/ofdmframesync.c	ofdmframesync_cpcorrelate	262	280
+liquiddsp-019		7e93c67ad5	2011-10-20	src/multicarrier/src/ofdmframesync.c	ofdmframesync_execute	331	376
+liquiddsp-019		7e93c67ad5	2011-10-20	src/multicarrier/src/ofdmframesync.c	ofdmframesync_execute_seekplcp	395	468
+liquiddsp-021		137ce59a8d	2009-10-03	src/multicarrier/src/ofdmframe64sync.c	ofdmframe64sync_create	117	174
+liquiddsp-021		137ce59a8d	2009-10-03	src/multicarrier/src/ofdmframe64sync.c	ofdmframe64sync_execute_plcplong1	443	533
+liquiddsp-021		137ce59a8d	2009-10-03	src/multicarrier/src/ofdmframe64sync.c	ofdmframe64sync_estimate_gain_plcplong	559	610
+liquiddsp-021		137ce59a8d	2009-10-03	src/multicarrier/src/ofdmframe64sync.c	ofdmframe64sync_estimate_gain_plcplong_flat	666	709
+liquiddsp-021		137ce59a8d	2009-10-03	src/multicarrier/src/ofdmframe64sync.c	ofdmframe64sync_execute_rxpayload	733	827
+liquiddsp-021		77c98a1a4f	2011-07-06	src/multicarrier/src/ofdmframesync.c	ofdmframesync_create	113	229
+liquiddsp-021		77c98a1a4f	2011-07-06	src/multicarrier/src/ofdmframesync.c	ofdmframesync_destroy	231	269
+liquiddsp-021		77c98a1a4f	2011-07-06	src/multicarrier/src/ofdmframesync.c	ofdmframesync_execute_plcplong	530	610
+liquiddsp-021		77c98a1a4f	2011-07-06	src/multicarrier/src/ofdmframesync.c	ofdmframesync_rxsymbol	870	946
+liquiddsp-021		75f123972e	2011-10-20	src/multicarrier/src/ofdmframesync.c	ofdmframesync_execute_plcplong	611	701
+liquiddsp-023		22c95a0ecb	2009-03-29	src/buffer/tests/window_autotest.h	autotest_fwindow	7	73
+liquiddsp-025		53a665d8a2	2012-04-17	src/fft/src/fft_common.c	FFT	30	83
+liquiddsp-025		53a665d8a2	2012-04-17	src/fft/src/fft_utilities.c	liquid_fft_estimate_method	31	69
+liquiddsp-026		9714e8ab4a	2008-11-02	src/utility/src/count_bits.c	count_leading_zeros	62	76
+liquiddsp-026		9714e8ab4a	2008-11-02	src/utility/src/count_bits.c	msb_index	78	93
+liquiddsp-026		7e3606d840	2011-07-19	src/fec/src/crc.c	reverse_byte	179	190
+liquiddsp-026		7e3606d840	2011-07-19	src/fec/src/crc.c	crc8_generate_key	193	214
+liquiddsp-026		7e3606d840	2011-07-19	src/fec/src/crc.c	reverse_uint16	221	231
+liquiddsp-026		7e3606d840	2011-07-19	src/fec/src/crc.c	reverse_uint24	261	271
+liquiddsp-026		7e3606d840	2011-07-19	src/fec/src/crc.c	reverse_uint32	301	311
+liquiddsp-027		9a0ed70ad1	2011-10-24	src/fec/src/fec_golay2412.c	golay2412_parity_search	99	113
+liquiddsp-027		9a0ed70ad1	2011-10-24	src/fec/src/fec_golay2412.c	fec_golay2412_decode_symbol	115	219
+liquiddsp-027		b99a7c9b13	2011-10-24	src/fec/src/fec_golay2412.c	golay2412_matrix_mul	59	71
+liquiddsp-028		53b348ee30	2008-11-03	src/fft/src/fft_create_plan.c	fft_create_plan	16	34
+liquiddsp-028		53b348ee30	2008-11-03	src/fft/src/fft_execute.c	fft_execute	8	19
+liquiddsp-031		8ca0f5fd5c	2011-10-25	src/fec/src/fec_secded.c	fec_secded7264_decode_symbol	88	185
+liquiddsp-031		c10b99f495	2011-11-01	sandbox/fec_secded2216_test.c	main	84	250
+liquiddsp-031		c10b99f495	2011-11-01	src/fec/src/fec_secded2216.c	fec_secded2216_decode_symbol	114	174
+liquiddsp-032		e862176d85	2011-07-07	src/modem/bench/modem_modulate_benchmark.h	modem_modulate_bench	33	83
+liquiddsp-032		e862176d85	2011-07-07	src/modem/src/modem_create.c	modem_create_qam	225	280
+liquiddsp-032		e862176d85	2011-07-07	src/modem/src/modem_create.c	modem_create_apsk	419	437
+liquiddsp-032		cde3a2fcf3	2011-07-07	src/modem/bench/modem_modulate_benchmark.h	modem_modulate_bench	33	83
+liquiddsp-032		cde3a2fcf3	2011-07-07	src/modem/src/modem_create.c	modem_create_psk	282	307
+liquiddsp-032		1deb7b24f1	2011-07-07	src/modem/src/modem_create.c	modem_destroy	107	112
+liquiddsp-032		1deb7b24f1	2011-07-07	src/modem/src/modem_create.c	modem_init	129	165
+liquiddsp-032		1deb7b24f1	2011-07-07	src/modem/src/modem_create.c	modem_create_psk	257	277
+liquiddsp-032		1deb7b24f1	2011-07-07	src/modem/src/modem_modulate.c	modem_modulate	31	46
+liquiddsp-032		1deb7b24f1	2011-07-07	src/modem/src/modem_modulate.c	modem_modulate_ask	48	55
+liquiddsp-032		1deb7b24f1	2011-07-07	src/modem/src/modem_modulate.c	modem_modulate_psk	73	82
+liquiddsp-032		3163ac3ede	2011-07-07	src/modem/bench/modem_demodulate_benchmark.h	modem_demodulate_bench	34	104
+liquiddsp-032		3163ac3ede	2011-07-07	src/modem/src/modem_demodulate.c	modem_demodulate_apsk	399	464
+liquiddsp-034		3e5a56085f	2008-11-12	src/fec/src/fec_hamming74.c	fec_hamming74_decode	45	81
+liquiddsp-034		3e5a56085f	2008-11-12	src/fec/src/fec_hamming74.c	fec_hamming74_decode_symbol	94	97
+liquiddsp-035		7ab89509bb	2009-03-25	src/framing/src/framesync64.c	framesync64_create	87	145
+liquiddsp-035		7ab89509bb	2009-03-25	src/framing/src/framesync64.c	framesync64_destroy	147	234
+liquiddsp-035		7ab89509bb	2009-03-25	src/framing/src/framesync64.c	framesync64_execute	241	347
+liquiddsp-036		5bec94fd8a	2012-12-16	src/framing/src/detector_cccf.c	detector_cccf_create	66	113
+liquiddsp-036		5bec94fd8a	2012-12-16	src/framing/src/detector_cccf.c	detector_cccf_correlate	156	212
+liquiddsp-038		1481ad3463	2009-09-15	src/nco/src/nco.c	nco_cexpf	84	87
+liquiddsp-038		1481ad3463	2009-09-15	src/nco/src/nco.c	nco_mix_up	91	96
+liquiddsp-038		1481ad3463	2009-09-15	src/nco/src/nco.c	nco_mix_down	98	103
+liquiddsp-038		1481ad3463	2009-09-15	src/nco/src/nco.c	nco_mix_block_up	106	132
+liquiddsp-038		1481ad3463	2009-09-15	src/nco/src/nco.c	nco_mix_block_down	134	160
+liquiddsp-041		49abd46b6d	2009-12-10	src/framing/src/flexframesync.c	flexframesync_create	152	251
+liquiddsp-041		49abd46b6d	2009-12-10	src/framing/src/flexframesync.c	flexframesync_execute	335	507
+liquiddsp-041		a3bb038d32	2010-04-28	src/agc/bench/agc_benchmark.h	agc_crcf_unlocked_bench	29	58
+liquiddsp-042		f4b7a692a4	2009-12-18	src/modem/src/modem_demodulate.c	modem_demodulate_qam	55	73
+liquiddsp-042		f4b7a692a4	2009-12-18	src/modem/src/modem_demodulate.c	modem_demodulate_bpsk	97	110
+liquiddsp-042		f4b7a692a4	2009-12-18	src/modem/src/modem_demodulate.c	modem_demodulate_qpsk	112	126
+liquiddsp-043		42f165c979	2011-07-22	src/modem/src/modem_demodulate_soft.c	modem_demodulate_soft_bpsk	230	244
+liquiddsp-043		42f165c979	2011-07-22	src/modem/src/modem_demodulate_soft.c	modem_demodulate_soft_qpsk	246	262
+liquiddsp-044		b9bd8b75fb	2012-05-02	src/fft/src/fft_utilities.c	liquid_fft_estimate_method	31	66
+liquiddsp-046		7e93c67ad5	2011-10-20	src/multicarrier/src/ofdmframesync.c	ofdmframesync_execute	331	376
+liquiddsp-046		7e93c67ad5	2011-10-20	src/multicarrier/src/ofdmframesync.c	ofdmframesync_execute_seekplcp	395	468
+liquiddsp-050		fbb8763c91	2013-05-08	src/filter/src/group_delay.c	iir_group_delay	57	113
+liquiddsp-051		225d884ca7	2026-10-04	src/buffer/tests/cbuffer_autotest.c	LIQUID_AUTOTEST	215	292
+liquiddsp-052		3676384a52	2025-06-27	src/dotprod/src/dotprod_rrrf.avx.c	dotprod_rrrf_execute_avx	194	242
+liquiddsp-053		538d1d66f2	2012-01-26	src/dotprod/src/dotprod_cccf.mmx.c	dotprod_cccf_execute_mmx	177	240
+liquiddsp-053		538d1d66f2	2012-01-26	src/dotprod/src/dotprod_cccf.mmx.c	dotprod_cccf_execute_mmx4	242	338
+liquiddsp-053		538d1d66f2	2012-01-26	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_execute_mmx	151	200
+liquiddsp-053		538d1d66f2	2012-01-26	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_execute_mmx4	202	269
+liquiddsp-053		9239ef7d8d	2025-01-12	src/dotprod/src/dotprod_rrrf.av.c	dotprod_rrrf_execute	181	229
+liquiddsp-055		05be016a7f	2026-07-13	src/dotprod/src/dotprod_cccf.sse.c	dotprod_cccf_execute_sse_1	58	148
+liquiddsp-055		05be016a7f	2026-07-13	src/dotprod/src/dotprod_rrrf.sse.c	dotprod_rrrf_execute_sse_1	39	94
+liquiddsp-056		73b44cd658	2009-12-09	src/dotprod/bench/dotprod_rrrf_benchmark.h	dotprod_rrrf_bench	27	54
+liquiddsp-056		f10212f4b9	2011-05-20	src/dotprod/tests/dotprod_crcf_autotest.h	autotest_dotprod_crcf_rand01	28	62
+liquiddsp-056		f10212f4b9	2011-05-20	src/dotprod/tests/dotprod_crcf_autotest.h	autotest_dotprod_crcf_rand02	66	100
+liquiddsp-058		4d950027e9	2012-01-15	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_execute	140	181
+liquiddsp-058		d781f7f1b9	2012-01-17	src/dotprod/src/dotprod_crcf.mmx.c	dotprod_crcf_execute	156	162
+liquiddsp-058		d781f7f1b9	2012-01-17	src/dotprod/tests/dotprod_crcf_autotest.c	autotest_dotprod_crcf_rand02	70	111
+liquiddsp-058		5fc76188dd	2012-01-20	src/dotprod/src/dotprod_cccf.mmx.c	dotprod_cccf_execute	145	160
+liquiddsp-058		5fc76188dd	2012-01-20	src/dotprod/src/dotprod_cccf.mmx.c	dotprod_cccf_execute_mmx	181	244
+liquiddsp-058		5fc76188dd	2012-01-20	src/dotprod/src/dotprod_cccf.mmx.c	dotprod_cccf_execute_mmx4	246	253
+liquiddsp-058		ad62a9bec9	2012-08-04	src/dotprod/src/dotprod_rrrf.sse4.c	dotprod_rrrf_execute	140	146
+liquiddsp-058		ad62a9bec9	2012-08-04	src/dotprod/src/dotprod_rrrf.sse4.c	dotprod_rrrf_execute_sse4	148	190
+liquiddsp-060		2342dfd295	2012-01-17	src/dotprod/src/dotprod_crcf.mmx.c	dotprod_crcf_execute_mmx	164	223
+liquiddsp-060		36536b494e	2012-01-17	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_execute_mmx4	214	276
+liquiddsp-060		a1403a996c	2012-01-26	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_execute_mmx	150	198
+liquiddsp-060		a1403a996c	2012-01-26	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_execute_mmx4	200	266
+liquiddsp-065		80e6ebbb89	2025-06-27	src/vector/src/vectorf_mul.avx.c	liquid_vectorf_mul	30	66
+liquiddsp-065		80e6ebbb89	2025-06-27	src/vector/src/vectorf_mul.avx.c	liquid_vectorf_mulscalar	68	108
+liquiddsp-071		b1bf3761f2	2026-10-04	src/buffer/tests/buffer_window_autotest.c	LIQUID_AUTOTEST	144	176
+pcsx2-159	liquiddsp-067	aeb381fcfd	2011-10-25	src/fec/src/fec_secded.c	fec_secded7264_decode_symbol	100	183
+pcsx2-159	liquiddsp-067	5980d7fc4c	2012-04-17	sandbox/fft_recursive_test.c	main	59	124
+pcsx2-159	liquiddsp-067	5980d7fc4c	2012-04-17	sandbox/fft_recursive_test.c	fft_recursion	126	221
+ppsspp-141	liquiddsp-030	3b1dd0aa85	2011-01-12	src/fec/src/fec.c	fec_create	297	383
+ppsspp-141	liquiddsp-030	3b1dd0aa85	2011-01-12	src/fec/src/fec_hamming84.c	fec_hamming84_encode	45	56
+ppsspp-141	liquiddsp-030	3b1dd0aa85	2011-01-12	src/fec/src/fec_hamming84.c	fec_hamming84_decode	58	91
+ppsspp-141	liquiddsp-030	3b1dd0aa85	2011-01-12	src/fec/src/fec_hamming84.c	fec_hamming84_compute_syndrome	95	102
+ppsspp-141	liquiddsp-030	3b1dd0aa85	2011-01-12	src/fec/src/fec_hamming84.c	fec_hamming84_decode_symbol	104	107
+ppsspp-141	liquiddsp-030	a2f64ec339	2011-01-12	src/fec/src/fec_hamming74.c	fec_hamming74_encode	83	103
+ppsspp-141	liquiddsp-030	a2f64ec339	2011-01-12	src/fec/src/fec_hamming74.c	fec_hamming74_decode	105	149
+ppsspp-141	liquiddsp-030	a2f64ec339	2011-01-12	src/fec/src/fec_hamming74.c	fec_hamming74_compute_syndrome	156	162
+ppsspp-141	liquiddsp-030	c2e34500ef	2011-07-27	src/fec/src/fec_hamming128.c	fec_hamming128_encode	164	216
+ppsspp-141	liquiddsp-030	c2e34500ef	2011-07-27	src/fec/src/fec_hamming128.c	fecsoft_hamming128_decode	316	354
+ppsspp-141	liquiddsp-030	c2e34500ef	2011-07-27	src/fec/src/fec_hamming128.c	fecsoft_hamming128_decode_n3	356	430
+ppsspp-171	liquiddsp-059	017445fcb4	2012-01-17	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_execute_mmx	158	212
+ppsspp-171	liquiddsp-059	017445fcb4	2012-01-17	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_execute_mmx4	214	289
+ppsspp-171	liquiddsp-059	5e11c7b566	2012-01-17	src/dotprod/src/dotprod_rrrf.mmx.c	dotprod_rrrf_execute_mmx	157	201
+snes9x-148	liquiddsp-029	53bfc4c11e	2009-09-21	src/nco/src/nco.c	nco_create	31	36
+snes9x-148	liquiddsp-029	53bfc4c11e	2009-09-21	src/nco/src/nco.c	nco_init	43	47
+snes9x-148	liquiddsp-029	53bfc4c11e	2009-09-21	src/nco/src/nco.c	nco_sincos	78	82
+snes9x-148	liquiddsp-029	c22e6d0c6e	2014-04-19	examples/freqmodem_example.c	main	26	127
+snes9x-148	liquiddsp-029	c22e6d0c6e	2014-04-19	src/modem/tests/freqmodem_autotest.c	freqmodem_test	23	62
+sqlite-106	liquiddsp-045	73c0aadac7	2011-08-03	src/framing/src/interleaver.c	interleaver_permute_soft	172	204
+sqlite-115	liquiddsp-048	1763681daf	2012-07-23	src/dotprod/src/sumsq.c	liquid_sumsqf	32	47
+sqlite-115	liquiddsp-048	1763681daf	2012-07-23	src/dotprod/src/sumsq.c	liquid_sumsqcf	49	66

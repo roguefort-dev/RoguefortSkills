@@ -411,12 +411,12 @@ Watch out: —
 Seen in mGBA: The 3DS toolchain moved to `-ffast-math` and then `-Ofast`. `PGO_PRE_FLAGS` dropped `-pg`, which had distorted and slowed the stage-1 profile. 1851e0da4 2015-09 “3DS: Turn on -ffast-math” · 4db6a13ea 2015-09 “3DS: Just use -Ofast” · 3ce129fbb 2015-12 “All: Remove -pg from PGO build”
 
 ### mgba-052 — De-interleaving SIMD loads for pixel-format narrowing
-Lens: simd · Source: mGBA · Also: zstd
+Lens: simd · Source: mGBA · Also: zstd, VOLK
 Principle: Structured load and store instructions can split interleaved data into lanes. Narrowing or swizzling pixels then happens for free, many elements per instruction, with a scalar loop handling the remainder.
 Why it is faster: —
 Applies elsewhere: RGBA8888 to RGB565 conversion for an embedded LCD with NEON; `pshufb`/`packus` on x86.
 Watch out: —
-Seen in mGBA: `_to16Bit` in `arm-algo.S` was `ldmia` of 8 words followed by 8 `strh`. It became two `vld4.16` and two `vst2.16`, 16 pixels per iteration. The ASM language was also enabled for all ARM builds. This routine is gone in HEAD. 84a14b6c0 2015-03 “Util: NEONize 16-bit color packing” · 17d61564c 2015-03 “All: All ARM targets should enable ASM” • Also seen in zstd (zstd-099): d95123f2e6 2025-05-16 RVV convertSequences: `__riscv_vlseg4e32_v_u32m2x4` loads the offset, literal-length and match-length vectors, `vncvt` narrows them, and `vsseg2e32` stores `{offBase, lit|ml<<16}`, with `vsetvl` each iteration. Merged with the RVV block summary in e23d0a9616. 87cc127705 enables RVV only on compilers known to generate good code for it (GCC 14 and later, Clang 19 and later).
+Seen in mGBA: `_to16Bit` in `arm-algo.S` was `ldmia` of 8 words followed by 8 `strh`. It became two `vld4.16` and two `vst2.16`, 16 pixels per iteration. The ASM language was also enabled for all ARM builds. This routine is gone in HEAD. 84a14b6c0 2015-03 “Util: NEONize 16-bit color packing” · 17d61564c 2015-03 “All: All ARM targets should enable ASM” • Also seen in zstd (zstd-099): d95123f2e6 2025-05-16 RVV convertSequences: `__riscv_vlseg4e32_v_u32m2x4` loads the offset, literal-length and match-length vectors, `vncvt` narrows them, and `vsseg2e32` stores `{offBase, lit|ml<<16}`, with `vsetvl` each iteration. Merged with the RVV block summary in e23d0a9616. 87cc127705 enables RVV only on compilers known to generate good code for it (GCC 14 and later, Clang 19 and later). • Also seen in VOLK (volk-036): 813ba7a 2014-10-17 Added `volk_32fc_deinterleave_32f_x2_neon`, `volk_32fc_deinterleave_imag_32f_neon` and `volk_32fc_deinterleave_real_32f_neon` using `vld2q_f32` and `vst1q_f32`. No measurement given. • 7d8583a 2014-11-17 Added `volk_16ic_deinterleave_real_8i_neon` using `vld2q_s16`, `vshrn_n_s16`, `vst1_s8`. No measurement given. • 7bc5813 2019-09-14 Added `volk_32fc_deinterleave_64f_x2_neon` using `vld2_f32`, `vcvt_f64_f32` and `vst1q_f64`; message: "Speeds improvement detected while performing operation." (as committed, `half_points` was initialised from itself; fixed later in eb7315f). No measurement given. • eb7315f 2019-09-15 Added `volk_32fc_deinterleave_real_64f_neon` using `vld4_f32`, `vcvt_f64_f32` on `val[0]` and `val[2]`, and `vst2q_f64`; the same commit fixes the `half_points` initialisation in `volk_32fc_deinterleave_64f_x2_neon`. Message: "speed improvements shown with neon implementation". No measurement given. • baa9c71 2024-10-22 The commit adds RVV kernels across ~140 files; `volk_32fc_magnitude_32f_rvv` uses `__riscv_vle64_v_u64m8` with `__riscv_vnsrl(vc, 0, vl)`/`__riscv_vnsrl(vc, 32, vl)`, and `volk_32fc_magnitude_32f_rvvseg` uses `__riscv_vlseg2e32_v_f32m4x2`. No measurement given.
 
 ### mgba-053 — Offload layout transforms, copies and fills to hardware engines; fence lazily
 Lens: gpu-rendering · Source: mGBA
@@ -843,12 +843,12 @@ Watch out: —
 Seen in mGBA: `mCorePreloadVF` reads the whole ROM into a `VFileMemChunk` before `loadROM`. Otherwise the ROM is mmap'd from the file or archive. `FIXED_ROM_BUFFER`, which reads the ROM into a static buffer, became a CMake option enabled for 3DS and Wii. 959f66a1a 2017-04 “Core: Add option to allow preloading the entire ROM before running”; b71ffe711 2017-07 “All: Make FIXED_ROM_BUFFER an option instead of 3DS-only”
 
 ### mgba-106 — Reset state without reallocating resources that are still valid
-Lens: allocation · Source: mGBA
+Lens: allocation · Source: mGBA · Also: liquid-dsp
 Principle: Keep "reset" separate from "teardown and reinit". If the buffers are still valid, clearing logical state avoids free/alloc churn.
 Why it is faster: —
 Applies elsewhere: object pools calling `reset()`; reusing GPU buffers between levels.
 Watch out: —
-Seen in mGBA: The GB proxy renderer's `_reset` called `backend->deinit()` and then `init()` on every reset. Those calls were removed. 8358586cc 2017-04 “GB Video: Fix resetting proxy backend unnecessarily”
+Seen in mGBA: The GB proxy renderer's `_reset` called `backend->deinit()` and then `init()` on every reset. Those calls were removed. 8358586cc 2017-04 “GB Video: Fix resetting proxy backend unnecessarily” • Also seen in liquid-dsp (liquiddsp-070): fa4b0e033 2011-10-06 `RESAMP2(_recreate)` in `src/filter/src/resamp2.c` now only destroys and re-creates when `_m != _q->m`; otherwise it redesigns the coefficients into `_q->h`/`_q->h1` and calls `DOTPROD(_recreate)`. No measurement given.
 
 ### mgba-107 — Hoist loop-invariant work out of the dispatcher loop
 Lens: branching-fast-paths · Source: mGBA
@@ -1139,12 +1139,12 @@ Watch out: —
 Seen in mGBA: The stack tracer counted LDM register-list bits with a Kernighan loop. It now calls `popcount32()`. In `mgba-util/math.h`, that function is SWAR unless `HAVE_POPCOUNT32` is defined. `clz32` uses `__builtin_clz` and falls back to a 256-entry table. 1a9ead1e2 2020-07 “Stack trace: use popcount function instead of inline loop”
 
 ### mgba-143 — Prefer compiler intrinsics to inline assembly
-Lens: compiler-build · Source: mGBA
+Lens: compiler-build · Source: mGBA · Also: Opus
 Principle: An inline asm block is opaque to the optimizer: it can't schedule around it, fold it into other operations, or delete redundant copies. An intrinsic usually emits the same instruction and stays visible to optimization.
 Why it is faster: —
 Applies elsewhere: `std::byteswap` or `__builtin_bswap32` instead of an asm macro. `_mm_*` intrinsics instead of a `.S` file.
 Watch out: —
-Seen in mGBA: On PPC, `LOAD_32LE`/`STORE_32LE` used hand-written `lwbrx`/`stdbrx` asm. They now try `__builtin_bswap16/32/64` first and keep the asm as a fallback. 1d186dd9e 2020-08 “Util: Use __builtin_bswap on PPC…”
+Seen in mGBA: On PPC, `LOAD_32LE`/`STORE_32LE` used hand-written `lwbrx`/`stdbrx` asm. They now try `__builtin_bswap16/32/64` first and keep the asm as a fallback. 1d186dd9e 2020-08 “Util: Use __builtin_bswap on PPC…” • Also seen in Opus (opus-078): 1dc14e90 2025-08-17 Across `celt/mips/*.h` (`comb_filter`, `MULT16_32_Q15_ADD`, `C_MUL_fun`, `dual_inner_prod`, `renormalise_vector`), `asm volatile("MULT $ac1..."/"MADD $ac1..."/"EXTR.W ...")` sequences were replaced by `__builtin_mips_mult`, `__builtin_mips_madd`, `__builtin_mips_extr_w`; the message says "GCC is unable to schedule inline assembly properly". No measurement given.
 
 ### mgba-144 — Compute periodic state in closed form when it's read
 Lens: laziness · Source: mGBA

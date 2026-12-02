@@ -1,4 +1,4 @@
-# Lens: observability (160 techniques)
+# Lens: observability (162 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -12,6 +12,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-152 | Build the log writer as a garbage-free, batched pipeline | Pass one reusable builder down through formatters, encode into a preallocated buffer, and flush to the file once per drain rather than per line.
 - aeron-153 | Benchmark against a raw baseline of the underlying mechanism | Alongside the system benchmark, measure the bare primitive it is built on (raw UDP ping-pong) on the same machine, so the system's own overhead is visible as the difference.
 - aeron-154 | Keep frame pointers so hot spots stay measurable | Build native code with frame pointers, including leaf functions, so sampling profilers produce reliable stack traces in production builds.
+- cmsisdsp-047 | Subtract calibrated harness overhead and keep setup out of timed regions | When timing small kernels through a benchmark harness, time an empty call through the same dispatch path several times, average it, and subtract it from every measurement; move expensive setup such as checked…
 - curl-159 | Measure each micro-step separately, and on several architectures | When rewriting a hot routine, apply the changes one at a time and record the delta of each.
 - curl-164 | Lock in footprint wins with size assertions | Record the sizes of hot, frequently allocated structs in a unit test, and quote before/after sizes in commits that change them, so growth is a deliberate decision.
 - curl-165 | Measure with a high-resolution monotonic clock in integer units | Time intervals with a monotonic, high-resolution counter, and store them as integer microseconds (or as offsets from one base time) rather than floating-point seconds.
@@ -49,7 +50,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-176 | Read the profile at the instruction level: a hot trivial load means cache-line sharing | When a simple load, test or fence shows a large share of samples in an annotated profile, the cost is a cache miss or coherence stall, not computation; look at what shares that cache line.
 - haproxy-177 | Measure lock contention directly and make it visible at its source | Count lock acquisitions and time spent waiting per lock, and when back-off or spinning hides the culprit, switch it off for diagnosis so the contending caller appears in the profile.
 - haproxy-178 | Sweep tuning parameters, choose the knee, and re-derive when the architecture changes | Pick batch sizes, shard counts, back-off curves and similar constants by sweeping them on representative hardware, judging throughput and tail latency together, and redo the sweep when the design or target… (also: Kafka, zstd)
-- haproxy-179 | Microbenchmark primitives in isolation, in units that transfer | Measure hot primitives (scanners, lookups, generators, hashes) alone with realistic inputs, and report cycles per byte, nanoseconds per operation or misses per lookup, so results compare across machines and…
+- haproxy-179 | Microbenchmark primitives in isolation, in units that transfer | Measure hot primitives (scanners, lookups, generators, hashes) alone with realistic inputs, and report cycles per byte, nanoseconds per operation or misses per lookup, so results compare across machines and… (also: liquid-dsp)
 - jemalloc-152 | Pay instrumentation costs only for sampled events | Create heavy per-thread profiling state, read clocks and allocate extra space only when an event is actually sampled, and keep that space proportional to the sampled object.
 - jemalloc-154 | Use the cheapest stack capture, or move heavy diagnostics out of process | Capture backtraces with an unwinder that caches per thread and takes no global lock, and where possible delegate expensive diagnostics to external tools instead of carrying them in the hot code.
 - jemalloc-156 | Derive statistics at read time instead of maintaining them on the write path | If a statistic can be computed from counters you already keep (current = allocations minus frees, totals = sum over classes), compute it when read.
@@ -156,6 +157,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-170 | Lock telemetry memory in RAM | `mlock` the shared log and counter segments, and raise the memory-lock limit so it succeeds, warning when it does not.
 - varnish-171 | Map log files for offline readers instead of reading them | When a consumer processes a stored log file, mmap it and walk records in place rather than reading into heap buffers.
 - varnish-172 | Keep the consumer's hot loop free of redundant work | In log consumers, test the cheap "nothing new" condition first, keep draining while there is backlog without re-polling status, borrow record data for lookups and copy only on insert, and parse each record's…
+- volk-059 | Warm the CPU to steady frequency once before timing candidates | Before timing competing implementations, run a workload for a fixed wall-clock period so the CPU reaches steady turbo frequency, do it once per session rather than per test, and reset buffers afterwards.
 - zstd-143 | Benchmark the exact scenario, phase by phase, with timing that fits its scale | Build a benchmark that reproduces the condition you are optimising (small inputs, cold caches, a specific phase), time batches large enough to swamp timer overhead, and measure the input distribution before…
 - zstd-144 | Treat code layout as a variable: align hot loops and compare across many layouts | Hot-loop speed can move several percent from alignment alone.
 - zstd-145 | Keep per-compiler, per-target measurement matrices, and select code forms from them | Equivalent source can differ by double-digit percentages between compilers.

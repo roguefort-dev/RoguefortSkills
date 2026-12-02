@@ -1,0 +1,360 @@
+# Before/after examples for duckstation cards (5 cards)
+
+Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
+
+## duckstation-034 — Use bit-scan intrinsics instead of bit loops
+
+### Opus a16cef62 2013-05-19 · `silk/macros.h` · `silk_CLZ16`
+Signal: a function that counts leading zero bits with nested if-tests on nibble and bit masks.
+Source: https://github.com/xiph/opus/commit/a16cef62 (BSD-3-Clause)
+Before:
+```c
+static inline opus_int32 silk_CLZ16(opus_int16 in16)
+{
+    opus_int32 out32 = 0;
+    if( in16 == 0 ) return 16;
+    if( in16 & 0xFF00 ) {
+        if( in16 & 0xF000 ) { in16 >>= 12; }
+        else { out32 += 4; in16 >>= 8; }
+    } else {
+        if( in16 & 0xFFF0 ) { out32 += 8; in16 >>= 4; }
+        else { out32 += 12; }
+    }
+    if( in16 & 0xC ) {
+        if( in16 & 0x8 ) return out32 + 0;
+        else return out32 + 1;
+    } else {
+        if( in16 & 0xE ) return out32 + 2;
+        else return out32 + 3;
+    }
+}
+```
+After:
+```c
+#include "ecintrin.h"   /* EC_ILOG uses __builtin_clz where available */
+static inline opus_int32 silk_CLZ16(opus_int16 in16)
+{
+    return 32 - EC_ILOG(in16<<16|0x8000);
+}
+static inline opus_int32 silk_CLZ32(opus_int32 in32)
+{
+    return in32 ? 32 - EC_ILOG(in32) : 0;
+}
+```
+
+## duckstation-128 — Convert sample formats in fixed-size SIMD chunks
+
+### Opus d4494e6e 2024-09-11 · `celt/arm/celt_neon_intr.c` · `celt_float2int16_neon`
+Signal: a loop that converts each float sample to a 16-bit integer by scaling, rounding and clamping one element at a time.
+Source: https://github.com/xiph/opus/commit/d4494e6e (BSD-3-Clause)
+Before:
+```c
+void celt_float2int16_c(const float * OPUS_RESTRICT in, short * OPUS_RESTRICT out, int cnt)
+{
+   int i;
+   for (i = 0; i < cnt; i++)
+   {
+      out[i] = FLOAT2INT16(in[i]);   /* scale by 32768, round, clamp to int16 */
+   }
+}
+```
+After:
+```c
+void celt_float2int16_neon(const float * OPUS_RESTRICT in, short * OPUS_RESTRICT out, int cnt)
+{
+   int i = 0;
+   const int BLOCK_SIZE = 16;
+   const int blockedSize = cnt / BLOCK_SIZE * BLOCK_SIZE;
+   for (; i < blockedSize; i += BLOCK_SIZE)
+   {
+      float32x4_t orig_a = vld1q_f32(&in[i +  0]);
+      float32x4_t orig_b = vld1q_f32(&in[i +  4]);
+      /* ... c, d ... */
+      int16x4_t asShort_a = vqmovn_s32(vroundf(vmulq_n_f32(orig_a, CELT_SIG_SCALE)));
+      int16x4_t asShort_b = vqmovn_s32(vroundf(vmulq_n_f32(orig_b, CELT_SIG_SCALE)));
+      /* ... c, d ... */
+      vst1_s16(&out[i +  0], asShort_a);
+      vst1_s16(&out[i +  4], asShort_b);
+      /* ... c, d ... */
+   }
+   for (; i < cnt; i++)
+      out[i] = FLOAT2INT16(in[i]);
+}
+```
+
+### Opus f8f12e7f 2021-07-08 · `dnn/vec_neon.h` · `sgemv_accum8x4`
+Signal: a scalar loop converting each float of a vector to a signed byte via scale and floor(x+.5).
+Source: https://github.com/xiph/opus/commit/f8f12e7f (BSD-3-Clause)
+Before:
+```c
+signed char x[MAX_INPUTS];
+for (i=0;i<cols;i++) x[i] = (int)floor(.5+127*_x[i]);
+```
+After:
+```c
+signed char x[MAX_INPUTS];
+const float32x4_t const127 = vdupq_n_f32(127.);
+for (i=0;i<cols;i+=8) {
+   int32x4_t xi0, xi4;
+   int16x8_t x_short;
+   xi0 = vcvtnq_s32_f32(vmulq_f32(const127, vld1q_f32(&_x[i])));
+   xi4 = vcvtnq_s32_f32(vmulq_f32(const127, vld1q_f32(&_x[i+4])));
+   x_short = vcombine_s16(vmovn_s32(xi0), vmovn_s32(xi4));
+   vst1_s8(&x[i], vmovn_s16(x_short));
+}
+```
+
+## duckstation-156 — Compile hot kernels per ISA and pick one at startup
+
+### liquid-dsp 2cfdd4490 2026-06-27 · `src/core/src/runtime.c` · `liquid_runtime_supported_x86`
+Signal: SIMD code paths selected purely by compile-time macros, with no runtime query of the processor's supported instruction set extensions.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/2cfdd4490 (MIT)
+Before:
+```c
+/* no runtime detection: SIMD path chosen only at build time */
+#if HAVE_AVX
+    /* compiled AVX kernel used unconditionally */
+#elif HAVE_SSE
+    /* compiled SSE kernel used unconditionally */
+#endif
+```
+After:
+```c
+int cpuid_x86(uint32_t leaf, uint32_t sub, uint32_t*a, uint32_t*b, uint32_t*c, uint32_t*d) {
+    __asm__ volatile("cpuid" : "=a"(*a), "=b"(*b), "=c"(*c), "=d"(*d) : "a"(leaf), "c"(sub));
+    return 0;
+}
+uint64_t xgetbv_x86(uint32_t xcr) {
+    uint32_t eax, edx;
+    __asm__ volatile("xgetbv" : "=a"(eax), "=d"(edx) : "c"(xcr));
+    return ((uint64_t)edx << 32) | eax;
+}
+int runtime_supported_x86(cpuinfo q) {
+    uint32_t a,b,c,d;
+    cpuid_x86(1, 0, &a,&b,&c,&d);
+    bool has_sse  = (d & (1u << 25)) != 0;
+    bool has_avx  = (c & (1u << 28)) != 0;
+    bool osxsave  = (c & (1u << 27)) != 0;
+    bool avx_ok = false;
+    if (has_avx && osxsave)
+        avx_ok = ((xgetbv_x86(0) & 0x6) == 0x6);   // XMM and YMM state enabled
+    cpuid_x86(7, 0, &a,&b,&c,&d);
+    q->sse     = has_sse;
+    q->avx     = avx_ok;
+    q->avx2    = avx_ok && ((b & (1u << 5)) != 0);
+    q->avx512f = (b & (1u << 16)) != 0;
+    return 0;
+}
+```
+
+### liquid-dsp 5ecc05ccf 2026-07-05 · `src/dotprod/src/dotprod.proto.c` · `dotprod_runtime_select`
+Signal: a runtime selector that detects a vector extension but still assigns the scalar implementation, while the vector implementation is only usable in a dedicated build.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/5ecc05ccf (MIT)
+Before:
+```c
+    case 8: // sse4.2 detected
+        _q->execute = &DOTPROD(_execute_port); // FIXME: link to SSE
+        return LIQUID_OK;
+```
+After:
+```c
+    case 8: // sse4.2 detected
+        _q->execute = &DOTPROD(_execute_sse);
+        return LIQUID_OK;
+
+// dotprod_rrrf.sse.c
+#if BUILD_SSE4
+int dotprod_rrrf_execute_sse(dotprod_rrrf _q, float * _x, float * _y)
+{
+    if (_q->n < 16)
+        return dotprod_rrrf_execute_sse1(_q, _x, _y);
+    return dotprod_rrrf_execute_sse4(_q, _x, _y);
+}
+#else
+int dotprod_rrrf_execute_sse(dotprod_rrrf _q, float * _x, float * _y)
+{ return liquid_error(LIQUID_EICONFIG,"sse extensions not available"); }
+#endif
+```
+
+### Opus c95c9a04 2014-04-30 · `celt/x86/x86_celt_map.c` · `opus_select_arch`
+Signal: a hot kernel compiled with only a portable scalar version (or only one fixed ISA) and called directly, with no runtime CPU feature check.
+Source: https://github.com/xiph/opus/commit/c95c9a04 (BSD-3-Clause)
+Before:
+```c
+#define celt_inner_prod(x, y, N, arch) \
+    ((void)(arch),celt_inner_prod_c(x, y, N))
+```
+After:
+```c
+int opus_select_arch(void)
+{
+   CPU_Feature cpu_feature = {0};
+   int arch = 0;
+   opus_cpu_feature_check(&cpu_feature);   /* cpuid leaf 1 */
+   if (!cpu_feature.HW_SSE2) return arch;
+   arch++;
+   if (!cpu_feature.HW_SSE41) return arch;
+   arch++;
+   return arch;
+}
+opus_val32 (*const CELT_INNER_PROD_IMPL[OPUS_ARCHMASK + 1])(
+      const opus_val16 *x, const opus_val16 *y, int N) = {
+   celt_inner_prod_c,                /* non-sse */
+   MAY_HAVE_SSE2(celt_inner_prod),
+   MAY_HAVE_SSE4_1(celt_inner_prod), /* sse4.1  */
+   NULL
+};
+#define celt_inner_prod(x, y, N, arch) \
+    ((*CELT_INNER_PROD_IMPL[(arch) & OPUS_ARCHMASK])(x, y, N))
+```
+
+### Opus 7423ce59 2023-11-17 · `celt/x86/pitch_sse.h` · `celt_pitch_xcorr_avx2`
+Signal: An optimized SIMD implementation that exists in the tree but is never referenced by the generic call sites even when the target ISA is guaranteed.
+Source: https://github.com/xiph/opus/commit/7423ce59 (BSD-3-Clause)
+Before:
+```c
+/* pitch_sse.h: no mapping; celt_pitch_xcorr resolves to celt_pitch_xcorr_c */
+void celt_pitch_xcorr_avx(const float *_x, const float *_y, float *xcorr, int len, int max_pitch, int arch);  /* unused */
+```
+After:
+```c
+#if defined(OPUS_X86_PRESUME_AVX2)
+void celt_pitch_xcorr_avx2(const float *_x, const float *_y, float *xcorr, int len, int max_pitch, int arch);
+#define OVERRIDE_PITCH_XCORR
+# define celt_pitch_xcorr celt_pitch_xcorr_avx2
+#endif
+```
+
+## duckstation-192 — Emulate missing SIMD instructions so one code path serves older CPUs
+
+### Opus 4710bdf7 2023-07-21 · `dnn/vec_avx.h` · `mm_dpbusds_epi32`
+Signal: A quantized-inference path that is enabled only for newer instruction sets, so baseline builds silently fall back to a slower float or scalar implementation.
+Source: https://github.com/xiph/opus/commit/4710bdf7 (BSD-3-Clause)
+Before:
+```c
+#if (defined(__AVX2__) || defined(__SSSE3__)) && !defined(DISABLE_DOT_PROD)
+#define DOT_PROD        /* int8 weights path */
+#define USE_SU_BIAS
+#else
+#warning "Only SSE and SSE2 are available..."   /* float path used */
+#endif
+```
+After:
+```c
+#ifndef DISABLE_DOT_PROD
+#define DOT_PROD
+#define USE_SU_BIAS
+#endif
+/* ... */
+#elif defined(__SSE2__)
+static inline __m128i mm_dpbusds_epi32(__m128i src, __m128i a, __m128i b) {
+  __m128i ah, al, bh, bl, tmp;
+  ah = _mm_srli_epi16(a, 8);
+  bh = _mm_srai_epi16(b, 8);
+  al = _mm_srli_epi16(_mm_slli_epi16(a, 8), 8);
+  bl = _mm_srai_epi16(_mm_slli_epi16(b, 8), 8);
+  tmp = _mm_add_epi32(_mm_madd_epi16(ah, bh), _mm_madd_epi16(al, bl));
+  return _mm_add_epi32(src, tmp);
+}
+```
+
+### Opus 116bcb38 2021-07-10 · `dnn/vec_avx.h`
+Signal: a SIMD header selected only for the newest instruction set, so CPUs lacking it compile the generic scalar implementation of the same kernels.
+Source: https://github.com/xiph/opus/commit/116bcb38 (BSD-3-Clause)
+Before:
+```c
+#ifdef __AVX__
+#include "vec_avx.h"
+#elif defined(__ARM_NEON__) || defined(__ARM_NEON)
+#include "vec_neon.h"
+#else
+/* scalar implementations */
+#endif
+```
+After:
+```c
+#if defined(__AVX__) || defined(__SSE4_1__)
+#include "vec_avx.h"
+/* ... */
+
+#ifndef __AVX2__
+typedef struct {
+  __m128i lo;
+  __m128i hi;
+} mm256i_emu;
+#define __m256i mm256i_emu
+
+static inline mm256i_emu mm256_maddubs_epi16(mm256i_emu a, mm256i_emu b) {
+  mm256i_emu ret;
+  ret.lo = _mm_maddubs_epi16(a.lo, b.lo);
+  ret.hi = _mm_maddubs_epi16(a.hi, b.hi);
+  return ret;
+}
+#define _mm256_maddubs_epi16(a,b) mm256_maddubs_epi16(a,b)
+/* ... loadu, storeu, set1, add, madd similarly ... */
+#endif
+```
+
+## duckstation-199 — Guarantee alignment, then use aligned accesses
+
+### liquid-dsp d64eab2ca 2012-01-26 · `src/dotprod/src/dotprod_rrrf.mmx.c` · `dotprod_rrrf_create`
+Signal: a SIMD loop that uses unaligned load instructions on a buffer it allocated itself with plain malloc.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/d64eab2ca (MIT)
+Before:
+```c
+// allocate memory for coefficients
+q->h = (float*) malloc( q->n*sizeof(float) );
+memmove(q->h, _h, _n*sizeof(float));
+/* ... in execute ... */
+for (i=0; i<t; i+=4) {
+    v = _mm_loadu_ps(&_x[i]);
+    h = _mm_loadu_ps(&_q->h[i]);     // unaligned
+    s = _mm_mul_ps(v, h);
+    sum.v = _mm_add_ps( sum.v, s );
+}
+/* ... destroy: free(_q->h); */
+```
+After:
+```c
+// allocate memory for coefficients, 16-byte aligned
+q->h = (float*) _mm_malloc( q->n*sizeof(float), 16);
+memmove(q->h, _h, _n*sizeof(float));
+/* ... in execute ... */
+for (i=0; i<t; i+=4) {
+    v = _mm_loadu_ps(&_x[i]);
+    h = _mm_load_ps(&_q->h[i]);      // aligned
+    s = _mm_mul_ps(v, h);
+    sum.v = _mm_add_ps( sum.v, s );
+}
+/* ... destroy: _mm_free(_q->h); */
+```
+
+### liquid-dsp 4899de10c 2022-11-03 · `src/filter/src/fftfilt.proto.c` · `fftfilt_create`
+Signal: buffers passed to an external SIMD-optimized FFT or vector library's plan-creation call are allocated with plain malloc instead of the library's aligned allocation routine.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/4899de10c (MIT)
+Before:
+```c
+q->time_buf = (float complex *) malloc((2*q->n)* sizeof(float complex));
+q->freq_buf = (float complex *) malloc((2*q->n)* sizeof(float complex));
+q->fft  = FFT_CREATE_PLAN(2*q->n, q->time_buf, q->freq_buf, FFT_DIR_FORWARD, FFT_METHOD);
+/* ... destroy ... */
+free(_q->time_buf);
+free(_q->freq_buf);
+```
+After:
+```c
+// liquid.internal.h (FFTW branch / fallback branch)
+#   define FFT_MALLOC  fftwf_malloc
+#   define FFT_FREE    fftwf_free
+/* ... else ... */
+#   define FFT_MALLOC  malloc
+#   define FFT_FREE    free
+
+q->time_buf = (float complex *) FFT_MALLOC((2*q->n)* sizeof(float complex));
+q->freq_buf = (float complex *) FFT_MALLOC((2*q->n)* sizeof(float complex));
+q->fft  = FFT_CREATE_PLAN(2*q->n, q->time_buf, q->freq_buf, FFT_DIR_FORWARD, FFT_METHOD);
+/* ... destroy ... */
+FFT_FREE(_q->time_buf);
+FFT_FREE(_q->freq_buf);
+```

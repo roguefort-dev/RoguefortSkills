@@ -523,12 +523,12 @@ Watch out: the size formula is tied to library internals and breaks when the lib
 Seen in nginx: f107910a9 2003-10-23 (first appears) `ngx_http_gzip_filter_alloc()` "decreases a number of malloc() and free() calls". The block is `8192 + (1 << (wbits + 2)) + (1 << (memlevel + 9))`, and the ~6 KB `deflate_state` is rounded to 8 KB. • 9aa7e6691 2008-12-16 "postpone zlib memory allocation". `ngx_http_gzip_filter_memory()` shrinks `wbits`/`memlevel` to the content length and preallocates one block. 9eb86c43c 2008-12-24 uses a fixed 8 KB deflate_state instead of page-rounding (Cygwin has 64 KB pages). • 70d1a45c7 2012-12-23 Gzipped access logs route zlib's allocator to the pool via `ngx_http_log_gzip_alloc`. • f1c4853ea 2017-11-18 Adapts the preallocation to Intel's zlib variant (64K hash), so the faster library still fits the scheme.
 
 ### nginx-066 — Don't zero memory you are about to overwrite
-Lens: allocation · Source: nginx
+Lens: allocation · Source: nginx · Also: Opus
 Principle: Use the non-zeroing allocator whenever every byte is written right after allocation.
 Why it is faster: `calloc`/`memset` costs a full pass over memory and pulls lines into cache that you will overwrite anyway.
 Applies elsewhere: Web / backend: `Buffer.allocUnsafe` in Node when the buffer is filled immediately. • Native / systems: `Vec::with_capacity` plus push instead of `vec![0; n]`. • Embedded: Skip memset of packet buffers that a builder fully overwrites.
 Watch out: any field left unwritten leaks old data, which can be a security issue for network output. Only skip zeroing when coverage is obvious.
-Seen in nginx: f2a148434 2008-06-23 "change useless ngx_pcalloc() to ngx_pnalloc()". • 653edd491 2009-11-11 DNS query packets use `ngx_resolver_alloc()` "since all fields are filled". • a47a4400b 2020-10-21 Drops initialization of an already zeroed header.
+Seen in nginx: f2a148434 2008-06-23 "change useless ngx_pcalloc() to ngx_pnalloc()". • 653edd491 2009-11-11 DNS query packets use `ngx_resolver_alloc()` "since all fields are filled". • a47a4400b 2020-10-21 Drops initialization of an already zeroed header. • Also seen in Opus (opus-109): 4a4a5464 2011-08-29 In `libcelt/os_support.h`, `celt_alloc` and `celt_alloc_scratch` changed from `calloc(size,1)` to `malloc(size)`. No measurement given.
 
 ### nginx-067 — Remove redundant allocations and cap allocation triggered by untrusted input
 Lens: allocation · Source: nginx

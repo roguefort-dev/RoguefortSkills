@@ -1,4 +1,4 @@
-# Lens: batch-processing (8 techniques)
+# Lens: batch-processing (9 techniques)
 
 Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values.
 
@@ -12,3 +12,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-113 | Keep hot paths on raw typed arrays, not boxed dynamic values | A generic tagged value object (type tag + union + owned string) per element costs allocation, type dispatch and conversion.
 - duckdb-114 | Split mixed per-row work into tight single-purpose passes | Instead of one loop that hashes, branches on state kind, checks NULLs and updates structures per row, first classify rows into selection vectors or compute an intermediate array.
 - duckdb-115 | Use SIMD and SWAR (8 bytes per register) for byte scanning, and lean on vectorized libraries | Classify or search 8 (SWAR) or 16-64 (SIMD) bytes per instruction with bit tricks or vector compares, and drop to per-byte logic only for flagged positions.
+- liquiddsp-071 | Implement bulk writes as contiguous block copies, not repeated single pushes | A function that writes an array into a buffer should copy the largest contiguous run up to the next wrap or compaction point with one memory copy, instead of calling the single-element append routine in a loop.

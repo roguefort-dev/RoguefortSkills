@@ -131,12 +131,12 @@ Watch out: —
 Seen in melonDS: `Interpolator::Setup` computes `xrecip = (1<<30) / xdiff` once per span. The linear path changed from `((y1-y0) * x) / xdiff` to `(((s64)(y1-y0) * x * xrecip) + (3<<24)) >> 30`, and Z uses `xrecip_z`. The perspective weight went from three 64-bit divisions to one: `num / den` with a 32-bit `den`. The current `GPU3D_Soft.h` still has `xrecip_z = (1<<22) / xdiff`. d656e6e7 2017-08 “3D: faster and more accurate interpolation”
 
 ### melonds-017 — Split a loop by region so classification happens once per region
-Lens: branching-fast-paths · Source: melonDS
+Lens: branching-fast-paths · Source: melonDS · Also: Opus
 Principle: If a loop body begins with "which zone is this element in?" and the zones are contiguous (head, middle, tail), write one loop per zone with the zone's logic built in. The per-element tests disappear, and the large middle loop gets the simplest body.
 Why it is faster: —
 Applies elsewhere: SIMD loops with scalar prologue and epilogue, convolution that handles image borders separately from the interior, text layout that treats the first and last line specially.
 Watch out: —
-Seen in melonDS: `RenderPolygonScanline` did `if (x < xstart+l_edgelen) edge |= 0x1; else if (x > xend-r_edgelen) edge |= 0x2;` for every pixel. It now has three loops (“part 1: left edge”, “part 2: polygon inside”, right edge), each with a fixed `edge`. For wireframe polygons the interior loop is skipped outright (`if (wireframe && !edge) x = xend-r_edgelen+1;`). 27c023a0 2017-06 “separate rasterizer inner loop into three loops for leftedge/middle/rightedge”
+Seen in melonDS: `RenderPolygonScanline` did `if (x < xstart+l_edgelen) edge |= 0x1; else if (x > xend-r_edgelen) edge |= 0x2;` for every pixel. It now has three loops (“part 1: left edge”, “part 2: polygon inside”, right edge), each with a fixed `edge`. For wireframe polygons the interior loop is skipped outright (`if (wireframe && !edge) x = xend-r_edgelen+1;`). 27c023a0 2017-06 “separate rasterizer inner loop into three loops for leftedge/middle/rightedge” • Also seen in Opus (opus-026): ce15e653 2013-06-14 `cwrsi` in `celt/cwrs.c` now branches on `_k>=_n` vs. otherwise, the latter checking `p<=_i&&_i<q` to emit 0 directly, and all `CELT_PVQ_U()` (min/max-indexed) uses were replaced by direct `CELT_PVQ_U_ROW` lookups; message: "This is a 1.6% decoder speedup on a 96 kbps comp48-stereo encode on a Cortex A8." • 533dbe70 2013-06-15 In `cwrsi` (`celt/cwrs.c`), when `_k>_n` it now reads `q=row[_n]` and, if `q>_i`, sets `_k=_n` directly; otherwise the loop runs without the `&&_k>_n` test. The last dimension is also handled outside the loop. Message: "Makes it possible to skip the first loop in some cases." No measurement given. • bc469b8e 2013-06-15 In `cwrsi` (`celt/cwrs.c`), `for(p=CELT_PVQ_U(_n,_k);p>_i;p=CELT_PVQ_U(_n,_k))_k--;` was split into a `_k>_n` loop using a hoisted `row=CELT_PVQ_U_ROW[_n]` and a second loop using `CELT_PVQ_U_ROW[_k][_n]`; `CELT_PVQ_U` is `CELT_PVQ_U_ROW[IMIN(_n,_k)][IMAX(_n,_k)]`. No measurement given.
 
 ### melonds-018 — Clamp loop bounds up front instead of bounds-checking each iteration
 Lens: branching-fast-paths · Source: melonDS · Also: zstd
@@ -395,12 +395,12 @@ Watch out: —
 Seen in melonDS: `ARMv5::UpdatePURegions()` did a `memset` on two 1 MB permission maps (`PU_UserMap`/`PU_PrivMap`) and repainted all 8 protection regions after any CP15 write. The new `UpdatePURegion(n)` repaints one region's range. `UpdatePURegions(bool update_all)` does a full rebuild only when the region layout or the enable bit changes. e117da23 2019-10 “smarter CP15 PU region updates. disable some useless logging.”
 
 ### melonds-050 — Swap buffer pointers instead of copying buffers
-Lens: memory-layout · Source: melonDS
+Lens: memory-layout · Source: melonDS · Also: Opus
 Principle: When a producer and a consumer share a frame, give each its own buffer and flip an index at the hand-off. A copy costs time in proportion to the frame size, and that grows with resolution. A flip costs O(1). Splitting one buffer into separately sized parts also lets each part scale on its own.
 Why it is faster: —
 Applies elsewhere: swap chains in graphics APIs, double-buffered audio callbacks, ping-pong buffers in DSP and compute shaders, `std::swap` of vectors in simulation steps.
 Watch out: —
-Seen in melonDS: The emulator thread used to `memcpy` the whole `GPU::Framebuffer` into the UI's `ScreenBuffer` every frame. Now there are `Framebuffer[2][2]` buffers: two copies, one per screen. `StartHBlank` on the last line toggles `FrontBuffer`, and `AssignFramebuffers()` hands the back buffers to the 2D engines. The UI reads `Framebuffer[FrontBuffer]` directly. The commit message notes "better performance at higher res". In current code, the threaded software 3D renderer also hands off work through semaphores (`Sema_RenderStart`, `Sema_ScanlineCount`), so the 2D compositor can consume 3D scanlines while they are still being rasterized. c88981b5 2019-05 “split framebuffer. setup doublebuffering inside GPU.cpp. avoid copying a whole framebuffer every frame. better performance at higher res.”
+Seen in melonDS: The emulator thread used to `memcpy` the whole `GPU::Framebuffer` into the UI's `ScreenBuffer` every frame. Now there are `Framebuffer[2][2]` buffers: two copies, one per screen. `StartHBlank` on the last line toggles `FrontBuffer`, and `AssignFramebuffers()` hands the back buffers to the 2D engines. The UI reads `Framebuffer[FrontBuffer]` directly. The commit message notes "better performance at higher res". In current code, the threaded software 3D renderer also hands off work through semaphores (`Sema_RenderStart`, `Sema_ScanlineCount`), so the 2D compositor can consume 3D scanlines while they are still being rasterized. c88981b5 2019-05 “split framebuffer. setup doublebuffering inside GPU.cpp. avoid copying a whole framebuffer every frame. better performance at higher res.” • Also seen in Opus (opus-096): fe419836 2008-02-12 In `alg_quant` in `libcelt/vq.c`, the 2-D arrays `y`, `iy`, `ny`, `iny` became arrays of row pointers (`float *(y[L])` etc.), N-best shifting moves pointers, and the end-of-iteration copy loop marked "FIXME: We could be swapping pointers instead" became a pointer swap; commit subject "Copying pointers is faster than copying arrays (who knew!)", no measurement given. • 44c63350 2008-03-25 `alg_quant` in `libcelt/vq.c` dropped the `ny`/`iny` buffers and the copy-then-swap block; it now does `y[j] += s; iy[j] += is;` after recomputing `xy`, `yy`, `yp` for the winning `j`; no measurement given.
 
 ### melonds-051 — Read GPU results back asynchronously through a staging buffer
 Lens: gpu-rendering · Source: melonDS
@@ -923,12 +923,12 @@ Watch out: —
 Seen in melonDS: `set(CMAKE_CXX_FLAGS_RELEASE "-O3")` wiped out CMake's `-O2 -DNDEBUG`, so release builds kept every `assert`. `c177fae5` uses `string(REPLACE "-O2" "-O3" ...)` instead. `14be591a` sets `CMAKE_AR`/`CMAKE_RANLIB` to `gcc-ar`/`gcc-ranlib` or `llvm-ar`/`llvm-ranlib` so LTO archives link correctly, adds `-fPIC`/`-pie`, and uses lld with Clang when it is found. `9b5d5f67` wires up `ccache` via `CMAKE_CXX_COMPILER_LAUNCHER`. 14be591a 2020-11 “Override CMAKE_AR/CMAKE_RANLIB... also use lld with clang if found (#828)” · 9b5d5f67 2021-07 “Use CCache if it exists” · c177fae5 2022-10 “Clean up optimization flags”
 
 ### melonds-116 — Declare constant tables constexpr
-Lens: compiler-build · Source: melonDS
+Lens: compiler-build · Source: melonDS · Also: Opus
 Principle: A lookup table that is never written but isn't declared `const` goes into writable `.data`. The compiler must assume it can change, so it can't fold loads from it. `constexpr` puts it in read-only memory, lets the compiler constant-fold indexed loads with known indices, and makes accidental writes a compile error.
 Why it is faster: —
 Applies elsewhere: CRC and Base64 tables in C libraries, `static const` lookup arrays in embedded firmware (kept in flash, not RAM), and frozen objects in JS engines enabling inline caching.
 Watch out: —
-Seen in melonDS: `DMATiming::MRAMRead16Bursts`, `MRAMRead32Bursts`, `MRAMWrite16Bursts`, `MRAMWrite32Bursts` and `MRAMDummy` became `constexpr u8[][256]`, and `DMA::MRAMBurstTable` became `const u8*`. 457dd56b 2022-07 “constexpr-s the DMA timing tables (#1489)”
+Seen in melonDS: `DMATiming::MRAMRead16Bursts`, `MRAMRead32Bursts`, `MRAMWrite16Bursts`, `MRAMWrite32Bursts` and `MRAMDummy` became `constexpr u8[][256]`, and `DMA::MRAMBurstTable` became `const u8*`. 457dd56b 2022-07 “constexpr-s the DMA timing tables (#1489)” • Also seen in Opus (opus-076): 79a6f4d2 2012-08-29 `freq_table_Q16` in `silk/fixed/apply_sine_window_FIX.c` gained `const`, and `error_strings` in `opus_strerror` (`celt/celt.c`) became `static const char * const`. No measurement given. • 5f6be0c1 2012-09-10 In `silk/tables_LTP.c`, `silk/tables_NLSF_CB_*.c` and `silk/tables_other.c`, tables like `silk_LTP_gain_iCDF_0` and `silk_NLSF_CB1_WB_Q8` became `static const`; commit message says it is "only used to perform DCE". No measurement given.
 
 ### melonds-117 — Keep expensive handles open instead of reopening per use
 Lens: io · Source: melonDS
@@ -1003,12 +1003,12 @@ Watch out: —
 Seen in melonDS: `ROMIcon()` in the Qt frontend did the RGB555→RGBA8888 conversion (three `*255/31`s) for every one of the 1024 icon pixels. It now fills `u32 paletteRGBA[16]` first, and the loop does `iconRef[...] = paletteRGBA[pal_index]`. The commit measured about 7 ms down to 1 ms. 5a852cb0 2024-04 “ROMManager: optimise ROMIcon function”
 
 ### melonds-126 — Build lookup tables at compile time with constexpr
-Lens: lookup-tables · Source: melonDS
+Lens: lookup-tables · Source: melonDS · Also: Opus
 Principle: If a table is computed at runtime, you pay an init call and an "initialised yet?" flag check, and you can't make the table `const`. Compute it in a `constexpr` function and it lands in read-only data, ready at load time, with no guard. Where the standard math functions aren't constexpr, a short Taylor series is enough.
 Why it is faster: —
 Applies elsewhere: CRC, sine and gamma tables in firmware stored in flash, Rust `const fn` tables, Zig `comptime`, perfect-hash tables generated at build time.
 Watch out: —
-Seen in melonDS: `CRC32()` checked `if (!tableinited) _inittable();` on every call. `GetCRC32Table()` is now `constexpr` and returns a `std::array<u32,256>`. The SPU's cosine-interpolation table `InterpCos` used `std::cos`, which isn't constexpr. It now uses a templated `constexpr double cosine<10>(theta)` Taylor series, so the whole `std::array<s16,0x100>` is evaluated by the compiler. 2a3a0712 2023-08 “Reduce code stink (#1818)” · ae91d89f 2023-12 “Use a `constexpr`-friendly cosine implementation (#1903)”
+Seen in melonDS: `CRC32()` checked `if (!tableinited) _inittable();` on every call. `GetCRC32Table()` is now `constexpr` and returns a `std::array<u32,256>`. The SPU's cosine-interpolation table `InterpCos` used `std::cos`, which isn't constexpr. It now uses a templated `constexpr double cosine<10>(theta)` Taylor series, so the whole `std::array<s16,0x100>` is evaluated by the compiler. 2a3a0712 2023-08 “Reduce code stink (#1818)” · ae91d89f 2023-12 “Use a `constexpr`-friendly cosine implementation (#1903)” • Also seen in Opus (opus-021): b76ee706 2008-03-10 `dump_modes` in `libcelt/dump_modes.c` now writes the `allocCache` arrays into the static mode definitions, and `compute_alloc_cache` in `libcelt/rate.c` is compiled only `#ifndef STATIC_MODES`; no measurement given.
 
 ### melonds-127 — Align byte buffers to the widest type you read from them
 Lens: memory-layout · Source: melonDS

@@ -1,0 +1,546 @@
+card	folded_from	commit	date	path	function	start	end
+cmsisdsp-007	opus-063	e2374a8ec2	2013-05-25	celt/celt_lpc.c	celt_fir	91	114
+cmsisdsp-007	opus-063	0d95b3b48c	2013-06-17	celt/celt.c	comb_filter	89	157
+cmsisdsp-011	opus-035	883bd8e556	2008-02-15	libcelt/vq.c	alg_quant	51	267
+cmsisdsp-028	opus-090	7ee79b63df	2018-11-29	dnn/nnet.c	tansig_approx	42	68
+cmsisdsp-028	opus-090	7ee79b63df	2018-11-29	dnn/nnet.c	compute_activation	190	216
+cmsisdsp-028	opus-090	492ef9b362	2019-03-20	dnn/vec_neon.h	celt_exp2	33	50
+cmsisdsp-028	opus-090	492ef9b362	2019-03-20	dnn/vec_neon.h	tansig_approx	53	79
+cmsisdsp-028	opus-090	492ef9b362	2019-03-20	dnn/vec_neon.h	sigmoid_approx	81	84
+cmsisdsp-028	opus-090	492ef9b362	2019-03-20	dnn/vec_neon.h	softmax	86	91
+cmsisdsp-028	opus-090	492ef9b362	2019-03-20	dnn/vec_neon.h	vec_tanh	93	100
+cmsisdsp-028	opus-090	492ef9b362	2019-03-20	dnn/vec_neon.h	vec_sigmoid	102	109
+cmsisdsp-028	opus-090	0b9f6bab81	2021-06-21	dnn/vec_avx.h	exp8_approx	41	62
+dolphin-129	opus-100	86dd98409f	2011-08-12	libcelt/dump_modes.c	dump_modes	51	246
+dolphin-166	opus-083	e50e8084a9	2013-06-06	celt/celt_lpc.c	celt_iir	145	222
+dolphin-166	opus-083	e50e8084a9	2013-06-06	celt/x86/pitch_sse.h	xcorr_kernel	41	95
+dolphin-166	opus-083	88c8b30785	2023-10-20	dnn/vec_neon.h	cgemv8x4	369	401
+duckdb-014	opus-006	a66c320871	2008-04-16	libcelt/vq.c	intra_prediction	272	371
+duckdb-014	opus-006	64ba502e2c	2013-05-25	celt/pitch.c	remove_doubling	464	598
+duckstation-034	opus-115	a16cef6225	2013-05-19	silk/macros.h	silk_CLZ16	79	113
+duckstation-034	opus-115	a16cef6225	2013-05-19	silk/macros.h	silk_CLZ32	115	123
+duckstation-034	opus-115	b08c8757a1	2025-08-24	silk/mips/macros_mipsr1.h	silk_SMULWB	101	106
+duckstation-128	opus-092	d87f974431	2020-12-26	dnn/vec_avx.h	sparse_sgemv_accum8x4	237	271
+duckstation-128	opus-092	f8f12e7f3c	2021-07-08	dnn/vec_neon.h	sgemv_accum8x4	290	316
+duckstation-128	opus-092	f8f12e7f3c	2021-07-08	dnn/vec_neon.h	sparse_sgemv_accum8x4	318	347
+duckstation-128	opus-092	d4494e6ed7	2024-09-11	celt/tests/test_unit_mathops.c	main	354	369
+duckstation-128	opus-092	d4494e6ed7	2024-09-11	src/opus_decoder.c	opus_decode	834	866
+duckstation-156	opus-118	39386e0b85	2013-11-18	celt/arm/armcpu.c	opus_cpu_capabilities	93	137
+duckstation-156	opus-118	39386e0b85	2013-11-18	celt/celt_decoder.c	celt_decode_lost	333	651
+duckstation-156	opus-118	39386e0b85	2013-11-18	celt/celt_encoder.c	celt_encoder_init	164	172
+duckstation-156	opus-118	39386e0b85	2013-11-18	celt/celt_encoder.c	opus_custom_encoder_init	174	207
+duckstation-156	opus-118	39386e0b85	2013-11-18	celt/celt_encoder.c	run_prefilter	995	1117
+duckstation-156	opus-118	39386e0b85	2013-11-18	celt/pitch.c	pitch_downsample	147	215
+duckstation-156	opus-118	39386e0b85	2013-11-18	celt/pitch.c	celt_pitch_xcorr	253	288
+duckstation-156	opus-118	39386e0b85	2013-11-18	celt/pitch.c	pitch_search	291	395
+duckstation-156	opus-118	39386e0b85	2013-11-18	src/opus_decoder.c	opus_decoder_init	102	143
+duckstation-156	opus-118	39386e0b85	2013-11-18	src/opus_encoder.c	opus_encoder_init	162	246
+duckstation-156	opus-118	7423ce59e5	2023-11-17	celt/x86/pitch_avx.c	celt_pitch_xcorr_avx	84	97
+duckstation-192	opus-091	116bcb38fb	2021-07-10	dnn/vec_avx.h	exp8_approx	151	162
+duckstation-192	opus-091	116bcb38fb	2021-07-10	dnn/vec_avx.h	sgemv_accum8x4	390	470
+duckstation-192	opus-091	116bcb38fb	2021-07-10	dnn/vec_avx.h	sparse_sgemv_accum8x4	505	588
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_decoder.c	opus_decode_frame	195	530
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_decoder.c	opus_decoder_ctl	820	903
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_encoder.c	opus_encoder_ctl	1302	1590
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_multistream.c	opus_multistream_encode_float	313	332
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_multistream.c	opus_multistream_encode	337	356
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_multistream.c	opus_multistream_encoder_ctl	360	507
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_multistream.c	opus_multistream_decode_native	607	710
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_multistream.c	opus_multistream_decode	713	723
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_multistream.c	opus_multistream_decode_float	726	743
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_multistream.c	opus_multistream_decode	748	765
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_multistream.c	opus_multistream_decode_float	767	777
+h2o-054	opus-112	a40689e6ef	2012-09-07	src/opus_multistream.c	opus_multistream_decoder_ctl	780	887
+h2o-054	opus-112	ee2506b2c7	2013-06-16	celt/bands.c	denormalise_bands	190	219
+h2o-054	opus-112	ee2506b2c7	2013-06-16	celt/bands.c	dump_norm_mse	511	519
+h2o-054	opus-112	ee2506b2c7	2013-06-16	celt/bands.c	measure_norm_mse	521	545
+h2o-054	opus-112	ee2506b2c7	2013-06-16	celt/celt_decoder.c	celt_decode_lost	333	652
+h2o-054	opus-112	ee2506b2c7	2013-06-16	celt/celt_decoder.c	celt_decode_with_ec	654	1028
+h2o-054	opus-112	ee2506b2c7	2013-06-16	celt/quant_bands.c	log2Amp	539	556
+h2o-054	opus-112	a1079c2ce3	2021-07-08	dnn/vec_neon.h	sgemv_accum8x4	290	317
+h2o-054	opus-112	a1079c2ce3	2021-07-08	dnn/vec_neon.h	sparse_sgemv_accum8x4	319	349
+h2o-080	opus-055	b15b30ce6d	2012-07-04	src/analysis.c	tonality_analysis	101	424
+h2o-080	opus-055	e35441f2cc	2021-06-29	dnn/nnet.c	compute_activation	71	100
+h2o-080	opus-055	e35441f2cc	2021-06-29	dnn/vec_avx.h	exp8_approx	89	100
+h2o-080	opus-055	e35441f2cc	2021-06-29	dnn/vec_avx.h	vec_tanh	127	147
+h2o-080	opus-055	e35441f2cc	2021-06-29	dnn/vec_avx.h	vec_sigmoid	149	168
+h2o-080	opus-055	ef8115bd9a	2023-10-20	dnn/vec.h	sgemv16x1	84	108
+h2o-080	opus-055	ef8115bd9a	2023-10-20	dnn/vec.h	tanh_approx	337	354
+h2o-080	opus-055	ef8115bd9a	2023-10-20	src/mlp.c	tansig_approx	39	65
+haproxy-076	opus-106	f7cec83c59	2008-04-18	libcelt/modes.c	celt_mode_create	222	320
+haproxy-076	opus-106	f7cec83c59	2008-04-18	tests/laplace-test.c	main	9	48
+haproxy-076	opus-106	f7cec83c59	2008-04-18	tests/mdct-test.c	main	115	144
+haproxy-093	opus-040	64209a3edf	2010-04-05	libcelt/bands.c	denormalise_bands	193	214
+haproxy-093	opus-040	64209a3edf	2010-04-05	libcelt/celt.c	deemphasis	494	510
+haproxy-093	opus-040	64209a3edf	2010-04-05	libcelt/rate.c	interp_bits2pulses	105	174
+haproxy-093	opus-040	86da2c8b19	2011-03-11	libcelt/rate.c	compute_allocation	525	633
+haproxy-093	opus-040	c8ce2ef391	2012-10-25	celt/celt.c	deemphasis	571	608
+liquiddsp-028	opus-024	b15b30ce6d	2012-07-04	src/analysis.c	tonality_analysis	101	424
+melonds-050	opus-096	fe41983619	2008-02-12	libcelt/vq.c	alg_quant	41	232
+melonds-050	opus-096	44c63350d1	2008-03-25	libcelt/vq.c	alg_quant	106	266
+melonds-116	opus-076	79a6f4d2ad	2012-08-29	celt/celt.c	opus_strerror	2842	2858
+melonds-126	opus-021	b76ee70606	2008-03-10	libcelt/dump_modes.c	dump_modes	53	148
+melonds-126	opus-021	b76ee70606	2008-03-10	libcelt/modes.c	celt_mode_create	222	317
+mesen2-010	opus-028	44c63350d1	2008-03-25	libcelt/vq.c	alg_quant	106	266
+mesen2-010	opus-028	4be7fe795e	2012-10-23	celt/celt.c	deemphasis	506	536
+mesen2-010	opus-028	4be7fe795e	2012-10-23	celt/celt.c	celt_decode_lost	2348	2607
+mesen2-010	opus-028	4be7fe795e	2012-10-23	celt/celt.c	celt_decode_with_ec	2609	2985
+mesen2-015	opus-102	4c37236188	2026-09-08	celt/arm/celt_mdct_tx.c	clt_mdct_backward_tx	179	240
+mesen2-015	opus-102	4c37236188	2026-09-08	celt/mdct.c	clt_mdct_init	66	108
+mesen2-015	opus-102	4c37236188	2026-09-08	celt/mdct.c	clt_mdct_forward_c	122	264
+mesen2-015	opus-102	4c37236188	2026-09-08	celt/mdct.c	clt_mdct_backward_c	268	389
+mesen2-015	opus-102	4c37236188	2026-09-08	celt/mips/mdct_mipsr1.h	clt_mdct_forward	110	252
+mesen2-015	opus-102	4c37236188	2026-09-08	celt/mips/mdct_mipsr1.h	clt_mdct_backward	258	379
+mgba-143	opus-078	1dc14e901d	2025-08-17	celt/mips/celt_mipsr1.h	comb_filter	58	150
+mgba-143	opus-078	1dc14e901d	2025-08-17	celt/mips/fixed_generic_mipsr1.h	MULT16_32_Q16	74	80
+mgba-143	opus-078	1dc14e901d	2025-08-17	celt/mips/fixed_generic_mipsr1.h	MULT16_32_P16	83	89
+mgba-143	opus-078	1dc14e901d	2025-08-17	celt/mips/fixed_generic_mipsr1.h	MULT16_32_Q15	92	98
+mgba-143	opus-078	1dc14e901d	2025-08-17	celt/mips/fixed_generic_mipsr1.h	MULT32_32_Q31	101	107
+mgba-143	opus-078	1dc14e901d	2025-08-17	celt/mips/fixed_generic_mipsr1.h	PSHR32	110	115
+mgba-143	opus-078	1dc14e901d	2025-08-17	celt/mips/fixed_generic_mipsr1.h	MULT16_16_P15	118	124
+mgba-143	opus-078	1dc14e901d	2025-08-17	celt/mips/pitch_mipsr1.h	dual_inner_prod	38	62
+mgba-143	opus-078	1dc14e901d	2025-08-17	celt/mips/vq_mipsr1.h	renormalise_vector	67	114
+nats-065	opus-105	cc83f6b875	2012-11-05	celt/celt.c	celt_decode_with_ec	2726	3109
+nats-065	opus-105	cc83f6b875	2012-11-05	src/opus_decoder.c	opus_decode_frame	195	532
+nats-065	opus-105	e17ca25617	2014-01-07	celt/celt_decoder.c	celt_plc_pitch_search	406	420
+nats-065	opus-105	649d6f5844	2025-12-05	celt/bands.c	quant_all_bands	1589	1919
+netty-059	opus-103	40603b2f03	2010-08-25	libcelt/modes.c	celt_mode_create	259	450
+netty-059	opus-103	40603b2f03	2010-08-25	libcelt/modes.c	celt_mode_destroy	452	487
+netty-104	opus-050	6ea8baed2d	2008-04-15	libcelt/pitch.c	normalise16	63	95
+netty-104	opus-050	6ea8baed2d	2008-04-15	libcelt/vq.c	mix_pitch_and_residual	44	87
+netty-104	opus-050	6ea8baed2d	2008-04-15	libcelt/vq.c	alg_quant	90	233
+netty-104	opus-050	3d152a5de4	2008-04-15	libcelt/vq.c	alg_quant	90	239
+netty-104	opus-050	2572c1e788	2012-10-21	celt/mdct.c	clt_mdct_backward	211	334
+netty-104	opus-050	7cef98ec8c	2021-07-06	dnn/lpcnet.c	run_sample_network	80	94
+nginx-066	opus-109	4a4a546440	2011-08-29	libcelt/os_support.h	celt_alloc	45	51
+nginx-066	opus-109	4a4a546440	2011-08-29	libcelt/os_support.h	celt_alloc_scratch	56	60
+opus-001		d98d8ae087	2009-05-26	libcelt/cwrs.c	fits_in32	83	100
+opus-001		d98d8ae087	2009-05-26	libcelt/cwrs.c	get_required_bits32	309	318
+opus-001		d98d8ae087	2009-05-26	libcelt/cwrs.c	get_required_bits	320	362
+opus-001		d98d8ae087	2009-05-26	libcelt/cwrs.c	encode_pulses	365	385
+opus-001		d98d8ae087	2009-05-26	libcelt/cwrs.c	decode_pulses	395	418
+opus-002		d910274f79	2008-09-19	libcelt/cwrs.c	encode_pulses	439	470
+opus-002		d910274f79	2008-09-19	libcelt/cwrs.c	decode_pulses	488	522
+opus-003		ac1e03d78e	2008-02-12	libcelt/bands.c	quant_bands	232	286
+opus-003		ac1e03d78e	2008-02-12	libcelt/bands.c	unquant_bands	289	334
+opus-003		ac1e03d78e	2008-02-12	libcelt/vq.c	alg_quant	41	257
+opus-004		846d4e240b	2008-02-12	libcelt/vq.c	alg_quant	41	221
+opus-004		b7c7653941	2016-08-15	celt/vq.c	op_pvq_search_c	161	319
+opus-004		b7c7653941	2016-08-15	celt/x86/vq_sse2.c	op_pvq_search_sse2	44	215
+opus-005		a556694e12	2008-03-01	libcelt/celt.c	celt_encoder_create	84	120
+opus-005		a556694e12	2008-03-01	libcelt/pitch.c	find_spectral_pitch	47	114
+opus-005		23b38056d9	2025-08-13	celt/celt_decoder.c	celt_plc_pitch_search	542	567
+opus-005		23b38056d9	2025-08-13	celt/celt_encoder.c	run_prefilter	1392	1590
+opus-005		23b38056d9	2025-08-13	celt/pitch.c	pitch_downsample	140	217
+opus-007		79b4533846	2010-09-14	libcelt/bands.c	quant_band	483	847
+opus-007		79b4533846	2010-09-14	libcelt/bands.c	quant_all_bands	849	936
+opus-008		e8e57a32f6	2013-05-25	celt/pitch.c	pitch_search	330	435
+opus-008		a156c5ece7	2013-08-26	celt/pitch.c	celt_pitch_xcorr	253	288
+opus-008		02fed471a4	2013-08-29	celt/celt_lpc.c	celt_fir	91	143
+opus-008		57cd849cf7	2013-12-09	celt/celt_encoder.c	tf_analysis	549	710
+opus-008		57cd849cf7	2013-12-09	celt/celt_encoder.c	alloc_trim_analysis	753	854
+opus-008		57cd849cf7	2013-12-09	celt/pitch.c	celt_pitch_xcorr_c	253	293
+opus-008		57cd849cf7	2013-12-09	celt/pitch.c	pitch_search	296	400
+opus-008		57cd849cf7	2013-12-09	celt/pitch.c	remove_doubling	403	537
+opus-008		57cd849cf7	2013-12-09	celt/vq.c	renormalise_vector	347	375
+opus-008		57cd849cf7	2013-12-09	celt/vq.c	stereo_itheta	377	415
+opus-009		e2bcb3fe9b	2013-12-22	celt/kiss_fft.c	kf_bfly4	79	122
+opus-009		e2bcb3fe9b	2013-12-22	celt/kiss_fft.c	kf_factor	290	319
+opus-009		503d81b138	2026-09-08	celt/arm/celt_mdct_tx.c	celt_tx_mdct_kernel	158	177
+opus-009		503d81b138	2026-09-08	celt/dump_modes/dump_modes.c	dump_modes	57	350
+opus-009		503d81b138	2026-09-08	celt/kiss_fft.c	opus_fft_alloc_twiddles	446	512
+opus-009		503d81b138	2026-09-08	celt/kiss_fft.c	opus_fft_c	615	635
+opus-009		503d81b138	2026-09-08	celt/kiss_fft.c	opus_ifft_c	638	650
+opus-009		503d81b138	2026-09-08	celt/mdct.c	clt_mdct_forward_c	129	271
+opus-009		503d81b138	2026-09-08	celt/mdct.c	clt_mdct_backward_c	275	394
+opus-009		503d81b138	2026-09-08	celt/mips/mdct_mipsr1.h	clt_mdct_forward	110	252
+opus-009		503d81b138	2026-09-08	celt/mips/mdct_mipsr1.h	clt_mdct_backward	258	379
+opus-010		d7f0abcd19	2018-11-29	dnn/nnet.c	compute_activation	332	356
+opus-010		d7f0abcd19	2018-11-29	dnn/nnet.c	sample_from_pdf	614	642
+opus-010		7d8b00f11d	2021-07-08	dnn/lpcnet.c	run_sample_network	80	98
+opus-010		7d8b00f11d	2021-07-08	dnn/lpcnet.c	lpcnet_init	105	110
+opus-010		7d8b00f11d	2021-07-08	dnn/lpcnet.c	lpcnet_synthesize	126	169
+opus-010		7d8b00f11d	2021-07-08	dnn/nnet.c	sample_mdense	144	181
+opus-011		50bf8b0121	2008-04-21	libcelt/bands.c	normalise_bands	122	143
+opus-011		50bf8b0121	2008-04-21	libcelt/bands.c	normalise_bands	184	201
+opus-011		50bf8b0121	2008-04-21	libcelt/bands.c	quant_bands	297	359
+opus-011		50bf8b0121	2008-04-21	libcelt/bands.c	unquant_bands	362	416
+opus-011		50bf8b0121	2008-04-21	libcelt/bands.c	stereo_mix	419	449
+opus-011		50bf8b0121	2008-04-21	libcelt/celt.c	celt_encode	234	428
+opus-011		50bf8b0121	2008-04-21	libcelt/rate.c	bits2pulses	161	184
+opus-011		30d5125bff	2010-06-21	libcelt/celt.c	celt_encode_with_ec_float	683	1063
+opus-011		30d5125bff	2010-06-21	libcelt/celt.c	celt_decode_with_ec_float	1608	1781
+opus-011		8b906c102b	2012-11-07	celt/bands.c	denormalise_bands	190	215
+opus-011		8b906c102b	2012-11-07	celt/celt.c	celt_decode_lost	2455	2725
+opus-011		8b906c102b	2012-11-07	celt/celt.c	celt_decode_with_ec	2727	3115
+opus-012		3aa3afe74f	2009-09-11	libcelt/bands.c	quant_bands	394	484
+opus-012		3aa3afe74f	2009-09-11	libcelt/bands.c	quant_bands_stereo	488	757
+opus-012		3aa3afe74f	2009-09-11	libcelt/bands.c	unquant_bands	761	851
+opus-012		3aa3afe74f	2009-09-11	libcelt/bands.c	unquant_bands_stereo	855	1108
+opus-012		3aa3afe74f	2009-09-11	libcelt/vq.c	intra_fold	436	447
+opus-012		37e135677a	2012-05-05	celt/bands.c	quant_all_bands	1166	1295
+opus-012		3afc6ffff0	2013-06-16	celt/celt_decoder.c	celt_decode_with_ec	654	1029
+opus-012		83e95a5ce6	2023-08-01	dnn/nnet.c	compute_activation	158	190
+opus-013		66fb246219	2009-06-14	libcelt/quant_bands.c	quant_energy_finalise_mono	175	204
+opus-013		66fb246219	2009-06-14	libcelt/quant_bands.c	unquant_energy_finalise_mono	264	292
+opus-013		b450ed48ae	2010-04-18	libcelt/quant_bands.c	quant_fine_energy	144	181
+opus-013		b450ed48ae	2010-04-18	libcelt/quant_bands.c	quant_energy_finalise	183	217
+opus-013		b450ed48ae	2010-04-18	libcelt/quant_bands.c	unquant_energy_finalise	283	316
+opus-016		233e317202	2008-03-26	libcelt/vq.c	alg_quant	96	241
+opus-016		d883670bf7	2008-04-04	libcelt/cwrs.c	next_ncwrs32	47	60
+opus-016		d883670bf7	2008-04-04	libcelt/cwrs.c	prev_ncwrs32	65	78
+opus-016		d883670bf7	2008-04-04	libcelt/cwrs.c	next_ncwrs64	80	93
+opus-016		d883670bf7	2008-04-04	libcelt/cwrs.c	prev_ncwrs64	95	108
+opus-016		d883670bf7	2008-04-04	libcelt/cwrs.c	ncwrs	112	126
+opus-016		d883670bf7	2008-04-04	libcelt/cwrs.c	ncwrs64	130	144
+opus-016		d883670bf7	2008-04-04	libcelt/cwrs.c	encode_pulses	366	388
+opus-016		d883670bf7	2008-04-04	libcelt/cwrs.c	decode_pulses	390	408
+opus-016		d883670bf7	2008-04-04	libcelt/rate.c	compute_alloc_cache	98	151
+opus-016		5ee9715c5c	2008-09-21	libcelt/cwrs.c	get_required_bits	522	538
+opus-016		d98d8ae087	2009-05-26	libcelt/cwrs.c	fits_in32	83	100
+opus-016		d98d8ae087	2009-05-26	libcelt/cwrs.c	get_required_bits32	309	318
+opus-016		d98d8ae087	2009-05-26	libcelt/cwrs.c	get_required_bits	320	362
+opus-016		d98d8ae087	2009-05-26	libcelt/cwrs.c	encode_pulses	365	385
+opus-016		d98d8ae087	2009-05-26	libcelt/cwrs.c	decode_pulses	395	418
+opus-020		006273c59f	2013-05-21	celt/cwrs.c	decode_pulses	624	645
+opus-020		006273c59f	2013-05-21	celt/modes.c	opus_custom_mode_create	223	398
+opus-022		164a229644	2009-07-22	libcelt/rate.c	compute_alloc_cache	48	94
+opus-022		164a229644	2009-07-22	libcelt/rate.h	bits2pulses	44	104
+opus-022		164a229644	2009-07-22	libcelt/vq.c	alg_quant	92	303
+opus-022		164a229644	2009-07-22	libcelt/vq.c	alg_unquant	308	316
+opus-022		164a229644	2009-07-22	libcelt/vq.c	intra_fold	373	390
+opus-023		f7547a4e8e	2010-04-28	libcelt/mdct.c	clt_mdct_init	61	88
+opus-023		f7547a4e8e	2010-04-28	libcelt/mdct.c	clt_mdct_forward	96	184
+opus-023		f7547a4e8e	2010-04-28	libcelt/mdct.c	clt_mdct_backward	187	296
+opus-023		027ff070f0	2012-09-14	src/mlp.c	tansig_approx	63	77
+opus-027		1bc8a2e4b1	2008-03-25	libcelt/psy.c	spreading_func	81	131
+opus-027		1bc8a2e4b1	2008-03-25	libcelt/psy.c	compute_masking	134	145
+opus-027		a56c34f381	2008-03-26	libcelt/bands.c	compute_band_energies	80	110
+opus-027		a56c34f381	2008-03-26	libcelt/bands.c	normalise_bands	113	138
+opus-027		a56c34f381	2008-03-26	libcelt/bands.c	renormalise_bands	140	153
+opus-027		a56c34f381	2008-03-26	libcelt/bands.c	normalise_bands	178	196
+opus-027		a56c34f381	2008-03-26	libcelt/bands.c	renormalise_bands	198	206
+opus-027		a56c34f381	2008-03-26	libcelt/bands.c	denormalise_bands	210	230
+opus-027		a56c34f381	2008-03-26	libcelt/bands.c	quant_bands	290	347
+opus-027		a56c34f381	2008-03-26	libcelt/bands.c	unquant_bands	350	401
+opus-030		c94e4bb103	2013-12-08	celt/celt_encoder.c	celt_preemphasis	463	547
+opus-030		c94e4bb103	2013-12-08	src/opus_encoder.c	opus_encode_float	1937	1961
+opus-030		c94e4bb103	2013-12-08	src/opus_encoder.c	opus_encode	1964	1981
+opus-030		c94e4bb103	2013-12-08	src/opus_encoder.c	opus_encode	1984	2008
+opus-030		c94e4bb103	2013-12-08	src/opus_encoder.c	opus_encode_float	2009	2023
+opus-030		c94e4bb103	2013-12-08	src/opus_multistream_encoder.c	opus_multistream_encode_native	668	870
+opus-030		c94e4bb103	2013-12-08	src/opus_multistream_encoder.c	opus_multistream_encode	916	926
+opus-030		c94e4bb103	2013-12-08	src/opus_multistream_encoder.c	opus_multistream_encode_float	929	939
+opus-030		c94e4bb103	2013-12-08	src/opus_multistream_encoder.c	opus_multistream_encode_float	944	955
+opus-030		c94e4bb103	2013-12-08	src/opus_multistream_encoder.c	opus_multistream_encode	957	967
+opus-030		a41a344a2e	2024-10-03	celt/tests/test_unit_mathops.c	main	440	467
+opus-030		a41a344a2e	2024-10-03	src/opus.c	opus_pcm_soft_clip	36	137
+opus-030		a41a344a2e	2024-10-03	src/opus_decoder.c	opus_decode_native	681	822
+opus-031		c7bbc3e31f	2016-08-06	celt/vq.c	alg_quant	161	322
+opus-034		883bd8e556	2008-02-15	libcelt/vq.c	alg_quant	51	267
+opus-034		189acec5d3	2008-03-26	libcelt/pitch.c	find_spectral_pitch	102	186
+opus-034		189acec5d3	2008-03-26	tests/mathops-test.c	main	56	61
+opus-036		887ad9ff29	2008-03-12	libcelt/mathops.h	celt_rcp	164	180
+opus-036		d583b2463c	2008-04-18	libcelt/bands.c	normalise_bands	112	133
+opus-036		d583b2463c	2008-04-18	libcelt/bands.c	denormalise_bands	207	226
+opus-036		d583b2463c	2008-04-18	libcelt/bands.c	quant_bands	286	348
+opus-036		d583b2463c	2008-04-18	libcelt/bands.c	unquant_bands	351	405
+opus-037		d568303134	2008-04-15	libcelt/vq.c	alg_quant	93	244
+opus-037		0a864645f9	2008-04-16	libcelt/vq.c	intra_prediction	272	371
+opus-037		ed90daef3e	2008-04-18	libcelt/pitch.c	find_spectral_pitch	106	189
+opus-037		7fd98c571f	2013-06-16	celt/bands.c	denormalise_bands	191	225
+opus-037		7fd98c571f	2013-06-16	celt/mathops.h	celt_exp2	194	206
+opus-038		208ae6e33d	2008-03-25	libcelt/vq.c	intra_prediction	278	345
+opus-038		208ae6e33d	2008-03-25	libcelt/vq.c	intra_unquant	347	387
+opus-038		45a7ab5238	2008-03-27	libcelt/quant_bands.c	quant_energy_mono	87	164
+opus-038		45a7ab5238	2008-03-27	libcelt/quant_bands.c	unquant_energy_mono	166	210
+opus-038		45a7ab5238	2008-03-27	libcelt/quant_pitch.c	quant_pitch	91	103
+opus-038		45a7ab5238	2008-03-27	libcelt/quant_pitch.c	unquant_pitch	105	111
+opus-038		949a29bf0c	2009-07-25	libcelt/laplace.c	ec_laplace_encode_start	46	88
+opus-038		949a29bf0c	2009-07-25	libcelt/laplace.c	ec_laplace_decode_start	97	132
+opus-039		ba238d8793	2008-03-22	libcelt/pitch.c	find_spectral_pitch	102	194
+opus-039		a536f77202	2008-03-22	libcelt/celt.c	compute_mdcts	159	196
+opus-039		a536f77202	2008-03-22	libcelt/celt.c	compute_inv_mdcts	199	233
+opus-039		a536f77202	2008-03-22	libcelt/celt.c	celt_encode	235	425
+opus-039		a536f77202	2008-03-22	libcelt/celt.c	celt_decode	548	671
+opus-039		a536f77202	2008-03-22	libcelt/mdct.c	mdct_init	60	81
+opus-039		a536f77202	2008-03-22	libcelt/mdct.c	mdct_forward	89	131
+opus-039		a536f77202	2008-03-22	libcelt/mdct.c	mdct_backward	134	179
+opus-039		a536f77202	2008-03-22	libcelt/pitch.c	find_spectral_pitch	102	194
+opus-039		a536f77202	2008-03-22	libcelt/psy.c	compute_masking	134	145
+opus-039		a536f77202	2008-03-22	libcelt/vq.c	intra_fold	470	499
+opus-039		5de868c6d3	2008-03-25	libcelt/bands.c	pitch_quant_bands	272	286
+opus-039		5de868c6d3	2008-03-25	libcelt/bands.c	quant_bands	290	347
+opus-039		5de868c6d3	2008-03-25	libcelt/bands.c	unquant_bands	350	401
+opus-039		5de868c6d3	2008-03-25	libcelt/psy.c	compute_masking	132	143
+opus-039		5de868c6d3	2008-03-25	libcelt/vq.c	mix_pitch_and_residual	45	94
+opus-039		5de868c6d3	2008-03-25	libcelt/vq.c	intra_prediction	243	319
+opus-039		5de868c6d3	2008-03-25	libcelt/vq.c	intra_unquant	321	364
+opus-039		5de868c6d3	2008-03-25	libcelt/vq.c	intra_fold	366	395
+opus-039		a56c34f381	2008-03-26	libcelt/bands.c	compute_band_energies	80	110
+opus-039		a56c34f381	2008-03-26	libcelt/bands.c	normalise_bands	113	138
+opus-039		a56c34f381	2008-03-26	libcelt/bands.c	renormalise_bands	140	153
+opus-039		a56c34f381	2008-03-26	libcelt/bands.c	normalise_bands	178	196
+opus-039		a56c34f381	2008-03-26	libcelt/bands.c	renormalise_bands	198	206
+opus-039		a56c34f381	2008-03-26	libcelt/bands.c	denormalise_bands	210	230
+opus-039		a56c34f381	2008-03-26	libcelt/bands.c	quant_bands	290	347
+opus-039		a56c34f381	2008-03-26	libcelt/bands.c	unquant_bands	350	401
+opus-039		65fb92e824	2008-04-19	libcelt/celt.c	celt_encode	225	413
+opus-039		65fb92e824	2008-04-19	libcelt/celt.c	celt_decode_lost	496	527
+opus-039		65fb92e824	2008-04-19	libcelt/celt.c	celt_decode	529	648
+opus-039		5607d5d1c8	2013-12-10	celt/bands.c	anti_collapse	255	348
+opus-039		5607d5d1c8	2013-12-10	celt/bands.c	intensity_stereo	350	373
+opus-039		5607d5d1c8	2013-12-10	celt/bands.c	stereo_split	375	386
+opus-039		5607d5d1c8	2013-12-10	celt/bands.c	stereo_merge	388	438
+opus-039		5607d5d1c8	2013-12-10	celt/bands.c	spreading_decision	441	531
+opus-039		5607d5d1c8	2013-12-10	celt/vq.c	stereo_itheta	374	406
+opus-041		30e1b4d36c	2008-04-22	libcelt/celt.c	compute_mdcts	154	195
+opus-041		30e1b4d36c	2008-04-22	libcelt/mdct.c	mdct_forward	89	160
+opus-041		30e1b4d36c	2008-04-22	tests/mdct-test.c	test1d	71	114
+opus-042		a536f77202	2008-03-22	libcelt/celt.c	compute_mdcts	159	196
+opus-042		a536f77202	2008-03-22	libcelt/celt.c	compute_inv_mdcts	199	233
+opus-042		a536f77202	2008-03-22	libcelt/celt.c	celt_encode	235	425
+opus-042		a536f77202	2008-03-22	libcelt/celt.c	celt_decode	548	671
+opus-042		a536f77202	2008-03-22	libcelt/mdct.c	mdct_init	60	81
+opus-042		a536f77202	2008-03-22	libcelt/mdct.c	mdct_forward	89	131
+opus-042		a536f77202	2008-03-22	libcelt/mdct.c	mdct_backward	134	179
+opus-042		a536f77202	2008-03-22	libcelt/pitch.c	find_spectral_pitch	102	194
+opus-042		a536f77202	2008-03-22	libcelt/psy.c	compute_masking	134	145
+opus-042		a536f77202	2008-03-22	libcelt/vq.c	intra_fold	470	499
+opus-042		66d429ab53	2012-07-24	celt/cwrs.c	log2_frac	45	70
+opus-042		348e6946c1	2015-08-04	src/opus_private.h	align	113	122
+opus-043		7cf79a7a5c	2008-03-24	libcelt/quant_pitch.c	vq_index	53	75
+opus-044		0de9d8abec	2008-03-24	libcelt/rate.c	bits2pulses	155	173
+opus-045		1bc8a2e4b1	2008-03-25	libcelt/psy.c	spreading_func	81	131
+opus-045		1bc8a2e4b1	2008-03-25	libcelt/psy.c	compute_masking	134	145
+opus-045		9ce950560c	2010-09-14	libcelt/rate.c	interp_bits2pulses	140	235
+opus-045		9ce950560c	2010-09-14	libcelt/rate.c	compute_allocation	237	278
+opus-047		ed317c94c3	2008-04-15	libcelt/vq.c	alg_quant	93	236
+opus-047		54abdb6f5d	2021-07-06	dnn/vec.h	sparse_sgemv_accum8x4	238	271
+opus-047		54abdb6f5d	2021-07-06	dnn/vec.h	sparse_sgemv_accum8x4	306	339
+opus-047		54abdb6f5d	2021-07-06	dnn/vec.h	sparse_sgemv_accum8x4	347	404
+opus-047		54abdb6f5d	2021-07-06	dnn/vec_avx.h	sparse_sgemv_accum8x4	472	522
+opus-047		54abdb6f5d	2021-07-06	dnn/vec_avx.h	sparse_sgemv_accum8x4	529	567
+opus-047		54abdb6f5d	2021-07-06	dnn/vec_neon.h	sparse_sgemv_accum8x4	319	349
+opus-048		fed97d58b5	2008-03-26	libcelt/rate.c	bits2pulses	155	177
+opus-048		fed97d58b5	2008-03-26	libcelt/vq.c	alg_quant	90	235
+opus-048		fed97d58b5	2008-03-26	libcelt/vq.c	intra_prediction	259	340
+opus-049		89c5fd161b	2008-03-26	libcelt/vq.c	intra_prediction	265	341
+opus-049		35a1f88e81	2008-03-26	libcelt/vq.c	alg_quant	97	219
+opus-049		96069fd013	2008-04-15	libcelt/vq.c	alg_quant	93	247
+opus-053		58b3727fcf	2008-08-30	libcelt/quant_bands.c	dB2Amp	71	78
+opus-053		58b3727fcf	2008-08-30	libcelt/quant_bands.c	amp2dB	79	82
+opus-054		d4494e6ed7	2024-09-11	celt/tests/test_unit_mathops.c	main	354	369
+opus-054		d4494e6ed7	2024-09-11	src/opus_decoder.c	opus_decode	834	866
+opus-056		cc9f28c2ef	2012-10-24	celt/celt.c	comb_filter	545	586
+opus-056		9b3a3ad7ff	2014-01-21	celt/celt.c	comb_filter_const	91	114
+opus-057		702458ac82	2012-11-06	celt/mathops.h	celt_maxabs16	47	54
+opus-057		702458ac82	2012-11-06	celt/mathops.h	celt_maxabs32	59	66
+opus-058		9f7e502e06	2016-08-12	celt/celt_decoder.c	deemphasis	184	274
+opus-058		9ac942660d	2016-08-15	src/opus_encoder.c	dc_reject	404	425
+opus-058		161358d6c4	2023-11-20	celt/celt_encoder.c	transient_analysis	227	408
+opus-060		ea8f175fa4	2025-08-23	celt/mips/celt_mipsr1.h	comb_filter	58	150
+opus-062		85ede2c6aa	2013-05-22	celt/celt_lpc.c	celt_fir	90	113
+opus-062		ed01a596dc	2014-01-04	celt/vq.c	exp_rotation1	42	64
+opus-062		a09815925a	2019-03-20	dnn/vec_neon.h	sparse_sgemv_accum16	171	209
+opus-064		531cf591e6	2013-05-25	celt/celt_lpc.c	celt_iir	181	203
+opus-066		4c1a90a847	2013-12-28	celt/kiss_fft.c	kf_bfly2	48	77
+opus-066		4c1a90a847	2013-12-28	celt/kiss_fft.c	kf_bfly4	79	145
+opus-066		4c1a90a847	2013-12-28	celt/kiss_fft.c	kf_bfly3	150	199
+opus-066		4c1a90a847	2013-12-28	celt/kiss_fft.c	kf_bfly5	202	268
+opus-066		4c1a90a847	2013-12-28	celt/mdct.c	clt_mdct_forward	113	239
+opus-066		4c1a90a847	2013-12-28	celt/mdct.c	clt_mdct_backward	241	340
+opus-069		e806d6a741	2016-08-06	celt/vq.c	alg_quant	161	337
+opus-069		09b5352928	2016-08-06	celt/vq.c	alg_quant	161	323
+opus-070		11dba8d902	2016-08-14	celt/celt_decoder.c	deemphasis	184	274
+opus-070		fb19ba9126	2016-08-15	src/opus_encoder.c	dc_reject	404	425
+opus-070		60eb7d88b4	2016-09-01	src/opus_encoder.c	hp_cutoff	344	377
+opus-072		3eac8c12e4	2023-08-01	dnn/fwgan.c	fwgan_cont	71	114
+opus-072		3eac8c12e4	2023-08-01	dnn/fwgan.c	run_fwgan_subframe	151	195
+opus-073		59dc75fa97	2024-02-22	dnn/vec_avx.h	sparse_cgemv8x4	770	822
+opus-073		59dc75fa97	2024-02-22	dnn/vec_avx.h	cgemv8x4	823	871
+opus-073		59dc75fa97	2024-02-22	silk/x86/NSQ_del_dec_avx2.c	WORKAROUND_mm_loadu_si32	95	98
+opus-074		6b151b8be1	2025-11-19	dnn/dred_encoder.c	dred_convert_to_16k	136	209
+opus-077		f11d6f49f9	2008-04-18	libcelt/celt.c	celt_encode	225	413
+opus-077		f11d6f49f9	2008-04-18	libcelt/pitch.c	find_spectral_pitch	106	189
+opus-077		ba11d78372	2008-04-21	libcelt/bands.c	quant_bands	293	353
+opus-077		ba11d78372	2008-04-21	libcelt/bands.c	unquant_bands	356	408
+opus-077		ba11d78372	2008-04-21	libcelt/vq.c	intra_prediction	270	383
+opus-077		ba11d78372	2008-04-21	libcelt/vq.c	intra_unquant	385	431
+opus-077		ba11d78372	2008-04-21	libcelt/vq.c	intra_fold	433	462
+opus-081		9bac46c899	2026-10-17	src/mapping_matrix.c	mapping_matrix_get_ambisonic	707	723
+opus-081		9bac46c899	2026-10-17	src/opus_projection_encoder.c	opus_projection_ambisonics_encoder_get_size	156	192
+opus-081		9bac46c899	2026-10-17	src/opus_projection_encoder.c	opus_projection_ambisonics_encoder_init	194	265
+opus-081		9bac46c899	2026-10-17	src/opus_projection_encoder.c	opus_projection_ambisonics_encoder_create	267	301
+opus-081		9bac46c899	2026-10-17	tests/opus_encode_regressions.c	regression_test	1509	1536
+opus-081		9bac46c899	2026-10-17	tests/test_opus_projection.c	test_creation_arguments	195	254
+opus-081		9bac46c899	2026-10-17	tests/test_opus_projection.c	main	799	833
+opus-082		559fbe8b16	2013-05-24	celt/pitch.c	pitch_search	172	281
+opus-082		39386e0b85	2013-11-18	celt/arm/armcpu.c	opus_cpu_capabilities	93	137
+opus-082		39386e0b85	2013-11-18	celt/celt_decoder.c	celt_decode_lost	333	651
+opus-082		39386e0b85	2013-11-18	celt/celt_encoder.c	celt_encoder_init	164	172
+opus-082		39386e0b85	2013-11-18	celt/celt_encoder.c	opus_custom_encoder_init	174	207
+opus-082		39386e0b85	2013-11-18	celt/celt_encoder.c	run_prefilter	995	1117
+opus-082		39386e0b85	2013-11-18	celt/pitch.c	pitch_downsample	147	215
+opus-082		39386e0b85	2013-11-18	celt/pitch.c	celt_pitch_xcorr	253	288
+opus-082		39386e0b85	2013-11-18	celt/pitch.c	pitch_search	291	395
+opus-082		39386e0b85	2013-11-18	src/opus_decoder.c	opus_decoder_init	102	143
+opus-082		39386e0b85	2013-11-18	src/opus_encoder.c	opus_encoder_init	162	246
+opus-084		4e018b22bb	2013-06-13	celt/pitch.c	remove_doubling	398	541
+opus-084		cb20faaaac	2025-08-23	celt/mips/pitch_mipsr1.h	celt_inner_prod	61	95
+opus-084		cb20faaaac	2025-08-23	celt/mips/pitch_mipsr1.h	dual_inner_prod	99	130
+opus-085		ba8713ccb5	2015-05-15	celt/arm/celt_ne10_fft.c	opus_fft_alloc_arm_float_neon	54	80
+opus-085		ba8713ccb5	2015-05-15	celt/arm/celt_ne10_fft.c	opus_fft_free_arm_float_neon	82	93
+opus-085		ba8713ccb5	2015-05-15	celt/arm/celt_ne10_fft.c	opus_fft_float_neon	96	120
+opus-085		ba8713ccb5	2015-05-15	celt/arm/celt_ne10_fft.c	opus_ifft_float_neon	122	146
+opus-085		ba8713ccb5	2015-05-15	celt/dump_modes/dump_modes_arm_ne10.c	dump_mode_arch	61	131
+opus-085		19c5406cde	2015-05-15	celt/celt_decoder.c	celt_synthesis	280	349
+opus-085		19c5406cde	2015-05-15	celt/celt_decoder.c	celt_decode_lost	414	717
+opus-085		19c5406cde	2015-05-15	celt/celt_decoder.c	celt_decode_with_ec	719	1069
+opus-085		19c5406cde	2015-05-15	celt/kiss_fft.c	opus_ifft	593	605
+opus-085		19c5406cde	2015-05-15	celt/mdct.c	clt_mdct_backward	242	341
+opus-085		19c5406cde	2015-05-15	celt/tests/test_unit_dft.c	test1d	113	154
+opus-085		19c5406cde	2015-05-15	celt/tests/test_unit_mdct.c	test1d	132	185
+opus-085		30a1ef4bc3	2026-06-11	celt/arm/celt_mdct_tx.c	celt_tx_mdct_kernel	136	148
+opus-087		76674feae2	2016-08-09	celt/bands.c	quant_partition	924	1086
+opus-087		76674feae2	2016-08-09	celt/vq.c	alg_quant	161	336
+opus-089		ec671ed90e	2018-11-28	dnn/nnet.c	gemm_accum	80	88
+opus-093		be392e3857	2020-12-26	dnn/vec.h	sparse_sgemv_accum8x4	200	233
+opus-093		be392e3857	2020-12-26	dnn/vec.h	sparse_sgemv_accum8x4	235	268
+opus-093		be392e3857	2020-12-26	dnn/vec_avx.h	sparse_sgemv_accum8x4	235	259
+opus-093		be392e3857	2020-12-26	dnn/vec_avx.h	sparse_sgemv_accum8x4	261	294
+opus-093		83657d0e43	2020-12-30	dnn/nnet.c	compute_gru2	207	247
+opus-093		83657d0e43	2020-12-30	dnn/vec.h	sgemv_accum8x4	201	231
+opus-093		83657d0e43	2020-12-30	dnn/vec.h	sparse_sgemv_accum8x4	270	303
+opus-093		b9c230b346	2021-01-02	dnn/vec_neon.h	sgemv_accum8x4	221	251
+opus-093		b9c230b346	2021-01-02	dnn/vec_neon.h	sparse_sgemv_accum8x4	253	286
+opus-094		62b546436f	2023-10-30	dnn/vec_avx.h	sgemv16x1	669	694
+opus-094		62b546436f	2023-10-30	dnn/vec_avx.h	sgemv8x1	696	716
+opus-094		62b546436f	2023-10-30	dnn/vec_avx.h	sgemv	718	730
+opus-094		1ada7d4d6f	2023-11-03	dnn/vec_avx.h	sgemv	669	717
+opus-097		6a0d97ebbc	2008-03-10	libcelt/dump_modes.c	dump_modes	54	169
+opus-097		3ad8db49c5	2010-08-25	libcelt/bands.c	quant_band	441	811
+opus-097		3ad8db49c5	2010-08-25	libcelt/cwrs.c	fits_in32	274	291
+opus-097		3ad8db49c5	2010-08-25	libcelt/cwrs.c	decode_pulses	738	767
+opus-097		3ad8db49c5	2010-08-25	libcelt/dump_modes.c	dump_modes	55	198
+opus-097		3ad8db49c5	2010-08-25	libcelt/modes.c	celt_mode_create	259	459
+opus-097		3ad8db49c5	2010-08-25	libcelt/modes.c	celt_mode_destroy	461	524
+opus-097		3ad8db49c5	2010-08-25	libcelt/rate.c	compute_alloc_cache	49	108
+opus-097		3ad8db49c5	2010-08-25	libcelt/rate.h	bits2pulses	55	75
+opus-097		3ad8db49c5	2010-08-25	libcelt/rate.h	pulses2bits	78	81
+opus-104		8d4ac155e6	2008-02-29	libcelt/celt.c	celt_encode	242	440
+opus-104		8d4ac155e6	2008-02-29	libcelt/pitch.c	find_spectral_pitch	47	110
+opus-104		ddb181b75e	2008-03-03	libcelt/celt.c	celt_encode	240	436
+opus-104		ddb181b75e	2008-03-03	libcelt/pitch.c	find_spectral_pitch	49	136
+opus-108		4b59c08a12	2025-11-13	src/opus_encoder.c	opus_encoder_init	203	318
+opus-110		c152d602aa	2013-05-08	celt/celt_decoder.c	celt_decode_lost	315	623
+opus-110		94ac0841df	2018-11-24	dnn/nnet.c	compute_gru	155	204
+opus-113		bdc7b93358	2014-01-06	celt/bands.c	denormalise_bands	195	267
+opus-113		bdc7b93358	2014-01-06	celt/celt_decoder.c	deemphasis	193	253
+opus-113		bdc7b93358	2014-01-06	celt/celt_decoder.c	compute_inv_mdcts	260	284
+opus-113		bdc7b93358	2014-01-06	celt/celt_decoder.c	celt_decode_lost	333	647
+opus-113		bdc7b93358	2014-01-06	celt/celt_decoder.c	celt_decode_with_ec	649	1006
+opus-114		40b309d92b	2020-12-29	dnn/nnet.c	compute_gru2	205	241
+opus-117		17b197837f	2014-01-21	celt/celt.c	comb_filter_const	89	111
+opus-119		b93e4a149c	2023-11-21	silk/float/inner_product_FLP.c	silk_inner_product_FLP	35	59
+opus-119		b93e4a149c	2023-11-21	silk/float/x86/inner_product_FLP_avx2.c	silk_inner_product_FLP	38	85
+opus-120		a1ae821c96	2016-09-07	celt/bands.c	compute_band_energies	95	133
+opus-120		a1ae821c96	2016-09-07	celt/bands.c	compute_band_energies	158	173
+opus-120		a1ae821c96	2016-09-07	celt/pitch.c	pitch_search	304	413
+opus-120		a1ae821c96	2016-09-07	src/opus_multistream_encoder.c	surround_analysis	255	405
+opus-120		9a2c0e34ca	2023-06-14	celt/x86/x86cpu.c	opus_cpu_feature_check	111	132
+opus-120		9a2c0e34ca	2023-06-14	celt/x86/x86cpu.c	opus_select_arch_impl	134	167
+pcsx2-159	opus-098	1a3ed79cbe	2008-04-20	libcelt/celt.c	compute_mdcts	154	190
+pcsx2-159	opus-098	1a3ed79cbe	2008-04-20	libcelt/celt.c	compute_inv_mdcts	193	223
+pcsx2-159	opus-098	dbeb86fd05	2011-08-15	libcelt/celt.c	compute_inv_mdcts	435	479
+pcsx2-159	opus-098	dbeb86fd05	2011-08-15	libcelt/mdct.c	clt_mdct_backward	205	327
+pcsx2-159	opus-098	dbeb86fd05	2011-08-15	libcelt/tests/mdct-test.c	test1d	90	137
+pcsx2-159	opus-098	21b7164893	2012-11-01	celt/celt.c	opus_custom_encoder_get_size	215	227
+pcsx2-159	opus-098	21b7164893	2012-11-01	celt/celt.c	compute_inv_mdcts	480	519
+pcsx2-159	opus-098	21b7164893	2012-11-01	celt/celt.c	celt_decode_lost	2479	2748
+pcsx2-159	opus-098	21b7164893	2012-11-01	celt/celt.c	celt_decode_with_ec	2750	3135
+pcsx2-159	opus-098	cacb5661b3	2012-12-01	celt/mdct.c	clt_mdct_backward	211	318
+pcsx2-159	opus-098	783ad76766	2016-06-16	celt/celt_decoder.c	celt_decode_lost	464	780
+pcsx2-159	opus-098	783ad76766	2016-06-16	celt/celt_lpc.c	celt_fir_c	91	145
+pcsx2-159	opus-098	783ad76766	2016-06-16	celt/x86/celt_lpc_sse.c	celt_fir_sse4_1	43	130
+pcsx2-159	opus-098	5571ef1b8e	2021-06-26	dnn/nnet.c	compute_sparse_gru	284	324
+postgresql-086	opus-099	c1ca587d47	2010-05-15	libcelt/bands.c	quant_band	427	677
+postgresql-086	opus-099	41a5593c95	2010-07-08	libcelt/kiss_fft.c	compute_bitrev_table	436	467
+postgresql-086	opus-099	41a5593c95	2010-07-08	libcelt/kiss_fft.c	kiss_fft_alloc_twiddles	594	636
+ppsspp-046	opus-079	bae854501f	2015-05-15	celt/arm/celt_ne10_mdct.c	clt_mdct_forward_float_neon	46	158
+ppsspp-046	opus-079	bae854501f	2015-05-15	celt/arm/celt_ne10_mdct.c	clt_mdct_backward_float_neon	160	260
+ppsspp-050	opus-029	711eade6d5	2011-08-16	libcelt/cwrs.c	decode_pulses	617	636
+ppsspp-122	opus-032	5626908ec3	2013-12-05	celt/celt_encoder.c	celt_preemphasis	463	531
+ppsspp-122	opus-032	f512c9206b	2023-10-20	dnn/nnet.c	compute_conv2d	399	422
+ppsspp-145	opus-075	9ce7fbc421	2008-03-26	libcelt/cwrs.c	next_ncwrs32	46	59
+ppsspp-145	opus-075	9ce7fbc421	2008-03-26	libcelt/cwrs.c	prev_ncwrs32	64	77
+ppsspp-145	opus-075	9ce7fbc421	2008-03-26	libcelt/cwrs.c	next_ncwrs64	79	92
+ppsspp-145	opus-075	9ce7fbc421	2008-03-26	libcelt/cwrs.c	prev_ncwrs64	94	107
+ppsspp-240	opus-088	43db56225b	2016-09-01	src/opus_encoder.c	hp_cutoff	344	378
+redis-104	opus-018	d883670bf7	2008-04-04	libcelt/cwrs.c	next_ncwrs32	47	60
+redis-104	opus-018	d883670bf7	2008-04-04	libcelt/cwrs.c	prev_ncwrs32	65	78
+redis-104	opus-018	d883670bf7	2008-04-04	libcelt/cwrs.c	next_ncwrs64	80	93
+redis-104	opus-018	d883670bf7	2008-04-04	libcelt/cwrs.c	prev_ncwrs64	95	108
+redis-104	opus-018	d883670bf7	2008-04-04	libcelt/cwrs.c	ncwrs	112	126
+redis-104	opus-018	d883670bf7	2008-04-04	libcelt/cwrs.c	ncwrs64	130	144
+redis-104	opus-018	d883670bf7	2008-04-04	libcelt/cwrs.c	encode_pulses	366	388
+redis-104	opus-018	d883670bf7	2008-04-04	libcelt/cwrs.c	decode_pulses	390	408
+redis-104	opus-018	d883670bf7	2008-04-04	libcelt/rate.c	compute_alloc_cache	98	151
+redis-104	opus-018	7a56741b2e	2009-06-13	libcelt/quant_bands.c	intra_decision	50	60
+redis-104	opus-018	7a56741b2e	2009-06-13	libcelt/quant_bands.c	quant_coarse_energy_mono	87	140
+redis-104	opus-018	7a56741b2e	2009-06-13	libcelt/quant_bands.c	quant_fine_energy_mono	142	173
+redis-104	opus-018	7a56741b2e	2009-06-13	libcelt/quant_bands.c	quant_coarse_energy	295	321
+rocksdb-115	opus-046	5da938b2db	2011-01-21	libcelt/bands.c	anti_collapse	215	276
+rocksdb-115	opus-046	15fb1b3c77	2018-11-28	dnn/lpcnet.c	run_frame_network	92	114
+rocksdb-115	opus-046	15fb1b3c77	2018-11-28	dnn/lpcnet.c	run_sample_network	116	134
+rocksdb-115	opus-046	15fb1b3c77	2018-11-28	dnn/lpcnet.c	lpcnet_synthesize	148	193
+rocksdb-119	opus-033	d910274f79	2008-09-19	libcelt/cwrs.c	encode_pulses	439	470
+rocksdb-119	opus-033	d910274f79	2008-09-19	libcelt/cwrs.c	decode_pulses	488	522
+rocksdb-119	opus-033	ad7b28ff19	2014-01-30	celt/bands.c	anti_collapse	267	361
+rocksdb-119	opus-033	ad7b28ff19	2014-01-30	celt/rate.c	interp_bits2pulses	248	525
+rocksdb-119	opus-033	d9fb8a6651	2014-01-30	celt/bands.c	compute_qn	622	645
+rocksdb-119	opus-033	d9fb8a6651	2014-01-30	celt/bands.c	quant_all_bands	1361	1523
+sqlite-069	opus-107	02a3527aa4	2010-08-27	libcelt/celt.c	celt_decoder_create	1189	1247
+sqlite-069	opus-107	02a3527aa4	2010-08-27	libcelt/celt.c	celt_decoder_destroy	1249	1281
+sqlite-069	opus-107	02a3527aa4	2010-08-27	libcelt/celt.c	celt_decode_lost	1283	1452
+sqlite-069	opus-107	02a3527aa4	2010-08-27	libcelt/celt.c	celt_decode_with_ec_float	1458	1648
+sqlite-069	opus-107	02a3527aa4	2010-08-27	libcelt/celt.c	celt_decoder_ctl	1737	1802
+sqlite-069	opus-107	0d8eaa3368	2010-08-27	libcelt/celt.c	celt_encoder_create	121	183
+sqlite-069	opus-107	0d8eaa3368	2010-08-27	libcelt/celt.c	celt_encoder_destroy	185	216
+sqlite-069	opus-107	0d8eaa3368	2010-08-27	libcelt/celt.c	celt_encode_with_ec_float	597	975
+sqlite-069	opus-107	0d8eaa3368	2010-08-27	libcelt/celt.c	celt_encoder_ctl	1087	1196
+sqlite-069	opus-107	bcdfe6340a	2010-08-31	src/hybrid_encoder.c	hybrid_encoder_create	44	82
+sqlite-069	opus-107	bcdfe6340a	2010-08-31	src/hybrid_encoder.c	hybrid_encoder_destroy	227	235
+sqlite-073	opus-111	7aa593a556	2012-11-07	celt/bands.c	quant_all_bands	1186	1326
+sqlite-073	opus-111	6b9087aa6e	2013-09-28	src/opus_encoder.c	opus_encode	1990	2014
+sqlite-073	opus-111	e0c00e27d8	2013-12-27	celt/mdct.c	clt_mdct_forward	113	243
+sqlite-073	opus-111	b76888dc86	2014-01-07	src/opus_decoder.c	opus_decode_float	720	742
+sqlite-073	opus-111	b76888dc86	2014-01-07	src/opus_decoder.c	opus_decode	747	770
+sqlite-103	opus-052	7adca0e64a	2008-04-18	libcelt/quant_pitch.c	vq_index	57	81
+sqlite-103	opus-052	e6ce0c6a22	2008-04-18	libcelt/cwrs.c	decode_pulses	367	384
+sqlite-103	opus-052	e6ce0c6a22	2008-04-18	libcelt/pitch.c	find_spectral_pitch	106	188
+sqlite-106	opus-051	57e004bf74	2008-04-16	libcelt/celt.c	compute_mdcts	156	195
+sqlite-106	opus-051	7f28f768e7	2008-04-16	libcelt/pitch.c	find_spectral_pitch	106	191
+sqlite-106	opus-051	ff072009fe	2013-12-08	celt/bands.c	denormalise_bands	192	255
+sqlite-106	opus-051	ff072009fe	2013-12-08	celt/bands.c	stereo_merge	391	442
+sqlite-106	opus-051	ff072009fe	2013-12-08	celt/bands.c	deinterleave_hadamard	548	573
+sqlite-106	opus-051	ff072009fe	2013-12-08	celt/bands.c	interleave_hadamard	575	597
+sqlite-106	opus-051	ff072009fe	2013-12-08	celt/bands.c	quant_partition	879	1056
+sqlite-106	opus-051	ff072009fe	2013-12-08	celt/bands.c	quant_band	1060	1190
+sqlite-106	opus-051	ff072009fe	2013-12-08	celt/celt_encoder.c	transient_analysis	227	377
+sqlite-106	opus-051	ff072009fe	2013-12-08	celt/celt_encoder.c	compute_mdcts	419	460
+sqlite-106	opus-051	ff072009fe	2013-12-08	celt/celt_encoder.c	celt_preemphasis	463	535
+sqlite-106	opus-051	ff072009fe	2013-12-08	celt/celt_encoder.c	tf_analysis	552	715
+sqlite-106	opus-051	ff072009fe	2013-12-08	celt/celt_encoder.c	dynalloc_analysis	893	1008
+sqlite-115	opus-071	714380e71b	2021-07-06	dnn/vec_avx.h	sgemv_accum8x4	390	437
+sqlite-115	opus-071	60d6eab63d	2021-07-06	dnn/vec_avx.h	sparse_sgemv_accum8x4	472	522
+sqlite-115	opus-071	81fc1497b1	2025-08-22	celt/mips/pitch_mipsr1.h	dual_inner_prod	38	58
+sqlite-115	opus-071	81fc1497b1	2025-08-22	celt/mips/pitch_mipsr1.h	xcorr_kernel_mips	60	151
+tigerbeetle-078	opus-067	c543ec1bd3	2014-01-23	celt/vq.c	extract_collapse_mask	137	155
+zstd-032	opus-014	d539c6b9c5	2011-02-03	libcelt/celt.c	celt_encoder_ctl	1669	1773
+zstd-032	opus-014	f5645f5c72	2013-09-16	src/opus_encoder.c	opus_encoder_init	162	245
+zstd-032	opus-014	f5645f5c72	2013-09-16	src/opus_encoder.c	compute_frame_size	852	870
+zstd-032	opus-014	8d43b185b2	2023-10-18	celt/celt_decoder.c	celt_decode_with_ec	1364	1372
+zstd-032	opus-014	8d43b185b2	2023-10-18	celt/celt_decoder.c	opus_custom_decoder_ctl	1439	1564
+zstd-032	opus-014	8d43b185b2	2023-10-18	src/opus_decoder.c	opus_decoder_init	123	167
+zstd-032	opus-014	8d43b185b2	2023-10-18	src/opus_decoder.c	opus_decoder_ctl	889	1036

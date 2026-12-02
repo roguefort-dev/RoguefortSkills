@@ -1,6 +1,6 @@
 ---
 name: perf-opportunities
-description: Run a complete performance review of a codebase (or a directory, file, or diff), reading every source file and cross-referencing the code against a library of 5,300+ distinct optimization techniques mined from the commit histories of 34 performance-critical projects (Redis, nginx, SQLite, RocksDB, PostgreSQL, DuckDB, Pebble, TigerBeetle, Kafka, NATS, Aeron, HAProxy, Envoy, H2O, Varnish, memcached, Netty, Tokio, Seastar, libuv, curl, jemalloc, zstd, simdjson and ten console emulators), then write every optimization opportunity found to a plain performance-opportunities.html report. Use when the user asks to "find optimization opportunities", "what could be faster here", "performance audit", "perf review", "where is this slow", or wants a performance opportunity document. This skill finds and documents opportunities; it does not apply them unless asked.
+description: Run a complete performance review of a codebase (or a directory, file, or diff), reading every source file and cross-referencing the code against a library of 5,500+ distinct optimization techniques mined from the commit histories of 38 performance-critical projects (Redis, nginx, SQLite, RocksDB, PostgreSQL, DuckDB, Pebble, TigerBeetle, Kafka, NATS, Aeron, HAProxy, Envoy, H2O, Varnish, memcached, Netty, Tokio, Seastar, libuv, curl, jemalloc, zstd, simdjson, the DSP libraries liquid-dsp, Opus, VOLK and CMSIS-DSP, and ten console emulators), then write every optimization opportunity found to a plain performance-opportunities.html report. Use when the user asks to "find optimization opportunities", "what could be faster here", "performance audit", "perf review", "where is this slow", or wants a performance opportunity document. This skill finds and documents opportunities; it does not apply them unless asked.
 ---
 
 # Performance opportunities
@@ -9,7 +9,7 @@ You are reviewing code for ways to make it faster or lighter, and writing up eve
 
 It is complete. Every source file in scope gets read, and every place where a known technique applies gets reported, whether or not that code is on a hot path. The user wants the full inventory of what could be optimized and will decide for themselves what is worth doing. Do not skip code because it runs rarely, and do not drop an opportunity because its gain looks small; record how often the code runs so the reader can weigh it.
 
-It is grounded. Every opportunity cites a technique that a mature, performance-critical project actually shipped. The `references/` folder holds 5,307 such techniques, deduplicated across projects, each a domain-generic principle with the evidence of how the source project used it. Your job is to read the target code closely, find every site whose code meets a technique's precondition, and document each match so a developer can act on it.
+It is grounded. Every opportunity cites a technique that a mature, performance-critical project actually shipped. The `references/` folder holds 5,521 such techniques, deduplicated across projects, each a domain-generic principle with the evidence of how the source project used it. Your job is to read the target code closely, find every site whose code meets a technique's precondition, and document each match so a developer can act on it.
 
 The reader of the report is a developer who knows their codebase but has not seen the technique library. They will decide what to implement from your document alone, so each entry has to show the exact code, say what would change, and be honest about how sure you are.
 
@@ -19,7 +19,9 @@ The reader of the report is a developer who knows their codebase but has not see
 - `references/index/<lens>.md` has one line per technique: `id | title | first sentence of the principle`. There are 24 lenses (algorithms, laziness, caching, allocation, memory-layout, concurrency, io, simd, and so on). These are what you scan.
 - `references/cards/<project>.md` has the full card for every technique from that project. The id prefix is the file name: `redis-042` lives in `cards/redis.md`. Each card is exactly seven lines (heading, lens and source, principle, why it is faster, where else it applies, pitfall, how the source project used it), so `grep -A 6 "^### redis-042 " references/cards/redis.md` returns one whole card. Cards from the emulator catalogues have no "why" or "watch out" text and show a dash there. When several projects shipped the same technique it has a single card: the second line lists the other projects ("Also: …") and the last line appends their evidence.
 
-The index files total about 660 KB and the cards about 4 MB. Read index files whole; pull cards by id. Reading a whole cards file is rarely worth it.
+- `references/examples/<prefix>.md` has before/after code examples for some cards, keyed by the same id (`opus-012` lives in `examples/opus.md`). Each example is a real change from a cited commit, cut down to the lines that show the technique, with a one-sentence signal describing the code shape to look for. Fetch one card's examples with `awk '/^## opus-012 /{p=1;print;next} /^## /{p=0} p' references/examples/opus.md`. Only cards with DSP-project evidence have examples so far; an empty result means the card has none.
+
+The index files total about 1.2 MB and the cards about 9 MB. Read index files whole; pull cards by id, and pull examples only for cards you are verifying. Reading a whole cards or examples file is rarely worth it.
 
 The source projects are mostly C and C++ systems software, plus Java/JVM (Netty, Kafka, Aeron), Rust (Tokio), Go (Pebble, NATS) and Zig (TigerBeetle), but the principles were written to be domain-generic and each card names applications elsewhere (web backends, frontends, data pipelines, embedded). A technique from an emulator's renderer can be the right answer for a React list or a Python ETL job. Match on the shape of the work, and ignore the source domain.
 
@@ -75,7 +77,7 @@ Read each chosen `references/index/<lens>.md` from first line to last. For every
 
 Then verify each match:
 
-1. Pull the card and read the principle, the pitfall and the source project's usage.
+1. Pull the card and read the principle, the pitfall and the source project's usage. If the match is still uncertain, or you need a model for the proposed change, pull the card's examples and compare the "before" side with the code in front of you.
 2. Go back to the code and confirm the precondition actually holds. Read the function and its callers; check whether the result is really recomputed, reallocated or searched the way you think. Search for an existing implementation of the same idea elsewhere in the codebase, since a cache or pool may already exist one layer up.
 3. Check the card's pitfall against this code and carry it into the report as the stated risk.
 
@@ -125,4 +127,9 @@ After writing the file, tell the user where it is, how many opportunities it hol
 
 ## Adding to the library
 
-The references are generated from HTML catalogues by `C:\Users\kato\Documents\Optimization findings\skill\build-references.mjs` (run with `node`). It reads every `<Project>/index.html` in that folder and rewrites `skill/perf-opportunities/references/`. If the user adds a catalogue, rerun the script and copy `skill/perf-opportunities` over the installed copies in `~/.claude/skills/` and `~/.codex/skills/`.
+The card files in `references/cards/` are the source of truth. `tools/perf-retrieval/library.mjs` in the RoguefortSkills repository validates them and regenerates `references/index/` and `references/README.md`:
+
+- `node tools/perf-retrieval/library.mjs check` verifies every card is exactly seven lines with a valid id and lens.
+- `node tools/perf-retrieval/library.mjs build` rewrites the index files and the README from the cards.
+
+To add a project, mine its commit history into cards and examples with the pipeline described in `tools/perf-retrieval/README.md`, then run `build`. After changing the library, copy `skills/perf-opportunities` over the installed copies in `~/.claude/skills/` and `~/.codex/skills/`.
