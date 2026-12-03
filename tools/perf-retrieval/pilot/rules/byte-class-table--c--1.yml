@@ -1,0 +1,19 @@
+id: byte-class-table--c--1
+language: c
+message: "byte-class-table: a character is classified with range comparisons against character literals (c >= 'a' && c <= 'z'); a 256-entry class table needs one load."
+rule:
+  kind: binary_expression
+  all:
+    - has: { field: operator, regex: "^&&$" }
+    - has:
+        field: left
+        kind: binary_expression
+        all:
+          - has: { field: operator, regex: "^(>=|>|<=|<)$" }
+          - has: { kind: char_literal }
+    - has:
+        field: right
+        kind: binary_expression
+        all:
+          - has: { field: operator, regex: "^(>=|>|<=|<)$" }
+          - has: { kind: char_literal }

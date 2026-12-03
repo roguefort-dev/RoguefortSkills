@@ -1,0 +1,59 @@
+id: bulk-copy-primitive--rust--1
+language: rust
+message: "bulk-copy-primitive: element-by-element copy loop that could be copy_from_slice/copy_within."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  any:
+    - kind: for_expression
+      all:
+        - has:
+            field: pattern
+            kind: identifier
+            pattern: $I
+        - has:
+            field: body
+            pattern: "{ $D[$X] = $S[$Y]; }"
+        - has:
+            field: body
+            has:
+              kind: expression_statement
+              has:
+                kind: assignment_expression
+                all:
+                  - has:
+                      field: left
+                      kind: index_expression
+                      has:
+                        nthChild: 2
+                        any:
+                          - pattern: $I
+                          - has: { pattern: $I, stopBy: end }
+                  - has:
+                      field: right
+                      kind: index_expression
+                      has:
+                        nthChild: 2
+                        any:
+                          - pattern: $I
+                          - has: { pattern: $I, stopBy: end }
+                        not:
+                          any:
+                            - kind: index_expression
+                            - has: { kind: index_expression, stopBy: end }
+    - kind: for_expression
+      all:
+        - any:
+            - pattern: "for ($A, $B) in $IT { *$A = *$B; }"
+            - pattern: "for ($A, $B) in $IT { *$A = $B; }"
+            - pattern: "for ($A, $B) in $IT { *$B = *$A; }"
+            - pattern: "for ($A, $B) in $IT { *$B = $A; }"
+        - has:
+            field: value
+            has: { stopBy: end, kind: field_identifier, regex: "^zip$" }
+

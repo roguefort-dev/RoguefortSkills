@@ -1,0 +1,69 @@
+id: bulk-copy-primitive--rust--2
+language: rust
+message: "bulk-copy-primitive: loop that writes the same constant into every element instead of slice::fill."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  any:
+    - kind: for_expression
+      all:
+        - has:
+            field: pattern
+            kind: identifier
+            pattern: $I
+        - has:
+            field: body
+            pattern: "{ $D[$X] = $V; }"
+        - has:
+            field: body
+            has:
+              kind: expression_statement
+              has:
+                kind: assignment_expression
+                all:
+                  - has:
+                      field: left
+                      kind: index_expression
+                      has:
+                        nthChild: 2
+                        any:
+                          - pattern: $I
+                          - has: { pattern: $I, stopBy: end }
+                  - has:
+                      field: right
+                      any:
+                        - kind: integer_literal
+                        - kind: float_literal
+                        - kind: boolean_literal
+                        - kind: char_literal
+                        - kind: unary_expression
+                          has: { any: [ {kind: integer_literal}, {kind: float_literal} ] }
+    - kind: for_expression
+      all:
+        - has:
+            field: pattern
+            pattern: $X
+        - has:
+            field: value
+            any:
+              - pattern: $D.iter_mut()
+              - pattern: "&mut $D"
+        - has:
+            field: body
+            pattern: "{ *$X = $V; }"
+    - pattern: $D.iter_mut().for_each(|$X| *$X = $V)
+    - pattern: "$D.iter_mut().for_each(|$X| { *$X = $V; })"
+constraints:
+  V:
+    any:
+      - kind: integer_literal
+      - kind: float_literal
+      - kind: boolean_literal
+      - kind: char_literal
+      - kind: unary_expression
+        has: { any: [ {kind: integer_literal}, {kind: float_literal} ] }

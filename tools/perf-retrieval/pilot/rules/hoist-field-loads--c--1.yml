@@ -1,0 +1,31 @@
+id: hoist-field-loads--c--1
+language: c
+message: "hoist-field-loads: a for loop re-reads a constant-index element through a pointer (e.g. coef[0]) every iteration; load it into a local before the loop."
+rule:
+  kind: for_statement
+  has:
+    field: body
+    stopBy: end
+    kind: subscript_expression
+    all:
+      - has: { field: argument, kind: identifier, pattern: $A }
+      - has: { field: index, kind: number_literal, pattern: $K }
+      - not:
+          inside:
+            kind: assignment_expression
+            field: left
+      - not:
+          inside:
+            kind: field_expression
+      - not:
+          inside:
+            stopBy: end
+            kind: for_statement
+            field: body
+            has:
+              field: body
+              stopBy: end
+              kind: assignment_expression
+              has:
+                field: left
+                pattern: $A[$K]

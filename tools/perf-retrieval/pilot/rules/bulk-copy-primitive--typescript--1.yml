@@ -1,0 +1,56 @@
+id: bulk-copy-primitive--typescript--1
+language: typescript
+message: "bulk-copy-primitive: element-by-element copy loop that could be TypedArray.set or copyWithin."
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*test-utils*.ts"
+  - "**/__tests__/**"
+  - "**/test/**"
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: increment
+        any:
+          - pattern: $I++
+          - pattern: ++$I
+          - pattern: $I += 1
+          - pattern: $I--
+          - pattern: --$I
+          - pattern: $I -= 1
+    - has:
+        field: body
+        any:
+          - kind: expression_statement
+            has: &copy
+              kind: assignment_expression
+              all:
+                - has:
+                    field: left
+                    kind: subscript_expression
+                    has:
+                      field: index
+                      any:
+                        - pattern: $I
+                        - has: { pattern: $I, stopBy: end }
+                - has:
+                    field: right
+                    kind: subscript_expression
+                    has:
+                      field: index
+                      any:
+                        - pattern: $I
+                        - has: { pattern: $I, stopBy: end }
+                      not:
+                        any:
+                          - kind: subscript_expression
+                          - kind: call_expression
+                          - has: { kind: subscript_expression, stopBy: end }
+                          - has: { kind: call_expression, stopBy: end }
+          - kind: statement_block
+            has:
+              kind: expression_statement
+              has: *copy
+            not:
+              has: { nthChild: 2 }

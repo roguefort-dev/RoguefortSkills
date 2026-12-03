@@ -1,0 +1,24 @@
+id: produce-in-destination--c--5
+language: c
+message: "produce-in-destination: a small local array is filled and then appended or copied into the destination buffer; write into the destination directly."
+rule:
+  kind: declaration
+  all:
+    - has:
+        kind: init_declarator
+        has:
+          field: declarator
+          kind: array_declarator
+          has: { field: declarator, pattern: $O }
+    - precedes:
+        stopBy: end
+        has:
+          stopBy: end
+          kind: call_expression
+          all:
+            - has:
+                field: function
+                regex: "(?i)(add|append|write|push|put|send)"
+            - has:
+                field: arguments
+                has: { kind: identifier, pattern: $O }

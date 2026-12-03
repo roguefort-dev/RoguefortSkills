@@ -1,0 +1,41 @@
+id: skip-redundant-zeroing--typescript--2
+language: typescript
+message: "skip-redundant-zeroing: array cleared with fill(0) and then overwritten by a following loop or set() before it is read."
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*test-utils*.ts"
+  - "**/__tests__/**"
+  - "**/test/**"
+rule:
+  kind: expression_statement
+  all:
+    - has:
+        pattern: $V.fill($Z)
+    - precedes:
+        stopBy: end
+        any:
+          - has:
+              stopBy: end
+              pattern: $V.set($$$A)
+          - matches: wr
+          - has: { stopBy: end, matches: wr }
+utils:
+  wr:
+    any:
+      - kind: for_statement
+      - kind: while_statement
+    has:
+      field: body
+      has:
+        stopBy: end
+        kind: assignment_expression
+        has:
+          field: left
+          kind: subscript_expression
+          has:
+            field: object
+            pattern: $V
+constraints:
+  Z:
+    regex: "^(0|0\\.0|false)$"

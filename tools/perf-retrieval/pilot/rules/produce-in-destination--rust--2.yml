@@ -1,0 +1,55 @@
+id: produce-in-destination--rust--2
+language: rust
+message: "produce-in-destination: a local temporary filled earlier is copied element by element into the destination; write the values into the destination directly."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  kind: expression_statement
+  all:
+    - has:
+        kind: for_expression
+        all:
+          - has: { field: pattern, kind: identifier, pattern: $I }
+          - has:
+              field: body
+              pattern: "{ $D[$X] = $T[$Y]; }"
+          - has:
+              field: body
+              has:
+                kind: expression_statement
+                has:
+                  kind: assignment_expression
+                  has:
+                    field: right
+                    kind: index_expression
+                    has:
+                      nthChild: 2
+                      any:
+                        - pattern: $I
+                        - has: { pattern: $I, stopBy: end }
+    - follows:
+        stopBy: end
+        kind: let_declaration
+        all:
+          - has: { field: pattern, stopBy: end, kind: identifier, pattern: $T }
+          - has:
+              field: value
+              any:
+                - kind: array_expression
+                - kind: macro_invocation
+                  regex: "^vec!"
+          - precedes:
+              stopBy: end
+              has:
+                stopBy: end
+                any:
+                  - pattern: "&mut $T"
+                  - pattern: $T[$K] = $E
+constraints:
+  T:
+    kind: identifier

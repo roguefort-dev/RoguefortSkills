@@ -1,0 +1,8 @@
+id: skip-redundant-zeroing--c--1
+language: c
+message: "skip-redundant-zeroing: zeroing allocation (calloc/zalloc) whose memory may be fully written before it is read."
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: "^(calloc|zalloc|[A-Za-z_]+_zalloc|[A-Za-z_]+_calloc)$"

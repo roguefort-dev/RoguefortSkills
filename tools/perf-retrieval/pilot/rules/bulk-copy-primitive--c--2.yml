@@ -1,0 +1,52 @@
+id: bulk-copy-primitive--c--2
+language: c
+message: "bulk-copy-primitive: loop that fills array elements with a constant one at a time instead of memset."
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: update
+        any:
+          - pattern: $I++
+          - pattern: ++$I
+          - pattern: $I--
+          - pattern: --$I
+    - has:
+        field: body
+        any:
+          - kind: expression_statement
+            has: &fill
+              kind: assignment_expression
+              all:
+                - has:
+                    field: operator
+                    regex: "^=$"
+                - has:
+                    field: right
+                    any:
+                      - kind: number_literal
+                      - kind: char_literal
+                      - kind: "null"
+                      - kind: "false"
+                      - kind: "true"
+                - has:
+                    field: left
+                    kind: subscript_expression
+                    has:
+                      field: index
+                      any:
+                        - pattern: $I
+                        - has: { pattern: $I, stopBy: end }
+          - kind: compound_statement
+            has:
+              kind: expression_statement
+              has: *fill
+            not:
+              has:
+                not:
+                  any:
+                    - kind: comment
+                    - regex: "^[{}]$"
+                    - kind: expression_statement
+                      has: *fill
+

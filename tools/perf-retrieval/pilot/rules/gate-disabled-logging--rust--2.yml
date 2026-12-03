@@ -1,0 +1,37 @@
+id: gate-disabled-logging--rust--2
+language: rust
+message: "gate-disabled-logging: an unconditional print/eprint diagnostic runs inside a loop; gate it behind a debug flag or cfg(debug_assertions), or move it out of the loop."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+  - "**/build.rs"
+  - "**/bin/**"
+  - "**/main.rs"
+rule:
+  kind: macro_invocation
+  all:
+    - regex: "^(e?println|e?print|dbg)!"
+    - inside:
+        stopBy: end
+        any:
+          - kind: for_expression
+          - kind: while_expression
+          - kind: loop_expression
+    - not:
+        inside:
+          stopBy: end
+          kind: if_expression
+          has:
+            field: condition
+            regex: "(?i)(debug|verbose|trace|log|enabled|cfg!)"
+    - not:
+        inside:
+          stopBy: end
+          kind: function_item
+          follows:
+            kind: attribute_item
+            regex: "test"

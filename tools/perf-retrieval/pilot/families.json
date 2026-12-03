@@ -1,0 +1,380 @@
+[
+  {
+    "id": "bulk-copy-primitive",
+    "name": "Replace hand-written copy, fill or search loops with bulk primitives",
+    "cards": ["sqlite-106", "haproxy-092"],
+    "siblings": ["pcsx2-137", "dolphin-259", "duckstation-032", "ppsspp-014", "memcached-072", "dolphin-308"],
+    "evidence": "A loop that moves, fills, compares or searches contiguous elements one at a time (dst[i] = src[i], buf[i] = 0, scanning for a delimiter byte) with no per-element transformation.",
+    "preconditions": [
+      "Source and destination are contiguous spans (or the stride equals the row size)",
+      "The loop body does nothing per element other than the copy, fill, compare or search",
+      "Overlap semantics are known so the right primitive (copy vs move) can be chosen",
+      "Spans are typically longer than a few elements, so call overhead does not dominate"
+    ],
+    "change": "Call the platform's tuned bulk primitive (memcpy/memmove/memset/memchr, copy_from_slice, TypedArray.set, indexOf) for the whole span.",
+    "already_applied": "The span is moved, filled or searched with a single library call rather than an explicit element loop.",
+    "not_this": [
+      {"card": "curl-088", "reason": "Loop also transforms some bytes; the change is to find clean runs and bulk-append them, which needs a scan, not a single call"},
+      {"card": "haproxy-091", "reason": "Small fixed-size moves; recommends direct loads and stores instead of a generic call (opposite direction)"},
+      {"card": "netty-107", "reason": "Inlines tiny bulk operations below a size threshold, the opposite change"},
+      {"card": "tigerbeetle-064", "reason": "About choosing memcpy vs memmove for overlap correctness, not replacing a loop"},
+      {"card": "duckdb-115", "reason": "Hand-written SWAR/SIMD scanning rather than handing the work to a library primitive"},
+      {"card": "nginx-090", "reason": "Rewrites the loop to process a machine word at a time by hand"}
+    ],
+    "shape": "syntactic",
+    "rust": "A `for i in 0..n { dst[i] = src[i]; }` or byte-by-byte `while` search instead of `copy_from_slice`, `fill`, or `memchr`/`iter().position`.",
+    "typescript": "A `for` loop copying or zeroing typed-array elements, or scanning for a byte, instead of `TypedArray.set`, `fill`, `copyWithin` or `indexOf`."
+  },
+  {
+    "id": "pow2-division-to-shift",
+    "name": "Replace power-of-two division and modulo with shifts and masks",
+    "cards": ["opus-042", "rocksdb-119"],
+    "siblings": ["netty-095", "mgba-044", "melonds-055"],
+    "evidence": "Integer division or modulo by a value that is a power of two (a literal like 2 or 4, or a capacity field kept at a power of two) on a hot path, often on signed types so the compiler cannot emit a plain shift.",
+    "preconditions": [
+      "The divisor is a power of two, either a constant or an invariant the code maintains",
+      "The dividend is non-negative (or unsigned), or the rounding difference for negative values is acceptable",
+      "The operation sits on a hot path such as an inner loop or per-sample/per-element code"
+    ],
+    "change": "Write the division as a right shift and the modulo as a bitwise AND with (divisor - 1), using unsigned types where possible.",
+    "already_applied": "Index and scaling arithmetic uses >> and & (size - 1) on unsigned values, with the power-of-two invariant documented or asserted.",
+    "not_this": [
+      {"card": "melonds-016", "reason": "Divisor is an arbitrary loop-invariant value; recommends multiplying by a precomputed reciprocal"},
+      {"card": "dolphin-248", "reason": "Division by an arbitrary compile-time constant replaced by multiply-shift, which compilers already do"},
+      {"card": "opus-038", "reason": "Adds new power-of-two entry points to a range coder; an API change rather than a local rewrite"},
+      {"card": "curl-092", "reason": "Moves floating-point rate arithmetic to integers, a different change"},
+      {"card": "opus-049", "reason": "Removes division from ratio comparisons by cross-multiplying"}
+    ],
+    "shape": "syntactic",
+    "rust": "`idx % self.capacity` or `x / 4` on `i32`/`isize` where capacity is always a power of two, instead of `idx & self.mask` or `x >> 2` on unsigned types.",
+    "typescript": "`i % size` or `Math.floor(i / 8)` on non-negative integers where size is a power of two, instead of `i & (size - 1)` or `i >> 3`."
+  },
+  {
+    "id": "skip-redundant-zeroing",
+    "name": "Stop zeroing memory that is overwritten before it is read",
+    "cards": ["sqlite-070", "opus-011", "nginx-066", "curl-098"],
+    "siblings": ["haproxy-066", "redis-096", "dolphin-179", "duckstation-216", "pebble-061", "postgresql-185"],
+    "evidence": "A buffer is allocated zeroed or cleared with memset/fill and then every element (or every element later read) is written by a following loop or call before any read; or a reusable container is emptied by rewriting every slot instead of resetting its count.",
+    "preconditions": [
+      "Every byte that is later read is written after the clear and before the read",
+      "No consumer (checksum, serializer, padding reader) reads the cleared bytes",
+      "The memory does not cross a trust boundary where stale data would leak"
+    ],
+    "change": "Remove the clear (use a non-zeroing allocation), or narrow it to the prefix or count that is actually read.",
+    "already_applied": "Buffers are allocated uninitialised or with capacity only and filled directly, and reusable containers are reset by setting their length to zero.",
+    "not_this": [
+      {"card": "memcached-049", "reason": "Wiping is required because the memory may hold secrets or non-zero data"},
+      {"card": "jemalloc-125", "reason": "Tracks which pages are already zero across the allocator; needs allocator-wide state"},
+      {"card": "ppsspp-028", "reason": "Restructures clear-then-accumulate so the first contributor writes; a different change to the accumulation"}
+    ],
+    "shape": "syntactic",
+    "rust": "`let mut v = vec![0u8; n];` immediately followed by a loop that assigns every `v[i]`, or `buf.iter_mut().for_each(|x| *x = 0)` before a full overwrite.",
+    "typescript": "`new Float32Array(n)` or `arr.fill(0)` followed by a loop that writes every index before any read, or clearing a pooled array slot by slot instead of resetting a length counter."
+  },
+  {
+    "id": "produce-in-destination",
+    "name": "Write output directly into the destination buffer",
+    "cards": ["pcsx2-159", "haproxy-070"],
+    "siblings": ["rocksdb-080", "redis-088", "duckstation-158", "zstd-058", "netty-053"],
+    "evidence": "A function fills a local temporary buffer or struct and then copies the whole thing into the caller's output or final buffer, with no use of the temporary after the copy.",
+    "preconditions": [
+      "The destination is available and large enough at the point the temporary is filled",
+      "The producer does not read the destination's old contents while writing (no harmful aliasing with inputs)",
+      "Partial or failed production cannot leave the destination in a state the caller treats as valid, or that is acceptable"
+    ],
+    "change": "Pass the destination (or a slice of it) to the producer so it writes there and delete the temporary and the copy.",
+    "already_applied": "The producer takes an output slice or writer and writes results straight into it; no temp-then-copy step exists.",
+    "not_this": [
+      {"card": "redis-087", "reason": "Producer's whole buffer is handed over by move or swap; covered by move-instead-of-copy"},
+      {"card": "snes9x-045", "reason": "Producer writes into a cross-thread ring buffer; needs a pipeline view, not one function"},
+      {"card": "mgba-129", "reason": "Renders into device-readable ring buffers; concurrency and device scope"},
+      {"card": "duckstation-010", "reason": "Avoids copying the input before processing it, not the output after producing it"},
+      {"card": "h2o-054", "reason": "Fuses a copy with a transform in one loop rather than removing an intermediate buffer"}
+    ],
+    "shape": "syntactic",
+    "rust": "A local `let mut tmp = [0f32; N];` (or `Vec`) filled by a loop, then `out[..N].copy_from_slice(&tmp)` or `out.extend_from_slice(&tmp)`.",
+    "typescript": "A temporary typed array or array filled in a loop and then `out.set(tmp, offset)` or element-wise copied into the result."
+  },
+  {
+    "id": "hoist-field-loads",
+    "name": "Load loop-invariant fields into locals before the loop",
+    "cards": ["haproxy-093"],
+    "siblings": ["mgba-017", "mgba-008", "nginx-092", "mgba-139", "sqlite-097", "dolphin-163", "ppsspp-065"],
+    "evidence": "Inside a hot loop, the code repeatedly reads fields through a pointer, `this`/`self` or a global (and may accumulate into a field) even though those fields are not changed during the loop.",
+    "preconditions": [
+      "The fields are not modified inside the loop, by the loop body or by any callee it calls",
+      "No other thread changes the fields during the loop",
+      "For accumulation into a field, nothing reads the field before the loop ends"
+    ],
+    "change": "Copy the invariant fields into locals before the loop, accumulate into locals, and write results back once after the loop.",
+    "already_applied": "The loop body uses only locals for configuration and running state, with a single write-back after the loop.",
+    "not_this": [
+      {"card": "opus-039", "reason": "Adds a restrict qualifier, a C-only aliasing annotation rather than local copies"},
+      {"card": "mgba-218", "reason": "Restrict annotation on buffers; C-specific"},
+      {"card": "mesen2-006", "reason": "Hoists computed loop-invariant expressions, not repeated memory loads"}
+    ],
+    "shape": "syntactic",
+    "rust": "A loop over `&mut self` data that reads `self.gain`, `self.state` or `self.buf.len()` each iteration and updates `self.acc += ...` instead of using `let gain = self.gain;` and a local accumulator.",
+    "typescript": "A `for` loop that reads `this.coeff`, `this.buffer.length` or `obj.field` each iteration and does `this.sum += x` rather than caching them in `const`/`let` locals."
+  },
+  {
+    "id": "independent-accumulators",
+    "name": "Split a serial reduction into several independent accumulators",
+    "cards": ["liquiddsp-058", "dolphin-166"],
+    "siblings": ["duckstation-233"],
+    "evidence": "A long reduction loop (sum, dot product, sum of squares, hash/CRC) where every iteration updates the same single accumulator, so each step waits for the previous one.",
+    "preconditions": [
+      "The combining operation is associative, or the change in floating-point rounding is acceptable",
+      "The loop is long enough that latency, not memory bandwidth, limits it",
+      "A remainder for lengths not divisible by the accumulator count can be handled"
+    ],
+    "change": "Keep two to four independent accumulators updated from interleaved elements and combine them after the loop, with a tail for leftover elements.",
+    "already_applied": "The loop advances by 2 to 8 elements per iteration into separate partial sums that are added together after the loop.",
+    "not_this": [
+      {"card": "ppsspp-171", "reason": "Uses a SIMD vector accumulator with a horizontal reduce; intrinsics-only form"},
+      {"card": "opus-058", "reason": "Recursive filter state cannot be split; the change reorders operations on the feedback path"},
+      {"card": "sqlite-115", "reason": "Plain unrolling with a tail, without breaking the dependency chain"},
+      {"card": "liquiddsp-060", "reason": "Keeps SIMD accumulators in registers instead of unions; SIMD-specific"}
+    ],
+    "shape": "syntactic",
+    "rust": "`let mut acc = 0.0; for i in 0..n { acc += a[i] * b[i]; }` or `iter().sum()` over a long f32 slice with a single running total.",
+    "typescript": "`let s = 0; for (let i = 0; i < n; i++) s += a[i] * b[i];` over a long Float32Array/Float64Array."
+  },
+  {
+    "id": "byte-class-table",
+    "name": "Classify or decode bytes with a 256-entry lookup table",
+    "cards": ["sqlite-100", "curl-090"],
+    "siblings": ["nginx-091", "haproxy-097", "pcsx2-166", "ppsspp-062"],
+    "evidence": "Per-byte code that classifies or decodes a character with a chain of range comparisons (c >= 'a' && c <= 'z' || ...), a switch, a regex test or a locale-aware library call, inside a scanning or decoding loop.",
+    "preconditions": [
+      "The input unit is a byte (or a small code unit) so a 256-entry table covers every value",
+      "The classification or decoded value depends only on that byte",
+      "The function runs per byte in a hot scanner, parser or codec"
+    ],
+    "change": "Build a static 256-entry table of class bits or decoded values (with an invalid marker) and replace the comparisons with one indexed load.",
+    "already_applied": "The loop indexes a constant `[u8; 256]`/`Uint8Array(256)` table by the byte and tests bits of the result.",
+    "not_this": [
+      {"card": "simdjson-037", "reason": "Nibble tables held in SIMD registers; intrinsics-only form"},
+      {"card": "snes9x-111", "reason": "Replaces range comparisons with bit tests rather than a table"},
+      {"card": "duckdb-105", "reason": "Detects an ASCII-only input once and switches to a cheaper path"},
+      {"card": "ppsspp-141", "reason": "Tabulates an expensive pure function of a small key; covered by small-domain-table"}
+    ],
+    "shape": "syntactic",
+    "rust": "`matches!(c, b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-')` or `if`/`match` chains on each byte of a slice, or hex/base64 decoding via `match`.",
+    "typescript": "Per-character `/[A-Za-z0-9]/.test(ch)`, `charCodeAt` range comparisons or `switch` in a parser loop instead of a `Uint8Array(256)` table."
+  },
+  {
+    "id": "gate-disabled-logging",
+    "name": "Check the log level before building log messages",
+    "cards": ["mgba-030", "rocksdb-185", "curl-110"],
+    "siblings": ["pcsx2-078", "ppsspp-026", "duckstation-224", "mesen2-150", "redis-043", "netty-174", "pcsx2-136"],
+    "evidence": "A hot path formats strings, serializes objects, reads clocks or computes values whose only consumer is a log, trace or debug hook, before the logger decides whether that level or hook is enabled.",
+    "preconditions": [
+      "The computed value is used only by the log, trace or instrumentation call",
+      "The computation has no side effects other code relies on",
+      "A cheap enabled-check (level, flag, null hook) is available"
+    ],
+    "change": "Guard the message construction and any work feeding it with the logger's enabled check, or pass a lazily evaluated argument.",
+    "already_applied": "Expensive log arguments sit inside an `if enabled(level)` block or a closure the logger calls only when the level is on.",
+    "not_this": [
+      {"card": "sqlite-148", "reason": "Removes features at compile time via build configuration"},
+      {"card": "curl-111", "reason": "Build switches remove struct fields and table entries"},
+      {"card": "curl-115", "reason": "Compile-time debug switches and batched debug output"},
+      {"card": "curl-166", "reason": "Rate-limits progress rendering rather than gating on a level"},
+      {"card": "rocksdb-047", "reason": "Skips work for a non-logging consumer; covered by skip-unconsumed-output"}
+    ],
+    "shape": "syntactic",
+    "rust": "`let msg = format!(\"{:?}\", state); debug!(\"{}\", msg);` or `trace!(\"{}\", expensive_summary(&buf))` without a `log_enabled!` guard, or `Instant::now()` taken only for a trace line.",
+    "typescript": "`logger.debug(JSON.stringify(obj))` or `console.debug(`...${expensive()}`)` evaluated on every call regardless of the active log level."
+  },
+  {
+    "id": "reuse-buffer-across-calls",
+    "name": "Keep scratch buffers alive and reuse them across calls",
+    "cards": ["rocksdb-074", "curl-060"],
+    "siblings": ["redis-084", "mgba-135", "sqlite-076", "mesen2-064", "duckstation-161", "envoy-072", "pcsx2-041", "pebble-070", "flycast-137"],
+    "evidence": "A function that runs repeatedly (per block, frame, message or row) allocates a container or scratch buffer on entry and drops or shrinks it on exit, although the owning object or loop persists between calls.",
+    "preconditions": [
+      "There is a long-lived owner (object, loop scope or worker) that can hold the buffer",
+      "Only one use is active at a time (no reentrancy or concurrent use)",
+      "Leftover contents can be cleared cheaply or are always overwritten",
+      "Retaining the peak capacity is acceptable for memory"
+    ],
+    "change": "Store the buffer in the long-lived owner, clear it (keeping capacity) at the start of each use, and stop freeing or shrinking it after each call.",
+    "already_applied": "The buffer is a struct field or outer-scope variable that is `clear()`ed or length-reset per call, so steady-state calls allocate nothing.",
+    "not_this": [
+      {"card": "curl-068", "reason": "Borrows an idle buffer owned by another component; requires a whole-program ownership view"},
+      {"card": "pcsx2-108", "reason": "Makes the caller supply scratch, an API change across call sites"},
+      {"card": "nats-067", "reason": "Shrinks long-lived containers to give memory back, the opposite trade"},
+      {"card": "kafka-058", "reason": "Lazily sizes and shrinks buffers to actual use after bursts"},
+      {"card": "opus-104", "reason": "Reorders stages so scratch lifetimes do not overlap"}
+    ],
+    "shape": "semantic",
+    "rust": "`fn process(&mut self, input: &[f32]) { let mut scratch = Vec::with_capacity(n); ... }` called per block, or `buf.shrink_to_fit()` after each use, instead of a `self.scratch` field that is cleared.",
+    "typescript": "`new Float32Array(n)` or `[]` created inside a per-frame or per-message method of a long-lived object instead of a reused field reset with `length = 0` or a fill."
+  },
+  {
+    "id": "multi-output-per-pass",
+    "name": "Compute several adjacent outputs per pass to share each load",
+    "cards": ["cmsisdsp-007", "opus-082"],
+    "siblings": ["cmsisdsp-020"],
+    "evidence": "A sliding-window kernel (FIR, correlation over lags, decimation, matrix-vector product) computes one output per outer iteration with an inner loop over taps, so every coefficient and input sample is reloaded for each output.",
+    "preconditions": [
+      "Outputs are independent of each other (no recursion on previous outputs)",
+      "Neighbouring outputs read the same coefficients against shifted inputs",
+      "The tap count or input length is large enough for load reuse to matter",
+      "Leftover outputs that do not fill a block can be handled by a remainder path"
+    ],
+    "change": "Process two to eight neighbouring outputs in the same tap loop, loading each coefficient once into separate accumulators, with a remainder path for leftover outputs.",
+    "already_applied": "The outer loop steps by several outputs and the inner loop keeps sum0..sum3 (or similar) fed from one coefficient load and a rotating window of inputs.",
+    "not_this": [
+      {"card": "cmsisdsp-006", "reason": "Specializes kernels per tap-count bucket with coefficients held in registers"},
+      {"card": "cmsisdsp-008", "reason": "Interchanges loops so coefficient blocks stay resident"},
+      {"card": "opus-064", "reason": "Pushes several samples through a recursive filter, where outputs depend on each other"},
+      {"card": "opus-008", "reason": "Routes duplicate loops through one shared kernel; needs cross-function view"},
+      {"card": "opus-056", "reason": "Pre-adds symmetric taps; requires coefficient symmetry and changes the arithmetic"},
+      {"card": "cmsisdsp-021", "reason": "Vectorizes across outputs with broadcast coefficients; SIMD-specific"}
+    ],
+    "shape": "semantic",
+    "rust": "`for n in 0..out.len() { let mut acc = 0.0; for k in 0..taps.len() { acc += taps[k] * x[n + k]; } out[n] = acc; }`.",
+    "typescript": "Nested `for` loops computing `y[n] += h[k] * x[n + k]` one output at a time over Float32Arrays."
+  },
+  {
+    "id": "config-table-precompute",
+    "name": "Precompute configuration-dependent per-index factors at setup",
+    "cards": ["liquiddsp-021", "liquiddsp-028"],
+    "siblings": ["liquiddsp-024", "mesen2-149", "ppsspp-005"],
+    "evidence": "Each processing call recomputes, for every index i, a factor that depends only on i and setup-time parameters (sin/cos of 2*pi*i*k/N, a calibration ratio, a window or normalization value, a sqrt of a parameter).",
+    "preconditions": [
+      "The factor depends only on the index and on parameters fixed between reconfigurations",
+      "The object or plan persists across many calls so setup cost is amortized",
+      "The table size (N, or N squared for a matrix) is acceptable in memory",
+      "Every parameter change rebuilds the table"
+    ],
+    "change": "Compute the factors once into an array when the object is created or reconfigured and index that array in the per-call loop.",
+    "already_applied": "The constructor or plan step fills a twiddle, window or gain array and the processing loop only multiplies by table entries.",
+    "not_this": [
+      {"card": "cmsisdsp-003", "reason": "Rearranges an existing twiddle table into SIMD load order; layout for vector loops"},
+      {"card": "opus-047", "reason": "Folds a constant scale into stored data instead of tabulating per-index factors"},
+      {"card": "ppsspp-141", "reason": "Tabulates a function of a small input value, not of position and configuration"},
+      {"card": "opus-016", "reason": "Steps a recurrence row forward instead of storing a table"}
+    ],
+    "shape": "semantic",
+    "rust": "A `process(&mut self, buf: &mut [Complex<f32>])` that calls `(2.0 * PI * i as f32 * k as f32 / n as f32).sin_cos()` or `(self.gain / self.ref_level).sqrt()` inside the loop on every call.",
+    "typescript": "A per-block method computing `Math.cos(2 * Math.PI * i * k / N)` or `Math.sqrt(this.param)` for each element instead of reading a table built in the constructor."
+  },
+  {
+    "id": "small-domain-table",
+    "name": "Tabulate a pure function over its small input domain",
+    "cards": ["ppsspp-141", "liquiddsp-032", "opus-020"],
+    "siblings": ["redis-111", "snes9x-131", "duckdb-100", "sqlite-101", "aeron-070"],
+    "evidence": "A hot path calls an expensive deterministic function, or a per-variant dispatch, whose input takes only a few hundred or thousand distinct values (a byte, a symbol index, a small (n,k) pair), recomputing the same results repeatedly.",
+    "preconditions": [
+      "The function is pure: its result depends only on the small key",
+      "The key domain is small and bounded so the full table fits comfortably in memory",
+      "The function is called far more often than the table size"
+    ],
+    "change": "Precompute the result for every key once (at build time, startup or construction) and replace the call with a table lookup.",
+    "already_applied": "Results come from a constant or construction-time array indexed by the key.",
+    "not_this": [
+      {"card": "sqlite-100", "reason": "Replaces chains of range comparisons for byte classes; covered by byte-class-table"},
+      {"card": "liquiddsp-021", "reason": "Factors depend on position and configuration, not on an input value"},
+      {"card": "pcsx2-106", "reason": "Memoizes lazily by a packed key because the domain is too large to tabulate fully"},
+      {"card": "mgba-183", "reason": "Advances a bit-serial recurrence k bits at a time, a different algorithmic change"}
+    ],
+    "shape": "semantic",
+    "rust": "A `fn map_symbol(&self, s: u8) -> Complex<f32>` doing trig or a `match self.scheme` per call, or a binomial computed by a loop for small bounded n,k.",
+    "typescript": "A function computing `Math.pow`, gamma/sRGB conversion or a modulation point for a value in 0..255 on every call instead of indexing a prebuilt array."
+  },
+  {
+    "id": "prescan-fast-path",
+    "name": "Return the input unchanged when a cheap scan shows nothing to transform",
+    "cards": ["curl-035", "nats-065"],
+    "siblings": ["envoy-077", "mesen2-129", "nginx-093", "aeron-058", "kafka-059"],
+    "evidence": "A transform (escaping, normalization, case folding, quoting) always allocates a new output and runs the full transform, even though most inputs contain nothing it would change.",
+    "preconditions": [
+      "A read-only check exists that is exactly as strict as the transform",
+      "Most real inputs need no change",
+      "Returning or sharing the original input is semantically safe (immutable or copy-on-write)"
+    ],
+    "change": "Run the cheap check first and return the input (or a shared empty result) unchanged, allocating and transforming only from the first byte that needs it.",
+    "already_applied": "The function scans for a special character and returns early with the original value; the copy starts only at the first change.",
+    "not_this": [
+      {"card": "opus-012", "reason": "Skips computing outputs nobody consumes, not identity transforms"},
+      {"card": "ppsspp-205", "reason": "Generic cheap pre-check that rejects work; does not prove the transform is a no-op"},
+      {"card": "tigerbeetle-025", "reason": "Short-circuits algorithmically trivial or degenerate cases"},
+      {"card": "dolphin-158", "reason": "Narrows a slow path to the exact inputs needing it within branching logic"}
+    ],
+    "shape": "semantic",
+    "rust": "A `fn escape(s: &str) -> String` that always builds a new `String` char by char instead of returning `Cow::Borrowed(s)` when no byte needs escaping.",
+    "typescript": "An `escapeHtml(s)` that always runs `replace` chains or builds a new string, without a `/[<>&\"]/.test(s)` check that returns `s` as is."
+  },
+  {
+    "id": "skip-unconsumed-output",
+    "name": "Skip computing results that no consumer will use",
+    "cards": ["opus-012", "rocksdb-047"],
+    "siblings": ["pcsx2-155", "melonds-104", "dolphin-314", "dolphin-212", "dolphin-255", "duckstation-297"],
+    "evidence": "A function computes an optional output, a verification value or a side result unconditionally, while a condition visible in the same function (a null/None output parameter, a disabled flag, a known-zero gain, in-place aliasing) means the result is discarded.",
+    "preconditions": [
+      "The condition that makes the result unused is visible locally",
+      "The skipped computation has no side effects (such as filter state updates) other code relies on",
+      "The computation is expensive relative to the condition check"
+    ],
+    "change": "Guard the computation with the same condition as its only consumer so it runs only when its result is used.",
+    "already_applied": "Optional outputs are computed inside `if let Some(out)` / `if (out)` blocks and disabled consumers short-circuit the work feeding them.",
+    "not_this": [
+      {"card": "mgba-030", "reason": "Gating log message construction on a level; covered by gate-disabled-logging"},
+      {"card": "zstd-032", "reason": "Resolves derived work by effort level in configuration"},
+      {"card": "snes9x-023", "reason": "Skips a pass because a later stage repeats it; needs a pipeline view"},
+      {"card": "curl-035", "reason": "Detects identity transforms; covered by prescan-fast-path"}
+    ],
+    "shape": "semantic",
+    "rust": "`let energy = compute_energy(&buf); if let Some(e) = out_energy { *e = energy; }`, or copying `input` to `output` when they are the same slice.",
+    "typescript": "Computing a statistic, checksum or secondary array before checking `if (opts.wantStats)` or `if (out !== undefined)`."
+  },
+  {
+    "id": "move-instead-of-copy",
+    "name": "Move or swap buffers instead of copying their contents",
+    "cards": ["redis-087", "melonds-050"],
+    "siblings": ["sqlite-071", "zstd-027"],
+    "evidence": "A buffer's contents are copied (clone, memcpy, element loop) into another buffer and the source is then dropped, cleared or overwritten without being read again, for example a copy of the next state into the current state at the end of each iteration.",
+    "preconditions": [
+      "The source is not read after the copy (or is about to be overwritten anyway)",
+      "Ownership of the source can be transferred, or both buffers have the same type and size so they can be swapped",
+      "No other holder keeps a reference that expects the old location to hold the data"
+    ],
+    "change": "Transfer ownership or swap the two buffer references instead of copying the elements.",
+    "already_applied": "The code uses a move, `mem::swap`/`mem::take`, or flips a front/back index rather than copying the buffer.",
+    "not_this": [
+      {"card": "tigerbeetle-051", "reason": "Shares one buffer via reference counting; needs shared ownership"},
+      {"card": "simdjson-034", "reason": "Deliberately copies when the buffer is poorly filled"},
+      {"card": "pcsx2-159", "reason": "Producer writes into the final buffer; covered by produce-in-destination"},
+      {"card": "ppsspp-017", "reason": "Introduces ping-pong scratch to avoid in-place expansion, a different restructuring"}
+    ],
+    "shape": "semantic",
+    "rust": "`self.prev = self.cur.clone();` or `prev.copy_from_slice(&cur)` at the end of each step when `cur` is overwritten next, instead of `std::mem::swap(&mut self.prev, &mut self.cur)`.",
+    "typescript": "`prev.set(cur)` or `prev = cur.slice()` each frame when `cur` is refilled next, instead of swapping the two array references."
+  },
+  {
+    "id": "coalesce-allocations",
+    "name": "Allocate an object and its variable-size parts in one block",
+    "cards": ["sqlite-069"],
+    "siblings": ["redis-060", "seastar-052", "tokio-031", "nginx-036", "envoy-044"],
+    "evidence": "A constructor or init function makes several separate allocations (header plus arrays, several arrays sized from the same parameters, related strings) whose lifetimes are identical and which are all freed together.",
+    "preconditions": [
+      "All parts are allocated at the same time with sizes known then",
+      "All parts are freed together and none is resized independently later",
+      "No part needs separate ownership or independent reallocation"
+    ],
+    "change": "Allocate one block sized for all parts and carve the header, arrays and strings out of it.",
+    "already_applied": "One allocation backs the object, with offsets, slices or views pointing into it for each part.",
+    "not_this": [
+      {"card": "duckdb-080", "reason": "Introduces a slab allocator for many uniform objects; allocator-level change"},
+      {"card": "netty-048", "reason": "Pooled size-class allocator for large chunks"},
+      {"card": "postgresql-096", "reason": "Shrinks the allocator's per-allocation header"},
+      {"card": "rocksdb-081", "reason": "Embeds a fixed-size owned member by value instead of behind a pointer"}
+    ],
+    "shape": "semantic",
+    "rust": "A `new(n)` that creates several `Vec::with_capacity(n)` or `vec![0.0; n]` fields (state, history, scratch) that never grow, instead of one `Vec` split with offsets or `split_at_mut`.",
+    "typescript": "A constructor creating several `new Float32Array(n)` fields sized from the same parameter instead of one `ArrayBuffer` with `subarray` views."
+  }
+]

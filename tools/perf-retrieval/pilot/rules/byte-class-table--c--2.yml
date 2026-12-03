@@ -1,0 +1,29 @@
+id: byte-class-table--c--2
+language: c
+message: "byte-class-table: a scanning loop classifies or decodes each byte with a ctype-style call or macro (isxdigit, ISUNRESERVED, needs_escaping, strtoul base 16); a 256-entry table lookup is cheaper."
+rule:
+  kind: call_expression
+  all:
+    - any:
+        - has:
+            field: function
+            regex: "^(is(alpha|digit|xdigit|alnum|space|upper|lower|punct|print|graph|cntrl|blank)|IS[A-Z]+|[A-Za-z]+_is[a-z_]+|[a-z_]*needs_escaping|to(upper|lower)|[a-z_]*hexval)$"
+        - all:
+            - has: { field: function, regex: "^(strtoul|strtol)$" }
+            - has:
+                field: arguments
+                has: { nthChild: 3, regex: "^16$" }
+    - any:
+        - inside:
+            stopBy: end
+            any:
+              - kind: for_statement
+              - kind: while_statement
+              - kind: do_statement
+        - has:
+            field: arguments
+            has:
+              nthChild: 1
+              any:
+                - kind: subscript_expression
+                - kind: pointer_expression

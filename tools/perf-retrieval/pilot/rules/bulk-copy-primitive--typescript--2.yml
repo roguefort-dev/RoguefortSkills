@@ -1,0 +1,57 @@
+id: bulk-copy-primitive--typescript--2
+language: typescript
+message: "bulk-copy-primitive: loop that writes the same constant into every element instead of TypedArray.fill."
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*test-utils*.ts"
+  - "**/__tests__/**"
+  - "**/test/**"
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: increment
+        any:
+          - pattern: $I++
+          - pattern: ++$I
+          - pattern: $I += 1
+          - pattern: $I--
+          - pattern: --$I
+          - pattern: $I -= 1
+    - has:
+        field: body
+        any:
+          - kind: expression_statement
+            has: &fill
+              kind: assignment_expression
+              all:
+                - has:
+                    field: left
+                    kind: subscript_expression
+                    has:
+                      field: index
+                      any:
+                        - pattern: $I
+                        - has: { pattern: $I, stopBy: end }
+                - has:
+                    field: right
+                    any:
+                      - kind: number
+                      - kind: "true"
+                      - kind: "false"
+                      - kind: "null"
+                      - kind: unary_expression
+                        has: { kind: number }
+          - kind: statement_block
+            has:
+              kind: expression_statement
+              has: *fill
+            not:
+              has:
+                not:
+                  any:
+                    - kind: comment
+                    - regex: "^[{}]$"
+                    - kind: expression_statement
+                      has: *fill

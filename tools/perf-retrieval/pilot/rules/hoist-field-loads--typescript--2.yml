@@ -1,0 +1,38 @@
+id: hoist-field-loads--typescript--2
+language: typescript
+message: "hoist-field-loads: the loop condition re-reads a bound through this (this.buffer.length, this.size) every iteration; copy it into a const before the loop."
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*test-utils*.ts"
+  - "**/__tests__/**"
+  - "**/test/**"
+rule:
+  any:
+    - kind: for_statement
+      has:
+        field: condition
+        has: &cmp
+          kind: binary_expression
+          has: { field: operator, regex: "^(<|<=|>|>=|!=|!==)$" }
+          all:
+            - has:
+                field: right
+                any:
+                  - pattern: this.$F
+                  - pattern: this.$F.$G
+                  - pattern: this.$F.$G.$H
+    - kind: while_statement
+      has:
+        field: condition
+        has:
+          stopBy: end
+          kind: binary_expression
+          has: { field: operator, regex: "^(<|<=|>|>=|!=|!==)$" }
+          all:
+            - has:
+                field: right
+                any:
+                  - pattern: this.$F
+                  - pattern: this.$F.$G
+                  - pattern: this.$F.$G.$H

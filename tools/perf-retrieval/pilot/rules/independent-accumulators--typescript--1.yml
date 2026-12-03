@@ -1,0 +1,47 @@
+id: independent-accumulators--typescript--1
+language: typescript
+message: "independent-accumulators: a reduction loop adds every array element into one accumulator (s += a[i] * b[i]); split it across 2-4 independent partial sums."
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*test-utils*.ts"
+  - "**/__tests__/**"
+  - "**/test/**"
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: body
+        stopBy: end
+        any:
+          - kind: augmented_assignment_expression
+            all:
+              - has: { field: operator, regex: "^(\\+|\\^|\\|)=$" }
+              - has: { field: left, kind: identifier, pattern: $S }
+              - has:
+                  field: right
+                  any:
+                    - kind: subscript_expression
+                    - has: { stopBy: end, kind: subscript_expression }
+          - kind: assignment_expression
+            pattern: $S = $S + $E
+            has: { field: right, stopBy: end, kind: subscript_expression }
+    - not:
+        has:
+          field: body
+          stopBy: end
+          kind: augmented_assignment_expression
+          has: { field: operator, regex: "^(\\+|\\^|\\|)=$" }
+          all:
+            - has: { field: left, kind: identifier }
+            - not:
+                has: { field: left, pattern: $S }
+            - not:
+                has: { field: right, kind: number }
+    - not:
+        has:
+          field: body
+          stopBy: end
+          any:
+            - kind: for_statement
+            - kind: while_statement

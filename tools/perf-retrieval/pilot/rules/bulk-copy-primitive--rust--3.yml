@@ -1,0 +1,45 @@
+id: bulk-copy-primitive--rust--3
+language: rust
+message: "bulk-copy-primitive: byte-at-a-time search loop for a delimiter that memchr or iter().position could do."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  any:
+    - kind: while_expression
+      all:
+        - has:
+            field: condition
+            has:
+              stopBy: end
+              any:
+                - pattern: $S[$I] != $C
+                - pattern: $C != $S[$I]
+        - has:
+            field: body
+            any:
+              - pattern: "{ $I += 1; }"
+    - kind: for_expression
+      all:
+        - has:
+            field: pattern
+            pattern: $I
+        - has:
+            field: body
+            any:
+              - pattern: "{ if $S[$I] == $C { $$$B } }"
+              - pattern: "{ if $E == $C { $$$B } }"
+        - has:
+            field: body
+            has:
+              stopBy: end
+              any:
+                - kind: break_expression
+                - kind: return_expression
+constraints:
+  C:
+    kind: char_literal

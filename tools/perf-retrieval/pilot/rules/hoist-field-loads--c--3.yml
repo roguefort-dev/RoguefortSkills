@@ -1,0 +1,39 @@
+id: hoist-field-loads--c--3
+language: c
+message: "hoist-field-loads: the loop condition re-reads a bound through a pointer or array every iteration; copy the bound into a local before the loop."
+rule:
+  any:
+    - kind: for_statement
+      has:
+        field: condition
+        kind: binary_expression
+        has: { field: operator, regex: "^(<|<=|>|>=|!=)$" }
+        all:
+          - has:
+              field: right
+              any:
+                - matches: memload
+                - has: { stopBy: end, matches: memload }
+    - kind: do_statement
+      has:
+        field: condition
+        has:
+          stopBy: end
+          kind: binary_expression
+          has: { field: operator, regex: "^(<|<=|>|>=|!=)$" }
+          all:
+            - has:
+                field: right
+                any:
+                  - matches: memload
+                  - has: { stopBy: end, matches: memload }
+utils:
+  memload:
+    any:
+      - kind: field_expression
+        has: { field: operator, regex: "^->$" }
+      - kind: subscript_expression
+        has:
+          field: index
+          not:
+            kind: number_literal

@@ -1,0 +1,21 @@
+id: produce-in-destination--c--4
+language: c
+message: "produce-in-destination: a string is formatted or duplicated into a temporary allocation, appended to the real buffer and freed; format directly into the destination."
+rule:
+  kind: expression_statement
+  all:
+    - has:
+        kind: assignment_expression
+        all:
+          - has: { field: left, kind: identifier, pattern: $S }
+          - has:
+              field: right
+              kind: call_expression
+              has:
+                field: function
+                regex: "(?i)(aprintf|asprintf|vaprintf|mprintf|strdup|strndup)$"
+    - precedes:
+        stopBy: end
+        has:
+          stopBy: end
+          pattern: free($S)

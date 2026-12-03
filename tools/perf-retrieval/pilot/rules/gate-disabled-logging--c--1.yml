@@ -1,0 +1,28 @@
+id: gate-disabled-logging--c--1
+language: c
+message: "gate-disabled-logging: a log or trace call sits inside a loop with no verbosity or level check, so the loop pays for the message (and any work feeding it) even when logging is off."
+rule:
+  kind: call_expression
+  all:
+    - any:
+        - has:
+            field: function
+            regex: "^(infof|Curl_infof|printf|debugf|DEBUGF|tracef|trace|syslog|log_[a-z_]+|[A-Z_]*LOG[A-Z_]*|[a-z_]+_(debug|trace|log)|celt_warning|opus_warning)$"
+        - all:
+            - has: { field: function, regex: "^fprintf$" }
+            - has:
+                field: arguments
+                has: { nthChild: 1, regex: "^(stderr|stdout)$" }
+    - inside:
+        stopBy: end
+        any:
+          - kind: for_statement
+          - kind: while_statement
+          - kind: do_statement
+    - not:
+        inside:
+          stopBy: end
+          kind: if_statement
+          has:
+            field: condition
+            regex: "(?i)(verbose|debug|trace|level|log|enabled|quiet|silent)"

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan for the embedding linter</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1c1c1c; --muted: #5d6166; --bg: #fdfdfc; --line: #d9d9d4; --accent: #0b5cad; --soft: #f1f1ed; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #e6e6e3; --muted: #a0a4a8; --bg: #161718; --line: #34373a; --accent: #7db7f0; --soft: #202224; } }
+  body { font: 16px/1.55 system-ui, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); max-width: 54rem; margin: 2.5rem auto; padding: 0 1.25rem 4rem; }
+  h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 .3rem; }
+  h2 { font-size: 1.25rem; margin: 2.4rem 0 .6rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.02rem; margin: 1.5rem 0 .3rem; }
+  p, li { max-width: 46rem; }
+  .sub { color: var(--muted); margin: 0 0 1.5rem; }
+  table { border-collapse: collapse; width: 100%; margin: .7rem 0 1.1rem; font-size: .93rem; }
+  th, td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  code { font: .88em ui-monospace, Consolas, monospace; background: var(--soft); padding: .08em .3em; border-radius: 3px; }
+  .box { border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--soft); padding: .7rem 1rem; margin: 1rem 0; }
+  .box p { margin: .3rem 0; }
+  .gate { color: var(--accent); font-weight: 600; }
+  .flow { display: flex; flex-wrap: wrap; gap: .5rem; align-items: stretch; margin: 1rem 0; }
+  .flow div { flex: 1 1 10rem; border: 1px solid var(--line); border-radius: 6px; padding: .6rem .7rem; font-size: .9rem; background: var(--soft); }
+  .flow b { display: block; margin-bottom: .2rem; }
+  .flow span { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>Plan for the embedding linter</h1>
+<p class="sub">perf-opportunities · revised 2026-12-02 · follows <a href="FINDINGS.md">the retrieval experiment</a></p>
+
+<div class="box">
+<p><b>First milestone.</b> Use the five projects already mined to pilot 10–20 locally detectable technique families and audit about 200 changes. On a fresh project, measure what structural rules and keyword search find, which additional findings embeddings recover, and how many reviewer tokens each method uses. Compare frozen and trained embeddings with the same verifier. Defer the other 33 clones and bulk translation until there is a measured gap worth filling.</p>
+</div>
+
+<h2>1. What the linter should do</h2>
+<p>Scan a repository offline and give the perf-opportunities reviewer a shortlist of locations where a specific change still applies. Use syntax-tree rules for recognizable code shapes and compare examples across naming styles and languages for fuzzier cases. Keep the compact example library available to the existing full-review workflow as well as the scanner. Fetch examples by card ID when checking a candidate or writing the proposed change.</p>
+
+<h2>2. What the first round established</h2>
+<table>
+<thead><tr><th scope="col">Measurement</th><th scope="col">Result</th><th scope="col">Consequence for the pilot</th></tr></thead>
+<tbody>
+<tr><td>Best frozen model, cited card retrieved</td><td>19.7% at top 10 on C functions. On the TypeScript/Rust review, 19.7% at top 50 per opportunity.</td><td>Log the candidate pool, cutoff and unit of evaluation with every score.</td></tr>
+<tr><td>Fine-tuning on synthetic snippets, TypeScript/Rust review</td><td>Recall@10 rose from 10.2% to 22.0% in the 1,108-card pilot pool. With review-cited cards held out of training, it rose from 1.6% to 5.5% over all 5,521 cards.</td><td>Compare approaches on exactly the same family catalog.</td></tr>
+<tr><td>Representation on the same 373 cards and queries, excluding examples from the query file</td><td>Top-10 recall was 43% for card prose, 36% for the language-neutral signal sentence and 36% for the distilled before-code.</td><td>Keep prose as a baseline. Preserve the signal and code as distinct representations so their contribution can be measured.</td></tr>
+<tr><td>Direction of the match</td><td>In the first round’s 600-example check, the after-code scored higher against its card in 70% of cases. The untrained before/after contrast chose the before-code in 56%.</td><td>Reproduce the check with saved pair IDs and scores. Test whether learning direction improves the findings that reach the report.</td></tr>
+<tr><td>Ranking functions flagged by the reference review</td><td>Function length alone scored 0.683 ROC AUC. The best-card score reached 0.527.</td><td>Include length as a cheap baseline for deciding where to look. An unflagged function has unknown status.</td></tr>
+<tr><td>Judge’s sample of 30 high-scoring hits</td><td>0 applicable, 10 already applied, 19 topical, 1 unrelated. The sampler admitted at most two hits per card.</td><td>Judge the actual output order as well, so one recurring false alert counts each time a reviewer sees it.</td></tr>
+<tr><td>Reach of the current function extractor</td><td>114 of the 127 reference findings had an excerpt overlapping an extracted function.</td><td>Count the other 13 when measuring whole-review retention. Record whether a fallback recovers them.</td></tr>
+</tbody>
+</table>
+<p>See the <a href="FINDINGS.md">experiment results</a> and the code for <a href="experiment/finetune.py">fine-tuning and ranking</a> and <a href="experiment/scan.py">overlap and judge sampling</a>.</p>
+
+<h2>3. Decide what counts as success</h2>
+<p><b>Pilot decision.</b> On a fresh project, count distinct, independently confirmed reference findings within the pilot families that each method recovers at a fixed review-token budget. Freeze the budget, output policy and tie-breaking rules on development data. Use the same repository revision, files in scope, evidence-window policy, verifier, reviewer model and prompt for every method.</p>
+<p>Establish the reference with a full review before revealing any shortlist. Judge pooled outputs without method names or scores. Match findings by affected code and warranted change, count overlapping reports once, and record new valid findings separately. For each comparison, report the findings both methods kept, each alone kept, and both missed. If the reference has too few in-scope findings to distinguish methods, repeat the frozen comparison on another fresh project.</p>
+<p>The full review asks each unit to read its chosen lens indexes. The 24 index files currently total 1,214,169 bytes. For each method, use actual token counts and record repeated lens-index reads, source-code reads, cards and examples, other prompt input, and generated output. Include retries and checklist or fallback calls under the same categories. Report the total and the share of the saving attributable to fewer index reads. <a href="../../skills/perf-opportunities/SKILL.md">Full-review instructions</a></p>
+<table>
+<thead><tr><th scope="col">Measure</th><th scope="col">How to use it</th></tr></thead>
+<tbody>
+<tr><td>Distinct findings at each stage</td><td>Start from the same reference denominator. Count findings with observable source evidence, a rule hit or a retrieved family at the right location, an accepted candidate, and a final confirmed report. Record extractor misses, unsupported rule families or languages, and fallback-only recoveries. Break down by family, project and language.</td></tr>
+<tr><td>Before-wins rate and family retrieval</td><td>For embedding scores, report how often the audited before occurrence outranks its matched after occurrence for the same family, with ties shown. Report family recall@1 and @3 for ranked retrieval in the pilot. Add recall@20 once the catalog is larger than 20. For rules, report the fraction of findings matched both within rule-covered families and languages and across the full pilot.</td></tr>
+<tr><td>Alert quality</td><td>Judge the first 30 alerts in their shipped order, or all alerts if fewer. Report counts for applicable, already applied, unrelated or topical, and insufficient evidence. Record duplicates and the number of alerts per project at the chosen threshold. Keep ROC AUC as a diagnostic alongside the length baseline.</td></tr>
+<tr><td>Release target</td><td>On reserved projects, the complete workflow should use at least 60% fewer review tokens and retain at least 80% of all confirmed findings from the full review. Include non-local findings and the cost of the checklist or full-review fallback. Report per-project results as well as totals.</td></tr>
+</tbody>
+</table>
+
+<h2>4. Run the pilot</h2>
+
+<h3>Phase 0 · Define the families and reserve the projects</h3>
+<ul>
+<li>Select 10–20 families with locally observable evidence from the existing curl, liquid-dsp, Opus, VOLK and CMSIS-DSP corpus. Include families with a crisp syntactic shape and families that need semantic interpretation. For each, record the evidence, preconditions, recommended change and applicable languages. Mark cases that require callers, configuration or workload evidence. Use each card’s “Applies elsewhere” field to identify idioms that merit a separate language example.</li>
+<li>Use card embeddings to find possible siblings, then audit close neighbors against those criteria. For example, knowing the final entry count supports pre-sizing a hash table. It supplies little evidence for changing the probe sequence. Those recommendations need separate families. <a href="../../skills/perf-opportunities/references/cards/curl.md">curl-001</a> · <a href="../../skills/perf-opportunities/references/cards/haproxy.md">haproxy-007</a></li>
+<li>Split by source project before building examples. Use development projects for rule authoring, model choice, thresholds and shortlist size. The existing TypeScript/Rust test bed is development evidence. Reserve a fresh pilot comparison project and separate, untouched projects for release evaluation.</li>
+<li>Record source project, revision, path, changed lines and origin for each example. Keep evaluation code and its near-duplicates out of training, the retrieval index and verifier examples. Assign a change, its extracted windows, translations and synthetic derivatives to the same split. Check for copied code across project boundaries.</li>
+</ul>
+
+<h3>Phase 1 · Audit the changes and measure usable coverage</h3>
+<p>The 2,015 curl rows in the current dataset represent <b>1,520 distinct function versions from 527 commits</b>. Only <b>1,423</b> have a recorded after-version. A function can occur in several card-labelled rows, and a name match can miss a moved or renamed function. These 1,423 are candidates for audit. <a href="build-testset.mjs">Pair builder</a> · <a href="experiment/prep.py">Deduplication</a></p>
+<ul>
+<li>Sample roughly 200 distinct changes across families and source projects. Inspect both diff sides and enough surrounding code to identify the occurrence and the action the change actually took. Record removals, renames, incidental helpers, partial fixes and ambiguous cases. Report raw citation rows, distinct changes, matched functions and audited usable pairs per family.</li>
+<li>Label the affected before occurrence <em>applies</em> and a verified, resolved after occurrence <em>already applied</em> for that family. A second occurrence in the same function can still qualify. Unchanged siblings and unmentioned functions stay unlabelled. For negative examples, audit plausible same-topic candidates and record which precondition fails.</li>
+<li>Use the tree-sitter extractor for supported languages and log skipped files and functions. It currently covers C/C++, Rust and JavaScript/TypeScript and accepts functions of 6–250 lines. Check missed examples, macro-defined functions and overloads against actual diffs. Add language parsers and windows for uncovered code as needed, and evaluate on chunks available during a normal scan. <a href="experiment/extract.py">Current extractor</a></li>
+</ul>
+
+<h3>The example library</h3>
+<p>The existing library contains 499 before/after examples under 326 card IDs. Keep the editable records in <code>references/examples/&lt;prefix&gt;.md</code>. A card can hold several examples, including evidence from another project folded into that card. Each mined record carries the language-neutral signal, language, before/after code, source repository, commit link, path, and function where known. Families group cards for retrieval while card IDs remain the lookup key for reviewers. <a href="README.md">Mining and deduplication workflow</a> · <a href="../../skills/perf-opportunities/references/examples/opus.md">Example records from Opus</a></p>
+<p>Aim for one checked example per code-visible card, adding variants for independently observed changes or distinct language idioms. For a new example, read the cited diff and isolate the occurrence that demonstrates the change, usually 5–25 lines per side. Preserve relevant calls, control flow and preconditions. Write a one-sentence signal describing the slow code shape. Have a second reader compare both snippets and the signal with the original diff before adding the record. Revisit it when its source evidence changes or the card recommends a different action. Label synthetic pseudocode and translations separately, with a pointer to their source where applicable. Keep faithful, distributable examples available for on-demand verification even if the scanner misses its release target. <a href="prompts/example.md">Distillation instructions</a></p>
+
+<h3>Phase 2 · Compare candidate generators with one verifier</h3>
+<p>Scan the same files for every method. Search syntax trees directly for rule matches and use the same chunk set for lexical and vector retrieval. Keep function length as a baseline for prioritizing locations. Extract comparable source context for verification, including rule hits outside a retrieved function.</p>
+<ol>
+<li><b>Structural rules.</b> Write an optional ast-grep rule for each family and language with a recognizable before-shape. For a C element-copy loop, bind the loop index to <code>$I</code> and reuse it in both <code>$DST[$I]</code> and <code>$SRC[$I]</code>. Renaming the index preserves the match. The verifier still checks element types, possible overlap and side effects before recommending a bulk copy. Check rules on audited before, resolved after, renamed and superficially similar cases. Record which families and languages each rule covers. <a href="https://ast-grep.github.io/guide/pattern-syntax.html">ast-grep pattern syntax</a></li>
+<li><b>Keyword and frozen-embedding baselines.</b> Query the local catalog with each source chunk. Run keyword retrieval (BM25) and frozen embedding retrieval over the same card prose, then compare the language-neutral signal and distilled before-code as separate representations. Use identical candidate families and examples for comparisons. Select any combination of representations on development data.</li>
+<li><b>Trained before/after retrieval.</b> Use the same chunks, families and source examples. Fine-tune the embedding model with LoRA to rank audited before occurrences above their resolved after occurrences. Define the family score on development data, for example the mean of the top three paired differences in cosine similarity, using all available pairs when fewer than three exist. Freeze the scoring rule, shortlist size and per-family example budget.</li>
+<li><b>Combined shortlists.</b> Evaluate rules alone, keyword search alone and embeddings alone. Compare rules plus embeddings with rules alone. Also compare rules plus keyword search with the same combination plus embeddings. Merge candidates for the same family and occurrence before verification, preserve every contributing method, and freeze the merge order on development data. Give each run the same total review-token allowance.</li>
+<li><b>Shared verifier.</b> Use one small cross-encoder for every method. Give it the chunk, family and an independent example pair. It should identify the lines and preconditions, classify the opportunity, or flag insufficient context. Tune on candidates from all methods. On a separate audited sample, supply the correct family directly and run the verifier on both occurrences to measure how often it recognizes applicability when retrieval succeeds.</li>
+</ol>
+<p><span class="gate">Decision.</span> Add embeddings if the combined shortlist retains more distinct confirmed findings than rules plus keyword search at the same budget on fresh code. Use matched runs to show which findings the extra candidates recover and which earlier candidates they displace. Expand training-data mining only if the trained model improves on frozen embeddings under the same conditions. If performance is tied, carry the cheaper workflow forward. If all methods miss findings, use the stage counts to decide whether to improve extraction, candidate generation or verification.</p>
+<p>Use the full-review run as the token baseline. Account separately for the one-time cost of family naming, label audits and evaluation judging. Record rule-authoring effort, GPU time, CPU scan time, verifier calls and index size alongside quality.</p>
+
+<h2>5. Expand coverage and package the scanner</h2>
+<ul>
+<li><b>Mine in batches.</b> Start with source projects that can fill demonstrated gaps in the chosen families or languages. Count unique, correctly aligned pairs per family and project at each batch. Use the measured yield to estimate the next batch’s disk and compute costs.</li>
+<li><b>Validate languages on native code.</b> Add C++, Rust, TypeScript, Python, Java, Go or C# examples where the family’s preconditions make sense. Compare native-only training with a small translated or synthetic supplement. Expand generation for a family and language when it improves results on held-out, naturally written code. Use translated pairs for direction checks and native projects for the release decision.</li>
+<li><b>Check rename robustness independently.</b> The earlier 14.5% to 5.7% recall drop came from a normalizer that also stripped comments and changed literals. Compare each native snippet with a semantics-preserving local-variable rename that leaves APIs, comments and literals intact. Track changes in family rank and verifier decisions. <a href="experiment/normalize.py">Normalization code</a></li>
+<li><b>Package the winning workflow.</b> Emit file, line range, family, candidate card, contributing methods and supporting rule or example IDs. Fetch example text on demand and send non-local candidates to a project-level checklist. Keep the full-index review available for exhaustive requests. Measure the complete workflow against the release target before integrating it into the skill.</li>
+<li><b>Maintain the offline index.</b> Build the vector index locally from the approved card and example files. Identify each example by card, source and occurrence. On a library edit, re-embed added or changed representations and remove stale entries, including ones from deleted or reassigned examples. Record the encoder revision, adapter, query/document prompts, preprocessing and vector format in an index manifest. At load time check that the query encoder is compatible. Rebuild the affected index when its encoder, adapter or representation settings change. <a href="experiment/embed.py">Existing embedding cache</a></li>
+<li><b>Choose a distributable dependency early.</b> The current Jina base model lists CC BY-NC 4.0. If commercial use is intended, establish suitable terms or select a suitable base before investing in training. Record provenance and licensing separately for model weights and distributed example text. Keep VOLK snippets outside the shipped catalog until their own redistribution terms have been reviewed. <a href="https://huggingface.co/jinaai/jina-code-embeddings-0.5b">Jina model card</a></li>
+</ul>
+<p><b>Decisions after the pilot.</b> Use measured findings retained, tokens, latency and index size to choose the retriever, the next projects to mine, and whether the scanner belongs in the default skill or as an optional local tool. Budget multilingual generation from the native-language pilot results.</p>
+
+</body>
+</html>

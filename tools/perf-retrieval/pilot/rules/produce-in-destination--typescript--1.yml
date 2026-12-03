@@ -1,0 +1,60 @@
+id: produce-in-destination--typescript--1
+language: typescript
+message: "produce-in-destination: a local temporary array is filled and then copied into the result with set() or an element loop; write into the result directly."
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*test-utils*.ts"
+  - "**/__tests__/**"
+  - "**/test/**"
+rule:
+  any:
+    - kind: expression_statement
+      has:
+        any:
+          - pattern: $D.set($T)
+          - pattern: $D.set($T, $O)
+      follows: { stopBy: end, matches: tmpdecl }
+    - kind: for_statement
+      all:
+        - has:
+            field: body
+            any:
+              - pattern: "$D[$X] = $T[$Y];"
+              - pattern: "{ $D[$X] = $T[$Y]; }"
+        - follows: { stopBy: end, matches: tmpdecl }
+        - not:
+            has:
+              field: body
+              stopBy: end
+              kind: subscript_expression
+              has: { field: object, pattern: $T }
+              inside:
+                kind: assignment_expression
+                field: left
+utils:
+  tmpdecl:
+    kind: lexical_declaration
+    all:
+      - has:
+          kind: variable_declarator
+          all:
+            - has: { field: name, pattern: $T }
+            - has:
+                field: value
+                any:
+                  - kind: new_expression
+                    has: { field: constructor, regex: "^(Float32|Float64|Int8|Int16|Int32|Uint8|Uint16|Uint32|Uint8Clamped|BigInt64|BigUint64)Array$" }
+                  - kind: array
+      - precedes:
+          stopBy: end
+          has:
+            stopBy: end
+            kind: assignment_expression
+            has:
+              field: left
+              kind: subscript_expression
+              has: { field: object, pattern: $T }
+constraints:
+  T:
+    kind: identifier

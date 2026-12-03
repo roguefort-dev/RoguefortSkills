@@ -1,0 +1,38 @@
+id: gate-disabled-logging--rust--1
+language: rust
+message: "gate-disabled-logging: a message is built eagerly with format! (or to_string) and then handed to a log macro, so the formatting runs even when that level is off; put the arguments in the macro or guard with log_enabled!."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  kind: let_declaration
+  all:
+    - has: { field: pattern, kind: identifier, pattern: $S }
+    - has:
+        field: value
+        any:
+          - kind: macro_invocation
+            regex: "^format!"
+          - kind: call_expression
+            regex: "\\.(to_string|to_owned|join)\\(\\)$|^serde_json::to_string"
+    - precedes:
+        stopBy: end
+        has:
+          stopBy: end
+          kind: macro_invocation
+          regex: "^((log|tracing)::)?(trace|debug|info|warn|error|event|log)!"
+          has:
+            stopBy: end
+            kind: identifier
+            pattern: $S
+    - not:
+        inside:
+          stopBy: end
+          kind: if_expression
+          has:
+            field: condition
+            regex: "(log_enabled!|enabled!|debug|verbose|trace)"

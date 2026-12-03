@@ -1,0 +1,53 @@
+id: produce-in-destination--rust--1
+language: rust
+message: "produce-in-destination: a local temporary buffer is filled and then copied into the destination with copy_from_slice/extend_from_slice; let the producer write into the destination slice."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  kind: expression_statement
+  all:
+    - has:
+        any:
+          - pattern: $D.copy_from_slice(&$T)
+          - pattern: $D.copy_from_slice(&$T[$R])
+          - pattern: $D.extend_from_slice(&$T)
+          - pattern: $D.extend_from_slice(&$T[$R])
+          - pattern: $D.copy_from_slice($T.as_slice())
+    - any:
+        - follows: { stopBy: end, matches: filled-local }
+        - follows: { matches: returned-buffer }
+utils:
+  returned-buffer:
+    kind: let_declaration
+    all:
+      - has: { field: pattern, kind: identifier, pattern: $T }
+      - has:
+          field: value
+          any:
+            - kind: call_expression
+            - kind: try_expression
+  filled-local:
+        kind: let_declaration
+        all:
+          - has: { field: pattern, stopBy: end, kind: identifier, pattern: $T }
+          - has:
+              field: value
+              any:
+                - kind: array_expression
+                - kind: macro_invocation
+                  regex: "^vec!"
+                - pattern: Vec::with_capacity($X)
+                - pattern: Vec::new()
+          - precedes:
+              stopBy: end
+              has:
+                stopBy: end
+                any:
+                  - pattern: "&mut $T"
+                  - pattern: $T[$K] = $E
+                  - pattern: $T.push($$$P)

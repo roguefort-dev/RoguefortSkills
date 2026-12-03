@@ -1,0 +1,26 @@
+id: byte-class-table--c--3
+language: c
+message: "byte-class-table: a scanning loop dispatches on each byte with a switch over character literals; a 256-entry class table and a switch on the class is cheaper."
+rule:
+  kind: switch_statement
+  all:
+    - has:
+        field: body
+        all:
+          - has:
+              kind: case_statement
+              has: { field: value, kind: char_literal }
+              precedes:
+                stopBy: end
+                kind: case_statement
+                has: { field: value, kind: char_literal }
+                precedes:
+                  stopBy: end
+                  kind: case_statement
+                  has: { field: value, kind: char_literal }
+    - inside:
+        stopBy: end
+        any:
+          - kind: for_statement
+          - kind: while_statement
+          - kind: do_statement

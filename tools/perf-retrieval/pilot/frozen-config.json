@@ -1,0 +1,15 @@
+{
+  "frozen_at": "2026-12-03, before any spectral-studio score was compared with its reference",
+  "decided_on": "Wavetable development reference (54 review excerpts mapped to pilot families; partial labels) and corpus cross-validation",
+  "primary_budget": 0.25,
+  "other_budgets": [0.10, 0.40],
+  "token_cost": "(chunk tokens + family entry tokens) x R, R calibrated so a full read equals the actual reference-review tokens",
+  "frozen_embedding_representation": "prose (best on development: 5 of 21 reachable at 25%, vs signal 3, contrast 2, before-code 0)",
+  "pool_per_method": 300,
+  "rules_pool": "all hits",
+  "merge": "union of pools in the order listed, duplicates of (chunk, family) dropped, then ordered by the shared verifier (or by pool order without it)",
+  "verifier_threshold": "none; candidates ordered by verifier probability until the budget is spent",
+  "trained_embedding": "Qwen3-Embedding-0.6B + LoRA, contrast score, trained on all audited corpus occurrences, 6 epochs, no tuning on Wavetable or spectral-studio",
+  "verifier": "Qwen3-Reranker-0.6B + LoRA, trained on all audited corpus occurrences, 3 epochs",
+  "match": "candidate family equals the finding's family and the chunk overlaps the finding's lines"
+}

@@ -1,0 +1,57 @@
+id: independent-accumulators--c--2
+language: c
+message: "independent-accumulators: a scalar reduction loop adds every element into one accumulator (sum += a[i] * b[i]); split it across 2-4 independent partial sums."
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: body
+        stopBy: end
+        kind: assignment_expression
+        all:
+          - any:
+              - all:
+                  - has: { field: operator, regex: "^(\\+|\\^|\\|)=$" }
+                  - has:
+                      field: left
+                      pattern: $S
+                      any:
+                        - kind: identifier
+                        - kind: field_expression
+              - pattern: $S = $S + $E
+          - has:
+              field: right
+              any:
+                - kind: subscript_expression
+                - kind: pointer_expression
+                - kind: call_expression
+                - kind: binary_expression
+                  has: { field: operator, regex: "^\\*$" }
+                - has:
+                    stopBy: end
+                    any:
+                      - kind: subscript_expression
+                      - kind: pointer_expression
+                      - kind: binary_expression
+                        has: { field: operator, regex: "^\\*$" }
+    - not:
+        has:
+          field: body
+          stopBy: end
+          kind: assignment_expression
+          has: { field: operator, regex: "^(\\+|\\^|\\|)=$" }
+          all:
+            - has:
+                field: left
+                any:
+                  - kind: identifier
+                  - kind: field_expression
+            - not:
+                has: { field: left, pattern: $S }
+            - not:
+                has: { field: right, kind: number_literal }
+    - not:
+        has:
+          field: body
+          stopBy: end
+          kind: for_statement

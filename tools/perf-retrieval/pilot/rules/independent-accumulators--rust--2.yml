@@ -1,0 +1,48 @@
+id: independent-accumulators--rust--2
+language: rust
+message: "independent-accumulators: an iterator dot product or fold reduces into a single running total; for long f32/f64 slices, sum in 2-4 independent lanes (chunks_exact) and combine."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  any:
+    - kind: call_expression
+      all:
+        - has:
+            field: function
+            kind: field_expression
+            regex: "\\.sum(::<[^>]+>)?$"
+            has:
+              field: value
+              kind: call_expression
+              all:
+                - has:
+                    field: function
+                    has: { field: field, regex: "^map$" }
+                - has:
+                    field: arguments
+                    has:
+                      kind: closure_expression
+                      has:
+                        field: body
+                        any:
+                          - kind: binary_expression
+                            has: { field: operator, regex: "^\\*$" }
+                          - has:
+                              stopBy: end
+                              kind: binary_expression
+                              has: { field: operator, regex: "^\\*$" }
+                - has:
+                    field: function
+                    stopBy: end
+                    kind: field_identifier
+                    regex: "^zip$"
+    - pattern: $IT.fold($Z, |$A, $X| $A + $E)
+    - pattern: $IT.fold($Z, |$A, $X| $E.mul_add($F, $A))
+constraints:
+  Z:
+    regex: "^0(\\.0*)?(_?f(32|64))?$"

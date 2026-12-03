@@ -1,0 +1,38 @@
+id: bulk-copy-primitive--typescript--3
+language: typescript
+message: "bulk-copy-primitive: element-at-a-time search loop for a constant value that indexOf could do."
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*test-utils*.ts"
+  - "**/__tests__/**"
+  - "**/test/**"
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: increment
+        any:
+          - pattern: $I++
+          - pattern: ++$I
+          - pattern: $I += 1
+    - has:
+        field: body
+        any:
+          - pattern: "if ($S[$I] === $C) return $I;"
+          - pattern: "if ($S[$I] === $C) break;"
+          - pattern: "{ if ($S[$I] === $C) return $I; }"
+          - pattern: "{ if ($S[$I] === $C) break; }"
+          - pattern: "if ($S[$I] === $C) { return $I; }"
+          - pattern: "if ($S[$I] === $C) { break; }"
+          - pattern: "{ if ($S[$I] === $C) { return $I; } }"
+          - pattern: "{ if ($S[$I] === $C) { break; } }"
+          - pattern: "if ($S.charCodeAt($I) === $C) return $I;"
+          - pattern: "{ if ($S.charCodeAt($I) === $C) return $I; }"
+          - pattern: "if ($S.charCodeAt($I) === $C) break;"
+          - pattern: "{ if ($S.charCodeAt($I) === $C) break; }"
+constraints:
+  C:
+    any:
+      - kind: number
+      - kind: string

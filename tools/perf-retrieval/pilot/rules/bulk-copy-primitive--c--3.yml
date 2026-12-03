@@ -1,0 +1,8 @@
+id: bulk-copy-primitive--c--3
+language: c
+message: "bulk-copy-primitive: loop that swaps two spans one element at a time through a temporary instead of memcpy/memmove of the block."
+rule:
+  kind: for_statement
+  has:
+    field: body
+    pattern: "{ $T = $A[$X]; $A[$X] = $B[$Y]; $B[$Y] = $T; }"

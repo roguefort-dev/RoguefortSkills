@@ -1,0 +1,8 @@
+id: pow2-division-to-shift--c--2
+language: c
+message: "pow2-division-to-shift: modulo by a power-of-two literal that a bitwise AND with (n - 1) could replace on non-negative values."
+rule:
+  kind: binary_expression
+  all:
+    - has: { field: operator, regex: '^%$' }
+    - has: { field: right, kind: number_literal, regex: '^(2|4|8|16|32|64|128|256|512|1024|2048|4096|8192|16384|32768|65536)[uUlL]*$' }

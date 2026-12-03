@@ -1,0 +1,41 @@
+id: hoist-field-loads--c--2
+language: c
+message: "hoist-field-loads: loop-carried state or an accumulator lives in memory (an element or field that does not depend on the loop index) and is read and written every iteration; keep it in a local and write it back once."
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: update
+        any:
+          - pattern: $I++
+          - pattern: ++$I
+          - pattern: $I--
+          - pattern: --$I
+    - has:
+        field: body
+        stopBy: end
+        kind: assignment_expression
+        all:
+          - has:
+              field: left
+              any:
+                - kind: subscript_expression
+                  all:
+                    - has: { field: argument, kind: identifier }
+                    - has:
+                        field: index
+                        not:
+                          any:
+                            - pattern: $I
+                            - has: { pattern: $I, stopBy: end }
+                - kind: field_expression
+                  has: { field: operator, regex: "^->$" }
+              pattern: $LV
+          - any:
+              - has: { field: operator, regex: "^(\\+|-|\\*|\\||&|\\^)=$" }
+              - has: { field: right, stopBy: end, pattern: $LV }
+              - inside:
+                  kind: expression_statement
+                  follows:
+                    stopBy: end
+                    has: { stopBy: end, pattern: $LV }

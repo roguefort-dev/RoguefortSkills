@@ -1,0 +1,42 @@
+id: gate-disabled-logging--typescript--1
+language: typescript
+message: "gate-disabled-logging: a debug/log call serializes or computes its argument (JSON.stringify, a call inside a template literal) on every call regardless of the active level; guard it with an enabled check or pass a lazy callback."
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*test-utils*.ts"
+  - "**/__tests__/**"
+  - "**/test/**"
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: member_expression
+        all:
+          - has: { field: object, regex: "^(console|logger|log|this\\.logger|this\\.log|debugLog)$" }
+          - has: { field: property, regex: "^(debug|trace|log|info|verbose)$" }
+    - has:
+        field: arguments
+        has:
+          any:
+            - kind: call_expression
+              regex: "^JSON\\.stringify"
+            - has:
+                stopBy: end
+                kind: call_expression
+                regex: "^JSON\\.stringify"
+            - kind: template_string
+              has:
+                kind: template_substitution
+                has: { stopBy: end, kind: call_expression }
+            - kind: call_expression
+              not:
+                regex: "^(String|Number|Boolean)\\("
+    - not:
+        inside:
+          stopBy: end
+          kind: if_statement
+          has:
+            field: condition
+            regex: "(?i)(debug|verbose|trace|enabled|level|isDev|DEV|NODE_ENV)"

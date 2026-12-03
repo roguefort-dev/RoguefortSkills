@@ -1,0 +1,23 @@
+id: skip-redundant-zeroing--c--2
+language: c
+message: "skip-redundant-zeroing: memset/clear of a named buffer to zero that may be overwritten before it is read."
+rule:
+  kind: call_expression
+  any:
+    - all:
+        - has:
+            field: function
+            regex: "(?i)^([a-z_]*memset|bzero)$"
+        - has:
+            field: arguments
+            has:
+              nthChild: 2
+              regex: "^(0|0x0+|'\\\\0')$"
+        - has:
+            field: arguments
+            has:
+              nthChild: 1
+              any:
+                - kind: identifier
+                - kind: field_expression
+                - kind: subscript_expression

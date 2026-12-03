@@ -1,0 +1,33 @@
+id: pow2-division-to-shift--rust--1
+language: rust
+message: "pow2-division-to-shift: integer division or modulo by a power-of-two literal inside a loop; on signed or possibly-negative values a shift or mask on an unsigned value is cheaper."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  kind: binary_expression
+  all:
+    - has: { field: operator, regex: '^(/|%)$' }
+    - has: { field: right, kind: integer_literal, regex: '^(2|4|8|16|32|64|128|256|512|1024|2048|4096|8192|16384|32768|65536)(_?(u8|u16|u32|u64|usize|i8|i16|i32|i64|isize))?$' }
+    - not:
+        has:
+          field: left
+          any:
+            - kind: float_literal
+            - kind: integer_literal
+            - kind: type_cast_expression
+              has: { field: type, regex: '^f(32|64)$' }
+    - not:
+        inside:
+          kind: binary_expression
+          has: { field: operator, regex: '^(==|!=)$' }
+    - inside:
+        stopBy: end
+        any:
+          - kind: for_expression
+          - kind: while_expression
+          - kind: loop_expression

@@ -1,0 +1,18 @@
+id: pow2-division-to-shift--c--1
+language: c
+message: "pow2-division-to-shift: integer division by a power-of-two literal used as an index, size or loop bound; a shift on a non-negative/unsigned value is cheaper."
+rule:
+  kind: binary_expression
+  all:
+    - has: { field: operator, regex: '^/$' }
+    - has: { field: right, kind: number_literal, regex: '^(2|4|8|16|32|64|128|256|512|1024|2048|4096|8192|16384|32768|65536)[uUlL]*$' }
+    - not:
+        has: { field: left, kind: number_literal }
+    - any:
+        - inside: { kind: assignment_expression, field: right }
+        - inside: { kind: init_declarator, field: value }
+        - inside:
+            kind: binary_expression
+            field: right
+            has: { field: operator, regex: '^(<|<=|>|>=)$' }
+            inside: { kind: for_statement, field: condition }

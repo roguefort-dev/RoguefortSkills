@@ -1,0 +1,45 @@
+id: hoist-field-loads--rust--1
+language: rust
+message: "hoist-field-loads: a loop accumulates into or carries state through a field of self every iteration; keep it in a local and write it back once after the loop."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  any:
+    - kind: compound_assignment_expr
+      all:
+        - has:
+            field: left
+            kind: field_expression
+            pattern: self.$F
+        - not:
+            has: { field: right, kind: integer_literal, regex: "^1(_?[iu](size|8|16|32|64))?$" }
+    - kind: assignment_expression
+      all:
+        - has:
+            field: left
+            kind: field_expression
+            pattern: self.$F
+        - has:
+            field: right
+            stopBy: end
+            kind: field_expression
+            pattern: self.$F
+            not:
+              inside:
+                kind: field_expression
+                field: value
+  inside:
+    stopBy: end
+    any:
+      - kind: for_expression
+      - kind: while_expression
+      - kind: loop_expression
+    not:
+      inside:
+        stopBy: end
+        kind: closure_expression

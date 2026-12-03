@@ -1,0 +1,48 @@
+id: skip-redundant-zeroing--c--3
+language: c
+message: "skip-redundant-zeroing: loop that zeroes a range of a buffer element by element; check whether those elements are written again or never read."
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: update
+        any:
+          - pattern: $I++
+          - pattern: ++$I
+          - pattern: $I--
+          - pattern: --$I
+    - has:
+        field: body
+        any:
+          - kind: expression_statement
+            has: &zero
+              kind: assignment_expression
+              all:
+                - has:
+                    field: operator
+                    regex: "^=$"
+                - has:
+                    field: right
+                    any:
+                      - regex: "^(0|0\\.0*f?|0[uUlL]*|NULL|'\\\\0')$"
+                      - kind: "null"
+                - has:
+                    field: left
+                    kind: subscript_expression
+                    has:
+                      field: index
+                      any:
+                        - pattern: $I
+                        - has: { pattern: $I, stopBy: end }
+          - kind: compound_statement
+            has:
+              kind: expression_statement
+              has: *zero
+            not:
+              has:
+                not:
+                  any:
+                    - kind: comment
+                    - regex: "^[{}]$"
+                    - kind: expression_statement
+                      has: *zero

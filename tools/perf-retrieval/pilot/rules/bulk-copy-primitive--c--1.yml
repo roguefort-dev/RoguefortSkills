@@ -1,0 +1,43 @@
+id: bulk-copy-primitive--c--1
+language: c
+message: "bulk-copy-primitive: element-by-element copy loop that could be one memcpy/memmove call."
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: update
+        any:
+          - pattern: $I++
+          - pattern: ++$I
+          - pattern: $I--
+          - pattern: --$I
+    - has:
+        field: body
+        any:
+          - kind: expression_statement
+            has: &copy
+              kind: assignment_expression
+              all:
+                - pattern: $D[$X] = $S[$Y]
+                - has:
+                    field: left
+                    has:
+                      field: index
+                      any:
+                        - pattern: $I
+                        - has: { pattern: $I, stopBy: end }
+                - has:
+                    field: right
+                    has:
+                      field: index
+                      any:
+                        - pattern: $I
+                        - has: { pattern: $I, stopBy: end }
+                      not:
+                        has: { kind: subscript_expression, stopBy: end }
+          - kind: compound_statement
+            has:
+              kind: expression_statement
+              has: *copy
+            not:
+              has: { nthChild: 2 }

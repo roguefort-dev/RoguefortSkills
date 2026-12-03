@@ -1,0 +1,15 @@
+id: produce-in-destination--c--3
+language: c
+message: "produce-in-destination: values computed into a temporary array are then copied slot by slot into the output; compute them straight into the output."
+rule:
+  kind: expression_statement
+  all:
+    - pattern: $D[$A] = $T[$A];
+    - precedes:
+        pattern: $D[$B] = $T[$B];
+    - follows:
+        stopBy: end
+        pattern: $T[$K] = $E;
+constraints:
+  A: { kind: number_literal }
+  B: { kind: number_literal }

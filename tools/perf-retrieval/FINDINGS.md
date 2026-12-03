@@ -186,3 +186,108 @@ What the data says is worth doing instead:
 ## Cost of this experiment
 
 Subagents: 6 Opus batches for curl examples (about 0.84M tokens), 23 small-model batches for synthetic code (about 2.6M tokens), 1 Opus judge (0.11M). All embedding and training ran locally.
+
+---
+
+# Scanner pilot (2026-12-03)
+
+Implements the first milestone of [embeddings-plan.html](embeddings-plan.html): 16 technique families, an audit of the labelled changes, then structural rules, keyword search, frozen embeddings and direction-trained embeddings compared on a fresh project with one shared verifier at a fixed reviewer-token budget. Scripts are `experiment/pilot_*.py`; prompts are `prompts/families.md`, `audit.md`, `reference.md`, `rules.md` and `judge.md`. Working data is in `.cache/work/pilot/`.
+
+## Setup
+
+- **Families:** 16 chosen from the five mined projects by an Opus agent (`families.json`). 8 have a syntactic before-shape (bulk copy, power-of-two division, redundant zeroing, produce in destination, hoist field loads, independent accumulators, byte-class table, gate disabled logging). 8 are semantic (reuse buffer, multi-output per pass, config-time table, small-domain table, prescan fast path, skip unconsumed output, move instead of copy, coalesce allocations).
+- **Projects:** development data is the five mined C projects (training, rules) and Wavetable (choices). The fresh comparison is spectral-studio (Rust DSP, 174 files, 1,477 chunks, about 1% code overlap with Wavetable). truce and ScaleGateIPlug2 are reserved for release and untouched.
+- **Reference:** 8 Opus reviewers read every in-scope spectral-studio file in full against the family catalog before any shortlist existed. They reported **59 findings** (23 high, 36 medium confidence; 22 hoist-field-loads, 15 config-table-precompute, the rest spread over 8 families) and used **1,674,726 tokens**. That is the full-review token baseline.
+- **Budget:** a candidate costs (chunk tokens + family entry tokens) × 3.68, the factor that makes a full read equal the actual reference cost. Choices were frozen on development data before any spectral-studio score was compared with its reference (`frozen-config.json`). The primary budget is 25%.
+- **Base models:** Qwen3-Embedding-0.6B and Qwen3-Reranker-0.6B, both Apache-2.0. The Jina model used earlier is CC BY-NC.
+
+## Finding P1. Most commit labels do not show the technique
+
+Opus auditors read 193 cited changes and 96 look-alike functions.
+
+| Verdict on cited changes | Count |
+|---|---|
+| usable (the function's change is the family's change) | 74 |
+| partial | 8 |
+| incidental (a helper the commit touched) | 59 |
+| a different optimization than the family | 50 |
+| ambiguous | 2 |
+
+Only 42% of the changes the cards cite are clean examples of their family in that function. Every earlier result that trained or scored on commit labels carried this noise. The audit yields 101 "applies", 95 "already applied" and 50 "does not apply" occurrences with marked lines (`audited.jsonl`).
+
+## Finding P2. Training learns direction on held-out projects, but not separation
+
+Leave-one-project-out, contrast score (closer to example before-code than to after-code), audited windows:
+
+| Held out | before-wins, frozen → trained | right family in top 3 of 16 | applies-vs-not AUC |
+|---|---|---|---|
+| Opus (20 pairs) | 65% → 90% | 14% → 39% | 0.52 → 0.55 |
+| curl (12 pairs) | 83% → 67% | 27% → 33% | 0.61 → 0.53 |
+| liquid-dsp (6 pairs) | 83% → 100% | 54% → 62% | 0.76 → 0.49 |
+
+On clean audited windows even the frozen model usually prefers the before side (65–83%, against 56% on noisy commit labels last round). Training improves family ranking. Neither separates code that needs a change from code that does not (AUC about 0.5).
+
+## Finding P3. The small verifier cannot tell before from after, even when given the right family
+
+Qwen3-Reranker-0.6B with LoRA, leave-one-project-out, correct family supplied:
+
+| Held out | before window scores above its own after window, base → tuned | AUC applies vs not, base → tuned |
+|---|---|---|
+| Opus (29 pairs) | 66% → 59% | 0.52 → 0.56 |
+| curl (26 pairs) | 38% → 38% | 0.55 → 0.55 |
+| liquid-dsp (15 pairs) | 53% → 40% | 0.61 → 0.66 |
+
+## Finding P4. On the fresh project, rules find real opportunities and embeddings do not
+
+spectral-studio, 59 reference findings (56 reachable by an extracted chunk). "Found" is reference findings recovered.
+
+| Method | 10% budget | 25% budget | 40% budget |
+|---|---|---|---|
+| ast-grep rules (29 alerts, 3.4% of the full-review tokens) | 14 | 14 | 14 |
+| BM25 keyword | 1 | 1 | 2 |
+| frozen embedding, card prose (the frozen choice) | 2 | 5 | 7 |
+| frozen, signal sentences | 3 | 4 | 9 |
+| frozen, example before-code | 2 | 7 | 9 |
+| frozen, before/after contrast | 0 | 0 | 0 |
+| trained, before-code | 3 | 6 | 6 |
+| trained, contrast | 0 | 3 | 3 |
+| rules + BM25 | 15 | 15 | 15 |
+| rules + prose | 16 | 17 | 18 |
+| rules + BM25 + prose | 15 | 15 | 15 |
+| **with the shared verifier:** rules + BM25 | 7 | 16 | 17 |
+| with verifier: rules + prose | 13 | 18 | 18 |
+| with verifier: rules + BM25 + prose | 7 | 12 | 19 |
+| with verifier: rules + BM25 + trained contrast | 7 | 11 | 19 |
+
+Blind judgment of the first 30 alerts each method ships (146 distinct alerts, two Opus judges, methods hidden):
+
+| Method | applicable | already applied | topical | unrelated |
+|---|---|---|---|---|
+| rules (29 alerts) | 9 | 1 | 18 | 1 |
+| BM25 | 2 | 3 | 10 | 15 |
+| frozen, prose | 0 | 1 | 16 | 13 |
+| frozen, signal | 0 | 0 | 16 | 14 |
+| trained, contrast | 0 | 2 | 22 | 6 |
+
+- All 9 applicable rule alerts are reference findings. Only one alert (from BM25) was a valid finding the reference missed.
+- Rules recovered findings in three families: hoist-field-loads 9 of 22, bulk-copy 4 of 4, independent-accumulators 1 of 1. They found none of the 15 config-table-precompute findings, a semantic family with no rule.
+- At the 25% budget, rules + BM25 + embeddings did not beat rules + BM25 (15 vs 15 without the verifier; 12 vs 16 with it). By the plan's decision rule, **embeddings are not added**. The trained model did not beat frozen embeddings either (trained contrast 3 vs frozen prose 5 at 25%), so **training-data mining is not expanded**.
+- Rules + prose beat rules + BM25 (17–18 vs 15–16), so if one similarity generator is kept for semantic families it should be frozen prose. But none of its own first 30 alerts was a real opportunity; its extra findings come from deep in a 300-alert list.
+
+## Finding P5. The development results agree
+
+On Wavetable, with 54 review excerpts mapped to pilot families (21 reachable), the best method recovered 5 at 25% (frozen prose, 2,852 alerts). The rules recovered none of these particular findings while raising 146 alerts.
+
+## Where this leaves the release target
+
+The target is at least 60% fewer review tokens while keeping at least 80% of confirmed findings. The best measured workflow, rules alone, uses 3.4% of the tokens and keeps 24% of the findings within these 16 families. Adding a similarity method raises that to about 30% at a quarter of the tokens. The gap is the semantic families (config-time tables, skipped output, buffer reuse), where no method here found the reference findings, and the verifier that should have filtered candidates does not work at this size.
+
+## Recommendation
+
+1. **Ship the rules as a cheap first pass** in the skill: run ast-grep, hand the hits to the reviewer as priority locations, then continue the normal review. They cost almost nothing and about a third of their alerts are real.
+2. **Do not build the embedding retriever further** on this evidence. Revisit only with a verifier that can tell before from after; that is where every approach failed, and a 0.6B model trained on about 200 examples does not do it. A larger verifier means an LLM call per candidate, at which point it is the reviewer.
+3. **Write rules for more families and languages** where the before-shape is syntactic; that is where the measured return is.
+
+## Cost of the pilot
+
+Subagents: family selection 0.2M, audit 2.6M (20 agents), reference review 1.7M (8 agents), rules 0.3M, blind judges 0.3M; about 5.1M tokens in total. The run paused once at the usage limit and all agents resumed. Training and scoring ran locally.

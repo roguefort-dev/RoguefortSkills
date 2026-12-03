@@ -1,0 +1,76 @@
+id: produce-in-destination--c--1
+language: c
+message: "produce-in-destination: a temporary filled by an earlier call or loop is copied element by element into the real destination; pass the destination to the producer instead."
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: update
+        any:
+          - pattern: $I++
+          - pattern: ++$I
+    - has:
+        field: body
+        any:
+          - kind: expression_statement
+            has: &copy
+              kind: assignment_expression
+              all:
+                - has:
+                    field: operator
+                    regex: "^=$"
+                - has:
+                    field: right
+                    kind: subscript_expression
+                    all:
+                      - has: { field: argument, kind: identifier, pattern: $T }
+                      - has:
+                          field: index
+                          any:
+                            - pattern: $I
+                            - has: { pattern: $I, stopBy: end }
+                - has:
+                    field: left
+                    kind: subscript_expression
+                    all:
+                      - has:
+                          field: index
+                          any:
+                            - pattern: $I
+                            - has: { pattern: $I, stopBy: end }
+                      - not:
+                          has:
+                            field: argument
+                            any:
+                              - pattern: $T
+                              - has: { pattern: $T, stopBy: end }
+          - kind: compound_statement
+            has:
+              kind: expression_statement
+              has: *copy
+            not:
+              has: { nthChild: 2 }
+    - follows:
+        stopBy: end
+        any:
+          - has:
+              stopBy: end
+              kind: call_expression
+              all:
+                - not:
+                    has:
+                      field: function
+                      regex: "(?i)(assert|alloc|clear|memset|print|log)"
+                - has:
+                    field: arguments
+                    has:
+                      stopBy: end
+                      kind: identifier
+                      pattern: $T
+          - has:
+              stopBy: end
+              kind: assignment_expression
+              has:
+                field: left
+                kind: subscript_expression
+                has: { field: argument, pattern: $T }

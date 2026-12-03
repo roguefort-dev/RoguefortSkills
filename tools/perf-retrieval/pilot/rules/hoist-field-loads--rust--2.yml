@@ -1,0 +1,24 @@
+id: hoist-field-loads--rust--2
+language: rust
+message: "hoist-field-loads: a while-loop condition re-reads a bound through self (self.len, self.buf.len()) every iteration; copy it into a local before the loop."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  kind: while_expression
+  has:
+    field: condition
+    kind: binary_expression
+    has: { field: operator, regex: "^(<|<=|>|>=|!=)$" }
+    all:
+      - has:
+          field: right
+          any:
+            - pattern: self.$F
+            - pattern: self.$F.len()
+            - pattern: self.$F.$G
+            - pattern: self.$F.$G.len()

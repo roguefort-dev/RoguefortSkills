@@ -1,0 +1,36 @@
+id: bulk-copy-primitive--c--4
+language: c
+message: "bulk-copy-primitive: byte-at-a-time scan for a delimiter character that memchr/strchr could do."
+rule:
+  any:
+    - kind: for_statement
+      all:
+        - has:
+            field: update
+            any: [ { pattern: $I++ }, { pattern: ++$I } ]
+        - has:
+            field: body
+            any:
+              - pattern: "if ($S[$I] == $C) $$$B"
+              - pattern: "{ if ($S[$I] == $C) $$$B }"
+              - pattern: "if ($S[$I] == $C) { $$$B }"
+              - pattern: "{ if ($S[$I] == $C) { $$$B } }"
+    - kind: while_statement
+      all:
+        - has:
+            field: condition
+            has:
+              stopBy: end
+              any:
+                - pattern: "*$P != $C"
+                - pattern: "$S[$I] != $C"
+        - has:
+            field: body
+            any:
+              - pattern: "$P++;"
+              - pattern: "$I++;"
+              - pattern: "++$P;"
+              - pattern: "++$I;"
+constraints:
+  C:
+    kind: char_literal

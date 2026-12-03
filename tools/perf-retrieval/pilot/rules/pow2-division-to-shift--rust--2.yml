@@ -1,0 +1,31 @@
+id: pow2-division-to-shift--rust--2
+language: rust
+message: "pow2-division-to-shift: ring-buffer index wrapped with modulo by a length or capacity; if that size is kept a power of two, mask with (size - 1) instead."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  kind: binary_expression
+  all:
+    - has: { field: operator, regex: '^%$' }
+    - has:
+        field: right
+        any:
+          - pattern: $A.len()
+          - kind: field_expression
+            has: { field: field, regex: '(?i)(len|size|capacity|cap|length)$' }
+          - kind: identifier
+            regex: '(?i)(capacity|buffer_len|buf_len|ring_len|ring_size|buffer_size)$'
+    - has:
+        field: left
+        any:
+          - kind: binary_expression
+            has: { field: operator, regex: '^(\+|-)$' }
+          - kind: parenthesized_expression
+            has:
+              kind: binary_expression
+              has: { field: operator, regex: '^(\+|-)$' }

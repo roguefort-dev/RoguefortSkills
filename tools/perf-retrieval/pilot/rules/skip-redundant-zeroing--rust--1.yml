@@ -1,0 +1,59 @@
+id: skip-redundant-zeroing--rust--1
+language: rust
+message: "skip-redundant-zeroing: zero-initialised vec! that the next loop overwrites in full (every index, unconditionally) before it is read."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  kind: let_declaration
+  all:
+    - has:
+        field: pattern
+        stopBy: end
+        kind: identifier
+        pattern: $V
+    - has:
+        field: value
+        any:
+          - pattern: vec![$Z; $N]
+    - precedes:
+        stopBy: end
+        any:
+          - matches: fullwrite
+          - has: { stopBy: end, matches: fullwrite }
+utils:
+  fullwrite:
+    any:
+      - kind: for_expression
+        all:
+          - has: { field: pattern, pattern: $I }
+          - has:
+              field: value
+              any:
+                - pattern: 0..$N
+                - pattern: 0..$V.len()
+          - has:
+              field: body
+              has:
+                kind: expression_statement
+                has:
+                  kind: assignment_expression
+                  has:
+                    field: left
+                    pattern: $V[$I]
+      - kind: for_expression
+        all:
+          - has:
+              field: value
+              any:
+                - pattern: $V.iter_mut()
+                - pattern: "&mut $V"
+                - pattern: $V.iter_mut().enumerate()
+                - pattern: $V.iter_mut().zip($$$Z2)
+constraints:
+  Z:
+    regex: "^-?(0|0\\.0*|0\\.0*_?f(32|64)|0_?(u8|u16|u32|u64|usize|i8|i16|i32|i64|isize|f32|f64)|false)$"

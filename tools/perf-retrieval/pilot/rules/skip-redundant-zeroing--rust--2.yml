@@ -1,0 +1,53 @@
+id: skip-redundant-zeroing--rust--2
+language: rust
+message: "skip-redundant-zeroing: buffer cleared with fill/for_each to zero and then fully overwritten by copy_from_slice or a full-range loop before it is read."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  kind: expression_statement
+  all:
+    - has:
+        any:
+          - pattern: $V.fill($Z)
+          - pattern: $V.iter_mut().for_each(|$X| *$X = $Z)
+    - precedes:
+        stopBy: end
+        any:
+          - matches: fullwrite
+          - has: { stopBy: end, matches: fullwrite }
+utils:
+  fullwrite:
+    any:
+      - pattern: $V.copy_from_slice($$$A)
+      - kind: for_expression
+        all:
+          - has: { field: pattern, pattern: $I }
+          - has:
+              field: value
+              any:
+                - pattern: 0..$V.len()
+                - pattern: 0..$N
+          - has:
+              field: body
+              has:
+                kind: expression_statement
+                has:
+                  kind: assignment_expression
+                  has:
+                    field: left
+                    pattern: $V[$I]
+      - kind: for_expression
+        has:
+          field: value
+          any:
+            - pattern: $V.iter_mut()
+            - pattern: "&mut $V"
+            - pattern: $V.iter_mut().enumerate()
+constraints:
+  Z:
+    regex: "^-?(0|0\\.0*|0\\.0*_?f(32|64)|0_?(u8|u16|u32|u64|usize|i8|i16|i32|i64|isize|f32|f64)|false)$"

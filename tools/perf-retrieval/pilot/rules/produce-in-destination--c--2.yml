@@ -1,0 +1,32 @@
+id: produce-in-destination--c--2
+language: c
+message: "produce-in-destination: a temporary filled by an earlier call is block-copied (memcpy/*_COPY) into the destination; pass the destination to the producer instead."
+rule:
+  kind: expression_statement
+  all:
+    - has:
+        kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: "(?i)^(memcpy|memmove|[a-z]+_copy|[a-z]+_move)$"
+          - has:
+              field: arguments
+              has: { nthChild: 2, kind: identifier, pattern: $T }
+          - not:
+              has:
+                field: arguments
+                has: { nthChild: 1, pattern: $T }
+    - follows:
+        stopBy: end
+        has:
+          stopBy: end
+          kind: call_expression
+          all:
+            - not:
+                has:
+                  field: function
+                  regex: "(?i)(assert|alloc|clear|memset|print|log|copy|move|memcpy)"
+            - has:
+                field: arguments
+                has: { kind: identifier, pattern: $T }

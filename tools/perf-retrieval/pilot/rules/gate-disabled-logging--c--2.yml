@@ -1,0 +1,28 @@
+id: gate-disabled-logging--c--2
+language: c
+message: "gate-disabled-logging: a log call computes one of its arguments with another function call (lookup, formatting, clock) and is not behind a verbosity check, so the work runs even when logging is off."
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: "^(infof|Curl_infof|debugf|DEBUGF|tracef|trace|log_[a-z_]+|[A-Z_]*LOG[A-Z_]*|[a-z_]+_(debug|trace)|celt_warning|opus_warning)$"
+    - has:
+        field: arguments
+        has:
+          nthChild:
+            position: 2
+            ofRule: { not: { kind: comment } }
+          stopBy: end
+          kind: call_expression
+          not:
+            has:
+              field: function
+              regex: "^(sizeof|strlen|CURL_FORMAT_[A-Z_]+|[A-Z_]+)$"
+    - not:
+        inside:
+          stopBy: end
+          kind: if_statement
+          has:
+            field: condition
+            regex: "(?i)(verbose|debug|trace|level|log|enabled|quiet|silent)"

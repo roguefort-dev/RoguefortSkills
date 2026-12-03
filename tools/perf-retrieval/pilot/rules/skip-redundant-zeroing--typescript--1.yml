@@ -1,0 +1,60 @@
+id: skip-redundant-zeroing--typescript--1
+language: typescript
+message: "skip-redundant-zeroing: freshly zeroed typed array that a following loop overwrites element by element; consider reusing a buffer or producing values directly."
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*test-utils*.ts"
+  - "**/__tests__/**"
+  - "**/test/**"
+rule:
+  kind: lexical_declaration
+  all:
+    - has:
+        kind: variable_declarator
+        all:
+          - has: { field: name, pattern: $V }
+          - has:
+              field: value
+              kind: new_expression
+              pattern: new $T($N)
+              all:
+                - has: { field: constructor, regex: "^(Float32|Float64|Int8|Int16|Int32|Uint8|Uint16|Uint32|Uint8Clamped|BigInt64|BigUint64)Array$" }
+                - has:
+                    field: arguments
+                    has:
+                      nthChild: 1
+                      any:
+                        - kind: number
+                        - kind: binary_expression
+                        - kind: member_expression
+                          has: { field: property, regex: "(?i)(length|size|count)$" }
+                        - kind: identifier
+                          regex: "(?i)(^[a-z]$|len|length|size|count|capacity)$"
+    - precedes:
+        stopBy: end
+        any:
+          - matches: fullwrite
+          - has: { stopBy: end, matches: fullwrite }
+utils:
+  fullwrite:
+    kind: for_statement
+    all:
+      - has:
+          field: condition
+          any:
+            - pattern: $I < $V.length
+            - pattern: $I < $N
+      - has:
+          field: body
+          any:
+            - kind: expression_statement
+              has: &w
+                kind: assignment_expression
+                has:
+                  field: left
+                  pattern: $V[$I]
+            - kind: statement_block
+              has:
+                kind: expression_statement
+                has: *w

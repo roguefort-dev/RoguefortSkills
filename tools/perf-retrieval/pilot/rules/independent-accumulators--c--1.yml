@@ -1,0 +1,36 @@
+id: independent-accumulators--c--1
+language: c
+message: "independent-accumulators: a SIMD or multiply-accumulate reduction loop feeds every step into one accumulator (acc = add(acc, ...)); split it across 2-4 independent accumulators."
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: body
+        stopBy: end
+        kind: assignment_expression
+        all:
+          - pattern: $S = $F($S, $$$R)
+          - has:
+              field: right
+              has:
+                field: function
+                regex: "(?i)(add|fma|madd|mla|dot|dotprod|hadd|mac)"
+    - not:
+        has:
+          field: body
+          stopBy: end
+          kind: assignment_expression
+          all:
+            - pattern: $T = $G($T, $$$Q)
+            - has:
+                field: right
+                has:
+                  field: function
+                  regex: "(?i)(add|fma|madd|mla|dot|dotprod|hadd|mac)"
+            - not:
+                has: { field: left, pattern: $S }
+    - not:
+        has:
+          field: body
+          stopBy: end
+          kind: for_statement

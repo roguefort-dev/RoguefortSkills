@@ -1,0 +1,46 @@
+id: byte-class-table--typescript--2
+language: typescript
+message: "byte-class-table: a loop classifies each character with charCode or character range comparisons (c >= 48 && c <= 57, ch >= 'a' && ch <= 'z'); a Uint8Array(256) class table needs one load."
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*test-utils*.ts"
+  - "**/__tests__/**"
+  - "**/test/**"
+rule:
+  kind: binary_expression
+  all:
+    - has: { field: operator, regex: "^&&$" }
+    - has:
+        field: left
+        kind: binary_expression
+        all:
+          - has: { field: operator, regex: "^(>=|>|<=|<)$" }
+          - has: { field: left, pattern: $C }
+          - has: &lit
+              any:
+                - kind: string
+                  regex: "^['\"].['\"]$"
+                - kind: number
+                  regex: "^(0x[0-9a-fA-F]{1,2}|[0-9]{1,3})$"
+    - has:
+        field: right
+        kind: binary_expression
+        all:
+          - has: { field: operator, regex: "^(>=|>|<=|<)$" }
+          - has: { field: left, pattern: $C }
+          - has: *lit
+    - any:
+        - has: { stopBy: end, kind: string, regex: "^['\"].['\"]$" }
+        - inside:
+            stopBy: end
+            any:
+              - kind: for_statement
+              - kind: while_statement
+              - kind: do_statement
+            has:
+              stopBy: end
+              regex: "^charCodeAt$"
+constraints:
+  C:
+    regex: "(?i)(code|char|^ch$|^c$|byte|^cp$|\\.charCodeAt\\()"

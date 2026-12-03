@@ -1,0 +1,64 @@
+id: independent-accumulators--rust--1
+language: rust
+message: "independent-accumulators: a reduction loop adds every element into one accumulator (acc += a[i] * b[i]); split it across 2-4 independent partial sums."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  kind: for_expression
+  all:
+    - not:
+        has:
+          field: value
+          kind: range_expression
+          regex: "^[0-9_]+\\.\\.=?([0-9]|1[0-6])$"
+    - has:
+        field: body
+        stopBy: end
+        any:
+          - kind: compound_assignment_expr
+            all:
+              - has: { field: operator, regex: "^(\\+|\\^|\\|)=$" }
+              - has: { field: left, kind: identifier, pattern: $S }
+              - has:
+                  field: right
+                  any:
+                    - kind: index_expression
+                    - kind: unary_expression
+                    - kind: call_expression
+                    - kind: binary_expression
+                      has: { field: operator, regex: "^\\*$" }
+                    - has:
+                        stopBy: end
+                        any:
+                          - kind: index_expression
+                          - kind: binary_expression
+                            has: { field: operator, regex: "^\\*$" }
+          - kind: assignment_expression
+            any:
+              - pattern: $S = $S + $E
+              - pattern: $S = $A.mul_add($B, $S)
+              - pattern: $S = $S.mul_add($A, $B)
+    - not:
+        has:
+          field: body
+          stopBy: end
+          kind: compound_assignment_expr
+          has: { field: operator, regex: "^(\\+|\\^|\\|)=$" }
+          all:
+            - has: { field: left, kind: identifier }
+            - not:
+                has: { field: left, pattern: $S }
+            - not:
+                has: { field: right, kind: integer_literal }
+    - not:
+        has:
+          field: body
+          stopBy: end
+          any:
+            - kind: for_expression
+            - kind: while_expression

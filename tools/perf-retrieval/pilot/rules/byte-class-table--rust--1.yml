@@ -1,0 +1,45 @@
+id: byte-class-table--rust--1
+language: rust
+message: "byte-class-table: a byte or char is classified with range comparisons or matches! ranges against literals (b'a'..=b'z'); a 256-entry class table needs one load."
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_test.rs"
+  - "**/*_tests.rs"
+  - "**/benches/**"
+  - "**/examples/**"
+rule:
+  any:
+    - kind: binary_expression
+      all:
+        - has: { field: operator, regex: "^&&$" }
+        - has:
+            field: left
+            kind: binary_expression
+            all:
+              - has: { field: operator, regex: "^(>=|>|<=|<)$" }
+              - has: { kind: char_literal }
+        - has:
+            field: right
+            kind: binary_expression
+            all:
+              - has: { field: operator, regex: "^(>=|>|<=|<)$" }
+              - has: { kind: char_literal }
+    - kind: macro_invocation
+      regex: "^matches!\\s*\\([^,]+,[^)]*'\\s*\\.\\.=?\\s*b?'"
+    - kind: match_expression
+      all:
+        - has:
+            field: body
+            has:
+              kind: match_arm
+              has:
+                stopBy: end
+                kind: range_pattern
+                has: { kind: char_literal }
+        - inside:
+            stopBy: end
+            any:
+              - kind: for_expression
+              - kind: while_expression
+              - kind: loop_expression
