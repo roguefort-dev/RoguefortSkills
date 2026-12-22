@@ -1,4 +1,4 @@
-# Lens: compression (103 techniques)
+# Lens: compression (105 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -10,7 +10,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - capnp-074 | Give the two extreme cases a run count so long uniform stretches bypass the encoder | A per-group code has two symbols that mean "nothing here" and "everything here".
 - dav1d-087 | Convert input once when it enters the window, not at every use | If each decode step inverts, swaps or biases the same buffered state, store the state in the converted form.
 - dav1d-088 | Choose the decoder variant by alphabet size at the call site | A generic symbol search must handle the largest alphabet.
-- duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers. (also: Tantivy)
+- duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers. (also: Tantivy, Polars)
 - duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd)
 - duckdb-069 | Narrow values before materializing them (frame of reference on intermediates) | Before data enters anything that buffers, hashes, sorts or spills it, use known value ranges to subtract the minimum and cast to the smallest unsigned type that fits.
 - duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits. (also: Tantivy)
@@ -66,6 +66,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-097 | Encode clustered positions as a base plus bitmaps | Sorted, aligned positions that come in dense runs need far less than one word each.
 - mold-098 | Give the shortest codes to the most frequent entries | In a format with variable-length integers, the numbering of a table is free to choose.
 - opus-114 | Store layer weights as 8-bit integers in a blocked layout | Store a large weight matrix as 8-bit integers in small interleaved blocks, quantise the input vector to 8 bits, accumulate in a scaled integer domain and rescale once at the end.
+- polars-116 | Walk set bits a word at a time, and treat full words as a range | To visit the positions selected by a bitmap, load a whole word, skip it when zero, extract set bits one by one when mixed, and emit a plain counted loop when it is all ones.
+- polars-117 | Combine a mask of a mask with a bit-deposit, not through index lists | When a second mask describes only the items that passed a first mask, expand it into the positions of the first mask's ones, a word at a time.
 - simdjson-087 | Parse decimals as an exact integer mantissa plus a power, with a tiny correctly-rounded fast path | Accumulate the digits into a 64-bit integer and track the decimal exponent, then convert with one multiply by a precomputed power. (also: meshoptimizer, yyjson)
 - simdjson-088 | Own the rare slow path: bigint comparison instead of decimal simulation, and no locale-dependent library calls | When a fast algorithm needs a fallback, make that fallback self-contained and algorithmically cheap, because adversarial or unusual inputs live there and library calls bring hidden costs.
 - simdjson-089 | Check and convert eight ASCII digits as one 64-bit word (SWAR) | Load 8 digit bytes as a single integer, test them all for digit-ness with two mask operations, and combine them into a number with three multiply-shift steps instead of eight dependent multiply-adds.
@@ -99,7 +101,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-116 | Use table-driven ANS with per-symbol transforms precomputed at table build | tANS (Finite State Entropy) gets close to arithmetic-coding ratio at Huffman-like speed.
 - zstd-117 | Code wide-range integers as an entropy-coded bucket plus raw extra bits | Map each value to a small code (exact for small values, log-spaced for large ones), entropy-code the code, and append raw extra bits.
 - zstd-118 | Make headers size-dependent, imply what can be derived, and compress table descriptions | Use 1, 2 or 3-byte header forms by magnitude and use each form's full range.
-- zstd-119 | Count symbols into several private sub-tables and merge in a fixed-length pass | Spread histogram increments over several counter tables so repeated symbols do not serialise on one counter. (also: FFmpeg, Highway, libdeflate, Tantivy)
+- zstd-119 | Count symbols into several private sub-tables and merge in a fixed-length pass | Spread histogram increments over several counter tables so repeated symbols do not serialise on one counter. (also: FFmpeg, Highway, libdeflate, Tantivy, Polars)
 - zstd-120 | Look up all codes first, then fetch extra bits, skipping zero-length reads | When a record has several table-coded fields with extra bits, do all the independent table lookups first, then read the extra bits.
 - zstd-121 | Size the coding table to the input, and search table depth for minimum total size | Choose table size (and stream count) from the number of symbols.
 - zstd-122 | Build length-limited prefix codes by repaying a Kraft debt, and sort symbols with buckets | Build the optimal Huffman tree, cap code lengths, then repay the resulting Kraft-sum debt by lengthening the cheapest codes.

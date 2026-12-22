@@ -1770,5 +1770,25 @@
  "seastar-083": {
   "before": "fn switch_to(from, to) {\n  from.registers = cpu.registers\n  from.signal_mask = system_swap_mask(to.signal_mask)   // kernel, every time\n  cpu.registers = to.registers\n}",
   "after": "fn start(context, entry) {\n  create_with_portable_routine(context, entry)          // kernel, once per stack\n}\nfn switch_to(from, to) {                                // same mask in all contexts\n  from.registers = cpu.registers\n  cpu.registers = to.registers\n}"
+ },
+ "duckdb-103": {
+  "before": "let total = new_array(groups, 0)\nfor i in 0..n {\n    total[group[i]] += x[i]\n}",
+  "after": "let total = new_array(groups, 0)\nlet i = 0\nwhile i < n {\n    let g = group[i], sum = 0\n    while i < n && group[i] == g {\n        sum += x[i]                  // stays in a register\n        i += 1\n    }\n    total[g] += sum                  // one store per run\n}"
+ },
+ "ppsspp-211": {
+  "before": "// columns: a list of { name, type }\nfn schema() {\n    let s = new Map()\n    for c in columns {\n        s.set(c.name, c.type)             // rebuilt by every caller\n    }\n    return s\n}\nfn add_column(c) {\n    push(columns, c)\n}",
+  "after": "let cached = null\nfn schema() {\n    if cached == null {\n        cached = new Map()\n        for c in columns {\n            cached.set(c.name, c.type)\n        }\n    }\n    return cached                         // shared; callers must not change it\n}\nfn add_column(c) {\n    push(columns, c)\n    cached = null\n}"
+ },
+ "tokio-067": {
+  "before": "// it.next is an indirect call for every element\nlet it = data.make_iterator()\nlet sum = 0\nlet v = it.next()\nwhile v != null {\n    sum += v\n    v = it.next()\n}",
+  "after": "let sum = 0\nfor chunk in data.chunks {        // choose the chunk once\n    for v in chunk {              // plain array loop, can be vectorised\n        sum += v\n    }\n}"
+ },
+ "duckdb-130": {
+  "before": "// field(r, c) = text of column c in row r; parse[c] = parser of column c\nfor r in 0..rows {\n    for c in 0..cols {\n        let text = next_field(r, c)\n        push(out[c], parse[c](text))         // indirect call per field\n    }\n}",
+  "after": "let index = []\nfor r in 0..rows {\n    for c in 0..cols {\n        push(index, locate(r, c))            // positions only\n    }\n}\nfor c in 0..cols {\n    let parse_one = parse[c]                 // chosen once per column\n    for r in 0..rows {\n        push(out[c], parse_one(text_at(index[r * cols + c])))\n    }\n}"
+ },
+ "rocksdb-156": {
+  "before": "let view = map_file(path)\nlet total = 0\nfor r in ranges {\n    total += decode(view.slice(r.from, r.to))      // faults page by page\n}",
+  "after": "let file = open_file(path)\nadvise_will_need(file, ranges)                     // a hint only\nlet total = 0\nlet pending = start_reads(file, ranges, QUEUE_DEPTH)   // on I/O threads\nfor r in 0..len(ranges) {\n    total += decode(pending.wait(r))               // full range in memory\n}"
  }
 }

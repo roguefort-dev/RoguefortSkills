@@ -1,4 +1,4 @@
-# Lens: allocation (414 techniques)
+# Lens: allocation (416 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -79,7 +79,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-077 | Transform or allocate only when the input actually needs it | Scan read-only first to decide whether canonicalization is needed, and short-circuit identity operations (joining with an empty value) to return the original. (also: Varnish, curl)
 - esbuild-049 | Turn garbage collection off in a process that is about to exit | A command that runs once and exits can let memory grow and leave cleanup to the operating system.
 - esbuild-050 | Release per-job state when a job ends, including on cancellation | A long-lived process must drop everything tied to a job on success, failure and cancel.
-- faiss-075 | Free the source while the target grows | When converting one large structure into another, avoid holding both completely.
+- faiss-075 | Free the source while the target grows | When converting one large structure into another, avoid holding both completely. (also: Polars)
 - ffmpeg-199 | Allocate once from a known or bounded size; grow geometrically and without copying when unknown | If the final element count is in a header, size the array up front and fill it directly. (also: EnTT)
 - ffmpeg-205 | Embed the private part of an object in the same allocation as the public part | Instead of a public struct holding a pointer to a separately allocated "internal" struct, make the public struct the first member of a larger private struct and allocate once.
 - ffmpeg-206 | Pool reference-counted objects so taking and sharing a reference never allocates | Put the reference count in a hidden header in front of the object and recycle whole objects through a pool with a reset callback.
@@ -115,7 +115,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-063 | Drop your own global pool layer when the system allocator already caches per thread | If the underlying allocator already has per-thread caches, keep only your thread-local layer and fall straight through to `malloc` instead of maintaining a process-wide free list.
 - haproxy-064 | Allocate optional parts lazily, only for the objects and phases that use them | Do not allocate helpers, sub-states or buffers at construction time. (also: PCSX2)
 - haproxy-065 | Release buffers and state as soon as they go idle | Return transient buffers to the pool right after the I/O that used them, shrink objects that enter a terminal state into a small replacement, and delete objects that can no longer be reached. (also: H2O)
-- haproxy-066 | Do not zero or poison memory that is about to be overwritten | Use plain allocation plus explicit initialisation of the fields that are read before being written, instead of `calloc`/`zalloc`/`= {}` or a `memset` before each use. (also: Dolphin, Folly, fmt, mold, CRoaring, EnTT)
+- haproxy-066 | Do not zero or poison memory that is about to be overwritten | Use plain allocation plus explicit initialisation of the fields that are read before being written, instead of `calloc`/`zalloc`/`= {}` or a `memset` before each use. (also: Dolphin, Folly, fmt, mold, CRoaring, EnTT, Polars)
 - haproxy-067 | Reuse per-thread scratch space instead of allocating per call | Allocate a bounded workspace (temporary string, match data, formatting context) once per thread and reuse it on every call. (also: Aeron, Kafka, Seastar, PCSX2, LuaJIT)
 - haproxy-068 | Move data by swapping buffer ownership, not by copying | When the destination buffer is empty and the whole source is being moved, swap the two buffer descriptors (pointer, size, head) instead of copying the bytes. (also: H2O, TigerBeetle)
 - haproxy-069 | Reserve headroom and align reads so data lands where its final container expects it | If a payload will later need a header in front of it, receive it at an offset that leaves exactly that room.
@@ -196,7 +196,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-132 | Build immutable dispatch tables once per process | A table that depends only on code, such as an opcode-to-handler map, should be static and filled once.
 - mesen2-138 | Size a container in one step instead of growing it element by element | A loop of `push_back` calls, even after `reserve`, does a capacity check and a store per element.
 - meshopt-086 | Compute a cheap upper bound for output size and check capacity per batch | Rather than allocate for the theoretical maximum, derive a tighter upper bound from counts that already exist.
-- meshopt-088 | Remove per-group allocations by partitioning in place and reusing buffers | When a loop forms many small groups, reorder the item array so that each group is a contiguous range instead of building a list per group.
+- meshopt-088 | Remove per-group allocations by partitioning in place and reusing buffers | When a loop forms many small groups, reorder the item array so that each group is a contiguous range instead of building a list per group. (also: Polars)
 - mgba-054 | Reserve device-visible memory for device buffers only | Physically contiguous, DMA-visible memory is scarce.
 - mgba-059 | Bounded buffer pool with a free list; overwrite the oldest when full | Preallocate a few buffers and recycle them between producer and consumer.
 - mgba-101 | Give buffers advance-without-copy operations for zero-copy use | Let producers and consumers reserve or commit, or peek and consume, in place, rather than forcing a memcpy through the API.
@@ -278,7 +278,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-277 | Build tables at compile time and size buffers statically | Tables computed at startup and buffers allocated on the heap add init code, an indirection and a failure path.
 - pebble-050 | Recycle a whole operation's object graph as one pooled bundle | Group everything one operation needs (iterators, sub-iterators, heaps, key buffers) into one struct, allocate it as a unit, and return it to a pool on close.
 - pebble-052 | Move large, long-lived structures out of the garbage collector's view | Allocate big caches and arenas with explicit lifetimes in manually managed memory (C malloc, mmap) and track lifetime with refcounts.
-- pebble-053 | Allocate many nodes from one pointer-free arena and link them by offsets | Carve every node, key and value out of one preallocated byte arena with an atomic bump pointer, and link nodes with 32-bit offsets instead of pointers. (also: RE2, mold)
+- pebble-053 | Allocate many nodes from one pointer-free arena and link them by offsets | Carve every node, key and value out of one preallocated byte arena with an atomic bump pointer, and link nodes with 32-bit offsets instead of pointers. (also: RE2, mold, Polars)
 - pebble-055 | Avoid boxing values into interfaces | Converting a non-pointer struct or slice to an interface copies it to the heap.
 - pebble-056 | Pass and return small structs by value so they stay on the stack | Returning `*T` for a local, or passing it through function values, sends it to the heap.
 - pebble-058 | Append-style APIs and single-buffer formatting | Design encoders as `Append(dst, …) []byte` so callers reuse one growing buffer. (also: Envoy, esbuild)
@@ -287,8 +287,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-070 | Keep one spare large buffer for the next user instead of freeing it | When a large contiguous buffer is retired and another of the same size will be needed soon, park it and hand it to the next user.
 - pebble-071 | Grow preallocated buffers with demand | If a structure is preallocated in full (an arena, a buffer ring), start small and grow toward the configured maximum only while it is actually being filled. (also: Brotli)
 - pebble-074 | Use different scratch-memory strategies for small, medium and huge jobs | Pool scratch memory freely for small jobs.
-- pebble-075 | Do not let small or stale references pin large memory | Copy a small value you keep long-term out of the big buffer it was sliced from.
+- pebble-075 | Do not let small or stale references pin large memory | Copy a small value you keep long-term out of the big buffer it was sliced from. (also: Polars)
 - pebble-076 | Intern repeated strings and keep only the metadata someone reads | Deduplicate strings that repeat across many objects.
+- polars-089 | Point all-zero buffers at one shared zero block | Keep one large read-only block of zeros for the life of the process and let every small all-zero buffer refer to it.
+- polars-090 | Let the allocator keep free pages only while memory is plentiful | Allocators cache freed pages for speed. Limit that cache, purge before growing beyond the budget, and return pages at once while the program is spilling to disk.
 - postgresql-089 | Choose the allocator by lifetime pattern (slab, generation) | A general allocator is a compromise. For fixed-size objects use a slab; for FIFO lifetimes use a generational allocator that frees a block when all its chunks are dead. Make frees O(1) regardless of order.
 - postgresql-095 | Make arenas cheap to create, reset and recycle | If arenas are created and reset very often, their own overhead becomes hot.
 - postgresql-096 | Shrink the per-allocation header; tag metadata in spare bits | Cut the header on every small allocation to one word, and use the spare low bits of aligned values to encode which allocator owns the chunk and where its block starts.

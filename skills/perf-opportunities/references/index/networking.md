@@ -1,4 +1,4 @@
-# Lens: networking (208 techniques)
+# Lens: networking (210 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -16,7 +16,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - capnp-068 | Flush early at a small limit that doubles while the burst lasts | A fixed batch limit is either too large for modest load or too small for heavy load.
 - capnp-069 | Set the amount in flight from measured bandwidth and round-trip time | A sender needs about bandwidth times round-trip time in flight: less leaves the link idle, more only fills queues.
 - capnp-070 | Let the reply state that no clean-up message will be needed | Protocols often end an exchange with a message that releases state on the other side.
-- capnp-071 | Carry a small payload inside the opening message instead of opening a stream for it | A stream needs messages to open, write, acknowledge and close.
+- capnp-071 | Carry a small payload inside the opening message instead of opening a stream for it | A stream needs messages to open, write, acknowledge and close. (also: Polars)
 - curl-142 | Wait for an in-progress connection instead of opening a parallel one | When a connection to the same origin is still handshaking and might support multiplexing, queue the new request on it.
 - curl-144 | Disable Nagle (TCP_NODELAY) for request/response and multiplexed traffic | Set `TCP_NODELAY` so small writes go out immediately instead of waiting for the ACK of earlier data. (also: Varnish, memcached, mGBA, Kafka, TigerBeetle)
 - curl-146 | Use flow control for back-pressure: close the window when paused, cap send buffers at what can be in flight | When the consumer pauses or a rate limit applies, shrink the advertised window (to zero if needed) so the peer stops sending, rather than buffering locally.
@@ -161,6 +161,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-137 | Compress protocol metadata, but only when it wins | Headers repeat across requests. Reference static or dynamic table entries by index instead of resending literals. Huffman-code the remaining strings, and keep the coded form only if it is actually shorter.…
 - nginx-139 | Close connections without destroying data or inviting wasted uploads | Closing a socket that still has unread input makes the kernel send RST, which can destroy a response the client has not read yet.
 - nginx-140 | Credit a peer's health at the earliest reliable signal | If a backend is marked healthy only when a session completes, a long-lived session keeps a recovered backend quarantined for a long time.
+- polars-112 | Fetch the end of a file with a suffix request instead of asking for its size first | If the metadata sits at the end, request "the last N bytes".
+- polars-113 | Let a rate limit follow demand until the first throttle response | Start with a modest limit and keep it a few times above the measured demand while the server never complains.
 - redis-162 | Coalesce small output fragments into few, full buffers | Assemble a response's many small pieces into contiguous buffers: a fixed buffer embedded in the connection first, then fixed-size chunks.
 - redis-163 | Pipeline independent requests to pay one round trip, not N | When the next request does not depend on the previous reply, send them back to back and read the replies in order, or fold many items into one multi-item request. (also: Kafka, NATS)
 - redis-165 | Parse streaming input with a cursor; compact the buffer once per batch | When input arrives in pieces, remember where scanning stopped and parse forward with an offset. (also: memcached)

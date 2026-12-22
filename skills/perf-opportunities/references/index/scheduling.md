@@ -1,4 +1,4 @@
-# Lens: scheduling (192 techniques)
+# Lens: scheduling (196 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -43,7 +43,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer.
 - ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones.
-- ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch.
+- ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch. (also: Polars)
 - ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met.
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
 - ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics)
@@ -137,6 +137,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-061 | Tune the time-slice and event granularity of cooperative units | When several simulated or cooperative components share one thread, the slice length sets the trade-off.
 - pcsx2-062 | Complete trivially short asynchronous work synchronously | Putting an event on a timed queue costs an insertion, a later dispatch and extra bookkeeping.
 - pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing.
+- polars-101 | Wake a worker close to the data first | On machines with several memory regions, record which region each worker belongs to.
+- polars-104 | Divide the last pieces of work among all threads | With one large task per thread, the final tasks leave most threads idle.
+- polars-105 | Ask for memory before starting work, and wait for relief in progress | Operators reserve memory for state that cannot be spilled from one shared pool, before allocating.
+- polars-107 | Apply trivial steps inside the neighbouring stage | Renaming, reordering or adding constants does not deserve its own pipeline stage.
 - rayon-061 | Split work a little at first and split again only when a piece gets stolen | Give a parallel loop a small splitting budget, about one piece per worker, that halves at each split. (also: oneTBB)
 - rayon-062 | Let callers bound the piece length from below and above | Automatic splitting cannot see how much one item costs.
 - rayon-064 | Wake only as many sleepers as the awake idle threads cannot cover | When new jobs arrive, compare their number with the threads that are awake and already searching.

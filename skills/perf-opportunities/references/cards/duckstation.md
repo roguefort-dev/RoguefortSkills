@@ -1763,12 +1763,12 @@ Watch out: —
 Seen in DuckStation: `Timers::AddTicks` now does `if (new_counter < TIMER_OVERFLOW && (new_counter < cs.target || cs.counter >= cs.target)) { cs.counter = new_counter; return; }`. Before, `CheckForIRQ()` ran for all three timers on every update. b9d4fc917 2026-10 “Timers: Skip IRQ check when not reaching target or overflowing”
 
 ### duckstation-313 — Predict when the next interesting event can happen instead of stepping one unit at a time
-Lens: laziness · Source: DuckStation
+Lens: laziness · Source: DuckStation · Also: Polars
 Principle: Fine-grained stepping "in case something happens" wastes most iterations. Compute the earliest step at which the event could possibly fire (a conservative bound is enough), and schedule the next wakeup there. Recompute whenever an input that affects the prediction changes.
 Why it is faster: —
 Applies elsewhere: tickless kernels (NO_HZ), discrete-event simulators, and game servers that schedule the next AI think time instead of ticking every frame.
-Watch out: Measured: with an event every 4 steps, predicting the next one ran at 0.7x of plain stepping.
-Seen in DuckStation: With the SPU RAM IRQ enabled, the SPU used to run one sample per event. It now stops doing that while the IRQ flag is already set. It also predicts the next sample that could touch the IRQ address, given voice addresses, rates and capture position, and calls `UpdateEventInterval()` from every relevant register write. The commit reports up to about 15% in SPU-bound games. a15efdc57 2026-10 “SPU: Don't run every sample while the IRQ flag is set” · c893d47ba 2026-10 “SPU: Predict the next sample that can trigger a RAM IRQ”
+Watch out: Measured: with an event every 4 steps, predicting the next one ran at 0.7x of plain stepping. With steps of varying length, divide the gap by the longest possible step, jump, and repeat until close.
+Seen in DuckStation: With the SPU RAM IRQ enabled, the SPU used to run one sample per event. It now stops doing that while the IRQ flag is already set. It also predicts the next sample that could touch the IRQ address, given voice addresses, rates and capture position, and calls `UpdateEventInterval()` from every relevant register write. The commit reports up to about 15% in SPU-bound games. a15efdc57 2026-10 “SPU: Don't run every sample while the IRQ flag is set” · c893d47ba 2026-10 “SPU: Predict the next sample that can trigger a RAM IRQ” • Also seen in Polars (polars-062): 7bff0cfdcf 2025-11-19 Finding the first window of a dynamic group-by strides by the gap divided by a not-to-exceed length of the interval, so a far-off offset no longer loops over every window in between.
 
 ### duckstation-314 — Pick instruction forms that encode the operation directly
 Lens: jit-interpreters · Source: DuckStation

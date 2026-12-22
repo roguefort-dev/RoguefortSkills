@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (133 cards)
+# Before/after examples for rocksdb cards (134 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -2896,6 +2896,28 @@ function add_block(w, data):
     return at                            // the index keeps it: readers never see the padding
 // counted, 0-40 byte blocks on 64-byte pages: 1.24x fewer pages read, 18% more space
 // no gain for blocks much smaller or larger than a page
+```
+
+## rocksdb-156 — Choose mmap or pread by concurrency and storage speed, by measuring
+
+### Generic form
+Before:
+```text
+let view = map_file(path)
+let total = 0
+for r in ranges {
+    total += decode(view.slice(r.from, r.to))      // faults page by page
+}
+```
+After:
+```text
+let file = open_file(path)
+advise_will_need(file, ranges)                     // a hint only
+let total = 0
+let pending = start_reads(file, ranges, QUEUE_DEPTH)   // on I/O threads
+for r in 0..len(ranges) {
+    total += decode(pending.wait(r))               // full range in memory
+}
 ```
 
 ## rocksdb-157 — Prepare the next file in the background so the switch is instant

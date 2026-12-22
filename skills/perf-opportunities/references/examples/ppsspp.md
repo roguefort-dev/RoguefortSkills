@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (161 cards)
+# Before/after examples for ppsspp cards (162 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -3061,6 +3061,41 @@ function copy_to(target, stored, pw, ph):
     for i in stored.h * pw..pw * ph:
         target[i] = 0
 // 1.5x per copy for 300x200 inside 512x256, and 46% of the memory: less data is read
+```
+
+## ppsspp-211 — Cache derived results, with explicit or scoped invalidation
+
+### Generic form
+Before:
+```text
+// columns: a list of { name, type }
+fn schema() {
+    let s = new Map()
+    for c in columns {
+        s.set(c.name, c.type)             // rebuilt by every caller
+    }
+    return s
+}
+fn add_column(c) {
+    push(columns, c)
+}
+```
+After:
+```text
+let cached = null
+fn schema() {
+    if cached == null {
+        cached = new Map()
+        for c in columns {
+            cached.set(c.name, c.type)
+        }
+    }
+    return cached                         // shared; callers must not change it
+}
+fn add_column(c) {
+    push(columns, c)
+    cached = null
+}
 ```
 
 ## ppsspp-213 — Flat hash tables and cheap hashes for small keys

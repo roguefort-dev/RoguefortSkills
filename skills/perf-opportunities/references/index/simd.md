@@ -1,4 +1,4 @@
-# Lens: simd (308 techniques)
+# Lens: simd (311 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -224,6 +224,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pffft-020 | Vectorise across independent subproblems instead of inside one | Split the input into as many interleaved subproblems as there are SIMD lanes, run the plain scalar algorithm with every variable replaced by a vector, then combine with one transpose-and-merge step.
 - pffft-021 | Use wider registers by pairing two rows, keeping the narrow layout | To benefit from registers twice as wide without changing the data format, load two consecutive narrow vectors, or a real and imaginary pair, into one register and run the same kernel on both. (also: BLAKE3)
 - pffft-022 | Move register halves through load and store ports, not the shuffle port | Rearranging data between vectors can often be done by loading or storing half-registers at the right addresses.
+- polars-070 | Widen small integers inside the loop and select zero for missing values | Sum 8- and 16-bit values straight into a wide accumulator, and turn a missing value into the neutral element with a select.
+- polars-071 | Compute values and the validity mask in two separate loops | Instead of producing optional results one at a time, write all plain values in one loop and build the validity bits in another, using what you know about their shape.
+- polars-072 | Count UTF-8 characters by counting non-continuation bytes | The number of code points equals the number of bytes that are not of the form 10xxxxxx.
 - ppsspp-015 | SWAR: process several small values in one machine word | When data elements are 8 or 16 bits wide, load two or four of them into a 32-bit register and apply shifts and masks that act on every lane at once.
 - ppsspp-057 | Keep short vectors in SIMD registers and move them whole | Programs that work on 2–4-wide vectors should hold each vector in one SIMD register and load or store it with one wide or multi-register transfer.
 - ppsspp-103 | SIMD for bulk sample and pixel format conversion | Format conversion loops (integer↔float, bit-field unpacking, scaling) apply the same few operations to every element. (also: DuckStation, Opus, VOLK)
@@ -253,7 +256,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-067 | Turn each block of bytes into 64-bit bitmasks with compare plus movemask | Compare a whole register of bytes against a splatted character and collapse the result to one bit per byte, so all later logic operates on 64-bit integers with a few ALU ops per block instead of a loop per…
 - simdjson-068 | Fold validation into the bulk vector pass, with a whole-block ASCII fast path | Run validation on bytes already loaded in vector registers during the main scan, and test a whole block for "all ASCII" once so the full check runs only on blocks that need it; move per-token checks from…
 - simdjson-069 | Validate a multi-byte grammar with three nibble-table lookups ANDed together | Encode each error class as a bit, map three nibbles (high and low nibble of the previous byte, high nibble of the current byte) through 16-entry tables to bitsets of the errors they could take part in, and…
-- simdjson-070 | Compact (left-pack) selected bytes with shuffle masks or a hardware compress instruction | To delete arbitrary elements from a vector without branches, compute a keep-mask, pack the kept bytes to the front with a precomputed shuffle (or a native compress), store the full vector and advance the… (also: x264, Highway, Faiss)
+- simdjson-070 | Compact (left-pack) selected bytes with shuffle masks or a hardware compress instruction | To delete arbitrary elements from a vector without branches, compute a keep-mask, pack the kept bytes to the front with a precomputed shuffle (or a native compress), store the full vector and advance the… (also: x264, Highway, Faiss, Polars)
 - simdjson-071 | Size each loop step to the register file: wide enough to fill the machine, narrow enough not to spill | Process as many independent blocks per iteration as the ISA's register count supports, and advance by the native vector width; tune the step per ISA rather than once for all.
 - simdjson-073 | Extract masks and "any set?" answers cheaply on ISAs without movemask | On ISAs lacking a byte movemask, amortize mask building over several vectors (bit weights plus pairwise adds, or deinterleaving loads), use narrowing shifts for position queries, and pick the cheapest… (also: zstd, memchr, simdutf)
 - simdjson-074 | Keep SIMD wrapper types truly zero-cost: check their generated code | Abstraction layers over intrinsics should return natural types, match the instruction's operand form, avoid returning new multi-register aggregates, and be inspected at the assembly level.

@@ -1,4 +1,4 @@
-# Lens: caching (262 techniques)
+# Lens: caching (266 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -27,7 +27,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-223 | Reuse partial results and skip repeated work by identity | If a composite key is built as base ⊕ extra, store the base part too so a later variant can reuse it without rehashing.
 - duckdb-092 | Cache expensive-to-build handles, artifacts and learned state across calls | Reflection handles, module imports, database instances, grammar matchers, inverse lookup maps and adaptive tuning state are costly to derive and change rarely. (also: libuv)
 - duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy)
-- duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis)
+- duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis, Polars)
 - entt-020 | Copy the check value into the index so one load answers the membership test | When an index entry has spare bits, store in it the part of the target record that a lookup must compare.
 - entt-021 | Store the row positions with each cached match | A cached join that keeps only ids still has to find each id's row in every column table.
 - entt-023 | Do not resolve again when the context is the same | A cached lookup result is valid for the context it came from.
@@ -83,7 +83,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-076 | Carry the resolved physical position alongside a logical position, so later checks skip the lookup | Once you have translated a logical position (an offset, a line number) into a physical one (segment and byte position), keep them together in one value.
 - kafka-077 | Keep file-derived and listing-derived metadata in memory and update it on write | Values that are expensive to read back from a file or a remote listing, such as the last index entry, the file length or "all segments validated", should be held in memory, updated by the code that changes…
 - kafka-078 | Make binary search cache-friendly when lookups cluster at the tail | When most lookups target recent entries of a large sorted array, as in an append-only index, first check whether the target falls in a small fixed-size tail region and binary-search only that region.
-- kfr-012 | Run every pass over one cache-sized slice before starting the next slice | When several passes sweep the same wide array and the columns are independent, swap the loops: take a slice of columns that fits the first-level cache and push it through all passes.
+- kfr-012 | Run every pass over one cache-sized slice before starting the next slice | When several passes sweep the same wide array and the columns are independent, swap the loops: take a slice of columns that fits the first-level cache and push it through all passes. (also: Polars)
 - kfr-013 | Pick the algorithm split by whether the job fits in cache | A tunable recursive split has one best value while the data fits in cache and another once it does not.
 - kfr-014 | Swap symmetric tiles through registers for large index permutations | Bit reversal and transposition pair element (i, j) with (j, i).
 - kfr-015 | Traverse subproblems depth-first so they shrink into cache | A divide-and-conquer algorithm can finish one subproblem completely before touching the next instead of sweeping level by level. (also: PFFFT)
@@ -131,7 +131,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-069 | Compile configuration into flat executable arrays at startup | Turn declarative configuration (module pipelines, rewrite scripts, log formats, parameter templates) into flat arrays of function pointers with pre-resolved operands, once at load time.
 - nginx-070 | Memoize derived values on the request object, with an explicit opt-out for volatile ones | Resolve names to integer slots at config time. (also: Envoy, Kafka, curl)
 - nginx-071 | Share a cache index across worker processes in shared memory, and serialize outside the lock | Keep cache metadata (keys, validity, size, use counts) in a shared-memory slab zone so every worker sees every hit. (also: HAProxy, curl)
-- nginx-073 | Serve stale and refresh in the background | When an entry expires or the origin fails, return the stale copy at once and refresh it off the request path, so client latency and availability do not depend on the origin. (also: Varnish)
+- nginx-073 | Serve stale and refresh in the background | When an entry expires or the origin fails, return the stale copy at once and refresh it off the request path, so client latency and availability do not depend on the origin. (also: Varnish, Polars)
 - nginx-074 | Admit entries only after repeated use, and keep useless entries out | Track a cheap per-key counter and store or keep an object only after it has been requested N times.
 - nginx-075 | Cache open descriptors and file metadata | Cache fds and stat results by path, in a tree plus LRU queue.
 - nginx-076 | Revalidate cheaply instead of refetching or reparsing | When a cached item's validity runs out, check whether it changed with a cheap probe (a conditional request, or `stat` of mtime plus inode) before doing the expensive reload. (also: DuckDB, curl)
@@ -140,7 +140,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-079 | Compile and optimize patterns once, at configuration time | Pay regex analysis ("study") and JIT compilation once when configuration loads, never per match. (also: Envoy)
 - nginx-080 | Constant-fold configuration: take a fast path when a value has no variables | Values that depend only on configuration are computed once at startup.
 - nginx-081 | Build heavyweight artifacts once and share them across scopes | If many configuration scopes reference the same expensive object (a compiled stylesheet, a TLS context), keep a registry or inherit from the parent scope, so it is built once and shared by pointer unless a… (also: Netty)
-- nginx-082 | Reuse expensive library contexts instead of creating one per operation | Initialize crypto, cipher or codec contexts once per key or connection and reuse them for every packet. (also: H2O)
+- nginx-082 | Reuse expensive library contexts instead of creating one per operation | Initialize crypto, cipher or codec contexts once per key or connection and reuse them for every packet. (also: H2O, Polars)
 - nginx-083 | Hoist per-connection results out of the per-request path | Lookups that depend only on connection properties (the local address's default virtual server, the SNI result) are done once per connection and cached on a connection object that keep-alive requests reuse.
 - nginx-084 | Cache a built structure as a relocatable binary snapshot | Instead of parsing a huge text source on every start, serialize the built in-memory structure to a file.
 - nginx-085 | Move constants to compile time and read-only memory | Hashes of static strings, fixed key lengths and constant tables should be computed by the compiler and declared `static const`, not computed or copied at runtime on each call. (also: jemalloc, zstd)
@@ -162,6 +162,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-095 | Disk-backed caches: per-entry locks and bounded asynchronous fill | For a cache whose entries require file I/O, lock only the entry being read or written, and populate it asynchronously through a bounded worker pool instead of a task per write.
 - pebble-096 | Serve already-cached pieces when copying or downloading a file | When copying a remote file locally, read blocks already in the cache from memory and fetch only the rest from remote storage.
 - pebble-097 | Size small per-operation caches by the operation's fan-out | Size a per-iterator cache of open readers in proportion to how many sources the operation touches (k × non-empty levels), not as a fixed constant.
+- polars-037 | Hash short strings as one fixed-size word | When a short key is stored inline in canonical form, with zeroed padding and its length, hash the whole fixed-size block instead of a variable-length byte range.
+- polars-038 | Put a small bounded cache in front of an expensive parse | When a column repeats the same strings, cache parsed results in a small fixed-size table sized near the square root of the input length.
+- polars-044 | Prefetch only into memory you can spare | Read ahead spilled or remote data while free memory is above a margin, with separate limits for the prefetched share and the number of prefetch tasks.
+- polars-046 | Compare trees by a wide hash instead of walking them | Compute a hash of each subtree from its own fields and its children's hashes.
 - postgresql-102 | Cache derived metadata on the long-lived descriptor | Information that is stable per object, such as resolved support functions, index lists, constraint info or metapage contents, should be computed once and stored on that object's cached descriptor, then reused… (also: Pebble)
 - postgresql-103 | Resolve once per query or call site, reuse for every row | Lookups that are the same for every row of a statement (output functions, operator info, parsed constant arguments, per-statement index descriptors) should be done once and kept in a slot owned by the query…
 - postgresql-105 | Memoize expensive pure resolutions in a lookaside cache | Deterministic resolutions that repeat (operator lookup through a search path, proof-operator search, timezone file parsing, namespace resolution) should be cached by their inputs in a side table and flushed…
@@ -190,7 +194,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-027 | Summarise a chain of ancestors in one inherited flag | When each query walks a hierarchy that usually holds nothing relevant, compute at node creation whether any ancestor contributes, and skip the walk and its preparation if none does.
 - ripgrep-028 | Key a cache on raw bytes and look up the immediate parent first | If keys are stored in one canonical spelling, hash their bytes directly rather than through a normalising hash.
 - ripgrep-029 | Hold cache entries weakly when they can point back to the cache | If cached objects own a reference to the cache that stores them, let the cache store weak references and rebuild on a dead entry.
-- rocksdb-088 | Compute derived values when their inputs change, not on every read | If a value depends only on state that changes rarely, compute it at change time (construction, version install, insert) and store it. (also: Envoy, H2O, Netty, FFmpeg, SQLite, ares, melonDS, Aeron, mGBA)
+- rocksdb-088 | Compute derived values when their inputs change, not on every read | If a value depends only on state that changes rarely, compute it at change time (construction, version install, insert) and store it. (also: Envoy, H2O, Netty, FFmpeg, SQLite, ares, melonDS, Aeron, mGBA, Polars)
 - rocksdb-089 | Build expensive derived structures once per immutable object | When every read needs the same transformation of data that doesn't change (a sorted list, a fragmented interval list, a resolved metadata location, a hash index), build it once when the object is opened or…
 - rocksdb-090 | Cache the ready-to-use form, not just the raw bytes | Store decoded or "digested" objects (a parsed filter reader, a prepared compression dictionary, decoded entries) in the cache entry itself, as self-contained data with no back-pointers, so a hit needs no… (also: Pebble)
 - rocksdb-093 | Replace the LRU list with CLOCK and pack each slot's state into one atomic word | Instead of moving an entry to the head of a list on every hit (which needs a lock), bump a small counter and let an eviction pointer sweep. (also: Pebble)

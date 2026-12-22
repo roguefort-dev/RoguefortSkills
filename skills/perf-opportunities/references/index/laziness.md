@@ -1,4 +1,4 @@
-# Lens: laziness (425 techniques)
+# Lens: laziness (426 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -88,7 +88,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-291 | Invalidate only the affected cache entries instead of flushing everything | When a small memory range changes, invalidate only the cache lines whose tags match that range. (also: ares)
 - duckstation-297 | Skip computing an output that will be multiplied by zero | If a stage's result only feeds a gain or weight that is currently zero, skip the stage.
 - duckstation-311 | Answer reads by computing a projected value instead of advancing the simulation | If a counter grows linearly between events, a read can return `counter + elapsed * rate` without mutating state.
-- duckstation-313 | Predict when the next interesting event can happen instead of stepping one unit at a time | Fine-grained stepping "in case something happens" wastes most iterations.
+- duckstation-313 | Predict when the next interesting event can happen instead of stepping one unit at a time | Fine-grained stepping "in case something happens" wastes most iterations. (also: Polars)
 - envoy-024 | Materialize per-thread replicas only for entities that see traffic | When every worker keeps its own copy of every configured entity, cost grows as entities × workers.
 - envoy-028 | Avoid redundant validation and transformation | Transform or validate once, where the data is produced or first built, not again at every consumer.
 - envoy-029 | Draw randomness or hashes only when the outcome depends on them | If a percentage check is 0% or 100%, the answer is fixed, so don't draw a random number.
@@ -292,6 +292,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-024 | Skip generic layers when the input is trivially simple | When an input is known to be simple (a single source, no optional component, nothing to interleave), bypass the general combinator, or use a tiny purpose-built implementation that precomputes its few states.
 - pebble-025 | Let callers give an operation a work limit | Add a soft limit to iteration or search calls so the callee can stop at the limit and report "paused here" instead of walking an unbounded run of invisible entries.
 - pffft-003 | Leave intermediate data in the order the algorithm produces | If the consumer treats all elements alike, skip the step that sorts them into canonical order. (also: KFR)
+- polars-022 | Use a cheaper encoding when the bytes only serve equality | If a serialised key is only hashed and compared, drop what decoding or ordering needs: keep fixed-size fields as they are and replace long fields by a wide hash.
 - postgresql-053 | Change schemas in metadata instead of rewriting data | When a schema change does not alter stored bytes (adding a column with a constant default, a binary-compatible type change), record it in metadata and synthesize values on read, instead of rewriting every row…
 - postgresql-054 | Do not create auxiliary structures that cannot be used | Skip creating side tables, indexes or subsystems when the schema or size proves they will never be needed, and probe directly when an auxiliary map would cost more than the data.
 - postgresql-055 | Do not optimize or cache work that runs only once | Optimization passes and caching layers pay off only when their result is reused; for one-shot statements and expressions, use a lean path with the same API and no optimization or caching overhead.
@@ -313,7 +314,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-144 | Rebuild derived objects only when their inputs changed | UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. (also: Snes9x, DuckStation)
 - ppsspp-168 | Don't verify what you already know | Change detection costs real work. Data known to be immutable can skip the check. Data known to change every time, such as video frames, can be assumed changed without hashing it.
 - ppsspp-183 | Derive state once per state change, not once per item | If a per-vertex or per-pixel routine keeps reading raw configuration and deriving things from it (enable bits, colour factors, function IDs, masks), compute a compact derived struct once when the state… (also: PCSX2, ares)
-- ppsspp-211 | Cache derived results, with explicit or scoped invalidation | If something expensive is derived from inputs that rarely change, keep it. (also: DuckStation)
+- ppsspp-211 | Cache derived results, with explicit or scoped invalidation | If something expensive is derived from inputs that rarely change, keep it. (also: DuckStation, Polars)
 - ppsspp-238 | Virtualize long lists and cache their source data | In an immediate-mode UI, rebuilding a list of thousands of items every frame and submitting every row costs time for rows nobody can see.
 - ppsspp-253 | Record a summary while producing data, and skip passes it rules out | If later passes each act on only a few kinds of element, have the producer OR a bitmask of the kinds it emitted. (also: FFmpeg, Mesen2, zstd)
 - ppsspp-258 | Re-validate cached results by hash only when the invalidation is ambiguous | Store a cheap hash of the source each cached artifact was derived from.
@@ -373,7 +374,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-014 | Record side data only where a consumer provided a place | If one component keeps a full buffer just in case another asks for it later, turn the relation round.
 - speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
 - sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto)
-- sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read.
+- sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars)
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
 - sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2)

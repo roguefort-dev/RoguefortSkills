@@ -1308,14 +1308,27 @@ parallel for if (nq >= MIN_QUERIES) q in 0..nq:
 ### Generic form
 Before:
 ```text
-parallel for schedule(static) q in 0..nq:
-    result[q] = search(q)                  // cost varies between queries
+parallel for t in 0..threads {
+    for i in n * t / threads..n * (t + 1) / threads {
+        work(i)
+    }
+}
 ```
 After:
 ```text
-parallel for schedule(guided) q in 0..nq:
-    result[q] = search(q)
-// chunk = remaining / threads, shrinking to 1
+// shared: lock m, next = 0
+parallel for t in 0..threads {
+    loop {
+        lock(m)
+        let lo = next
+        let size = max(floor((n - lo) / threads), MIN_PIECE)
+        let hi = min(lo + size, n)
+        next = hi
+        unlock(m)
+        if lo == hi { break }
+        for i in lo..hi { work(i) }     // pieces shrink towards the end
+    }
+}
 ```
 
 ## faiss-095 — Let a container either own its memory or view a mapped file

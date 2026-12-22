@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (239 techniques)
+# Lens: branching-fast-paths (240 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -158,14 +158,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-074 | Unroll to the natural group size; handle the ragged edges separately | When data comes in fixed-size groups, split the loop into an unaligned prefix, an aligned unrolled body and a suffix.
 - mgba-076 | Batch known no-op steps; fall back to fine stepping only near a deadline | A state machine that steps through idle sub-states wastes a dispatch on each one.
 - mgba-140 | Make calls before computing values you need afterwards | Any value that is live across a function call has to sit in a callee-saved register or be spilled to the stack. (also: Abseil)
-- mgba-177 | Test the cheapest, most-often-false condition first | A `&&` chain stops at the first false term. (also: Aeron, Kafka, Mesen2, Snes9x, PostgreSQL, mold)
+- mgba-177 | Test the cheapest, most-often-false condition first | A `&&` chain stops at the first false term. (also: Aeron, Kafka, Mesen2, Snes9x, PostgreSQL, mold, Polars)
 - mgba-198 | Hoist invariant masks and unroll small fixed trip counts | Compute values that don't change inside the loop before it starts.
 - mgba-200 | Cancel a drain loop by swapping the queue head aside | To make an event-dispatch loop interruptible at almost no cost, move the head pointer of the ready list into a side slot.
 - mgba-231 | Load packed sub-word data a word at a time and unpack with constant shifts | Fetch a whole row of packed elements in one memory access and extract each element in a fully unrolled sequence with constant shift amounts. (also: zstd)
 - mimalloc-021 | Fold several rare conditions into the word you already compare | When the fast path compares an identifier for equality, store the flags of all rare cases in unused bits of the same word.
 - mimalloc-023 | Enlarge the table so the common range check becomes one shift | Size a lookup structure to cover the whole range that practically occurs, rounded to a power of two.
 - opus-027 | Keep values away from zero at the source instead of testing every use | Floor values with a tiny epsilon where they are produced, add an epsilon instead of clamping, or take one early return for tiny inputs, so consumers can drop per-element zero tests and divisor checks.
-- opus-030 | Replace per-element range checks with one block-level test | Instead of guarding every sample against NaN or out-of-range values, compute one cheap aggregate over the block (a sum of squares, a min/max during an existing pass) and run the corrective or stricter path…
+- opus-030 | Replace per-element range checks with one block-level test | Instead of guarding every sample against NaN or out-of-range values, compute one cheap aggregate over the block (a sum of squares, a min/max during an existing pass) and run the corrective or stricter path… (also: Polars)
 - opus-031 | Peel the first argmax iteration and mark the update branch unlikely | In an argmax search, compute element 0 before the loop and start the best value from it instead of a sentinel, then mark the rarely taken "new best" branch with a branch-expectation hint.
 - pcsx2-002 | Gate values with an AND mask instead of multiplying by 0 or 1 | If a per-channel on/off switch is stored as 0 or 1 and applied by multiplication, every sample pays for an integer multiply.
 - pcsx2-090 | Drop redundant masking when the address width already bounds it | If an address or index is already limited by its type or by the lookup that follows, an extra `& mask` with a conditional choice of mask adds a compare, a select and an AND to every access for nothing.
@@ -174,9 +174,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-178 | Inline small helpers so duplicate checks merge | A helper that returns a sentinel, followed by a caller that tests the sentinel, does the same check twice.
 - pcsx2-252 | Inline a rare-case check as a branchless compare | Calling a helper only to test whether two inputs match a magic pair costs a call, argument setup and register saves on every execution.
 - pffft-006 | Give the "loop runs once" case its own code | Inner loops written for any count often run exactly once in one common configuration.
+- polars-049 | Move missing values aside before sorting | Separate the null entries first, sort only the valid part with a plain comparator, and attach the nulls at the requested end.
 - ppsspp-016 | Specialize the loop for the common configuration | A general loop that applies offset, mask and shift per element pays for flexibility it rarely uses.
 - ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up. (also: liquid-dsp)
-- ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2)
+- ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2, Polars)
 - ppsspp-096 | Inner loop for runs of the same command | If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself. (also: yyjson)
 - ppsspp-146 | A tight inner loop for the hot subset of commands | If a stream of commands is dominated by a few opcodes, put a small dedicated loop in front of the general dispatcher.
 - ppsspp-160 | Fast path for the aligned, full-size case | General code that handles every offset, size and permutation is slow for the usual case.

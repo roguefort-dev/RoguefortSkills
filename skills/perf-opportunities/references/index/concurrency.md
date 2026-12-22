@@ -1,4 +1,4 @@
-# Lens: concurrency (507 techniques)
+# Lens: concurrency (509 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -63,7 +63,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-014 | Run the work on the calling thread instead of handing it off | If thread A only starts thread B and then sleeps in a loop until B finishes, the second thread adds a context switch and sleep latency and runs nothing in parallel. (also: LZ4, Rayon)
 - dolphin-017 | Snapshot the data, then do slow I/O on a background thread | Disk writes, compression and image encoding can stall a real-time loop for hundreds of milliseconds. (also: DuckStation, mGBA)
 - dolphin-064 | Shrink lock scope to the work that actually shares data | Taking a lock around the whole loop iteration, or on every producer write "just for safety", serializes threads that could run in parallel and adds an atomic operation per call. (also: PPSSPP, Snes9x)
-- dolphin-102 | Block on an event instead of spinning, and choose yields by measurement | A thread that loops on a shared variable waiting for another thread burns a whole core and competes with the thread it is waiting for. (also: PCSX2, ares, Flycast, PostgreSQL, Snes9x, DuckStation)
+- dolphin-102 | Block on an event instead of spinning, and choose yields by measurement | A thread that loops on a shared variable waiting for another thread burns a whole core and competes with the thread it is waiting for. (also: PCSX2, ares, Flycast, PostgreSQL, Snes9x, DuckStation, Polars)
 - dolphin-133 | Move a self-contained job onto its own thread | A substantial job that runs synchronously on the main thread adds its full latency there. (also: PPSSPP)
 - dolphin-182 | Single-producer/single-consumer lock-free queue for cross-thread events | If one thread posts work and one thread drains it, a linked FIFO where the producer only writes the tail and the consumer only reads the head needs no lock.
 - dolphin-183 | Atomics with a lock-free fast path instead of mutexes for simple shared state | A counter or flag shared between threads doesn't need a mutex. (also: Envoy, NATS, mGBA)
@@ -78,12 +78,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-324 | Drain a shared queue into a private buffer in batches | When a consumer polls a lock-protected queue one item at a time, take the lock only when its private buffer runs dry, and swap the whole shared queue in at once. (also: libuv, memcached, Varnish)
 - dolphin-326 | Let other threads post to a single-threaded structure through a side queue | Keep a hot data structure owned by one thread with no locks. (also: Varnish)
 - duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep, mold, esbuild, Box2D)
-- duckdb-134 | Partition by key hash so every shared piece has exactly one owner | Scatter data by a few bits of the key hash into partitions. (also: mold)
+- duckdb-134 | Partition by key hash so every shared piece has exactly one owner | Scatter data by a few bits of the key hash into partitions. (also: mold, Polars)
 - duckdb-136 | Skip locks the data model makes unnecessary | If data is immutable after a point (sealed, finalized, read-only), or a cheap atomic flag can show that nothing has changed, read it without the mutex. (also: jemalloc, NATS)
 - duckdb-137 | Keep hot writes core-local: per-thread accumulators, per-CPU counters, padded lines | Do not have every thread write to the same counter or cache line in an inner loop. (also: Kafka, Pebble, Netty, x264)
 - duckdb-138 | Publish to shared structures in batches, or sort first to coalesce lock acquisitions | Do not take a shared lock per chunk or per row. (also: jemalloc, Jolt Physics)
 - duckdb-139 | Feed workers from one shared queue of long-lived tasks; block, don't spin | Put every available unit of work (across partitions and pipelines) into one lock-free queue.
-- duckdb-140 | Right-size parallelism to the data and the memory | Pick the thread count per operation from input size, available memory and plan shape. (also: mold, BLAKE3, Faiss)
+- duckdb-140 | Right-size parallelism to the data and the memory | Pick the thread count per operation from input size, available memory and plan shape. (also: mold, BLAKE3, Faiss, Polars)
 - duckdb-141 | Preserve order under parallelism with batch indexes and a minimum in-flight watermark | Tag each input batch with a monotonically increasing index, let threads process batches in any order, and have the sink emit or flush batches in index order once the minimum index still in flight has passed… (also: mold)
 - duckdb-142 | Hunt down the remaining serial phases | After the main loop is parallel, profile for single-threaded tails (checkpoints, data generation, destructors, memsets, schema inference, mask building, materialization) and turn each one into tasks. (also: Jolt Physics)
 - duckdb-143 | Push-based pipelines with explicit sinks; stream instead of materializing | Structure execution as pipelines: a source produces chunks that are pushed through operators into a sink, and each pipeline owns local and global state.
@@ -122,7 +122,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-078 | Build in growing batches against a frozen snapshot | Parallel insertion into a shared structure needs locks and gives a different result on each run.
 - faiss-080 | Scale the interval between checks with the number of threads | If work is cut into chunks so that a cancel request can be noticed, the chunk size must reflect the total throughput.
 - faiss-084 | Build one hash table in parallel by address range | Let the high bits of the slot number define a partition.
-- faiss-085 | Merge two sorted runs in parallel by splitting at pivots | Sorting segments in parallel leaves the merges as a serial bottleneck.
+- faiss-085 | Merge two sorted runs in parallel by splitting at pivots | Sorting segments in parallel leaves the merges as a serial bottleneck. (also: Polars)
 - faiss-086 | Release the interpreter's global lock around native work | When a scripting language calls native code that runs long and does not touch interpreter objects, release the global lock for that time. (also: Brotli)
 - ffmpeg-208 | Run dependent work items on separate threads, synchronised only by "how far has my dependency got" | When item N+1 depends on item N only spatially (it reads regions of N's output), give each item its own thread. (also: x264)
 - ffmpeg-209 | Parallelise a 2-D raster with top/left dependencies as a wavefront of row threads | If each cell depends on its left neighbour and on cells up to k columns ahead in the row above, rows can run on separate threads as long as each stays k+1 cells behind the row above.
@@ -353,6 +353,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-120 | Split a coarse lock by role and lock per entry for slow operations | Give each kind of traffic its own lock (the hit path and the miss-coordination path, for example), and lock individual entries rather than the whole structure while doing I/O on them.
 - pebble-121 | Size in-flight limits deliberately: bound what can explode, unbound what only stalls | Use semaphores to cap work whose concurrency can grow without limit (goroutines, block loads, large builder memory), weighted by cost when sizes vary.
 - pebble-126 | Lock-free ring queue with packed head/tail in one atomic word | Use a power-of-two ring indexed by one 64-bit word that packs a 32-bit head and a 32-bit tail.
+- polars-094 | Let workers run out of order and restore order from sequence numbers | Give each block a sequence number, let every worker collect its own results, and rebuild the order at the end from the numbers in parallel.
+- polars-096 | Register a single waiter in an atomic slot, not under a lock | If at most one task waits for an event, publish its wake-up handle and the finished state through atomics.
 - postgresql-149 | Use memory barriers, not locks, when only ordering is needed | A lock taken only to publish writes in order, or to read a flag that changes once, can be replaced by write/read barriers or a fresh read plus a barrier.
 - postgresql-152 | Answer from private or cached state before touching shared state | Put the cheapest discriminating test first: thread-local facts (is it mine?), a one-entry cache, a local copy of a value that only moves forward, data already copied into a snapshot, or conservative bounds. (also: Cap'n Proto)
 - postgresql-153 | Use change counters: lock-free readers and reuse of unchanged results | Writers bump a counter around each update; a reader copies the data and checks that the counter was the same even value before and after (seqlock). (also: Aeron, jemalloc, Abseil, crossbeam)
@@ -397,7 +399,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-057 | Enforce a global limit with one checked countdown | To let many workers take at most n items together, share a counter that starts at n.
 - re2-079 | Take the shared lock once per operation, not once per step | If a long loop only needs a structure not to be torn down underneath it, hold a reader lock across the whole operation and upgrade to exclusive only for the rare teardown.
 - redis-140 | Move blocking work off the latency-critical thread | Keep the request-serving loop non-blocking. (also: Aeron, NATS, PostgreSQL, Dolphin, Flycast, Snes9x)
-- redis-141 | Free large structures on a background thread, chosen by an effort estimate | Unlink a big object from all visible structures in O(1), then hand it to a background thread for the O(n) teardown.
+- redis-141 | Free large structures on a background thread, chosen by an effort estimate | Unlink a big object from all visible structures in O(1), then hand it to a background thread for the O(n) teardown. (also: Polars)
 - redis-142 | Parallelise only the I/O and parsing stage, keep execution single-threaded | If a server spends most of its time in socket syscalls, TLS and protocol parsing rather than in its core logic, run those stages on multiple threads and keep the state-mutating stage on one thread.
 - redis-143 | Make shared counters progressively cheaper: atomics, relaxed ordering, per-thread slots, single writers | Statistics counters updated on every operation are a hidden contention point once threads exist. (also: jemalloc)
 - redis-145 | Hand work between threads in batches and wake the peer only when it is idle | Cross-thread wake-ups (eventfd, pipe, futex) cost a syscall and a context switch. (also: H2O, memcached)
@@ -425,7 +427,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-169 | Let writers insert into a shared structure in parallel, or buffer privately and merge once | Instead of serializing all inserts behind one writer, use a CAS-based structure with per-core allocation. (also: hashbrown)
 - rocksdb-170 | Pipeline the stages of a serialized write path | Split one leader doing "log, then apply" for a whole group into separate queues per stage. (also: Pebble)
 - rocksdb-171 | Offer weaker ordering guarantees when the caller can accept them | If writers don't need to become visible in strict order, or the caller can guarantee there are no conflicts, let each writer proceed independently and skip the coordination phase.
-- rocksdb-172 | Accumulate shared updates privately and publish them in bulk | Collect per-item deltas to shared counters or budgets in thread-private state, and publish once per batch or only when a threshold is crossed. (also: HAProxy, NATS, jemalloc, mimalloc, Seastar, memcached, Varnish)
+- rocksdb-172 | Accumulate shared updates privately and publish them in bulk | Collect per-item deltas to shared counters or budgets in thread-private state, and publish once per batch or only when a threshold is crossed. (also: HAProxy, NATS, jemalloc, mimalloc, Seastar, memcached, Varnish, Polars)
 - rocksdb-173 | Match the waiting strategy to the expected wait: spin briefly, then block | For waits usually measured in microseconds, spin (or yield) for a bounded time before sleeping. (also: libuv, PCSX2, mimalloc, DuckStation, Dolphin)
 - rocksdb-174 | Wake only the waiters who can proceed, and skip signalling when nothing changed | Broadcast only when state actually changed. (also: Varnish, PostgreSQL, Filament)
 - rocksdb-175 | Fan out wakeups as a tree instead of one leader waking everyone serially | When one thread must release N parallel workers, have it wake about sqrt(N) helpers, each of which wakes its own stride of workers. (also: oneTBB)

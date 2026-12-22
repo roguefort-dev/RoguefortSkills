@@ -163,12 +163,12 @@ Watch out: The bookkeeping for the displaced element is easy to get wrong when t
 Seen in EnTT: a6fea6727b 2023-09-12 "improve emplace(N) with non-sequential entities": the requested entity is placed first, and the entities that fill the gap are then added as released ones directly. Before, each filler was emplaced, moved to the released part and had its version restored.
 
 ### entt-043 — Do not hash a key that is already a hash
-Lens: cpu-microopt · Source: EnTT
+Lens: cpu-microopt · Source: EnTT · Also: Polars
 Principle: If keys are hash values or otherwise well distributed integers, give the map an identity function as its hasher. The bucket index comes directly from the key.
 Why it is faster: Lookup skips a mixing step, and a comparison of keys is one integer compare. The distribution stays as good as that of the first hash.
 Applies elsewhere: Web / backend: Maps keyed by content digests, or by random ids in numeric form. • Native / systems: Tables keyed by precomputed 64-bit hashes. • Audio / DSP / graphics: Pipeline caches keyed by a state hash. • Embedded: Small tables keyed by a CRC that the protocol already carries.
-Watch out: Sequential ids, aligned addresses and other structured keys are not hashes. With a mask they use the low bits only and can pile up in a few buckets. Measured for this catalogue on a Ryzen 9 7900X: with keys that are multiples of 4,096, a table that uses the low bits ran at 0.09x or less of one with mixing
-Seen in EnTT: fc3de662c3 2021-10-28 The registry combines its hash maps with an identity function "when the key is a hashed string already". • 17a9cd5666 2021-11-11 The resource cache does the same for its ids.
+Watch out: Sequential ids, aligned addresses and other structured keys are not hashes. With a mask they use the low bits only and can pile up in a few buckets. Measured for this catalogue on a Ryzen 9 7900X: with keys that are multiples of 4,096, a table that uses the low bits ran at 0.09x or less of one with mixing. A table that takes its control bits from the top of the hash needs those bits to vary too.
+Seen in EnTT: fc3de662c3 2021-10-28 The registry combines its hash maps with an identity function "when the key is a hashed string already". • 17a9cd5666 2021-11-11 The resource cache does the same for its ids. • Also seen in Polars (polars-064): 67323e7882 2021-04-26 The reverse mapping of the global string cache uses an identity hasher for its 32-bit ids. The message reports -24.6% in `bench_global_cache`, to 8.9989 ms.
 
 ### entt-045 — Hash constant strings at compile time and compare integers at run time
 Lens: compiler-build · Source: EnTT

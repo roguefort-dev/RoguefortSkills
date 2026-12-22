@@ -1,4 +1,4 @@
-# Lens: algorithms (841 techniques)
+# Lens: algorithms (851 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-007 | Absolute timestamps with a precomputed per-thread step scale | Give each clock domain an absolute time in a common fine unit, and precompute the cost of one tick in that unit.
 - ares-031 | Use a recursive IIR instead of a long FIR where phase allows | A windowed-sinc FIR filter needs many taps per output sample and often a decimation stage.
 - ares-036 | Spend precision only where you need it | Accept a few units of jitter in a rare event's timing when exact handling would force fine-grained stepping everywhere.
-- ares-096 | Compute small calendar facts arithmetically | Don't build and adjust a lookup array on every call.
+- ares-096 | Compute small calendar facts arithmetically | Don't build and adjust a lookup array on every call. (also: Polars)
 - ares-142 | Reject invisible items before doing per-item work | A cheap bounds test at the start of the pipeline avoids fetching and rendering items that cannot contribute any output.
 - ares-143 | Initialize state directly instead of simulating up to it | If a state machine can be set directly to its target state, don't step it there one increment at a time.
 - ares-145 | Sort once at construction rather than at every use | If a collection does not change after it is built, sort it once when it is created. (also: mold)
@@ -54,7 +54,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-011 | Find connected components with union-find over edge arrays instead of a graph search | Give each member a dense local index, unite the ends of every edge in a small parent array, and flatten it at the end.
 - box2d-014 | Detect begin and end events by comparing sorted snapshots, and visit only what changed | Collect current membership into a fresh list, sort it and compare it with last cycle's list.
 - box2d-015 | Hand consumers a list of what changed instead of letting them poll everything | The producer knows which records it changed while processing them.
-- brotli-002 | Thread items into per-key lists as they arrive instead of sorting them later | When keys come from a small range, keep one linked list per key and append each item as it is produced.
+- brotli-002 | Thread items into per-key lists as they arrive instead of sorting them later | When keys come from a small range, keep one linked list per key and append each item as it is produced. (also: Polars)
 - brotli-006 | Start a follow-up search with the smallest result that could still win | When a second search matters only if it beats an existing score, invert the scoring function under its most favourable assumption.
 - brotli-011 | Index base forms only and derive the variants from how far the match reaches | If stored items can appear in many affixed or truncated forms, do not index each form.
 - brotli-012 | Decide from a sparse sample of the data | When a decision only needs approximate statistics, count every n-th item with a stride that is unrelated to typical record sizes.
@@ -68,10 +68,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - capnp-004 | Add a branch to the existing splitter instead of stacking another one on top | When a consumer of a shared stream is itself split, attach the new consumer to the original splitter as a sibling and copy only the references to what is still buffered.
 - croaring-001 | Split a big set into chunks and give each chunk the cheapest representation | Partition the key space into fixed-size chunks and store each chunk as a sorted list, a bitmap or a list of runs, whichever is smallest for the values it holds. (also: Tantivy)
 - croaring-002 | Compute the result size first, then build the output once in its final form | If the best output format depends on the size of the result, run a count-only pass first and then write straight into the right container with the exact capacity.
-- croaring-003 | Gallop through the longer sorted list when the lengths are very different | To combine a short sorted list with a long one, search for each short element in the long list, starting where the last search ended. (also: Tantivy)
+- croaring-003 | Gallop through the longer sorted list when the lengths are very different | To combine a short sorted list with a long one, search for each short element in the long list, starting where the last search ended. (also: Tantivy, Polars)
 - croaring-004 | Set the switch-over ratio separately for each kernel, and gate on both sizes | When several algorithms compete by input shape, the crossover point belongs to a pair of implementations, not to the problem.
 - croaring-005 | Use what the value itself says about its position to shrink the search | In a sorted array of distinct non-negative integers, element i is at least i, so a value x can only sit at index x or lower.
-- croaring-007 | Count the complement when it is the shorter part of the range | If the total is stored, the count inside a range equals the total minus the count outside it.
+- croaring-007 | Count the complement when it is the shorter part of the range | If the total is stored, the count inside a range equals the total minus the count outside it. (also: Polars)
 - croaring-008 | Derive union, difference and similarity counts from one intersection count | When only the size of a combined set is needed, compute the intersection size and derive the rest from the two stored totals.
 - croaring-009 | Insert a few keys into a large array with one backward block move | When a small sorted set goes into a big sorted array, first count how many keys are new, grow once by that amount, then walk the new keys from the last to the first and shift each block between two insertion…
 - croaring-012 | Group many sorted inputs by key with one heap of cursors | To combine many sorted key-to-value maps, keep a cursor per map in a min-heap ordered by next key.
@@ -83,7 +83,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - crossbeam-001 | Look at the head and take it only if it is ready | In a queue whose entries become ready in about the order of insertion, test the oldest entry in place and remove it only if the condition holds.
 - crossbeam-003 | Remember the highest level in use and start searches there | Multi-level structures reserve the maximum number of levels but use only about the logarithm of the size.
 - curl-001 | Size hash tables to the population they will actually hold | The bucket count should follow the expected number of entries in each context.
-- curl-002 | Specialize the hash function and key comparison to the key type | A generic byte-string hash with function-pointer callbacks is the slowest way to hash an integer.
+- curl-002 | Specialize the hash function and key comparison to the key type | A generic byte-string hash with function-pointer callbacks is the slowest way to hash an integer. (also: Polars)
 - curl-010 | Scan once, search with `memchr`, and anchor matches where they must be | Merge scattered validation passes into one up-front scan, locate special bytes with `memchr` rather than per-byte loops, search forward when any hit will do, and compare at the fixed offset when a token can…
 - curl-012 | Sort read-only lookup tables and binary-search them | A table of names that grows over time should be kept sorted and searched with binary search, or indexed directly when keys are single characters.
 - curl-014 | Exit as soon as the answer is known, and try the likely answer first | Return on the first mismatch, stop searching when an invariant says no further match can exist, stop formatting once the sink refuses output, and test the cheap exact-match case before the expensive general…
@@ -99,7 +99,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-055 | Hash the key once and switch the ordered map to a hash map | If a lookup table never needs ordered iteration, a hash map answers in O(1) where a tree takes O(log n) multi-word comparisons.
 - dolphin-081 | Detect changes with a sampled, cheap hash | To decide whether a large buffer changed, you don't always need to hash every byte.
 - dolphin-116 | Put a bitset in front of an ordered-map range query | If most queries ask "is anything here?" and the answer is usually no, a dense bitset with one bit per fixed-size chunk answers in a single memory access.
-- dolphin-125 | Pack composite keys into one integer and use a hash map | A `std::map<std::pair<u32,u32>,V>` pays for tree pointer-chasing and two-field comparisons. (also: Aeron)
+- dolphin-125 | Pack composite keys into one integer and use a hash map | A `std::map<std::pair<u32,u32>,V>` pays for tree pointer-chasing and two-field comparisons. (also: Aeron, Polars)
 - dolphin-171 | Set-associative indexing instead of scanning a history | A lookup cache that scans the last N entries costs O(N) on a miss.
 - dolphin-172 | Transform the search key once, not every element | If the data is stored in a foreign encoding (byte-swapped, shifted, packed), convert the search key into that encoding once and compare raw words, rather than decoding each element. (also: simdutf)
 - dolphin-173 | Bitsets with popcount and count-trailing-zeros iteration | Represent small sets as an integer bitmask. (also: PostgreSQL, melonDS, dav1d, x264, RE2, Tantivy)
@@ -116,7 +116,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-303 | Store contiguous runs as intervals, not individual elements | If a set mostly consists of contiguous runs, store it as a sorted map of [from, to) intervals.
 - dolphin-323 | Classify by decoded fields, not by comparing names | If a classification can be made from integer fields, test those fields directly instead of comparing strings such as mnemonics or type names, which costs a call and a byte loop per check.
 - dolphin-325 | Binary-heap event queue on a plain vector, with a countdown "slice" until the next event | Keep scheduled events in a vector managed as a min-heap: insertion and pop-min are O(log n), and the vector can still be serialised or edited arbitrarily. (also: ares)
-- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto)
+- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto, Polars)
 - duckdb-003 | Hunt down hidden quadratic and exponential behavior | Backtracking matchers, repeated insert-in-the-middle, recursive rewriters and pairwise graph scans are fine on small inputs and catastrophic on large ones.
 - duckdb-004 | Choose the sort algorithm by key shape, size and presortedness | No single sort wins everywhere. Radix sort is best for short fixed-width keys, insertion sort for tiny buckets, branchless pdqsort for tie-heavy or long keys, and run detection for presorted input. A k-way… (also: PostgreSQL)
 - duckdb-005 | Encode composite keys into one byte-comparable string | Transform each ordering column (null flag, sign-flipped big-endian integers, string prefixes, direction) so that comparing the concatenated bytes with `memcmp` gives the correct multi-column order.
@@ -124,8 +124,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-007 | Probe a small array of tagged pointers; keep payloads elsewhere | Make the probed hash array compact: each slot holds a pointer (or page/offset) plus a few hash bits (a salt). (also: Tantivy)
 - duckdb-008 | Spend a few cycles on hash quality to avoid long probe chains | A hash that is fast but weak (XOR combining, `h*33+c`, a single multiply) clusters structured keys. (also: FFmpeg)
 - duckdb-009 | Probe a batch of keys at once with match and no-match lists | Hash and locate a whole batch of keys, compare them column by column, and move colliding rows to a "no match" list that advances its probe position and repeats.
-- duckdb-010 | Keep pre-aggregation tables cache-sized, reset them instead of growing them, and switch them off when they don't help | In two-phase aggregation, size each thread-local table to its share of cache.
-- duckdb-011 | Size hash tables from known counts and store hashes so growth never rehashes keys | Collect build rows first and allocate the slot array once the exact count is known.
+- duckdb-010 | Keep pre-aggregation tables cache-sized, reset them instead of growing them, and switch them off when they don't help | In two-phase aggregation, size each thread-local table to its share of cache. (also: Polars)
+- duckdb-011 | Size hash tables from known counts and store hashes so growth never rehashes keys | Collect build rows first and allocate the slot array once the exact count is known. (also: Polars)
 - duckdb-012 | Exploit key uniqueness and existence-only semantics in joins | If a join only needs to know whether a key exists, store each key once.
 - duckdb-013 | Join on inequalities by sorting and sweeping, not by nested loops | For range or inequality predicates, sort both sides and sweep with pointers (piecewise merge join, IEJoin), using monotonicity so that earlier matches carry forward.
 - duckdb-014 | Update state incrementally as a window slides instead of recomputing it | For moving or running aggregates, add the entering values to the previous frame's state and remove the leaving ones. (also: liquid-dsp, Opus)
@@ -169,7 +169,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-012 | Promote a small linear collection to a hash index lazily, above a size threshold | Store small collections as a plain list or vector.
 - envoy-013 | Prefix lookups: from per-byte tries to path-compressed radix trees in a flat arena | For prefix or suffix matching over many keys, use a tree keyed by characters.
 - envoy-015 | Use a fast, seeded, deterministic non-cryptographic hash | For hash tables, consistent hashing and fingerprints, use a fast portable hash such as xxHash with an explicit seed instead of the platform's default string hash.
-- envoy-016 | Answer point queries directly; don't materialize a collection to test or find one item | Provide `has()`, `exists(key)` and `get(name)` APIs on the underlying structure.
+- envoy-016 | Answer point queries directly; don't materialize a collection to test or find one item | Provide `has()`, `exists(key)` and `get(name)` APIs on the underlying structure. (also: Polars)
 - envoy-017 | Don't sort unless the consumer needs order; sort group keys, not every entry | Sorting n items costs O(n log n) comparisons, which can be expensive in themselves.
 - envoy-019 | Use index-based (pointer-free) hash tables for shared or relocatable memory | When a table lives in shared memory or a mapped file, link cells by integer offsets instead of pointers.
 - envoy-020 | Shrink rule sets: express pairs as one matcher and deduplicate identical rule trees | If users need two rules to express one intent, add a matcher that covers it in one rule.
@@ -448,7 +448,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-012 | Remove finished items from adjacency lists by swapping in the last one | In a greedy algorithm that emits each item once, delete an emitted item from every list that contains it: overwrite it with the last live entry and reduce the count.
 - meshopt-013 | Reset a cache or visited set by moving a counter | Store the time of the last insertion per key, and treat a key as present when the current time minus its stamp is small enough.
 - meshopt-014 | Order by the exponent and top mantissa bits with one counting sort | For non-negative floats the bit pattern grows with the value.
-- meshopt-015 | Radix sort floats by flipping bits, and drop low bits to save a pass | Map a float to an unsigned integer that sorts the same way: flip the sign bit of positive numbers and all bits of negative ones. (also: Folly)
+- meshopt-015 | Radix sort floats by flipping bits, and drop low bits to save a pass | Map a float to an unsigned integer that sorts the same way: flip the sign bit of positive numbers and all bits of negative ones. (also: Folly, Polars)
 - meshopt-016 | Sort once per axis and split the sorted lists by a side flag | A recursive split that needs sorted order on several axes does not have to sort at each level.
 - meshopt-017 | Sweep once from both ends to get every split cost | If the cost of cutting a sorted sequence depends on an aggregate of the left part and one of the right part, compute running aggregates from both ends in one loop and store them.
 - meshopt-018 | Split by the mean and stop at small leaves instead of building a perfect tree | For a tree that is built once and queried a moderate number of times, choose the axis with the largest variance, partition around the mean, and stop at about eight items per leaf.
@@ -505,7 +505,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-010 | Hash set for O(1) removal, plus a lazily built flat array for bulk reads | Store a large membership group as a hash set so removal is constant time, and above a size threshold keep a flat array alongside it for bulk reads.
 - nats-011 | Represent sparse integer sets as balanced trees of bitmaps, and skip runs with word operations | Store a set of integers (deleted sequence numbers) as a balanced tree whose nodes each cover a fixed window with a bitmap.
 - nats-013 | Pick queue structures with O(1) ends and memory proportional to occupancy | A FIFO should push and pop in O(1) and should not reserve memory for its configured maximum.
-- nats-014 | Pay for ordering only when the caller needs it, and sort with type-specialized code | Offer both an ordered and an unordered traversal and use the unordered one for aggregations.
+- nats-014 | Pay for ordering only when the caller needs it, and sort with type-specialized code | Offer both an ordered and an unordered traversal and use the unordered one for aggregations. (also: Polars)
 - netty-001 | Use linear-time search algorithms for delimiters and substrings | Naive substring or multi-delimiter search is O(n·m), and degrades further if it restarts on every read.
 - netty-003 | Design multimaps for their real access pattern (insert, look up a few, iterate once) | Small string-keyed multimaps such as protocol headers are filled once, queried a few times, then iterated in insertion order.
 - netty-004 | Match the queue to the producer/consumer topology, and avoid O(n) queue queries | Choose the queue whose guarantees match exactly what the code needs: MPSC for many producers feeding one event loop, SPSC for a pipe between two threads, MPMC only when several consumers really exist.
@@ -567,12 +567,22 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-003 | Share unchanged structure between versions (copy-on-write, persistent trees) | When you build a new version of a large collection from a small edit, reuse the parts that did not change and copy only the modified path.
 - pebble-006 | Normalize overlapping intervals into a sorted, disjoint array | Turn a set of overlapping ranges into non-overlapping fragments sorted by start, computed once.
 - pebble-007 | Pack overlapping items into non-overlapping layers (interval layering), built by line sweep | When many sorted runs overlap, assign them to the fewest possible "layers" in which runs do not overlap.
-- pebble-008 | Binary-search sorted metadata and return sub-slices instead of scanning | When a list is sorted and its entries do not overlap, find the matching range with two binary searches and return a view (sub-slice) of the original. (also: Faiss)
+- pebble-008 | Binary-search sorted metadata and return sub-slices instead of scanning | When a list is sorted and its entries do not overlap, find the matching range with two binary searches and return a view (sub-slice) of the original. (also: Faiss, Polars)
 - pebble-009 | Pick the hash table design for the real table size; re-measure as designs improve | General-purpose maps leave speed on the table.
 - pebble-010 | Design the ordered in-memory index for its workload: arena offsets, truncated towers, single-writer variant | An ordered in-memory index should store nodes contiguously and link them by small integer offsets.
 - pebble-011 | Track many thresholds with a min-heap "frontier" instead of checking each one per item | When many observers each need a callback once a sorted stream passes their key, keep their thresholds in a min-heap.
 - pffft-001 | Compose several levels of permutation into a single sweep | When nested stages each leave the data in a shuffled order, do not undo the shuffles one at a time.
 - pffft-002 | Merge a leftover tiny stage into its neighbour as one larger kernel | When a size does not divide evenly, multi-stage algorithms end with a very small stage that has high overhead for little work.
+- polars-001 | Trim the empty ends of a selection before choosing a path | Cut leading and trailing unselected items off both the mask and the data, then test for the cheap special cases.
+- polars-003 | Compute fixed-window min or max with prefix and suffix scans per block | For a sliding extremum with one constant window size, split the input into blocks of that size and precompute running results from each block's start and end.
+- polars-004 | Keep a queue of candidates for windows that only move forward | When window starts and ends never move backwards but sizes vary, keep indices of values that can still win, in winning order.
+- polars-005 | Find order statistics by sampling a bracket and copying only what falls in it | To get a median or quantile, sort a small random sample, pick a low and a high pivot that almost surely enclose the wanted rank, then count values below and copy only values inside.
+- polars-006 | Assign rank bins with the cut values alone | To put items into quantile bins you need only the values at the bin boundaries, not a full ordering.
+- polars-010 | Turn an ascending order into a stable descending one without sorting | If data is already sorted the other way, reverse it.
+- polars-014 | Read a sample of both inputs before choosing roles | When the cost depends on which input is smaller, buffer a bounded sample from each and decide from what you see.
+- polars-015 | Learn which state gives the most relief per second of I/O | When several components could write state to disk, score each by the memory it freed, for how long, divided by the I/O time spent.
+- polars-016 | Pull conditions shared by all branches out of an OR | Rewrite `(a and b) or (a and c)` to `a and (b or c)`.
+- polars-019 | Produce yes/no answers for all rows directly from the join probe | For "is this key in that set", let the probe write one bit per input row in input order.
 - postgresql-002 | Keep O(1) handles: tail pointers, stored lengths and back links | Store whatever lets the common container operations run in constant time: a tail pointer for appends, a cached length, and a back pointer for unlinking. (also: FFmpeg, libjpeg-turbo)
 - postgresql-004 | Make recursive rewrites visit each node once | Recursive transforms must reuse the results they have already computed for a subtree and must not re-walk regions they did not change. (also: esbuild)
 - postgresql-006 | Prefer contiguous arrays and direct indexing over linked structures and searches | Store sequences in growable arrays, and when keys come from a dense bounded domain, index an array by key instead of searching a list, a tree or a sorted table.
@@ -790,7 +800,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-009 | Set-associative cache with dense metadata arrays, SIMD tag match and CLOCK counters | Hash a key to one small set of ways. Keep per-entry 8-bit tags, 2-bit CLOCK counters and per-set hands in separate packed arrays. Compare the target tag against all ways at once, and touch the large value…
 - tigerbeetle-011 | Eytzinger (BFS-order) search layouts, and deleting them when a simpler scan catches up | Storing a static sorted key sample in breadth-first order makes the top levels of the search share a few cache lines and makes descendants prefetchable. (also: Folly)
 - tigerbeetle-014 | Resume iterators from a saved cursor, validated by a generation counter | An iterator over several containers should store where it was and continue there, not restart its outer loop.
-- tigerbeetle-016 | Count interval overlaps with a two-pointer sweep instead of per-item binary search | To find, for each interval in sorted list A, how many intervals in sorted list B overlap it, advance two monotonic pointers.
+- tigerbeetle-016 | Count interval overlaps with a two-pointer sweep instead of per-item binary search | To find, for each interval in sorted list A, how many intervals in sorted list B overlap it, advance two monotonic pointers. (also: Polars)
 - tigerbeetle-017 | Weighted random choice in one pass with O(1) memory (weighted reservoir sampling) | Keep a running weight sum and replace the current pick with item i with probability `w_i / sum_i`.
 - tigerbeetle-018 | Track out-of-order completions as a watermark plus coalesced disjoint ranges | Keep an "everything below N is done" prefix and a small sorted list of disjoint completed ranges, merging neighbours and advancing the prefix when the first range touches it.
 - tokio-001 | Use a fixed-capacity, power-of-two, single-producer ring instead of a general concurrent deque | When one thread owns the producer side, a bounded ring with masked indices beats a growable lock-free deque.

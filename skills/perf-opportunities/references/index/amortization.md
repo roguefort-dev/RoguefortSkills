@@ -1,4 +1,4 @@
-# Lens: amortization (173 techniques)
+# Lens: amortization (175 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -126,6 +126,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-032 | Accumulate operands and combine once at the end | When folding many partial updates into one value, collect the operands and do the expensive combine or serialize step once in a finish call.
 - pebble-033 | Amortize full snapshots against accumulated deltas | For a log of edits that is periodically compacted into a fresh snapshot, trigger the rewrite when the accumulated edit volume is comparable to the snapshot size.
 - pffft-004 | Compute loop geometry once at setup, not on every call | Counts and strides that depend only on the configured size should be stored in the plan object.
+- polars-031 | Replace a reused scratch table once it is far too big | Reusing a hash set across groups saves allocations, but clearing it costs time proportional to its capacity.
+- polars-032 | Validate encoding once for the whole batch | Append raw bytes for many fields to one buffer and check the buffer once at the end, plus a cheap test that each field starts on a character boundary.
 - postgresql-060 | Replace one query per object with one query for all objects | When a client needs data about many objects, fetch it with one set-based query (or batches of a tuned size) and match it locally, instead of one round trip or lookup per object; replace many point probes with… (also: Kafka)
 - postgresql-063 | Pay setup once per batch, plan or command, not per item | Expensive per-operation setup (opening a table's indexes, building a deparse context, creating helper objects, constructing invariant output prefixes) should be done once for the whole batch and reused for… (also: FFmpeg)
 - re2-037 | Append in place and grow by doubling, using the length itself as the trigger | When items arrive one at a time, merge each into the previous container rather than create a new one.
@@ -143,7 +145,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-036 | Tune the tick rate: more frequent, smaller slices vs idle CPU | The frequency of periodic housekeeping is a latency/CPU dial.
 - redis-037 | Stream accumulated deltas to the background worker continuously | While a background job builds a snapshot, the foreground keeps producing changes.
 - ripgrep-022 | Retain just the history that later output can still ask for | In a sliding-window stream, separate look-back needs from look-ahead needs.
-- ripgrep-023 | Build expensive immutable state once and clone handles to workers | Separate a compiled object into a shared immutable part and small mutable scratch. (also: Tantivy)
+- ripgrep-023 | Build expensive immutable state once and clone handles to workers | Separate a compiled object into a shared immutable part and small mutable scratch. (also: Tantivy, Polars)
 - ripgrep-024 | Derive an item's key parts once and hand the bundle to every matcher | When many matchers inspect the same item, compute normalised path, base name and extension a single time into a small struct, and let each borrow the field it needs.
 - rocksdb-051 | Update long-lived derived state by diff, not by full rebuild | When the inputs to a long-lived structure change slightly (a few files added or removed), add and remove only the affected parts instead of rebuilding the whole structure.
 - rocksdb-053 | Recompute derived state once per batch of mutations | When applying many mutations, recompute expensive derived state (scores, layouts, indexes) once at the end rather than after each one. (also: Envoy, PPSSPP, CRoaring, Box2D)

@@ -379,12 +379,12 @@ Watch out: Every update must write both parts. Items that are refined often may 
 Seen in Faiss: 7f6bf10b1c 2026-09-25 Kept only the bits that the fast scan does not read; an 8-bit code now takes 8 instead of 12 bits per dimension, for flat and inverted indexes.
 
 ### faiss-075 — Free the source while the target grows
-Lens: allocation · Source: Faiss
+Lens: allocation · Source: Faiss · Also: Polars
 Principle: When converting one large structure into another, avoid holding both completely. Convert part by part and release each source part when it is done. Drop temporary buffers as soon as their last reader has finished.
 Why it is faster: Peak memory decides which machine is needed or whether a job is killed. Merging an allocation pass and a fill pass into one loop allows each part to be replaced in turn. The conversion can no longer restart from the untouched source.
 Applies elsewhere: Web / backend: Stream migrations instead of loading both versions. • Native / systems: Free compiler passes' data structures as soon as the next form exists. • Audio / DSP / graphics: Release source images after the upload to the GPU. • Embedded: Convert in place, block by block.
 Watch out: Allocators may keep freed memory. Check resident memory and not only the sum of allocations, and think about failures halfway.
-Seen in Faiss: 1e69d5ab20 2026-05-04 Merged two loops so that each list is allocated and replaced in turn; for a 148 GB index the message describes a spike of 165 GB against about 9 GB steady. • 3f08095cee 2026-09-25 Released a training sample directly after it was transformed; average memory fell by 323.7 MiB in the measured build.
+Seen in Faiss: 1e69d5ab20 2026-05-04 Merged two loops so that each list is allocated and replaced in turn; for a 148 GB index the message describes a spike of 165 GB against about 9 GB steady. • 3f08095cee 2026-09-25 Released a training sample directly after it was transformed; average memory fell by 323.7 MiB in the measured build. • Also seen in Polars (polars-100): 09bedd3c89 2026-11-04 Joins build from spilled frames in batches: low-priority tasks insert into the partitions while high-priority tasks load the next batch and free the previous one, with frames still in memory first. • a26073c8b2 2026-10-25 The final phase of a sort limits how many buckets are sorted ahead by memory, and compacts owned frames so their old chunks are released.
 
 ### faiss-078 — Build in growing batches against a frozen snapshot
 Lens: concurrency · Source: Faiss
@@ -411,12 +411,12 @@ Watch out: Keep the load factor moderate and define what happens when a partitio
 Seen in Faiss: b9ea339617 2023-05-16 Added a hash table from 64-bit ids to 64-bit positions for direct lookup, filled in parallel by buckets and probed with the same wrap rule; a full bucket raises an error.
 
 ### faiss-085 — Merge two sorted runs in parallel by splitting at pivots
-Lens: concurrency · Source: Faiss
+Lens: concurrency · Source: Faiss · Also: Polars
 Principle: Sorting segments in parallel leaves the merges as a serial bottleneck. Cut one run into equal pieces and find the matching positions in the other run by binary search. Each pair of pieces is merged independently into a known output range.
 Why it is faster: The last merge handles all n items and would otherwise use one thread. Splitting costs a few binary searches. The pieces can be unequal in the second run, which limits the balance.
 Applies elsewhere: Web / backend: Merge sorted shards with several workers. • Native / systems: Compact sorted runs in a storage engine by key range. • Audio / DSP / graphics: Combine sorted draw lists from several threads. • Embedded: Split a merge between two cores.
-Watch out: Runs with one frequent value give badly balanced pieces. Test empty runs and more pieces than items.
-Seen in Faiss: c670118a4e 2017-02-22 The initial import has a parallel argsort that sorts segments and merges them with several threads. • 9f13e43486 2022-12-08 Moved this code to a sorting module next to the parallel bucket sort.
+Watch out: Runs with one frequent value give badly balanced pieces. Test empty runs and more pieces than items. For a join, take cut keys from both inputs, so each key falls in one piece and both sides stay bounded.
+Seen in Faiss: c670118a4e 2017-02-22 The initial import has a parallel argsort that sorts segments and merges them with several threads. • 9f13e43486 2022-12-08 Moved this code to a sorting module next to the parallel bucket sort. • Also seen in Polars (polars-099): 21949514ad 2026-10-31 The streaming merge join splits windows at keys sampled from both sides, every block length of rows, so each key lands in one partition and the estimated cost is linear rather than build times probe rows. • 35a2cb73fd 2026-11-04 Null keys got a defined place in the comparison order, so a run of null rows is no longer rescanned for each probe row.
 
 ### faiss-086 — Release the interpreter's global lock around native work
 Lens: concurrency · Source: Faiss · Also: Brotli

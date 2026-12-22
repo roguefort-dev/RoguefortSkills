@@ -1,0 +1,14 @@
+{
+ "sqlite-121": {
+  "before": "for i in 0..n {\n    out[i] = wide_div(a[i], k)          // slow library call for a wide type\n}",
+  "after": "// k is not zero and fits the machine word; narrow = that word, signed\nfor i in 0..n {\n    let small = narrow(a[i])\n    if widen(small) == a[i] {           // value fits\n        out[i] = widen(small / k)       // k == -1 needs the wide path\n    } else {\n        out[i] = wide_div(a[i], k)\n    }\n}"
+ },
+ "duckdb-134": {
+  "before": "parallel for i in 0..n {\n    lock(table)\n    table.add(key[i])\n    unlock(table)\n}",
+  "after": "// P is a power of two, a few times the number of threads\nparallel for t in 0..threads {\n    for i in n * t / threads..n * (t + 1) / threads {\n        let p = hash(key[i]) & (P - 1)\n        push(part[t][p], key[i])        // no other thread writes part[t]\n    }\n}\nparallel for p in 0..P {                // one owner for each set of keys\n    for t in 0..threads {\n        for k in part[t][p] {\n            table[p].add(k)\n        }\n    }\n}"
+ },
+ "faiss-094": {
+  "before": "parallel for t in 0..threads {\n    for i in n * t / threads..n * (t + 1) / threads {\n        work(i)\n    }\n}",
+  "after": "// shared: lock m, next = 0\nparallel for t in 0..threads {\n    loop {\n        lock(m)\n        let lo = next\n        let size = max(floor((n - lo) / threads), MIN_PIECE)\n        let hi = min(lo + size, n)\n        next = hi\n        unlock(m)\n        if lo == hi { break }\n        for i in lo..hi { work(i) }     // pieces shrink towards the end\n    }\n}"
+ }
+}

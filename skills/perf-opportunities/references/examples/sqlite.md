@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (139 cards)
+# Before/after examples for sqlite cards (140 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -2864,6 +2864,28 @@ function pack(fields, present):      // the output has 4 spare bytes at the end
     return out[0..p]
 // 4-6x when presence is unpredictable, 1.1-1.4x when it is not
 // 5.6-11x over a copy with a run-time length of 0 or 4
+```
+
+## sqlite-121 — Match arithmetic width to the hardware, with cheap overflow checks
+
+### Generic form
+Before:
+```text
+for i in 0..n {
+    out[i] = wide_div(a[i], k)          // slow library call for a wide type
+}
+```
+After:
+```text
+// k is not zero and fits the machine word; narrow = that word, signed
+for i in 0..n {
+    let small = narrow(a[i])
+    if widen(small) == a[i] {           // value fits
+        out[i] = widen(small / k)       // k == -1 needs the wide path
+    } else {
+        out[i] = wide_div(a[i], k)
+    }
+}
 ```
 
 ## sqlite-122 — Replace a width switch with one wide load or store plus a table-driven shift

@@ -403,12 +403,12 @@ Watch out: —
 Seen in ares: The PC Engine PSG called `frame()` 64 times, and each call ran `channel[C].run()`, which checked `io.enable` and `noiseEnable` every tick. It now calls `frame<64>()`, tests `io.enable` once per channel, and calls `run<index, step>()`. That loops `step` times and evaluates the noise path only when `index >= 4`. The `io.output` field was removed and samples are returned directly. 6cc9f5a41 2025-01 “pce: reduce per-iteration conditional statements in psg”
 
 ### ares-096 — Compute small calendar facts arithmetically
-Lens: algorithms · Source: ares
+Lens: algorithms · Source: ares · Also: Polars
 Principle: Don't build and adjust a lookup array on every call. Derive the value with a short formula. This removes the per-call table construction and the duplicated logic between callers.
 Why it is faster: —
 Applies elsewhere: RTC drivers in firmware, date validation in form libraries, log-rotation date math.
-Watch out: —
-Seen in ares: The 64DD RTC's `tickSecond()` and `valid()` each built a 12-entry `daysInMonth` array and patched February for leap years. Both now call `daysInMonth(month, year)`, which computes `30 + ((month + (month >> 3)) & 1)` and corrects February. The per-byte BCD checks were also reduced. 339278335 2023-11 “n64: optimize DD RTC checks (#1300)”
+Watch out: Dates before the epoch give negative remainders in some languages, so use a floored remainder for weekday and truncation.
+Seen in ares: The 64DD RTC's `tickSecond()` and `valid()` each built a 12-entry `daysInMonth` array and patched February for leap years. Both now call `daysInMonth(month, year)`, which computes `30 + ((month + (month >> 3)) & 1)` and corrects February. The per-byte BCD checks were also reduced. 339278335 2023-11 “n64: optimize DD RTC checks (#1300)” • Also seen in Polars (polars-061): 316d621098 2024-08-01 Weekday became the closed formula with a second `+ 7) % 7` for dates before 1970; time zones other than UTC still go through the library. The subject claims `20x`. • b85c5e0502 2024-05-31 Truncating UTC timestamps by one constant fixed-length duration is integer remainder arithmetic; the subject claims `4x` in simple cases. • f2fed3b339 2024-07-13 The same fast path for rounding. • 1536bb0dcb 2024-10-14 Date ranges with a constant interval step an integer range instead of calling an add function per value; the subject claims about `10x`.
 
 ### ares-097 — Store a counter in the unit its hottest consumer uses
 Lens: other · Source: ares

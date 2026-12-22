@@ -67,12 +67,12 @@ Watch out: Insertion is linear in the number of elements, so long-running stream
 Seen in KFR: 743228e 2018-11-12 The loudness-range buffer stays sorted, so a query uses a binary search for the gate and two indexed reads instead of filter, copy and sort. • 8e9ca5b 2026-11-20 Later replaced the sorted list by a fixed histogram to remove its growth.
 
 ### kfr-012 — Run every pass over one cache-sized slice before starting the next slice
-Lens: caching · Source: KFR
+Lens: caching · Source: KFR · Also: Polars
 Principle: When several passes sweep the same wide array and the columns are independent, swap the loops: take a slice of columns that fits the first-level cache and push it through all passes. The precondition is that no pass mixes data between columns.
 Why it is faster: With passes outermost each pass evicts what the previous one loaded, so an array larger than the cache is fetched once per pass. With slices outermost it is fetched once in total. The trade-off is restarting the coefficient stream for each slice.
 Applies elsewhere: Web / backend: Apply a chain of column transforms to one chunk of rows at a time rather than materialising each step over the full table. • Native / systems: Image filters and stencil stages without cross-tile dependencies. • Audio / DSP / graphics: Process a channel strip block by block through all effects, not effect by effect over the full recording. • Embedded: Slice to the size of tightly coupled memory, then move slices by DMA.
-Watch out: It fails if a pass reads neighbours outside the slice. Slices that are too thin spend their time in loop set-up and lose vector width.
-Seen in KFR: 8eb919c 2026-06-06 Cut the wide passes of large transforms into 16 KiB slices, restoring the saved twiddle pointer at the start of each slice. • 291c14f 2026-07-10 Turned the slice width into a named constant derived from element size and radix.
+Watch out: It fails if a pass reads neighbours outside the slice. Slices that are too thin spend their time in loop set-up and lose vector width. Converting columns to rows gains the same way: write a block of rows for all columns before the next block.
+Seen in KFR: 8eb919c 2026-06-06 Cut the wide passes of large transforms into 16 KiB slices, restoring the saved twiddle pointer at the start of each slice. • 291c14f 2026-07-10 Turned the slice width into a named constant derived from element size and radix. • Also seen in Polars (polars-080): 4a3aa4c6f8 2026-09-06 Row encoding runs in tiles of 1024 rows across all columns so that the output rows stay in the cache.
 
 ### kfr-013 — Pick the algorithm split by whether the job fits in cache
 Lens: caching · Source: KFR

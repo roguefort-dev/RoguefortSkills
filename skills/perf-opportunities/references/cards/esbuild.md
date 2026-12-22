@@ -147,12 +147,12 @@ Watch out: Data dominated by exceptions costs slightly more than before. Queries
 Seen in esbuild: 1c544de85d 2020-07-31 Column tables are created only from the first non-ASCII character of a line. The comment says the tables use a lot of memory and create a lot of garbage, and that the mapping is 1:1 for ASCII.
 
 ### esbuild-038 — Store an optional index as a complemented integer whose zero value means absent
-Lens: memory-layout · Source: esbuild
+Lens: memory-layout · Source: esbuild · Also: Polars
 Principle: Replace a pointer to an optional number with a 32-bit field that holds the bitwise complement of the index. A zero-filled record then means "no index", and index 0 is still valid.
 Why it is faster: The field takes four bytes instead of a pointer plus a separate heap object. Reading it follows no pointer, and the collector has less to trace. Cleared memory is already correctly initialised.
 Applies elsewhere: Web / backend: Use a sentinel in typed arrays rather than arrays of nullable objects. • Native / systems: Compact links in node pools and entity tables. • Audio / DSP / graphics: Optional modulator or parent indexes in voice and scene records. • Embedded: Records in zero-initialised RAM need no set-up code.
-Watch out: The largest value cannot be represented. Wrap the encoding in accessors, since a raw read gives a plausible wrong number.
-Seen in esbuild: b3ff8e9890 2021-02-19 Introduced an index type stored this way. The comment says a pointer has the same properties but takes more space and costs an extra traversal. • 940e992971 2020-08-10 Slot and chunk indexes in the symbol record are stored as the complement so that the zero value is invalid.
+Watch out: The largest value cannot be represented. Wrap the encoding in accessors, since a raw read gives a plausible wrong number. A maximum value as the marker works too, and lets the list serve as an index buffer unchanged.
+Seen in esbuild: b3ff8e9890 2021-02-19 Introduced an index type stored this way. The comment says a pointer has the same properties but takes more space and costs an extra traversal. • 940e992971 2020-08-10 Slot and chunk indexes in the symbol record are stored as the complement so that the zero value is invalid. • Also seen in Polars (polars-083): fc3c663a29 2024-03-05 Optional join indices changed from an optional integer to an index type with a reserved null value. • f24e50d3ba 2026-10-21 The state of an as-of nearest join stores its two optional positions in the same type.
 
 ### esbuild-049 — Turn garbage collection off in a process that is about to exit
 Lens: allocation · Source: esbuild

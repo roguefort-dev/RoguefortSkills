@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (56 cards)
+# Before/after examples for tokio cards (57 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -792,6 +792,30 @@ struct Header:                 // first field of the single allocated block
 
 poll(block):                   // every handle is just the block's address
     return block.table.poll(block)
+```
+
+## tokio-067 — Prefer concrete types and enum dispatch over boxed trait objects
+
+### Generic form
+Before:
+```text
+// it.next is an indirect call for every element
+let it = data.make_iterator()
+let sum = 0
+let v = it.next()
+while v != null {
+    sum += v
+    v = it.next()
+}
+```
+After:
+```text
+let sum = 0
+for chunk in data.chunks {        // choose the chunk once
+    for v in chunk {              // plain array loop, can be vectorised
+        sum += v
+    }
+}
 ```
 
 ## tokio-068 — Allocation-free combinators: state on the stack, a bitmask for bookkeeping

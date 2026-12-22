@@ -67,12 +67,12 @@ Watch out: Non-cryptographic hashes can be flooded with collisions by attackers.
 Seen in Envoy: 8a09d86383 2017-09-12 Added `HashUtil::xxHash64` and converted header, JSON and protobuf hashing to it. • 740cb9c04b 2018-02-10 Added a seed argument, used to derive Maglev's two independent hashes. • 9c728a005a 2018-02-15 Added an xxHash-based `StringViewHash` functor for maps. • db793ca15c 2018-10-29 Made xxHash the ring-hash default.
 
 ### envoy-016 — Answer point queries directly; don't materialize a collection to test or find one item
-Lens: algorithms · Source: Envoy
+Lens: algorithms · Source: Envoy · Also: Polars
 Principle: Provide `has()`, `exists(key)` and `get(name)` APIs on the underlying structure. Don't build a full copy, list or temporary object just to check emptiness or probe a single key.
 Why it is faster: "Give me everything" accessors return maps or vectors by value. Calling one to answer a yes/no question costs O(n) allocation and copying, where O(1) would do. Building a temporary request object just to reuse a lookup helper adds allocations for no benefit.
 Applies elsewhere: Web / backend: Use ORM `exists()` instead of `count()` or `list()`. Use `Map.has` instead of `Array.from(map).some(...)`. • Data / databases: Use `EXISTS` or `LIMIT 1` instead of `COUNT(*)` for presence checks. • Native / systems: Give registries lookup-by-key methods rather than snapshot accessors.
-Watch out: A snapshot accessor may exist to give a consistent view under concurrency. A direct probe needs the same locking or thread-affinity guarantees.
-Seen in Envoy: 6c9c032261 2025-05-27 Added `getActiveCluster(name)` to the cluster manager for the load-stats reporter, instead of calling `clusters()`. • 246bab5318 2025-06-19 `hasActiveClusters()` replaced an O(n) `clusters()` call in the config-dump handler. • c50efad91d 2026-11-04 `virtualHostExists(string_view)` replaced building a temporary `RequestHeaderMapImpl` just to probe a host.
+Watch out: A snapshot accessor may exist to give a consistent view under concurrency. A direct probe needs the same locking or thread-affinity guarantees. Building a set pays only over many lookups; a direct scan for one value also vectorises and stops at the first match.
+Seen in Envoy: 6c9c032261 2025-05-27 Added `getActiveCluster(name)` to the cluster manager for the load-stats reporter, instead of calling `clusters()`. • 246bab5318 2025-06-19 `hasActiveClusters()` replaced an O(n) `clusters()` call in the config-dump handler. • c50efad91d 2026-11-04 `virtualHostExists(string_view)` replaced building a temporary `RequestHeaderMapImpl` just to probe a host. • Also seen in Polars (polars-020): f3e429e215 2026-10-24 `is_in` with a single needle scans the haystack instead of building a lookup table.
 
 ### envoy-017 — Don't sort unless the consumer needs order; sort group keys, not every entry
 Lens: algorithms · Source: Envoy

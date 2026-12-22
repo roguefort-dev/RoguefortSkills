@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (121 cards)
+# Before/after examples for duckdb cards (123 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -2336,6 +2336,30 @@ function gather(src, width, rows):   // choose once, outside the loop
 // one loop per width: code grows, so list only the widths that occur
 ```
 
+## duckdb-103 — Accumulate in registers and write back once per run
+
+### Generic form
+Before:
+```text
+let total = new_array(groups, 0)
+for i in 0..n {
+    total[group[i]] += x[i]
+}
+```
+After:
+```text
+let total = new_array(groups, 0)
+let i = 0
+while i < n {
+    let g = group[i], sum = 0
+    while i < n && group[i] == g {
+        sum += x[i]                  // stays in a register
+        i += 1
+    }
+    total[g] += sum                  // one store per run
+}
+```
+
 ## duckdb-104 — Fast number formatting and wide-word arbitrary-precision arithmetic
 
 ### Generic form
@@ -2810,6 +2834,35 @@ function finish(w):
 // rows wait in memory and are lost in a crash: flush after some time as well
 ```
 
+## duckdb-130 — Ingest in bulk: parse raw, convert by column, never seek backwards, bound detection
+
+### Generic form
+Before:
+```text
+// field(r, c) = text of column c in row r; parse[c] = parser of column c
+for r in 0..rows {
+    for c in 0..cols {
+        let text = next_field(r, c)
+        push(out[c], parse[c](text))         // indirect call per field
+    }
+}
+```
+After:
+```text
+let index = []
+for r in 0..rows {
+    for c in 0..cols {
+        push(index, locate(r, c))            // positions only
+    }
+}
+for c in 0..cols {
+    let parse_one = parse[c]                 // chosen once per column
+    for r in 0..rows {
+        push(out[c], parse_one(text_at(index[r * cols + c])))
+    }
+}
+```
+
 ## duckdb-131 — Stream through bounded buffers instead of loading whole inputs or outputs
 
 ### Generic form
@@ -2856,17 +2909,28 @@ run on every thread:
 ### Generic form
 Before:
 ```text
-each thread aggregates all its keys;  tables are merged by one thread at a time
+parallel for i in 0..n {
+    lock(table)
+    table.add(key[i])
+    unlock(table)
+}
 ```
 After:
 ```text
-phase 1, thread t: for row in my rows:
-    parts[t][partition(hash(row.key))].append(row)
-barrier
-phase 2, thread p:                   // only p sees these keys
-    for t in threads:
-        for row in parts[t][p]: table[p][row.key] += row.value
-// best with many groups
+// P is a power of two, a few times the number of threads
+parallel for t in 0..threads {
+    for i in n * t / threads..n * (t + 1) / threads {
+        let p = hash(key[i]) & (P - 1)
+        push(part[t][p], key[i])        // no other thread writes part[t]
+    }
+}
+parallel for p in 0..P {                // one owner for each set of keys
+    for t in 0..threads {
+        for k in part[t][p] {
+            table[p].add(k)
+        }
+    }
+}
 ```
 
 ## duckdb-136 — Skip locks the data model makes unnecessary

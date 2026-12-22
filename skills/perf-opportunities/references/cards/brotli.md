@@ -3,12 +3,12 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### brotli-NNN " brotli.md
 
 ### brotli-002 — Thread items into per-key lists as they arrive instead of sorting them later
-Lens: algorithms · Source: Brotli
+Lens: algorithms · Source: Brotli · Also: Polars
 Principle: When keys come from a small range, keep one linked list per key and append each item as it is produced. Using list heads placed in the same array as the links makes the append free of an "is it empty" test.
 Why it is faster: The counting pass, the prefix sums and the scatter pass of a counting sort vanish, because the order is ready when the last item arrives. The links cost one small integer per item.
 Applies elsewhere: Web / backend: Group rows by a small enum while streaming them from the database. • Native / systems: Timer wheels, priority buckets and free lists by size class. • Audio / DSP / graphics: Bucket draw calls by material as they are submitted. • Embedded: Uses one index per item and no second buffer.
-Watch out: Walking the lists jumps through memory. For large item counts or several passes over the order, a compact sorted array reads faster. Measured for this catalogue on a Ryzen 9 7900X: with keys spread evenly over all lengths it ran at 0.50x to 0.72x of the counting sort, and it also lost for 18 mostly absent keys, 0.75x to 0.77x
-Seen in Brotli: db71549 2015-08-28 Code lengths are linked into `symbol_lists` and `next_symbol` while they are read, so the table builder walks symbols in order with no sorted array.
+Watch out: Walking the lists jumps through memory. For large item counts or several passes over the order, a compact sorted array reads faster. Measured for this catalogue on a Ryzen 9 7900X: with keys spread evenly over all lengths it ran at 0.50x to 0.72x of the counting sort, and it also lost for 18 mostly absent keys, 0.75x to 0.77x. In a hash table from key to rows, each slot holds first and last row; drop the links if all keys are unique.
+Seen in Brotli: db71549 2015-08-28 Code lengths are linked into `symbol_lists` and `next_symbol` while they are read, so the table builder walks symbols in order with no sorted array. • Also seen in Polars (polars-081): e6b75eb436 2026-09-30 The join table slot holds the key, first and last build row; further rows with the key are found through a `next` array that stays empty when all keys are unique.
 
 ### brotli-006 — Start a follow-up search with the smallest result that could still win
 Lens: algorithms · Source: Brotli
