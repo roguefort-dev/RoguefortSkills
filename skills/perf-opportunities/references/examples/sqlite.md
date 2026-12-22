@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (42 cards)
+# Before/after examples for sqlite cards (44 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -341,6 +341,23 @@ assign(v, src, n):
 
 ## sqlite-069 — Make one allocation for an object and its variable-size parts
 
+### Generic form
+Before:
+```text
+for k in 0..count
+    array[k] = aligned_alloc(64, size[k])
+```
+After:
+```text
+total = 0
+for k in 0..count
+    offset[k] = total
+    total += round_up(size[k], 64)
+base = aligned_alloc(huge_page_size if total is large else 64, total)
+advise_huge_pages(base, total)              // optional hint
+for k in 0..count: array[k] = base + offset[k]
+```
+
 ### Opus 02a3527a 2010-08-27 · `libcelt/celt.c` · `celt_decoder_create`
 Signal: A constructor that mallocs a struct and then mallocs several member buffers whose sizes depend only on construction parameters, with a destructor that frees each of them.
 Source: https://github.com/xiph/opus/commit/02a3527a (BSD-3-Clause)
@@ -635,6 +652,51 @@ COLD report_error(ctx, text) { ... }
 ALWAYS_INLINE update_large(ctx, is_chroma) { ... }
 NOINLINE NOCLONE update_luma(ctx):   update_large(ctx, false)
 NOINLINE NOCLONE update_chroma(ctx): update_large(ctx, true)
+```
+
+## sqlite-095 — Keep the critical path minimal: move rare work, checks and stores to the branches that need them
+
+### Generic form
+Before:
+```text
+for op in ops:
+    if pos + 5 > length: return ERROR   // every iteration
+    if is_common(op):
+        emit(from_history(op))
+    else:
+        emit(read_varint(input, pos))   // at most 5 bytes
+```
+After:
+```text
+// input is padded so that pos + 5 <= length always holds
+// for valid streams, also when no more bytes are needed
+for op in ops:
+    if is_common(op):
+        emit(from_history(op))          // touches no input
+    else:
+        if pos + 5 > length: return ERROR
+        emit(read_varint(input, pos))
+```
+
+## sqlite-096 — Test the usually-false precondition at the call site
+
+### Generic form
+Before:
+```text
+write_block(coef, n)                   // large function, called for every block
+    count = number of non-zero values in coef[0..n]
+    write_flag(count != 0)
+    if count == 0: return
+    write_values(coef, n, count)
+```
+After:
+```text
+// nonzero[b] was stored by the pass that produced coef
+inline write_block(b, coef, n)
+    if nonzero[b] == 0
+        write_flag(false)
+    else
+        write_block_values(coef, n)    // not inlined; writes flag and values
 ```
 
 ## sqlite-103 — Use sentinels and always-valid objects so loops and fast paths need no extra tests

@@ -1,4 +1,4 @@
-# Lens: concurrency (447 techniques)
+# Lens: concurrency (448 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -56,7 +56,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep)
 - duckdb-134 | Partition by key hash so every shared piece has exactly one owner | Scatter data by a few bits of the key hash into partitions.
 - duckdb-136 | Skip locks the data model makes unnecessary | If data is immutable after a point (sealed, finalized, read-only), or a cheap atomic flag can show that nothing has changed, read it without the mutex. (also: jemalloc, NATS)
-- duckdb-137 | Keep hot writes core-local: per-thread accumulators, per-CPU counters, padded lines | Do not have every thread write to the same counter or cache line in an inner loop. (also: Kafka, Pebble, Netty)
+- duckdb-137 | Keep hot writes core-local: per-thread accumulators, per-CPU counters, padded lines | Do not have every thread write to the same counter or cache line in an inner loop. (also: Kafka, Pebble, Netty, x264)
 - duckdb-138 | Publish to shared structures in batches, or sort first to coalesce lock acquisitions | Do not take a shared lock per chunk or per row. (also: jemalloc)
 - duckdb-139 | Feed workers from one shared queue of long-lived tasks; block, don't spin | Put every available unit of work (across partitions and pipelines) into one lock-free queue.
 - duckdb-140 | Right-size parallelism to the data and the memory | Pick the thread count per operation from input size, available memory and plan shape.
@@ -92,7 +92,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-120 | Give each thread its own timer instead of broadcasting periodic updates | If every worker needs a periodic refresh, let each run its own timer rather than having the main thread post to all of them.
 - envoy-121 | Match worker count and placement to the CPUs you actually have | Size the worker pool from the real CPU budget (affinity mask and cgroup quota), pin workers to distinct CPUs, and steer each connection to the worker on the CPU that received it.
 - envoy-122 | Lock-free rate limiting: one atomic "virtual time" with refill on access | Represent a token bucket as a single atomic timestamp; available tokens are derived from elapsed time, and consuming is a CAS that advances the timestamp.
-- ffmpeg-208 | Run dependent work items on separate threads, synchronised only by "how far has my dependency got" | When item N+1 depends on item N only spatially (it reads regions of N's output), give each item its own thread.
+- ffmpeg-208 | Run dependent work items on separate threads, synchronised only by "how far has my dependency got" | When item N+1 depends on item N only spatially (it reads regions of N's output), give each item its own thread. (also: x264)
 - ffmpeg-209 | Parallelise a 2-D raster with top/left dependencies as a wavefront of row threads | If each cell depends on its left neighbour and on cells up to k columns ahead in the row above, rows can run on separate threads as long as each stays k+1 cells behind the row above.
 - ffmpeg-210 | Let any idle worker take the next independent task, with scratch state owned per worker | For work units with no mutual dependencies (intra-only frames, slices of a quantiser search), feed a shared task queue that any free worker pulls from, and reorder results on output.
 - ffmpeg-211 | Give each pool worker its own lock and condition, claim jobs with an atomic counter, and let the caller take a share | A slice pool where all workers sleep on one condition variable and take one mutex per job serialises on that mutex.
@@ -222,6 +222,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-144 | Give latency-critical polling timers a higher dispatcher priority | UI frameworks run timer callbacks by priority.
 - mesen2-162 | Pipeline frame production across threads with a one-slot handoff | Run the expensive post-processing of frame N, such as filtering and scaling, on its own thread while the producer computes frame N+1.
 - mesen2-165 | Spin first, then back off to sleeping | Locks that are held only briefly are cheapest to acquire by spinning on an atomic flag, which avoids a kernel transition.
+- meshopt-090 | Lend each thread one scratch block from an atomic bitmask | Reserve a fixed number of equal blocks. The outermost temporary allocation of an operation takes a block by clearing one bit in an atomic word; nested allocations bump a pointer in it; the release of the last…
 - mgba-028 | Block on condition variables, batch signals, and never hold locks across blocking calls | Run simulation and presentation on separate threads.
 - mgba-035 | Record a command stream, replay it on a worker thread | Split a cheap state-change producer from an expensive consumer: the producer appends small ordered records, another core replays them, and the two synchronise only at batch or frame boundaries.
 - mgba-038 | Wake consumers per batch, not per item | Each condition-variable signal costs a syscall and possibly a context switch. (also: Filament)
@@ -443,7 +444,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-132 | Create thread pools lazily, only ever grow them, and share them across users | Record the requested thread count and build the pool on first use.
 - zstd-133 | Hand data between stages by reference: one shared ring, pointer swaps, mask-indexed job tables | Allocate one ring buffer for all job inputs and give jobs pointer ranges into it, shared history included.
 - zstd-134 | Run order-dependent steps incrementally, in workers, ordered by ticket | When parallel chunks feed a strictly sequential computation (a whole-stream checksum), feed it chunk by chunk in order as chunks become available.
-- zstd-135 | Isolate the serial stage as its own producer and run it before each job's private setup | Split a stage that mixes a sequential job (finding long-range repeats) with a parallel one (encoding) into a serial producer of intermediate results and parallel consumers.
+- zstd-135 | Isolate the serial stage as its own producer and run it before each job's private setup | Split a stage that mixes a sequential job (finding long-range repeats) with a parallel one (encoding) into a serial producer of intermediate results and parallel consumers. (also: x264)
 - zstd-136 | Block on condition variables and guarantee forward progress instead of spinning | Signal completion with condvars, never mutex re-lock loops.
 - zstd-137 | Shrink lock scope: split mutexes by data, lock per job, and read only the shared fields | Give each group of fields updated by different parties its own lock.
 - zstd-138 | Start sooner and publish results as they become ready | Dispatch the first job once a target section plus a small margin is buffered.

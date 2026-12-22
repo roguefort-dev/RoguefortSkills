@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (33 cards)
+# Before/after examples for redis cards (35 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -488,6 +488,42 @@ for i in 0..n:
     if a[i] < x and b[i] < y:            // cheap, selective tests first
         if expensive(c[i]).ok:
             emit(i)
+```
+
+## redis-056 — Compute serialized size with a dry-run serializer, not by writing it somewhere
+
+### Generic form
+Before:
+```text
+size(symbols)
+    w = new_writer(temporary_buffer)
+    for s in symbols: w.write(code[s], length[s])
+    return w.bits_written()
+```
+After:
+```text
+size(symbols)
+    bits = 0
+    for s in symbols: bits += length[s]
+    return bits
+// adaptive coder: bits += cost[state[c]][bit]; state[c] = next[state[c]][bit]
+// cost[][] holds fractions of a bit, for example in units of 1/256
+```
+
+## redis-071 — Pack small metadata into bitfields and spare header bits
+
+### Generic form
+Before:
+```text
+cost[i] = c
+type[i] = t
+if type[i] == 3: total += cost[i]
+```
+After:
+```text
+// c is clamped to 14 bits: values above 16383 are stored as 16383; t in 0..3
+packed[i] = min(c, 16383) | (t << 14)
+if (packed[i] >> 14) == 3: total += packed[i] & 16383
 ```
 
 ## redis-087 — Transfer ownership of buffers instead of copying, and use data in place on the common path

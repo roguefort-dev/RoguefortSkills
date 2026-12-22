@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (19 cards)
+# Before/after examples for snes9x cards (20 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -203,6 +203,27 @@ on advance(dt):
 # exact, never drifts; still one division per call
 # if dt never changes, stepping by floor(dt * NUM / DEN) and
 # its remainder with one compare was 2.4 to 4.4x faster
+```
+
+## snes9x-122 — Remember "empty" so whole items can be skipped
+
+### Generic form
+Before:
+```text
+for i in 0..n: out[i] = quantise(in[i])
+any = false
+for i in 0..n
+    if out[i] != 0: any = true
+if any: process(out)
+```
+After:
+```text
+acc = 0
+for i in 0..n
+    v = quantise(in[i])
+    out[i] = v
+    acc |= v
+if acc != 0: process(out)
 ```
 
 ## snes9x-128 — Represent masks as span lists, then choose a kernel per span

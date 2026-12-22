@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (15 cards)
+# Before/after examples for mesen2 cards (16 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -187,6 +187,21 @@ for(i=0;i<N4;i++)
    yp[2*rev] = yi;
    xp1+=2*stride; xp2-=2*stride;
 }
+```
+
+## mesen2-020 — Profile-guided optimization from representative workloads
+
+### Generic form
+Before:
+```text
+compile -O3 sources -> program
+```
+After:
+```text
+compile -O3 --instrument sources -> program_train
+for settings in representative_settings
+    program_train settings sample_input
+compile -O3 --use-profile sources -> program
 ```
 
 ## mesen2-025 — Hash map lookup behind a coarse bitmap filter

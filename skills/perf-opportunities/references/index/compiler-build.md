@@ -1,4 +1,4 @@
-# Lens: compiler-build (207 techniques)
+# Lens: compiler-build (208 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -63,14 +63,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-136 | Use forms of min, abs, rounding and complex math that compile to single instructions | Some standard math functions carry semantics (NaN handling, rounding-mode independence, errno, a fixed Cartesian representation) that stop the compiler from emitting one instruction.
 - ffmpeg-137 | Pass the few scalars a kernel needs directly instead of a pointer to a parameter struct | A leaf kernel that receives a pointer to a large parameter block must load its fields from memory and cannot assume they stay constant.
 - ffmpeg-141 | In build scripts, replace per-item process spawns with built-in string operations and one batched tool call | Command substitution and external filters inside a loop fork a process per iteration.
-- ffmpeg-142 | Tell the compiler that buffers do not overlap, or copy a batch into locals when they may | A loop that reads one pointer and writes another must assume each store can change the next load unless told otherwise.
+- ffmpeg-142 | Tell the compiler that buffers do not overlap, or copy a batch into locals when they may | A loop that reads one pointer and writes another must assume each store can change the next load unless told otherwise. (also: meshoptimizer)
 - ffmpeg-144 | Mark internal symbols hidden and replace pointer tables with offsets | In a shared library, any exported symbol may be overridden at load time, so references go through an indirection table and calls cannot be inlined. (also: mimalloc, dav1d)
 - ffmpeg-145 | Express a data conversion as a list of primitive operations and optimise the list before running it | Instead of hand-writing one routine per format pair, describe a conversion as a short program of primitive ops (read, convert type, linear transform, dither, clamp, swizzle, write) with per-component…
 - ffmpeg-146 | Enumerate every kernel variant the pipeline can request and generate exactly those | Rather than guessing which specialisations to hand-write, run the pipeline builder over all supported inputs, record the set of distinct kernel signatures, and generate one specialised kernel per signature…
 - ffmpeg-147 | Enable autovectorisation and feed the compiler the facts it needs | Turn the vectoriser on for the code base, then give it no-alias guarantees, alignment and value-range facts, and write reference kernels as simple loops over small fixed arrays.
 - fftw-020 | Generate straight-line kernels and simplify them symbolically | Write a small program that evaluates the algorithm on symbols, builds an expression graph, simplifies it and prints code.
 - fftw-021 | Order straight-line code by cutting its dependency graph in halves | For long blocks without branches, split the dependency graph into an input half and an output half, order each half recursively and emit one after the other.
-- fftw-022 | Stop a compiler rewrite that makes generated code slower | If the compiler turns a kernel into something slower, block that one rewrite.
+- fftw-022 | Stop a compiler rewrite that makes generated code slower | If the compiler turns a kernel into something slower, block that one rewrite. (also: meshoptimizer)
 - filament-033 | Move rare paths out of line and stop unrolling loops that do not matter | Mark initialisation, error reporting and slow paths as separate non-inlined functions, and disable unrolling and vectorisation for loops with few iterations.
 - filament-034 | Forward typed functions to one implementation per size | Functions that only copy bytes behave the same for all types of equal size.
 - filament-035 | Put a hot loop in a function whose parameters promise no overlap | Compilers often honour no-alias promises only on function parameters.
@@ -105,9 +105,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-152 | Set optimisation defaults in the build system without clobbering user flags | Release builds benefit from the highest optimisation level, and debug builds from `-Og`, which optimises but stays debuggable.
 - memchr-020 | Return a bare result from the hot loop and do the bookkeeping in the caller | A scan loop should contain only the scan and return the smallest possible result.
 - mesen2-006 | Hoist loop-invariant computations out of per-element loops | Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls. (also: mGBA)
-- mesen2-007 | Turn runtime mode flags into template parameters | If a hot loop tests the same few configuration flags on every iteration, dispatch once to a template instantiation for each flag combination. (also: ares, Flycast, FFmpeg, xxHash, PCSX2, PPSSPP, DuckStation, melonDS, simdjson, TigerBeetle, zstd)
+- mesen2-007 | Turn runtime mode flags into template parameters | If a hot loop tests the same few configuration flags on every iteration, dispatch once to a template instantiation for each flag combination. (also: ares, Flycast, FFmpeg, xxHash, PCSX2, PPSSPP, DuckStation, melonDS, simdjson, TigerBeetle, zstd, x264)
 - mesen2-008 | Unroll small fixed-count loops | When a loop's trip count is a small constant, or one of a few known values, writing out the body removes loop overhead and index arithmetic. (also: ares, FFmpeg)
-- mesen2-020 | Profile-guided optimization from representative workloads | Build an instrumented binary, run it on realistic inputs, and recompile with the recorded profile.
+- mesen2-020 | Profile-guided optimization from representative workloads | Build an instrumented binary, run it on realistic inputs, and recompile with the recorded profile. (also: x264)
 - mesen2-050 | Force-inline tiny hot helpers and single-call-site functions | The compiler's inliner works from heuristics and often leaves small accessors and once-called stage functions out of line, especially across translation units.
 - mesen2-051 | Split cold paths out of a hot function | Move large, rarely taken blocks (end-of-line processing, DMA transfers, slow modes) into separate non-inlined functions. (also: PFFFT, LZ4, melonDS, mGBA)
 - mesen2-059 | Turn off runtime hardening in the hot module and default to LTO | Stack-cookie checks and control-flow-guard instrumentation add work to every function call and indirect call.
@@ -122,6 +122,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-143 | Compile the managed front end ahead of time | JIT-compiled runtimes spend startup time compiling methods and warming up.
 - mesen2-157 | Use static polymorphism (CRTP) for hot customization points | When a base algorithm needs per-variant hooks that are called millions of times a second, template the base on the derived class and call the hooks through a cast to it.
 - mesen2-158 | Pick a hardware-configuration-specialized step function at load | If a configuration is fixed for a whole session, such as which add-on hardware is present, compile the per-tick function once for each configuration and choose one through a member function pointer.
+- meshopt-069 | Turn off unrolling and automatic vectorisation for hand-tuned downloadable modules | If the hot loops of a module are already written with explicit vector code, stop the compiler from unrolling and vectorising the remaining ones.
 - mgba-031 | Default to optimized builds, feed profiles back, and benchmark headless | Make Release the default build, use profile-guided optimization so the compiler lays out code from real traces, add likely/unlikely hints, and keep a reproducible headless benchmark that can turn subsystems…
 - mgba-049 | Branch hints, and verify they actually expand | `__builtin_expect` lets the compiler lay out the hot path as fall-through and move cold code out of line. (also: zstd)
 - mgba-051 | Fast-math on weak FPUs; clean PGO instrumentation | Where bit-exact IEEE results don't matter (audio, graphics), `-Ofast`/`-ffast-math` buys speed on slow FPUs.
@@ -185,7 +186,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-104 | Shrink dependency fan-out: header diet and no static constructors | Keep widely included headers small: move heavy or rarely used inline code out of line, split monolithic utility headers, drop redundant includes and avoid static initializers in library code.
 - snes9x-011 | Fix a runtime-selectable format at compile time | Supporting several data formats through runtime dispatch puts an indirection or branch into every element operation. (also: ares)
 - snes9x-031 | Opt into known-endianness fast paths and drop redundant checks | Portable code often assembles multi-byte values a byte at a time.
-- snes9x-038 | A rolled loop can beat a manual unroll | Hand-unrolling a short fixed-count loop inside a macro that is expanded many times multiplies code size and puts pressure on the instruction cache. (also: SoundTouch)
+- snes9x-038 | A rolled loop can beat a manual unroll | Hand-unrolling a short fixed-count loop inside a macro that is expanded many times multiplies code size and puts pressure on the instruction cache. (also: SoundTouch, x264)
 - snes9x-039 | Split heavy template instantiations across translation units | One source file that instantiates hundreds of template specializations is compiled serially and becomes the critical path of a parallel build.
 - snes9x-040 | Enable link-time / whole-program optimization | Without LTO the compiler cannot inline or specialize across source files, so hot calls between modules (CPU core to memory map, renderer to PPU) remain real calls. (also: ares, mGBA)
 - snes9x-041 | Choose optimization levels per compiler, and keep the safe ones | The same flag means different things on different compilers.

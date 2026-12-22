@@ -1,4 +1,4 @@
-# Lens: compression (59 techniques)
+# Lens: compression (66 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -20,7 +20,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-257 | Make reader state a single bit index and fetch with one unaligned wide load | Instead of keeping a cached word plus a bit count that must be refilled conditionally, keep only a bit position.
 - ffmpeg-258 | Decode prefix codes with a peek-indexed table and compile-time depth | Peek a fixed number of bits and index a table that directly returns (symbol, length).
 - ffmpeg-259 | Refill the bit cache only when the next read could exhaust it, and peek several flags at once | Know how many bits a refill guarantees and skip the refill between reads whose combined worst-case length fits.
-- ffmpeg-260 | Accumulate output bits in a register and store whole words; bulk-copy when aligned | A bit writer should hold a word-sized accumulator and a free-bit count, and touch memory only when the word is full, with one byte-swapped store.
+- ffmpeg-260 | Accumulate output bits in a register and store whole words; bulk-copy when aligned | A bit writer should hold a word-sized accumulator and a free-bit count, and touch memory only when the word is full, with one byte-swapped store. (also: x264)
 - ffmpeg-261 | Skip the general bit reader when the fields are byte- or fixed-step aligned | A generic bit reader carries state and refill logic for arbitrary offsets. (also: dav1d)
 - ffmpeg-262 | Make the adaptive binary arithmetic decoder branch-free and reshape its state for fewer operations | The most-probable / least-probable decision in an adaptive binary decoder is unpredictable by design.
 - ffmpeg-263 | Turn a small fixed decision tree walk into straight-line nested tests | A generic "walk tree nodes until a leaf" loop is flexible but slow for a tiny tree that never changes.
@@ -28,7 +28,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-265 | Choose lookup-table index width by measurement on each target | A multi-level decode table trades first-level size against how often a second lookup is needed.
 - ffmpeg-267 | Test for the most frequent symbol before entering the general decoder | In a variable-length decoder, one outcome (zero, "same as above", end of run) usually dominates.
 - ffmpeg-268 | Decode several variable-length symbols per table lookup | Index a table with a fixed-width chunk of the bitstream and let each entry hold every complete symbol found in that chunk plus the leftover state.
-- ffmpeg-269 | Prove the worst case fits once, then run the inner loop unchecked | Replace a per-symbol end-of-input test with one check before the loop that the remaining buffer covers the maximum the loop could consume.
+- ffmpeg-269 | Prove the worst case fits once, then run the inner loop unchecked | Replace a per-symbol end-of-input test with one check before the loop that the remaining buffer covers the maximum the loop could consume. (also: meshoptimizer, x264)
 - ffmpeg-270 | Search for a byte pattern a word or vector at a time, with a rare slow path | To find a marker or escape sequence, test many bytes per step for "could a match start here" using word-wide or vector comparisons, and drop to byte-exact handling only when the test fires.
 - ffmpeg-271 | Decode a run of raw arithmetic-coder bits with one division | In a binary arithmetic decoder, each equiprobable (bypass) bit doubles the offset and conditionally subtracts the range, which is one step of long division.
 - ffmpeg-272 | Refill bit and byte readers in large units and read whole values with one bounds check | A reader that fetches or checks one byte at a time pays a refill test per byte. (also: dav1d)
@@ -36,8 +36,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-136 | Split short codes and their extension bytes into two streams | Sort symbols by frequency so that common ones get one byte.
 - filament-137 | Cut text at generated names so that the rest deduplicates | Dictionary compression fails when almost equal lines differ in an auto-generated identifier.
 - lz4-069 | Pack two usually small fields into one byte, with an escape for large values | When two numbers are nearly always small, give each half a byte and reserve the top value to mean "more bytes follow".
+- meshopt-095 | Pack small groups at a fixed bit width and escape outliers with a sentinel | Split a byte stream into small fixed groups and give each group the narrowest width that suits most of its values.
+- meshopt-099 | Encode references against a short ring of recent items and an expected next value | If references mostly repeat something recent or continue an increasing sequence, spend a few bits on "next in sequence" or "k steps back in a small ring".
+- meshopt-100 | Shape the format around the decoder and drop features that cost it more than they save | Data is usually written once and read many times.
 - opus-114 | Store layer weights as 8-bit integers in a blocked layout | Store a large weight matrix as 8-bit integers in small interleaved blocks, quantise the input vector to 8 bits, accumulate in a scaled integer domain and rescale once at the end.
-- simdjson-087 | Parse decimals as an exact integer mantissa plus a power, with a tiny correctly-rounded fast path | Accumulate the digits into a 64-bit integer and track the decimal exponent, then convert with one multiply by a precomputed power.
+- simdjson-087 | Parse decimals as an exact integer mantissa plus a power, with a tiny correctly-rounded fast path | Accumulate the digits into a 64-bit integer and track the decimal exponent, then convert with one multiply by a precomputed power. (also: meshoptimizer)
 - simdjson-088 | Own the rare slow path: bigint comparison instead of decimal simulation, and no locale-dependent library calls | When a fast algorithm needs a fallback, make that fallback self-contained and algorithmically cheap, because adversarial or unusual inputs live there and library calls bring hidden costs.
 - simdjson-089 | Check and convert eight ASCII digits as one 64-bit word (SWAR) | Load 8 digit bytes as a single integer, test them all for digit-ness with two mask operations, and combine them into a number with three multiply-shift steps instead of eight dependent multiply-adds.
 - simdjson-090 | Make variable-length digit runs branch-free and size digit blocks to the real length distribution | When the number of digits varies unpredictably, compute it from a mask and run the same instructions for every length; when it is skewed, pick block sizes (8, 4) that match the lengths that actually occur.
@@ -47,7 +50,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-095 | Unescape strings by copying whole blocks unconditionally and patching only at escapes | Copy a full vector of bytes to the destination on every step while computing where the terminator and the first escape are; if the terminator comes first you are done, otherwise handle one escape and continue.
 - simdjson-098 | Take the position from the same mask that answered "is there one?" | When a vector test detects that a block contains a special byte, derive its index directly from the compare mask instead of following up with a separate scalar search.
 - simdjson-100 | Write short decoded strings straight into the destination's inline buffer | When the target string type has small-buffer optimisation, fill its inline storage directly for short, escape-free strings; otherwise decode into scratch space and roll the scratch pointer back afterwards.
-- zstd-110 | Split a mixed token stream into homogeneous sub-streams, each with its own model | When one output interleaves fields with different statistics, store each field kind in its own array and code it with its own table. (also: Filament)
+- x264-092 | Compress a sparse block to a bitmask and compute on the mask | When a decision depends only on which entries are non-zero and not on their values, one vector compare turns the block into a bitmask.
+- x264-094 | Accumulate coder output and flush whole bytes | An arithmetic coder shifts its interval by a variable number of bits after each symbol.
+- x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number.
+- x264-098 | Find the last non-zero element with wide tests from the end | To find where the meaningful part of an array ends, test several elements at once as one word, beginning at the end.
+- zstd-110 | Split a mixed token stream into homogeneous sub-streams, each with its own model | When one output interleaves fields with different statistics, store each field kind in its own array and code it with its own table. (also: Filament, meshoptimizer)
 - zstd-112 | Reuse the previous unit's coding table when it is still valid and still cheap | Keep the last table. Before building a new one, check that the old one can encode every symbol present and that its estimated size is no worse than a new table plus its header. Track this per table.
 - zstd-113 | Encode one long serial bitstream as several independently decodable streams | Split the payload into 2 to 4 independent bitstreams with a small table of stream sizes, and decode one symbol from each in turn inside a single loop.
 - zstd-114 | Design the bit reader around a wide container, plain shift-and-mask and a cheap refill | Keep bits in a register-wide container. Extract fields with the simplest shift and mask. Refill with a single bounds test, and make overflow safe by construction instead of checking it on every read.

@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (11 cards)
+# Before/after examples for postgresql cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -21,6 +21,25 @@ function append(queue, item):
     else: queue.head = item
     queue.tail = item
 # sorted insert: check the tail first; start from that stream's last node
+```
+
+## postgresql-007 — Engineer the hash table: a well-mixing hash, power-of-two buckets, open addressing
+
+### Generic form
+Before:
+```text
+hash(k) = k[0]*73856093 xor k[1]*19349663 xor k[2]*83492791
+p = hash(k) mod table_size           // low bits barely vary for
+                                     // structured keys
+```
+After:
+```text
+// k holds 3 unsigned 32-bit values; 64-bit wrapping arithmetic
+h = (k[0] | (k[1] << 32)) * 0x9E3779B97F4A7C15
+h = h xor (h >> 32)
+h = (h xor k[2]) * 0xD6E8FEB86659FD93
+h = h xor (h >> 32)
+p = h & (table_size - 1)             // table_size is a power of two
 ```
 
 ## postgresql-011 — Make each sort comparison cheap
@@ -158,6 +177,21 @@ for frame in frames:
 
 ## postgresql-086 — Shrink static lookup tables: narrower element types, sparse storage
 
+### Generic form
+Before:
+```text
+const zero_weights: 192 bytes of zeros
+const zero_block:   256 bytes of zeros
+const cost_row[levels][32]: 16-bit            // only 17 entries of each row are used
+```
+After:
+```text
+const zero: 256 bytes of zeros, aligned to 64  // the maximum over all users
+zero_weights = view of zero
+zero_block   = view of zero
+const cost_row[levels][17]: 16-bit
+```
+
 ### liquid-dsp 801b0ad9a 2011-07-19 · `src/utility/src/count_bits.c`
 Signal: a lookup table of small counts or flags (values under 256) declared with int or wider elements and without const.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/801b0ad9a (MIT)
@@ -229,6 +263,31 @@ struct kiss_fft_state {
 /* ... */
 st->bitrev = (celt_int16*)KISS_FFT_MALLOC(sizeof(celt_int16)*nfft);
 compute_bitrev_table(0, st->bitrev, 1, 1, st->factors, st);
+```
+
+## postgresql-125 — Vector-scan for rare special bytes and bulk-copy the clean chunks
+
+### Generic form
+Before:
+```text
+for i in 0..n
+    if i >= 2 and src[i] <= 3 and dst[p-2] == 0 and dst[p-1] == 0
+        dst[p] = 3; p += 1
+    dst[p] = src[i]; p += 1
+```
+After:
+```text
+// dst has room for the worst case of n * 3 / 2 bytes
+i = 0; p = 0
+while i < n
+    // two neighbouring zeros, the last one before the end of the block, can trigger an escape
+    if i >= 2 and i + 16 <= n and no k in i-2 .. i+13 has src[k] == 0 and src[k+1] == 0
+        copy 16 bytes from src + i to dst + p
+        i += 16; p += 16
+    else
+        if i >= 2 and src[i] <= 3 and dst[p-2] == 0 and dst[p-1] == 0
+            dst[p] = 3; p += 1
+        dst[p] = src[i]; p += 1; i += 1
 ```
 
 ## postgresql-129 — Inline the small case before dispatch, and delete micro-optimizations that no longer pay

@@ -1,4 +1,4 @@
-# Lens: lookup-tables (102 techniques)
+# Lens: lookup-tables (109 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -28,7 +28,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-279 | Put per-opcode metadata next to the handler pointer in a constexpr table | If every handler starts by checking "do I have enough input yet?" against a per-opcode constant, store that constant in the dispatch table beside the function pointer.
 - duckstation-339 | Two-level page tables of function pointers for address-keyed dispatch | Look up "what code runs at address X" or "which handler serves address X" with a two-level table: top bits select a table, low bits select a slot.
 - ffmpeg-067 | Precompute the encoder's symbol-to-code mapping, escapes and trailing bits included | On the encoding side, index a table by the symbol tuple (run, level, last) and get back the finished bit pattern and its length, including sign or offset bits and any escape form.
-- ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake…
+- ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264)
 - ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
 - ffmpeg-070 | Index the lookup table directly by the natural input and size it to the reachable range | Choose the table's domain so the hot path does a plain index with no scaling, clamp or sign handling, and derive its size from the parameters at setup.
 - ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR)
@@ -64,6 +64,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-156 | Precompute per-region access costs into a small table | If a cost depends on a handful of address bits plus a mode, compute it for every combination once, and again only when a configuration register changes.
 - mesen2-166 | Replace number-to-text conversion with a 256-entry string table | Formatting bytes as hex in a hot loop with general-purpose formatting is slow.
 - mesen2-167 | Precompute a full color-space conversion table | If a filter compares colors in a perceptual space for every pixel and every neighbour, convert each possible RGB value once at startup.
+- meshopt-035 | Overlay two lookup tables where one has bytes the other never uses | When two tables share an index, look for entries whose contents do not matter or are always zero.
+- meshopt-036 | Put a heuristic in small tables and tune the entries offline | If a scoring formula has a few small integer inputs, evaluate it from tables and clamp rare large inputs to the last entry.
 - mgba-001 | Dispatch through a small table keyed on the opcode bits that matter | Replace a decode tree with a function-pointer table indexed by only the distinguishing bits, and make each entry a handler that is already specialized. (also: ares, melonDS)
 - mgba-016 | Transform at write time, not read time | If an input changes rarely but is read constantly, precompute its derived forms when it is written. (also: Snes9x, ares)
 - mgba-062 | Pre-render static drawables and cache them by input | Do text layout, shaping and multi-pass rendering once, and invalidate only when the inputs change.
@@ -106,3 +108,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-162 | Precompute linear-filter responses per input value | If a filter is linear, its output is a sum of each input sample's response.
 - speexdsp-018 | Pick a full table or an interpolated one by comparing their sizes | If a parameter takes only a few distinct values, store the exact coefficients for each one.
 - speexdsp-019 | Divide out the steep part so a tiny table is enough | If a costly function has a singular or steep factor that is cheap to compute, tabulate only the smooth remainder.
+- x264-032 | Precompute a signed-delta cost table and shift its base by the prediction | If a cost depends only on the difference between a value and a prediction, tabulate it once for all differences.
+- x264-033 | Tabulate a run of state-machine steps as one step | When the same input is applied to a small state machine several times in a row, the total cost and the final state depend only on the start state and the run length.
+- x264-034 | Fold a flag into the state index so that one table drives everything | Two small fields that are always used and updated together should be one number.
+- x264-035 | Look up a whole group of codes with one table index | If a short bit pattern fully determines a sequence of output codes, precompute their concatenation and total length.
+- x264-036 | Replace log2 and exp2 by a bit scan and small tables | The integer part of a base-2 logarithm is the position of the top bit.

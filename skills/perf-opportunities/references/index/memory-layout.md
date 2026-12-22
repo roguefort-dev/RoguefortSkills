@@ -1,4 +1,4 @@
-# Lens: memory-layout (443 techniques)
+# Lens: memory-layout (453 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -26,7 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-048 | Drop per-node pointers no operation needs; store small indices or tags instead | Audit every pointer in a frequently instantiated node: remove back-links that are never followed, and replace pointers with narrower IDs or enum tags where possible. (also: jemalloc)
 - curl-049 | Store timestamps as a base plus small integer offsets, or as one absolute deadline | Keep one full-precision base time and represent other instants as integer deltas from it; store a single absolute expiry instead of a start time plus a lifetime. (also: memcached)
 - curl-050 | Use fixed slot arrays for small closed key spaces | When an object holds at most one entry per member of a small enum (timer kinds, phases), store an array indexed by that enum instead of dynamically allocated list nodes. (also: Tokio)
-- dav1d-058 | Pad row strides that are multiples of a large power of two | When rows are a multiple of 1024 or 4096 bytes apart, the same column of successive rows maps to the same few cache sets.
+- dav1d-058 | Pad row strides that are multiples of a large power of two | When rows are a multiple of 1024 or 4096 bytes apart, the same column of successive rows maps to the same few cache sets. (also: x264)
 - dav1d-059 | Pass data between passes as a compact stream in consumption order | When one pass produces records and a later pass reads them exactly once in the same order, do not index a sparse array of wide structs.
 - dav1d-061 | Interleave separable passes over a ring of a few rows | A two-pass filter does not need the complete intermediate image.
 - dav1d-062 | Pack array elements to the exact field widths they need | In arrays with one element per grid cell, check the real value range of every field and remove padding, even if the element ends at an odd size such as 12 or 5 bytes.
@@ -106,7 +106,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-193 | Restructure nested loops so the inner loop walks memory sequentially | When an index formula makes the inner loop hop between distant addresses, or a blocked loop revisits the same rows once per column strip, reorder the loops (or unroll by the hop period) so that each stream is… (also: dav1d, Redis)
 - ffmpeg-196 | Shrink scratch arrays to the narrowest element type and the real block width | Size temporary tables for the value range they actually hold (flags and small levels as bytes, coefficients as 16-bit when they fit) and give scratch buffers a stride matching the block, not the maximum frame.
 - ffmpeg-198 | Have the producer store data in the order the SIMD kernel consumes it | If a transform's first step is a transpose or interleave of its input, move that permutation into the code that fills the block: write each coefficient directly to its permuted position using a permuted scan…
-- fftw-027 | Copy strided data into a small contiguous buffer before working on it | For columns or other large-stride access, copy a batch into a compact buffer, run the kernel there and copy back.
+- fftw-027 | Copy strided data into a small contiguous buffer before working on it | For columns or other large-stride access, copy a batch into a compact buffer, run the kernel there and copy back. (also: x264)
 - fftw-028 | Space buffers off the power of two | When several working arrays are used together, choose the distance between them so that it is not a multiple of a large power of two.
 - fftw-029 | Transpose in tiles, through a buffer when strides conflict | Split a transpose or strided copy into square tiles whose source and target fit in cache together.
 - fftw-030 | Reorder loops and tables together so both are read sequentially | If one loop order makes data sequential but the coefficient table strided, swap the loops and regenerate the table in the new order.
@@ -202,7 +202,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memchr-028 | Store pattern offsets in one byte and look only at the first 255 positions | When an offset only guides a heuristic, limit the range it can cover so it fits in a byte.
 - mesen2-002 | Shrink tables and buffers so the working set stays in cache | A lookup table only helps while it stays cache-resident.
 - mesen2-013 | Store data at the width it is accessed | If every access reassembles a value from two bytes (`a[i] | a[i+1] << 8`), store the array as native 16-bit words. (also: ares)
-- mesen2-015 | Interleave tables that are read together | If a kernel always reads `A[i]` and `B[i]` together, store them interleaved as one array of pairs. (also: zstd, Netty, Opus, speexdsp)
+- mesen2-015 | Interleave tables that are read together | If a kernel always reads `A[i]` and `B[i]` together, store them interleaved as one array of pairs. (also: zstd, Netty, Opus, speexdsp, x264)
 - mesen2-019 | Cache configuration lookups in member fields | Going through an accessor chain such as `console->GetConfig().Flag` on every pixel adds pointer chasing and may block optimization.
 - mesen2-027 | Pass references to live state instead of building snapshots | Copying a large aggregate on every call, whether a local copy of a struct or a full multi-component state snapshot, costs memory bandwidth for data the callee mostly ignores.
 - mesen2-032 | Produce output at native resolution and upscale only when needed | If a pipeline always produces data at the worst-case size, every frame pays for 4× the pixels of the common case.
@@ -221,6 +221,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-130 | Embed a small lookup table by value in an inline-able helper | If a lookup table sits behind a heap pointer and its getter is out of line, every lookup costs a call plus a pointer chase.
 - mesen2-155 | Map address pages with a pointer table | Split the address space into fixed-size pages and keep an array of pointers to the backing memory of each page, or to a handler for it. (also: Snes9x)
 - mesen2-168 | Upscale by building one row, then copying it | For nearest-neighbour upscaling, each output row is repeated `scale` times.
+- meshopt-077 | Keep only indices in the hash table and compare through the source array | For deduplication or lookup of items that already live in an array, store just the 32-bit index in an open-addressing table and hash and compare the item it refers to.
+- meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array.
+- meshopt-079 | Store the neighbour data the consumer reads, not a pointer back to it | Look at what the hot traversal does with each adjacency entry.
+- meshopt-080 | Use 8-bit wrapping counters for values that only steer a heuristic | If a counter is nearly always small and influences only which candidate is tried first, store it in one byte and allow overflow.
+- meshopt-081 | Copy the current digit to a small array before a pass with random access | In an indirect radix sort each pass reads keys in the order of the previous pass, which is random.
+- meshopt-083 | Represent mergeable groups as linked lists inside a fixed array | If every item belongs to exactly one group and groups are only merged and walked, give each item a "next" index and each group a head.
+- meshopt-084 | Keep a one-byte grid that points into a compact record array | When only few cells of a grid need a large record, store records only for occupied cells.
+- meshopt-085 | Use a spare bit of an existing array for temporary marks | If an algorithm needs one or two flags per item for a short time, take unused bits of a per-item byte array that is already allocated.
 - mgba-013 | Put the sort key in a value's top bits so ordering is one compare | Pack metadata into the high bits of the data word, with priority in the most significant bits.
 - mgba-017 | Pre-offset base pointers and hoist invariants into locals | Do the loop-invariant address arithmetic once by offsetting a base pointer, walk with a pointer instead of an index, and copy struct fields used in loop conditions into locals.
 - mgba-020 | Composite in a small hot scratch buffer, then copy out once | Run multi-pass read-modify-write work in a small buffer that stays in cache, next to the other state the code uses, and publish the result to the large destination with one sequential copy.
@@ -289,7 +297,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-037 | Frame-of-reference integers: one base plus the narrowest fixed-width deltas | Encode an integer array as a base value plus deltas of 0, 1, 2, 4 or 8 bytes, using the smallest width that holds max minus min.
 - pebble-038 | Fixed-width offset tables for positional lookup instead of searchable key/value blocks | When lookups are always by a dense integer ID, store a fixed-width tuple array (widths sized to the maximum values) and find entry K at K × width.
 - pebble-039 | Bit-pack k-bit codes and read them with one unaligned word load | Pack k-bit values (4, 10, 12 bits) tightly.
-- pebble-040 | Give degenerate columns (all-zero, no-null, constant) a zero-byte encoding | Reserve an encoding tag meaning "every value is zero / absent / constant".
+- pebble-040 | Give degenerate columns (all-zero, no-null, constant) a zero-byte encoding | Reserve an encoding tag meaning "every value is zero / absent / constant". (also: meshoptimizer)
 - pebble-041 | Add small summary or rank structures to bitmaps | Pair a bitmap with a tiny auxiliary index: a summary bit per 64-bit word for "next set bit", or a running popcount (rank) interleaved with each bitmap word, for "dense index of row i".
 - pebble-043 | Precompute expensive read-time facts at write time and store them as per-row bits | The writer already compares neighbours and knows things readers would pay to rediscover, such as "this row is shadowed" or "this value is stored out of line".
 - pebble-044 | Encode "same prefix as previous" bits so readers find the next distinct key without comparing | Store a bit per entry (or a "prefix changed" bitmap) saying whether its key prefix differs from the previous entry.
@@ -315,12 +323,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-083 | Spend a few header bytes on a "is there work here?" hint | Store a tiny summary in each page header so you can tell cheaply whether expensive per-page work could do anything, and keep the hint accurate.
 - postgresql-084 | Store a fixed-size fingerprint instead of a wide key | For equality-only lookups on wide keys, index a 32-bit hash and recheck the real value only on a hash match.
 - postgresql-085 | Let the record format supply missing trailing fields | If each record says how many fields it physically contains, a new field with a constant default can be stored once in the schema and synthesized when old records are read, instead of rewriting every record.
-- postgresql-086 | Shrink static lookup tables: narrower element types, sparse storage | Generated tables are read constantly but rarely examined. (also: liquid-dsp, Opus)
-- ppsspp-007 | Hand over the source buffer when no conversion is needed | A staging copy is only needed when the layout changes.
+- postgresql-086 | Shrink static lookup tables: narrower element types, sparse storage | Generated tables are read constantly but rarely examined. (also: liquid-dsp, Opus, x264)
+- ppsspp-007 | Hand over the source buffer when no conversion is needed | A staging copy is only needed when the layout changes. (also: x264)
 - ppsspp-014 | Replace element-wise copy loops with one bulk copy | Copying arrays field by field in a loop leaves speed on the table compared with `memcpy`, which uses the widest moves and prefetch-friendly patterns.
 - ppsspp-017 | Ping-pong between scratch buffers to avoid in-place shuffling | Expanding data in place forces backwards iteration and temporary blocks to avoid overwriting unread input.
 - ppsspp-028 | Write the first contributor instead of clearing and then accumulating | Zeroing a buffer and then adding every source into it costs one extra full pass.
-- ppsspp-047 | Reset state by copying a prebuilt template | If an object goes back to the same initial state over and over, build that state once and restore it with a single `memcpy`.
+- ppsspp-047 | Reset state by copying a prebuilt template | If an object goes back to the same initial state over and over, build that state once and restore it with a single `memcpy`. (also: x264)
 - ppsspp-059 | Hold rarely used heavy members behind a pointer | An embedded container in every element of a large array costs construction, destruction and memory for every element, even when it is almost always empty. (also: H2O, memcached, Pebble, curl, Netty)
 - ppsspp-069 | Let the consumer read with a stride instead of repacking | If data sits inside a wider buffer, many APIs (GL unpack row length, `memcpy2D`, image views) can read it in place with a pitch.
 - ppsspp-106 | Open-addressing hash map with a separate state array | Node-based hash maps chase pointers and allocate on every insert. (also: Netty, Aeron)
@@ -342,7 +350,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-067 | Share one immutable instance of hot small values (flyweight), but only values known to be hot | Preallocate canonical immutable objects for frequent values (small integers, constant replies) and hand out references instead of fresh copies.
 - redis-068 | Store data once and point to it; drop fields an invariant already implies | When two indexes hold the same data, keep one copy and reference it from both; drop wrapper objects that add no information and fields whose value is fixed by an invariant. (also: Envoy)
 - redis-069 | Store small scalars inline in the container slot instead of boxing them | Give hash entries (or similar slots) a union so an integer or double lives in the slot itself rather than in a separately allocated object.
-- redis-071 | Pack small metadata into bitfields and spare header bits | Counts, flags, encodings and coarse timestamps rarely need full words; pack them into bitfields or bits left unused in an existing header, and leave spare bits for future features. (also: H2O, TigerBeetle, PCSX2)
+- redis-071 | Pack small metadata into bitfields and spare header bits | Counts, flags, encodings and coarse timestamps rarely need full words; pack them into bitfields or bits left unused in an existing header, and leave spare bits for future features. (also: H2O, TigerBeetle, PCSX2, x264)
 - redis-072 | Pick the representation by fill level: sparse run-length that promotes to dense | Mostly-empty structures use a run-length or opcode encoding that costs a few bytes; once they cross a size threshold, convert one way to a fixed-size dense array that is fast to access.
 - redis-073 | Factor out what neighbouring records share: base values, deltas and schema templates | Successive records in a block often share field names and have close keys; store a per-block master (base ID, field list) once, encode records as deltas, and flag records whose fields match the master.
 - redis-074 | Compress cold interior data and keep the hot ends raw | In deque-like workloads only the head and tail are touched often; compress interior chunks and leave the N chunks at each end uncompressed.
@@ -372,7 +380,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-071 | Encode a sorted key set as a succinct trie | Represent index keys as a level-ordered bitmap trie with rank/select support, dense bitmaps near the root and sparse label arrays below, so seeks work directly on the compact encoding.
 - rocksdb-072 | Use a separate, flat format for data that lives entirely in memory | Formats built for disk (compressed blocks, restart points, a block cache) waste CPU when the data is fully RAM-resident.
 - seastar-039 | Pack the discriminant into values the payload can never take | If a field's legal values leave gaps (null, small integers that are never valid pointers, low bits that alignment leaves zero, padding), store the variant tag or a flag in those gaps instead of a separate… (also: memcached, Varnish, Tokio)
-- seastar-040 | Link metadata with 32-bit indices instead of pointers | Inside a single array or arena, refer to other elements by a 32-bit index rather than a 64-bit pointer. (also: mimalloc)
+- seastar-040 | Link metadata with 32-bit indices instead of pointers | Inside a single array or arena, refer to other elements by a 32-bit index rather than a 64-bit pointer. (also: mimalloc, meshoptimizer)
 - seastar-042 | Keep big objects off small stacks, and size stacks to their need | In fiber or green-thread runtimes, give each stack only what its code needs, and move large buffers out of stack frames into members or one shared heap object.
 - simdjson-021 | Make readable slack past the end of the input part of the contract | Require (or guarantee) that a buffer is readable some fixed number of bytes past its logical end, so every wide load, word compare and block copy can over-read without a bounds check or a scalar tail loop.
 - simdjson-022 | Store a tree as one flat array of tagged fixed-width words in document order | Represent a nested structure as a single preallocated array of 64-bit words, each with a small type tag in the top bits and a payload (value, offset or index) below, written and read sequentially.
@@ -437,6 +445,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-051 | Point at one shared immutable descriptor instead of copying per instance | Put constant per-type data (name, function, properties) in a single static descriptor, and give each instance one pointer to it.
 - varnish-052 | Don't write statistics into read-mostly cached data | Hit counters and last-use timestamps written into otherwise read-only cached objects dirty their pages and cache lines.
 - volk-052 | Provide unaligned-load twins so misaligned buffers keep the widest vector path | For each vector kernel that requires aligned buffers, add a twin at the same register width that uses unaligned loads and stores, and let the dispatcher choose by pointer alignment. (also: FFmpeg)
+- x264-072 | Keep search history as a shared tree and copy only an index | Dynamic programming over a sequence keeps several live paths.
+- x264-076 | Keep only the clipped edge values that later blocks consult | Neighbour context often needs only the last row and column of a block, and only up to a threshold.
 - xxhash-035 | Drop the build-only half of a structure once it is finished | Some structures need auxiliary data only while being built.
 - zstd-044 | Store compact offsets from a movable base instead of pointers | Keep positions as 32-bit (or narrower) offsets from a base pointer that you can move.
 - zstd-045 | Store values at the narrowest width, and patch rare outliers out of band | Size table elements to the largest value they actually hold (U8 bit counts, U16 lengths).

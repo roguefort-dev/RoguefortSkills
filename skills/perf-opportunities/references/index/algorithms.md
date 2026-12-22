@@ -1,4 +1,4 @@
-# Lens: algorithms (572 techniques)
+# Lens: algorithms (607 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -45,7 +45,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-167 | Use a fast non-cryptographic hash for content keys | To identify blobs for caching, use a hash designed for throughput, such as a 64-bit xxHash, rather than a homemade or cryptographic one. (also: ares, Flycast, PPSSPP)
 - dolphin-171 | Set-associative indexing instead of scanning a history | A lookup cache that scans the last N entries costs O(N) on a miss.
 - dolphin-172 | Transform the search key once, not every element | If the data is stored in a foreign encoding (byte-swapped, shifted, packed), convert the search key into that encoding once and compare raw words, rather than decoding each element.
-- dolphin-173 | Bitsets with popcount and count-trailing-zeros iteration | Represent small sets as an integer bitmask. (also: PostgreSQL, melonDS, dav1d)
+- dolphin-173 | Bitsets with popcount and count-trailing-zeros iteration | Represent small sets as an integer bitmask. (also: PostgreSQL, melonDS, dav1d, x264)
 - dolphin-210 | Answer "which interval contains x" with an ordered map | Key a sorted map by interval end (or start) and use `upper_bound`/`lower_bound` to find the single candidate, then check one boundary.
 - dolphin-211 | Walk a hierarchy by path components instead of flattening it | Looking up "a/b/c" by building the full path of every node and comparing strings is O(n) string work.
 - dolphin-218 | Compare POD keys with memcmp | A member-wise `operator<` built with `std::tie` compiles into a long, branchy chain, and it runs on every map lookup.
@@ -112,7 +112,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-001 | Evaluate polynomial predictors and ramps incrementally | A fixed polynomial predictor of order k equals k nested first differences, and a linear ramp across a row is one addition per step. (also: dav1d)
 - ffmpeg-002 | Compute a parameter in closed form rather than trying every candidate | When an encoder picks a parameter by evaluating the cost of each possible value, look for an estimate derived from a statistic already at hand (a sum, a mean) that lands on or next to the optimum.
 - ffmpeg-005 | Use a heap when you repeatedly extract the smallest and insert a new element | Building Huffman code lengths needs the two smallest weights again and again.
-- ffmpeg-006 | Seed searches with predictors and prune candidates that cannot win | Start a search from a few highly probable candidates (neighbours' results, the previous frame's result, the median), refine locally, and remember what was already evaluated.
+- ffmpeg-006 | Seed searches with predictors and prune candidates that cannot win | Start a search from a few highly probable candidates (neighbours' results, the previous frame's result, the median), refine locally, and remember what was already evaluated. (also: x264)
 - ffmpeg-007 | Use a small additive lagged generator when randomness only needs to be noise-like | Dither and noise filling need decorrelated numbers, not cryptographic or long-period statistical quality.
 - ffmpeg-008 | Spend a few cycles classifying the work so the expensive stage can use its biggest kernel | Before an expensive per-piece stage, check cheaply whether adjacent pieces share parameters and merge them into one larger unit.
 - ffmpeg-010 | Tally items per class in the inner loop and apply the cost function once per class afterwards | When each item's contribution depends only on a small class id, the hot loop should do nothing but increment a counter for the class.
@@ -279,6 +279,33 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-097 | Bucket records by the key you filter on | If every frame scans a big list and skips most entries because a field doesn't match, store the entries in one array per value of that field. (also: PPSSPP, curl)
 - mesen2-147 | Prune rules that can never match, once at load time | If some rules in a set can never apply in the current context, remove them once when the set is loaded.
 - mesen2-160 | Mix audio only at timestamps where the output changes | Channels typically change output at sparse moments.
+- meshopt-001 | Choose among encodings by measuring size, then encode once | When a compressor tries several modes and keeps the smallest, it needs only the size of each candidate, not its bytes.
+- meshopt-002 | Score many candidates on a bitwise-OR summary of each group | When a group cost depends only on which bits are ever set, OR the group together once and evaluate every candidate on that one word.
+- meshopt-003 | Sort records along a space-filling curve before delta coding them | If record order carries no meaning, sort multi-dimensional records by an interleaved-bit (Morton) key.
+- meshopt-004 | Aggregate with the simplest statistic that gives the same decision | Check what the accumulated structure is finally used for.
+- meshopt-005 | Test a precomputed conservative bound before touching the members of a group | Summarise a group by a bound that guarantees the answer for all members, for instance a sphere of positions plus a cone of directions.
+- meshopt-006 | Move entropy to the low bits before a cheap multiplicative hash | A hash that only multiplies and XORs keeps low zero bits low.
+- meshopt-007 | Compare hashes, and only look for duplicates that can exist | To remove duplicate large objects, compute a content hash per object once and compare hashes instead of bodies.
+- meshopt-009 | Clear and visit only the entries a small subset uses | When a call works on a small subset of a large indexed domain, replace whole-domain loops and clears with loops over the subset's indices.
+- meshopt-010 | Validate a slot against the data it points to and never clear the slot table | To find where a key was put in a short list, keep a direct-mapped array from key to position.
+- meshopt-011 | Accumulate into a scratch array, then score and reset in the same second walk | To rate every neighbour by a total over many links, do not compute each total separately.
+- meshopt-012 | Remove finished items from adjacency lists by swapping in the last one | In a greedy algorithm that emits each item once, delete an emitted item from every list that contains it: overwrite it with the last live entry and reduce the count.
+- meshopt-013 | Reset a cache or visited set by moving a counter | Store the time of the last insertion per key, and treat a key as present when the current time minus its stamp is small enough.
+- meshopt-014 | Order by the exponent and top mantissa bits with one counting sort | For non-negative floats the bit pattern grows with the value.
+- meshopt-015 | Radix sort floats by flipping bits, and drop low bits to save a pass | Map a float to an unsigned integer that sorts the same way: flip the sign bit of positive numbers and all bits of negative ones.
+- meshopt-016 | Sort once per axis and split the sorted lists by a side flag | A recursive split that needs sorted order on several axes does not have to sort at each level.
+- meshopt-017 | Sweep once from both ends to get every split cost | If the cost of cutting a sorted sequence depends on an aggregate of the left part and one of the right part, compute running aggregates from both ends in one loop and store them.
+- meshopt-018 | Split by the mean and stop at small leaves instead of building a perfect tree | For a tree that is built once and queried a moderate number of times, choose the axis with the largest variance, partition around the mean, and stop at about eight items per leaf.
+- meshopt-019 | Cap recursion depth and separate the termination rule from the balance heuristic | Give divide-and-conquer code an explicit depth limit with a correct, slower fallback.
+- meshopt-020 | Guess by interpolation first and fall back to bisection | To find the parameter at which a monotone but expensive function crosses a target, use the values already measured at the bracket ends to interpolate the next probe.
+- meshopt-021 | Replace a priority queue by sorted passes with locks and an error limit | A greedy algorithm that always applies the cheapest operation can be run in passes: rank all candidates once, apply them in order, and skip any that touch something already changed in this pass.
+- meshopt-022 | Evaluate a symmetric candidate once and keep only the better direction | When a structure lists each pair from both sides, skip one side by an ordering rule on the ids.
+- meshopt-024 | Keep a small capped list of promising restart points | When a greedy process runs out of local candidates, a global search for the next start is expensive.
+- meshopt-025 | Make hierarchy errors monotone so that every node can decide on its own | To choose a level of detail from a hierarchy, store in each node its own error and the error of its parent, and ensure that a parent error is never smaller than a child error.
+- meshopt-027 | Carry the overlapping half of a window code to the next step | If a table index is built from a neighbourhood that moves by one cell, half of its bits were already computed in the last step.
+- meshopt-028 | Do shared per-item work in its own pass, before the branchy consumer | If a consumer loop computes a derived value for an item each time the item is referenced, move the computation to a simple loop over all items first.
+- meshopt-029 | Flood fill by whole rows with a work list | Propagate a state through a grid row by row: sweep the row in both directions, then merge the row into its four neighbour rows, and queue a neighbour only if it changed.
+- meshopt-030 | Evaluate shared boundary samples once per parent | When a shape is split into parts that touch, sample points and edges on the shared boundaries are evaluated by both sides.
 - mgba-005 | Schedule by next deadline instead of ticking everything | Keep a single "time of the next interesting event" and service components only when it is reached, as in discrete-event simulation. (also: ares, Mesen2, Snes9x, jemalloc, TigerBeetle)
 - mgba-010 | Batch operations that share a dispatch decision | Classify once per batch, then run a loop specialized for that class.
 - mgba-011 | Count bits with SWAR arithmetic and check what intrinsics compile to | Bit-parallel arithmetic counts set bits in about 12 ALU ops with no branches.
@@ -337,13 +364,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-002 | Choose the enumeration order that indexes data in its natural form | For a combinatorial codebook, pick an enumeration whose rank can be computed directly from the vector as stored, so encode and decode skip conversion to and from an intermediate representation such as sorted…
 - opus-003 | Prune candidates that cannot win and shrink the survivor count | In a greedy or beam search, skip candidate moves that point away from the target while many steps remain, and cut the number of survivors carried to an expensive second stage when the first stage is accurate…
 - opus-004 | Place most units with a cheap projection before greedy refinement | In a greedy allocation that places K units one at a time with a full search per unit, place many units at once when K is large, for example by flooring a scaled projection as close to K as possible without…
-- opus-005 | Shrink the input before a costly analysis by downmixing or decimating | When an analysis such as a pitch or correlation search needs only one estimate, sum channels into one signal first, and at higher sample rates decimate by a larger factor so the search runs on the same number… (also: SoundTouch)
+- opus-005 | Shrink the input before a costly analysis by downmixing or decimating | When an analysis such as a pitch or correlation search needs only one estimate, sum channels into one signal first, and at higher sample rates decimate by a larger factor so the search runs on the same number… (also: SoundTouch, x264)
 - opus-007 | Transform a scratch copy instead of undoing in-place transforms | If a buffer you do not own is transformed in place temporarily and then inverse-transformed to restore it, copy it into scratch and transform the copy.
 - opus-008 | Route duplicate inner loops through one optimised shared kernel | When several places compute the same dot product, correlation or FIR, express them all through one shared kernel (autocorrelation as cross-correlation with itself, per-lag inner products as one multi-lag…
 - opus-009 | Choose the FFT factorisation that avoids twiddle multiplications | In a mixed-radix FFT, order stages so one runs with all twiddles equal to one and give it a multiply-free butterfly. (also: PFFFT)
 - opus-010 | Work in the logit domain to avoid exp, pow and sigmoid | Raising softmax probabilities to a power and renormalising equals softmax of scaled logits, so scale the logits instead; to sample a Bernoulli from a logit, compare it against a threshold drawn from a table…
 - pcsx2-016 | Search caches in recency order and age entries in generations | When a lookup scans a cache of expensive artifacts, check recently used entries first, because hits cluster in time.
-- pcsx2-030 | Specialize the dominant format pair in a generic copy loop | A generic converter that dispatches read and write functions per pixel or element through pointers is slow for the common case where source and destination formats match.
+- pcsx2-030 | Specialize the dominant format pair in a generic copy loop | A generic converter that dispatches read and write functions per pixel or element through pointers is slow for the common case where source and destination formats match. (also: meshoptimizer)
 - pcsx2-042 | Append in bulk and use shifts for power-of-two radixes | Padding a string one character at a time in a loop calls append repeatedly, each time checking capacity.
 - pcsx2-044 | Skip a whole run of no-op iterations arithmetically | When a loop's iterations only advance pointers and counters unless some rare item is present, check up front that the item is absent and the data is all there.
 - pcsx2-057 | Search outward from the most likely position, and cache the answer | When a brute-force search target usually sits near a known point, start there and move outward in both directions, instead of sweeping from one end.
@@ -502,7 +529,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-002 | Derive the next shifted candidate from the previous one | When candidate inputs are the same signal at consecutive offsets, moving by one offset shifts the input and brings in one new sample.
 - speexdsp-003 | Split a squared distance into a dot product and stored energies | The squared distance |x - c|^2 equals |x|^2 - 2 x.c + |c|^2.
 - speexdsp-004 | Store one half of a symmetric set and read the sign from the score | If the candidate set holds both c and -c, store only c.
-- speexdsp-005 | Shortlist with a cheap proxy, then score the survivors exactly | When the real objective is expensive, rank all candidates by a cheap score that correlates with it, keep the best N, and run the real evaluation on those alone.
+- speexdsp-005 | Shortlist with a cheap proxy, then score the survivors exactly | When the real objective is expensive, rank all candidates by a cheap score that correlates with it, keep the best N, and run the real evaluation on those alone. (also: x264)
 - speexdsp-006 | Compute a smooth, costly function on coarse bands and interpolate | When the result varies slowly along an axis, evaluate it at a few representative points and interpolate to full resolution.
 - speexdsp-007 | Track a sliding minimum with two running values | To follow the minimum over roughly the last L steps, keep one minimum for the answer and one for the current block.
 - speexdsp-008 | Keep only the K most extreme samples of each sub-window | If a decision depends only on the worst few events, such as the latest arrivals, keep a short sorted list of those plus a total count.
@@ -557,15 +584,23 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - wgn-001 | Hash integer lattice points with a permutation polynomial instead of a lookup table | A quadratic (a*x + b)*x modulo a suitable m visits every residue once, so it acts as a shuffled table that needs no storage.
 - wgn-002 | Search fewer neighbour cells and limit the jitter so errors become rare | Nearest-point searches on a jittered grid normally visit a full 3x3 or 3x3x3 block.
 - wgn-003 | Return the analytic derivative with the value instead of sampling again | If a function is a sum of polynomial weights times linear terms, its gradient uses the same weights, offsets and directions.
+- x264-001 | Reject candidates with a lower bound built from precomputed block sums | The sum of absolute differences between two blocks can never be smaller than the absolute difference of their sums.
+- x264-002 | Rotate a search pattern so that each step tests only new points | When an iterative pattern search moves to the best neighbour, part of the next pattern overlaps the previous one.
+- x264-005 | Add the unavoidable cost before the search so limits trip sooner | If an option carries a fixed cost, start its running total with that cost instead of adding it at the end.
+- x264-006 | After the first half, stop if a cheap estimate says the whole will lose | A split choice is only useful if all its parts together beat the best alternative.
+- x264-007 | Use the scores of a few probe options to rule out their relatives | Options often form families along an axis, such as directions.
+- x264-008 | Restrict an optimal search to the greedy answer and its neighbour | Compute the greedy result for every element with a fast vector pass.
+- x264-011 | Compute a parameter guess from statistics and search only next to it | The gain and offset that map one signal to another can be estimated from mean and variance.
+- x264-012 | Probe the far end of a range first and keep the result for the loop | If the current setting gives an empty result, nearby settings probably do so too.
 - xxhash-001 | Find duplicates by filtering first and storing only the suspects | When unique items vastly outnumber duplicates and the sequence can be generated again, run it twice.
 - zstd-001 | Replace search with a single-probe hash index | To find an earlier occurrence of the data at the cursor, hash a fixed-width prefix into a table that remembers only the last position per slot.
 - zstd-002 | Try the most recently successful answers before searching | Structured data repeats at the same distance or key again and again.
-- zstd-003 | Stop searching when the answer is good enough | Define a "sufficient" result and stop the search the moment a candidate reaches it.
+- zstd-003 | Stop searching when the answer is good enough | Define a "sufficient" result and stop the search the moment a candidate reaches it. (also: meshoptimizer)
 - zstd-005 | Delay commitment by one step and compare estimated gain | Don't take the first acceptable candidate.
 - zstd-006 | Forward dynamic programming over approximate prices, pruned hard | For the highest quality tier, treat parsing as a shortest path: relax `cost[pos+len] = min(cost[pos] + price(choice))` over every candidate at every position, then backtrack.
 - zstd-007 | Fix the cost model instead of compensating with heuristics | An optimizing search is only as good as its price function.
 - zstd-008 | Bias the producer toward output that is cheap to consume | When data is produced once and consumed many times, add the consumer's cost to the producer's objective. (also: LZ4)
-- zstd-009 | Hoist invariant cost terms and price incrementally | In a scoring function called millions of times, factor out terms that don't change, compute them once per batch or outer iteration, and extend partial sums instead of recomputing them.
+- zstd-009 | Hoist invariant cost terms and price incrementally | In a scoring function called millions of times, factor out terms that don't change, compute them once per batch or outer iteration, and extend partial sums instead of recomputing them. (also: x264)
 - zstd-010 | Start adaptive statistics from good priors, or from a throwaway first pass | An adaptive model that starts flat makes poor early decisions, and on small inputs it never converges.
 - zstd-011 | Bound search effort with data-driven parameter tables | Cap worst-case work explicitly (candidates per position, table sizes, window) and keep the caps in tables indexed by effort level and input size class, so tuning is data rather than code.
 - zstd-012 | Use several indexes at different key lengths | A long-key index gives few, high-quality candidates; a short-key index catches what the long one misses. (also: LZ4)

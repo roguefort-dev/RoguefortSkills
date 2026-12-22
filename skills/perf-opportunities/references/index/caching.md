@@ -1,4 +1,4 @@
-# Lens: caching (222 techniques)
+# Lens: caching (228 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -220,6 +220,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-086 | Use append-only, bump-allocated segments for persistent storage | Split persistent storage into segments filled by bumping a write pointer.
 - varnish-087 | Keep each object in one store, and spread objects across stores without a central lock | Allocate all of an object's segments from the backend that holds its header.
 - varnish-088 | Draw large transient buffers from the evictable cache store | Large per-connection or per-task buffers (protocol receive windows, compression buffers) should come from the cache's accounted storage allocator, not raw malloc.
+- x264-026 | Precompute interpolated planes instead of filtering per request | When many overlapping requests need the same filtered samples, filter the whole plane once and store the variants.
+- x264-027 | In a pairwise search, cache each side's variants separately | Searching over pairs (a, b) visits each a with many b.
+- x264-028 | Keep a flag that the scratch result from the decision phase is still valid | The decision phase often computes exactly what the final phase needs.
+- x264-029 | Store value + 1 in a zeroed cache so that zero means "not computed" | A cache reset by clearing memory needs a way to tell an empty slot from a computed zero.
+- x264-030 | Gather neighbour state into a small grid with constant offsets | Per-block data in frame-wide arrays needs edge tests and long index calculations.
+- x264-031 | Memoise pairwise costs by distance while planning over a window | A planner that compares many arrangements asks for the cost of the same item pairs again and again.
 - xxhash-004 | Let callers supply expanded key material and skip per-call derivation | If a small parameter expands into a table at every call, offer an entry point that takes the prepared table.
 - zstd-065 | Prepare shared state once, then reference it or snapshot-copy it per job | Do expensive preparation (indexing reference data, building tables) once into an immutable object. (also: LZ4)
 - zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg)

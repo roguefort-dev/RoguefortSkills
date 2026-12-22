@@ -955,12 +955,12 @@ Watch out: —
 Seen in mGBA: Per-BG blend, priority and window `flags`/`objwinFlags`/`variant` were recomputed on every draw call. They are now cached in the BG struct and refreshed by `_updateFlags()` on BGCNT writes and once per window span. The loop nesting was also swapped to window outer, priority inner. 16df8fe95 2022-01 “Clean up flag calculation” · 0d826bfba 2021-08 “Swap priority and window rendering order”
 
 ### mgba-151 — Track which buckets are occupied and skip empty ones
-Lens: laziness · Source: mGBA
+Lens: laziness · Source: mGBA · Also: meshoptimizer
 Principle: During a cheap preprocessing pass, record which buckets, layers or ranges actually contain anything. Later passes skip the empty ones completely.
 Why it is faster: —
 Applies elsewhere: render queues that track non-empty material buckets; a scheduler with a bitmap of non-empty priority run-queues (Linux O(1) scheduler).
-Watch out: —
-Seen in mGBA: Sprite preprocessing returns a `spriteLayers` bitmask, and compositing for a priority runs only `if (spriteLayers & (1<<prio))`. Affine reference points are advanced only for enabled BGs. GB `DrawRange` returns immediately when `startX >= endX`. 0352125ca 2021-06 “Backport many rendering changes from medusa” · 2d4294e41 2021-09 · 1b81c08de 2021-03
+Watch out: Detect empty rows with a bulk memory comparison.
+Seen in mGBA: Sprite preprocessing returns a `spriteLayers` bitmask, and compositing for a priority runs only `if (spriteLayers & (1<<prio))`. Affine reference points are advanced only for enabled BGs. GB `DrawRange` returns immediately when `startX >= endX`. 0352125ca 2021-06 “Backport many rendering changes from medusa” · 2d4294e41 2021-09 · 1b81c08de 2021-03 • Also seen in meshoptimizer (meshopt-026): 5961de2e48 2026-09-23 Tagged rows without data and skipped polygonisation when all four rows of a block are empty. • 442298ba8f 2026-09-23 Skipped empty rows in the interior fill; 20-30% faster at higher resolutions. • 54c908f0f2 2026-09-23 Built the map for count-only runs too; counting 30-60% faster under WebAssembly, where the fill is not vectorised. • b67edd4219 2026-09-24 Used a bulk compare to find empty rows; about 10% faster at higher resolutions.
 
 ### mgba-153 — Clear in bulk, then set the exceptions
 Lens: allocation · Source: mGBA
@@ -1275,12 +1275,12 @@ Watch out: —
 Seen in mGBA: `for (auto driver : m_inputDrivers)` and the similar loops over action lists became `for (auto& …)` in InputController and Window. Keyboard mapping runs one of these loops on every key event. 16fe12cc9 2023-08 “Qt: Remove shared_ptr copies in for loops”
 
 ### mgba-207 — Let buffers with disjoint lifetimes share one allocation
-Lens: allocation · Source: mGBA · Also: TigerBeetle
+Lens: allocation · Source: mGBA · Also: TigerBeetle, x264
 Principle: If two buffers are never in use at the same time, such as arguments and then results, one reused vector halves the allocations and keeps its capacity warm.
 Why it is faster: —
 Applies elsewhere: VMs that use a single operand stack for arguments and returns, and a per-request arena reused across processing phases.
-Watch out: —
-Seen in mGBA: `mScriptFrame`'s separate `arguments` and `returnValues` lists became a single `stack`, cleared after the arguments are consumed. The commit message gives the reason as "reduces malloc/free churn". 4d6fb5b3c 2024-11 “Scripting: Combine frame argument and return value stacks” • Also seen in TigerBeetle (tigerbeetle-060): 784fbf1dfb 2021-11-23 The LSM sort scratch buffer is shared across trees. f37de23345 2021-11-23 shares superblock manifest memory between all trees. • 42afb7fac0 2025-09-19 introduced a per-memtable radix scratch buffer. 80ccac09ed 2025-10-28 replaces it with one buffer whose size and alignment are the comptime maximum over all trees. 660a0b1e45 2025-10-28 wraps it as `ScratchMemory` with acquire and release states (merged as "One radix buffer to rule them all", 4d87200937).
+Watch out: Size it once for the largest user; nested use of the buffer corrupts data.
+Seen in mGBA: `mScriptFrame`'s separate `arguments` and `returnValues` lists became a single `stack`, cleared after the arguments are consumed. The commit message gives the reason as "reduces malloc/free churn". 4d6fb5b3c 2024-11 “Scripting: Combine frame argument and return value stacks” • Also seen in TigerBeetle (tigerbeetle-060): 784fbf1dfb 2021-11-23 The LSM sort scratch buffer is shared across trees. f37de23345 2021-11-23 shares superblock manifest memory between all trees. • 42afb7fac0 2025-09-19 introduced a per-memtable radix scratch buffer. 80ccac09ed 2025-10-28 replaces it with one buffer whose size and alignment are the comptime maximum over all trees. 660a0b1e45 2025-10-28 wraps it as `ScratchMemory` with acquire and release states (merged as "One radix buffer to rule them all", 4d87200937). • Also seen in x264 (x264-080): 9e1f300078 2008-12-29 Moved the temporary buffers of the half-pixel filter, the similarity metric and the exhaustive search into one such buffer, so that nothing is allocated outside initialisation.
 
 ### mgba-208 — Intern constant keys and build short-lived records on the stack
 Lens: allocation · Source: mGBA

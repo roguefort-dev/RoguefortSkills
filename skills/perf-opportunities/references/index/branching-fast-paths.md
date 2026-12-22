@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (158 techniques)
+# Lens: branching-fast-paths (167 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -43,7 +43,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-301 | Go branchless where the outcome is data-dependent and unpredictable | A saturation branch costs nothing when it's almost always taken one way, and about 15 cycles each time it mispredicts.
 - duckstation-312 | Early-out when an increment doesn't cross any threshold | The slow path in an accumulate-then-check routine is only needed when the new value crosses a boundary.
 - ffmpeg-074 | Compute context indices with comparison sums and small transition tables instead of if-chains | Where code picks one of a few contexts or modes from thresholds or from counters of what was seen so far, compute the index as a sum of comparison results, or keep a small "node" state and step it through a…
-- ffmpeg-075 | Turn multi-way data-dependent kernels into conditional selects | Small kernels whose control flow depends on comparing data values (median of three, four-way sign cases, per-edge filter decisions) can be computed for all cases with compares that produce masks, then blended.
+- ffmpeg-075 | Turn multi-way data-dependent kernels into conditional selects | Small kernels whose control flow depends on comparing data values (median of three, four-way sign cases, per-edge filter decisions) can be computed for all cases with compares that produce masks, then blended. (also: x264)
 - ffmpeg-078 | Use a conditional-select decoder where the bit is data, a branching one where the caller branches on it anyway | Provide two forms of the same primitive.
 - ffmpeg-079 | Compute with flag bits and comparison results instead of branching on them | Treat booleans as 0/1 integers: multiply or mask a constant by a condition, add comparison results into an index, OR several flag words before one test, and combine cheap side-effect-free tests with bitwise…
 - ffmpeg-081 | Test the loop's exit condition every N iterations, then back up to the exact point | When the termination test is a noticeable part of a tight iteration and overshooting is harmless and reversible, run N iterations unconditionally, test once, and on exit replay or rewind to find the exact…
@@ -91,6 +91,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-123 | Cache "is this hook overridden?" as a plain flag | A virtual hook that most subclasses leave empty still costs an indirect call on every invocation.
 - mesen2-135 | Count with bit arithmetic instead of if/else | When you count elements by category, extract each flag as a 0 or 1 value and add it.
 - mesen2-164 | Pre-filter conditional checks by category, and precompile the conditions | Keep one flag per operation type that says whether any rule could apply, and bail out right away when it is false.
+- meshopt-038 | Partition with an unconditional swap and a conditional boundary | To split an array around a pivot, walk it once, swap the current element with the element at the boundary every time, and advance the boundary only when the element belongs to the left side.
+- meshopt-039 | Compare a pair of values as one double-width integer | When a search tests two fields for equality together, concatenate them into one wider integer and compare once.
+- meshopt-040 | Merge switch cases into one data-driven path with a coarse fast path | If the cases of a hot switch differ only in constants (shift, mask, skip distance), load those constants from a small table and run one body for all cases.
+- meshopt-042 | Reject candidates on the cheap part of a cost before computing the rest | When a cost is a sum of non-negative terms, compute the cheap ones first and skip the candidate as soon as they exceed the best total so far. (also: x264)
 - mgba-002 | Hard-code the dominant case and check it first | Write separate code paths per mode instead of reading mode-dependent function pointers and variables on every step, and test the most common case with a single predictable branch before any general handling.
 - mgba-004 | Inline the step and unswitch the hot loop | Inline the per-iteration function, skip work an iteration won't use, and move invariant tests out of the loop by writing one loop per case.
 - mgba-009 | Normalize switch keys into a dense range | Shift or scale sparse case constants down to small consecutive integers so the compiler emits a bounds check plus a jump table instead of a chain of comparisons.
@@ -146,18 +150,23 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-099 | Swap the whole dispatch table when a mode bit changes | If a few rarely-changing mode flags alter what many handlers do, build one specialized handler table per mode combination and switch a single table pointer when a flag changes.
 - snes9x-101 | Pair every fast handler with a general fallback | Write each operation twice: a fast version that assumes the common preconditions hold, and a slow version that checks everything.
 - snes9x-111 | Classify by bit tests instead of range comparisons | When the region boundaries line up with bit patterns, classify an address with a few AND masks (and an add that turns a range into one bit) instead of a table or chained range comparisons.
-- snes9x-122 | Remember "empty" so whole items can be skipped | While decoding or building an item, OR all of its data together and record whether the result was zero.
+- snes9x-122 | Remember "empty" so whole items can be skipped | While decoding or building an item, OR all of its data together and record whether the result was zero. (also: x264)
 - snes9x-129 | Swap the lookup table instead of testing a flag per element | If a mode only changes what a per-element lookup returns, point the lookup at a different table (for example an all-black palette) instead of testing the mode for each element.
 - snes9x-138 | Skip passes whose output cannot be seen | Before running an expensive stage, check cheaply whether its result can affect the output, and skip it if not.
 - snes9x-140 | Resumable unrolled loops via switch-into-loop | When a loop body is a fixed cycle of N steps that may stop at any step and resume later, unroll the cycle inside a `do` loop and jump into it with a `switch` on the saved step index (Duff's device).
 - snes9x-151 | Branch-free clamp to a signed 16-bit range | Check for overflow by casting to the narrow type and comparing.
-- soundtouch-004 | Keep fixed-size versions of the loop for the common small counts | If an inner count is nearly always one or two, write or generate versions with the count fixed and keep a general loop for the rest.
+- soundtouch-004 | Keep fixed-size versions of the loop for the common small counts | If an inner count is nearly always one or two, write or generate versions with the count fixed and keep a general loop for the rest. (also: meshoptimizer)
 - speexdsp-020 | Insert into a small top-N list from the worst end | Keep the best N as a sorted array and test each new score against the worst entry first.
 - volk-005 | Turn sign-threshold slicing into compare masks narrowed to bytes | When a loop writes 1 or 0 depending on a comparison, store the comparison result directly instead of branching between two stores.
 - volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant. (also: PCSX2, DuckStation)
 - wgn-004 | Rank a few values by counting pairwise comparisons instead of sorting them | For a handful of items, item k's rank is the number of others it exceeds. (also: FastNoiseLite)
 - wgn-005 | Get the opposite mask and the sign from values already computed | Two complementary conditions need one comparison: the other mask is one minus the first.
 - wgn-006 | Find the two smallest values with lane-wise min and max instead of a sort | To extract the smallest and second-smallest of several vectors, take lane-wise minima and maxima to discard values that cannot be either, then finish with a few swaps within the last vector.
+- x264-038 | Carry the winner's index in the low bits of the cost | Shift each cost left and add a small tag that identifies its candidate.
+- x264-041 | Decide the data-dependent case once, outside the loop over states | If the case depends on the input element and not on the state, test it before looping over states.
+- x264-042 | Mark invalid entries so that a sign test detects them | Bias valid scores to stay non-negative and give impossible states a value with the top bit set.
+- x264-044 | Treat zero displacement as its own fast path | In predictive data the most common displacement is zero.
+- x264-045 | Replace mode tests by loops over small static lists | A sequence of conditions that decides which options to try can be stored as a list per situation, ended by a marker.
 - xxhash-005 | Read short inputs with two overlapping loads instead of a byte loop | Any length between w and 2w bytes is covered by one w-byte load at the start and one at the end.
 - xxhash-006 | Cover a range of lengths by nesting thresholds and reading from both ends | For medium inputs, consume blocks in pairs, one from the front and one from the back, and let a few nested comparisons decide how many pairs run.
 - xxhash-007 | Finish the tail with small loops, not a fully unrolled jump table | A switch over every possible remainder replaces several loop branches by one indirect jump, but it replicates the tail code for each case.

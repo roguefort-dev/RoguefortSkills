@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (9 cards)
+# Before/after examples for pebble cards (10 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -83,6 +83,26 @@ get(i):
     w = unaligned 32-bit load at byte (bit / 8)
     return (w >> (bit % 8)) & ((1 << k) - 1)
 // smaller, not faster to decode while the unpacked array fits in cache
+```
+
+## pebble-040 — Give degenerate columns (all-zero, no-null, constant) a zero-byte encoding
+
+### Generic form
+Before:
+```text
+for group in block:
+    decode_header_then_group(group)
+```
+After:
+```text
+code = read_block_code()
+if code == ALL_ZERO:
+    fill(out, 0, block_size)
+else if code == RAW:
+    copy(out, input, block_size)
+else:
+    for group in block:
+        decode_header_then_group(group)
 ```
 
 ## pebble-061 — Reset pooled objects in place, and clear only the dirty prefix

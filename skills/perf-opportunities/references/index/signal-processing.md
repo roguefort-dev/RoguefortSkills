@@ -1,4 +1,4 @@
-# Lens: signal-processing (28 techniques)
+# Lens: signal-processing (29 techniques)
 
 Transforms, filters, resampling and other numeric kernels over samples and pixels.
 
@@ -7,7 +7,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init. (also: KFR, PFFFT, Filament, SoundTouch)
 - ffmpeg-275 | Use transform structure: split-radix recursion and compute only the non-redundant half | Choose the factorisation with the lowest operation count (split-radix for power-of-two FFTs) and exploit output symmetry: an inverse MDCT of N outputs contains only N/2 independent values, so compute those…
 - ffmpeg-276 | Interpolate two filter outputs instead of interpolating every coefficient | A polyphase resampler with linear interpolation between adjacent phases can either blend the two coefficient sets per tap and then filter, or filter with each set and blend the two results. (also: speexdsp)
-- ffmpeg-277 | Add a tiny kernel for the degenerate input, and a batched one for runs of it | When a transform's input very often has only its first (DC) coefficient set, or none, detect that from a count you already have and run a constant-fill kernel instead of the full transform.
+- ffmpeg-277 | Add a tiny kernel for the degenerate input, and a batched one for runs of it | When a transform's input very often has only its first (DC) coefficient set, or none, detect that from a count you already have and run a constant-fill kernel instead of the full transform. (also: x264)
 - ffmpeg-278 | Convert straight from source to destination representation; skip the canonical intermediate when no stage needs it | Pipelines often normalise input to one internal format, process, then convert out.
 - ffmpeg-279 | Compute half of a symmetric filter bank and generate trig values by recurrence | Windowed-sinc filters are symmetric and their phases share sine values.
 - ffmpeg-280 | Evaluate a symmetric function once and apply it to both mirrored positions | When weights are symmetric around the centre (windows, linear-phase filters, radial kernels), compute each weight once in a half-length loop and use it for index i and index n-1-i.
@@ -32,3 +32,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-055 | Use the transposed form so a recursive filter keeps one state array | The direct form of a recursive filter keeps past inputs and past outputs.
 - speexdsp-056 | When splitting into two bands, compute only kept samples and share the products | A band split followed by keeping every second sample wastes half the filtering.
 - speexdsp-060 | Run a long filter as equal blocks in the frequency domain | Cut a long impulse response into pieces of one block each and transform every piece once.
+- x264-099 | Compare simple predictions in the transform domain where they are sparse | A linear transform of a difference equals the difference of the transforms.

@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (36 cards)
+# Before/after examples for zstd cards (40 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -56,6 +56,34 @@ function f(d, i, last):
 // taking the first repeat may miss a longer match elsewhere; the decoder must track last alike
 ```
 
+## zstd-003 — Stop searching when the answer is good enough
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    best = none
+    for j in 0..n:
+        if done[j]: continue
+        if best is none or score(item[j]) > score(item[best]):
+            best = j
+    done[best] = true
+    output(item[best])
+```
+After:
+```text
+for i in 0..n:                       // item[0..i] is finished
+    best = i
+    for j in i..n:
+        if score(item[j]) > score(item[best]): best = j
+        if score(item[best]) >= GOOD_ENOUGH: break
+    chosen = item[best]
+    move item[i..best] up by one place
+    item[i] = chosen
+// same output when GOOD_ENOUGH is the maximum score;
+// a lower value trades quality for speed
+```
+
 ## zstd-008 — Bias the producer toward output that is cheap to consume
 
 ### Generic form
@@ -73,6 +101,24 @@ for each plan in plans:
   cost = 4 * bytes(plan) + steps(plan)     # one step weighs 1/4 byte
   if cost < best:
     best = cost;  chosen = plan
+```
+
+## zstd-009 — Hoist invariant cost terms and price incrementally
+
+### Generic form
+Before:
+```text
+for option in options
+    for e in elements
+        total[option] += cost[option][e] * power(2, weight[e])
+```
+After:
+```text
+for e in elements
+    factor[e] = power(2, weight[e])
+for option in options
+    for e in elements
+        total[option] += cost[option][e] * factor[e]
 ```
 
 ## zstd-012 — Use several indexes at different key lengths
@@ -547,6 +593,25 @@ function call(kind, args):
 # measure both: a pointer to a fixed target can be just as fast
 ```
 
+## zstd-081 — Choose a branch or a conditional move by how predictable the condition is, and pin the instruction
+
+### Generic form
+Before:
+```text
+// a compiler may turn this into a branch around the load
+if code == 0:
+    value = next
+else:
+    value = ring[slot]
+```
+After:
+```text
+candidate = ring[slot]               // always safe to load
+barrier(candidate)                   // value is now in a register
+value = select(code == 0, next, candidate)
+// verify in the disassembly: conditional move, no jump
+```
+
 ## zstd-084 — Compare and count in machine words; find the first difference with count-trailing-zeros
 
 ### Generic form
@@ -779,6 +844,25 @@ enqueue(data):
   queue.push(() ->
     h = pool.acquire()
     work(h, data); commit(h))
+```
+
+## zstd-135 — Isolate the serial stage as its own producer and run it before each job's private setup
+
+### Generic form
+Before:
+```text
+loop
+    batch = analyse(next_inputs())
+    run_workers(batch)                 // idle during analyse
+```
+After:
+```text
+queue = bounded_queue(capacity)
+analysis thread, higher priority:
+    for inputs in all_inputs: queue.push(analyse(inputs))     // blocks when full
+    queue.close()
+main thread:
+    while (batch = queue.pop()) exists: run_workers(batch)    // blocks when empty
 ```
 
 ## zstd-143 — Benchmark the exact scenario, phase by phase, with timing that fits its scale

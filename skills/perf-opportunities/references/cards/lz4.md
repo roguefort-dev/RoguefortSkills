@@ -291,12 +291,12 @@ Watch out: The benefit depends on the processor and the kernel copy routine: an 
 Seen in LZ4: 8dfa04c057 2026-11-21 Aligns the input reads of the decompressor: from a file, CPU time 168 to 136 ms and kernel cycles 166M to 69M; from a pipe, 229 to 190 ms (Zen 4). The copy was about 4x slower when the destination was 1 to 15 bytes after the source modulo 4096.
 
 ### lz4-068 — Map the input file so that workers read it in place
-Lens: io · Source: LZ4
+Lens: io · Source: LZ4 · Also: x264
 Principle: With a pool of workers, a central reader copies everything twice: into its buffer, then into the job's buffer. Mapping the file lets it pass only addresses, and the data goes from the page cache straight to the core that needs it.
 Why it is faster: The reading thread is a serial bottleneck, and its copies fill its own cache with data that another core will use. With a mapping, page faults occur in the workers, in parallel.
 Applies elsewhere: Web / backend: Parallel parsing or hashing of large local files, for example log analysis. • Native / systems: Search tools, compilers and build caches that read many regular files. • Audio / DSP / graphics: Random access to large sample libraries or textures. • Embedded: Execute in place, or read constant assets directly from memory-mapped flash.
-Watch out: If the file is truncated during the run, access raises a fatal signal instead of an error, so provide a switch to turn mapping off. Pipes and special files need the read path. On 32-bit systems address space is short.
-Seen in LZ4: bb777cdb47 2026-10-17 Compresses regular files from a memory mapping: silesia.tar at level 1 with 16 threads takes 82 ms, against 118 for the earlier tool and 162 for the new one without mapping.
+Watch out: If the file is truncated during the run, access raises a fatal signal instead of an error, so provide a switch to turn mapping off. Pipes and special files need the read path. On 32-bit systems address space is short. Ask the system to prefetch the next region before its first access.
+Seen in LZ4: bb777cdb47 2026-10-17 Compresses regular files from a memory mapping: silesia.tar at level 1 with 16 threads takes 82 ms, against 118 for the earlier tool and 162 for the new one without mapping. • Also seen in x264 (x264-088): 3d972062c8 2015-10-26 Mapped raw input files to avoid copies; on average 5-10% faster with the ultrafast preset. • aae177c551 2016-07-28 Asked Windows to prefetch the mapped range; up to 40% faster with ultrafast and up to 20% with veryfast if the file is not yet in the page cache.
 
 ### lz4-069 — Pack two usually small fields into one byte, with an escape for large values
 Lens: compression · Source: LZ4

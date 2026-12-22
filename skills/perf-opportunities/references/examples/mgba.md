@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (27 cards)
+# Before/after examples for mgba cards (29 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -521,6 +521,30 @@ count += n
 // a compiler often finds the same form by itself; measured gain only for short batches
 ```
 
+## mgba-151 — Track which buckets are occupied and skip empty ones
+
+### Generic form
+Before:
+```text
+for pass in passes:
+    for r in 0..row_count:
+        for x in 0..width:
+            if grid[r][x] != 0: pass(r, x)
+```
+After:
+```text
+for r in 0..row_count:
+    if all_zero(grid[r], width):         // bulk compare
+        row_info[r] = EMPTY
+    else:
+        row_info[r] = prepare_row(r)
+for pass in passes:
+    for r in 0..row_count:
+        if row_info[r] == EMPTY: continue
+        for x in 0..width:
+            if grid[r][x] != 0: pass(r, x)
+```
+
 ## mgba-157 — Divide by multiplying with a reciprocal, then shift
 
 ### Generic form
@@ -629,4 +653,22 @@ function has(word, set, x):
     return false
 // 8x with 32 keys and 1% hits, 1.2-1.8x with 4 keys; no gain if half of the queries hit
 // the four words fill up: with 1000 keys use a larger filter or a hash set
+```
+
+## mgba-207 — Let buffers with disjoint lifetimes share one allocation
+
+### Generic form
+Before:
+```text
+filter_row(width)
+    tmp = alloc(filter_bytes(width)); run_filter(tmp); free(tmp)
+measure_row(width)
+    tmp = alloc(measure_bytes(width)); run_measure(tmp); free(tmp)
+```
+After:
+```text
+init(width)                                   // once per thread
+    scratch = aligned_alloc(64, max(filter_bytes(width), measure_bytes(width)))
+filter_row(width):  run_filter(scratch)
+measure_row(width): run_measure(scratch)
 ```

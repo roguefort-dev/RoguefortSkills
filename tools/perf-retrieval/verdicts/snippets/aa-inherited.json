@@ -802,5 +802,101 @@
  "liquiddsp-053": {
   "before": "if option(\"enable-vector\"): define(USE_VECTOR)\n# most packagers never set it",
   "after": "found = links_with_current_flags(\"\"\"\n    vec t(float *a, float *b) {\n        return vec_add(vec_load(a), vec_load(b));\n    }\"\"\")\nchoice = option(\"vector\")             # unset, yes or no\nif choice == yes or (choice == unset and found):\n    define(USE_VECTOR)"
+ },
+ "zstd-003": {
+  "before": "for i in 0..n:\n    best = none\n    for j in 0..n:\n        if done[j]: continue\n        if best is none or score(item[j]) > score(item[best]):\n            best = j\n    done[best] = true\n    output(item[best])",
+  "after": "for i in 0..n:                       // item[0..i] is finished\n    best = i\n    for j in i..n:\n        if score(item[j]) > score(item[best]): best = j\n        if score(item[best]) >= GOOD_ENOUGH: break\n    chosen = item[best]\n    move item[i..best] up by one place\n    item[i] = chosen\n// same output when GOOD_ENOUGH is the maximum score;\n// a lower value trades quality for speed"
+ },
+ "mgba-151": {
+  "before": "for pass in passes:\n    for r in 0..row_count:\n        for x in 0..width:\n            if grid[r][x] != 0: pass(r, x)",
+  "after": "for r in 0..row_count:\n    if all_zero(grid[r], width):         // bulk compare\n        row_info[r] = EMPTY\n    else:\n        row_info[r] = prepare_row(r)\nfor pass in passes:\n    for r in 0..row_count:\n        if row_info[r] == EMPTY: continue\n        for x in 0..width:\n            if grid[r][x] != 0: pass(r, x)"
+ },
+ "sqlite-095": {
+  "before": "for op in ops:\n    if pos + 5 > length: return ERROR   // every iteration\n    if is_common(op):\n        emit(from_history(op))\n    else:\n        emit(read_varint(input, pos))   // at most 5 bytes",
+  "after": "// input is padded so that pos + 5 <= length always holds\n// for valid streams, also when no more bytes are needed\nfor op in ops:\n    if is_common(op):\n        emit(from_history(op))          // touches no input\n    else:\n        if pos + 5 > length: return ERROR\n        emit(read_varint(input, pos))"
+ },
+ "zstd-081": {
+  "before": "// a compiler may turn this into a branch around the load\nif code == 0:\n    value = next\nelse:\n    value = ring[slot]",
+  "after": "candidate = ring[slot]               // always safe to load\nbarrier(candidate)                   // value is now in a register\nvalue = select(code == 0, next, candidate)\n// verify in the disassembly: conditional move, no jump"
+ },
+ "pcsx2-030": {
+  "before": "for i in 0..n:\n    out[i] = read_element(view, i)     // resolves type, stride,\n                                       // offset every time",
+  "after": "base = data(view) + view.offset\nif view.type == FLOAT32 and view.stride == 4:\n    copy_bytes(out, base, n * 4)\nelse:\n    for i in 0..n:\n        out[i] = convert(base + i * view.stride, view.type)\n// FLOAT32 here means the same byte order as the host"
+ },
+ "simdjson-087": {
+  "before": "value = library_parse_double(text)",
+  "after": "negative = consume_sign()\nm = 0; power = 0\nwhile next is a digit: m = m * 10 + digit\nif next is '.':\n    while next is a digit: m = m * 10 + digit; power = power - 1\nif next is 'e' or 'E': power = power + parse_integer()\nif -22 <= power <= 0:  v = m / POW10[-power]\nelse if 0 < power <= 22: v = m * POW10[power]\nelse: v = m * library_pow(10, power)\nvalue = negative ? -v : v\n// correctly rounded double if m <= 2^53 and |power| <= 22;\n// longer inputs may differ in the last digits"
+ },
+ "pebble-040": {
+  "before": "for group in block:\n    decode_header_then_group(group)",
+  "after": "code = read_block_code()\nif code == ALL_ZERO:\n    fill(out, 0, block_size)\nelse if code == RAW:\n    copy(out, input, block_size)\nelse:\n    for group in block:\n        decode_header_then_group(group)"
+ },
+ "zstd-009": {
+  "before": "for option in options\n    for e in elements\n        total[option] += cost[option][e] * power(2, weight[e])",
+  "after": "for e in elements\n    factor[e] = power(2, weight[e])\nfor option in options\n    for e in elements\n        total[option] += cost[option][e] * factor[e]"
+ },
+ "snes9x-122": {
+  "before": "for i in 0..n: out[i] = quantise(in[i])\nany = false\nfor i in 0..n\n    if out[i] != 0: any = true\nif any: process(out)",
+  "after": "acc = 0\nfor i in 0..n\n    v = quantise(in[i])\n    out[i] = v\n    acc |= v\nif acc != 0: process(out)"
+ },
+ "ppsspp-047": {
+  "before": "reset(q)\n    for i in 0..n\n        v = ((m[i] * q) >> 4) + b[i]\n        state[i] = clamp(v, 1, 126)",
+  "after": "init()                                       // once\n    for q in 0..levels\n        for i in 0..n: ready[q][i] = clamp(((m[i] * q) >> 4) + b[i], 1, 126)\nreset(q): copy n bytes from ready[q] to state"
+ },
+ "mesen2-020": {
+  "before": "compile -O3 sources -> program",
+  "after": "compile -O3 --instrument sources -> program_train\nfor settings in representative_settings\n    program_train settings sample_input\ncompile -O3 --use-profile sources -> program"
+ },
+ "sqlite-096": {
+  "before": "write_block(coef, n)                   // large function, called for every block\n    count = number of non-zero values in coef[0..n]\n    write_flag(count != 0)\n    if count == 0: return\n    write_values(coef, n, count)",
+  "after": "// nonzero[b] was stored by the pass that produced coef\ninline write_block(b, coef, n)\n    if nonzero[b] == 0\n        write_flag(false)\n    else\n        write_block_values(coef, n)    // not inlined; writes flag and values"
+ },
+ "simdjson-070": {
+  "before": "count = 0\nfor i in 0..n\n    if keep(i)\n        out[count] = value[i]; count += 1",
+  "after": "// n is a multiple of 8 and out has room for 8 elements beyond the final count\n// order[m] lists the positions of the set bits of m, lowest first, then zeros\ncount = 0\nfor i in 0..n step 8\n    m = bitmask of keep(i) .. keep(i + 7)\n    store8(out + count, shuffle(load8(value + i), order[m]))\n    count += population_count(m)"
+ },
+ "ppsspp-007": {
+  "before": "fetch(pos, scratch)\n    if needs_filter(pos)\n        filter(source, pos, scratch)\n    else\n        copy(source at pos, scratch)\n    return scratch",
+  "after": "// the result is read-only and valid until source or scratch changes\nfetch(pos, scratch)\n    if needs_filter(pos)\n        filter(source, pos, scratch)\n        return (scratch, scratch_stride)\n    return (source at pos, source_stride)"
+ },
+ "redis-071": {
+  "before": "cost[i] = c\ntype[i] = t\nif type[i] == 3: total += cost[i]",
+  "after": "// c is clamped to 14 bits: values above 16383 are stored as 16383; t in 0..3\npacked[i] = min(c, 16383) | (t << 14)\nif (packed[i] >> 14) == 3: total += packed[i] & 16383"
+ },
+ "postgresql-086": {
+  "before": "const zero_weights: 192 bytes of zeros\nconst zero_block:   256 bytes of zeros\nconst cost_row[levels][32]: 16-bit            // only 17 entries of each row are used",
+  "after": "const zero: 256 bytes of zeros, aligned to 64  // the maximum over all users\nzero_weights = view of zero\nzero_block   = view of zero\nconst cost_row[levels][17]: 16-bit"
+ },
+ "sqlite-069": {
+  "before": "for k in 0..count\n    array[k] = aligned_alloc(64, size[k])",
+  "after": "total = 0\nfor k in 0..count\n    offset[k] = total\n    total += round_up(size[k], 64)\nbase = aligned_alloc(huge_page_size if total is large else 64, total)\nadvise_huge_pages(base, total)              // optional hint\nfor k in 0..count: array[k] = base + offset[k]"
+ },
+ "mgba-207": {
+  "before": "filter_row(width)\n    tmp = alloc(filter_bytes(width)); run_filter(tmp); free(tmp)\nmeasure_row(width)\n    tmp = alloc(measure_bytes(width)); run_measure(tmp); free(tmp)",
+  "after": "init(width)                                   // once per thread\n    scratch = aligned_alloc(64, max(filter_bytes(width), measure_bytes(width)))\nfilter_row(width):  run_filter(scratch)\nmeasure_row(width): run_measure(scratch)"
+ },
+ "zstd-135": {
+  "before": "loop\n    batch = analyse(next_inputs())\n    run_workers(batch)                 // idle during analyse",
+  "after": "queue = bounded_queue(capacity)\nanalysis thread, higher priority:\n    for inputs in all_inputs: queue.push(analyse(inputs))     // blocks when full\n    queue.close()\nmain thread:\n    while (batch = queue.pop()) exists: run_workers(batch)    // blocks when empty"
+ },
+ "duckdb-137": {
+  "before": "parallel for y in 0..rows\n    c = row_cost(y)\n    atomic_add(total, c)",
+  "after": "// padding of 128 bytes also covers processors that prefetch line pairs\nparallel for w in 0..workers\n    s = 0\n    for y in rows * w / workers .. rows * (w + 1) / workers\n        s += row_cost(y)\n    partial[w].value = s                 // partial[] entries are 128 bytes apart\ntotal = 0\nfor w in 0..workers: total += partial[w].value"
+ },
+ "melonds-051": {
+  "before": "for k in outputs\n    run_kernel(k)\n    read_blocking(device[k], host[k], size[k])       // waits each time",
+  "after": "// staging is page-locked and large enough for one batch\nused = 0; pending = []\nfor k in outputs\n    run_kernel(k)\n    start_read(device[k], staging + used, size[k])\n    pending.append((host[k], used, size[k]))\n    used += size[k]\nwait_for_device()\nfor (dst, off, len) in pending: copy(dst, staging + off, len)"
+ },
+ "melonds-139": {
+  "before": "program = compile(source, device)",
+  "after": "key = device.name + device.vendor + driver.version + hash(source)\nfile = read_if_exists(cache_path)\nif file exists and file.key == key and load(file.binary) succeeds\n    program = loaded binary\nelse\n    program = compile(source, device)\n    write(cache_path, key, program.binary)        // failure to write is not an error"
+ },
+ "redis-056": {
+  "before": "size(symbols)\n    w = new_writer(temporary_buffer)\n    for s in symbols: w.write(code[s], length[s])\n    return w.bits_written()",
+  "after": "size(symbols)\n    bits = 0\n    for s in symbols: bits += length[s]\n    return bits\n// adaptive coder: bits += cost[state[c]][bit]; state[c] = next[state[c]][bit]\n// cost[][] holds fractions of a bit, for example in units of 1/256"
+ },
+ "postgresql-125": {
+  "before": "for i in 0..n\n    if i >= 2 and src[i] <= 3 and dst[p-2] == 0 and dst[p-1] == 0\n        dst[p] = 3; p += 1\n    dst[p] = src[i]; p += 1",
+  "after": "// dst has room for the worst case of n * 3 / 2 bytes\ni = 0; p = 0\nwhile i < n\n    // two neighbouring zeros, the last one before the end of the block, can trigger an escape\n    if i >= 2 and i + 16 <= n and no k in i-2 .. i+13 has src[k] == 0 and src[k+1] == 0\n        copy 16 bytes from src + i to dst + p\n        i += 16; p += 16\n    else\n        if i >= 2 and src[i] <= 3 and dst[p-2] == 0 and dst[p-1] == 0\n            dst[p] = 3; p += 1\n        dst[p] = src[i]; p += 1; i += 1"
  }
 }

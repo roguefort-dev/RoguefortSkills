@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (22 cards)
+# Before/after examples for pcsx2 cards (24 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -40,6 +40,26 @@ After:
 sorted = array of records, stored by value in key order
 binary search:
     if sorted[mid].key < key: ...      // no pointer chase
+```
+
+## pcsx2-030 — Specialize the dominant format pair in a generic copy loop
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[i] = read_element(view, i)     // resolves type, stride,
+                                       // offset every time
+```
+After:
+```text
+base = data(view) + view.offset
+if view.type == FLOAT32 and view.stride == 4:
+    copy_bytes(out, base, n * 4)
+else:
+    for i in 0..n:
+        out[i] = convert(base + i * view.stride, view.type)
+// FLOAT32 here means the same byte order as the host
 ```
 
 ## pcsx2-031 — Precompute offset tables for swizzled or tiled addressing
@@ -162,6 +182,27 @@ when threads or id change:
     for k in 0..K: owner[k] = ((k mod threads) == id)
 for each query s:
     mine = owner[s >> SH]          // one byte load, no divide
+```
+
+## pcsx2-101 — One reciprocal instead of many divides
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    x[i] = a[i] / d[i]
+    y[i] = b[i] / d[i]
+    z[i] = c[i] / d[i]
+```
+After:
+```text
+for i in 0..n:
+    r = 1 / d[i]                 // one divide per item
+    x[i] = a[i] * r
+    y[i] = b[i] * r
+    z[i] = c[i] * r
+// floating point, d[i] != 0; may differ from the
+// divides in the last bits; r overflows if d[i] is tiny
 ```
 
 ## pcsx2-125 — One large read instead of a read and seek per record

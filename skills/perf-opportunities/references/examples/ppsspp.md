@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (34 cards)
+# Before/after examples for ppsspp cards (38 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -43,6 +43,28 @@ pre_a[j], pre_b[j] computed once for all j
 for j in 0..taps:
     acc += pre_a[j] * x[j] + pre_b[j] * y[j]
 n = percent * 0.01 * count
+```
+
+## ppsspp-007 — Hand over the source buffer when no conversion is needed
+
+### Generic form
+Before:
+```text
+fetch(pos, scratch)
+    if needs_filter(pos)
+        filter(source, pos, scratch)
+    else
+        copy(source at pos, scratch)
+    return scratch
+```
+After:
+```text
+// the result is read-only and valid until source or scratch changes
+fetch(pos, scratch)
+    if needs_filter(pos)
+        filter(source, pos, scratch)
+        return (scratch, scratch_stride)
+    return (source at pos, source_stride)
 ```
 
 ## ppsspp-008 — Compile a format descriptor into a step-function list, and cache it
@@ -395,6 +417,24 @@ if sys.platform == 'linux' and ARM:
    configure.extend(["-DNEON=YES"])
 ```
 
+## ppsspp-047 — Reset state by copying a prebuilt template
+
+### Generic form
+Before:
+```text
+reset(q)
+    for i in 0..n
+        v = ((m[i] * q) >> 4) + b[i]
+        state[i] = clamp(v, 1, 126)
+```
+After:
+```text
+init()                                       // once
+    for q in 0..levels
+        for i in 0..n: ready[q][i] = clamp(((m[i] * q) >> 4) + b[i], 1, 126)
+reset(q): copy n bytes from ready[q] to state
+```
+
 ## ppsspp-050 — Turn impossible-case checks on hot accessors into debug asserts
 
 ### Opus 711eade6 2011-08-16 · `libcelt/cwrs.c` · `ucwrs2`
@@ -710,6 +750,25 @@ filter_frame(in, out):
 # single still image or unused graph: thread_count = 1
 ```
 
+## ppsspp-186 — Bit-deposit and extract instructions for format conversion, gated by vendor
+
+### Generic form
+Before:
+```text
+// spread the low 10 bits of x, two zero bits between them
+r = 0
+for b in 0..10:
+    r = r | (((x >> b) & 1) << (3 * b))
+```
+After:
+```text
+// 32-bit x; bits of x go to the set bits of the mask, low first
+if cpu_has_fast_bit_deposit:         // test vendor and family too
+    r = bit_deposit(x, 0x09249249)
+else:
+    r = table[x & 1023]              // or masked shifts
+```
+
 ## ppsspp-198 — Don't allocate, load, store or transition attachments a pass doesn't use
 
 ### Generic form
@@ -725,6 +784,35 @@ begin_pass(color, depth,
            load = { color: CLEAR, depth: CLEAR })
 draw_scene()
 end_pass(store = { color: KEEP, depth: DISCARD })
+```
+
+## ppsspp-213 — Flat hash tables and cheap hashes for small keys
+
+### Generic form
+Before:
+```text
+table = map with one heap node per entry
+for i in 0..n:
+    if key[i] not in table:
+        table[key[i]] = size(table)
+    result[i] = table[key[i]]
+```
+After:
+```text
+size = smallest power of two >= n * 5/4 + 1   // never full
+slot_key = array(size); slot_id = array(size, EMPTY)
+count = 0
+for i in 0..n:
+    p = mix(key[i]) & (size - 1)    // mix must stir the low bits
+    step = 0
+    while slot_id[p] != EMPTY and slot_key[p] != key[i]:
+        step = step + 1
+        p = (p + step) & (size - 1) // visits every slot
+    if slot_id[p] == EMPTY:
+        slot_key[p] = key[i]; slot_id[p] = count
+        count = count + 1
+    result[i] = slot_id[p]
+// no deletion; grow the table if n is not known
 ```
 
 ## ppsspp-214 — One-entry “last lookup” cache in front of a locked map

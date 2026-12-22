@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (10 cards)
+# Before/after examples for simdjson cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -55,6 +55,45 @@ v = insert_lane(v, 0, scalar_fix)
 # or: reload only with the width that was stored
 ```
 
+## simdjson-067 — Turn each block of bytes into 64-bit bitmasks with compare plus movemask
+
+### Generic form
+Before:
+```text
+mask = 0
+for i in 0..16:
+    if block[i] == c:
+        mask = mask | (1 << i)
+```
+After:
+```text
+v = load_16_bytes(block)
+e = compare_equal_bytes(v, splat(c))  // 0xFF or 0x00 per byte
+mask = top_bit_of_each_byte(e)        // bit i belongs to byte i
+// needs 16 readable bytes; pad the tail of the input
+```
+
+## simdjson-070 — Compact (left-pack) selected bytes with shuffle masks or a hardware compress instruction
+
+### Generic form
+Before:
+```text
+count = 0
+for i in 0..n
+    if keep(i)
+        out[count] = value[i]; count += 1
+```
+After:
+```text
+// n is a multiple of 8 and out has room for 8 elements beyond the final count
+// order[m] lists the positions of the set bits of m, lowest first, then zeros
+count = 0
+for i in 0..n step 8
+    m = bitmask of keep(i) .. keep(i + 7)
+    store8(out + count, shuffle(load8(value + i), order[m]))
+    count += population_count(m)
+```
+
 ## simdjson-073 — Extract masks and "any set?" answers cheaply on ISAs without movemask
 
 ### Generic form
@@ -96,6 +135,29 @@ else:
     USE_SOFT_PREFETCH = true
     USE_TABLE_REVERSE = true
     USE_VARIANT_A_UP_TO = 2^14
+```
+
+## simdjson-087 — Parse decimals as an exact integer mantissa plus a power, with a tiny correctly-rounded fast path
+
+### Generic form
+Before:
+```text
+value = library_parse_double(text)
+```
+After:
+```text
+negative = consume_sign()
+m = 0; power = 0
+while next is a digit: m = m * 10 + digit
+if next is '.':
+    while next is a digit: m = m * 10 + digit; power = power - 1
+if next is 'e' or 'E': power = power + parse_integer()
+if -22 <= power <= 0:  v = m / POW10[-power]
+else if 0 < power <= 22: v = m * POW10[power]
+else: v = m * library_pow(10, power)
+value = negative ? -v : v
+// correctly rounded double if m <= 2^53 and |power| <= 22;
+// longer inputs may differ in the last digits
 ```
 
 ## simdjson-089 — Check and convert eight ASCII digits as one 64-bit word (SWAR)

@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (260 techniques)
+# Lens: gpu-rendering (262 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -168,7 +168,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-183 | Follow vendor best-practice hints for sampler state | Some GPUs run a slower sampler path when the three wrap modes differ or when LOD clamping is enabled, even for 2-D textures that never use them.
 - flycast-184 | Don't throw away compiled pipelines on a resize | Compiled GPU pipelines are expensive to create and don't depend on framebuffer size.
 - flycast-218 | Shadow API state to skip redundant driver calls, and pool object names | Every GL call costs driver validation even when it changes nothing.
-- melonds-051 | Read GPU results back asynchronously through a staging buffer | A synchronous readback stalls the CPU until the GPU has finished every queued command.
+- melonds-051 | Read GPU results back asynchronously through a staging buffer | A synchronous readback stalls the CPU until the GPU has finished every queued command. (also: x264)
 - melonds-052 | Keep big data on the GPU; send it a small per-pixel recipe | If the CPU does the final composition, a high-resolution GPU image has to cross the bus every frame.
 - melonds-053 | Submit GPU work early and don't let presentation block the producer | GL drivers can hold commands in a client-side queue.
 - melonds-109 | Batch draw calls by sorting on a state key | GPU drivers charge per draw call and per state change.
@@ -189,6 +189,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-112 | Batch UI notifications during bulk changes | Each "changed" event can trigger a full re-render or re-sort of every listener.
 - mesen2-114 | Use virtualizing controls for large or growing content | Generic text boxes and repeaters build layout for the whole content, so selection, scrolling and updates cost O(total size).
 - mesen2-115 | Bind once at the container instead of walking ancestors per item | Bindings that search the visual tree for an ancestor (`$parent[...]`) are resolved per templated item and fail noisily before the tree is attached.
+- meshopt-094 | Compute every case and select, and decode in units of whole input bytes | On wide parallel hardware, write a decoder so that every lane performs the same reads and arithmetic for every code, and choose results with selects.
 - mgba-033 | Write shader math in the GPU's native vector float types | Older GPUs emulate integer operations. Express the math in floats and pack paired scalar work into vec2 and dot operations so it maps onto the GPU's vector lanes.
 - mgba-053 | Offload layout transforms, copies and fills to hardware engines; fence lazily | Give memory-bound swizzles, copies and clears to the DMA engine, blitter or GPU, and wait on its completion only when you consume the result.
 - mgba-065 | Allocate textures once, update in place, describe native layout | Re-specifying a texture every frame can force the driver to reallocate. (also: Flycast)
@@ -264,3 +265,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-085 | Make pipeline barriers as narrow as possible | A barrier that names `ALL_GRAPHICS` stages and broad access masks forces the GPU to drain more work than it needs to. (also: Filament)
 - snes9x-087 | Size textures to the image, not to a padded power of two | Allocating a fixed 1024×1024 texture for a 256×224 image wastes memory and makes texture-coordinate maths depend on padding.
 - snes9x-088 | Declare the real row alignment of uploaded pixel data | OpenGL assumes 4-byte row alignment by default.
+- x264-089 | Replace a serial dependency by repeated parallel passes | On a wide processor, waiting for the left and top neighbours leaves most units idle.

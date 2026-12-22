@@ -1,4 +1,4 @@
-# Lens: scheduling (149 techniques)
+# Lens: scheduling (151 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -153,3 +153,5 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-126 | Run periodic jobs from one deadline heap on the shared pool, not one thread each | Keep periodic jobs (health probes) in a single priority queue ordered by due time.
 - varnish-127 | One central, jittered timer instead of many synchronized ones | When many instances need periodic attention, use one timer thread that pokes them round-robin with period `~T/n` (an odd value).
 - varnish-128 | Quiesce idle generations: stop their background work and hide, rather than destroy, their state | Old configuration generations kept for fast rollback should go "cold" after a cooldown.
+- x264-086 | Run more workers than cores when workers wait on each other | If workers regularly block on dependencies, a pool the size of the core count leaves cores idle.
+- x264-087 | Deliver the result first and finish preparation for the next item afterwards | Work that only the next item needs should not delay the current result.

@@ -1,0 +1,22 @@
+{
+ "pcsx2-101": {
+  "before": "for i in 0..n:\n    x[i] = a[i] / d[i]\n    y[i] = b[i] / d[i]\n    z[i] = c[i] / d[i]",
+  "after": "for i in 0..n:\n    r = 1 / d[i]                 // one divide per item\n    x[i] = a[i] * r\n    y[i] = b[i] * r\n    z[i] = c[i] * r\n// floating point, d[i] != 0; may differ from the\n// divides in the last bits; r overflows if d[i] is tiny"
+ },
+ "ppsspp-213": {
+  "before": "table = map with one heap node per entry\nfor i in 0..n:\n    if key[i] not in table:\n        table[key[i]] = size(table)\n    result[i] = table[key[i]]",
+  "after": "size = smallest power of two >= n * 5/4 + 1   // never full\nslot_key = array(size); slot_id = array(size, EMPTY)\ncount = 0\nfor i in 0..n:\n    p = mix(key[i]) & (size - 1)    // mix must stir the low bits\n    step = 0\n    while slot_id[p] != EMPTY and slot_key[p] != key[i]:\n        step = step + 1\n        p = (p + step) & (size - 1) // visits every slot\n    if slot_id[p] == EMPTY:\n        slot_key[p] = key[i]; slot_id[p] = count\n        count = count + 1\n    result[i] = slot_id[p]\n// no deletion; grow the table if n is not known"
+ },
+ "ppsspp-186": {
+  "before": "// spread the low 10 bits of x, two zero bits between them\nr = 0\nfor b in 0..10:\n    r = r | (((x >> b) & 1) << (3 * b))",
+  "after": "// 32-bit x; bits of x go to the set bits of the mask, low first\nif cpu_has_fast_bit_deposit:         // test vendor and family too\n    r = bit_deposit(x, 0x09249249)\nelse:\n    r = table[x & 1023]              // or masked shifts"
+ },
+ "simdjson-067": {
+  "before": "mask = 0\nfor i in 0..16:\n    if block[i] == c:\n        mask = mask | (1 << i)",
+  "after": "v = load_16_bytes(block)\ne = compare_equal_bytes(v, splat(c))  // 0xFF or 0x00 per byte\nmask = top_bit_of_each_byte(e)        // bit i belongs to byte i\n// needs 16 readable bytes; pad the tail of the input"
+ },
+ "postgresql-007": {
+  "before": "hash(k) = k[0]*73856093 xor k[1]*19349663 xor k[2]*83492791\np = hash(k) mod table_size           // low bits barely vary for\n                                     // structured keys",
+  "after": "// k holds 3 unsigned 32-bit values; 64-bit wrapping arithmetic\nh = (k[0] | (k[1] << 32)) * 0x9E3779B97F4A7C15\nh = h xor (h >> 32)\nh = (h xor k[2]) * 0xD6E8FEB86659FD93\nh = h xor (h >> 32)\np = h & (table_size - 1)             // table_size is a power of two"
+ }
+}

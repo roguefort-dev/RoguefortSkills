@@ -1,4 +1,4 @@
-# Lens: allocation (381 techniques)
+# Lens: allocation (383 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -37,7 +37,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-081 | Choose and tune the general-purpose allocator, and size requests to its classes | The system allocator can serialize threads and hold on to freed memory. (also: Varnish)
 - duckdb-082 | Start small, grow geometrically, and pre-size when the size is known | Per-item buffers should start tiny and double up to a cap. (also: Envoy, simdjson, PostgreSQL, RocksDB, Kafka, NATS, Pebble, Netty, Seastar, PPSSPP)
 - duckdb-083 | Allocate on first write; skip side structures nobody uses | Don't give every instance its full buffers up front.
-- duckdb-084 | Build outputs at their final size, in their final place | Compute each output's exact size first (count, then write), allocate once in the destination, and write or decode directly into it. (also: Envoy, Kafka, H2O, FFmpeg)
+- duckdb-084 | Build outputs at their final size, in their final place | Compute each output's exact size first (count, then write), allocate once in the destination, and write or decode directly into it. (also: Envoy, Kafka, H2O, FFmpeg, meshoptimizer)
 - duckdb-085 | Eliminate hidden copies and per-row temporaries | Hunt down copies nobody asked for: by-value parameters and loop variables, owning strings made from slices, case-folded copies made just to hash, staging buffers between stages, and per-value `memcpy` where… (also: Envoy, TigerBeetle)
 - duckdb-086 | Route big memory through one buffer manager with a limit, pinning and cheap approximate eviction | Put persistent pages, temporary intermediates and cached file data in one manager that enforces a global memory limit, pins blocks while in use, and evicts unpinned blocks.
 - duckdb-087 | Pack many small objects into shared full-size blocks | With fixed-size blocks, small segments and buffers waste most of a block each.
@@ -83,7 +83,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-050 | Share one maximal placeholder instead of allocating one per object | When many objects need the same dummy content, such as zeros for a missing attribute, compute the largest size required and bind one shared buffer to all of them.
 - filament-051 | Pass an offset pointer when taking a slice, not the whole string | Some constructors first convert the complete source into a temporary object and then cut out the slice.
 - flycast-022 | Bump-allocate the code cache and flush it all when full | Allocate translated code linearly from one big region. (also: ares)
-- flycast-137 | Pool large per-frame objects and recycle idle ones | If a big object is created and destroyed every frame, keep the released ones in a small free list and hand them back on the next request. (also: dav1d)
+- flycast-137 | Pool large per-frame objects and recycle idle ones | If a big object is created and destroyed every frame, keep the released ones in a small free list and hand them back on the next request. (also: dav1d, x264)
 - flycast-169 | Preallocate a bounded worst-case buffer instead of growing it | Size a streaming buffer once, from the real worst case plus some slack, and drop input when it is full.
 - flycast-193 | Allocation-free ring buffer for diagnostics | A logger that builds `std::string`s and pushes them onto a deque allocates on every message.
 - h2o-039 | Borrow instead of copying: pass slices and shared references, and copy only when the source is about to change | Represent parsed data as (pointer, length) views into the buffer it arrived in, share immutable data by reference or refcount, and make a private copy only at the moment the underlying memory will be reused…
@@ -176,6 +176,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-111 | Pin with a scoped fixed block instead of allocating a GC handle | Allocating a pinned `GCHandle` creates a handle-table entry, requires an explicit free, and leaks if an exception hits before `Free()`.
 - mesen2-132 | Build immutable dispatch tables once per process | A table that depends only on code, such as an opcode-to-handler map, should be static and filled once.
 - mesen2-138 | Size a container in one step instead of growing it element by element | A loop of `push_back` calls, even after `reserve`, does a capacity check and a store per element.
+- meshopt-086 | Compute a cheap upper bound for output size and check capacity per batch | Rather than allocate for the theoretical maximum, derive a tighter upper bound from counts that already exist.
+- meshopt-088 | Remove per-group allocations by partitioning in place and reusing buffers | When a loop forms many small groups, reorder the item array so that each group is a contiguous range instead of building a list per group.
 - mgba-054 | Reserve device-visible memory for device buffers only | Physically contiguous, DMA-visible memory is scarce.
 - mgba-059 | Bounded buffer pool with a free list; overwrite the oldest when full | Preallocate a few buffers and recycle them between producer and consumer.
 - mgba-101 | Give buffers advance-without-copy operations for zero-copy use | Let producers and consumers reserve or commit, or peek and consume, in place, rather than forcing a memcpy through the API.
@@ -190,7 +192,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-187 | Hand over a whole block when your layout already matches the sink | Calling a buffered-write API once per element repeats the bounds and wrap bookkeeping each time.
 - mgba-189 | Give queues skip and early-exit operations that only move indices | To discard data from a buffer, advance the read index instead of copying the data into scratch memory. (also: Tokio)
 - mgba-206 | Iterate containers of smart pointers by reference | Each `shared_ptr` copy does an atomic increment, and its destruction an atomic decrement, on a shared control block.
-- mgba-207 | Let buffers with disjoint lifetimes share one allocation | If two buffers are never in use at the same time, such as arguments and then results, one reused vector halves the allocations and keeps its capacity warm. (also: TigerBeetle)
+- mgba-207 | Let buffers with disjoint lifetimes share one allocation | If two buffers are never in use at the same time, such as arguments and then results, one reused vector halves the allocations and keeps its capacity warm. (also: TigerBeetle, x264)
 - mgba-208 | Intern constant keys and build short-lived records on the stack | Heap-allocating identical key strings and boxed values on every event wastes time in malloc and free.
 - mgba-209 | Send large buffers to the page allocator and small ones to malloc | Big long-lived buffers taken directly from the OS with mmap are page-aligned, zeroed lazily, and returned to the OS on free.
 - mimalloc-046 | Keep the block on resize if the waste is acceptable | When a buffer changes size, return the same buffer if the new size still fits and does not leave too much unused.
@@ -333,12 +335,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-034 | Hand buffers over by move only when they are well filled; otherwise copy and keep the buffer | When returning a result built in a reusable buffer, move the buffer out if it is at least half full, and copy the result (keeping the buffer for reuse) if it is small; let callers pass in their own output…
 - simdjson-036 | Remove incidental allocations at API boundaries, in globals and on frequent miss paths | Take non-owning views as parameters, keep static tables and singletons as plain literals and trivially destructible objects, and never build heap strings on a path that runs in normal operation.
 - snes9x-068 | Grow buffers to the actual size, not a worst-case guess | Pre-allocating a huge "safe" buffer for input of unknown length wastes memory and page-faults in pages that are mostly unused.
-- speexdsp-052 | Give all layers one scratch stack | Put temporaries in one block reserved at start-up and used as a stack: a call advances the position and restores it on return.
+- speexdsp-052 | Give all layers one scratch stack | Put temporaries in one block reserved at start-up and used as a stack: a call advances the position and restores it on return. (also: meshoptimizer)
 - sqlite-065 | Serve small, short-lived objects from a per-owner slab with a free list | Give each owner (connection, request, thread) a fixed arena of equal-sized slots threaded on a singly linked free list.
 - sqlite-066 | Tune slab geometry to the request histogram and encode the size class in the address | For a fixed memory budget, choose slot sizes and counts from the measured size distribution, using a few size classes rather than one.
 - sqlite-067 | Keep a buffer when its contents change, and check capacity before resizing | When a value is replaced, keep its backing buffer and reuse it if it is big enough.
 - sqlite-068 | Grow transient buffers geometrically; size long-lived ones exactly | Builders that are appended to should double (or grow by a constant factor) and start at a size that fits the common case, with a fast path for the first element.
-- sqlite-069 | Make one allocation for an object and its variable-size parts | Allocate a header together with its trailing array or string, carve several arrays out of one block, and pack related strings back to back, so one malloc and one free serve the whole object. (also: libuv, Pebble, Varnish, zstd, curl, Opus)
+- sqlite-069 | Make one allocation for an object and its variable-size parts | Allocate a header together with its trailing array or string, carve several arrays out of one block, and pack related strings back to back, so one malloc and one free serve the whole object. (also: libuv, Pebble, Varnish, zstd, curl, Opus, x264)
 - sqlite-070 | Zero and write only the memory that will be read before it is written | Do not memset whole objects or buffers that are filled before use. (also: curl, Redis, Pebble, simdjson, Netty, Seastar, nginx, Opus)
 - sqlite-071 | Move, share or reference data instead of copying it | When the source no longer needs a buffer, transfer the pointer. (also: Envoy, PostgreSQL, FFmpeg)
 - sqlite-072 | Pass values in the form the consumer needs and write results straight into their destination | Do not serialize data only for the callee to parse it back; pass the decoded values. (also: PostgreSQL)

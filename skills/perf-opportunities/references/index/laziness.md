@@ -1,4 +1,4 @@
-# Lens: laziness (395 techniques)
+# Lens: laziness (405 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -166,6 +166,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-153 | Skip rendering frames that would never be displayed | When the simulation runs faster than the display, as in fast-forward, rendering every frame wastes time on pictures that will be overwritten before anyone sees them. (also: ares, DuckStation)
 - mesen2-159 | Run a subsystem only when a deadline could be crossed | For a component whose output matters only at certain moments, keep a cheap per-tick check of whether any of those moments falls inside the time not yet run.
 - mesen2-163 | Record raw state in a ring buffer and format it only when viewed | Logging every event as formatted text is slow.
+- meshopt-031 | Decide per-stream settings from a sample of blocks | A global choice such as a predictor or channel mode does not need every block.
+- meshopt-032 | Mark exhausted tree branches so that later searches skip them | If items in a static search tree are consumed over time, let the search itself notice a leaf whose items are all gone and mark it empty.
+- meshopt-033 | Leave dead entries in a heap and discard them when they surface | If items in a priority queue can become irrelevant, do not search for and remove them.
 - mgba-003 | Cache a direct pointer to the current partition | When nearly every lookup lands in the same partition, keep a base pointer and mask for that partition and recompute them only when the key moves to a different one.
 - mgba-007 | Keep a lookahead register instead of re-fetching | Hold a value you have already fetched and will need again (here, the next instruction) in a field.
 - mgba-018 | Rebuild lazily on read with a dirty flag, then cull early | When writes are frequent and bursty, mark the data dirty and rebuild a compact list on the next read instead of maintaining it on every write.
@@ -192,7 +195,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-134 | Delay expensive transfers until the data is consumed | Let newer data replace pending data, and do the expensive upload only at the moment of use.
 - mgba-145 | Recompute only what the trigger touched, and exit early when nothing changed | Limit a lazy update to the part of the state the event actually affects, by passing a mask of affected parts.
 - mgba-147 | Reschedule only if the scan found something | If a frequent hook scans for work and then recomputes a schedule, have the scan record whether it found anything.
-- mgba-151 | Track which buckets are occupied and skip empty ones | During a cheap preprocessing pass, record which buckets, layers or ranges actually contain anything.
+- mgba-151 | Track which buckets are occupied and skip empty ones | During a cheap preprocessing pass, record which buckets, layers or ranges actually contain anything. (also: meshoptimizer)
 - mgba-160 | Cull on the CPU before paying per-draw overhead | Reject items that will produce no visible output before binding state or issuing work.
 - mgba-175 | Don't do speculative work up front; redo it on failure | Run the expensive fallback only when you find out you need it.
 - mgba-176 | Cache per-job derived values; invalidate only on explicit events | If a loop over N items keeps recomputing values that depend only on the job's setup, compute them once when the job starts and store them with it. (also: melonDS, FastNoiseLite)
@@ -295,7 +298,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-238 | Virtualize long lists and cache their source data | In an immediate-mode UI, rebuilding a list of thousands of items every frame and submitting every row costs time for rows nobody can see.
 - ppsspp-253 | Record a summary while producing data, and skip passes it rules out | If later passes each act on only a few kinds of element, have the producer OR a bitmask of the kinds it emitted. (also: FFmpeg, Mesen2, zstd)
 - ppsspp-258 | Re-validate cached results by hash only when the invalidation is ambiguous | Store a cheap hash of the source each cached artifact was derived from.
-- ppsspp-269 | Generate output directly in its final format | If a stage writes data in an intermediate format that the next stage just converts again, have the first stage write the final layout into the final buffer. (also: PostgreSQL, speexdsp)
+- ppsspp-269 | Generate output directly in its final format | If a stage writes data in an intermediate format that the next stage just converts again, have the first stage write the final layout into the final buffer. (also: PostgreSQL, speexdsp, meshoptimizer)
 - ppsspp-272 | Check whether a log line is enabled inline, before formatting it | A disabled log call should cost one load and a compare at the call site. (also: DuckStation)
 - ppsspp-277 | Cache expensive layout results, and look them up without allocating | Word wrapping measures every prefix, so re-running it every frame is wasteful.
 - ppsspp-280 | Compile or skip operations that have no observable effect | An operation the emulator gives no effect still costs a slow fallback if the fast path doesn't recognize it.
@@ -318,7 +321,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-053 | Propagate the cheapest equivalent form; patch rather than rebuild | The primary already did the expensive work.
 - redis-054 | Move rare-case checks onto the failure path | If a check only matters when something is already unusual, run it in the branch where the unusual thing has been detected, not on every request.
 - redis-055 | Reject on length before parsing | A numeric string longer than the target type's maximum digits cannot parse, so one length compare avoids a digit loop that would fail on overflow anyway.
-- redis-056 | Compute serialized size with a dry-run serializer, not by writing it somewhere | To learn how big something will be once serialized, let the serializer accept a NULL sink and return byte counts, instead of writing to /dev/null and asking for the file position.
+- redis-056 | Compute serialized size with a dry-run serializer, not by writing it somewhere | To learn how big something will be once serialized, let the serializer accept a NULL sink and return byte counts, instead of writing to /dev/null and asking for the file position. (also: x264)
 - redis-058 | Delete with tombstones; trim approximately at block granularity | Deleting from the middle of a packed block means a memmove plus re-encoding.
 - ripgrep-015 | Take the streaming path when the request provably does not need the whole input | A general mode may require all data in memory, yet most concrete requests in that mode do not use the generality.
 - ripgrep-016 | Defer position counters until a result needs them | If line or record numbers are shown only for hits, remember how far you have counted and count the skipped stretch when a hit is reported.
@@ -383,6 +386,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-029 | Set up eagerly for the overwhelmingly likely next step | When the next step is almost certain, prepare for it unconditionally at the start and remove the check-and-setup branch from the common path.
 - varnish-030 | Delete checks, features and optimizations that no longer pay | Re-measure hot-path checks, counters, fast paths and speculative features; remove those whose cost (parsing, locking, struct size, code complexity) exceeds their benefit, especially after the platform changes. (also: jemalloc)
 - volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr)
+- x264-013 | Carry the best score from one candidate set into the next and quit early | When the same problem is solved against several references, a cheap first stage predicts how good each one can become.
+- x264-014 | Filter equal, zero and out-of-range candidates before scoring | Predicted candidates often coincide with each other or with a position that was scored already.
+- x264-015 | Subtract the cost shared by a row from the threshold, and skip the row if nothing is left | When all candidates in a group share one cost term, take that term off the running threshold before scanning the group.
+- x264-016 | Order the tests of an all-clear check from cheapest to strictest | To prove that nothing needs to be done, start with a total that is cheap and conservative.
+- x264-017 | Leave a filter early when its thresholds make it a no-op | Filters controlled by strength parameters often do nothing for a whole edge or block.
+- x264-018 | Accept hints about unchanged regions and return what changed | The caller may already know which regions are identical to the previous frame.
+- x264-020 | Read past unwanted items without converting them | A stream that cannot seek must be read in order.
 - zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too. (also: LZ4)
 - zstd-022 | Bail out early when a cheap signal says the work won't pay | Before an expensive transform, look at a statistic you already have or can sample cheaply (the most frequent symbol's count, a whole-unit size estimate, an already tiny result) and skip straight to the…
 - zstd-023 | Defer index maintenance until a query needs it | If many inserted items will never be searched, make insertion O(1) by appending them to an unsorted run, and sort them into the real structure only when a lookup touches that bucket.

@@ -1,4 +1,4 @@
-# Lens: io (330 techniques)
+# Lens: io (331 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -151,9 +151,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-098 | Set up shared rings so the hot path never faults or indirects | Prefault shared-memory rings at creation, map them in one region when possible, and drop index tables that are always the identity.
 - libuv-099 | Cancel in-flight async operations directly | Cancel a specific outstanding request through the OS cancel call rather than by issuing a dummy request that supersedes it.
 - lz4-067 | Keep buffer addresses and file positions equal modulo the page size | After reading a small header, the following large reads start at an odd file position.
-- lz4-068 | Map the input file so that workers read it in place | With a pool of workers, a central reader copies everything twice: into its buffer, then into the job's buffer.
+- lz4-068 | Map the input file so that workers read it in place | With a pool of workers, a central reader copies everything twice: into its buffer, then into the job's buffer. (also: x264)
 - melonds-129 | Serialise into a memory buffer, then write once | Thousands of small `fread`/`fwrite` calls each pay library locking and bookkeeping.
-- melonds-139 | Cache compiled program binaries keyed by source hash, and compile incrementally | Shader compilation can take seconds. Hash the final source string and store the driver's program binary under that hash on disk. On the next run, load the binary instead of compiling. Programs that are… (also: Dolphin, DuckStation)
+- melonds-139 | Cache compiled program binaries keyed by source hash, and compile incrementally | Shader compilation can take seconds. Hash the final source string and store the driver's program binary under that hash on disk. On the next run, load the binary instead of compiling. Programs that are… (also: Dolphin, DuckStation, x264)
 - memcached-117 | Suspend a request on slow I/O, batch the submissions, resume on completion | When a request needs slow I/O (flash, an upstream server), reserve its response slot, queue the I/O, take the connection off the event loop and keep serving others.
 - memcached-118 | Prove a new I/O interface beats a tuned baseline, or delete it | Adopt a new kernel interface (io_uring and the like) behind a switch, size it for backpressure, measure it against the best version of the old path, and remove it if it doesn't win.
 - memcached-119 | Tier cold values to flash, keeping a tiny in-RAM pointer header | Keep keys and metadata in RAM, write cold values to SSD, and replace each in-memory object with a small header (page id, page version, offset).
@@ -171,6 +171,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-100 | Scan text in place instead of splitting it into a vector of strings | Splitting a whole file into `vector<string>` allocates one string per line, then copies each one again in a by-value loop.
 - mesen2-134 | Transfer only the window the viewer shows | Copying a whole data source to show a small part of it scales with the size of the source, not with what is on screen.
 - mesen2-148 | Keep synchronous console logging off by default | Writing to stdout with `std::endl` flushes on every line and can block when the terminal is slow.
+- meshopt-093 | Encode embedded binaries so that a later compressor still finds matches | When binary data must be stored as text and is compressed in transport, avoid codings that spread bytes over unaligned bit groups.
 - mgba-025 | Map files copy-on-write instead of reading and copying them | A private copy-on-write mapping loads pages on demand and copies only the pages that get modified, so a large file is never duplicated in full.
 - mgba-055 | Stream into a looping output buffer instead of one-shot submissions | Set up one long-lived circular hardware or OS buffer and write into it.
 - mgba-064 | Don't probe children eagerly to decorate a listing | Evaluate subdirectories on demand. Opening everything up front to decide what to display multiplies I/O, which hurts on slow storage.

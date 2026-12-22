@@ -211,12 +211,12 @@ Watch out: Use memcpy-style loads to respect aliasing and alignment. Structs wit
 Seen in dav1d: 70b66ff13f 2019-08-20 Loads 1, 2, 4 or 8 context bytes as one integer when it derives the coefficient skip context. • a495179a8a 2020-02-01 Overlays a pair of motion vectors with a 64-bit integer so both can be compared at once.
 
 ### dav1d-048 — Fill small runs with one store chosen by size class
-Lens: simd · Source: dav1d
+Lens: simd · Source: dav1d · Also: x264
 Principle: When a value must be written over 1, 2, 4, 8, 16 or 32 adjacent bytes in many parallel arrays, multiply it into a repeated word and store that. Choose the size once and do all arrays inside that case.
 Why it is faster: A generic fill call has a size dispatch, a loop and call overhead that exceed the work for short runs. One dispatch shared by a dozen arrays leaves a dozen plain stores.
 Applies elsewhere: Web / backend: In WebAssembly or with typed arrays, write through a 32-bit view for aligned runs. • Native / systems: Interval painting in allocators, tile maps and page tables. • Audio / DSP / graphics: Solid spans in rasterisers, or note and mute state per voice group. • Embedded: Word stores on 32-bit cores; check the alignment rules.
-Watch out: The inlined version grows code quickly with the number of arrays; the function table is the compact alternative. Benchmark both on your targets.
-Seen in dav1d: e3b5d4d044 2018-11-05 Groups the context updates by block size and writes each with a wide store: the first 1000 frames of Chimera went from 12.227 s in steps to 11.842 s. • 4385e7e161 2024-08-18 Replaced the large switch macros by a table of fill functions indexed by the log2 size: 16112 bytes smaller on x86-64, up to 1.6% faster on an Odroid C4 and 0.1 to 0.2% slower on the tested Intel server. • 9433da2daa 2026-10-08 Removed the indirect call where the size is already known: 93.412 to 93.560 fps on Zen 5.
+Watch out: The inlined version grows code quickly with the number of arrays; the function table is the compact alternative. Benchmark both on your targets. A wide load right after several narrow stores to the same bytes stalls.
+Seen in dav1d: e3b5d4d044 2018-11-05 Groups the context updates by block size and writes each with a wide store: the first 1000 frames of Chimera went from 12.227 s in steps to 11.842 s. • 4385e7e161 2024-08-18 Replaced the large switch macros by a table of fill functions indexed by the log2 size: 16112 bytes smaller on x86-64, up to 1.6% faster on an Odroid C4 and 0.1 to 0.2% slower on the tested Intel server. • 9433da2daa 2026-10-08 Removed the indirect call where the size is already known: 93.412 to 93.560 fps on Zen 5. • Also seen in x264 (x264-069): 4c03ec69fc 2010-03-14 Unified the rectangle functions and used function pointers for sizes only known at run time, which greatly cuts code size. • bee57e6df3 2011-05-04 Filled plane borders by words with aligned stores and small head and tail parts; about 4x faster. • 78ec787957 2008-03-01 Tested blocks for non-zero values in 64-bit steps.
 
 ### dav1d-049 — Build one element template and copy it, rather than writing fields per element
 Lens: simd · Source: dav1d
@@ -243,12 +243,12 @@ Watch out: The limiter must really return zero for the largest difference at eve
 Seen in dav1d: eaaf221868 2020-01-27 Uses INT16_MIN as padding, which is large as unsigned and very negative as signed. • 22c3594d86 2019-03-12 A better constant for the SSE4.1 version of the filter: 8x8 from 429.6 (ssse3) to 379.9 cycles.
 
 ### dav1d-052 — Subtract a bias so intermediates fit 16-bit lanes
-Lens: simd · Source: dav1d
+Lens: simd · Source: dav1d · Also: x264
 Principle: If the unsigned range of an intermediate just exceeds a narrow signed type, subtract a constant before storing it. Add the constant times the total filter weight in the final rounding term.
 Why it is faster: Sixteen-bit lanes double the elements per vector over 32-bit lanes and halve the size of the intermediate buffer. The correction merges into an existing constant, so it is free.
 Applies elsewhere: Web / backend: Delta encode against a minimum to fit a smaller typed array. • Native / systems: Frame-of-reference encoding in column stores. • Audio / DSP / graphics: Centre unsigned samples around zero before filtering. • Embedded: Lets Cortex-M4 dual 16-bit instructions handle unsigned 16-bit input.
-Watch out: Prove the bounds for the worst input including filter overshoot, and add a test that reaches them.
-Seen in dav1d: caca572516 2019-02-05 Subtracts a bias in high bit depth motion compensation, because an extreme combination of filter and pixels could overflow the 16-bit intermediates; a test now triggers this case. • 2e6c8a92d2 2018-11-30 Had changed the intermediates to 16 bits after showing that 12-bit input needs only two extra bits of precision.
+Watch out: Prove the bounds for the worst input including filter overshoot, and add a test that reaches them. It fails for filters whose taps have no constant sum.
+Seen in dav1d: caca572516 2019-02-05 Subtracts a bias in high bit depth motion compensation, because an extreme combination of filter and pixels could overflow the 16-bit intermediates; a test now triggers this case. • 2e6c8a92d2 2018-11-30 Had changed the intermediates to 16 bits after showing that 12-bit input needs only two extra bits of precision. • Also seen in x264 (x264-059): 0016a8049a 2010-11-13 Kept a 16-bit buffer for the half-pixel filter at 10-bit depth by padding the intermediate with a constant; the commit notes that it works up to and including 10 bits. • 7a1bfdd1f1 2009-01-19 Replaced a widening multiply, pack and add by one 16-bit multiply-add where the result is known to fit.
 
 ### dav1d-053 — Stay in 8-bit lanes by proving bounds and splitting the accumulator
 Lens: simd · Source: dav1d
@@ -267,12 +267,12 @@ Watch out: The case -32768 * -32768 saturates, and the instruction's rounding mu
 Seen in dav1d: 3e044a7dc5 2021-06-04 16-bit film grain on arm64: Cortex-A53 10396.8 to 9665.1, Cortex-A73 8718.3 to 7652.8, unchanged on Apple M1. • a8b13fc110 2021-06-03 Did the same multiplication in 16 instead of 32 bits for AVX2 high bit depth.
 
 ### dav1d-058 — Pad row strides that are multiples of a large power of two
-Lens: memory-layout · Source: dav1d
+Lens: memory-layout · Source: dav1d · Also: x264
 Principle: When rows are a multiple of 1024 or 4096 bytes apart, the same column of successive rows maps to the same few cache sets. Add one cache line to such strides.
 Why it is faster: A set-associative cache holds only 4 to 16 lines per set. Vertical access at an aliasing stride evicts its own rows although the cache is mostly empty. The extra line costs a tiny amount of memory per row.
 Applies elsewhere: Web / backend: Column scans over a large typed-array matrix with 1024 or 2048 columns show the same effect. • Native / systems: Matrix and grid code with power-of-two dimensions; also arrays of structs accessed by field. • Audio / DSP / graphics: Render or filter 1024, 2048 and 4096 wide images with padded rows. • Embedded: Small direct-mapped or 2-way caches suffer earlier; check table spacing too.
 Watch out: Interfaces that expect tightly packed rows need a copy or an explicit stride parameter.
-Seen in dav1d: 82eda83acd 2019-11-22 Adds 64 bytes to the picture stride when it is a multiple of 1024, to avoid L1 and L2 set collisions.
+Seen in dav1d: 82eda83acd 2019-11-22 Adds 64 bytes to the picture stride when it is a multiple of 1024, to avoid L1 and L2 set collisions. • Also seen in x264 (x264-077): b9dd9cfb16 2010-07-15 Avoided strides that are large powers of two; on Core 2, +3% speed at widths 898 to 960 and +6% at 1922 to 1984, with most other sizes unaffected.
 
 ### dav1d-059 — Pass data between passes as a compact stream in consumption order
 Lens: memory-layout · Source: dav1d

@@ -19,8 +19,8 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'soundtouch', prefix: 'soundtouch', name: 'SoundTouch', url: 'https://codeberg.org/soundtouch/soundtouch', license: 'LGPL-2.1-or-later' },
-  { repo: 'speexdsp', prefix: 'speexdsp', name: 'speexdsp', url: 'https://github.com/xiph/speexdsp', license: 'BSD-3-Clause' },
+  { repo: 'meshoptimizer', prefix: 'meshopt', name: 'meshoptimizer', url: 'https://github.com/zeux/meshoptimizer', license: 'MIT' },
+  { repo: 'x264', prefix: 'x264', name: 'x264', url: 'https://code.videolan.org/videolan/x264/-', license: 'GPL-2.0-or-later' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

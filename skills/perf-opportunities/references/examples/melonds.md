@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (25 cards)
+# Before/after examples for melonds cards (27 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -315,6 +315,28 @@ for (k=0;k<L;k++)
 }
 ```
 
+## melonds-051 — Read GPU results back asynchronously through a staging buffer
+
+### Generic form
+Before:
+```text
+for k in outputs
+    run_kernel(k)
+    read_blocking(device[k], host[k], size[k])       // waits each time
+```
+After:
+```text
+// staging is page-locked and large enough for one batch
+used = 0; pending = []
+for k in outputs
+    run_kernel(k)
+    start_read(device[k], staging + used, size[k])
+    pending.append((host[k], used, size[k]))
+    used += size[k]
+wait_for_device()
+for (dst, off, len) in pending: copy(dst, staging + off, len)
+```
+
 ## melonds-065 — Speculate on the region observed at first execution, with a cheap guard
 
 ### Generic form
@@ -566,6 +588,24 @@ buffer = growable bytes
 for field in fields: append field to buffer
 write(file, buffer)                          // one call
 // memory grows with the state; the same buffer serves in-memory snapshots
+```
+
+## melonds-139 — Cache compiled program binaries keyed by source hash, and compile incrementally
+
+### Generic form
+Before:
+```text
+program = compile(source, device)
+```
+After:
+```text
+key = device.name + device.vendor + driver.version + hash(source)
+file = read_if_exists(cache_path)
+if file exists and file.key == key and load(file.binary) succeeds
+    program = loaded binary
+else
+    program = compile(source, device)
+    write(cache_path, key, program.binary)        // failure to write is not an error
 ```
 
 ## melonds-145 — Upload only the dirty sub-ranges of a GPU texture

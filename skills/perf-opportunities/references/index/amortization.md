@@ -1,4 +1,4 @@
-# Lens: amortization (129 techniques)
+# Lens: amortization (133 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -64,6 +64,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-014 | Collect work from all ready sources in one loop pass, then submit once per destination | Don't flush after each client or request.
 - memcached-018 | Record hot-path side effects in a lossy per-thread buffer and replay them in bulk | When a request must trigger a structural update that needs a contended lock but not right away, append a small record to a per-thread ring buffer.
 - memcached-020 | Batch deferred actions into a periodic sweep instead of a timer per item | When many items each need an action at some later time, push them onto one list and process the list in a batch on a coarse periodic timer.
+- meshopt-034 | Remove repeated references once, before the passes that follow | If several passes walk a list with repeated entries and each filters or tolerates the repeats, make one compact list without duplicates first.
 - mimalloc-014 | Let the fast list run dry so maintenance piggybacks on the slow path | Put recycled items on a second list instead of the one you allocate from.
 - mimalloc-015 | Take a shared list in one exchange and never walk it to append | To drain a concurrent stack, exchange its head with "empty" and own the whole chain.
 - nats-033 | Wait briefly while a batch is still growing, then flush | After a write kick, delay the flush a little so more data joins the same write.
@@ -127,6 +128,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-036 | Process large sets in bounded batches with a resumable bookmark | When collecting work into fixed scratch space, loop in rounds instead of failing when it fills; release the lock between rounds and resume from a referenced bookmark element rather than from per-element…
 - varnish-037 | Drain the backlog before re-checking expensive status | While a consumer has work and no interruptions, keep dispatching; check an expensive health or status call once per drained backlog, not between every batch.
 - volk-004 | Compute sine and cosine together, sharing one argument reduction | When callers need both sin and cos of the same inputs, provide a combined kernel that reduces each argument once, evaluates both polynomials once, and derives both outputs from the same quadrant bits by…
+- x264-021 | Build all box sums with a running sum and let the integers wrap | The sum of every W-wide window follows from its neighbour by adding one sample and removing one.
+- x264-023 | Produce overlapping results as one slightly larger block | Two results that are shifted by one row or column share almost all of their samples.
+- x264-024 | Compute several related metrics from one shared transform | Larger Hadamard-type transforms are built from smaller ones.
 - zstd-038 | Turn short-period overlapping copies into wide copies with a fix-up table | A copy whose source is only a few bytes behind its destination replicates a short pattern and can't use plain wide copies. (also: LZ4)
 - zstd-039 | Spend heavily on one-time builds of structures reused many times | When a structure is built once and searched by many later operations, make the build expensive if that makes lookups cheaper: index more densely, sort fully, or lay data out for lookup alone.
 - zstd-040 | Reuse precomputed state only while the job is small relative to it | Precomputed state is tuned for a typical job.

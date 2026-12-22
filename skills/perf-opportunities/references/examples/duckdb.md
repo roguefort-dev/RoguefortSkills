@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (47 cards)
+# Before/after examples for duckdb cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -1115,4 +1115,25 @@ phase 2, thread p:                   // only p sees these keys
     for t in threads:
         for row in parts[t][p]: table[p][row.key] += row.value
 // best with many groups
+```
+
+## duckdb-137 — Keep hot writes core-local: per-thread accumulators, per-CPU counters, padded lines
+
+### Generic form
+Before:
+```text
+parallel for y in 0..rows
+    c = row_cost(y)
+    atomic_add(total, c)
+```
+After:
+```text
+// padding of 128 bytes also covers processors that prefetch line pairs
+parallel for w in 0..workers
+    s = 0
+    for y in rows * w / workers .. rows * (w + 1) / workers
+        s += row_cost(y)
+    partial[w].value = s                 // partial[] entries are 128 bytes apart
+total = 0
+for w in 0..workers: total += partial[w].value
 ```

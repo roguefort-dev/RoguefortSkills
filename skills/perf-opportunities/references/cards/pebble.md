@@ -251,12 +251,12 @@ Watch out: it relies on fast unaligned loads and a fixed endianness. Forgetting 
 Seen in Pebble: 564c40dedd 2026-01-13 `binaryfuse/bitpacking`: `Decode3` checks the maximum index once, then calls `unsafeGet16`/`unsafeGet32`. `encode4bpv` packs 8 nibbles per uint32. `EncodedSize` adds tail padding (+3 bytes for 10 bits per value). The filter's `mayContain` reads the packed bytes directly.
 
 ### pebble-040 — Give degenerate columns (all-zero, no-null, constant) a zero-byte encoding
-Lens: memory-layout · Source: Pebble
+Lens: memory-layout · Source: Pebble · Also: meshoptimizer
 Principle: Reserve an encoding tag meaning "every value is zero / absent / constant". The decoder then answers every query from the tag or a nil pointer, with no stored data.
 Why it is faster: Many flag columns are all false in practice. Storing nothing saves space, and a nil check is cheaper than a bit load.
 Applies elsewhere: Data / databases: Arrow-like validity bitmaps omitted when there are no nulls. • Web / backend: omit default-valued fields in serialized payloads. • Native / systems: dirty-page bitmaps in a VM that start as a "clean" tag.
-Watch out: every reader must handle the special tag. A missed case is a correctness bug, not just a slow path.
-Seen in Pebble: e8090bf998 2018-07-05 Experimental `ptable` omits the NULL bitmap when a column has no NULLs. • 5de92a430b 2024-07-10 A constant integer column has 0-byte deltas. • 55fcc6e95f 2024-08-21 `zeroBitmapEncoding`: `Bitmap.At` returns false when `data.ptr == nil`. It is used for the usually all-zero `isValueExternal` bitmap.
+Watch out: every reader must handle the special tag. A missed case is a correctness bug, not just a slow path. Reserve a second block code for data stored raw because it does not compress.
+Seen in Pebble: e8090bf998 2018-07-05 Experimental `ptable` omits the NULL bitmap when a column has no NULLs. • 5de92a430b 2024-07-10 A constant integer column has 0-byte deltas. • 55fcc6e95f 2024-08-21 `zeroBitmapEncoding`: `Bitmap.At` returns false when `data.ptr == nil`. It is used for the usually all-zero `isValueExternal` bitmap. • Also seen in meshoptimizer (meshopt-096): 3635f9e675 2024-12-04 Used the last control value to store a byte channel literally, removing header overhead for incompressible data. • 57b24b81c5 2024-12-06 Used the free control value for all-zero channels, saving header bits and making them faster to decode. • 6b4967f0e9 2026-02-26 Opacity maps whose cells all share one state are replaced by a special index with no stored data. • 9198929609 2026-06-18 Decoder also tests four consecutive group headers at once and bulk-copies or bulk-clears when all are 8-bit or all are 0-bit.
 
 ### pebble-041 — Add small summary or rank structures to bitmaps
 Lens: memory-layout · Source: Pebble
