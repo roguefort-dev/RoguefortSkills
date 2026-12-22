@@ -235,12 +235,12 @@ Watch out: Back-references and replacement templates number the groups, so chang
 Seen in ripgrep: 7227e94ce5 2023-08-04 Switched the glob-to-regex translation to non-capturing groups; the message reports memory reduced by about half in the linked regex issue. • Also seen in RE2 (re2-054): 3ebe734 2017-10-11 Turns on the "never capture" option for all pattern sets, which can only report ids; the comment notes that this might unblock some optimisations. • Also seen in Tantivy (tantivy-061): 8909d72832 2026-12-18 Rewrites capture groups that are never referenced into groups without capture before compilation, and renumbers the remaining ones. The comment names the per-group tracking and the size of the location buffers as the reason.
 
 ### ripgrep-035 — Use dynamic dispatch where calls are already batched
-Lens: compiler-build · Source: ripgrep
+Lens: compiler-build · Source: ripgrep · Also: Cap'n Proto
 Principle: Specialise generic code on types used in the inner loop, and erase the types that are touched once per block. The precondition is that the erased call moves a whole buffer.
 Why it is faster: Every type combination generates another copy of the full loop, costing compile time and instruction cache. One indirect call per tens of kilobytes is unmeasurable, whereas per-byte or per-record indirection would block inlining.
 Applies elsewhere: Web / backend: Keep middleware interfaces dynamic but pass batches of rows through them. • Native / systems: Specialise kernels on element type, and pass allocators or streams as interfaces. • Audio / DSP / graphics: Use virtual process(block) between plugins, with templated inner loops. • Embedded: Share one protocol core across transports through a function pointer that sends a full frame.
-Watch out: It holds only while the call stays batched. A later change to unbuffered single-byte reads would put the indirect call on the hot path.
-Seen in ripgrep: 96fbf60f42 2026-11-21 Erased the reader type behind a trait object in the generic search entry point, because reads happen once per buffer fill and so amortise the virtual call.
+Watch out: It holds only while the call stays batched. A later change to unbuffered single-byte reads would put the indirect call on the hot path. In a search tree, let one indirect call search a whole node, with the key comparison inlined inside it.
+Seen in ripgrep: 96fbf60f42 2026-11-21 Erased the reader type behind a trait object in the generic search entry point, because reads happen once per buffer fill and so amortise the virtual call. • Also seen in Cap'n Proto (capnp-026): 8707e73193 2018-04-29 The B-tree implementation is not a template; it receives a search-key object with a virtual method that searches one whole node, so there is one virtual call per level instead of one per comparison.
 
 ### ripgrep-036 — Keep cold set-up code out of the hot function and inline only tiny accessors
 Lens: compiler-build · Source: ripgrep · Also: Tantivy
@@ -363,12 +363,12 @@ Watch out: Sleep granularity can be far above 1 ms on some systems. Prefer a con
 Seen in ripgrep: 95cea77625 2017-01-06 Added a 1 ms sleep, after idle workers kept the CPU busy whenever output was piped into a pager and there were fewer files than threads. • 3d59bd98aa 2019-08-02 Used a blocking receive for a time; the current work-stealing version, whose deques do not block, sleeps for 1 ms again.
 
 ### ripgrep-056 — Enlarge the read buffer until refill overhead stops mattering
-Lens: io · Source: ripgrep
+Lens: io · Source: ripgrep · Also: Cap'n Proto
 Principle: Each refill costs a system call, a tail move and a restart of the scan. Pick a buffer that makes those rare yet still fits in a mid-level cache, using a real workload to choose.
 Why it is faster: Fixed per-refill cost is divided by bytes per refill. Growing the buffer has diminishing returns, and past the cache size it starts to evict its own data. Memory cost is per worker, not per file, if buffers are reused.
 Applies elsewhere: Web / backend: Tune proxy and file-copy buffers instead of keeping a library default. • Native / systems: Size stdio or decompressor buffers to amortise the call boundary. • Audio / DSP / graphics: Read audio streams from disk in blocks much larger than the render quantum. • Embedded: Use larger SPI or SD multi-block transfers, bounded by available RAM.
 Watch out: Larger buffers multiply by the number of connections or threads, and waiting to fill them adds latency for interactive sources.
-Seen in ripgrep: 46fb77c20c 2021-03-23 Raised the buffer from 8 KB to 64 KB: 2.109 s to 1.802 s on a large subtitle file without memory mapping, with system time falling from 1541.6 ms to 1337.9 ms. The message notes the process needs several megabytes anyway.
+Seen in ripgrep: 46fb77c20c 2021-03-23 Raised the buffer from 8 KB to 64 KB: 2.109 s to 1.802 s on a large subtitle file without memory mapping, with system time falling from 1541.6 ms to 1337.9 ms. The message notes the process needs several megabytes anyway. • Also seen in Cap'n Proto (capnp-065): dae17ff99f 2026-01-26 Makes the gzip input buffer configurable. Local benchmarks at 16 KiB instead of 4 KiB gave "nearly ~2.5x increase in speed / 60% decrease in CPU usage". • 40734f8d00 2026-02-05 Makes 16 KiB the size for all gzip helpers and drops the option, judging the extra memory small.
 
 ### ripgrep-057 — Buffer output in blocks unless a person is watching
 Lens: io · Source: ripgrep

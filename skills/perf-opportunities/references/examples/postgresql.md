@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (99 cards)
+# Before/after examples for postgresql cards (100 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -517,6 +517,31 @@ function fetch(ids, emit):
 // bitmaps of several indexes combine with AND and OR before any row is read
 // rows already in memory: 0.68-0.73x for 50,000 of 2^20; it pays where a page costs a read
 // index order and duplicates are lost: sort again if the query wants them
+```
+
+## postgresql-041 — Ask components only for the capabilities you will use
+
+### Generic form
+Before:
+```text
+fn call(target, request) {
+  result = start(target, request)
+  shared = make_shareable(result)           // allocation
+  early_calls = make_queue_for(shared)      // allocation
+  return {result: shared, early_calls: early_calls}
+}
+```
+After:
+```text
+fn call(target, request, no_early_calls) {  // the flag comes from the result's type
+  result = start(target, request)
+  if no_early_calls {
+    return {result: result, early_calls: DISABLED}   // static, raises an error if used
+  }
+  shared = make_shareable(result)
+  early_calls = make_queue_for(shared)
+  return {result: shared, early_calls: early_calls}
+}
 ```
 
 ## postgresql-053 — Change schemas in metadata instead of rewriting data

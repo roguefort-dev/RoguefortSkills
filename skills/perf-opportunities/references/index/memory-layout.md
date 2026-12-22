@@ -1,4 +1,4 @@
-# Lens: memory-layout (549 techniques)
+# Lens: memory-layout (550 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -7,7 +7,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-088 | Clone the first bytes of a circular array after its end so block loads never wrap | A block load that starts near the end of a circular array would have to be split. (also: hashbrown, Jolt Physics, Brotli)
 - abseil-089 | Let tiny tables fill completely and cap only large ones | The load-factor limit exists to keep probe sequences short.
 - abseil-090 | Keep the low part of a counter inline and visit the rest once every 128 steps | A hot counter does not need all its bits in the hot word.
-- abseil-092 | Move whole elements with a block copy when the type allows it | Moving an element to new memory is usually "construct a copy, destroy the original". (also: Folly)
+- abseil-092 | Move whole elements with a block copy when the type allows it | Moving an element to new memory is usually "construct a copy, destroy the original". (also: Folly, Cap'n Proto)
 - abseil-095 | Size the inline buffer to fill the bytes that exist anyway | A small-buffer container shares its storage between inline elements and a pointer with a capacity.
 - abseil-096 | Build a queue from linked blocks whose size grows to a limit | For first-in first-out use, link blocks and let each new block be larger than the last up to a cap. (also: crossbeam)
 - abseil-097 | Compute the checksum in the same pass that copies the data | Copying a buffer and checksumming it reads the same bytes twice.
@@ -18,7 +18,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-038 | Write shared cache lines only when something actually changed | A store to a line that other cores read invalidates their copies even when the stored value is identical.
 - aeron-039 | Design shared-memory control blocks line by line | In a memory-mapped or shared metadata block, give each independently written counter its own line or line pair, co-locate the fields a reader always needs together on one line, and align every atomically…
 - aeron-040 | Flatten pointer chains on hot paths | Each pointer hop (object → wrapper → buffer → field) is a dependent load that cannot start until the previous one finishes.
-- aeron-041 | Read and write messages in place with flyweights over raw bytes | Do not decode messages into objects. Overlay a reusable accessor (a flyweight) or a set of static (buffer, offset) functions on the bytes, and read or write fields directly at fixed offsets.
+- aeron-041 | Read and write messages in place with flyweights over raw bytes | Do not decode messages into objects. Overlay a reusable accessor (a flyweight) or a set of static (buffer, offset) functions on the bytes, and read or write fields directly at fixed offsets. (also: Cap'n Proto)
 - aeron-042 | Order fields by size and pad variable-length data so every field is naturally aligned | In wire formats and structs, order fields largest to smallest (or group by size), and align the end of variable-length fields to the next field's size.
 - aeron-043 | Align buffers and records to cache lines, and size allocations to allocator bins | Start I/O buffers and message slots on cache-line (or line-pair) boundaries, make record alignment a power of two that keeps headers inside one line, and request sizes and alignments the allocator can satisfy…
 - aeron-045 | Use the narrowest natural field width, and derive instead of storing | Store identifiers and offsets in the smallest width the domain needs, and keep one exact value from which cheap bit tricks derive the others, rather than storing redundant fields.
@@ -36,6 +36,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-067 | Split analysis from output with a compact buffer of packed decisions | Let a first pass write each decision as one word that holds code and argument, with raw items in a separate array.
 - brotli-068 | Lay out a cost table so that the inner loop walks along memory | If for each input symbol every model is evaluated, store the costs of one symbol for all models next to each other: `cost[symbol * models + model]` rather than one table per model.
 - brotli-069 | Keep only what the backward pass of a dynamic program needs | The forward pass often needs full costs for just the current row.
+- capnp-037 | Store each field as its difference from the default so a blank record is all zeros | Keep fields as `value XOR default`. A new record is then just zeroed memory, whatever the defaults are, and a getter costs one extra XOR with a constant known at compile time. Any reversible combination…
 - cmsisdsp-043 | Transpose the right-hand matrix into scratch so dot products read contiguous rows | Before a matrix multiply, copy the right-hand matrix transposed into a scratch buffer so every dot product walks two contiguous rows instead of one row and one strided column.
 - cmsisdsp-044 | Block and pack matrix multiply operands to fit cache levels | Split a large matrix multiply into blocks whose sizes are derived from the L1, L2 and L3 cache sizes, copy each block of both operands into contiguous packed buffers, and run a small register-tiled…
 - croaring-073 | Keep flat side arrays for whole-collection passes over a tree | If objects are found through a tree but some operations visit all of them in any order, keep a dense array of pointers plus a parallel array of small type tags.
@@ -104,8 +105,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - entt-056 | Keep live items as a prefix and recycle the tail | Hold live and free items in one array with a single boundary: everything before it is live, everything after it is free and ready for reuse.
 - entt-057 | Keep matching rows in the same leading positions of several arrays | When a loop always reads the same columns together, arrange those arrays so that rows present in all of them occupy positions 0 to n in the same order.
 - envoy-036 | Keep rarely-set sub-objects out of line and share one immutable default | When most instances leave a large optional part unset, store a null pointer instead of an inline member, and have the accessor return a reference to one process-wide default object when it is null. (also: Folly)
-- envoy-037 | Encode absence in the representation you already have | Use a nullable pointer, not an optional-of-pointer or optional-of-reference, and use an optional rather than a container when the relationship is zero-or-one.
-- envoy-038 | Pack many mostly-unset optional scalars into a sparse struct with presence bits | Replace N separate optional fields of the same type with presence bits plus a compact array that holds only the values that are set, and allocate the group only when any of them is set.
+- envoy-037 | Encode absence in the representation you already have | Use a nullable pointer, not an optional-of-pointer or optional-of-reference, and use an optional rather than a container when the relationship is zero-or-one. (also: Cap'n Proto)
+- envoy-038 | Pack many mostly-unset optional scalars into a sparse struct with presence bits | Replace N separate optional fields of the same type with presence bits plus a compact array that holds only the values that are set, and allocate the group only when any of them is set. (also: Cap'n Proto)
 - envoy-039 | Keep only the fields you read, not the whole parsed source | At construction, extract the handful of scalars an object needs from its config message and drop the message itself.
 - envoy-040 | Use a variant of small, type-specific classes instead of one class with fields for every kind | Model a family of matchers or predicates as separate small types held in a tagged union (or created by a typed factory), so each instance stores only what its kind needs.
 - envoy-042 | One owner, many references: never copy a parent's data into each child | Keep one copy of shared configuration in the parent (or one shared object) and give every child or consumer a reference to it.
@@ -177,7 +178,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-088 | Write to one buffer type and adapt destinations at the edges | Let the core produce into contiguous memory only.
 - fmt-089 | Recognise a wrapped container and append in bulk | A generic element-by-element output often hides a contiguous container.
 - fnl-015 | Store small vector tables as flat number arrays indexed by a masked hash | Keep a table of 2- or 3-component vectors as one flat array with the row size rounded up to a power of two.
-- folly-080 | Keep values in a dense array and hash only small indices to them | Put entries in a contiguous array and let the hash slots hold 32-bit positions in it.
+- folly-080 | Keep values in a dense array and hash only small indices to them | Put entries in a contiguous array and let the hash slots hold 32-bit positions in it. (also: Cap'n Proto)
 - folly-082 | Copy the whole fixed block instead of each live element | If elements can be copied as raw bytes and the storage is small or has the same capacity, copy the complete block.
 - folly-085 | Use blocks of slots with a free list for stable addresses | If elements need fixed addresses under insertion and erasure, allocate them in blocks, reuse erased slots through a free list, and skip holes when scanning. (also: EnTT)
 - folly-088 | Embed a lock in two spare bits of an existing word | When millions of objects each need rare locking, use two bits, one for held and one for waiters, inside a byte that also stores data.
@@ -328,7 +329,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-051 | Size node classes to the observed distribution, with the header in one cache line | In adaptive containers, keep hot per-node metadata in one fixed-size header that fits a cache line, size inline storage to real key lengths, and add capacity classes where real fan-out clusters.
 - nats-052 | Lay out precomputed results the way the consumer iterates them | Shape a cached result for its hot loop: partition it into flat arrays by handling kind, use slices rather than maps for anything iterated per message, and sort entries so consecutive items share a destination.
 - nats-053 | Prefer a simple fast encoding over a clever compact one | Measure both CPU and bytes before adopting a space-optimizing encoder; a small size gain rarely justifies a large CPU cost on a hot path.
-- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil)
+- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil, Cap'n Proto)
 - netty-040 | Keep ASCII protocol text as bytes, not as wide strings | Header names, methods, status lines and pass-through payloads are ASCII on the wire. (also: ripgrep)
 - netty-041 | Size defaults and metadata from the common case and the exact bound | Choose initial capacities, per-connection buffer sizes and allocator metadata from what the typical workload actually uses and from the protocol's exact limits, not from a generous worst case.
 - nginx-034 | Shrink the objects you allocate per request or connection | Any object that exists once per unit of concurrency should be as small as possible. (also: Netty, Seastar, Pebble)
@@ -342,7 +343,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-044 | Intern identical values: keep one copy and share the pointer | When many entries carry the same value, or many config entries refer to the same resource, deduplicate at build time and let them all point to a single instance. (also: Kafka, NATS, Seastar)
 - nginx-045 | Audit the per-connection memory of library defaults | Libraries can quietly allocate large state for each session for features you never use.
 - onetbb-025 | Keep wait queues in one global table, hashed by address | A lock needs a wait queue only while somebody waits.
-- onetbb-026 | Grow an array by adding segments that double in size | Store a growing array as a short table of segments, each as large as all earlier ones together.
+- onetbb-026 | Grow an array by adding segments that double in size | Store a growing array as a short table of segments, each as large as all earlier ones together. (also: Cap'n Proto)
 - opus-097 | Store identical lookup-table rows once and index into them | When generated or computed tables contain many identical rows, emit each distinct row once, trimmed to its useful length and stored in the narrowest type, and use a small index of offsets or aliases.
 - pcsx2-010 | Group hot lookup tables into one cache-aligned block | Placing related hot tables as separate globals lets the linker scatter them. (also: fmt)
 - pcsx2-014 | Store entries by value in a sorted array and binary-search it | A vector of pointers to separately allocated records costs a pointer chase and a likely cache miss per comparison. (also: LMDB)
@@ -447,7 +448,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-082 | Approximate large counters with a few bits: probabilistic logarithmic counting with lazy decay | Increment a small counter with decreasing probability (Morris counting) so 8 bits can represent millions of events, store it next to a coarse timestamp in existing header bits, and decay it lazily when the…
 - ripgrep-040 | Reuse the parent node when a child contributes nothing | In an immutable chain of scopes, do not add a link for a scope with no content; return the parent itself. (also: esbuild, Jolt Physics)
 - rocksdb-054 | Pack the fields the hot path reads together, and move the rest away | Group the data a hot loop actually touches into as few cache lines as possible: hot fields first, statistics and init-only fields last. (also: jemalloc, PostgreSQL, zlib-ng, RE2, Box2D)
-- rocksdb-055 | Shrink hot objects: remove padding, drop derivable fields, share instead of copy | Order fields so the compiler inserts no padding, remove members that can be derived or held once elsewhere, and keep a pointer to shared configuration instead of a copy in every object. (also: Jolt Physics, Varnish)
+- rocksdb-055 | Shrink hot objects: remove padding, drop derivable fields, share instead of copy | Order fields so the compiler inserts no padding, remove members that can be derived or held once elsewhere, and keep a pointer to shared configuration instead of a copy in every object. (also: Jolt Physics, Varnish, Cap'n Proto)
 - rocksdb-058 | Separate what you search from what you return (struct of arrays) | Lay out the search keys contiguously and the payloads in a separate region, and deduplicate repeated keys, so a search touches only key bytes. (also: jemalloc, TigerBeetle, Box2D)
 - rocksdb-059 | Prefix-compress sorted keys, with restart points only where you need to seek | In a sorted run, store each key as (shared length, suffix) relative to the previous key, keep a full key every K entries so binary search still works, and store a prefix shared by the whole block only once. (also: Pebble)
 - rocksdb-060 | Index with the shortest key that separates two blocks, and nothing more | An index entry only needs some key between block A's last key and block B's first key. (also: Pebble, SQLite, Tantivy)

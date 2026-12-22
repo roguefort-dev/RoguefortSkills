@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (122 cards)
+# Before/after examples for haproxy cards (124 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -464,6 +464,34 @@ function on_frame():
         if next_row % 8 == 0 and now() - start >= 80 ms: break
     if next_row == height:
         upload(image); running = false
+```
+
+## haproxy-024 — Run newly woken follow-up work in the same pass, right after its producer
+
+### Generic form
+Before:
+```text
+fn run(queue) {
+  while queue.length > 0 {
+    task = queue.shift()
+    for follow_up in task() {        // a task returns the tasks it schedules
+      queue.push(follow_up)
+    }
+  }
+}
+```
+After:
+```text
+fn run(queue) {                      // a different order by design
+  while queue.length > 0 {
+    task = queue.shift()
+    at = 0                           // insertion point, reset for every task
+    for follow_up in task() {
+      insert_at(queue, at, follow_up)
+      at += 1                        // follow-ups keep their own order
+    }
+  }
+}
 ```
 
 ## haproxy-025 — Summarize "who has work" in per-thread or per-queue bits
@@ -3033,6 +3061,37 @@ function on_event(c, bits):
             return
 // counted: 6 calls -> 2 for a connection with one short message that the peer closes
 // the flags and the hang-up bit are not there on every platform: keep the long way
+```
+
+## haproxy-149 — Forward bulk payloads without copying them through intermediate buffers
+
+### Generic form
+Before:
+```text
+fn relay(source, sink) {
+  buffer = new_array(4096)
+  loop {
+    n = source.read(buffer)
+    if n == 0 {
+      return
+    }
+    sink.write(buffer, n)            // every byte copied in and out
+  }
+}
+```
+After:
+```text
+fn relay(source, sink) {
+  buffer = new_array(4096)
+  n = source.read(buffer)            // one cheap try for short streams
+  if n > 0 {
+    sink.write(buffer, n)
+  }
+  if n == 0 || kernel_relay(source, sink) {   // false: not supported for this pair
+    return
+  }
+  relay_by_copy(source, sink)        // the loop above
+}
 ```
 
 ## haproxy-150 — Size each read to what the next layer will consume in one step

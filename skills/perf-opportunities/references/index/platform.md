@@ -1,4 +1,4 @@
-# Lens: platform (130 techniques)
+# Lens: platform (131 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -10,6 +10,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-131 | Store emulated flags in the host's bit layout | Lay out the emulated status bits to match the host register's bit positions.
 - blake3-043 | When the widest kernel is missing, loop over the next best one, not the portable one | A new bulk operation often exists for one instruction set only.
 - box2d-078 | Wrap native vector instructions per platform instead of emulating a foreign set | Define the few vector operations the kernel needs and implement each directly for every instruction set, plus a scalar version.
+- capnp-075 | Pack constant descriptors into one string so the loader has nothing to patch | A static record of pointers to strings must be patched at load time in position-independent programs.
 - dolphin-095 | Let the real-time callback pull data directly | An extra thread that fills a buffer the audio callback then copies adds a hop, a copy and latency.
 - dolphin-130 | Back shared memory mappings with a RAM filesystem | Mapping a file from a disk-backed directory to get shared memory can cause the kernel to write the pages back to disk.
 - dolphin-132 | Keep JIT tables within reach of short addressing | On x86-64, code can reach data with a 32-bit absolute or RIP-relative displacement only if the data is within about 2 GB. (also: PCSX2)

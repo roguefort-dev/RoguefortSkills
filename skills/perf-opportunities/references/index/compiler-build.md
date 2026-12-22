@@ -1,4 +1,4 @@
-# Lens: compiler-build (268 techniques)
+# Lens: compiler-build (270 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -10,7 +10,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-073 | Check that outlining a slow path does not cost the fast path | Moving rare code out of an inlined function helps when the call can be the last action.
 - abseil-077 | Let inline assembly accept memory operands | When an instruction is wrapped in inline assembly, describe its operand as memory instead of a register holding an address.
 - abseil-078 | Do not emit clean-up for states that cannot occur | After an early return on error, the remaining code knows the result is good.
-- abseil-079 | Move instructions from the call site into the callee | When a macro or helper is used in thousands of places, count the instructions per use. (also: fmt)
+- abseil-079 | Move instructions from the call site into the callee | When a macro or helper is used in thousands of places, count the instructions per use. (also: fmt, Cap'n Proto)
 - abseil-080 | Identify a type by the address of a static object | Give each type one static byte and use its address as identity.
 - ares-010 | Generate fast and exact variants from one description | Describe the behavior once in a small DSL and generate both a coarse version and a fine-grained version from it.
 - ares-021 | Remove type-erased callbacks from hot paths | A `std::function`-style member is checked and then called indirectly on every use, and the compiler can't inline it.
@@ -24,6 +24,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-134 | Resolve argument moves as a parallel copy | When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other.
 - blake3-019 | Write the plain idiom when the compiler can select a better instruction from it | A hand-chosen trick fixes one instruction, while a well-known idiom tells the compiler what is meant. (also: LMDB)
 - brotli-056 | Compute derivable tables at start-up or on first use instead of shipping them | If a large constant table can be produced by a few lines of code, leave it zero-initialised in the binary and fill it once.
+- capnp-029 | Bind the release function to the type instead of storing or looking it up per object | A general owning pointer carries a second word that says how to release the object, and calls it indirectly.
+- capnp-031 | Compile the protected call into the caller and share only the error translation | A helper that runs a callback and converts exceptions into a result is often built around an indirect call so that its code exists once.
 - cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size…
 - croaring-057 | Expose only the hot fields so accessors can be inlined | Keep a type opaque, but publish a small structure with its most used fields and make it the first member of the private one.
 - crossbeam-026 | Let the compiler choose a native atomic by size and alignment and fall back to a lock only otherwise | In a generic atomic container, test at compile time whether the type has the size and at least the alignment of an integer atomic.
@@ -104,7 +106,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-203 | Move heavy implementations out of widely included headers | Code defined in a header is re-parsed and re-instantiated by every file that includes it. (also: fmt)
 - flycast-204 | Let the build tool run compiler processes across projects in parallel | The compiler's per-file parallelism (`/MP`) stops at project boundaries.
 - flycast-215 | Specialise the parser per record type and continue through a function pointer | Use template parameters for the record layout so each vertex format compiles to straight-line code.
-- fmt-060 | Erase argument types at the call and keep one shared worker | Let the generic function do nothing but turn its arguments into a uniform array of tagged values.
+- fmt-060 | Erase argument types at the call and keep one shared worker | Let the generic function do nothing but turn its arguments into a uniform array of tagged values. (also: Cap'n Proto)
 - fmt-062 | Store one function pointer instead of a virtual interface | If an abstraction has a single overridable operation that is rarely called, keep its address as a plain field. (also: EnTT)
 - fmt-064 | Validate constant input at compile time | Patterns, queries and schemas that are literals in the source can be checked by the compiler.
 - fmt-069 | Write hot headers so that unoptimised builds stay small | Debug builds translate every abstraction literally.
@@ -221,7 +223,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-027 | Combine many parts as a balanced tree rather than a chain | When a macro, template or builder joins n components with a two-way operation, group them so that the nesting depth is log n and not n.
 - re2-052 | Fix a sentinel at a compile-time constant so the hot loop needs no register for it | If a loop compares with a value that varies per instance only because of how things were numbered, change the numbering so the value is always the same constant.
 - ripgrep-034 | Compile out result details nobody reads | Generated patterns, queries or shaders often request details by default. (also: RE2, Tantivy)
-- ripgrep-035 | Use dynamic dispatch where calls are already batched | Specialise generic code on types used in the inner loop, and erase the types that are touched once per block.
+- ripgrep-035 | Use dynamic dispatch where calls are already batched | Specialise generic code on types used in the inner loop, and erase the types that are touched once per block. (also: Cap'n Proto)
 - ripgrep-036 | Keep cold set-up code out of the hot function and inline only tiny accessors | Mark rare or once-per-file code as never inlined, and mark small cross-module helpers used per record as inlinable. (also: Tantivy)
 - ripgrep-037 | Give shipped binaries a separate whole-program build profile | Keep the everyday profile quick to compile and add a second one with full link-time optimisation, a single code-generation unit and no unwinding, used only for release artefacts.
 - seastar-089 | Keep the async result in one canonical slot; allocate only when something must wait | Do not heap-allocate a shared state block for every promise/future pair.
@@ -232,7 +234,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-094 | One reusable task per async loop, not one continuation per iteration | Implement async loops as a single heap state object that re-arms itself on each pending step and keeps iterating synchronously while steps are ready.
 - seastar-095 | Wait for N operations with one continuation, starting from the last | To wait for many futures, keep one state object that waits on a single pending future at a time, starting with the last; when it wakes, sweep every future that completed meanwhile before waiting again. (also: LMDB)
 - seastar-096 | Carry errors as values through async chains; never throw to convert | Move the exception object (or error code) through the chain as data, check `failed()` before extracting values, pass exception handles by rvalue, and when a rethrow is unavoidable, inline it.
-- seastar-097 | Hand results along a chain by relinking, and run the successor next | When one async result simply forwards to another promise, splice the two links together instead of adding a forwarding continuation; when a result arrives for a chained continuation, run that continuation… (also: Folly)
+- seastar-097 | Hand results along a chain by relinking, and run the successor next | When one async result simply forwards to another promise, splice the two links together instead of adding a forwarding continuation; when a result arrives for a chained continuation, run that continuation… (also: Folly, Cap'n Proto)
 - seastar-099 | Let nested coroutine frames live inside the caller (heap allocation elision) | When a callee coroutine is awaited immediately and finishes before the caller resumes, place its frame inside the caller's frame instead of on the heap.
 - seastar-100 | Amortize producer/consumer switches: buffered generators and direct transfer | Let a generator fill a small fixed buffer and suspend only when it is full; when no preemption is pending, transfer control directly to the other coroutine instead of through the scheduler.
 - seastar-101 | Count the moves in generic plumbing | In template glue that every async call expands, construct values in their final place, return references to internal state, move the user's callable exactly once, and keep function shapes simple enough for…
@@ -253,7 +255,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-118 | Compile one source file twice with renamed symbols | To run two instances of the same engine against different state, include the implementation twice, with macros that rename its globals and entry points the second time.
 - snes9x-124 | Policy templates for pixel kernels, picked once per batch | Express each kernel variant as a template combining small policy types (blend op × pixel plotter × tile walker). (also: Highway)
 - snes9x-150 | Paste opcode bodies into one switch, build as one unit | Put all opcode cases in a single `switch` by including generated fragment files, and compile the component's sources as one translation unit.
-- tantivy-060 | Override bulk operations in adapters and wrappers | An interface often has a slow default for iteration and range reads, built from single reads.
+- tantivy-060 | Override bulk operations in adapters and wrappers | An interface often has a slow default for iteration and range reads, built from single reads. (also: Cap'n Proto)
 - tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon, EnTT)
 - tokio-061 | Make type-dependent branches compile-time constants | When a branch depends only on properties of a type (size, alignment, capability), express it as a compile-time constant so the untaken arm is never instantiated.
 - tokio-062 | De-genericize internals and compile out unused subsystems | Internal types that are generic only for flexibility nobody uses should be made concrete.

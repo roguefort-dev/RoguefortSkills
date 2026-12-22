@@ -1,4 +1,4 @@
-# Lens: laziness (432 techniques)
+# Lens: laziness (433 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -30,6 +30,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-022 | Check once whether a selector map is constant, then use a loop that never evaluates the selector | If a table chosen per item turns out to be the same for every selector value, find that out when the map is loaded and run a loop with the table fixed.
 - brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic.
 - brotli-025 | Detect regions that cannot benefit and route them around the expensive stage | Some embedded data, for example base64 text or already compressed payloads, never yields matches.
+- capnp-009 | Once a placeholder has resolved, create new requests directly on the real target | A proxy for something not yet known has to accept requests in a general form.
 - cmsisdsp-001 | Represent a matrix-vector product as a lazy expression fused into its consumer | Model a matrix-vector product as a non-owning lazy expression that computes small blocks of output rows on demand, so it can be fused with surrounding elementwise operations such as accumulation without…
 - croaring-022 | Stop counting as soon as the decision is settled | When a count is only compared with a threshold, pass the threshold in and return once it is exceeded.
 - croaring-025 | Recognise the absorbing value and stop working on that part | Many operations have a value that ends the calculation: a full set in a union, an empty set in an intersection, zero in a product.
@@ -379,7 +380,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-012 | Rank by index first; build state only for the winners | In a beam or n-best search, let the inner loop record only a score, a parent number and a choice.
 - speexdsp-014 | Record side data only where a consumer provided a place | If one component keeps a full buffer just in case another asks for it later, turn the relation round.
 - speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
-- sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep)
+- sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto)
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read.
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.

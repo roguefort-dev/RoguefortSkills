@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (80 cards)
+# Before/after examples for envoy cards (81 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -444,6 +444,35 @@ After:
 ```text
 struct Task: function; context; extra: pointer or null
 struct Extra: deadline; onExpire callback      # only when used
+```
+
+## envoy-037 — Encode absence in the representation you already have
+
+### Generic form
+Before:
+```text
+fn move_out(slot) {              // {present, pointer}: two words with padding
+  if slot.present {
+    result = {present: true, pointer: slot.pointer}
+    slot.present = false
+    return result
+  }
+  return {present: false, pointer: 0}
+}
+fn is_set(slot) {
+  return slot.present
+}
+```
+After:
+```text
+fn move_out(slot) {              // {pointer}: 0 means absent, no valid object is at 0
+  result = {pointer: slot.pointer}
+  slot.pointer = 0               // unconditional: harmless if it was already 0
+  return result
+}
+fn is_set(slot) {
+  return slot.pointer != 0
+}
 ```
 
 ## envoy-038 — Pack many mostly-unset optional scalars into a sparse struct with presence bits

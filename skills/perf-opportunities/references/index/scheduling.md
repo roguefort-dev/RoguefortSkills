@@ -1,10 +1,11 @@
-# Lens: scheduling (191 techniques)
+# Lens: scheduling (192 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - box2d-074 | Limit the number of refinement steps per item and carry on | Event-driven refinement can loop almost without end in jammed situations.
+- capnp-056 | If the awaited work is next in line anyway, run it and carry on without suspending | Before a task suspends on a result, check whether the event that would resume it is already the next one to run.
 - croaring-086 | Combine many inputs smallest first with a heap | When merging many sets with a pairwise operation, keep them in a min-heap by size, take the two smallest, combine them and push the result back.
 - crossbeam-071 | Report a lost race to the caller instead of retrying inside | Give a try-operation three results: got something, nothing there, or lost a race.
 - curl-020 | Drive many operations from one thread with resumable state machines | Write each protocol step as a state that returns "would block" instead of blocking, so a single thread can multiplex many operations over one readiness wait.
@@ -77,7 +78,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-021 | Split runnable work into classes with CPU budgets; isolate heavy and self-requeuing work | Run urgent, normal, bulk and heavy work from separate queues with budgeted shares, demote work that keeps re-waking itself, allow at most one heavy item per loop, and let unused budget flow to the next class.
 - haproxy-022 | Bound the batch run per loop iteration, and re-derive the bound when the architecture changes | Cap how many tasks run between two polls so I/O and other queues are serviced regularly, run each task at most once per pass, and recompute the cap when the scheduler's structure changes.
 - haproxy-023 | Give long operations a per-call budget and make them yield | Any loop whose length depends on input or configuration (rule lists, purges, peer updates, frames in a buffer, interpreted code) must process a bounded quantum, save its position and requeue itself. (also: memcached, FastNoiseLite)
-- haproxy-024 | Run newly woken follow-up work in the same pass, right after its producer | When a task wakes another during this loop iteration, run it before polling again, and insert it right after the current task so it uses the data while it is still in cache. (also: H2O, Tokio)
+- haproxy-024 | Run newly woken follow-up work in the same pass, right after its producer | When a task wakes another during this loop iteration, run it before polling again, and insert it right after the current task so it uses the data while it is still in cache. (also: H2O, Tokio, Cap'n Proto)
 - haproxy-025 | Summarize "who has work" in per-thread or per-queue bits | Keep one bit per thread or per queue, set on enqueue and cleared when drained, so "any work for me?" and "which queue?" are a single load and test; drop the summary if it is more expensive to maintain than to…
 - haproxy-026 | Wake exactly the thread that has work, and let one waker do the broadcasting | When handing work to a sleeping thread, signal only that thread through its own wake channel, and when many producers would wake the same subscribers, let one thread at a time own the wake-up duty.
 - haproxy-027 | Make wakeups readiness-driven, not speculative | Instead of waking a consumer "just in case", let it subscribe: if the resource is already ready, schedule it immediately, otherwise arm the event; skip wakeups for consumers that declared they will not…

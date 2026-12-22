@@ -1,4 +1,4 @@
-# Lens: amortization (173 techniques)
+# Lens: amortization (175 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -17,6 +17,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-022 | Store padded keys in an index so that small movements need no update | Index a slightly enlarged box, and touch the index only when the true box leaves the stored one.
 - box2d-023 | Stop propagating a dirty mark at the first ancestor that already has it | When marks travel from leaf to root, an ancestor that is already marked guarantees that everything above it is marked too.
 - brotli-028 | Append bookkeeping events to small logs and reconcile them in batches | If every operation has to be tracked, for example allocations for later clean-up, append it to a fixed array.
+- capnp-011 | Count deleted slots as load, and rebuild for the live size | In an open-addressing table, deletion markers lengthen probes exactly like live entries.
+- capnp-013 | Build nested text as a tree of pieces and flatten it once | When functions return text that their callers embed in larger text, return a node holding the pieces and the total length.
 - croaring-029 | Switch from in-place inserts to one merge pass when the structure must change | Inserting many keys into a sorted array one by one moves the tail each time.
 - croaring-030 | Answer sorted queries in one pass that carries the running prefix | When many rank or prefix-sum queries arrive in ascending order, keep the running total and the position from the previous query and only process the stretch between the two. (also: Tantivy)
 - crossbeam-012 | Batch small deferred frees, but push large ones out at once | Deferred reclamation collects items in a thread-local bag by count.
@@ -40,13 +42,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffx-012 | Convert input formats before a multi-tap filter, not inside its loader | If a filter reads each pixel from several neighbours, a conversion in the loader runs taps x channels times per output.
 - filament-013 | Restore a good memory order in small steps | Hierarchies stay fast to walk if parents precede children in memory.
 - fnl-004 | Apply linear coordinate transforms once, before the loop that rescales the input | A skew or rotation is linear, so transforming and then scaling equals scaling and then transforming.
-- folly-019 | Honour exact reserve requests only when they are far from the current size | Give a one-time reserve the exact capacity it asked for, but keep geometric growth when the request is just above the present capacity.
+- folly-019 | Honour exact reserve requests only when they are far from the current size | Give a one-time reserve the exact capacity it asked for, but keep geometric growth when the request is just above the present capacity. (also: Cap'n Proto)
 - folly-021 | Sweep dead entries only when a fixed fraction may be dead | When members of a list expire independently, do not scan the list at each expiry.
 - folly-022 | Buffer samples per thread or core and digest them in batches | When folding one sample into a summary is expensive, append raw samples to a small local buffer.
 - folly-023 | Hold samples for the common divisor of all bucket widths | A multi-resolution time series only has to place a sample in the right bucket.
 - folly-025 | Return queue capacity in batches | In a bounded queue, let producers count what they add and consumers count what they remove.
 - folly-028 | Skip the restore step between tasks with the same context | When consecutive tasks need the same ambient state, change it only when the next task differs. (also: oneTBB)
-- h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS, Netty, Envoy, memcached, FFmpeg, Seastar)
+- h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS, Netty, Envoy, memcached, FFmpeg, Seastar, Cap'n Proto)
 - h2o-023 | Accumulate control-plane changes and reconcile them once | Do not issue a kernel call for every interest change or submission.
 - h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL)
 - h2o-025 | Switch strategies at a measured break-even size | A technique with a fixed setup cost (compression framing, creating a pipe, zero-copy bookkeeping) pays off only above some payload size. (also: Abseil)
@@ -153,7 +155,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-017 | Apply a costly correction to one part per step, in rotation | If each of M parts drifts slowly out of a constraint, you do not have to correct all of them on every step.
 - sqlite-048 | Write immutable batches and merge them, instead of updating large structures in place | Collect new entries into small sorted segments and merge segments into larger ones over time, rather than rewriting a big structure on every insert. (also: Tantivy)
 - sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later. (also: LuaJIT)
-- sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x, Folly, Tantivy)
+- sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x, Folly, Tantivy, Cap'n Proto)
 - sqlite-051 | Check rare conditions periodically, not on every step | Poll for interrupts, progress callbacks and rare error flags only at loop back-edges or every N units of work.
 - sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg, mold, Faiss, Brotli)
 - sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy, Abseil)

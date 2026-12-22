@@ -1,4 +1,4 @@
-# Lens: observability (178 techniques)
+# Lens: observability (179 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -14,6 +14,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-154 | Keep frame pointers so hot spots stay measurable | Build native code with frame pointers, including leaf functions, so sampling profilers produce reliable stack traces in production builds.
 - blake3-046 | Vary the buffer offset within a page while benchmarking | Speed can depend on where a buffer starts relative to cache lines and pages.
 - box2d-080 | Record the inputs of a deterministic system instead of its state | If identical inputs lead to identical states, a log of calls is a complete description of a run.
+- capnp-077 | Let the structure detect that its performance assumption is broken and say so once | A hash table is fast only while the hash function is good.
 - cmsisdsp-047 | Subtract calibrated harness overhead and keep setup out of timed regions | When timing small kernels through a benchmark harness, time an empty call through the same dispatch path several times, average it, and subtract it from every measurement; move expensive setup such as checked… (also: webgl-noise)
 - croaring-091 | Re-measure size cutoffs whenever a kernel changes | A cutoff between two implementations is a measurement frozen in code.
 - croaring-092 | Benchmark varied inputs, skewed shapes and each path by force | Cycle through many different inputs so the branch predictor cannot learn them.

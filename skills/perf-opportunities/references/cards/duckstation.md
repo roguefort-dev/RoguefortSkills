@@ -1243,12 +1243,12 @@ Watch out: —
 Seen in DuckStation: The dispatcher in `EmitASMFunctions` jumped into compiled blocks with `blx RARG1` (ARM32) and `blr RXARG1` (ARM64). The commit notes this is “not a subroutine call”, so these became `bx`/`br`. 2da692b34 2024-12 “CPU/Recompiler: Swap bl{x,r} for b{x,r} on ARM”
 
 ### duckstation-216 — Reset only the used prefix of a large buffer
-Lens: jit-interpreters · Source: DuckStation · Also: Brotli
+Lens: jit-interpreters · Source: DuckStation · Also: Brotli, Cap'n Proto
 Principle: If a buffer is filled from the front, record a high-water mark and clear or flush only up to it on reset. Clearing a 48 MB code region that is mostly empty wastes bandwidth and instruction-cache flush time.
 Why it is faster: —
 Applies elsewhere: arena allocators that reset a bump pointer; zeroing only the used part of a reusable network buffer; `std::vector::clear()` keeping capacity.
-Watch out: A table that must hold a known state needs one full initialisation, then resets up to the highest index touched.
-Seen in DuckStation: `CPU::CodeCache::ResetCodeBuffer()` did `memset(s_code_ptr, 0, RECOMPILER_CODE_CACHE_SIZE)` plus a full `FlushInstructionCache`. It now zeroes and flushes only `s_code_used` and `s_far_code_used`, and skips both when they are 0. The commit says this “saves writing 48MB every reset”. 3687697d0 2025-01 “CPU/CodeCache: Only reset used portion of buffer” • Also seen in Brotli (brotli-026): 94cd708 2015-08-10 The inverse move-to-front transform keeps `mtf_upper_bound` and rebuilds only that prefix, four entries at a time by adding `0x04040404`. • 043a99e 2016-04-29 Later made the slot before the table addressable, which simplifies the shifting loop.
+Watch out: A table that must hold a known state needs one full initialisation, then resets up to the highest index touched. In test builds, check on each reset that everything beyond the mark is still zero.
+Seen in DuckStation: `CPU::CodeCache::ResetCodeBuffer()` did `memset(s_code_ptr, 0, RECOMPILER_CODE_CACHE_SIZE)` plus a full `FlushInstructionCache`. It now zeroes and flushes only `s_code_used` and `s_far_code_used`, and skips both when they are 0. The commit says this “saves writing 48MB every reset”. 3687697d0 2025-01 “CPU/CodeCache: Only reset used portion of buffer” • Also seen in Brotli (brotli-026): 94cd708 2015-08-10 The inverse move-to-front transform keeps `mtf_upper_bound` and rebuilds only that prefix, four entries at a time by adding `0x04040404`. • 043a99e 2016-04-29 Later made the slot before the table addressable, which simplifies the shifting loop. • Also seen in Cap'n Proto (capnp-010): 15aa868b43 2013-03-20 Arenas gained a reset for reuse between messages; it clears from the start of the segment to the current allocation position only. • 2bcb6e6957 2013-03-22 Reuse was simplified to a caller-supplied first segment, and reuse comparisons were added to the benchmarks.
 
 ### duckstation-217 — Base JIT space reservations on real code expansion
 Lens: jit-interpreters · Source: DuckStation

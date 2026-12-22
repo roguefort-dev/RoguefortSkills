@@ -1,4 +1,4 @@
-# Lens: simd (307 techniques)
+# Lens: simd (308 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -24,6 +24,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-045 | Choose encodings in which all-zero bytes are the neutral element | Represent state so that zero means nothing happens: store changes instead of absolute values, make index zero mean null, and use inverse mass so that zero means immovable.
 - box2d-046 | Load whole records and transpose them instead of gathering field by field | To build structure-of-arrays vectors from scattered records, load each record with one aligned vector load and transpose the block. (also: Faiss)
 - box2d-047 | Write back only the part of a record that the step modified | Arrange fields so that everything an operation changes sits together in one half of the record.
+- capnp-035 | Fold ASCII case four or eight letters at a time with carry-free additions | A range test on every byte of a word can be done with two additions, provided the top bit of each byte is cleared first so that no byte carries into its neighbour.
 - cmsisdsp-020 | Process several matrix rows per pass in a matrix-vector product | In a matrix-vector product, handle four (then two, then one) matrix rows in the same column loop with one vector accumulator per row, so each loaded chunk of the input vector feeds several fused multiply-adds.
 - cmsisdsp-021 | Vectorize FIR across output samples with broadcast scalar coefficients | Put consecutive output samples in the vector lanes and, for each tap, load a vector of input samples starting at that tap offset and fused-multiply-add it by the coefficient broadcast as a scalar. (also: KFR)
 - cmsisdsp-022 | Gather strided polyphase coefficients to vectorize interpolating filters | In a polyphase interpolating filter, the coefficients for one phase sit every L entries of the coefficient array.
@@ -112,7 +113,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-168 | Use integer dot-product instructions, and split kernels so each half can use the best instruction set | Byte-wise multiply-accumulate instructions compute four products and their sum per 32-bit lane in one step. (also: dav1d, libdeflate)
 - ffmpeg-169 | Add a kernel that produces several adjacent outputs so shared inputs are loaded once | When consecutive calls of a line kernel read mostly the same source rows and recompute the same intermediates, add an entry point that produces two or three output lines per call (including any plain copy in…
 - ffmpeg-170 | Collapse any chain of byte-moving operations into a single table shuffle | A sequence such as unpack, reorder channels, swap endianness, widen with zero, set alpha to a constant only moves bytes or writes constants. (also: Dolphin, VOLK)
-- ffmpeg-171 | Handle the row tail by re-running the vector kernel on the last full vector | For read-only or idempotent kernels, process the final partial block by moving the pointer back so the last vector ends exactly at the end of the row. (also: xxHash, Highway, simdutf, CRoaring)
+- ffmpeg-171 | Handle the row tail by re-running the vector kernel on the last full vector | For read-only or idempotent kernels, process the final partial block by moving the pointer back so the last vector ends exactly at the end of the row. (also: xxHash, Highway, simdutf, CRoaring, Cap'n Proto)
 - ffmpeg-172 | Keep indices in float form and gather with a biased base address | When table indices are computed in floating point and are small non-negative integers, add 2^23 so the float's bit pattern becomes 0x4B000000 + n.
 - ffmpeg-173 | When every output has its own input offset, compute several outputs together and transpose | When each output needs many taps at its own input offset, building one output vector by inserting scalars is slow.
 - ffmpeg-174 | Vectorise recursive filters across channels using a packed state layout | A recursive (IIR) filter cannot be vectorised along time because each output depends on the previous one.

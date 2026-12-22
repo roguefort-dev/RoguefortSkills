@@ -1,4 +1,4 @@
-# Lens: algorithms (839 techniques)
+# Lens: algorithms (841 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -64,6 +64,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-017 | Turn repeated range sums into one subtraction with prefix sums | If a search asks many times for the total over arbitrary ranges, accumulate once from the start.
 - brotli-018 | In a shortest-path search, extend only the few best start points and skip lengths that cannot win | Rather than trying every earlier node as a start, keep a small sorted ring of the most promising ones.
 - brotli-021 | Begin each search with the answer of the previous item | When successive items usually have the same best choice, evaluate the previous winner first and use its cost as the bound.
+- capnp-001 | Guard against cycles and overlaps with a work budget instead of a visited set | To keep hostile linked data from causing endless or amplified work, charge the size of every object visited against a budget and stop when it runs out.
+- capnp-004 | Add a branch to the existing splitter instead of stacking another one on top | When a consumer of a shared stream is itself split, attach the new consumer to the original splitter as a sibling and copy only the references to what is still buffered.
 - croaring-001 | Split a big set into chunks and give each chunk the cheapest representation | Partition the key space into fixed-size chunks and store each chunk as a sorted list, a bitmap or a list of runs, whichever is smallest for the values it holds. (also: Tantivy)
 - croaring-002 | Compute the result size first, then build the output once in its final form | If the best output format depends on the size of the result, run a count-only pass first and then write straight into the right container with the exact capacity.
 - croaring-003 | Gallop through the longer sorted list when the lengths are very different | To combine a short sorted list with a long one, search for each short element in the long list, starting where the last search ended. (also: Tantivy)
@@ -114,7 +116,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-303 | Store contiguous runs as intervals, not individual elements | If a set mostly consists of contiguous runs, store it as a sorted map of [from, to) intervals.
 - dolphin-323 | Classify by decoded fields, not by comparing names | If a classification can be made from integer fields, test those fields directly instead of comparing strings such as mnemonics or type names, which costs a call and a byte loop per check.
 - dolphin-325 | Binary-heap event queue on a plain vector, with a countdown "slice" until the next event | Keep scheduled events in a vector managed as a min-heap: insertion and pop-min are O(log n), and the vector can still be serialised or edited arbitrarily. (also: ares)
-- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold)
+- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto)
 - duckdb-003 | Hunt down hidden quadratic and exponential behavior | Backtracking matchers, repeated insert-in-the-middle, recursive rewriters and pairwise graph scans are fine on small inputs and catastrophic on large ones.
 - duckdb-004 | Choose the sort algorithm by key shape, size and presortedness | No single sort wins everywhere. Radix sort is best for short fixed-width keys, insertion sort for tiny buckets, branchless pdqsort for tie-heavy or long keys, and run detection for presorted input. A k-way… (also: PostgreSQL)
 - duckdb-005 | Encode composite keys into one byte-comparable string | Transform each ordering column (null flag, sign-flipped big-endian integers, string prefixes, direction) so that comparing the concatenated bytes with `memcmp` gives the correct multi-column order.
@@ -320,7 +322,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-008 | Fill the histograms for all candidate keys in one pass over the data | If the same elements are binned once per key, turn the loops around: go over the elements once and update the bins of every key.
 - jolt-009 | Divide points spatially until all-pairs comparison is cheap | To merge points within a distance, split the set recursively and copy points near the split into both halves.
 - jolt-010 | Offer a faster, lower-quality build for indexes used briefly | Index construction can trade build time against query speed.
-- jpegturbo-001 | Run an unchecked decoder while plenty of input remains and redo rare failures in the careful one | Write the hot decoder without end-of-input tests and enter it only if the remaining input exceeds the worst case for one unit.
+- jpegturbo-001 | Run an unchecked decoder while plenty of input remains and redo rare failures in the careful one | Write the hot decoder without end-of-input tests and enter it only if the remaining input exceeds the worst case for one unit. (also: Cap'n Proto)
 - jpegturbo-002 | Compact the live items and find the two smallest in a single pass | Greedy merging repeatedly needs the two smallest entries.
 - jpegturbo-005 | Slide a separable filter by keeping the partial sums of neighbouring columns | In a two-dimensional weighted average, first combine the samples of each column vertically.
 - jpegturbo-006 | Perform the operation on the encoded representation instead of decoding and re-encoding | Look for operations that have a direct equivalent in the transformed or encoded domain.
@@ -574,7 +576,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-002 | Keep O(1) handles: tail pointers, stored lengths and back links | Store whatever lets the common container operations run in constant time: a tail pointer for appends, a cached length, and a back pointer for unlinking. (also: FFmpeg, libjpeg-turbo)
 - postgresql-004 | Make recursive rewrites visit each node once | Recursive transforms must reuse the results they have already computed for a subtree and must not re-walk regions they did not change. (also: esbuild)
 - postgresql-006 | Prefer contiguous arrays and direct indexing over linked structures and searches | Store sequences in growable arrays, and when keys come from a dense bounded domain, index an array by key instead of searching a list, a tree or a sorted table.
-- postgresql-007 | Engineer the hash table: a well-mixing hash, power-of-two buckets, open addressing | Use a hash function that mixes all input bits, size tables as powers of two so bucket selection is a mask, and for hot paths use a flat open-addressing table specialized at compile time for the key type.
+- postgresql-007 | Engineer the hash table: a well-mixing hash, power-of-two buckets, open addressing | Use a hash function that mixes all input bits, size tables as powers of two so bucket selection is a mask, and for hot paths use a flat open-addressing table specialized at compile time for the key type. (also: Cap'n Proto)
 - postgresql-011 | Make each sort comparison cheap | Comparisons dominate sorting, so shrink their cost: use a three-way comparator, cache the leading key next to the pointer, compare a fixed-width proxy key first, and specialize the sort so the comparator is… (also: FFmpeg, mold)
 - postgresql-015 | Shape B-tree pages for the insert pattern to avoid splits | Decide how full pages are, where they split, and what keys they store based on how data arrives: leave headroom on bulk builds, split ascending inserts near the new item, merge duplicates into posting lists…
 - postgresql-016 | End and narrow ordered scans using page-level proofs | In an ordered index scan, prove facts once per page (the high key ends the range, the first and last items both satisfy the keys) and use them to stop early or skip per-item checks; also mark entries known to…
@@ -697,7 +699,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-007 | Skip comparisons the search, or the data's metadata, already settled | Each comparison in a search either learns something new or repeats what is already known.
 - rocksdb-008 | Push query bounds down and check them per container, not per item | If the caller gave a range limit, test it against coarse summaries (a block's index key, a file's key range or properties) and stop or skip whole containers.
 - rocksdb-010 | Check only the candidates, not the whole universe | To decide whether K candidates are garbage, check each one against the live set directly.
-- rocksdb-012 | Approximate when exactness isn't needed, using the structure's own shape | For estimates (sizes, counts), sum cheap coarse units first and skip refinement when the possible error is negligible.
+- rocksdb-012 | Approximate when exactness isn't needed, using the structure's own shape | For estimates (sizes, counts), sum cheap coarse units first and skip refinement when the possible error is negligible. (also: Cap'n Proto)
 - rocksdb-013 | Choose the in-memory index by workload: hash buckets that adapt, or hash with a lazily sorted view | An ordered structure is not always required for the hot path.
 - rocksdb-014 | Interpolation search, chosen per block from statistics gathered at write time | For roughly uniform keys, guess the target position from key values rather than always halving, falling back to binary search when the guess stops shrinking the range.
 - rocksdb-015 | Cuckoo hashing with cache-local neighborhoods for fixed lookup tables | For read-mostly tables, cuckoo hashing gives worst-case O(1) lookups.
@@ -754,7 +756,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-011 | Let the inner loop grow with the known non-zero part | When small factors are multiplied together one by one, the partial product starts short and grows by a fixed amount per stage.
 - sqlite-001 | Hunt down hidden quadratic work | Look for per-item work whose cost grows with the total size: rescans from the start, nested searches, re-validating the whole batch on every append. (also: H2O, TigerBeetle, HAProxy, curl, Netty, Seastar, NATS)
 - sqlite-002 | Choose the container by size, density and key type | No single container is best at every size. (also: Aeron)
-- sqlite-003 | Make key lookups cheap: compare a hash or identity before the key, and order by frequency | Store a hash with each entry and compare it before the expensive key comparison. (also: Varnish)
+- sqlite-003 | Make key lookups cheap: compare a hash or identity before the key, and order by frequency | Store a hash with each entry and compare it before the expensive key comparison. (also: Varnish, Cap'n Proto)
 - sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery. (also: CRoaring, LMDB)
 - sqlite-006 | Return what you already computed; never recompute it downstream | If a callee already knows a value the caller needs next (a length, a size, a classification, a seek result, an end-of-data state), return it. (also: curl, simdutf)
 - sqlite-007 | Sort with buffered runs and a k-way merge, not by inserting into a tree | Buffer records in memory, sort them in bulk, spill sorted runs sequentially when memory fills, and merge the runs with a tournament tree. (also: PostgreSQL)

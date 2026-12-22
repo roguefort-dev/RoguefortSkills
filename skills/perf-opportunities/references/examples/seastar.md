@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (52 cards)
+# Before/after examples for seastar cards (53 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -758,6 +758,28 @@ After:
 for i in 0..n:
     if i + D < n: prefetch(table.slot_address(q[i + D]))   // D tuned, here 8
     sum += table.probe(q[i])
+```
+
+## seastar-083 — Switch user-level contexts with register-only primitives
+
+### Generic form
+Before:
+```text
+fn switch_to(from, to) {
+  from.registers = cpu.registers
+  from.signal_mask = system_swap_mask(to.signal_mask)   // kernel, every time
+  cpu.registers = to.registers
+}
+```
+After:
+```text
+fn start(context, entry) {
+  create_with_portable_routine(context, entry)          // kernel, once per stack
+}
+fn switch_to(from, to) {                                // same mask in all contexts
+  from.registers = cpu.registers
+  cpu.registers = to.registers
+}
 ```
 
 ## seastar-085 — Accumulate in a wider type to take carry handling out of the inner loop

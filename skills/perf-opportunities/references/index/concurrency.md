@@ -1,4 +1,4 @@
-# Lens: concurrency (505 techniques)
+# Lens: concurrency (507 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -40,6 +40,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-066 | Let workers claim blocks by compare-and-swap, starting from staggered home positions | Split a stage into blocks with a counter each.
 - box2d-067 | Run one parallel loop over many lists with a table of prefix offsets | Instead of one parallel loop per list or a gathered array of pointers, number all items consecutively.
 - box2d-069 | Collect parallel results in a bitset per worker and merge them with OR | Each worker sets bits for the items it wants to report.
+- capnp-052 | Let the releasing thread test each waiter's condition and hand over the lock | Waiting threads register their condition as a function.
+- capnp-053 | Keep a spare object or two per core and take it with one atomic exchange | For expensive reusable objects, give each core a cache line with one or two slots.
 - crossbeam-044 | Give every ring slot a turn number so producers and consumers claim slots without a lock | Store in each slot of a bounded ring the ticket it is waiting for.
 - crossbeam-045 | Read the other side's index only when the slot itself suggests full or empty | A ring push usually loads the consumer index to test for full, and a pop loads the producer index to test for empty.
 - crossbeam-048 | Choose the wait according to why the attempt failed | Separate two kinds of failure. If a compare-and-swap lost, another thread succeeded and the state is already good, so pause briefly and retry. If the state shows a peer halfway through an operation, nothing…
@@ -296,7 +298,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-078 | Confine probing to one shard so later passes can split the table freely | Divide an open-addressing table into equal regions and wrap linear probing inside a region.
 - nats-100 | Match the lock mode to the real access, in both directions | Take a shared lock on paths that only read, so readers run in parallel.
 - nats-104 | Bound concurrent blocking syscalls with a semaphore, sized for the device | In runtimes where a goroutine blocked in a syscall pins an OS thread, thousands of concurrent file operations spawn thousands of threads. (also: esbuild)
-- nats-105 | Batch-drain queue: mutex plus slice (or list) plus a 1-slot signal, instead of channels | Producers append under a short mutex and signal only on the empty-to-non-empty transition.
+- nats-105 | Batch-drain queue: mutex plus slice (or list) plus a 1-slot signal, instead of channels | Producers append under a short mutex and signal only on the empty-to-non-empty transition. (also: Cap'n Proto)
 - nats-108 | Long-lived bounded worker pools over a queue instead of a goroutine per request | Spawning a goroutine per request with a hard in-flight cap either explodes under bursts or drops work. (also: Pebble)
 - nats-109 | Funnel contended work into one worker; split only genuinely independent stages | Workers that all contend on the same lock and disk add only context switches and lock thrash, so drain their inputs from one shared queue on one goroutine.
 - nats-110 | Run small work inline; hand off past a size, count or time budget | Spawning or queueing has fixed cost, while inline work risks stalling the caller. (also: LZ4, oneTBB)
@@ -352,7 +354,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-121 | Size in-flight limits deliberately: bound what can explode, unbound what only stalls | Use semaphores to cap work whose concurrency can grow without limit (goroutines, block loads, large builder memory), weighted by cost when sizes vary.
 - pebble-126 | Lock-free ring queue with packed head/tail in one atomic word | Use a power-of-two ring indexed by one 64-bit word that packs a 32-bit head and a 32-bit tail.
 - postgresql-149 | Use memory barriers, not locks, when only ordering is needed | A lock taken only to publish writes in order, or to read a flag that changes once, can be replaced by write/read barriers or a fresh read plus a barrier.
-- postgresql-152 | Answer from private or cached state before touching shared state | Put the cheapest discriminating test first: thread-local facts (is it mine?), a one-entry cache, a local copy of a value that only moves forward, data already copied into a snapshot, or conservative bounds.
+- postgresql-152 | Answer from private or cached state before touching shared state | Put the cheapest discriminating test first: thread-local facts (is it mine?), a one-entry cache, a local copy of a value that only moves forward, data already copied into a snapshot, or conservative bounds. (also: Cap'n Proto)
 - postgresql-153 | Use change counters: lock-free readers and reuse of unchanged results | Writers bump a counter around each update; a reader copies the data and checks that the counter was the same even value before and after (seqlock). (also: Aeron, jemalloc, Abseil, crossbeam)
 - postgresql-155 | Fast-path weak locks in per-thread slots; go global only when a strong lock appears | Most lock requests are weak modes that almost never conflict. (also: Folly)
 - postgresql-156 | Spin briefly, then sleep with randomized backoff; let the releaser barge | Use raw spinlocks only for critical sections a few dozen instructions long, and reader/writer locks with wait queues for longer ones. (also: Abseil)
@@ -469,7 +471,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-100 | Do not pay for locks you do not need: skip unused mutexes, test before swapping | Bypass library locks that guard features you do not use. (also: Filament)
 - tigerbeetle-101 | Let system-generated work yield to user load, and rate-limit background I/O | Inject maintenance operations only when the request pipeline has room.
 - tokio-070 | Put a single-atomic fast path in front of every lock | Encode the common state of a primitive (permits, "notified", queue length) in one atomic word so the uncontended operation is one load or CAS. (also: FFmpeg, Abseil, Folly, crossbeam)
-- tokio-071 | Shard a hot lock, then give each owner its own instance | Replace one lock-protected structure with N independently locked shards selected by a stable key (thread, worker, id), with cheap atomic summaries for global questions. (also: jemalloc, oneTBB, Netty)
+- tokio-071 | Shard a hot lock, then give each owner its own instance | Replace one lock-protected structure with N independently locked shards selected by a stable key (thread, worker, id), with cheap atomic summaries for global questions. (also: jemalloc, oneTBB, Netty, Cap'n Proto)
 - tokio-077 | The sole writer reads its own atomic with a plain load | If exactly one thread ever writes a variable, that thread may read it without atomic semantics.
 - tokio-078 | When a load is not enough, use a no-op RMW | Where correctness needs "I observe the latest modification", a read-modify-write that changes nothing (`fetch_add(0)`) gives that guarantee, whereas even a SeqCst load may read a stale value relative to…
 - tokio-081 | Plain locks on cold paths; lock-free only where hot; never hand-rolled yield-spins | Design so shared structures are touched rarely, then protect them with an ordinary mutex.

@@ -19,9 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'brotli', prefix: 'brotli', name: 'Brotli', url: 'https://github.com/google/brotli', license: 'MIT' },
-  { repo: 'entt', prefix: 'entt', name: 'EnTT', url: 'https://github.com/skypjack/entt', license: 'MIT' },
-  { repo: 'lmdb', prefix: 'lmdb', name: 'LMDB', url: 'https://github.com/LMDB/lmdb', license: 'OLDAP-2.8' },
+  { repo: 'capnproto', prefix: 'capnp', name: "Cap'n Proto", url: 'https://github.com/capnproto/capnproto', license: 'MIT' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

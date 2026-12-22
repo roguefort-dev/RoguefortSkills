@@ -1,4 +1,4 @@
-# Lens: networking (204 techniques)
+# Lens: networking (208 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -13,6 +13,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-142 | React to socket pushback instead of retrying into it | When a send is short or returns EAGAIN, stop sending, remember where you were, and use the cycle to read control traffic; rotate the start of fan-out sends so the same destinations do not always go first.
 - aeron-143 | Encode liveness and gap-filling as the smallest possible frame | Send heartbeats as a bare header and transmit padding as a header only, never as payload bytes.
 - aeron-144 | Start congestion windows like TCP and signal window changes immediately | Use a TCP-sized initial congestion window, and send a window update as soon as the window changes rather than on the next timer.
+- capnp-068 | Flush early at a small limit that doubles while the burst lasts | A fixed batch limit is either too large for modest load or too small for heavy load.
+- capnp-069 | Set the amount in flight from measured bandwidth and round-trip time | A sender needs about bandwidth times round-trip time in flight: less leaves the link idle, more only fills queues.
+- capnp-070 | Let the reply state that no clean-up message will be needed | Protocols often end an exchange with a message that releases state on the other side.
+- capnp-071 | Carry a small payload inside the opening message instead of opening a stream for it | A stream needs messages to open, write, acknowledge and close.
 - curl-142 | Wait for an in-progress connection instead of opening a parallel one | When a connection to the same origin is still handshaking and might support multiplexing, queue the new request on it.
 - curl-144 | Disable Nagle (TCP_NODELAY) for request/response and multiplexed traffic | Set `TCP_NODELAY` so small writes go out immediately instead of waiting for the ACK of earlier data. (also: Varnish, memcached, mGBA, Kafka, TigerBeetle)
 - curl-146 | Use flow control for back-pressure: close the window when paused, cap send buffers at what can be in flight | When the consumer pauses or a rate limit applies, shrink the advertised window (to zero if needed) so the peer stops sending, rather than buffering locally.

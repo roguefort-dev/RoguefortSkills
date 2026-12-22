@@ -1750,5 +1750,25 @@
  "rocksdb-148": {
   "before": "function backup(source_map, length, path):\n    out = open(path, WRITE | CREATE_NEW)\n    write_all(out, source_map, length)",
   "after": "// length is a multiple of the block size and source_map is block-aligned\n// the same bytes are written; only their stay in the page cache differs\nfunction backup(source_map, length, path):\n    out = open(path, WRITE | CREATE_NEW | UNCACHED)\n    write_all(out, source_map, length)"
+ },
+ "postgresql-041": {
+  "before": "fn call(target, request) {\n  result = start(target, request)\n  shared = make_shareable(result)           // allocation\n  early_calls = make_queue_for(shared)      // allocation\n  return {result: shared, early_calls: early_calls}\n}",
+  "after": "fn call(target, request, no_early_calls) {  // the flag comes from the result's type\n  result = start(target, request)\n  if no_early_calls {\n    return {result: result, early_calls: DISABLED}   // static, raises an error if used\n  }\n  shared = make_shareable(result)\n  early_calls = make_queue_for(shared)\n  return {result: shared, early_calls: early_calls}\n}"
+ },
+ "envoy-037": {
+  "before": "fn move_out(slot) {              // {present, pointer}: two words with padding\n  if slot.present {\n    result = {present: true, pointer: slot.pointer}\n    slot.present = false\n    return result\n  }\n  return {present: false, pointer: 0}\n}\nfn is_set(slot) {\n  return slot.present\n}",
+  "after": "fn move_out(slot) {              // {pointer}: 0 means absent, no valid object is at 0\n  result = {pointer: slot.pointer}\n  slot.pointer = 0               // unconditional: harmless if it was already 0\n  return result\n}\nfn is_set(slot) {\n  return slot.pointer != 0\n}"
+ },
+ "haproxy-024": {
+  "before": "fn run(queue) {\n  while queue.length > 0 {\n    task = queue.shift()\n    for follow_up in task() {        // a task returns the tasks it schedules\n      queue.push(follow_up)\n    }\n  }\n}",
+  "after": "fn run(queue) {                      // a different order by design\n  while queue.length > 0 {\n    task = queue.shift()\n    at = 0                           // insertion point, reset for every task\n    for follow_up in task() {\n      insert_at(queue, at, follow_up)\n      at += 1                        // follow-ups keep their own order\n    }\n  }\n}"
+ },
+ "haproxy-149": {
+  "before": "fn relay(source, sink) {\n  buffer = new_array(4096)\n  loop {\n    n = source.read(buffer)\n    if n == 0 {\n      return\n    }\n    sink.write(buffer, n)            // every byte copied in and out\n  }\n}",
+  "after": "fn relay(source, sink) {\n  buffer = new_array(4096)\n  n = source.read(buffer)            // one cheap try for short streams\n  if n > 0 {\n    sink.write(buffer, n)\n  }\n  if n == 0 || kernel_relay(source, sink) {   // false: not supported for this pair\n    return\n  }\n  relay_by_copy(source, sink)        // the loop above\n}"
+ },
+ "seastar-083": {
+  "before": "fn switch_to(from, to) {\n  from.registers = cpu.registers\n  from.signal_mask = system_swap_mask(to.signal_mask)   // kernel, every time\n  cpu.registers = to.registers\n}",
+  "after": "fn start(context, entry) {\n  create_with_portable_routine(context, entry)          // kernel, once per stack\n}\nfn switch_to(from, to) {                                // same mask in all contexts\n  from.registers = cpu.registers\n  cpu.registers = to.registers\n}"
  }
 }

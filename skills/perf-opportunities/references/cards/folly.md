@@ -107,12 +107,12 @@ Watch out: The first use becomes slower. Prepare items in advance if latency the
 Seen in Folly: 2aa61de13b 2015-06-04 Limited the number of guarded stacks, since each costs extra memory mappings. • a6692f12f1 2016-04-13 Fibre stacks get their guard page when first requested, not all 100 at creation.
 
 ### folly-019 — Honour exact reserve requests only when they are far from the current size
-Lens: amortization · Source: Folly
+Lens: amortization · Source: Folly · Also: Cap'n Proto
 Principle: Give a one-time reserve the exact capacity it asked for, but keep geometric growth when the request is just above the present capacity. Repeated small reserves then stay linear overall.
 Why it is faster: Exact sizing saves memory for one-shot builds. A loop that reserves `size + k` before each append would otherwise reallocate every time and copy quadratically. The guard band separates the two uses.
 Applies elsewhere: Web / backend: Response builders that reserve per chunk are the classic victim. • Native / systems: Library containers should state whether reserve is exact. • Audio / DSP / graphics: Vertex or sample buffers grown per frame need the same guard. • Embedded: With fixed pools, reserve once at start and never in the loop.
 Watch out: Exact sizing remains right for a final, known size. Offer it as a separate call rather than guessing.
-Seen in Folly: b6a8eb2e3e 2014-07-15 Made `toAppend` reserve for its arguments, gaining about 10% on floats and up to 25% on strings and ints. • 853d5b59ba 2014-10-08 Withdrew that reservation three months later, because callers append in loops; the choice became a separate function. • e33794f7c6 2016-09-13 Removed a `reserve()` in JSON serialisation that caused O(n²) copying. • 3d169f4365 2019-01-02 F14 rounds to an exact bucket count only when the request differs by at least 1/8 from the current one, which avoids quadratic behaviour.
+Seen in Folly: b6a8eb2e3e 2014-07-15 Made `toAppend` reserve for its arguments, gaining about 10% on floats and up to 25% on strings and ints. • 853d5b59ba 2014-10-08 Withdrew that reservation three months later, because callers append in loops; the choice became a separate function. • e33794f7c6 2016-09-13 Removed a `reserve()` in JSON serialisation that caused O(n²) copying. • 3d169f4365 2019-01-02 F14 rounds to an exact bucket count only when the request differs by at least 1/8 from the current one, which avoids quadratic behaviour. • Also seen in Cap'n Proto (capnp-012): 85fe13721a 2022-10-03 `Vector::reserve()` now at least doubles the capacity when it has to grow.
 
 ### folly-021 — Sweep dead entries only when a fixed fraction may be dead
 Lens: amortization · Source: Folly
@@ -315,12 +315,12 @@ Watch out: Growth per register must stay geometric, or appends become quadratic.
 Seen in Folly: 304ee74d43 2023-03-17 Enabled a vector implementation for `folly::split`. • b210d96269 2025-10-01 Added optional exact preallocation by counting first, and warned that it is slower for long inputs without delimiters. • 1618792276 2026-06-17 Cleared the lowest set bit instead of shifting: about 8% faster on average. A first attempt (8db08cabb) had been reverted. • e6750a169c 2026-09-24 Grew the output by the match count of each register.
 
 ### folly-080 — Keep values in a dense array and hash only small indices to them
-Lens: memory-layout · Source: Folly
+Lens: memory-layout · Source: Folly · Also: Cap'n Proto
 Principle: Put entries in a contiguous array and let the hash slots hold 32-bit positions in it. Use this layout when entries are large, and store small entries directly in the slots.
 Why it is faster: Empty slots cost four bytes rather than a whole value, so spare capacity is cheap and rehashing moves indices only. Iteration is a linear scan of the array. A lookup pays one extra indirection, which is why small entries are better stored inline.
 Applies elsewhere: Web / backend: Response caches that are often listed in full get fast scans and compact memory. • Native / systems: Suits interned strings or type tables with stable small ids. • Audio / DSP / graphics: Store particles or draw items densely and look them up by handle. • Embedded: Sixteen-bit indices reduce empty-slot cost further on small devices.
-Watch out: Erase moves the last item, so pointers and iteration order change. Do not use it where callers hold addresses into the table.
-Seen in Folly: 93d49bcf9a 2018-03-13 F14Vector keeps items in a dense array addressed by 32-bit indices, while F14Value stores them in the chunks. F14Fast picks Value for entries under 24 bytes and Vector above. • 3d169f4365 2019-01-02 Sized the dense array exactly on `reserve()`, saving about 40% of size times value size in multi-chunk Vector tables.
+Watch out: Erase moves the last item, so pointers and iteration order change. Do not use it where callers hold addresses into the table. Store the hash beside the position, so that growing the index reuses it and never touches the rows.
+Seen in Folly: 93d49bcf9a 2018-03-13 F14Vector keeps items in a dense array addressed by 32-bit indices, while F14Value stores them in the chunks. F14Fast picks Value for entries under 24 bytes and Vector above. • 3d169f4365 2019-01-02 Sized the dense array exactly on `reserve()`, saving about 40% of size times value size in multi-chunk Vector tables. • Also seen in Cap'n Proto (capnp-039): 8707e73193 2018-04-29 Adds `kj::Table`, a contiguous row array with separate hash or tree indexes. The message reports about 60% faster than libc++'s `unordered_set` in an ad hoc benchmark on a large table, with less memory and fewer allocations.
 
 ### folly-082 — Copy the whole fixed block instead of each live element
 Lens: memory-layout · Source: Folly

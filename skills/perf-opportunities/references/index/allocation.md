@@ -1,4 +1,4 @@
-# Lens: allocation (413 techniques)
+# Lens: allocation (414 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -16,6 +16,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-035 | Size scratch arrays from the proven bound, not from a copied constant | Fixed scratch arrays tend to be copied along with the code around them.
 - box2d-058 | Rebuild a structure into a spare buffer with bump allocation, then swap | Keep two equally sized node arrays. The rebuild reads the current one and writes the new one front to back in the order readers will visit it, and the last step swaps the two.
 - brotli-072 | Collect output of unknown size in a list of growing blocks and join once | Instead of enlarging one buffer and copying its contents each time, allocate a further block when the current one is full, with increasing sizes.
+- capnp-047 | Allocate a block with spare room and build later wrappers in it | Objects that wrap one another in sequence, each owning the previous one, can share a single allocation.
 - croaring-083 | Make the iterator a plain value that caches its current block | Let the caller hold the iterator on its own stack and initialise it in place. (also: Tantivy)
 - crossbeam-036 | Let the slot bits decide which reader frees a shared block | Give each slot a "read done" bit and a "destroy" bit.
 - crossbeam-038 | Hand over a message through the waiting thread's own stack | When a sender and a receiver meet, one of them is asleep.
@@ -101,7 +102,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-046 | Size buffers from what you already know: per-use defaults, declared lengths, last capacity | Pick a buffer's initial capacity from information at hand (its purpose, a Content-Length, how large it was last time) and clamp it between a floor and a ceiling.
 - h2o-047 | Recycle growable buffers through power-of-two size-class bins | Round buffer allocations up to a power of two (with a minimum) and keep a per-thread free list for each class, found with count-leading-zeros. (also: Pebble)
 - h2o-049 | Pool kernel-backed resources per thread, and prefill the pool at startup | Treat kernel objects that are expensive or contended to create (pipes, timer handles) like memory: keep spare ones on a per-thread free list, reset them before reuse, and create a few at initialization so the…
-- h2o-050 | Represent unallocated buffers by a shared prototype and allocate on first use | An empty buffer points to a static, immutable prototype that records its intended initial size and allocator. (also: CRoaring, crossbeam)
+- h2o-050 | Represent unallocated buffers by a shared prototype and allocate on first use | An empty buffer points to a static, immutable prototype that records its intended initial size and allocator. (also: CRoaring, crossbeam, Cap'n Proto)
 - h2o-053 | Grow a consume-from-front buffer by compacting first, and double only when it is genuinely full | When tail room runs out, use what remains if it fits. (also: LuaJIT, esbuild)
 - h2o-054 | Touch each byte once: fuse copy with transform and pass large structs by reference | When data must be copied and transformed (lowercased, validated), do both in one loop. (also: Opus, Highway, zlib-ng, Faiss)
 - h2o-055 | Let callers, the stack or static storage own objects the framework would otherwise allocate | APIs should accept a pointer to caller-provided storage (often static or embedded) instead of allocating an object per call. (also: libuv, NATS)
@@ -128,7 +129,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-077 | Grow buffers in rounded steps, not by the exact few bytes needed | When growing a buffer, round the requested size up to the allocator's granularity (or grow geometrically) instead of reallocating for each small increment.
 - hashbrown-050 | Raise the smallest size until the elements fill the alignment padding | When small allocations must be padded to an alignment, work out what the smallest sizes really cost.
 - hashbrown-052 | Refill an existing copy instead of building a new one | Offer an assign operation beside clone. If the destination already has storage of the right size, clear its elements and reuse it. If not, replace the storage only. (also: Rayon)
-- highway-097 | Pass a callback as a plain function pointer plus the address of the caller's closure | If the call returns only after all work is done, the closure lives on the caller's stack for the entire time. (also: Abseil, Rayon)
+- highway-097 | Pass a callback as a plain function pointer plus the address of the caller's closure | If the call returns only after all work is done, the closure lives on the caller's stack for the entire time. (also: Abseil, Rayon, Cap'n Proto)
 - jemalloc-044 | Space size classes geometrically with a fixed number of steps per doubling | Use N classes per power of two (jemalloc uses 4).
 - jemalloc-047 | Represent a free-object cache as a dense pointer stack with boundary pointers | Store cached free objects as a contiguous array of pointers rather than a linked list threaded through the objects, and track it with a current pointer plus precomputed boundary pointers so that empty, full…
 - jemalloc-048 | Bound per-thread caches: a floor for amortization, a cap for footprint, a flush on idle | Give each cache enough capacity to amortize the shared-lock cost of refills and flushes, cap the largest object sizes it may hold (most of the benefit comes from small sizes), and let threads flush explicitly…
@@ -357,14 +358,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-034 | Hand buffers over by move only when they are well filled; otherwise copy and keep the buffer | When returning a result built in a reusable buffer, move the buffer out if it is at least half full, and copy the result (keeping the buffer for reuse) if it is small; let callers pass in their own output… (also: Abseil)
 - simdutf-059 | Tell the compiler that a scratch buffer needs no initial value | Hardening options and newer language modes fill local variables that have no initialiser. (also: CRoaring)
 - snes9x-068 | Grow buffers to the actual size, not a worst-case guess | Pre-allocating a huge "safe" buffer for input of unknown length wastes memory and page-faults in pages that are mostly unused.
-- speexdsp-052 | Give all layers one scratch stack | Put temporaries in one block reserved at start-up and used as a stack: a call advances the position and restores it on return. (also: meshoptimizer, Jolt Physics, Box2D, Faiss)
+- speexdsp-052 | Give all layers one scratch stack | Put temporaries in one block reserved at start-up and used as a stack: a call advances the position and restores it on return. (also: meshoptimizer, Jolt Physics, Box2D, Faiss, Cap'n Proto)
 - sqlite-065 | Serve small, short-lived objects from a per-owner slab with a free list | Give each owner (connection, request, thread) a fixed arena of equal-sized slots threaded on a singly linked free list.
 - sqlite-066 | Tune slab geometry to the request histogram and encode the size class in the address | For a fixed memory budget, choose slot sizes and counts from the measured size distribution, using a few size classes rather than one.
 - sqlite-067 | Keep a buffer when its contents change, and check capacity before resizing | When a value is replaced, keep its backing buffer and reuse it if it is big enough. (also: Abseil)
 - sqlite-068 | Grow transient buffers geometrically; size long-lived ones exactly | Builders that are appended to should double (or grow by a constant factor) and start at a size that fits the common case, with a fast path for the first element.
 - sqlite-069 | Make one allocation for an object and its variable-size parts | Allocate a header together with its trailing array or string, carve several arrays out of one block, and pack related strings back to back, so one malloc and one free serve the whole object. (also: libuv, Pebble, Varnish, zstd, curl, Opus, x264, zlib-ng, yyjson, LuaJIT, CRoaring, Jolt Physics, Brotli)
 - sqlite-070 | Zero and write only the memory that will be read before it is written | Do not memset whole objects or buffers that are filled before use. (also: curl, Redis, Pebble, simdjson, Netty, Seastar, nginx, Opus, LMDB)
-- sqlite-071 | Move, share or reference data instead of copying it | When the source no longer needs a buffer, transfer the pointer. (also: Envoy, PostgreSQL, FFmpeg, CRoaring)
+- sqlite-071 | Move, share or reference data instead of copying it | When the source no longer needs a buffer, transfer the pointer. (also: Envoy, PostgreSQL, FFmpeg, CRoaring, Cap'n Proto)
 - sqlite-072 | Pass values in the form the consumer needs and write results straight into their destination | Do not serialize data only for the callee to parse it back; pass the decoded values. (also: PostgreSQL)
 - sqlite-073 | Size allocations from actual need, and use all of what the allocator returns | Compute the real element count before allocating rather than the theoretical maximum, allocate only for the part of the input that will be processed, and defer an allocation until its size is known. (also: Varnish, Opus)
 - sqlite-075 | Bound stack usage: compute the maximum, move big locals out, iterate instead of recurse | Know and limit how much stack the code needs.
@@ -391,7 +392,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-047 | Keep allocations out of frequent "status" paths | Results that happen constantly (would-block, not-ready, already on the right thread) must not allocate.
 - tokio-049 | Release references as soon as they are dead, not at final deallocation | When a stored reference (a callback, a waker, a buffer) can no longer be used, drop it at that moment, even if the object holding it lives on. (also: Kafka, crossbeam, Netty)
 - tokio-050 | Clamp memory that grows with a configuration knob | If a user-facing parameter (precision, error bound, ratio) determines allocation size, especially exponentially, enforce a hard maximum.
-- varnish-054 | Reserve the rest of the arena, write in place, commit the actual length | When an output's size is unknown but bounded, reserve all remaining arena space, format or receive directly into it, then release everything past the bytes actually written. (also: Pebble)
+- varnish-054 | Reserve the rest of the arena, write in place, commit the actual length | When an output's size is unknown but bounded, reserve all remaining arena space, format or receive directly into it, then release everything past the bytes actually written. (also: Pebble, Cap'n Proto)
 - varnish-055 | Snapshot and roll back the arena around bounded scopes | Record the arena pointer before a scoped operation (a script call, an include, a protocol frame, a failed attempt) and reset to it afterwards.
 - varnish-056 | Draw from the right arena, and never reserve the same thing twice | Take scratch that is per-thread and transient from the thread arena, not the request arena.
 - varnish-062 | Build in throwaway scratch, then copy once into exact-size long-lived storage | When a long-lived result's size is unknown until it is built, build it in a per-thread scratch arena, then allocate one exact block in permanent storage and move it there.

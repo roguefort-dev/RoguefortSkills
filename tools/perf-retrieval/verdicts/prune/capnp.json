@@ -1,0 +1,14 @@
+[
+ {
+  "drop": "capnp-023",
+  "winner": "mimalloc-028",
+  "start": "reduce a hash by a divisor from a short run-time list",
+  "result": "stored reciprocal 1.35-1.6x faster per 32-bit reduction and 1.6-7x on 64-bit hashes, 1.1-3x in whole table lookups; the compiler merged the plain switch into a division; stable, run-wise and random sizes, both builds"
+ },
+ {
+  "drop": "capnp-025",
+  "winner": "original",
+  "start": "check that an untrusted offset and then the size of the object behind it stay inside a block",
+  "result": "the clamped offset ran at 0.79-1.16x of two plain tests and made the code 9-11% smaller; joining both tests or carrying a failure flag was as fast and as small or smaller; blocks of 256 bytes and 1 MB, 0, 5 and 50% bad offsets, both builds"
+ }
+]
