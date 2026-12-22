@@ -1,0 +1,118 @@
+{
+ "sqlite-059": {
+  "before": "records = array of {a, b, ...other fields}\nfor i in 0..n:\n    sum += records[i].a        // loads the whole record for one field",
+  "after": "a = array of a;  b = array of b\nfor i in 0..n:\n    sum += a[i]                // every loaded byte is used\n// keep the record form when the fields are always read together"
+ },
+ "rocksdb-058": {
+  "before": "entries = array of {key, payload}\nfor i in 0..n:\n    if entries[i].key matches: use(entries[i].payload)   // payload bytes loaded too",
+  "after": "keys = array of key;  payloads = separate region\nfor i in 0..n:\n    if keys[i] matches: use(payloads[i])                 // only key bytes scanned"
+ },
+ "mesen2-015": {
+  "before": "for i in random indices:\n    r += f(A[i], B[i])         // two cache lines per step",
+  "after": "AB = array of {a, b}\nfor i in random indices:\n    r += f(AB[i].a, AB[i].b)   // one cache line per step"
+ },
+ "pcsx2-202": {
+  "before": "node = head\nwhile node:\n    if node.key == key: return node    // dependent miss per large node\n    node = node.next",
+  "after": "index = dense array of {key, pointer to node}\nfor e in index:\n    if e.key == key: return e.pointer  // only the match is dereferenced"
+ },
+ "pcsx2-014": {
+  "before": "sorted = array of pointers to records\nbinary search:\n    if sorted[mid]->key < key: ...     // pointer chase per comparison",
+  "after": "sorted = array of records, stored by value in key order\nbinary search:\n    if sorted[mid].key < key: ...      // no pointer chase"
+ },
+ "pebble-037": {
+  "before": "store n values as 8 bytes each\nget(i): return values[i]",
+  "after": "base = min(values)\nwidth = narrowest of {0,1,2,4,8} bytes that holds max - min\nstore base, then (v - base) in width bytes for each v\nget(i): return base + deltas[i]        // still O(1)"
+ },
+ "pebble-039": {
+  "before": "codes = array of 16-bit or 32-bit integers, each using only k bits\nget(i): return codes[i]",
+  "after": "pack codes back to back, k bits each; pad the tail with spare bytes\nget(i):\n    bit = i * k\n    w = unaligned 32-bit load at byte (bit / 8)\n    return (w >> (bit % 8)) & ((1 << k) - 1)\n// smaller, not faster to decode while the unpacked array fits in cache"
+ },
+ "duckdb-063": {
+  "before": "strings = array of separately allocated strings\nfor s in strings: visit(s.bytes, s.length)    // pointer chase per string",
+  "after": "blob = all bytes back to back;  offsets = n + 1 positions\nfor i in 0..n:\n    visit(blob[offsets[i] .. offsets[i+1]])   // length = difference of offsets"
+ },
+ "duckdb-060": {
+  "before": "equal(a, b):\n    return a.length == b.length and bytes_equal(a.pointer, b.pointer, a.length)",
+  "after": "header (16 bytes) = length, first 4 bytes, then rest of a short string or pointer\n// short strings: zero-padded, no heap\nequal(a, b):\n    if first 8 bytes of a and b differ: return false     // length + prefix\n    if a.length <= 12: return last 8 bytes of a and b are equal\n    return bytes_equal(a.pointer, b.pointer, a.length)"
+ },
+ "dolphin-061": {
+  "before": "while buffer.size >= RECORD:\n    consume(buffer[0 .. RECORD])\n    move buffer[RECORD ..] to the front       // O(n) per record",
+  "after": "read = 0\nwhile buffer.size - read >= RECORD:\n    consume(buffer[read .. read + RECORD])\n    read += RECORD\nmove buffer[read ..] to the front             // once per batch"
+ },
+ "pcsx2-052": {
+  "before": "consume(n):\n    process(buffer[0 .. n])\n    move buffer[n ..] to the front",
+  "after": "size is a power of two;  mask = size - 1\nwrite(byte): buffer[write_pos & mask] = byte;  write_pos += 1\nread():      byte = buffer[read_pos & mask];   read_pos += 1\nused = write_pos - read_pos                   // nothing is ever moved"
+ },
+ "h2o-043": {
+  "before": "n = encode(payload, temp)\nwrite_varint(out, n)\ncopy temp[0 .. n] to out                      // second pass over the payload",
+  "after": "guess = varint_size(likely length)\nn = encode(payload, out + guess)              // encode in place\nif varint_size(n) != guess:\n    move the payload to out + varint_size(n)  // rare\nwrite_varint(out, n)"
+ },
+ "curl-053": {
+  "before": "append(data):\n    need = length + data.size\n    if need > capacity: reallocate(need)      // copies everything on each append",
+  "after": "append(data):\n    need = length + data.size\n    if need > MAX: fail\n    if need > capacity: reallocate(min(MAX, max(need, capacity * 2)))"
+ },
+ "netty-046": {
+  "before": "if need > capacity:\n    reallocate(need)                          // or always double: up to half wasted",
+  "after": "if need > capacity:\n    if capacity < THRESHOLD: new = capacity * 2\n    else:                    new = capacity + STEP   // bounds the waste\n    reallocate(max(need, new))\n// at very large sizes plain doubling copies less; the cap trades time for memory"
+ },
+ "redis-099": {
+  "before": "append(data):\n    if need > capacity: reallocate one contiguous buffer and copy it all",
+  "after": "append(data):\n    while data is not empty:\n        if last block is full: add a new fixed-size block to the list\n        copy what fits into the last block    // old data never moves"
+ },
+ "rocksdb-077": {
+  "before": "out = empty array\nfor x in input: out.append(f(x))              // regrows and copies as it goes",
+  "after": "out = empty array with capacity reserved for input.count\nfor x in input: out.append(f(x))              // one allocation, no copies"
+ },
+ "dolphin-078": {
+  "before": "on each call:\n    items = new growable array                // heap allocation and free\n    fill(items);  use(items)",
+  "after": "on each call:\n    items = local array of MAX elements, uninitialised;  count = 0\n    assert(needed <= MAX)\n    fill(items, count);  use(items, count)"
+ },
+ "rocksdb-073": {
+  "before": "on each call:\n    buffer = heap_allocate(n)\n    use(buffer);  free(buffer)",
+  "after": "on each call:\n    local small[INLINE]\n    buffer = small if n <= INLINE else heap_allocate(n)\n    use(buffer)\n    if buffer is not small: free(buffer)"
+ },
+ "sqlite-076": {
+  "before": "operation(owner, n):\n    scratch = heap_allocate(n)\n    use(scratch);  free(scratch)",
+  "after": "open(owner): owner.scratch = heap_allocate(initial size)\noperation(owner, n):\n    if n > owner.scratch.capacity: grow(owner.scratch, n)   // rare\n    use(owner.scratch)                        // not reentrant per owner"
+ },
+ "nginx-046": {
+  "before": "for each object of the request: p = heap_allocate(size)\nat request end: for each object: free(p)",
+  "after": "alloc(arena, size):\n    p = align(arena.next)\n    if p + size > arena.end: return allocate_from_new_block(arena, size)\n    arena.next = p + size\n    return p\nat request end: release the arena's blocks    // no per-object free"
+ },
+ "haproxy-059": {
+  "before": "get():  return heap_allocate(OBJECT_SIZE)\nput(p): heap_free(p)",
+  "after": "get():\n    if free_head is null: return heap_allocate(OBJECT_SIZE)\n    p = free_head;  free_head = p.next        // link lives in the freed object\n    return p\nput(p): p.next = free_head;  free_head = p"
+ },
+ "jemalloc-047": {
+  "before": "get():  p = free_head;  free_head = p.next    // touches a cold object\nput(p): p.next = free_head;  free_head = p",
+  "after": "stack = fixed array of pointers to free objects\nget():\n    if top == empty_mark: refill()\n    top -= 1;  return stack[top]              // the object itself is not touched\nput(p):\n    if top == full_mark: flush_oldest()\n    stack[top] = p;  top += 1"
+ },
+ "duckdb-080": {
+  "before": "get():  return heap_allocate(OBJECT_SIZE)\nput(p): heap_free(p)",
+  "after": "slab = N equal slots;  free = one bit per slot, set when free\nget():\n    w = a word of free that is not zero\n    b = count_trailing_zeros(free[w]);  clear bit b of free[w]\n    return slab + (w * WORD_BITS + b) * OBJECT_SIZE\nput(p):\n    i = (p - slab) / OBJECT_SIZE\n    set bit i of free"
+ },
+ "snes9x-009": {
+  "before": "at start of each pass:\n    zero(table)                               // all rows\nwrite(row, col, v): table[row][col] = v",
+  "after": "at start of each pass:\n    zero(row_touched)                         // one flag per row\nwrite(row, col, v):\n    if not row_touched[row]:\n        row_touched[row] = true;  zero(table[row])\n    table[row][col] = v\n// when most cells get written, the plain full clear is as fast or faster"
+ },
+ "zstd-056": {
+  "before": "at start of each job:\n    zero(table)                               // cost follows table size\nis_set(i): return table[i] != 0",
+  "after": "at start of each job:\n    current += 1                              // older marks become stale\nset(i):    table[i] = current\nis_set(i): return table[i] == current\nwhen current wraps around: zero(table) once"
+ },
+ "liquiddsp-069": {
+  "before": "for i: for j:\n    s = 0\n    for k: s += A[i][k] * B[k][j]             // walks a column of B\n    C[i][j] = s",
+  "after": "for i:\n    zero(C[i])\n    for k:\n        x = A[i][k]\n        for j: C[i][j] += x * B[k][j]         // contiguous rows only"
+ },
+ "cmsisdsp-043": {
+  "before": "for i: for j:\n    C[i][j] = sum over k of A[i][k] * B[k][j]   // strided column",
+  "after": "T = transpose(B)                              // O(n^2), once\nfor i: for j:\n    C[i][j] = dot(row i of A, row j of T)       // two contiguous rows, vectorised"
+ },
+ "cmsisdsp-044": {
+  "before": "for i: for j: for k:\n    C[i][j] += A[i][k] * B[k][j]",
+  "after": "for each block of k that fits the cache:\n    PB = pack B[k block] into contiguous panels NR columns wide\n    for each block of rows i that fits the cache:\n        PA = pack A[i block][k block] into panels MR rows tall\n        for each panel pair (a in PA, b in PB):\n            acc[MR][NR] = 0                     // kept in registers\n            for k in block: acc += outer(a[k], b[k])\n            add acc to the matching MR x NR tile of C"
+ },
+ "flycast-078": {
+  "before": "for x in 0..width:\n    for y in 1..height-1:\n        out[y][x] = f(in[y-1][x], in[y][x], in[y+1][x])   // new cache line per step",
+  "after": "for x0 in steps of BLOCK over 0..width:\n    for y in 1..height-1:\n        for x in x0 .. min(x0 + BLOCK, width):\n            out[y][x] = f(in[y-1][x], in[y][x], in[y+1][x])\n// neighbouring rows of the block stay cached"
+ }
+}

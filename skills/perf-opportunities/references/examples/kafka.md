@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (1 cards)
+# Before/after examples for kafka cards (3 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -19,4 +19,37 @@ After:
 // after weights change: cum[i] = weight[0] + ... + weight[i]
 t = random(0 .. total)
 return first i with cum[i] > t       // binary search
+```
+
+## kafka-075 — Index append-only data sparsely: one small entry per N bytes, binary search, then a short forward scan
+
+### Generic form
+Before:
+```text
+for key in keys:
+    pos = binary_search(a[0..n], key)
+```
+After:
+```text
+sparse = every 64th element of a        // small enough to stay in cache
+for key in keys:
+    b = binary_search(sparse, key) * 64
+    pos = b - 1 + count of a[b..b+64] that are <= key   // bounded linear scan
+```
+
+## kafka-078 — Make binary search cache-friendly when lookups cluster at the tail
+
+### Generic form
+Before:
+```text
+for key in keys:
+    pos = binary_search(a[0..n], key)
+```
+After:
+```text
+tail = n - 512
+for key in keys:
+    if key >= a[tail]: pos = tail + binary_search(a[tail..n], key)
+    else:              pos = binary_search(a[0..tail], key)
+// modest gain: helps large arrays whose lookups cluster at the end
 ```

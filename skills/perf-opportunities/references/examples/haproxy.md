@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (9 cards)
+# Before/after examples for haproxy cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -36,6 +36,26 @@ for i in list: dirty[i] = false; process(i)
 list.clear()                       // cost follows active items only
 ```
 
+## haproxy-036 — Derive values when read instead of maintaining them on every write
+
+### Generic form
+Before:
+```text
+on write(v):
+    input = v
+    rebuild(table, input)          // O(n) on every write
+on read(i):
+    return table[i]
+```
+After:
+```text
+on write(v):
+    input = v                      // raw input only
+on read(i):
+    return derive(source[i], input)   // compute just the value asked for
+// best when one value can be derived without building the whole table
+```
+
 ## haproxy-042 — Pay once at ingest: index, canonicalize and parse a single time
 
 ### liquid-dsp 2409e6bc6 2009-02-15 · `src/framing/src/framesync.c` · `FRAMESYNC(_correlate)`
@@ -64,6 +84,63 @@ float e=0.0f;
 for (i=0; i<_fs->n; i++)
     e += r2[i];
 e /= _fs->n;
+```
+
+## haproxy-050 — Remove padding holes and narrow over-wide fields
+
+### Opus 86dd9840 2011-08-12 · `libcelt/modes.h`
+Signal: A struct definition that alternates int-sized fields with pointer fields or pointer-containing sub-structs, leaving alignment holes on 64-bit platforms.
+Source: https://github.com/xiph/opus/commit/86dd9840 (BSD-3-Clause)
+Before:
+```c
+struct CELTMode {
+   int          effEBands;
+   opus_val16   preemph[4];
+   const opus_int16 *eBands;
+   int          nbAllocVectors;
+   const unsigned char *allocVectors;
+   mdct_lookup  mdct;
+   const opus_val16 *window;
+   int          maxLM;
+   int          nbShortMdcts;
+   int          shortMdctSize;
+   const opus_int16 *logN;
+   PulseCache   cache;
+};
+```
+After:
+```c
+struct CELTMode {
+   int          effEBands;
+   opus_val16   preemph[4];
+   const opus_int16 *eBands;
+   int          maxLM;
+   int          nbShortMdcts;
+   int          shortMdctSize;
+   int          nbAllocVectors;
+   const unsigned char *allocVectors;
+   const opus_int16 *logN;
+   const opus_val16 *window;
+   mdct_lookup  mdct;
+   PulseCache   cache;
+};
+```
+
+## haproxy-059 — Typed free-list pools, with pools of similar size merged
+
+### Generic form
+Before:
+```text
+get():  return heap_allocate(OBJECT_SIZE)
+put(p): heap_free(p)
+```
+After:
+```text
+get():
+    if free_head is null: return heap_allocate(OBJECT_SIZE)
+    p = free_head;  free_head = p.next        // link lives in the freed object
+    return p
+put(p): p.next = free_head;  free_head = p
 ```
 
 ## haproxy-076 — Create hot-path resources at startup instead of lazily under a lock
@@ -122,6 +199,25 @@ int *quant_prob_alloc(const CELTMode *m)
 /* per frame, per band */
 for (i=0;i<m->nbEBands;i++)
    ec_laplace_encode_start(enc, qi, prob[2*i], prob[2*i+1]);
+```
+
+## haproxy-080 — A one-entry "last lookup" cache in front of a search
+
+### Generic form
+Before:
+```text
+for key in keys:
+    use(search(index, key))
+```
+After:
+```text
+last_key = none
+for key in keys:
+    if key != last_key:
+        last_val = search(index, key); last_key = key
+    use(last_val)
+on remove(key): if key == last_key: last_key = none
+// pays off for runs of equal keys; no gain when keys alternate
 ```
 
 ## haproxy-088 — Specialise the hot loop for the common input shape

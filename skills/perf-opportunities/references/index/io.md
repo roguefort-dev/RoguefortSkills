@@ -1,4 +1,4 @@
-# Lens: io (353 techniques)
+# Lens: io (357 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -97,6 +97,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-139 | Let the kernel cache routes and share ephemeral ports | Connect a UDP socket that talks to a single peer, and defer source-port selection to `connect()` when binding a specific source IP.
 - envoy-140 | Take cached timestamps at the right point in the loop | If the event loop caches an approximate "now", refresh it after the poll returns and before events are dispatched, and stamp received packets after the read completes.
 - envoy-141 | Bypass the network stack for same-host hops | For TCP between processes on the same host, redirect payloads socket-to-socket in the kernel with eBPF instead of traversing the full TCP/IP stack twice, with transparent fallback for anything ineligible.
+- ffmpeg-231 | Remember what seeking has already discovered, and order reads to avoid seeks | Every timestamp/position pair found while scanning is a reusable index entry.
+- ffmpeg-233 | Shape I/O calls to what the underlying device makes cheap | Use large transfer units for bulk copies, satisfy short forward seeks by reading and discarding rather than issuing a real seek, and keep a local spool of data from sources that cannot seek backwards.
+- ffmpeg-235 | Retain or refetch a window behind the read position so short backward seeks stay in memory | Readers that parse indexes or trailers seek backward by small amounts repeatedly.
+- ffmpeg-237 | Do not rewrite a growing index after every append when nobody reads it until the end | Regenerating the full manifest each time a segment is added makes total work quadratic in the number of segments.
 - flycast-039 | Cache remote assets on local storage | Before fetching an asset over the network, look for a local copy keyed by its name.
 - flycast-040 | Pass settings through a direct call, not a file round-trip | If two components in the same process exchange settings by writing a config file and having the other side parse it, every change costs file I/O and string parsing.
 - flycast-041 | Send input across the boundary when it changes, not every frame | If input state is copied across an expensive boundary (JNI, IPC) once per frame, you pay that cost even when nothing changed, and new input can wait up to a frame.
@@ -187,14 +191,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-118 | Track facts yourself instead of asking the OS | Don't call `fstat`, `lseek` or similar on a hot path to learn something your own state could hold.
 - mgba-119 | Do slow I/O up front so the hot path only touches memory | On slow storage, load everything during setup so the latency-sensitive loop never waits on I/O.
 - mgba-167 | Pace on the real hardware signal, with minimal spin slack | Block on the actual event (vsync interrupt, fence, completion) rather than polling a clock against an estimate.
-- mgba-169 | Never do I/O one byte or one record at a time | Every I/O call carries fixed overhead (syscall, IPC, vtable dispatch).
+- mgba-169 | Never do I/O one byte or one record at a time | Every I/O call carries fixed overhead (syscall, IPC, vtable dispatch). (also: FFmpeg)
 - mgba-173 | Debounce persistent writes | Flush to storage only after writes have been quiet for a while, and less often under heavy load.
 - mgba-194 | Use positional I/O instead of seek, write, seek back | Writing at an offset with `lseek`/`write`/`lseek` costs three or four syscalls and races on the shared file cursor. (also: Aeron)
 - mgba-195 | Disable Nagle for small request/response protocols | Nagle's algorithm combined with delayed ACKs can hold back small packets for tens to hundreds of milliseconds.
 - mgba-196 | Wait on event sources with a timeout instead of blocking | A loop that serves several sources should never park indefinitely in one blocking read.
 - mgba-214 | Load a hot working set eagerly before latency-sensitive work starts | If the data fits in RAM, read it all at startup.
 - mgba-233 | Memory-map large files and use anonymous mappings for big zeroed arenas | Mapping a file avoids copying it through read().
-- netty-135 | Coalesce writes and flush once per batch | Separate "queue this output" from "push queued output to the OS", and push only at natural batch boundaries such as the end of a read burst, so many logical writes share one syscall. (also: Envoy, memcached, NATS)
+- netty-135 | Coalesce writes and flush once per batch | Separate "queue this output" from "push queued output to the OS", and push only at natural batch boundaries such as the end of a read burst, so many logical writes share one syscall. (also: Envoy, memcached, NATS, FFmpeg)
 - netty-137 | Do as much I/O as possible per readiness event | When the OS says a socket is ready, keep reading (or accepting) until it is empty or a fairness budget runs out, and stop as soon as a short read proves it is drained. (also: memcached)
 - netty-138 | Mirror kernel state in user space and skip syscalls that change nothing | Keep a cheap user-space copy of state the kernel also tracks (interest mask, connection state, pending submissions) and make the syscall only when the desired state actually differs. (also: H2O)
 - netty-140 | Bound queued output with water marks and stop reading when behind | Track bytes queued but not yet written; above a high water mark tell producers to pause (and stop reading input that would create more output), and resume below a lower mark. (also: H2O, libuv)

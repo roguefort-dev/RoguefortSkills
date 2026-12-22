@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (9 cards)
+# Before/after examples for dolphin cards (11 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -23,6 +23,41 @@ for each pixel pair (y0, u, y1, v):
     uv = TU[u] + TV[v]
     p0 = (TY[y0] + uv) >> 8;  p1 = (TY[y1] + uv) >> 8
     store saturating_pack_to_bytes(p0, p1)   // clamp is free
+```
+
+## dolphin-061 — Drain a staging buffer by offset instead of shifting it
+
+### Generic form
+Before:
+```text
+while buffer.size >= RECORD:
+    consume(buffer[0 .. RECORD])
+    move buffer[RECORD ..] to the front       // O(n) per record
+```
+After:
+```text
+read = 0
+while buffer.size - read >= RECORD:
+    consume(buffer[read .. read + RECORD])
+    read += RECORD
+move buffer[read ..] to the front             // once per batch
+```
+
+## dolphin-078 — Use a fixed-capacity stack array instead of a growable vector on hot paths
+
+### Generic form
+Before:
+```text
+on each call:
+    items = new growable array                // heap allocation and free
+    fill(items);  use(items)
+```
+After:
+```text
+on each call:
+    items = local array of MAX elements, uninitialised;  count = 0
+    assert(needed <= MAX)
+    fill(items, count);  use(items, count)
 ```
 
 ## dolphin-097 — Widen packed data with unpack instructions, not per-element broadcasts
@@ -64,46 +99,6 @@ for each 64-bit word x in data:
     h = crc32_instruction(h, x)   // one hardware op mixes 8 bytes
 return h
 // keep the software hash as fallback when the CPU lacks CRC32
-```
-
-## dolphin-129 — Order struct fields to remove padding
-
-### Opus 86dd9840 2011-08-12 · `libcelt/modes.h`
-Signal: A struct definition that alternates int-sized fields with pointer fields or pointer-containing sub-structs, leaving alignment holes on 64-bit platforms.
-Source: https://github.com/xiph/opus/commit/86dd9840 (BSD-3-Clause)
-Before:
-```c
-struct CELTMode {
-   int          effEBands;
-   opus_val16   preemph[4];
-   const opus_int16 *eBands;
-   int          nbAllocVectors;
-   const unsigned char *allocVectors;
-   mdct_lookup  mdct;
-   const opus_val16 *window;
-   int          maxLM;
-   int          nbShortMdcts;
-   int          shortMdctSize;
-   const opus_int16 *logN;
-   PulseCache   cache;
-};
-```
-After:
-```c
-struct CELTMode {
-   int          effEBands;
-   opus_val16   preemph[4];
-   const opus_int16 *eBands;
-   int          maxLM;
-   int          nbShortMdcts;
-   int          shortMdctSize;
-   int          nbAllocVectors;
-   const unsigned char *allocVectors;
-   const opus_int16 *logN;
-   const opus_val16 *window;
-   mdct_lookup  mdct;
-   PulseCache   cache;
-};
 ```
 
 ## dolphin-166 — Break a serial dependency chain with independent accumulators
@@ -210,6 +205,25 @@ for i in 0..n step 4:
 r = h0 + h1 + h2 + h3
 for each leftover word x: r = crc32_instruction(r, x)
 return r
+```
+
+## dolphin-204 — Fill memory with wide stores of a repeating pattern
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    dst[i] = pattern[i % period]
+```
+After:
+```text
+# block holds a whole number of vectors and of periods
+block = pattern repeated to lcm(period, VECTOR_BYTES)
+i = 0
+while i + size(block) <= n:
+    store_vectors(dst + i, block)
+    i += size(block)
+copy(dst + i, block, n - i)      # tail
 ```
 
 ## dolphin-210 — Answer "which interval contains x" with an ordered map

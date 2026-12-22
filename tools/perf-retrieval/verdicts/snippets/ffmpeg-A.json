@@ -1,0 +1,38 @@
+{
+ "zstd-114": {
+  "before": "read(n):                       # n <= 16\n    if count < n:              # refill test on every read\n        cache |= next_16_bits() << (16 - count)\n        count += 16\n    value = top n bits of cache\n    cache <<= n; count -= n\n    return value",
+  "after": "refill():                      # once per 3 reads of <= 16 bits\n    ptr += used / 8; used = used mod 8\n    if ptr + 8 <= end: word = load_be64(ptr)\nread(n):                       # n >= 1, no test\n    value = (word << used) >> (64 - n)\n    used += n\n    return value\nloop: a = read(n1); b = read(n2); c = read(n3); refill()"
+ },
+ "zstd-115": {
+  "before": "for s in symbols:\n    v = code[s]; n = length[s]             # two loads\n    word = load_be32(out + pos / 8)        # read-modify-write\n    word |= v << (32 - n - pos mod 8)\n    store_be32(out + pos / 8, word)\n    pos += n",
+  "after": "# entry = value << 8 | length; codes <= 12 bits\nfor s0, s1, s2, s3 in symbols by 4:\n    e0..e3 = entry[s0..s3]\n    a = (acc << len(e0) | val(e0)) << len(e1) | val(e1)\n    b = val(e2) << len(e3) | val(e3)       # independent chain\n    acc = a << (len(e2) + len(e3)) | b\n    bits += len(e0) + len(e1) + len(e2) + len(e3)\n    store_be64(out, acc aligned to top)    # always, needs 8 bytes slack\n    out += bits / 8; bits = bits mod 8"
+ },
+ "ppsspp-084": {
+  "before": "value = 0\nfor i in 0..n:\n    bit = (buf[pos / 8] >> (7 - pos mod 8)) & 1\n    value = value * 2 + bit\n    pos += 1",
+  "after": "i = pos / 32; end = pos mod 32 + n\npos += n; mask = (1 << n) - 1          # aligned words only\nif end <= 32:\n    value = (load_be32(i) >> (32 - end)) & mask\nelse:\n    value = ((load_be32(i) << (end - 32))\n             | (load_be32(i + 1) >> (64 - end))) & mask"
+ },
+ "h2o-009": {
+  "before": "node = root\nwhile output not full:\n    node = child[node][read_one_bit()]\n    if node is leaf:\n        emit(symbol[node]); node = root",
+  "after": "# built once: entry = simulate 4 bits from each tree node\nstate = root\nwhile output not full:\n    byte = next_byte()\n    for nibble in [byte >> 4, byte & 15]:\n        e = table[state][nibble]\n        store e.symbols at out             # fixed-size store\n        out += e.count\n        state = e.next_state"
+ },
+ "zstd-122": {
+  "before": "while live nodes > 1:\n    a, b = two smallest live weights       # full scan each time\n    replace them with node(a.weight + b.weight)\ndepth of each leaf = code length",
+  "after": "leaves = sort symbols by count             # buckets, or any fast sort\nmerged = empty queue                       # fills in increasing order\nrepeat n - 1 times:\n    a = pop smaller of leaves.front, merged.front\n    b = pop smaller of leaves.front, merged.front\n    parent[a] = parent[b] = new node\n    merged.push(a.weight + b.weight)\nfor node from root down: depth[node] = depth[parent[node]] + 1\nif any depth > LIMIT: cap it, then lengthen the\n    cheapest codes until the Kraft sum fits"
+ },
+ "nginx-014": {
+  "before": "state = 0\nfor each byte b at i:\n    state = advance(state, b)              # state machine per byte\n    if state == ACCEPT: report(i)",
+  "after": "i = 0\nloop:\n    i = find_byte(buf, i, ANCHOR)          # vectorised scan\n    if none: stop                          # ANCHOR = rarest byte of pattern\n    if rest of pattern matches around i: report(i)\n    i += 1"
+ },
+ "netty-011": {
+  "before": "seen = empty set\nx = start\nwhile x exists:\n    if x in seen: return CYCLE\n    seen.add(x)                            # hash + allocation per step\n    x = next(x)\nreturn NO_CYCLE",
+  "after": "slow = fast = start\nloop:\n    repeat 2 times:\n        fast = next(fast)\n        if fast is none: return NO_CYCLE\n        if fast == slow: return CYCLE\n    slow = next(slow)"
+ },
+ "jemalloc-011": {
+  "before": "r = heavy_generator.next()                 # large state, or a crypto source\nvalue = r mod range                        # division, slightly biased",
+  "after": "k = ceil(log2(range))\ndo:\n    state = state * MULTIPLIER + INCREMENT  # 64-bit wraparound\n    value = state >> (64 - k)               # top bits only\nwhile value >= range\nreturn value"
+ },
+ "flycast-078": {
+  "before": "for x in 0..width:                         # strides through memory\n    for each filter step:\n        for y in rows of step:\n            p[y][x] += f(p[y-1][x], p[y+1][x])",
+  "after": "for x0 in 0..width step 16:                # narrow column block\n    for each filter step:\n        for y in rows of step:\n            for x in x0..min(x0 + 16, width):   # contiguous, vectorises\n                p[y][x] += f(p[y-1][x], p[y+1][x])"
+ }
+}

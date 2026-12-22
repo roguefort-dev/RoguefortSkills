@@ -1,4 +1,4 @@
-# Lens: lookup-tables (92 techniques)
+# Lens: lookup-tables (97 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -24,6 +24,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-278 | Replace a register-select switch with a table of (pointer, mask) pairs | When each case of a switch just reads or writes a different variable, and maybe applies a mask, put that variable's address and its mask in a constexpr table indexed by the selector.
 - duckstation-279 | Put per-opcode metadata next to the handler pointer in a constexpr table | If every handler starts by checking "do I have enough input yet?" against a per-opcode constant, store that constant in the dispatch table beside the function pointer.
 - duckstation-339 | Two-level page tables of function pointers for address-keyed dispatch | Look up "what code runs at address X" or "which handler serves address X" with a two-level table: top bits select a table, low bits select a slot.
+- ffmpeg-067 | Precompute the encoder's symbol-to-code mapping, escapes and trailing bits included | On the encoding side, index a table by the symbol tuple (run, level, last) and get back the finished bit pattern and its length, including sign or offset bits and any escape form.
+- ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake…
+- ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
+- ffmpeg-070 | Index the lookup table directly by the natural input and size it to the reachable range | Choose the table's domain so the hot path does a plain index with no scaling, clamp or sign handling, and derive its size from the parameters at setup.
+- ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load.
 - flycast-023 | Direct-mapped address-to-handler table | To find the compiled code for an address, index a flat array by the address itself (shifted by the instruction alignment and masked), rather than searching a map.
 - flycast-072 | Replace a fitted approximation with a texture lookup | If a curve is defined by a table, fitting an analytic function to it on the CPU and evaluating that function per pixel is both slow and inexact.
 - flycast-107 | Flat page table for translation, with partial flushes | A directly indexed array (vpn → physical page) turns translation into a shift and a load that generated code can inline.

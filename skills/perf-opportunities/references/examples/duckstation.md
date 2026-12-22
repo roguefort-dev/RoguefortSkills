@@ -1,7 +1,29 @@
-# Before/after examples for duckstation cards (10 cards)
+# Before/after examples for duckstation cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
+
+## duckstation-006 — Track a dirty rectangle instead of invalidating everything
+
+### Generic form
+Before:
+```text
+on write(i, v):
+    src[i] = v
+on sync():
+    copy dst[0..n] = src[0..n]
+```
+After:
+```text
+on write(area, v):
+    src[area] = v
+    dirty = bounding_box(dirty, area)
+on read(area):
+    if intersects(dirty, area):
+        copy dst[dirty] = src[dirty]
+        dirty = empty
+// cheapest for clustered writes; two far-apart writes dirty everything between
+```
 
 ## duckstation-034 — Use bit-scan intrinsics instead of bit loops
 
@@ -542,6 +564,28 @@ build: e = array of (key, value); sort(e by key)
 lookup(k):
     i = lower_bound(e, k)
     return e[i].value if i < n and e[i].key == k else none
+```
+
+## duckstation-292 — Use 16-bit multiply-add when value bounds prove it cannot overflow
+
+### Generic form
+Before:
+```text
+for each output i:
+    acc = 0
+    for k in 0..taps:
+        acc = saturating_add(acc, coeff32[k] * sample[i + k])
+    out[i] = acc
+```
+After:
+```text
+assert sum(abs(coeff)) * MAX_ABS_SAMPLE < 2^31   # proven once
+for each output i:
+    acc = zero_vector_i32
+    for k in 0..taps step LANES16:
+        # 16x16 multiply, adjacent products added into 32-bit lanes
+        acc += pairwise_multiply_add(load16(coeff16 + k), load16(sample + i + k))
+    out[i] = horizontal_sum(acc)
 ```
 
 ## duckstation-301 — Go branchless where the outcome is data-dependent and unpredictable

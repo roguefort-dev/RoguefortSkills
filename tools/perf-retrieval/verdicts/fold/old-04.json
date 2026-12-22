@@ -1,0 +1,282 @@
+[
+ {
+  "dup": "dolphin-052",
+  "canonical": "dolphin-227",
+  "why": "same base value plus elapsed time computed on read"
+ },
+ {
+  "dup": "melonds-005",
+  "canonical": "dolphin-227",
+  "why": "same base plus elapsed; event only at overflow"
+ },
+ {
+  "dup": "mgba-144",
+  "canonical": "dolphin-227",
+  "why": "same closed-form periodic state computed from last timestamp on read"
+ },
+ {
+  "dup": "dolphin-332",
+  "canonical": "melonds-084",
+  "why": "same static busy-wait detection, jump to next event"
+ },
+ {
+  "dup": "mgba-006",
+  "canonical": "melonds-084",
+  "why": "same spin-loop detection and jump to next event"
+ },
+ {
+  "dup": "mgba-223",
+  "canonical": "mgba-034",
+  "why": "same side-effect-free loop proof with give-up budget"
+ },
+ {
+  "dup": "snes9x-114",
+  "canonical": "mesen2-024",
+  "why": "same lagging component caught up on access or checkpoint"
+ },
+ {
+  "dup": "snes9x-001",
+  "canonical": "mesen2-024",
+  "why": "same elapsed-time debt settled in one batch on access"
+ },
+ {
+  "dup": "mgba-073",
+  "canonical": "mesen2-024",
+  "why": "same record last sync, batch catch-up on observation"
+ },
+ {
+  "dup": "mgba-115",
+  "canonical": "mgba-079",
+  "why": "same wake-ups at observation rate with tight catch-up loop"
+ },
+ {
+  "dup": "mesen2-031",
+  "canonical": "mesen2-153",
+  "why": "same elapsed-time-paced render skipping, speculative frames always skipped"
+ },
+ {
+  "dup": "snes9x-119",
+  "canonical": "mesen2-152",
+  "why": "same render pending span in one pass when state changes"
+ },
+ {
+  "dup": "snes9x-120",
+  "canonical": "mgba-082",
+  "why": "same compare with stored value before invalidating"
+ },
+ {
+  "dup": "ppsspp-002",
+  "canonical": "mgba-082",
+  "why": "same old-versus-new test before raising dirty flags or flushing"
+ },
+ {
+  "dup": "mesen2-073",
+  "canonical": "duckstation-246",
+  "why": "same early return when new value equals old"
+ },
+ {
+  "dup": "pcsx2-238",
+  "canonical": "varnish-023",
+  "why": "same already-in-desired-state check before costly idempotent operation"
+ },
+ {
+  "dup": "snes9x-135",
+  "canonical": "mgba-083",
+  "why": "same dirty flag set by writers, rebuild on next use"
+ },
+ {
+  "dup": "mgba-204",
+  "canonical": "mgba-083",
+  "why": "same mark dirty, rebuild once at next use"
+ },
+ {
+  "dup": "mgba-161",
+  "canonical": "mgba-083",
+  "why": "same flag on change, rebind once at next use"
+ },
+ {
+  "dup": "duckstation-221",
+  "canonical": "mgba-083",
+  "why": "same stale flag on update, compute on demand"
+ },
+ {
+  "dup": "mgba-171",
+  "canonical": "sqlite-040",
+  "why": "same subsystem initialisation on first real use"
+ },
+ {
+  "dup": "duckstation-178",
+  "canonical": "duckstation-319",
+  "why": "same on-demand loading of optional libraries"
+ },
+ {
+  "dup": "duckstation-149",
+  "canonical": "ppsspp-272",
+  "why": "same level check before building log arguments"
+ },
+ {
+  "dup": "dolphin-212",
+  "canonical": "rocksdb-047",
+  "why": "same skip of work whose consumer is disabled"
+ },
+ {
+  "dup": "dolphin-313",
+  "canonical": "rocksdb-047",
+  "why": "same enabled check before formatting for a disabled sink"
+ },
+ {
+  "dup": "dolphin-314",
+  "canonical": "rocksdb-047",
+  "why": "same skip of upstream work when the sink discards it"
+ },
+ {
+  "dup": "mesen2-023",
+  "canonical": "rocksdb-047",
+  "why": "same check for an active consumer before building artifacts"
+ },
+ {
+  "dup": "pcsx2-155",
+  "canonical": "rocksdb-047",
+  "why": "same dropped stage when its only output is disabled or absent"
+ },
+ {
+  "dup": "pcsx2-135",
+  "canonical": "seastar-031",
+  "why": "same gating of expensive setup on the feature being configured"
+ },
+ {
+  "dup": "mgba-166",
+  "canonical": "seastar-031",
+  "why": "same gating of setup on the feature being enabled"
+ },
+ {
+  "dup": "melonds-104",
+  "canonical": "sqlite-044",
+  "why": "same audit for and removal of unused results"
+ },
+ {
+  "dup": "mesen2-055",
+  "canonical": "dolphin-253",
+  "why": "same setting cached in a field, refreshed by change callback"
+ },
+ {
+  "dup": "pcsx2-189",
+  "canonical": "aeron-064",
+  "why": "same configuration read once at setup and stored in a member"
+ },
+ {
+  "dup": "mgba-170",
+  "canonical": "dolphin-023",
+  "why": "same caching of failures as well as successes"
+ },
+ {
+  "dup": "seastar-068",
+  "canonical": "kafka-072",
+  "why": "same input-keyed memo of costly results, with a bound"
+ },
+ {
+  "dup": "melonds-100",
+  "canonical": "melonds-168",
+  "why": "same FrameIdentical check; reuse output when inputs unchanged"
+ },
+ {
+  "dup": "mgba-081",
+  "canonical": "mgba-227",
+  "why": "same per-unit input snapshot plus dirty bitset"
+ },
+ {
+  "dup": "tigerbeetle-029",
+  "canonical": "tigerbeetle-068",
+  "why": "same synchronous probe, async path resumes where it stopped"
+ },
+ {
+  "dup": "tigerbeetle-076",
+  "canonical": "tigerbeetle-022",
+  "why": "same found flag instead of loading the object; same commit"
+ },
+ {
+  "dup": "aeron-022",
+  "canonical": "aeron-066",
+  "why": "same conservative local snapshot, refreshed only when exhausted"
+ },
+ {
+  "dup": "curl-038",
+  "canonical": "curl-079",
+  "why": "same skipped setup on reused connection; same commits"
+ },
+ {
+  "dup": "ppsspp-174",
+  "canonical": "redis-109",
+  "why": "same cached aggregate with a valid flag cleared by writers"
+ },
+ {
+  "dup": "sqlite-081",
+  "canonical": "rocksdb-088",
+  "why": "same derived value computed when inputs change, stored in a field"
+ },
+ {
+  "dup": "melonds-041",
+  "canonical": "rocksdb-088",
+  "why": "same predicate computed at write time, read as one field"
+ },
+ {
+  "dup": "duckstation-264",
+  "canonical": "ppsspp-211",
+  "why": "same cached derived value dropped only on a known event"
+ },
+ {
+  "dup": "mgba-109",
+  "canonical": "sqlite-087",
+  "why": "same version counter bumped by writers, compared by readers"
+ },
+ {
+  "dup": "ppsspp-265",
+  "canonical": "dolphin-101",
+  "why": "same epoch bumped at change points, revalidate only when stamps differ"
+ },
+ {
+  "dup": "duckstation-076",
+  "canonical": "duckstation-006",
+  "why": "same dirty rectangle, refresh only when the read area overlaps"
+ },
+ {
+  "dup": "melonds-099",
+  "canonical": "melonds-172",
+  "why": "same flat shadow copy with per-chunk dirty bits"
+ },
+ {
+  "dup": "mesen2-005",
+  "canonical": "ppsspp-253",
+  "why": "same summary flags recorded by the producer to skip empty passes"
+ },
+ {
+  "dup": "melonds-133",
+  "canonical": "ppsspp-061",
+  "why": "same rule: saving a snapshot must not invalidate caches"
+ },
+ {
+  "dup": "snes9x-056",
+  "canonical": "ppsspp-144",
+  "why": "same early return when the key matches the last one used"
+ },
+ {
+  "dup": "melonds-021",
+  "canonical": "redis-038",
+  "why": "same cheap necessity check before an expensive step"
+ },
+ {
+  "dup": "dolphin-177",
+  "canonical": "rocksdb-048",
+  "why": "same rejection filter moved ahead of setup work"
+ },
+ {
+  "dup": "pcsx2-102",
+  "canonical": "ppsspp-183",
+  "why": "same per-batch derived values computed once, loaded by the kernel"
+ },
+ {
+  "dup": "melonds-013",
+  "canonical": "mgba-176",
+  "why": "same per-job invariant computed once at job start"
+ }
+]

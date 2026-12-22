@@ -1,0 +1,42 @@
+{
+ "snes9x-032": {
+  "before": "for i in 0..n:\n    t = src[i] + bias\n    if t < 0: t = 0\n    else if t > ceiling: t = ceiling\n    out[i] = t",
+  "after": "# rebuilt only when bias or ceiling changes\nfor s in MIN_INPUT..=MAX_INPUT:\n    table[s - MIN_INPUT] = clamp(s + bias, 0, ceiling)\nfor i in 0..n:\n    out[i] = table[src[i] - MIN_INPUT]"
+ },
+ "netty-095": {
+  "before": "function log2_floor(v):\n    n = 0\n    while v > 1: v >>= 1; n += 1\n    return n\nslot = hash % table_size",
+  "after": "function log2_floor(v):              # v is 32-bit\n    return 31 - count_leading_zeros(v | 1)\n# table_size is a power of two\nslot = hash & (table_size - 1)"
+ },
+ "volk-047": {
+  "before": "for i in 0..n:\n    out[i] = exp(x[i])",
+  "after": "# coarse: error of a few percent, x must stay in range\nA = 2^23 / ln(2)\nB = 127 * 2^23 - 366393          # bias minus error-centring term\nfor i in 0..n:\n    out[i] = int_bits_to_float(to_int32(A * x[i] + B))"
+ },
+ "dolphin-204": {
+  "before": "for i in 0..n:\n    dst[i] = pattern[i % period]",
+  "after": "# block holds a whole number of vectors and of periods\nblock = pattern repeated to lcm(period, VECTOR_BYTES)\ni = 0\nwhile i + size(block) <= n:\n    store_vectors(dst + i, block)\n    i += size(block)\ncopy(dst + i, block, n - i)      # tail"
+ },
+ "sqlite-101": {
+  "before": "function class_of(v):                # v is a small integer\n    if v < 3: return 0\n    if v > 32: return 2\n    return 1",
+  "after": "CLASS = constant table of 256 entries:\n    CLASS[v] = 0 for v < 3, 1 for 3..=32, 2 above\nfunction class_of(v):\n    return CLASS[v]"
+ },
+ "duckdb-095": {
+  "before": "k = 0\nfor i in 0..n:\n    if value[i] < limit:             # near-random outcome\n        out[k] = i\n        k += 1",
+  "after": "k = 0\nfor i in 0..n:                       # out needs one spare slot\n    out[k] = i                       # always write\n    k += int(value[i] < limit)       # advance by 0 or 1"
+ },
+ "mgba-183": {
+  "before": "for b in data:\n    crc = crc xor b\n    repeat 8 times:\n        if crc & 1: crc = (crc >> 1) xor POLY\n        else:       crc = crc >> 1",
+  "after": "# table[s] = the state after stepping s eight times, built once\nfor b in data:\n    crc = table[(crc xor b) & 255] xor (crc >> 8)"
+ },
+ "sqlite-014": {
+  "before": "for i in 0..n: out[i] = src[i] * gain\npeak = 0\nfor i in 0..n: peak = max(peak, abs(src[i]))",
+  "after": "peak = 0\nfor i in 0..n:\n    v = src[i]                       # loaded once\n    out[i] = v * gain\n    peak = max(peak, abs(v))         # use a select so it still vectorises"
+ },
+ "pcsx2-254": {
+  "before": "# requires lo < 0 < hi\nfor i in 0..n:\n    v = src[i]\n    if v < lo: v = lo\n    if v > hi: v = hi\n    out[i] = v",
+  "after": "# requires lo < 0 < hi\nLO = float_bits(lo); HI = float_bits(hi)\nfor i in 0..n:\n    b = float_bits(src[i])\n    b = signed_min(b, HI)            # caps positives, negatives pass\n    b = unsigned_min(b, LO)          # caps negatives, positives pass\n    out[i] = bits_to_float(b)"
+ },
+ "duckstation-292": {
+  "before": "for each output i:\n    acc = 0\n    for k in 0..taps:\n        acc = saturating_add(acc, coeff32[k] * sample[i + k])\n    out[i] = acc",
+  "after": "assert sum(abs(coeff)) * MAX_ABS_SAMPLE < 2^31   # proven once\nfor each output i:\n    acc = zero_vector_i32\n    for k in 0..taps step LANES16:\n        # 16x16 multiply, adjacent products added into 32-bit lanes\n        acc += pairwise_multiply_add(load16(coeff16 + k), load16(sample + i + k))\n    out[i] = horizontal_sum(acc)"
+ }
+}

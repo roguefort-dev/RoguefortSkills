@@ -1,7 +1,25 @@
-# Before/after examples for jemalloc cards (1 cards)
+# Before/after examples for jemalloc cards (3 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
+
+## jemalloc-011 — Use a cheap LCG for non-cryptographic randomness: take high bits, reject to stay unbiased
+
+### Generic form
+Before:
+```text
+r = heavy_generator.next()                 # large state, or a crypto source
+value = r mod range                        # division, slightly biased
+```
+After:
+```text
+k = ceil(log2(range))
+do:
+    state = state * MULTIPLIER + INCREMENT  # 64-bit wraparound
+    value = state >> (64 - k)               # top bits only
+while value >= range
+return value
+```
 
 ## jemalloc-015 — Skip checks and preparation the source already guarantees or the next step will overwrite
 
@@ -66,4 +84,23 @@ for (i=0; i<_dec_msg_len; i++) {
     s1 = hamming74_dec_gentab[r1];
     _msg_dec[i] = (s0 << 4) | s1;
 }
+```
+
+## jemalloc-047 — Represent a free-object cache as a dense pointer stack with boundary pointers
+
+### Generic form
+Before:
+```text
+get():  p = free_head;  free_head = p.next    // touches a cold object
+put(p): p.next = free_head;  free_head = p
+```
+After:
+```text
+stack = fixed array of pointers to free objects
+get():
+    if top == empty_mark: refill()
+    top -= 1;  return stack[top]              // the object itself is not touched
+put(p):
+    if top == full_mark: flush_oldest()
+    stack[top] = p;  top += 1
 ```

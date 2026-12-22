@@ -1,4 +1,4 @@
-# Seastar — technique cards (118)
+# Seastar — technique cards (117)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### seastar-NNN " seastar.md
 
@@ -179,12 +179,12 @@ Watch out: a bound that is too low limits throughput (Little's law), and cross-s
 Seen in Seastar: 136a56859f 2014-11-06 Limits packets waiting to be forwarded to another CPU ("we can run out of memory"). c98bdf5137 2015-01-04 Limits the native UDP send buffer. 73413748a7 2014-09-30 Limits pending ARP requests. 9a9297c89d 2014-12-09 Limits IP fragment memory. • cfeec3799e 2014-08-21 A semaphore limits concurrency. • c1be3c912f 2019-07-22 `execution_stage::max_queue_length = 1024`: when the queue is full, the enqueuer flushes. • 7f705a76aa 2019-05-08 `smp_service_group` semaphores bound cross-shard `submit_to` concurrency per caller group. 8933f76d33 2020-09-09 `max_concurrent_for_each`.
 
 ### seastar-031 — Pay nothing for features that are off or data that is empty
-Lens: laziness · Source: Seastar
+Lens: laziness · Source: Seastar · Also: PCSX2, mGBA
 Principle: Gate setup, allocation and serialization on whether the feature is configured, and on whether the data has ever been populated.
 Why it is faster: Optional machinery (topology discovery, waiter reservations, backend-specific checks) and empty data (unused histograms) still cost memory, CPU and output bytes when handled unconditionally. Skipping them removes allocations and per-request work, and on the export side also downstream storage and parsing cost.
 Applies elsewhere: Web / backend: Register middleware only when its feature flag is on; don't instantiate tracing exporters at sampling rate 0. • Data / databases: Don't build indexes or statistics for disabled features; skip empty partitions in scans. • Embedded: Don't initialize peripherals that the board configuration doesn't use.
 Watch out: skipping empty series changes what consumers see (absent versus zero). Document it, and make sure alerting handles missing data.
-Seen in Seastar: b3f051c291 2025-04-09 fstream skips `ensure_space_for_waiters(1)`, which allocates a chunk, when there are no write-behinds. • 3c9c2696a4 2024-09-26 The AIO block-count check runs only for the linux-aio backend. • 4ece3dd62e 2026-10-08 With thread pinning off, Seastar skips hwloc topology, per-node I/O groups and per-node memory splits, since placement can't be guaranteed anyway. • 84aa236fc5 2021-11-04 Metrics marked `skip_when_empty` aren't reported: "not reporting an empty histogram is a great performance boost". e5915f6625 2022-06-29 f8eb36469e 2022-11-13 Empty-histogram merges return early.
+Seen in Seastar: b3f051c291 2025-04-09 fstream skips `ensure_space_for_waiters(1)`, which allocates a chunk, when there are no write-behinds. • 3c9c2696a4 2024-09-26 The AIO block-count check runs only for the linux-aio backend. • 4ece3dd62e 2026-10-08 With thread pinning off, Seastar skips hwloc topology, per-node I/O groups and per-node memory splits, since placement can't be guaranteed anyway. • 84aa236fc5 2021-11-04 Metrics marked `skip_when_empty` aren't reported: "not reporting an empty histogram is a great performance boost". e5915f6625 2022-06-29 f8eb36469e 2022-11-13 Empty-histogram merges return early. • Also seen in PCSX2 (pcsx2-135): `GSDevice11::Create` and `GSDevice9::Create` used to compile the FXAA pixel shader every time. The compile is now wrapped in `if (Use_FXAA_Shader)`, which reads the `Fxaa` config, so switching between software and hardware modes no longer stalls on a shader compile that is slow and usually not needed. 5e22971db 2014-01 “GSDX: New shader is quite slow to compile, so lets not compile it unless the user is using it” • Also seen in mGBA (mgba-166): Every frame was wrapped in QPainter `begin`/`beginNativePainting`/`end`, which saves and restores a lot of GL state. It now runs only when the OSD is on. f2f75b3b0 2021-09 “Only use a QPainter with OpenGL if the OSD is enabled”
 
 ### seastar-033 — Drop work that has already expired before doing it
 Lens: laziness · Source: Seastar
@@ -369,14 +369,6 @@ Why it is faster: Reading an expensive source N times per scrape multiplies its 
 Applies elsewhere: Web / backend: Prometheus custom collectors and health endpoints should do one stats query per scrape. • Native / systems: Read `/proc/self/stat` once for several gauges. • Data / databases: Run one catalog or stats query per monitoring interval instead of per metric.
 Watch out: Snapshots are only as fresh as the collection interval, and the dirty flag must be set on every mutation path.
 Seen in Seastar: 1a4a08c0f2 2017-05-22 Metrics metadata is built on demand with a dirty bit, and values are separated from metadata. • a10563c757 2026-10-22 Metrics collectors (`make_collector()`) each run once per collection, before metric evaluation, so many metrics share one snapshot.
-
-### seastar-068 — Memoize pure, repeated lookups in tooling
-Lens: caching · Source: Seastar
-Principle: When a pure but costly function is called repeatedly with the same keys, cache its results.
-Why it is faster: Symbolization and similar lookups often hit the same few keys thousands of times. A dictionary lookup replaces a subprocess round-trip.
-Applies elsewhere: Web / backend: Memoized selectors, and memoizing DNS or feature-flag evaluation per request. • Native / systems: Use symbolization caches in profilers and crash reporters. • Data / databases: Cache prepared-statement plans keyed by SQL text.
-Watch out: Unbounded memo tables grow without limit on high-cardinality inputs. Use an LRU or bound the cache.
-Seen in Seastar: 0aa5109023 2024-04-02 `seastar-addr2line` caches `resolve_address()` results, so addr2line is not fed the same address again.
 
 ### seastar-074 — Keep dynamic dispatch off the hot path
 Lens: cpu-microopt · Source: Seastar

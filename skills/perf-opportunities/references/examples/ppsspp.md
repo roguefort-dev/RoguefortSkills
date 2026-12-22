@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (10 cards)
+# Before/after examples for ppsspp cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -293,6 +293,46 @@ case FFT_REDFT11:
     break;
 ```
 
+## ppsspp-084 — Extract bit fields a word at a time
+
+### Generic form
+Before:
+```text
+value = 0
+for i in 0..n:
+    bit = (buf[pos / 8] >> (7 - pos mod 8)) & 1
+    value = value * 2 + bit
+    pos += 1
+```
+After:
+```text
+i = pos / 32; end = pos mod 32 + n
+pos += n; mask = (1 << n) - 1          # aligned words only
+if end <= 32:
+    value = (load_be32(i) >> (32 - end)) & mask
+else:
+    value = ((load_be32(i) << (end - 32))
+             | (load_be32(i + 1) >> (64 - end))) & mask
+```
+
+## ppsspp-107 — Memoize expensive external queries
+
+### Generic form
+Before:
+```text
+on ask(input):
+    return expensive(input)
+```
+After:
+```text
+memo = hash_map()
+on ask(input):
+    if input not in memo:
+        memo[input] = expensive(input)
+    return memo[input]
+// loses when inputs rarely repeat; a direct array is faster for dense ids
+```
+
 ## ppsspp-141 — Precompute a full lookup table for a pure function of a small key
 
 ### liquid-dsp a2f64ec33 2011-01-12 · `src/fec/src/fec_hamming74.c` · `fec_hamming74_decode`
@@ -391,6 +431,25 @@ static inline void ec_byte_reset(ec_byte_buffer *_b){
 static inline long ec_byte_bytes(ec_byte_buffer *_b){
    return _b->ptr-_b->buf;
 }
+```
+
+## ppsspp-170 — Overshoot the end instead of writing a scalar tail
+
+### Generic form
+Before:
+```text
+i = 0
+while i + LANES <= n: store(dst + i, f(load(src + i))); i += LANES
+while i < n: dst[i] = f(src[i]); i += 1      # scalar tail
+```
+After:
+```text
+# src readable and dst writable up to LANES - 1 elements past n
+i = 0
+while i < n:
+    store(dst + i, f(load(src + i)))          # last store may overshoot
+    i += LANES
+end = dst + n                                # advance by the true count
 ```
 
 ## ppsspp-240 — Vectorize across independent items, not within one

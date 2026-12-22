@@ -1,7 +1,48 @@
-# Before/after examples for netty cards (4 cards)
+# Before/after examples for netty cards (7 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
+
+## netty-011 — Detect cycles with O(1) memory instead of a visited set
+
+### Generic form
+Before:
+```text
+seen = empty set
+x = start
+while x exists:
+    if x in seen: return CYCLE
+    seen.add(x)                            # hash + allocation per step
+    x = next(x)
+return NO_CYCLE
+```
+After:
+```text
+slow = fast = start
+loop:
+    repeat 2 times:
+        fast = next(fast)
+        if fast is none: return NO_CYCLE
+        if fast == slow: return CYCLE
+    slow = next(slow)
+```
+
+## netty-046 — Grow geometrically, cap the step, and use the slack you already have
+
+### Generic form
+Before:
+```text
+if need > capacity:
+    reallocate(need)                          // or always double: up to half wasted
+```
+After:
+```text
+if need > capacity:
+    if capacity < THRESHOLD: new = capacity * 2
+    else:                    new = capacity + STEP   // bounds the waste
+    reallocate(max(need, new))
+// at very large sizes plain doubling copies less; the cap trades time for memory
+```
 
 ## netty-059 — Share immutable instances for markers, empty results and defaults
 
@@ -61,6 +102,25 @@ while i + 8 <= n:
     i += 8
 compare the remaining bytes
 return true
+```
+
+## netty-095 — Power-of-two arithmetic with bit operations: clz for log2, masks instead of modulo
+
+### Generic form
+Before:
+```text
+function log2_floor(v):
+    n = 0
+    while v > 1: v >>= 1; n += 1
+    return n
+slot = hash % table_size
+```
+After:
+```text
+function log2_floor(v):              # v is 32-bit
+    return 31 - count_leading_zeros(v | 1)
+# table_size is a power of two
+slot = hash & (table_size - 1)
 ```
 
 ## netty-103 — Decode variable-length integers branch-free, a word at a time

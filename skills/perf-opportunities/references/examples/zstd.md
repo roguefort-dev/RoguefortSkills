@@ -1,6 +1,6 @@
-# Before/after examples for zstd cards (2 cards)
+# Before/after examples for zstd cards (6 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
 
 ## zstd-032 — Skip derived work that low-effort modes don't benefit from
@@ -65,6 +65,24 @@ if ( lpcnet != NULL && psDec->sPLC.fs_kHz == 16 ) {
 /* decoder: st->DecControl.enable_deep_plc = st->complexity >= 5; */
 ```
 
+## zstd-056 — Make reuse cheap: invalidate by moving markers, not by clearing memory
+
+### Generic form
+Before:
+```text
+at start of each job:
+    zero(table)                               // cost follows table size
+is_set(i): return table[i] != 0
+```
+After:
+```text
+at start of each job:
+    current += 1                              // older marks become stale
+set(i):    table[i] = current
+is_set(i): return table[i] == current
+when current wraps around: zero(table) once
+```
+
 ## zstd-059 — Move large temporaries off the stack into caller-supplied scratch
 
 ### CMSIS-DSP e45dc7c2 2021-11-15 · `Source/MatrixFunctions/arm_mat_mult_opt_q31.c` · `arm_mat_mult_opt_q31`
@@ -97,4 +115,78 @@ arm_status arm_mat_mult_opt_q31(
     arm_mat_trans_q31(pSrcB, &BT);
     /* ... 2x2 blocked multiply ... */
 }
+```
+
+## zstd-114 — Design the bit reader around a wide container, plain shift-and-mask and a cheap refill
+
+### Generic form
+Before:
+```text
+read(n):                       # n <= 16
+    if count < n:              # refill test on every read
+        cache |= next_16_bits() << (16 - count)
+        count += 16
+    value = top n bits of cache
+    cache <<= n; count -= n
+    return value
+```
+After:
+```text
+refill():                      # once per 3 reads of <= 16 bits
+    ptr += used / 8; used = used mod 8
+    if ptr + 8 <= end: word = load_be64(ptr)
+read(n):                       # n >= 1, no test
+    value = (word << used) >> (64 - n)
+    used += n
+    return value
+loop: a = read(n1); b = read(n2); c = read(n3); refill()
+```
+
+## zstd-115 — Pack each code into one word and write through independent accumulators
+
+### Generic form
+Before:
+```text
+for s in symbols:
+    v = code[s]; n = length[s]             # two loads
+    word = load_be32(out + pos / 8)        # read-modify-write
+    word |= v << (32 - n - pos mod 8)
+    store_be32(out + pos / 8, word)
+    pos += n
+```
+After:
+```text
+# entry = value << 8 | length; codes <= 12 bits
+for s0, s1, s2, s3 in symbols by 4:
+    e0..e3 = entry[s0..s3]
+    a = (acc << len(e0) | val(e0)) << len(e1) | val(e1)
+    b = val(e2) << len(e3) | val(e3)       # independent chain
+    acc = a << (len(e2) + len(e3)) | b
+    bits += len(e0) + len(e1) + len(e2) + len(e3)
+    store_be64(out, acc aligned to top)    # always, needs 8 bytes slack
+    out += bits / 8; bits = bits mod 8
+```
+
+## zstd-122 — Build length-limited prefix codes by repaying a Kraft debt, and sort symbols with buckets
+
+### Generic form
+Before:
+```text
+while live nodes > 1:
+    a, b = two smallest live weights       # full scan each time
+    replace them with node(a.weight + b.weight)
+depth of each leaf = code length
+```
+After:
+```text
+leaves = sort symbols by count             # buckets, or any fast sort
+merged = empty queue                       # fills in increasing order
+repeat n - 1 times:
+    a = pop smaller of leaves.front, merged.front
+    b = pop smaller of leaves.front, merged.front
+    parent[a] = parent[b] = new node
+    merged.push(a.weight + b.weight)
+for node from root down: depth[node] = depth[parent[node]] + 1
+if any depth > LIMIT: cap it, then lengthen the
+    cheapest codes until the Kraft sum fits
 ```

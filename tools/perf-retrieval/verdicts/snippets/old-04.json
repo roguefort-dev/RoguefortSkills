@@ -1,0 +1,118 @@
+{
+ "mgba-083": {
+  "before": "on write(v):\n    input = v\n    rebuild(table, input)          // O(n) on every write\non read(i):\n    return table[i]",
+  "after": "on write(v):\n    input = v; dirty = true\non read(i):\n    if dirty:\n        rebuild(table, input); dirty = false\n    return table[i]\n// N writes between reads cost one rebuild"
+ },
+ "rocksdb-088": {
+  "before": "on write(v):\n    input = v\non read(i):\n    rebuild(table, input)          // O(n) on every read\n    return table[i]",
+  "after": "on write(v):\n    input = v\n    rebuild(table, input)          // pay at change time\non read(i):\n    return table[i]                // plain load\n// wins only when reads far outnumber writes"
+ },
+ "snes9x-007": {
+  "before": "on write(v):\n    input = v; dirty = true\nfor each item in hot loop:\n    if dirty: rebuild(table, input); dirty = false   // test per item\n    use(table[item])",
+  "after": "on write(v):\n    input = v\n    rebuild(table, input)\nfor each item in hot loop:\n    use(table[item])               // no flag test\n// use a dirty flag instead when several writes happen between reads"
+ },
+ "mgba-082": {
+  "before": "on write(v):\n    input = v\n    rebuild(table, input)          // O(n) on every write\non read(i):\n    return table[i]",
+  "after": "on write(v):\n    if v == input: return          // one compare, no invalidation\n    input = v\n    rebuild(table, input)          // or set a dirty flag\non read(i):\n    return table[i]"
+ },
+ "haproxy-036": {
+  "before": "on write(v):\n    input = v\n    rebuild(table, input)          // O(n) on every write\non read(i):\n    return table[i]",
+  "after": "on write(v):\n    input = v                      // raw input only\non read(i):\n    return derive(source[i], input)   // compute just the value asked for\n// best when one value can be derived without building the whole table"
+ },
+ "sqlite-087": {
+  "before": "on write(v):\n    input = v\non read(i):\n    rebuild(table, input)          // O(n) on every read\n    return table[i]",
+  "after": "on write(v):\n    input = v; version += 1\non read(i):\n    if table_version != version:\n        rebuild(table, input); table_version = version\n    return table[i]\n// unlike a dirty flag, many independent caches can check one counter"
+ },
+ "haproxy-080": {
+  "before": "for key in keys:\n    use(search(index, key))",
+  "after": "last_key = none\nfor key in keys:\n    if key != last_key:\n        last_val = search(index, key); last_key = key\n    use(last_val)\non remove(key): if key == last_key: last_key = none\n// pays off for runs of equal keys; no gain when keys alternate"
+ },
+ "envoy-091": {
+  "before": "node = hash_map.find(key)            // hash, bucket, pointer chase\nif node: move_to_front(list, node); return node.value\nif hash_map.size == 4: evict(list.tail)\nvalue = make(key)\nhash_map[key] = list.push_front(new Node(key, value))\nreturn value",
+  "after": "i = linear_find(recent, key)         // array of at most 4 entries, most recent first\nif i not found:\n    if recent.size < 4: append an empty slot\n    i = recent.size - 1              // reuse the last slot, evicting the oldest\n    recent[i] = (key, make(key))\nrotate recent[0..i] right by one     // entry i moves to the front\nreturn recent[0].value"
+ },
+ "sqlite-086": {
+  "before": "for key in keys:\n    use(search(index, key))",
+  "after": "hint[0..16] = empty\nfor key in keys:\n    h = hint[top_4_bits(hash(key))]\n    if h.key != key:               // verify every time\n        h.key = key; h.value = search(index, key)\n    use(h.value)"
+ },
+ "pcsx2-139": {
+  "before": "on sync():\n    transfer(src[0..n])",
+  "after": "on sync():\n    for each block b:\n        if src[b] != shadow[b]:    // wide compare\n            shadow[b] = src[b]\n            transfer(src[b])\n// for cheap in-memory copies the compare costs as much as the copy;\n// use it when the transfer is expensive or writes cannot be intercepted"
+ },
+ "mgba-037": {
+  "before": "on write(i, v):\n    src[i] = v\non sync():\n    copy dst[0..n] = src[0..n]",
+  "after": "on write(i, v):\n    src[i] = v\n    dirty_bits |= 1 << (i / BLOCK)\non sync():\n    while dirty_bits != 0:\n        b = lowest_set_bit(dirty_bits); clear it\n        copy dst[block b] = src[block b]\n// slower than one full copy when nearly every block is dirty"
+ },
+ "duckstation-006": {
+  "before": "on write(i, v):\n    src[i] = v\non sync():\n    copy dst[0..n] = src[0..n]",
+  "after": "on write(area, v):\n    src[area] = v\n    dirty = bounding_box(dirty, area)\non read(area):\n    if intersects(dirty, area):\n        copy dst[dirty] = src[dirty]\n        dirty = empty\n// cheapest for clustered writes; two far-apart writes dirty everything between"
+ },
+ "memcached-009": {
+  "before": "on clear():\n    for i in 0..n: slot[i] = empty       // O(n)\non access(i):\n    use(slot[i])",
+  "after": "on clear():\n    generation += 1                      // O(1)\non access(i):\n    if slot[i].generation != generation:\n        slot[i] = empty; slot[i].generation = generation\n    use(slot[i])\n// a plain clear is faster when most slots are used each round"
+ },
+ "rocksdb-125": {
+  "before": "on reset():\n    for i in 0..n: slot[i] = 0           // cost follows capacity\non first_write(i):\n    slot[i] = v",
+  "after": "on reset():\n    for i in touched: slot[i] = 0        // cost follows use\n    touched.count = 0\non first_write(i):\n    slot[i] = v; touched.append(i)\n// a plain clear is faster when a large share of slots is used"
+ },
+ "sqlite-082": {
+  "before": "on ask(i):\n    return expensive(item[i])",
+  "after": "cached[0..n] = UNKNOWN               // sentinel, never a legal value\non ask(i):\n    if cached[i] == UNKNOWN:\n        cached[i] = expensive(item[i])\n    return cached[i]\non change(i): cached[i] = UNKNOWN"
+ },
+ "ppsspp-107": {
+  "before": "on ask(input):\n    return expensive(input)",
+  "after": "memo = hash_map()\non ask(input):\n    if input not in memo:\n        memo[input] = expensive(input)\n    return memo[input]\n// loses when inputs rarely repeat; a direct array is faster for dense ids"
+ },
+ "aeron-070": {
+  "before": "digits = 1\nwhile v >= 10:\n    v = v / 10; digits += 1",
+  "after": "pow10 = [0, 10, 100, 1000, ...]\nbits = WORD_BITS - leading_zeros(v | 1)\nguess = (bits * 1233) >> 12          // bits * log10(2)\ndigits = guess + 1\nif v < pow10[guess]: digits -= 1"
+ },
+ "redis-111": {
+  "before": "digits = 1\nwhile v >= 10:\n    v = v / 10; digits += 1",
+  "after": "table[0..65536] = precomputed digit counts   // built once\nif v < 65536: digits = table[v]\nelse: digits = slow_path(v)\n// only helps while inputs stay inside the table's domain"
+ },
+ "rocksdb-048": {
+  "before": "for i in 0..n:\n    prepared = expensive(c[i])\n    if prepared.ok and a[i] < x and b[i] < y:\n        emit(i)",
+  "after": "for i in 0..n:\n    if a[i] < x and b[i] < y:            // cheap, selective tests first\n        if expensive(c[i]).ok:\n            emit(i)"
+ },
+ "duckdb-049": {
+  "before": "for i in 0..n:\n    if test_a(i) and test_b(i) and expensive(i):   // unpredictable branches\n        emit(i)",
+  "after": "for each batch of rows:\n    k = 0\n    for i in batch: sel[k] = i; k += test_a(i)        // branch-free append\n    j = 0\n    for q in 0..k: i = sel[q]; sel[j] = i; j += test_b(i)\n    for q in 0..j: if expensive(sel[q]): emit(sel[q])\n// best near 50% selectivity; at a few percent, plain short-circuit is faster"
+ },
+ "rocksdb-093": {
+  "before": "on hit(e):\n    unlink(e); push_front(list, e)       // four pointer writes per hit\non evict():\n    return pop_back(list)",
+  "after": "on hit(e):\n    e.referenced = 1                     // no list, no lock\non evict():\n    while slot[hand].referenced:\n        slot[hand].referenced = 0\n        hand = (hand + 1) mod capacity\n    victim = slot[hand]; hand = (hand + 1) mod capacity\n    return victim"
+ },
+ "memcached-056": {
+  "before": "on hit(e):\n    unlink(e); push_front(list, e)       // four pointer writes per hit\non evict():\n    return pop_back(list)",
+  "after": "on hit(e):   e.active = 1                 // no relink\non insert(e): push_front(hot, e)\non evict():\n    while hot over its share:\n        e = pop_back(hot); move e to (e.active ? warm : cold); e.active = 0\n    while warm over its share:\n        e = pop_back(warm); move e to (e.active ? warm : cold); e.active = 0\n    e = pop_back(cold)\n    if e.active: e.active = 0; push_front(warm, e); retry\n    return e"
+ },
+ "varnish-073": {
+  "before": "on hit(e):\n    unlink(e); push_front(list, e)       // four pointer writes per hit\non evict():\n    return pop_back(list)",
+  "after": "on hit(e):\n    if now - e.last_move > WINDOW and try_lock(list):\n        e.last_move = now\n        unlink(e); push_front(list, e)\n        unlock(list)\non evict():\n    return pop_back(list)\n// the gain is avoided lock traffic; single-threaded it is no faster"
+ },
+ "tigerbeetle-019": {
+  "before": "for run in runs:\n    if binary_search(run, key) found: return it\nreturn none",
+  "after": "for run in runs:\n    if key < run.min or key > run.max: continue\n    if binary_search(run, key) found: return it\nreturn none\n// no benefit when every run spans the whole key range"
+ },
+ "tigerbeetle-067": {
+  "before": "for run in runs:\n    if binary_search(run, key) found: return it\nreturn none",
+  "after": "h = hash(key)                            // once for all runs\nfor run in runs:\n    block = run.filter[high_bits(h) * run.blocks >> 32]   // 256 bits, one cache line\n    mask = for lane in 0..8: 1 << ((low_bits(h) * salt[lane]) >> 27)\n    if (block & mask) != mask: continue\n    if binary_search(run, key) found: return it\nreturn none"
+ },
+ "pebble-082": {
+  "before": "for run in runs:\n    if binary_search(run, key) found: return it\nreturn none",
+  "after": "h = hash(key)\nfor run in runs:                         // filter built once per immutable run\n    (p0, p1, p2, fp) = positions_and_fingerprint(h, run.seed)\n    if run.f[p0] xor run.f[p1] xor run.f[p2] != fp: continue\n    if binary_search(run, key) found: return it\nreturn none\n// smaller than a bloom filter; a one-line blocked bloom usually probes faster"
+ },
+ "kafka-078": {
+  "before": "for key in keys:\n    pos = binary_search(a[0..n], key)",
+  "after": "tail = n - 512\nfor key in keys:\n    if key >= a[tail]: pos = tail + binary_search(a[tail..n], key)\n    else:              pos = binary_search(a[0..tail], key)\n// modest gain: helps large arrays whose lookups cluster at the end"
+ },
+ "pebble-012": {
+  "before": "for key in keys:\n    pos = binary_search(a[0..n], key)",
+  "after": "pos = 0\nfor key in keys:\n    if a[pos] <= key:                    // gallop forward from the last answer\n        w = 1\n        while pos + w < n and a[pos + w] <= key: pos += w; w *= 2\n        pos += binary_search(a[pos .. min(pos + w, n)], key)\n    else:\n        pos = binary_search(a[0..pos], key)\n// for ascending or nearby keys; about twice as slow on random keys"
+ },
+ "kafka-075": {
+  "before": "for key in keys:\n    pos = binary_search(a[0..n], key)",
+  "after": "sparse = every 64th element of a        // small enough to stay in cache\nfor key in keys:\n    b = binary_search(sparse, key) * 64\n    pos = b - 1 + count of a[b..b+64] that are <= key   // bounded linear scan"
+ }
+}

@@ -2713,6 +2713,19 @@ return MaskedDotSum<T>{vreduce(dot), vreduce(sum)};
 
 ## cmsisdsp-043 — Transpose the right-hand matrix into scratch so dot products read contiguous rows
 
+### Generic form
+Before:
+```text
+for i: for j:
+    C[i][j] = sum over k of A[i][k] * B[k][j]   // strided column
+```
+After:
+```text
+T = transpose(B)                              // O(n^2), once
+for i: for j:
+    C[i][j] = dot(row i of A, row j of T)       // two contiguous rows, vectorised
+```
+
 ### CMSIS-DSP cfc30c12 2021-11-08 · `Source/MatrixFunctions/arm_mat_mult_q31.c` · `arm_mat_mult_q31`
 Signal: a matrix multiply whose inner loop reads a column of the right-hand matrix with a strided or gather load and computes one output (or a 1xN strip) per dot product.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/cfc30c12 (Apache-2.0)
@@ -2812,6 +2825,24 @@ while (blkCnt > 0U)
 ```
 
 ## cmsisdsp-044 — Block and pack matrix multiply operands to fit cache levels
+
+### Generic form
+Before:
+```text
+for i: for j: for k:
+    C[i][j] += A[i][k] * B[k][j]
+```
+After:
+```text
+for each block of k that fits the cache:
+    PB = pack B[k block] into contiguous panels NR columns wide
+    for each block of rows i that fits the cache:
+        PA = pack A[i block][k block] into panels MR rows tall
+        for each panel pair (a in PA, b in PB):
+            acc[MR][NR] = 0                     // kept in registers
+            for k in block: acc += outer(a[k], b[k])
+            add acc to the matching MR x NR tile of C
+```
 
 ### CMSIS-DSP 17440e5e 2025-03-17 · `Source/MatrixFunctions/_arm_mat_mult_neon.c` · `arm_mat_mult_f32`
 Signal: a matrix multiply whose inner loop gathers one element per row of the second matrix with a stride equal to its row length (lane-insert of column values) and runs over the full matrix dimensions without any cache blocking.

@@ -1,0 +1,232 @@
+[
+ {
+  "dup": "dolphin-129",
+  "canonical": "haproxy-050",
+  "why": "same field reordering to remove struct padding"
+ },
+ {
+  "dup": "dolphin-276",
+  "canonical": "haproxy-050",
+  "why": "same ordering by size with narrowest types"
+ },
+ {
+  "dup": "duckstation-228",
+  "canonical": "haproxy-050",
+  "why": "same field reordering to remove padding"
+ },
+ {
+  "dup": "duckstation-238",
+  "canonical": "haproxy-050",
+  "why": "same field reordering to remove padding"
+ },
+ {
+  "dup": "duckstation-045",
+  "canonical": "sqlite-054",
+  "why": "same grouping by size while keeping hot fields together"
+ },
+ {
+  "dup": "mesen2-014",
+  "canonical": "haproxy-049",
+  "why": "same hot fields first, sharing a cache line"
+ },
+ {
+  "dup": "pcsx2-140",
+  "canonical": "haproxy-049",
+  "why": "same hot fields grouped on one cache line"
+ },
+ {
+  "dup": "mgba-072",
+  "canonical": "sqlite-060",
+  "why": "same dropping of a stored field derivable from another"
+ },
+ {
+  "dup": "ppsspp-151",
+  "canonical": "tigerbeetle-042",
+  "why": "same sizing of a field to its real range"
+ },
+ {
+  "dup": "duckstation-248",
+  "canonical": "duckstation-179",
+  "why": "same buffers sized to the active configuration"
+ },
+ {
+  "dup": "duckstation-159",
+  "canonical": "sqlite-056",
+  "why": "same flags packed as bits in one word"
+ },
+ {
+  "dup": "snes9x-108",
+  "canonical": "duckstation-134",
+  "why": "same pre-biased page pointers"
+ },
+ {
+  "dup": "pcsx2-177",
+  "canonical": "rocksdb-081",
+  "why": "same embedding of a one-to-one member by value"
+ },
+ {
+  "dup": "mesen2-108",
+  "canonical": "dolphin-059",
+  "why": "same single memcpy when strides match"
+ },
+ {
+  "dup": "duckstation-287",
+  "canonical": "duckstation-162",
+  "why": "same ring copy as at most two memcpys"
+ },
+ {
+  "dup": "dolphin-292",
+  "canonical": "dolphin-200",
+  "why": "same merging of adjacent narrow accesses"
+ },
+ {
+  "dup": "mgba-032",
+  "canonical": "ppsspp-134",
+  "why": "same widest aligned load or store"
+ },
+ {
+  "dup": "dolphin-131",
+  "canonical": "melonds-088",
+  "why": "same direct access with faulting sites patched"
+ },
+ {
+  "dup": "duckstation-049",
+  "canonical": "melonds-088",
+  "why": "same MMU-mapped guest memory with fault handler"
+ },
+ {
+  "dup": "mgba-068",
+  "canonical": "mgba-209",
+  "why": "same mmap for large buffers"
+ },
+ {
+  "dup": "snes9x-156",
+  "canonical": "snes9x-027",
+  "why": "same index and XOR pairs in a power-of-two ring"
+ },
+ {
+  "dup": "snes9x-136",
+  "canonical": "snes9x-009",
+  "why": "same per-row clear on first use"
+ },
+ {
+  "dup": "mgba-221",
+  "canonical": "melonds-010",
+  "why": "same cached region pointer and mask for fetches"
+ },
+ {
+  "dup": "snes9x-102",
+  "canonical": "melonds-010",
+  "why": "same cached code region pointer, refreshed on region change"
+ },
+ {
+  "dup": "ppsspp-013",
+  "canonical": "dolphin-036",
+  "why": "same translate once, then walk a raw pointer"
+ },
+ {
+  "dup": "dolphin-042",
+  "canonical": "mgba-141",
+  "why": "same native byte order with conversion at boundaries"
+ },
+ {
+  "dup": "pcsx2-109",
+  "canonical": "pcsx2-180",
+  "why": "same vector in place of a linked list"
+ },
+ {
+  "dup": "mgba-174",
+  "canonical": "duckstation-200",
+  "why": "same output format chosen to avoid conversion"
+ },
+ {
+  "dup": "snes9x-050",
+  "canonical": "duckstation-200",
+  "why": "same output format chosen to avoid conversion"
+ },
+ {
+  "dup": "duckstation-286",
+  "canonical": "haproxy-070",
+  "why": "same decode straight into the destination"
+ },
+ {
+  "dup": "mgba-008",
+  "canonical": "haproxy-093",
+  "why": "same compute in locals, write back once"
+ },
+ {
+  "dup": "mesen2-139",
+  "canonical": "duckdb-059",
+  "why": "same lending of a buffer instead of copying"
+ },
+ {
+  "dup": "curl-056",
+  "canonical": "postgresql-075",
+  "why": "same links embedded in the stored object"
+ },
+ {
+  "dup": "dolphin-039",
+  "canonical": "haproxy-059",
+  "why": "same LIFO free list linked through freed objects"
+ },
+ {
+  "dup": "dolphin-287",
+  "canonical": "dolphin-078",
+  "why": "same fixed stack array sized to a known bound"
+ },
+ {
+  "dup": "ppsspp-194",
+  "canonical": "nginx-054",
+  "why": "same bounded buffer on the stack or inline"
+ },
+ {
+  "dup": "pcsx2-280",
+  "canonical": "duckstation-347",
+  "why": "same strings with an inline buffer"
+ },
+ {
+  "dup": "mesen2-029",
+  "canonical": "redis-087",
+  "why": "same ownership move instead of a buffer copy"
+ },
+ {
+  "dup": "duckstation-169",
+  "canonical": "dolphin-169",
+  "why": "same keyed pool of GPU resources"
+ },
+ {
+  "dup": "nginx-066",
+  "canonical": "redis-096",
+  "why": "same skipped zeroing of memory about to be overwritten"
+ },
+ {
+  "dup": "pcsx2-040",
+  "canonical": "pcsx2-074",
+  "why": "same private heap for churning small objects"
+ },
+ {
+  "dup": "redis-091",
+  "canonical": "netty-046",
+  "why": "same doubling followed by capped growth steps"
+ },
+ {
+  "dup": "mgba-100",
+  "canonical": "curl-053",
+  "why": "same geometric buffer growth"
+ },
+ {
+  "dup": "mgba-135",
+  "canonical": "sqlite-076",
+  "why": "same scratch allocated once per owner"
+ },
+ {
+  "dup": "ppsspp-195",
+  "canonical": "rocksdb-077",
+  "why": "same reserve from a known size"
+ },
+ {
+  "dup": "mgba-210",
+  "canonical": "mgba-054",
+  "why": "same special memory reserved for device buffers"
+ }
+]

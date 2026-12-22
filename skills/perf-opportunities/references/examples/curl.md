@@ -1,6 +1,6 @@
-# Before/after examples for curl cards (100 cards)
+# Before/after examples for curl cards (98 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
 
 ## curl-001 — Size hash tables to the population they will actually hold
@@ -1736,86 +1736,6 @@ CURLcode Curl_http2_setup(struct connectdata *conn)
 }
 ```
 
-## curl-038 — Short-circuit setup on objects that are already prepared
-
-### curl 00e4f81446 2002-04-25 · `lib/url.c` · `CreateConnection`
-Signal: a connection setup path that resolves the host name every time, even when the connection object was taken from a pool of already-connected, reused connections.
-Source: https://github.com/curl/curl/commit/00e4f81446 (curl)
-Before:
-```c
-/* Resolve the name of the server or proxy */
-if(!data->change.proxy) {
-  conn->port = conn->remote_port;
-
-  /* Resolve target host right on */
-  hostaddr = Curl_resolv(data, conn->name, conn->port);
-  /* ... */
-}
-else {
-  /* resolve proxy */
-  /* ... */
-}
-```
-After:
-```c
-/* Resolve the name of the server or proxy */
-if(conn->bits.reuse) {
-  /* re-used connection, no resolving is necessary */
-  hostaddr = NULL;
-}
-else if(!data->change.proxy) {
-  conn->port = conn->remote_port;
-
-  /* Resolve target host right on */
-  hostaddr = Curl_resolv(data, conn->name, conn->port);
-  /* ... */
-}
-else {
-  /* resolve proxy */
-  /* ... */
-}
-```
-
-### curl feecf63a96 2010-06-08 · `lib/connect.c` · `Curl_updateconninfo`
-Signal: a per-request function queries socket peer and local addresses with system calls every time, even when the connection is a reused one whose address info was already collected.
-Source: https://github.com/curl/curl/commit/feecf63a96 (curl)
-Before:
-```c
-void Curl_updateconninfo(struct connectdata *conn, curl_socket_t sockfd)
-{
-  curl_socklen_t len;
-  struct Curl_sockaddr_storage ssrem;
-  struct Curl_sockaddr_storage ssloc;
-
-  len = sizeof(struct Curl_sockaddr_storage);
-  if(getpeername(sockfd, (struct sockaddr*) &ssrem, &len)) {
-    /* ... */
-    return;
-  }
-  /* ... getsockname(), address formatting ... */
-}
-```
-After:
-```c
-void Curl_updateconninfo(struct connectdata *conn, curl_socket_t sockfd)
-{
-  curl_socklen_t len;
-  struct Curl_sockaddr_storage ssrem;
-  struct Curl_sockaddr_storage ssloc;
-
-  if(conn->bits.reuse)
-    /* reusing same connection */
-    return;
-
-  len = sizeof(struct Curl_sockaddr_storage);
-  if(getpeername(sockfd, (struct sockaddr*) &ssrem, &len)) {
-    /* ... */
-    return;
-  }
-  /* ... getsockname(), address formatting ... */
-}
-```
-
 ## curl-039 — Reset logically and skip teardown that frees nothing
 
 ### curl 921a0c22a6 2014-09-08 · `lib/vtls/polarssl.c` · `polarssl_connect_step1`
@@ -2075,6 +1995,21 @@ void Curl_expire(struct Curl_easy *data, time_t milli, expire_id id)
 
 ## curl-053 — Grow buffers geometrically, with a hard ceiling
 
+### Generic form
+Before:
+```text
+append(data):
+    need = length + data.size
+    if need > capacity: reallocate(need)      // copies everything on each append
+```
+After:
+```text
+append(data):
+    need = length + data.size
+    if need > MAX: fail
+    if need > capacity: reallocate(min(MAX, max(need, capacity * 2)))
+```
+
 ### curl d3f9b2a490 2000-10-03 · `lib/sendf.c` · `add_buffer`
 Signal: a request is emitted as many small formatted writes straight to the socket, one per header or field, with no growable buffer to collect them.
 Source: https://github.com/curl/curl/commit/d3f9b2a490 (curl)
@@ -2163,72 +2098,6 @@ if(!newptr)
 memcpy(newptr + data->state.tempwritesize, ptr, len);
 data->state.tempwrite = newptr;
 data->state.tempwritesize = newlen;
-```
-
-## curl-056 — Put container link fields inside the stored object (intrusive containers)
-
-### curl 09b9fc9009 2013-08-02 · `lib/multi.c` · `curl_multi_add_handle`
-Signal: a container allocates a separate tracking node for every object added to it, holding the list links and per-member state plus a pointer back to the object, although every object always gets exactly one such node.
-Source: https://github.com/curl/curl/commit/09b9fc9009 (curl)
-Before:
-```c
-struct Curl_one_easy {
-  struct Curl_one_easy *next;
-  struct Curl_one_easy *prev;
-  struct SessionHandle *easy_handle;
-  struct connectdata *easy_conn;
-  CURLMstate state;
-  /* ... */
-};
-struct Curl_multi {
-  struct Curl_one_easy easy;  /* circular list sentinel */
-  /* ... */
-};
-
-/* in curl_multi_add_handle(): */
-easy = calloc(1, sizeof(struct Curl_one_easy));
-if(!easy)
-  return CURLM_OUT_OF_MEMORY;
-easy->next = &multi->easy;
-easy->prev = multi->easy.prev;
-multi->easy.prev = easy;
-easy->prev->next = easy;
-
-/* in curl_multi_remove_handle(): */
-free(easy);
-```
-After:
-```c
-struct SessionHandle {
-  struct Curl_one_easy *next;
-  struct Curl_one_easy *prev;
-  struct SessionHandle *easy_handle;
-  struct connectdata *easy_conn;
-  CURLMstate mstate;
-  /* ... rest of the handle ... */
-};
-#define Curl_one_easy SessionHandle
-struct Curl_multi {
-  struct Curl_one_easy *easyp;
-  struct Curl_one_easy *easylp; /* last node */
-  /* ... */
-};
-
-/* in curl_multi_add_handle(): */
-easy = data;
-easy->next = NULL;
-if(multi->easyp) {
-  struct Curl_one_easy *last = multi->easylp;
-  last->next = easy;
-  easy->prev = last;
-  multi->easylp = easy;
-}
-else {
-  easy->prev = NULL;
-  multi->easylp = multi->easyp = easy;
-}
-
-/* in curl_multi_remove_handle(): no free */
 ```
 
 ## curl-060 — Retain capacity across uses; release on idle only when memory, not CPU, is the constraint
@@ -3132,6 +3001,84 @@ if(ptr) {
 }
 /* ... */
 rc = Curl_resolv(conn, newhost, newport, &addr);   /* numeric, no DNS query */
+```
+
+### curl 00e4f81446 2002-04-25 · `lib/url.c` · `CreateConnection`
+Signal: a connection setup path that resolves the host name every time, even when the connection object was taken from a pool of already-connected, reused connections.
+Source: https://github.com/curl/curl/commit/00e4f81446 (curl)
+Before:
+```c
+/* Resolve the name of the server or proxy */
+if(!data->change.proxy) {
+  conn->port = conn->remote_port;
+
+  /* Resolve target host right on */
+  hostaddr = Curl_resolv(data, conn->name, conn->port);
+  /* ... */
+}
+else {
+  /* resolve proxy */
+  /* ... */
+}
+```
+After:
+```c
+/* Resolve the name of the server or proxy */
+if(conn->bits.reuse) {
+  /* re-used connection, no resolving is necessary */
+  hostaddr = NULL;
+}
+else if(!data->change.proxy) {
+  conn->port = conn->remote_port;
+
+  /* Resolve target host right on */
+  hostaddr = Curl_resolv(data, conn->name, conn->port);
+  /* ... */
+}
+else {
+  /* resolve proxy */
+  /* ... */
+}
+```
+
+### curl feecf63a96 2010-06-08 · `lib/connect.c` · `Curl_updateconninfo`
+Signal: a per-request function queries socket peer and local addresses with system calls every time, even when the connection is a reused one whose address info was already collected.
+Source: https://github.com/curl/curl/commit/feecf63a96 (curl)
+Before:
+```c
+void Curl_updateconninfo(struct connectdata *conn, curl_socket_t sockfd)
+{
+  curl_socklen_t len;
+  struct Curl_sockaddr_storage ssrem;
+  struct Curl_sockaddr_storage ssloc;
+
+  len = sizeof(struct Curl_sockaddr_storage);
+  if(getpeername(sockfd, (struct sockaddr*) &ssrem, &len)) {
+    /* ... */
+    return;
+  }
+  /* ... getsockname(), address formatting ... */
+}
+```
+After:
+```c
+void Curl_updateconninfo(struct connectdata *conn, curl_socket_t sockfd)
+{
+  curl_socklen_t len;
+  struct Curl_sockaddr_storage ssrem;
+  struct Curl_sockaddr_storage ssloc;
+
+  if(conn->bits.reuse)
+    /* reusing same connection */
+    return;
+
+  len = sizeof(struct Curl_sockaddr_storage);
+  if(getpeername(sockfd, (struct sockaddr*) &ssrem, &len)) {
+    /* ... */
+    return;
+  }
+  /* ... getsockname(), address formatting ... */
+}
 ```
 
 ## curl-081 — Cache negative results, with a shorter lifetime

@@ -1,7 +1,25 @@
-# Before/after examples for sqlite cards (8 cards)
+# Before/after examples for sqlite cards (15 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
+
+## sqlite-014 — Fuse separate passes over the same data
+
+### Generic form
+Before:
+```text
+for i in 0..n: out[i] = src[i] * gain
+peak = 0
+for i in 0..n: peak = max(peak, abs(src[i]))
+```
+After:
+```text
+peak = 0
+for i in 0..n:
+    v = src[i]                       # loaded once
+    out[i] = v * gain
+    peak = max(peak, abs(v))         # use a select so it still vectorises
+```
 
 ## sqlite-015 — Step forward a bounded number of times, then fall back to a seek
 
@@ -20,6 +38,23 @@ for x in a (sorted):
     while b[j] < x and steps < LIMIT: j += 1; steps += 1
     if steps == LIMIT: j = lower_bound(b[j..], x)      // give up, seek
     if b[j] == x: emit x
+```
+
+## sqlite-059 — Choose array-of-structs or struct-of-arrays by access pattern
+
+### Generic form
+Before:
+```text
+records = array of {a, b, ...other fields}
+for i in 0..n:
+    sum += records[i].a        // loads the whole record for one field
+```
+After:
+```text
+a = array of a;  b = array of b
+for i in 0..n:
+    sum += a[i]                // every loaded byte is used
+// keep the record form when the fields are always read together
 ```
 
 ## sqlite-069 — Make one allocation for an object and its variable-size parts
@@ -143,6 +178,99 @@ ALLOC(in, frame_size*st->channels, float);
 for (i=0;i<frame_size*st->channels;i++)
    in[i] = (1.0f/32768)*pcm[i];
 ret = opus_encode_native(st, in, frame_size, data, max_data_bytes, 16, pcm, analysis_frame_size, /* ... */);
+```
+
+## sqlite-076 — Allocate scratch space once per owner, not once per operation
+
+### Generic form
+Before:
+```text
+operation(owner, n):
+    scratch = heap_allocate(n)
+    use(scratch);  free(scratch)
+```
+After:
+```text
+open(owner): owner.scratch = heap_allocate(initial size)
+operation(owner, n):
+    if n > owner.scratch.capacity: grow(owner.scratch, n)   // rare
+    use(owner.scratch)                        // not reentrant per owner
+```
+
+## sqlite-082 — Compute an expensive per-item value on first use and cache it behind a sentinel
+
+### Generic form
+Before:
+```text
+on ask(i):
+    return expensive(item[i])
+```
+After:
+```text
+cached[0..n] = UNKNOWN               // sentinel, never a legal value
+on ask(i):
+    if cached[i] == UNKNOWN:
+        cached[i] = expensive(item[i])
+    return cached[i]
+on change(i): cached[i] = UNKNOWN
+```
+
+## sqlite-086 — Guess with a tiny hint, verify cheaply, fall back to the full search
+
+### Generic form
+Before:
+```text
+for key in keys:
+    use(search(index, key))
+```
+After:
+```text
+hint[0..16] = empty
+for key in keys:
+    h = hint[top_4_bits(hash(key))]
+    if h.key != key:               // verify every time
+        h.key = key; h.value = search(index, key)
+    use(h.value)
+```
+
+## sqlite-087 — Validate a cache with a cheap version stamp instead of discarding it
+
+### Generic form
+Before:
+```text
+on write(v):
+    input = v
+on read(i):
+    rebuild(table, input)          // O(n) on every read
+    return table[i]
+```
+After:
+```text
+on write(v):
+    input = v; version += 1
+on read(i):
+    if table_version != version:
+        rebuild(table, input); table_version = version
+    return table[i]
+// unlike a dirty flag, many independent caches can check one counter
+```
+
+## sqlite-101 — Replace branchy logic over a small domain with a constant table
+
+### Generic form
+Before:
+```text
+function class_of(v):                # v is a small integer
+    if v < 3: return 0
+    if v > 32: return 2
+    return 1
+```
+After:
+```text
+CLASS = constant table of 256 entries:
+    CLASS[v] = 0 for v < 3, 1 for 3..=32, 2 above
+function class_of(v):
+    return CLASS[v]
 ```
 
 ## sqlite-103 — Use sentinels and always-valid objects so loops and fast paths need no extra tests

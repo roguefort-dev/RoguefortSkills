@@ -1,6 +1,6 @@
-# Before/after examples for volk cards (3 cards)
+# Before/after examples for volk cards (4 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
 
 ## volk-018 — Map elementwise array operations onto full-width vector instructions with a scalar tail
@@ -200,4 +200,21 @@ while (blkCnt > 0U) {
     pDst += 8;
     blkCnt--;
 }
+```
+
+## volk-047 — Approximate exp by scaling input straight into float exponent bits
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[i] = exp(x[i])
+```
+After:
+```text
+# coarse: error of a few percent, x must stay in range
+A = 2^23 / ln(2)
+B = 127 * 2^23 - 366393          # bias minus error-centring term
+for i in 0..n:
+    out[i] = int_bits_to_float(to_int32(A * x[i] + B))
 ```

@@ -1,4 +1,4 @@
-# Lens: platform (109 techniques)
+# Lens: platform (114 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -15,7 +15,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-190 | Retire hand-tuned routines once the platform library is better | Copy and compare routines tuned for one old CPU family end up slower than the toolchain's `memcpy`/`memcmp`, which modern compilers inline or dispatch per CPU. (also: Opus)
 - dolphin-201 | Pick the shortest encoding for constants and idioms | Code generators should choose the cheapest form for each operation: a 32-bit move when the upper half is zero, a sign-extended 32-bit immediate, `xor r,r` for zero, `lea` for add-and-move, and the negated…
 - dolphin-202 | Use bitfield and combined-logic instructions | Modern ISAs have single instructions for patterns that otherwise take three or four: and-not, bitfield extract/insert, logical ops with encoded immediates, scaled LEA for shift-and-add.
-- dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast. (also: VOLK)
+- dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast. (also: VOLK, FFmpeg)
 - dolphin-300 | Coalesce adjacent OS mappings into one call | Each mmap or MapViewOfFile call has a fixed kernel cost, and that cost is large on some OSes.
 - duckstation-015 | Use the modern presentation model and allow tearing when unsynced | Legacy blit-model presentation adds a copy and extra compositor latency.
 - duckstation-016 | Keep debug layers and validation out of release runs | API debug callbacks, validation layers and debug devices check every call and can cut throughput several-fold.
@@ -33,6 +33,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-268 | Poll inputs only when something consumes them | High-rate sources such as gyros, accelerometers and sensors cost CPU and bus bandwidth even when nothing reads them.
 - duckstation-309 | Compile one hot file at a higher ISA level and select it at runtime | Keep the baseline binary portable, but build the hot kernel a second time with `-mavx2` (or `/arch:AVX2`) in its own namespace.
 - duckstation-338 | Place the JIT code buffer near the executable so calls stay short | Direct branches and calls have limited range (±32 MB on ARM32, ±128 MB on ARM64, ±2 GB rel32 on x64). (also: ares, Flycast)
+- ffmpeg-293 | Skip state-transition instructions when the path taken never entered that state | Legacy vector instructions require a state reset before floating-point code runs.
+- ffmpeg-295 | Probe CPU features once at load time and branch on a cached flag | When the distribution baseline excludes an instruction-set extension that most real machines have, probe it once when the library loads, store a byte, and test that byte at each use.
+- ffmpeg-296 | Use a compiler-native type only when the target executes it in hardware | A language-level type such as a 16-bit float compiles everywhere, but on targets without the instructions it becomes a call to a software emulation routine.
+- ffmpeg-297 | Re-measure hand-written fast paths against current compilers and CPUs and remove the losers | An assembly routine or manual unroll that beat the compiler years ago may now be slower than plain code, and hardware mitigations can invert the ranking of instruction-set variants.
+- ffmpeg-298 | Align hot code and constants and resolve branch conditions early | Give functions and constant tables cache-line-friendly alignment by default, and in unrolled loops compute the loop counter's flags several instructions before the conditional branch so they are resolved by…
 - flycast-035 | Put the FPU in fast mode and reprogram it only when the mode changes | On many CPUs, denormal operands send floating-point instructions down a slow microcode path.
 - flycast-153 | Ask the OS for the fast GPU explicitly | On hybrid-graphics laptops, the default adapter is often the integrated GPU.
 - flycast-191 | Test feature macros by value, not by existence | SDK headers often define platform macros on every target, set to 0 or 1.

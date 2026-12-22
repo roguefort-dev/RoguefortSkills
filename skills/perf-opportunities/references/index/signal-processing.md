@@ -1,0 +1,22 @@
+# Lens: signal-processing (16 techniques)
+
+Transforms, filters, resampling and other numeric kernels over samples and pixels.
+
+Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+
+- ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init.
+- ffmpeg-275 | Use transform structure: split-radix recursion and compute only the non-redundant half | Choose the factorisation with the lowest operation count (split-radix for power-of-two FFTs) and exploit output symmetry: an inverse MDCT of N outputs contains only N/2 independent values, so compute those…
+- ffmpeg-276 | Interpolate two filter outputs instead of interpolating every coefficient | A polyphase resampler with linear interpolation between adjacent phases can either blend the two coefficient sets per tap and then filter, or filter with each set and blend the two results.
+- ffmpeg-277 | Add a tiny kernel for the degenerate input, and a batched one for runs of it | When a transform's input very often has only its first (DC) coefficient set, or none, detect that from a count you already have and run a constant-fill kernel instead of the full transform.
+- ffmpeg-278 | Convert straight from source to destination representation; skip the canonical intermediate when no stage needs it | Pipelines often normalise input to one internal format, process, then convert out.
+- ffmpeg-279 | Compute half of a symmetric filter bank and generate trig values by recurrence | Windowed-sinc filters are symmetric and their phases share sine values.
+- ffmpeg-280 | Evaluate a symmetric function once and apply it to both mirrored positions | When weights are symmetric around the centre (windows, linear-phase filters, radial kernels), compute each weight once in a half-length loop and use it for index i and index n-1-i.
+- ffmpeg-281 | Compute the shared product once per butterfly and derive both outputs by add and subtract | In rotation and butterfly stages the two (or four) outputs contain the same products with opposite signs.
+- ffmpeg-282 | Build non-power-of-two transforms from a tiny odd kernel combined with the optimised power-of-two one | For a length N = small odd factor x power of two, run several interleaved power-of-two transforms and merge them with a fixed 3-, 5- or 15-point kernel, using a precomputed index map.
+- ffmpeg-283 | Sum in the transform domain and run one inverse transform per output | A linear transform commutes with addition.
+- ffmpeg-284 | When the interpolation fraction is exactly zero, call the non-interpolating kernel | A polyphase resampler that blends two adjacent filter phases can skip the blend whenever the phase lands exactly on a table entry.
+- ffmpeg-285 | Precompute the minimal swap list for an in-place permutation | To permute a buffer in place, analyse the permutation once and store only the indices that start a non-trivial cycle; at run time follow each cycle with a single temporary.
+- ffmpeg-286 | Run a divide-and-conquer kernel bottom-up instead of by call/return recursion | When a recursive algorithm always bottoms out in the same base case, start at the base case and construct ever larger results in a loop, jumping straight between stages.
+- ffmpeg-287 | Assemble transforms from small registered kernels chosen by priority | Instead of one monolithic routine per transform type and size, register small building blocks (each stating the sizes, factors and CPU features it supports and a priority) and let an init-time constructor…
+- ffmpeg-289 | Exploit known-zero regions of a transform's input | Decoders know where the last non-zero coefficient lies.
+- ffmpeg-290 | Process vertical passes in blocks of columns through a packed scratch buffer | A column-at-a-time vertical filter walks memory with a large stride and cannot be vectorised across columns.

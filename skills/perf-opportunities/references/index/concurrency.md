@@ -1,4 +1,4 @@
-# Lens: concurrency (466 techniques)
+# Lens: concurrency (476 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -110,6 +110,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-120 | Give each thread its own timer instead of broadcasting periodic updates | If every worker needs a periodic refresh, let each run its own timer rather than having the main thread post to all of them.
 - envoy-121 | Match worker count and placement to the CPUs you actually have | Size the worker pool from the real CPU budget (affinity mask and cgroup quota), pin workers to distinct CPUs, and steer each connection to the worker on the CPU that received it.
 - envoy-122 | Lock-free rate limiting: one atomic "virtual time" with refill on access | Represent a token bucket as a single atomic timestamp; available tokens are derived from elapsed time, and consuming is a CAS that advances the timestamp.
+- ffmpeg-208 | Run dependent work items on separate threads, synchronised only by "how far has my dependency got" | When item N+1 depends on item N only spatially (it reads regions of N's output), give each item its own thread.
+- ffmpeg-209 | Parallelise a 2-D raster with top/left dependencies as a wavefront of row threads | If each cell depends on its left neighbour and on cells up to k columns ahead in the row above, rows can run on separate threads as long as each stays k+1 cells behind the row above.
+- ffmpeg-210 | Let any idle worker take the next independent task, with scratch state owned per worker | For work units with no mutual dependencies (intra-only frames, slices of a quantiser search), feed a shared task queue that any free worker pulls from, and reorder results on output.
+- ffmpeg-211 | Give each pool worker its own lock and condition, claim jobs with an atomic counter, and let the caller take a share | A slice pool where all workers sleep on one condition variable and take one mutex per job serialises on that mutex.
+- ffmpeg-213 | Break compound inputs into independent units before the parallel stage | Frame-level parallelism only helps if each dispatched item is one unit of work.
+- ffmpeg-215 | Copy only the state the next worker actually depends on, and size scratch per job rather than per thread | Frame-parallel workers hand state forward.
+- ffmpeg-216 | Give each pipeline stage its own thread and route everything through one scheduler | Turn a single-threaded "pull one item through every stage" main loop into independent stage threads (read, decode, transform, encode, write) connected by bounded queues.
+- ffmpeg-218 | Synchronise threads on a small dedicated progress object, and only where needed | Cross-thread "how far has the other thread got" signalling should live in a small object with its own lock and condition, attached only to data that other threads actually wait on.
+- ffmpeg-220 | Decode independent substreams concurrently and do the cross-boundary step serially afterwards | When a unit of work is split into parts that share no parsing state and only interact at their seams, give each part its own job.
+- ffmpeg-221 | Split per-frame analysis into row slices with integer partial sums, and do not split tiny work | Analysis filters that reduce a frame to a few counters parallelise trivially by rows if each job returns integer partial sums that are added at the end.
 - flycast-010 | Decouple producer and renderer with a single-slot queue that drops when busy | Run rendering on its own thread and give it one pending-work slot.
 - flycast-033 | Split the output into bands, one per thread, with all mutable state per thread | Divide the frame into horizontal bands and let each thread rasterize every primitive clipped to its own band.
 - flycast-037 | Keep blocking work off the UI or event thread, and don't over-parallelize it | Directory scans, network fetches, log generation and the main emulation loop all block whatever thread they run on.
@@ -333,7 +343,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-121 | Split parallel work along the longer axis | Splitting a 2-D job only by rows gives too few or too unbalanced slices for wide, short shapes.
 - ppsspp-143 | Post notifications asynchronously instead of waiting for them | A synchronous cross-thread call blocks the caller until the receiver handles it, which serializes both threads and invites deadlocks.
 - ppsspp-159 | Check an atomic flag before taking a lock | If a mutex-guarded path almost always finds nothing to do, keep an atomic summary of whether there is any work, and test it before locking.
-- ppsspp-172 | Split big flat loops across a thread pool, with a minimum chunk size | Large memsets, memcpys and independent per-item loops, such as relocations or clearing rows, scale almost linearly across cores.
+- ppsspp-172 | Split big flat loops across a thread pool, with a minimum chunk size | Large memsets, memcpys and independent per-item loops, such as relocations or clearing rows, scale almost linearly across cores. (also: FFmpeg)
 - ppsspp-179 | Compile asynchronously and key caches by futures | Move expensive compilation onto workers and return a promise straight away.
 - ppsspp-180 | A lock-free single-slot handoff in front of the queue | Give each worker an atomic one-task slot.
 - ppsspp-181 | Separate pools for blocking I/O and CPU work | If slow I/O tasks share a pool with CPU-bound parallel loops, they occupy threads that compute work is waiting for.
@@ -429,7 +439,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-099 | Lock-free multi-producer submission with coalesced wakeups | Application threads push requests onto an atomic stack.
 - tigerbeetle-100 | Do not pay for locks you do not need: skip unused mutexes, test before swapping | Bypass library locks that guard features you do not use.
 - tigerbeetle-101 | Let system-generated work yield to user load, and rate-limit background I/O | Inject maintenance operations only when the request pipeline has room.
-- tokio-070 | Put a single-atomic fast path in front of every lock | Encode the common state of a primitive (permits, "notified", queue length) in one atomic word so the uncontended operation is one load or CAS.
+- tokio-070 | Put a single-atomic fast path in front of every lock | Encode the common state of a primitive (permits, "notified", queue length) in one atomic word so the uncontended operation is one load or CAS. (also: FFmpeg)
 - tokio-071 | Shard a hot lock, then give each owner its own instance | Replace one lock-protected structure with N independently locked shards selected by a stable key (thread, worker, id), with cheap atomic summaries for global questions. (also: jemalloc)
 - tokio-077 | The sole writer reads its own atomic with a plain load | If exactly one thread ever writes a variable, that thread may read it without atomic semantics.
 - tokio-078 | When a load is not enough, use a no-op RMW | Where correctness needs "I observe the latest modification", a read-modify-write that changes nothing (`fetch_add(0)`) gives that guarantee, whereas even a SeqCst load may read a stale value relative to…
@@ -450,7 +460,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-112 | Priority classes with reserved threads, so dependent work cannot deadlock the pool | When some tasks depend on others (a client request waits for a backend fetch), give the providers a higher priority and keep idle threads reserved for them.
 - varnish-113 | Shed new work early, protect cheap in-flight work, and cap thread-monopolizing tasks | When the backlog passes a threshold, refuse new work immediately and count it.
 - varnish-114 | Hand work straight to a parked thread, or run it yourself; chain tasks without stack growth | To dispatch, copy the small argument into an idle worker's arena and wake it.
-- varnish-115 | Keep serial threads thin: push every movable step to the parallel workers | Any thread that all work passes through (acceptor, dispatcher) caps throughput at its own speed.
+- varnish-115 | Keep serial threads thin: push every movable step to the parallel workers | Any thread that all work passes through (acceptor, dispatcher) caps throughput at its own speed. (also: FFmpeg)
 - varnish-116 | Remove locks the ownership model already makes redundant; use reader/writer locks for read-mostly state | If all mutations happen on one thread (the CLI or management thread), readers on that thread need no lock.
 - varnish-117 | Reference counts instead of global tracking lists, with cheap add-ref and an opt-out for immortal objects | Track object lifetime with per-object reference counts rather than global "active/cooling" lists that need global locks and sweeps.
 - varnish-118 | Read shared structures without the lock: optimistic reads, pinned boundaries, deferred reclamation | Let readers traverse without the lock and fall back to locking only when they detect a concurrent change.

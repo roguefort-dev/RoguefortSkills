@@ -17,7 +17,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-107 | Skip output-only work when a generator runs just to compute a key | When one routine both computes a cache key and emits the artifact, the key-only pass runs on every lookup, so any string formatting, canary checks or driver queries it performs are pure waste.
 - dolphin-122 | Pay for debugging hooks only when they're used | Debug support can quietly tax every user.
 - dolphin-189 | Hoist per-iteration setup and teardown out of the loop | If a loop body saves and restores some state, or takes a lock and checks status, on every iteration, and nothing between iterations needs the restored state, do it once around the loop.
-- dolphin-221 | Stay in integer arithmetic when the range allows it | Converting small integers to float to subtract, square and accumulate costs conversions and float latency.
+- dolphin-221 | Stay in integer arithmetic when the range allows it | Converting small integers to float to subtract, square and accumulate costs conversions and float latency. (also: FFmpeg)
 - dolphin-230 | Recognize operations that are no-ops and emit nothing | Some general operations reduce to nothing, or to something trivial, for particular operands: OR with zero into itself, a blend that keeps the destination, a filter tap whose weight is zero.
 - dolphin-234 | Fire change notifications once per transaction | If a save touches N sub-stores and each one notifies listeners, the listeners run N times for one logical change.
 - dolphin-280 | Use the lightweight UI component for append-only text, and bound it | Rich-text widgets keep a full document model and re-layout costs grow as content grows.

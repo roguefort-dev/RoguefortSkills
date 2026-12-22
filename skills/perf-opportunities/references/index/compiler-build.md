@@ -1,4 +1,4 @@
-# Lens: compiler-build (218 techniques)
+# Lens: compiler-build (228 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -25,7 +25,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one.
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
 - dolphin-159 | Let liveness drive register-cache spills and loads | A register allocator that knows which values are still needed can write a dead value back once, at its last use, rather than at every branch.
-- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast)
+- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg)
 - dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse.
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant.
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly.
@@ -62,6 +62,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-332 | Enable allocator and aliasing build options for release binaries | Some defaults leave speed on the table. Opting into the Windows segment heap gives better small-allocation behavior and lower fragmentation. Strict aliasing (`-fstrict-aliasing`, which clang-cl does not…
 - duckstation-341 | Pre-instantiate every combination of hot flags into a function-pointer table | Template the inner loop on each boolean or enum that changes per draw, such as shading, texture mode or transparency, and instantiate all the combinations. (also: Flycast)
 - duckstation-346 | Raise the ISA baseline and use whole-program optimization in release builds | Set a realistic minimum ISA (SSE4.1 on x86-64, NEON-VFPv4 on ARMv7) so every translation unit can use those instructions without dispatch.
+- ffmpeg-131 | Audit build flags: error-reporting semantics, addressing model, assertions and auto-vectorisation | A few global flags change the code generated for every hot loop.
+- ffmpeg-132 | Write source shapes the compiler cannot pessimise: evaluate once, test at the bottom, index flat | Function-like macros evaluate their arguments at every mention, so a call or memory read passed to a min/max/clip macro runs two or three times; bind it to a local first or use an inline function.
+- ffmpeg-136 | Use forms of min, abs, rounding and complex math that compile to single instructions | Some standard math functions carry semantics (NaN handling, rounding-mode independence, errno, a fixed Cartesian representation) that stop the compiler from emitting one instruction.
+- ffmpeg-137 | Pass the few scalars a kernel needs directly instead of a pointer to a parameter struct | A leaf kernel that receives a pointer to a large parameter block must load its fields from memory and cannot assume they stay constant.
+- ffmpeg-141 | In build scripts, replace per-item process spawns with built-in string operations and one batched tool call | Command substitution and external filters inside a loop fork a process per iteration.
+- ffmpeg-142 | Tell the compiler that buffers do not overlap, or copy a batch into locals when they may | A loop that reads one pointer and writes another must assume each store can change the next load unless told otherwise.
+- ffmpeg-144 | Mark internal symbols hidden and replace pointer tables with offsets | In a shared library, any exported symbol may be overridden at load time, so references go through an indirection table and calls cannot be inlined.
+- ffmpeg-145 | Express a data conversion as a list of primitive operations and optimise the list before running it | Instead of hand-writing one routine per format pair, describe a conversion as a short program of primitive ops (read, convert type, linear transform, dither, clamp, swizzle, write) with per-component…
+- ffmpeg-146 | Enumerate every kernel variant the pipeline can request and generate exactly those | Rather than guessing which specialisations to hand-write, run the pipeline builder over all supported inputs, record the set of distinct kernel signatures, and generate one specialised kernel per signature…
+- ffmpeg-147 | Enable autovectorisation and feed the compiler the facts it needs | Turn the vectoriser on for the code base, then give it no-alias guarantees, alignment and value-range facts, and write reference kernels as simple loops over small fixed arrays.
 - flycast-007 | Use the ABI that passes floats in FP registers | On soft-float ABIs every float argument and return value moves between FPU and integer registers at each call.
 - flycast-008 | Ship with aggressive optimization flags and without debug info | For hot numeric code, compile at `-O3` with vectorization, the frame pointer freed for use as a general register, no exceptions and no RTTI.
 - flycast-020 | Fully unroll loops whose trip count is a compile-time constant | When the iteration count is a template parameter, expand the loop body with macros into a chain of guarded calls.
@@ -98,8 +108,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-152 | Set optimisation defaults in the build system without clobbering user flags | Release builds benefit from the highest optimisation level, and debug builds from `-Og`, which optimises but stays debuggable.
 - melonds-171 | Template the per-pixel loops on rarely changing mode flags | Layer and sprite renderers check flags such as mosaic, window or BG mode per pixel or per tile even though these change per scanline at most.
 - mesen2-006 | Hoist loop-invariant computations out of per-element loops | Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls.
-- mesen2-007 | Turn runtime mode flags into template parameters | If a hot loop tests the same few configuration flags on every iteration, dispatch once to a template instantiation for each flag combination. (also: ares, Flycast)
-- mesen2-008 | Unroll small fixed-count loops | When a loop's trip count is a small constant, or one of a few known values, writing out the body removes loop overhead and index arithmetic. (also: ares)
+- mesen2-007 | Turn runtime mode flags into template parameters | If a hot loop tests the same few configuration flags on every iteration, dispatch once to a template instantiation for each flag combination. (also: ares, Flycast, FFmpeg)
+- mesen2-008 | Unroll small fixed-count loops | When a loop's trip count is a small constant, or one of a few known values, writing out the body removes loop overhead and index arithmetic. (also: ares, FFmpeg)
 - mesen2-017 | Force-inline small functions on the hottest path | Compilers decline to inline across translation units, or when their heuristics guess wrong.
 - mesen2-020 | Profile-guided optimization from representative workloads | Build an instrumented binary, run it on realistic inputs, and recompile with the recorded profile.
 - mesen2-021 | Compile validation checks out of release builds | Defensive checks on internal invariants cost a compare, a branch and exception-handling code on every call.
@@ -133,7 +143,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-097 | Benchmark optimization flags per target; they can make things slower | LTO and aggressive inlining grow hot code.
 - mgba-110 | Inline the hot path, move the cold path out of line | When bulky rare-case code is expanded by a macro into hundreds of call sites, the hot code gets larger, i-cache misses rise, and register pressure goes up.
 - mgba-137 | Re-benchmark old flag decisions and tell the compiler the exact target | Toolchains change, so "LTO is slower here" can stop being true.
-- mgba-143 | Prefer compiler intrinsics to inline assembly | An inline asm block is opaque to the optimizer: it can't schedule around it, fold it into other operations, or delete redundant copies. (also: Opus)
+- mgba-143 | Prefer compiler intrinsics to inline assembly | An inline asm block is opaque to the optimizer: it can't schedule around it, fold it into other operations, or delete redundant copies. (also: Opus, FFmpeg)
 - mgba-178 | Mark rare paths unlikely so the hot path is straight-line code | `__builtin_expect` (LIKELY/UNLIKELY) tells the compiler to move cold blocks out of line.
 - mgba-179 | Validate the exact expression you will use, so the compiler can share it | If a bounds check masks the value one way and the access masks it slightly differently, the compiler has to compute both.
 - mgba-217 | Flatten recursive metaprogramming for common arities | Deeply recursive macro or template expansion costs compile time and can hit compiler limits.

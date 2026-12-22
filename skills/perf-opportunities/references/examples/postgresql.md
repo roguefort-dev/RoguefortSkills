@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (3 cards)
+# Before/after examples for postgresql cards (4 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -40,6 +40,72 @@ while i + m <= len(h):
     if c == p[m-1] and h[i .. i+m] == p: return i
     i += shift[c]                      // skips up to m bytes
 // pays for long needles, or a common first byte
+```
+
+## postgresql-075 — Embed container links in the payload allocation
+
+### curl 09b9fc9009 2013-08-02 · `lib/multi.c` · `curl_multi_add_handle`
+Signal: a container allocates a separate tracking node for every object added to it, holding the list links and per-member state plus a pointer back to the object, although every object always gets exactly one such node.
+Source: https://github.com/curl/curl/commit/09b9fc9009 (curl)
+Before:
+```c
+struct Curl_one_easy {
+  struct Curl_one_easy *next;
+  struct Curl_one_easy *prev;
+  struct SessionHandle *easy_handle;
+  struct connectdata *easy_conn;
+  CURLMstate state;
+  /* ... */
+};
+struct Curl_multi {
+  struct Curl_one_easy easy;  /* circular list sentinel */
+  /* ... */
+};
+
+/* in curl_multi_add_handle(): */
+easy = calloc(1, sizeof(struct Curl_one_easy));
+if(!easy)
+  return CURLM_OUT_OF_MEMORY;
+easy->next = &multi->easy;
+easy->prev = multi->easy.prev;
+multi->easy.prev = easy;
+easy->prev->next = easy;
+
+/* in curl_multi_remove_handle(): */
+free(easy);
+```
+After:
+```c
+struct SessionHandle {
+  struct Curl_one_easy *next;
+  struct Curl_one_easy *prev;
+  struct SessionHandle *easy_handle;
+  struct connectdata *easy_conn;
+  CURLMstate mstate;
+  /* ... rest of the handle ... */
+};
+#define Curl_one_easy SessionHandle
+struct Curl_multi {
+  struct Curl_one_easy *easyp;
+  struct Curl_one_easy *easylp; /* last node */
+  /* ... */
+};
+
+/* in curl_multi_add_handle(): */
+easy = data;
+easy->next = NULL;
+if(multi->easyp) {
+  struct Curl_one_easy *last = multi->easylp;
+  last->next = easy;
+  easy->prev = last;
+  multi->easylp = easy;
+}
+else {
+  easy->prev = NULL;
+  multi->easylp = multi->easyp = easy;
+}
+
+/* in curl_multi_remove_handle(): no free */
 ```
 
 ## postgresql-086 — Shrink static lookup tables: narrower element types, sparse storage

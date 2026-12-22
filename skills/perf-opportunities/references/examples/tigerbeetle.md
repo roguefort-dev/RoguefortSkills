@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (3 cards)
+# Before/after examples for tigerbeetle cards (5 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -46,6 +46,44 @@ while k <= n:
 k = k >> (count_trailing_ones(k) + 1)
 return e[k]                           // k == 0 means no key >= x
 // pays once the array outgrows the fast caches; a separate rank array loses the gain
+```
+
+## tigerbeetle-019 — Reject lookups with a min/max check before any search or I/O
+
+### Generic form
+Before:
+```text
+for run in runs:
+    if binary_search(run, key) found: return it
+return none
+```
+After:
+```text
+for run in runs:
+    if key < run.min or key > run.max: continue
+    if binary_search(run, key) found: return it
+return none
+// no benefit when every run spans the whole key range
+```
+
+## tigerbeetle-067 — Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it
+
+### Generic form
+Before:
+```text
+for run in runs:
+    if binary_search(run, key) found: return it
+return none
+```
+After:
+```text
+h = hash(key)                            // once for all runs
+for run in runs:
+    block = run.filter[high_bits(h) * run.blocks >> 32]   // 256 bits, one cache line
+    mask = for lane in 0..8: 1 << ((low_bits(h) * salt[lane]) >> 27)
+    if (block & mask) != mask: continue
+    if binary_search(run, key) found: return it
+return none
 ```
 
 ## tigerbeetle-078 — Compare and zero-check whole words with OR/XOR reductions

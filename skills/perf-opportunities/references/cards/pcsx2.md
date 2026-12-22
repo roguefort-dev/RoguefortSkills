@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (294)
+# PCSX2 — technique cards (284)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -306,14 +306,6 @@ Applies elsewhere: `thread_local` in C++11, `__thread` in GCC, per-thread alloca
 Watch out: —
 Seen in PCSX2: In w32pthreads, `pthread_getspecific(ptw32_selfThreadKey)` was replaced with `__declspec(thread) ptw32_thread_t* ptw32_selfThread` in `pthread_self`, `pthread_exit` and `pthread_setspecific`. 6c0afe7c4 2009-09 “w32pthreads: minor optimization using _declspec(thread) for internal thread handles, instead of TlsAlloc”
 
-### pcsx2-040 — Route a subsystem's churny allocations to a private heap
-Lens: allocation · Source: PCSX2
-Principle: Many small, short-lived allocations, such as strings and UI objects, fragment the shared process heap and contend with other threads on its lock. Give that subsystem its own heap through class-level `operator new/delete`. Its churn stays isolated and its lock is separate.
-Why it is faster: —
-Applies elsewhere: per-subsystem arenas in game engines, jemalloc arenas per thread, Windows `HeapCreate` per module, request-scoped pools in Apache/nginx.
-Watch out: —
-Seen in PCSX2: wxWidgets on Win32 (`wxUSE_PRIVATE_HEAP`): `wxObject` gets `operator new/new[]/delete` that call `_allocHeap_wxObject`/`_freeHeap_wxObject`, and `wxString` has its own heap as well (`HeapAllocator.cpp`). 67957b13b 2009-10 “Added a private heap allocation feature … should reduce fragmentation and multithreaded contention”
-
 ### pcsx2-041 — Don't shrink short-lived buffers after use
 Lens: allocation · Source: PCSX2
 Principle: Calling shrink-to-fit on a temporary that will soon be freed costs an extra allocation and copy for no lasting benefit. It also defeats any over-allocation done up front to avoid reallocating. Shrink only long-lived objects with significant slack.
@@ -584,7 +576,7 @@ Principle: Many small, short-lived allocations, such as strings and list nodes, 
 Why it is faster: —
 Applies elsewhere: Windows `HeapCreate` per subsystem; jemalloc arenas per thread; a std::allocator that routes a container type to a pooled allocator.
 Watch out: —
-Seen in PCSX2: wxWidgets string buffers (`wxCharBuffer`, `wxMemoryBuffer`), `std::vector`-backed arrays and `std::list`-backed lists were switched to `_allocHeap_wxString`/`_allocHeap_wxObject` and `wxStringAllocator<T>`/`wxObjectAllocator<T>`. PCSX2's event handler queues were then moved to the wxObject allocator too, citing reduced heap fragmentation and "multithread performance". 6ec36fa37 2010-05 “wxWidgets/MSW: Applied my custom string/object heap allocators to several more wxWidgets containers…” · 9e7394aff 2010-05 “* Set the PCSX2 event handler queues to use the wxObject allocator…”
+Seen in PCSX2: wxWidgets string buffers (`wxCharBuffer`, `wxMemoryBuffer`), `std::vector`-backed arrays and `std::list`-backed lists were switched to `_allocHeap_wxString`/`_allocHeap_wxObject` and `wxStringAllocator<T>`/`wxObjectAllocator<T>`. PCSX2's event handler queues were then moved to the wxObject allocator too, citing reduced heap fragmentation and "multithread performance". 6ec36fa37 2010-05 “wxWidgets/MSW: Applied my custom string/object heap allocators to several more wxWidgets containers…” · 9e7394aff 2010-05 “* Set the PCSX2 event handler queues to use the wxObject allocator…” • Also seen in PCSX2 (pcsx2-040): wxWidgets on Win32 (`wxUSE_PRIVATE_HEAP`): `wxObject` gets `operator new/new[]/delete` that call `_allocHeap_wxObject`/`_freeHeap_wxObject`, and `wxString` has its own heap as well (`HeapAllocator.cpp`). 67957b13b 2009-10 “Added a private heap allocation feature … should reduce fragmentation and multithreaded contention”
 
 ### pcsx2-075 — Bulk-load records into preallocated blocks with a pre-sized index, off the startup path
 Lens: allocation · Source: PCSX2
@@ -794,14 +786,6 @@ Applies elsewhere: normalising a vector with `inv = 1/len` and three multiplies,
 Watch out: —
 Seen in PCSX2: `GSRasterizer::DrawTriangle` used to divide each edge delta by its own `dy` (`dv[i] / dv[i].p.yyyy()`) in a three-way switch. It now computes the triangle's cross product once, takes `cross.rcpnr()` (a reciprocal with a Newton–Raphson step), and derives the gradients from it. A follow-up commit uses SSE3 `hsubps` in the same setup. 47713eee8 2011-03 “GSdx: Replaced a few divs with something more obscure in DrawTriangle” · 686b6da8e 2011-03 “GSdx: finally, some use for hsubps (SSE3).”
 
-### pcsx2-102 — Hoist per-draw constants out of per-pixel code
-Lens: laziness · Source: PCSX2 · Also: ares
-Principle: Anything that depends only on per-batch parameters should be computed once when the batch starts, not inside the per-element kernel. The kernel then just loads the precomputed values.
-Why it is faster: —
-Applies elsewhere: compute shader uniforms on the CPU instead of in every fragment, build a regex once outside a loop, or resolve config lookups before a request loop starts.
-Watch out: —
-Seen in PCSX2: When mipmapping uses a constant LOD (`sel.mmin && sel.lcm`), `GSDrawScanline::BeginDraw` now computes the clamped `uv_minmax` once per draw. The JIT-generated scanline code only `vmovdqa`-loads it, instead of shifting and unpacking `t.minmax` for every span (a long-standing “TODO: precalc”). cc2824112 2011-04 “GSdx: just a small mipmapping optimization when lod is constant, it was already a TODO.” • Also seen in ares (ares-015): The ppu-new background renderer split `render()` so that `Background::scanline()` computes `hires`, `width`, `tile_width/height`, `mask_x/y` and `scx/scy` once per line. `get_tile()` and the per-pixel path reuse them. The total renderer speedup was 13.5% (254→289 fps). 7df9157ab 2010-09 “Update to v068r10 release.”
-
 ### pcsx2-103 — Detect invariants early and pick the cheaper variant
 Lens: laziness · Source: PCSX2
 Principle: When a check made before dispatch proves a general feature has no effect, such as a value clamped to a constant, flip the selector bits so the specialised kernel without that feature runs. This pays off most when kernels are generated per feature combination.
@@ -849,14 +833,6 @@ Why it is faster: —
 Applies elsewhere: `Read(buf)` APIs in Go, `ArrayPool` or `stackalloc` in .NET, reusing a `StringBuilder`, or `char buf[256]` for short formatting on embedded targets.
 Watch out: —
 Seen in PCSX2: VTune showed that the slowest part of the uncached `GetPages` was `new uint32[]`. `GetPages(rect, pages, bbox)` now writes into `m_tmp_pages[512+1]` in `GSRendererSW`, or into `m_temp` in the texture cache, and the matching `delete []` calls were removed. In zzogl, `FlushDecodeClut` similarly replaced a heap `vector<char>` with an `__aligned16` stack array. 651196f66 2012-01 “GSdx: vtune tells me GSOffset::GetPages is too slow without the cache and its slowest part is new uint32[], lets use pre-allocated buffers then.” · 2d38e8919 2011-01 “zzogl: align_16 array before sse2 instruction + minor stuff”
-
-### pcsx2-109 — Contiguous vectors instead of linked lists
-Lens: memory-layout · Source: PCSX2
-Principle: A `std::list` pays for one allocation per node and a pointer chase per element. A vector stores the elements contiguously, so iteration is prefetch-friendly, and it can be sorted in place without a temporary copy.
-Why it is faster: —
-Applies elsewhere: replace a `LinkedList` with an `ArrayList` in Java, store adjacency as arrays (CSR) instead of node lists, or use flat arrays for ECS components.
-Watch out: —
-Seen in PCSX2: `GSLocalMemory::GetPage2TileMap` switched from `list<GSVector2i>[MAX_PAGES]` to `vector<GSVector2i>` and sorts each page's vector in place instead of sorting a temp vector and splicing it into a list. The same month, `GSOffset::GetPages` started returning a `vector<uint32>` instead of a `list<uint32>`. 5325f9b49 2011-12 “GSdx: Small optimizations here and there” · 6f97ca35e 2011-12 “GSdx: GSOffset::GetPages was caching a ridiculous amount of data…”
 
 ### pcsx2-110 — Direct-indexed arrays for small key spaces
 Lens: lookup-tables · Source: PCSX2
@@ -1058,21 +1034,13 @@ Applies elsewhere: `perf`-style counters behind feature flags, recorded-traffic 
 Watch out: —
 Seen in PCSX2: microVU gained a `microProfiler`, enabled with `#define mVUprofileProg`, that prints how often each VU opcode is used. The same commit makes the status-flag conversion use EAX/ECX/EDX when called from the EE recompiler, so it plays nicer with that recompiler's register allocation. GSdx's `GSReplay` gained a `linux_replay` loop count and prints mean, standard deviation and per-frame fps. That data drove choices such as the `ogl_vertex_subdata` switch. 5488e082f 2011-10 “microVU: Implemented an opcode profiler which prints statistics on how often VU opcodes are used” · ca1edbf2c 2013-06 “gsdx ogl: … replay: add "linux_replay" option and compute some nice stat (mean, standard deviation)” • Also seen in Flycast (flycast-172): Two new CMake options were added: `ENABLE_FC_PROFILER` for the host profiler and `ENABLE_DC_PROFILER` for the guest SH4 profiler. Each adds `FC_PROFILER`/`DC_PROFILER` defines. `FC_PROFILE_SCOPE` and `FC_PROFILE_SCOPE_NAMED("Renderer::Process")` wrap the main loop and renderer calls, and a configurable `ProfilerFrameWarningTime` (default 1/55 s) flags slow frames. 6d913f42c 2022-12 “Host-side profiler - initial commit (#834)”
 
-### pcsx2-135 — Build expensive resources only when the feature is on
-Lens: laziness · Source: PCSX2
-Principle: Startup and mode switches pay for every resource built eagerly, even ones that are never used. Check the setting first, and skip the costly build (compiling, loading, parsing) when the feature is off.
-Why it is faster: —
-Applies elsewhere: load heavy JS modules with dynamic `import()` only when the user opens the feature. Skip compiling optional regexes or templates when their flag is off.
-Watch out: —
-Seen in PCSX2: `GSDevice11::Create` and `GSDevice9::Create` used to compile the FXAA pixel shader every time. The compile is now wrapped in `if (Use_FXAA_Shader)`, which reads the `Fxaa` config, so switching between software and hardware modes no longer stalls on a shader compile that is slow and usually not needed. 5e22971db 2014-01 “GSDX: New shader is quite slow to compile, so lets not compile it unless the user is using it”
-
 ### pcsx2-136 — Keep diagnostics out of release hot paths
-Lens: branching-fast-paths · Source: PCSX2 · Also: TigerBeetle
+Lens: branching-fast-paths · Source: PCSX2 · Also: TigerBeetle, FFmpeg
 Principle: A check that runs once per item multiplies its cost by the item count, even when it never fires. Put breakpoint checks, debug dumps, console logging and performance counters behind compile-time switches, or demote them to developer-only logging, so release builds don't run them in tight loops.
 Why it is faster: —
 Applies elsewhere: guard verbose logs with `if (log.isDebugEnabled())`. Compile tracing out of embedded firmware. Rate-limit log lines that a request handler writes.
 Watch out: —
-Seen in PCSX2: The EE interpreter's `execI()` runs once per emulated instruction. It used to check breakpoints and memchecks and call `debugI()` each time. That code now sits under `#ifdef EXTRA_DEBUG`, which made the interpreter about 2–2.5× faster. Separately, an unimplemented-path message in `SPR.cpp` that printed every frame caused fps drops, and it became a `DevCon` warning. GSdx's `GSPerfMon` was compiled out of Linux release builds (`DISABLE_PERF_MON`), with an expected 5–10% gain. c9aa04c67 2014-11 “core: EE interpreter major speed boost” · 5c6b5374a 2015-02 “Less verbose SPR stall control logging, avoids fps dives in ST:Voyager” · 0663501d6 2015-08 “gsdx-linux: disable perf monitor on release build” • Also seen in TigerBeetle (tigerbeetle-026): c97fbf08b1 2023-02-28 The benchmark uses the production config to disable verify's "extra checks that slow down normal operation". • 1f8c5bcce5 2023-08-31 The check that read data blocks are sorted runs only under `constants.verify`. • 5d54a32e5b 2024-03-18 FIFO `verify_push: bool`: the O(n) `assert(!contains(elem))` is skipped for large compaction block FIFOs. • 824277a67f 2024-08-13 Padding asserts in the inline `key_from_value`/`tombstone` are moved behind `constants.verify`. • b6c59b7c37 2024-12-31 Removes a per-compaction loop over every stash key (added in 1cbd482900) that hurt latency because releases ship with verify enabled.
+Seen in PCSX2: The EE interpreter's `execI()` runs once per emulated instruction. It used to check breakpoints and memchecks and call `debugI()` each time. That code now sits under `#ifdef EXTRA_DEBUG`, which made the interpreter about 2–2.5× faster. Separately, an unimplemented-path message in `SPR.cpp` that printed every frame caused fps drops, and it became a `DevCon` warning. GSdx's `GSPerfMon` was compiled out of Linux release builds (`DISABLE_PERF_MON`), with an expected 5–10% gain. c9aa04c67 2014-11 “core: EE interpreter major speed boost” · 5c6b5374a 2015-02 “Less verbose SPR stall control logging, avoids fps dives in ST:Voyager” · 0663501d6 2015-08 “gsdx-linux: disable perf monitor on release build” • Also seen in TigerBeetle (tigerbeetle-026): c97fbf08b1 2023-02-28 The benchmark uses the production config to disable verify's "extra checks that slow down normal operation". • 1f8c5bcce5 2023-08-31 The check that read data blocks are sorted runs only under `constants.verify`. • 5d54a32e5b 2024-03-18 FIFO `verify_push: bool`: the O(n) `assert(!contains(elem))` is skipped for large compaction block FIFOs. • 824277a67f 2024-08-13 Padding asserts in the inline `key_from_value`/`tombstone` are moved behind `constants.verify`. • b6c59b7c37 2024-12-31 Removes a per-compaction loop over every stash key (added in 1cbd482900) that hurt latency because releases ship with verify enabled. • Also seen in FFmpeg (ffmpeg-040): 758b6d39f6 2013-10-27 c7027ce9ea 2013-10-25 Picture hash verification made optional and off by default: 1841819858 → 1697524383 decicycles. • 953c7550f8 2013-07-21 Assertions in hot functions moved to the higher, normally disabled level.
 
 ### pcsx2-137 — Prefer the platform memcpy over hand-rolled copy loops
 Lens: compiler-build · Source: PCSX2
@@ -1097,14 +1065,6 @@ Why it is faster: —
 Applies elsewhere: React-style props equality before a re-render. Skip a DB write when the row hash is unchanged. Avoid re-sending identical MQTT retained messages.
 Watch out: —
 Seen in PCSX2: `GSUniformBufferOGL::cache_upload()` keeps a 32-byte-aligned `cache` of the previous contents and calls `upload()` only if `memcmp` differs. Earlier, the PS constant-buffer cache was trimmed so it skips fields that derive from others (MinMax follows WH and MskFix), and compares `GSVector4i` lanes in place instead of copying them to the stack first. fa15d7fd2 2016-05 “gsdx ogl: generic code to cache uniform buffer” · 6fe9ee387 2014-10 “gsdx-ogl: optimize the PS cb cache” • Also seen in libuv (libuv-013): 1282d64868 2012-08-23 Each watcher keeps `events` (applied) and `pevents` (wanted). `uv__io_poll` does `if (w->events == w->pevents) continue;`, and kqueue emits EV_ADD only for newly appearing filters. • c98083ef26 2013-02-22 The check moves to `uv__io_start`, so an unchanged watcher is never queued (event ports excepted, since they re-arm every tick). 52ae826492 2017-02-15 simplifies that hot-path check. • b57dc51116 2026-08-20 Mirrors it in `uv__io_stop`, typically `uv__io_stop(POLLOUT)` after a synchronously completed write. Main-thread wakeups per round trip fell from 2.0 to 1.0, process CPU time fell 31% for embedders, and plain `uv_run` used 7.5% less CPU. • 80f6a9c643 2013-01-10 `uv__nonblock`/`uv__cloexec`: "Bail out now if already set/clear" omits the second `fcntl()`. 550147fd67 2015-01-12 `uv_tty_set_mode` returns early when the mode is unchanged. • a9e95a33bc 2014-12-27 An attempt to set `SO_REUSEADDR` only after `bind()` hit EADDRINUSE ("saves a system call in what is normally the common case") was reverted in ebc50aee1d 2014-12-29 after IPv6-disabled test regressions. • Also seen in memcached (memcached-011): 32f382b605 2003-05-27 `update_event()`: `if (c->ev_flags == new_flags) return;` before `event_del`/`event_set`/`event_add`. • 60a5ff1fc8 2003-08-12 `set_cork()` caches `is_corked` to skip redundant `setsockopt` calls. • a85a6e15d3 2008-04-29 Skips `memmove` when source equals destination (`if (c->ritem != c->rcurr)`). • 833a7234bb 2023-02-21 Proxy write and timeout helpers check `event_pending` before adding or removing an event, avoiding redundant `epoll_ctl` calls. • 48e6702582 2023-06-27 The IO-return notify path documents the contract that "we are only guaranteed to get syscalls if the queue is empty". • fd94be90ab 2023-06-28 `proxy_submit_cb` sets `do_notify` only if the IO thread's inbound queue was empty before the concat. Later producers skip the eventfd write.
-
-### pcsx2-140 — Put frequently compared fields together at the front
-Lens: memory-layout · Source: PCSX2
-Principle: Order struct members so the fields checked on every call sit next to each other and fill the fewest cache lines. Fields that are rarely checked go at the end. The hot compare then touches one contiguous block, which can be a single cache line.
-Why it is faster: —
-Applies elsewhere: put the key and hash first in hash-table entries. Order ECS component fields by access frequency. Lay out Go or Rust structs so the hot fields share a cache line.
-Watch out: —
-Seen in PCSX2: `PSConstantBuffer` moved `HalfTexel` and `MinMax` after `MskFix`, so the dirty-check compares only `a[0..3]` (FogColor_AREF, WH, MinF_TA, MskFix) as four contiguous vectors and then copies them with plain stores. 84f844767 2014-10 “gsdx-ogl: micro optimize PSConstantBuffer cache”
 
 ### pcsx2-141 — Keep state objects alive across calls so unchanged fields stay unchanged
 Lens: laziness · Source: PCSX2
@@ -1217,14 +1177,6 @@ Why it is faster: —
 Applies elsewhere: skip overflow-checked arithmetic when bounds analysis shows it is safe. Choose int16 storage when column stats fit. Skip clamping in image filters when the input range is known.
 Watch out: —
 Seen in PCSX2: In `ACC_BLEND_FULL` mode, the renderer used to switch to software blending for nearly every non-trivial blend. It now calls `GetAlphaMinMax()` when needed and requires software blending only if `m_vt.m_alpha.max > 128` (or `FIX > 128`), because only then can the coefficient exceed 1. The commit reports a massive speed-up at that accuracy level. 9f92f6319 2015-08 “gsdx-ogl: Use GetAlphaMinMax to limit the scope of FULL accurate blending”
-
-### pcsx2-155 — Skip work whose result nobody observes
-Lens: laziness · Source: PCSX2
-Principle: If a stage's only effect is on an output that is disabled or absent, drop the stage. Check what is consumed downstream before doing the work.
-Why it is faster: —
-Applies elsewhere: don't compute analytics fields a dashboard doesn't display. Skip depth pre-passes when depth is never read. Dead-store elimination in compilers.
-Watch out: —
-Seen in PCSX2: In `FB_ONLY` alpha-fail mode the alpha test affects only depth, so with no depth buffer (`ds == nullptr`) the second draw pass and its program switch are skipped (`ate_skip`). `GSRendererHW` also skips looking up a depth buffer when depth always passes and writes are masked (`ZMSK && ZTST_ALWAYS`), which sped up Tekken 5. 5fbf70250 2016-08 “gsdx ogl: new optimization to bypass the alpha test” · 1853d0d16 2016-02 “gsdx: no depth lookup optimization”
 
 ### pcsx2-156 — Restrict clears, copies and readbacks to the touched region
 Lens: gpu-rendering · Source: PCSX2
@@ -1394,14 +1346,6 @@ Applies elsewhere: small linear lookups in interpreters' inline caches. Short ke
 Watch out: —
 Seen in PCSX2: `HashBucket::find` replaced `_mm_cmpeq_epi32` + `_mm_movemask_ps` with `if (chainpos->key0 == d.key0 && chainpos->key1 == d.key1)`. The commit message compares the generated assembly for both versions. 7a33cda12 2016-12 “vif: replace sse cmp code with standard cmp”
 
-### pcsx2-177 — Embed fixed-size members instead of heap-allocating them
-Lens: memory-layout · Source: PCSX2
-Principle: A member that is allocated separately and reached through a pointer costs an extra dependent load on every access, and has to be null-checked or set up. If its size is fixed and its lifetime matches the owner's, store it inline.
-Why it is faster: —
-Applies elsewhere: value-type members instead of `unique_ptr` in C++. Structs embedded inline in Go. Arrays sized at compile time in firmware.
-Watch out: —
-Seen in PCSX2: `nVifStruct::vifBlocks` changed from `HashBucket*` (created with `new` in `dVifReserve`) to an embedded `HashBucket`, which removes one indirection from every `find`. 1acc81c25 2016-12 “vif: don't allocate vifblock hash on the heap”
-
 ### pcsx2-178 — Inline small helpers so duplicate checks merge
 Lens: branching-fast-paths · Source: PCSX2
 Principle: A helper that returns a sentinel, followed by a caller that tests the sentinel, does the same check twice. Inlining it, or putting its logic straight into the caller, lets one branch decide the path. Don't search again after a miss you already handled.
@@ -1416,7 +1360,7 @@ Principle: Linked lists scatter their nodes across the heap, so each step of a s
 Why it is faster: —
 Applies elsewhere: slot maps or arenas with index links in game engines. `Vec` instead of `LinkedList` in Rust. Array-backed LRU lists.
 Watch out: —
-Seen in PCSX2: `GSDirtyRectList` and `GSCodeBuffer::m_buffers` moved from `std::list` to `std::vector`. A new `GSFastList<T>` stores `Element{data, uint16 next_index, prev_index}` in one buffer, with `MoveFront(index)`. It replaced `std::list` in the hardware and software texture caches and in `GSDevice`. b431d172b 2017-08 “GSdx GSDirtyRect: std::vector instead of std::list, to speedup linear scan.” · 3300470a2 2017-05 “GSdx GSCodeBuffer: std::vector instead of std::list” · 676c7b89c 2017-08 “GSdx GSFastList: Introducing the custom container template class.” · a0aa585af 2017-08 “GSdx GSTextureCache: Using FastList instead of std::list.” · 965334350 2017-08 “GSdx GSTextureCacheSW: Ported erase iterator trick. Using FastList”
+Seen in PCSX2: `GSDirtyRectList` and `GSCodeBuffer::m_buffers` moved from `std::list` to `std::vector`. A new `GSFastList<T>` stores `Element{data, uint16 next_index, prev_index}` in one buffer, with `MoveFront(index)`. It replaced `std::list` in the hardware and software texture caches and in `GSDevice`. b431d172b 2017-08 “GSdx GSDirtyRect: std::vector instead of std::list, to speedup linear scan.” · 3300470a2 2017-05 “GSdx GSCodeBuffer: std::vector instead of std::list” · 676c7b89c 2017-08 “GSdx GSFastList: Introducing the custom container template class.” · a0aa585af 2017-08 “GSdx GSTextureCache: Using FastList instead of std::list.” · 965334350 2017-08 “GSdx GSTextureCacheSW: Ported erase iterator trick. Using FastList” • Also seen in PCSX2 (pcsx2-109): `GSLocalMemory::GetPage2TileMap` switched from `list<GSVector2i>[MAX_PAGES]` to `vector<GSVector2i>` and sorts each page's vector in place instead of sorting a temp vector and splicing it into a list. The same month, `GSOffset::GetPages` started returning a `vector<uint32>` instead of a `list<uint32>`. 5325f9b49 2011-12 “GSdx: Small optimizations here and there” · 6f97ca35e 2011-12 “GSdx: GSOffset::GetPages was caching a ridiculous amount of data…”
 
 ### pcsx2-181 — Memoize expensive derived bitmaps by their input key
 Lens: caching · Source: PCSX2
@@ -1459,12 +1403,12 @@ Watch out: —
 Seen in PCSX2: The x64 AVX scanline generator now saves, loads and restores r14 and r15 only `if (need_clut)` or `if (need_tex)`. Several `mov`/`and`/`shl`/`movsxd` sequences on 64-bit registers became `ebx`/`ebp`/`a1.cvt32()` forms. 141c9e9c8 2016-11 “gsdx sw x64: prefer faster 32 bits operation when possible”
 
 ### pcsx2-186 — Share one constant table across threads, allocated low in memory
-Lens: memory-layout · Source: PCSX2
+Lens: memory-layout · Source: PCSX2 · Also: FFmpeg
 Principle: Per-instance copies of constant tables waste cache, because every thread pulls in its own copy. A single shared table stays hot. If it lives in the low 2 GB, generated x64 code can use absolute 32-bit addresses instead of keeping a base pointer in a register.
 Why it is faster: —
 Applies elsewhere: shared read-only lookup tables in thread pools. `-mcmodel=small` placement for hot data. Constant pools in JITs.
 Watch out: —
-Seen in PCSX2: `GSScanlineConstantData` holds `m_test_*`, `m_shift_*` and `m_log2_coef_*` as POD arrays in one global `g_const`, allocated on the heap. The comment explains that static storage may be relocated above 2 GB, while a small heap allocation can land below it and allow absolute addressing. 3b5bc9c38 2016-11 “gsdx sw: create a constant buffer”
+Seen in PCSX2: `GSScanlineConstantData` holds `m_test_*`, `m_shift_*` and `m_log2_coef_*` as POD arrays in one global `g_const`, allocated on the heap. The comment explains that static storage may be relocated above 2 GB, while a small heap allocation can land below it and allow absolute addressing. 3b5bc9c38 2016-11 “gsdx sw: create a constant buffer” • Also seen in FFmpeg (ffmpeg-194): 6c7a344b65 2023-09-21 Coefficient code tables of about 1.195 MiB had been duplicated in every frame thread; they are now shared across threads. • 1fee3a3dce 2023-09-20 Made the fixed tables static, "especially important for frame-threaded decoders ... because up until now each thread had an identical copy". • b43e946b71 2021-05-07 Hardcoded three small tables: the initialisation code (109 bytes) was larger than the 94 bytes of data it saved, and initialising at run time was a data race. • a89b9d155b 2022-10-22 Stopped initialising parts of a run-level table the encoders never read (it had also been initialised twice). • ad2b755d3f 2022-06-30 Stopped allocating a full duplicate decoder context per slice thread when the copies differed in exactly one field. • 2af5f55b2e 2022-10-22 Used a smaller descriptor for transform tables that have no factor list, saving 3*15*16 bytes of data. • c5cdec9731 2020-11-29 A crossover filter reduces memory use: "Split biquad coefficients from biquad state." • d131541445 2019-09-06 A projection filter reduces allocations "by reusing duplicated remaps" across planes. • ca0900bc6e 2020-11-30 With that layout the processing loop was then unrolled, "significantly faster for higher orders". • d61c4e731e 2006-10-11 Arithmetic-decoder state-transition tables made global instead of per-context copies; slightly faster. • 143d7f1443 2008-07-27 H.264 neighbour setup: the left-block index list is a pointer to one of four constant arrays rather than eight element writes. • e6e32bdc5f 2009-12-19 VP3 stops copying one motion vector into six slots per macroblock; about 2 s saved on a 10-minute 1080p clip.
 
 ### pcsx2-187 — Pass helper arguments in registers from generated code
 Lens: jit-interpreters · Source: PCSX2
@@ -1481,14 +1425,6 @@ Why it is faster: —
 Applies elsewhere: `-march=native` for self-hosted services. `RUSTFLAGS=-C target-cpu=native`. Removing `-fno-strict-aliasing` after cleaning up type punning.
 Watch out: —
 Seen in PCSX2: CMake defaulted to `-march=native` (with `DISABLE_ADVANCE_SIMD` as an opt-out), added `-mfpmath=sse` to the common flags, and dropped `-fno-strict-aliasing` from GSdx after fixing the aliasing violations. 679fa65b8 2014-10 “cmake: By default optimize for current arch” · 253e801f5 2016-02 “linux: enable float operation on SSE unit” · 0417a1048 2016-07 “gsdx: allow strict aliasing optimization”
-
-### pcsx2-189 — Read configuration once, not on every hot call
-Lens: laziness · Source: PCSX2
-Principle: Configuration lookups usually involve string keys, parsing or file access. Doing one inside a frequently called function adds that cost on every call. Read the value once at setup and store it in a member.
-Why it is faster: —
-Applies elsewhere: read feature flags at request start instead of inside loops. Cache `getenv` results. Inject config into constructors.
-Watch out: —
-Seen in PCSX2: `GSDevice11` read `GetConfigI("upscale_multiplier")` inside the viewport-setting path. The value moved to an `isNative` member set in `Create`, which fixed a slowdown in games that change the viewport constantly. c530858df 2016-06 “GSdx: Move "isNative" check to DX11 context creation. Resolves speed regression in games that constantly change the viewport size.”
 
 ### pcsx2-190 — Query device properties once and cache the results
 Lens: io · Source: PCSX2
@@ -1874,14 +1810,6 @@ Applies elsewhere: HTTP keep-alive, Redis pipelining, batched RPC and GraphQL qu
 Watch out: —
 Seen in PCSX2: `SocketIPC` added `MsgMultiCommand`: `ParseCommand` reads a `u16` batch count and loops over sub-commands into one return buffer. `StartSocket()` now accepts once with send and receive timeouts and keeps reading length-prefixed messages, where it used to `accept` per message. 89ce774d7 2020-08 “IPC: implement batch command processing” · b7bb3daa9 2021-02 “IPC: keep reusing the same socket to avoid windows overfill & better perf”
 
-### pcsx2-238 — Skip expensive operations that would change nothing
-Lens: laziness · Source: PCSX2
-Principle: Before a costly idempotent operation, check whether the target is already in the requested state. Examples are recompressing a file that is already compressed, recreating a swap chain at the size it already has, and redrawing a widget that is already on screen.
-Why it is faster: —
-Applies elsewhere: `make`-style up-to-date checks, skipping `setState` when the value is unchanged, idempotent infrastructure apply.
-Watch out: —
-Seen in PCSX2: `FileSystem::SetPathCompression` returns early if `FILE_ATTRIBUTE_COMPRESSED` already matches. `VulkanHostDisplay::ResizeRenderWindow` skips `ResizeSwapChain` when the width and height are unchanged. `VirtualPadResources` redraws a button only on `widgetUpdateRequired` and clears the screen only when a rendered element goes away. 4543ddbcc 2022-04 “Common/FileSystem: Don't recompress already compressed files” · ca3833e71 2022-06 “VulkanHostDisplay: Avoid redundant resizes” · c89e9134f 2020-04 “recording: Done micro-optimizing GUI”
-
 ### pcsx2-239 — Specialise generated kernels on per-batch constants
 Lens: jit-interpreters · Source: PCSX2
 Principle: If a value is constant across a whole batch (every vertex has the same depth, say), compile or select a kernel variant that treats it as a constant. The variant drops interpolation, per-pixel stepping and the related overflow checks.
@@ -2209,14 +2137,6 @@ Why it is faster: —
 Applies elsewhere: conservative time windows in parallel discrete-event simulation, and timer coalescing in OS schedulers.
 Watch out: —
 Seen in PCSX2: The IOP's next event was previously set to `cycle + 32`. It is now `cycle + iopWaitCycles` (384). The EE runs the IOP when `EEsCycle >= nextIopEventDelta`, replacing the fixed `EEsCycle > 192` threshold, and calls `cpuSetNextEventDelta(iopDelta - psxRegs.iopCycleEE)`. 7fbc63b8e 2023-06 “EE/IOP Sync: Optimize EE/IOP sync for more intelligent syncing”
-
-### pcsx2-280 — Use small inline-buffer strings for per-frame text
-Lens: allocation · Source: PCSX2
-Principle: Building UI strings with `std::string` every frame causes repeated heap allocations. A string type with a fixed inline buffer keeps short strings on the stack, so steady-state frames do no allocation.
-Why it is faster: —
-Applies elsewhere: `SmallVector`/`SmallString` in LLVM, and `arrayvec`/`smol_str` in Rust.
-Watch out: —
-Seen in PCSX2: Fullscreen UI settings widgets switched from `std::string` and `StdStringFromFormat` to `SmallString::from_sprintf` and `TinyString`. `GetSmallStringValue`/`GetOptionalSmallStringValue` accessors were added, and `count_if` became `value.count('&')`. a1ec590bf 2024-04 “FullscreenUI: Avoid per-frame memory allocations with SmallString”
 
 ### pcsx2-281 — Re-check flush conditions only when an input actually changed
 Lens: laziness · Source: PCSX2

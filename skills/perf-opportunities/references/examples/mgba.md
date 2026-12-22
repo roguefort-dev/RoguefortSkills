@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (7 cards)
+# Before/after examples for mgba cards (11 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -37,6 +37,28 @@ m  = ((sa*wa + sb*wb) >> 4) & 0x07E0F81F    // one multiply-add blends all chann
 out = low16(m | (m >> 16))
 ```
 
+## mgba-037 — Coalesce writes with a coarse dirty bitmap
+
+### Generic form
+Before:
+```text
+on write(i, v):
+    src[i] = v
+on sync():
+    copy dst[0..n] = src[0..n]
+```
+After:
+```text
+on write(i, v):
+    src[i] = v
+    dirty_bits |= 1 << (i / BLOCK)
+on sync():
+    while dirty_bits != 0:
+        b = lowest_set_bit(dirty_bits); clear it
+        copy dst[block b] = src[block b]
+// slower than one full copy when nearly every block is dirty
+```
+
 ## mgba-078 — Store deadlines as absolute timestamps, not countdowns
 
 ### Generic form
@@ -53,6 +75,49 @@ each step:
     i = event with the smallest deadline
     now = deadline[i]                      // advancing time is one store
     fire(i); deadline[i] = now + period(i)
+```
+
+## mgba-082 — Compare before storing so unchanged writes don't invalidate anything
+
+### Generic form
+Before:
+```text
+on write(v):
+    input = v
+    rebuild(table, input)          // O(n) on every write
+on read(i):
+    return table[i]
+```
+After:
+```text
+on write(v):
+    if v == input: return          // one compare, no invalidation
+    input = v
+    rebuild(table, input)          // or set a dirty flag
+on read(i):
+    return table[i]
+```
+
+## mgba-083 — Set a dirty flag on write and rebuild derived data on read
+
+### Generic form
+Before:
+```text
+on write(v):
+    input = v
+    rebuild(table, input)          // O(n) on every write
+on read(i):
+    return table[i]
+```
+After:
+```text
+on write(v):
+    input = v; dirty = true
+on read(i):
+    if dirty:
+        rebuild(table, input); dirty = false
+    return table[i]
+// N writes between reads cost one rebuild
 ```
 
 ## mgba-106 — Reset state without reallocating resources that are still valid
@@ -155,4 +220,22 @@ m = floor(2^32 / d) + 1           // once, when d changes
 for each query x:                 // exact while x*d < 2^32
     q = (x * m) >> 32
     r = x - q * d
+```
+
+## mgba-183 — Advance bit-serial recurrences k bits at a time with a 2^k table
+
+### Generic form
+Before:
+```text
+for b in data:
+    crc = crc xor b
+    repeat 8 times:
+        if crc & 1: crc = (crc >> 1) xor POLY
+        else:       crc = crc >> 1
+```
+After:
+```text
+# table[s] = the state after stepping s eight times, built once
+for b in data:
+    crc = table[(crc xor b) & 255] xor (crc >> 8)
 ```

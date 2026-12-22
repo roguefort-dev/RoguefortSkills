@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (7 cards)
+# Before/after examples for duckdb cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -172,6 +172,98 @@ loop:
     if i is none or i > len(h)-len(p): return none
     if h[i .. i+len(p)] == p: return i
     i += 1
+```
+
+## duckdb-049 — Evaluate each later step only on the rows still undecided
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    if test_a(i) and test_b(i) and expensive(i):   // unpredictable branches
+        emit(i)
+```
+After:
+```text
+for each batch of rows:
+    k = 0
+    for i in batch: sel[k] = i; k += test_a(i)        // branch-free append
+    j = 0
+    for q in 0..k: i = sel[q]; sel[j] = i; j += test_b(i)
+    for q in 0..j: if expensive(sel[q]): emit(sel[q])
+// best near 50% selectivity; at a few percent, plain short-circuit is faster
+```
+
+## duckdb-060 — Fixed-size string headers with an inline prefix (short strings fully inline)
+
+### Generic form
+Before:
+```text
+equal(a, b):
+    return a.length == b.length and bytes_equal(a.pointer, b.pointer, a.length)
+```
+After:
+```text
+header (16 bytes) = length, first 4 bytes, then rest of a short string or pointer
+// short strings: zero-padded, no heap
+equal(a, b):
+    if first 8 bytes of a and b differ: return false     // length + prefix
+    if a.length <= 12: return last 8 bytes of a and b are equal
+    return bytes_equal(a.pointer, b.pointer, a.length)
+```
+
+## duckdb-063 — Store variable-length values as one byte blob plus an offsets array; derive what you can
+
+### Generic form
+Before:
+```text
+strings = array of separately allocated strings
+for s in strings: visit(s.bytes, s.length)    // pointer chase per string
+```
+After:
+```text
+blob = all bytes back to back;  offsets = n + 1 positions
+for i in 0..n:
+    visit(blob[offsets[i] .. offsets[i+1]])   // length = difference of offsets
+```
+
+## duckdb-080 — Use fixed-size slab allocators and block pools for uniform objects
+
+### Generic form
+Before:
+```text
+get():  return heap_allocate(OBJECT_SIZE)
+put(p): heap_free(p)
+```
+After:
+```text
+slab = N equal slots;  free = one bit per slot, set when free
+get():
+    w = a word of free that is not zero
+    b = count_trailing_zeros(free[w]);  clear bit b of free[w]
+    return slab + (w * WORD_BITS + b) * OBJECT_SIZE
+put(p):
+    i = (p - slab) / OBJECT_SIZE
+    set bit i of free
+```
+
+## duckdb-095 — Replace unpredictable branches with arithmetic (predication)
+
+### Generic form
+Before:
+```text
+k = 0
+for i in 0..n:
+    if value[i] < limit:             # near-random outcome
+        out[k] = i
+        k += 1
+```
+After:
+```text
+k = 0
+for i in 0..n:                       # out needs one spare slot
+    out[k] = i                       # always write
+    k += int(value[i] < limit)       # advance by 0 or 1
 ```
 
 ## duckdb-096 — Hoist invariant work and checks out of the hot loop

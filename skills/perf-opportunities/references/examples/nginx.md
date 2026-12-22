@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (2 cards)
+# Before/after examples for nginx cards (3 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -23,32 +23,40 @@ lookup(s):
     return none
 ```
 
-## nginx-066 — Don't zero memory you are about to overwrite
+## nginx-014 — Search text by scanning for a cheap first signal, then confirming; skip ahead with shift tables
 
-### Opus 4a4a5464 2011-08-29 · `libcelt/os_support.h` · `celt_alloc`
-Signal: A generic allocation wrapper that always calls calloc even though its callers initialise the memory themselves.
-Source: https://github.com/xiph/opus/commit/4a4a5464 (BSD-3-Clause)
+### Generic form
 Before:
-```c
-static inline void *celt_alloc (size_t size)
-{
-   return calloc(size,1);
-}
-static inline void *celt_alloc_scratch (size_t size)
-{
-   /* Scratch space doesn't need to be cleared */
-   return calloc(size,1);
-}
+```text
+state = 0
+for each byte b at i:
+    state = advance(state, b)              # state machine per byte
+    if state == ACCEPT: report(i)
 ```
 After:
-```c
-static inline void *celt_alloc (size_t size)
-{
-   return malloc(size);
-}
-static inline void *celt_alloc_scratch (size_t size)
-{
-   /* Scratch space doesn't need to be cleared */
-   return malloc(size);
-}
+```text
+i = 0
+loop:
+    i = find_byte(buf, i, ANCHOR)          # vectorised scan
+    if none: stop                          # ANCHOR = rarest byte of pattern
+    if rest of pattern matches around i: report(i)
+    i += 1
+```
+
+## nginx-046 — Allocate from per-lifetime regions with a bump pointer and free them all at once
+
+### Generic form
+Before:
+```text
+for each object of the request: p = heap_allocate(size)
+at request end: for each object: free(p)
+```
+After:
+```text
+alloc(arena, size):
+    p = align(arena.next)
+    if p + size > arena.end: return allocate_from_new_block(arena, size)
+    arena.next = p + size
+    return p
+at request end: release the arena's blocks    // no per-object free
 ```

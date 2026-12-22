@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (3 cards)
+# Before/after examples for h2o cards (5 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -21,6 +21,48 @@ switch len(s):
     case 12: return CONTENT_TYPE if s == "content-type" else none
     ...                            // one case per length, generated
     default: return none
+```
+
+## h2o-009 — Decode bit streams with precomputed state tables, and fold validation into the lookup
+
+### Generic form
+Before:
+```text
+node = root
+while output not full:
+    node = child[node][read_one_bit()]
+    if node is leaf:
+        emit(symbol[node]); node = root
+```
+After:
+```text
+# built once: entry = simulate 4 bits from each tree node
+state = root
+while output not full:
+    byte = next_byte()
+    for nibble in [byte >> 4, byte & 15]:
+        e = table[state][nibble]
+        store e.symbols at out             # fixed-size store
+        out += e.count
+        state = e.next_state
+```
+
+## h2o-043 — Reserve header space and fill in the length after the payload is written
+
+### Generic form
+Before:
+```text
+n = encode(payload, temp)
+write_varint(out, n)
+copy temp[0 .. n] to out                      // second pass over the payload
+```
+After:
+```text
+guess = varint_size(likely length)
+n = encode(payload, out + guess)              // encode in place
+if varint_size(n) != guess:
+    move the payload to out + varint_size(n)  // rare
+write_varint(out, n)
 ```
 
 ## h2o-054 — Touch each byte once: fuse copy with transform and pass large structs by reference

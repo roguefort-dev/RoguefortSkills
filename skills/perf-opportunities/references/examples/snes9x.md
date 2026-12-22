@@ -1,7 +1,68 @@
-# Before/after examples for snes9x cards (3 cards)
+# Before/after examples for snes9x cards (6 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
+
+## snes9x-007 — Rebuild derived data at the writer, not with a check in the reader
+
+### Generic form
+Before:
+```text
+on write(v):
+    input = v; dirty = true
+for each item in hot loop:
+    if dirty: rebuild(table, input); dirty = false   // test per item
+    use(table[item])
+```
+After:
+```text
+on write(v):
+    input = v
+    rebuild(table, input)
+for each item in hot loop:
+    use(table[item])               // no flag test
+// use a dirty flag instead when several writes happen between reads
+```
+
+## snes9x-009 — Clear large tables row by row, on first use
+
+### Generic form
+Before:
+```text
+at start of each pass:
+    zero(table)                               // all rows
+write(row, col, v): table[row][col] = v
+```
+After:
+```text
+at start of each pass:
+    zero(row_touched)                         // one flag per row
+write(row, col, v):
+    if not row_touched[row]:
+        row_touched[row] = true;  zero(table[row])
+    table[row][col] = v
+// when most cells get written, the plain full clear is as fast or faster
+```
+
+## snes9x-032 — Fold a clamp into a small lookup table
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    t = src[i] + bias
+    if t < 0: t = 0
+    else if t > ceiling: t = ceiling
+    out[i] = t
+```
+After:
+```text
+# rebuilt only when bias or ceiling changes
+for s in MIN_INPUT..=MAX_INPUT:
+    table[s - MIN_INPUT] = clamp(s + bias, 0, ceiling)
+for i in 0..n:
+    out[i] = table[src[i] - MIN_INPUT]
+```
 
 ## snes9x-148 — Fixed-point trig from quantized angle tables
 

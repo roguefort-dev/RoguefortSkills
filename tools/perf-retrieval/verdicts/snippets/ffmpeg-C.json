@@ -1,0 +1,18 @@
+{
+ "ppsspp-170": {
+  "before": "i = 0\nwhile i + LANES <= n: store(dst + i, f(load(src + i))); i += LANES\nwhile i < n: dst[i] = f(src[i]); i += 1      # scalar tail",
+  "after": "# src readable and dst writable up to LANES - 1 elements past n\ni = 0\nwhile i < n:\n    store(dst + i, f(load(src + i)))          # last store may overshoot\n    i += LANES\nend = dst + n                                # advance by the true count"
+ },
+ "redis-132": {
+  "before": "# 6-bit fields, 3 packed bytes -> 4 output bytes\nfor each group of 3 bytes:\n    v = b0 | b1 << 8 | b2 << 16\n    for k in 0..4: out[k] = (v >> (6 * k)) & 63",
+  "after": "for each vector of packed groups:\n    v = byte_shuffle(load(src), SPREAD)       # one group per 32-bit lane\n    a = v & 0x3F\n    b = (v << 2) & 0x3F00\n    c = (v << 4) & 0x3F0000\n    d = (v << 6) & 0x3F000000\n    store(out, a | b | c | d)                 # one field per byte"
+ },
+ "redis-063": {
+  "before": "for x in 0..width:\n    for y in 1..height:\n        img[y * width + x] += k * img[(y - 1) * width + x]   # strides a row",
+  "after": "for y in 1..height:\n    for x in 0..width:\n        img[y * width + x] += k * img[(y - 1) * width + x]   # adjacent, vectorisable"
+ },
+ "rocksdb-120": {
+  "before": "for each byte b: crc = table[(crc xor b) & 0xFF] xor (crc >> 8)",
+  "after": "# at startup: use this only if the CPU has the CRC instruction\nwhile remaining >= 3 * S:                    # S = segment size\n    a = crc; b = 0; c = 0\n    for i in 0..S step 8:\n        a = crc_instr(a, word(p + i))\n        b = crc_instr(b, word(p + S + i))\n        c = crc_instr(c, word(p + 2 * S + i))\n    crc = shift_crc(a, 2 * S) xor shift_crc(b, S) xor c\n    p += 3 * S; remaining -= 3 * S\nfinish the rest with one stream"
+ }
+}

@@ -1,6 +1,6 @@
 # Before/after examples for liquiddsp cards (53 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## liquiddsp-NNN /{p=1;print;next} /^## /{p=0} p' liquiddsp.md
 
 ## liquiddsp-001 — Remove processing stages that do not change the outcome enough
@@ -2676,6 +2676,23 @@ for (; i<_n; i++)
 ```
 
 ## liquiddsp-069 — Order matrix multiply loops so the innermost loop is unit-stride
+
+### Generic form
+Before:
+```text
+for i: for j:
+    s = 0
+    for k: s += A[i][k] * B[k][j]             // walks a column of B
+    C[i][j] = s
+```
+After:
+```text
+for i:
+    zero(C[i])
+    for k:
+        x = A[i][k]
+        for j: C[i][j] += x * B[k][j]         // contiguous rows only
+```
 
 ### liquid-dsp 466f6e7cd 2026-10-04 · `src/matrix/src/matrix.math.proto.c` · `matrix_mul`
 Signal: a triple-nested matrix multiply whose innermost loop accesses the right-hand matrix down a column (stride equal to row length) in row-major storage.

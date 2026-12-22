@@ -1,4 +1,4 @@
-# Lens: networking (217 techniques)
+# Lens: networking (220 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -45,6 +45,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-157 | Batch asymmetric crypto across handshakes | Queue private-key operations from several handshakes and execute them together in SIMD lanes, flushing when the batch is full or a short timer fires.
 - envoy-158 | Choose transport behaviour that fits the path | Use model-based congestion control where it performs better, and don't add a second layer of queueing or congestion control to traffic that is already controlled end to end.
 - envoy-159 | Skip DNS work that cannot change the outcome | Don't resolve names when traffic goes through a proxy that resolves them, and don't re-resolve when the network has not changed.
+- ffmpeg-240 | Use a much larger read buffer for network sources than for local files | Choose the I/O buffer size by transport.
+- ffmpeg-241 | Turn short forward seeks into reads and skip no-op seeks on remote sources | Every seek on an HTTP-like source may tear down and re-issue a request.
+- ffmpeg-242 | Open the next segment before the current one ends, and never retry a failed prefetch per read | In segmented streaming, issue the request for the next segment while the current one is still being consumed, sharing the connection state.
 - h2o-134 | Reuse warm connections, with a cheap liveness check before reuse | Keep idle upstream connections in a shared pool keyed by everything that affects reuse (host, port, TLS context), hand them out synchronously when one is available, and check each with a one-byte non-blocking…
 - h2o-135 | Always frame messages with an explicit length so connections survive | Send `Content-Length` whenever the length is known, including on redirects and bodiless responses, and pass the upstream's length through instead of dropping it, so the connection does not have to be closed…
 - h2o-139 | Flush response headers before the body is ready | As soon as upstream response headers are parsed, send them downstream without waiting for the first body bytes.
@@ -116,7 +119,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-142 | Distribute keys with cheap, stable hashing, and co-locate related keys | Use jump consistent hashing by default (no memory, minimal remapping).
 - memcached-143 | Cut TLS cost per connection and per response | Let the TLS library drop its buffers on idle connections, coalesce each response into one TLS record, reuse sessions, and offload encryption to the kernel where supported.
 - memcached-144 | Rate-limit with a lazily refilled, tick-quantized token bucket | Refill on check rather than on a timer: add tokens for the whole ticks elapsed, advance the timestamp by whole ticks only, and clamp.
-- nats-166 | Skip over announced payloads and bulk-copy them | Once a header announces the payload length, jump the parse index to the payload's end instead of visiting each byte, and copy split payloads in one call.
+- nats-166 | Skip over announced payloads and bulk-copy them | Once a header announces the payload length, jump the parse index to the payload's end instead of visiting each byte, and copy split payloads in one call. (also: FFmpeg)
 - nats-168 | Make frame trailers free | Keep a protocol trailer contiguous with the payload, queue it as a separate small iovec, or reserve spare capacity for it, but never copy the payload to add two bytes or issue an extra write for them.
 - nats-170 | Dedicated writer per connection draining a buffer chain with writev | Producers append to a per-connection outbound list and signal; a single writer drains everything with one vectored write, never holding the connection lock during I/O, topping up the tail buffer before adding…
 - nats-172 | Inline flushing of other connections: budgeted, then abandoned | Writing to receivers' sockets from the producer's read loop saves a wake-up, but one full socket can block the producer; bound it with a time budget, skip receivers known to be slow, and when in doubt signal…
@@ -170,7 +173,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-165 | Parse streaming input with a cursor; compact the buffer once per batch | When input arrives in pieces, remember where scanning stopped and parse forward with an offset. (also: memcached)
 - redis-166 | Reuse connections and remember per-connection session state | Keep a bounded, idle-expiring cache of open connections per destination, and track what state each connection already has (selected database, settings) so setup commands are not resent.
 - redis-167 | Resume a stream from an offset instead of resending everything | Keep a bounded history of the change stream indexed by a monotonically increasing offset tied to a history ID.
-- redis-168 | Write length prefixes directly when the count is cheap to compute | Length-prefixed formats tempt you to emit a placeholder and patch it later.
+- redis-168 | Write length prefixes directly when the count is cheap to compute | Length-prefixed formats tempt you to emit a placeholder and patch it later. (also: FFmpeg)
 - redis-169 | Send large values by reference, gathered at write time | Instead of copying a large stored value into the output buffer, put a small reference record there (a refcounted pointer plus header and trailer) and build an iovec of header, value bytes and trailer when… (also: memcached)
 - redis-170 | Act on state changes in the same loop iteration, not on the next timer tick | When an event makes progress possible (a failover step, an unblocked client, a needed acknowledgment), flag it and handle it before the loop sleeps, or send the message that unblocks the peer right away,…
 - redis-171 | Send a content hash instead of a payload the receiver already has | Track which large items every receiver is known to hold, and send their hash instead of their body.
@@ -193,7 +196,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-150 | Use standard precomputed crypto parameters | Use the TLS library's built-in well-known Diffie-Hellman groups instead of generating parameters at startup.
 - seastar-151 | Build each protocol element once, and skip bodies that cannot exist | Format repeated protocol pieces (status lines) once and write them in one buffered call, and do not attempt to read or write bodies for messages that by definition have none.
 - tigerbeetle-141 | Coalesce concurrent small requests into one network message | While a request is in flight, queue new submissions and pack those of the same operation into the next message (up to its maximum body), giving each caller its own offset and slice of the reply.
-- tigerbeetle-142 | Batch at the edge with a time-or-count window | Collect individual requests for at most T milliseconds, but flush at once when N items are queued.
+- tigerbeetle-142 | Batch at the edge with a time-or-count window | Collect individual requests for at most T milliseconds, but flush at once when N items are queued. (also: FFmpeg)
 - tigerbeetle-143 | Let callers encode straight into the send buffer | Expose the outgoing message buffer (or an off-heap buffer in wire layout) to callers, so a well-batched caller writes each request once, instead of a generic batcher re-copying and re-encoding it.
 - tigerbeetle-144 | Let the caller own request and reply memory | Let callers embed request packets in their own memory and pass reusable input, output and completion objects, and allocate reply buffers only once the reply size is known.
 - tigerbeetle-147 | Push back through TCP by leaving messages unread | When a message type cannot be processed (no write slot), leave it in the receive buffer and stop reading that socket, per message type, so TCP flow control slows the sender instead of the receiver dropping…

@@ -17,11 +17,9 @@ import { fileURLToPath } from 'node:url';
 import { LENSES, REFS } from './library.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'liquid-dsp', prefix: 'liquiddsp', name: 'liquid-dsp', url: 'https://github.com/jgaeddert/liquid-dsp', license: 'MIT' },
-  { repo: 'opus', prefix: 'opus', name: 'Opus', url: 'https://github.com/xiph/opus', license: 'BSD-3-Clause' },
-  { repo: 'volk', prefix: 'volk', name: 'VOLK', url: 'https://github.com/gnuradio/volk', license: 'LGPL-3.0-or-later' },
-  { repo: 'CMSIS-DSP', prefix: 'cmsisdsp', name: 'CMSIS-DSP', url: 'https://github.com/ARM-software/CMSIS-DSP', license: 'Apache-2.0' },
+  { repo: 'ffmpeg', prefix: 'ffmpeg', name: 'FFmpeg', url: 'https://github.com/FFmpeg/FFmpeg', license: 'LGPL-2.1-or-later' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 
@@ -48,7 +46,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const [lens] of LENSES) {
     const fresh = all.filter((c) => c.lens === lens);
     if (!fresh.length) continue;
-    const existing = readFileSync(join(REFS, 'index', `${lens}.md`), 'utf8').replace(/\r\n/g, '\n').split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
+    const indexPath = join(REFS, 'index', `${lens}.md`);
+    const existing = (existsSync(indexPath) ? readFileSync(indexPath, 'utf8') : '').replace(/\r\n/g, '\n').split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
     const text = [
       `######## LENS: ${lens}`, '',
       `## NEW cards in this lens (${fresh.length})`, '',

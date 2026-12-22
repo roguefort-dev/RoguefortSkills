@@ -1,6 +1,6 @@
 # Before/after examples for mesen2 cards (2 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
 
 ## mesen2-010 — Unswitch loops: move invariant branches outside
@@ -52,6 +52,19 @@ for (j=0;j<Nd;j++)
 ```
 
 ## mesen2-015 — Interleave tables that are read together
+
+### Generic form
+Before:
+```text
+for i in random indices:
+    r += f(A[i], B[i])         // two cache lines per step
+```
+After:
+```text
+AB = array of {a, b}
+for i in random indices:
+    r += f(AB[i].a, AB[i].b)   // one cache line per step
+```
 
 ### Opus 4c372361 2026-09-08 · `celt/mdct.c` · `clt_mdct_backward_c`
 Signal: a rotation loop that reads the cosine and sine of each twiddle from two halves of a table at indices i and N/4+i, alongside a separately stored interleaved copy used by another code path.

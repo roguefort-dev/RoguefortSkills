@@ -1,7 +1,23 @@
-# Before/after examples for pcsx2 cards (3 cards)
+# Before/after examples for pcsx2 cards (8 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
+
+## pcsx2-014 — Store entries by value in a sorted array and binary-search it
+
+### Generic form
+Before:
+```text
+sorted = array of pointers to records
+binary search:
+    if sorted[mid]->key < key: ...     // pointer chase per comparison
+```
+After:
+```text
+sorted = array of records, stored by value in key order
+binary search:
+    if sorted[mid].key < key: ...      // no pointer chase
+```
 
 ## pcsx2-045 — Pack and unpack bitfields with lane-parallel shifts
 
@@ -20,6 +36,23 @@ narrow two vectors to 16-bit and store 8 pixels
 // same shift/mask/or idea widens 5551 back to 8888
 ```
 
+## pcsx2-052 — Power-of-two ring buffer with masked indices
+
+### Generic form
+Before:
+```text
+consume(n):
+    process(buffer[0 .. n])
+    move buffer[n ..] to the front
+```
+After:
+```text
+size is a power of two;  mask = size - 1
+write(byte): buffer[write_pos & mask] = byte;  write_pos += 1
+read():      byte = buffer[read_pos & mask];   read_pos += 1
+used = write_pos - read_pos                   // nothing is ever moved
+```
+
 ## pcsx2-099 — Precompute ownership instead of dividing per query
 
 ### Generic form
@@ -34,6 +67,25 @@ when threads or id change:
     for k in 0..K: owner[k] = ((k mod threads) == id)
 for each query s:
     mine = owner[s >> SH]          // one byte load, no divide
+```
+
+## pcsx2-139 — Compare against a shadow copy before re-uploading
+
+### Generic form
+Before:
+```text
+on sync():
+    transfer(src[0..n])
+```
+After:
+```text
+on sync():
+    for each block b:
+        if src[b] != shadow[b]:    // wide compare
+            shadow[b] = src[b]
+            transfer(src[b])
+// for cheap in-memory copies the compare costs as much as the copy;
+// use it when the transfer is expensive or writes cannot be intercepted
 ```
 
 ## pcsx2-159 — Produce data directly in the destination buffer
@@ -156,4 +208,44 @@ void celt_fir_c(const opus_val16 *x, const opus_val16 *num, opus_val16 *y,
       /* ... */
    }
 }
+```
+
+## pcsx2-202 — Search a dense array of key-and-pointer pairs
+
+### Generic form
+Before:
+```text
+node = head
+while node:
+    if node.key == key: return node    // dependent miss per large node
+    node = node.next
+```
+After:
+```text
+index = dense array of {key, pointer to node}
+for e in index:
+    if e.key == key: return e.pointer  // only the match is dereferenced
+```
+
+## pcsx2-254 — Clamp floats with integer min/max on their bit patterns
+
+### Generic form
+Before:
+```text
+# requires lo < 0 < hi
+for i in 0..n:
+    v = src[i]
+    if v < lo: v = lo
+    if v > hi: v = hi
+    out[i] = v
+```
+After:
+```text
+# requires lo < 0 < hi
+LO = float_bits(lo); HI = float_bits(hi)
+for i in 0..n:
+    b = float_bits(src[i])
+    b = signed_min(b, HI)            # caps positives, negatives pass
+    b = unsigned_min(b, LO)          # caps negatives, positives pass
+    out[i] = bits_to_float(b)
 ```

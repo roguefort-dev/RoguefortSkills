@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (5 cards)
+# Before/after examples for redis cards (10 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -118,6 +118,68 @@ pick(): t = random(0 .. total); p = 0
 // pays when weights change between picks
 ```
 
+## redis-063 — Make the inner loop walk memory contiguously
+
+### Generic form
+Before:
+```text
+for x in 0..width:
+    for y in 1..height:
+        img[y * width + x] += k * img[(y - 1) * width + x]   # strides a row
+```
+After:
+```text
+for y in 1..height:
+    for x in 0..width:
+        img[y * width + x] += k * img[(y - 1) * width + x]   # adjacent, vectorisable
+```
+
+## redis-096 — Skip zero-initialization of memory that will be fully overwritten
+
+### Opus 4a4a5464 2011-08-29 · `libcelt/os_support.h` · `celt_alloc`
+Signal: A generic allocation wrapper that always calls calloc even though its callers initialise the memory themselves.
+Source: https://github.com/xiph/opus/commit/4a4a5464 (BSD-3-Clause)
+Before:
+```c
+static inline void *celt_alloc (size_t size)
+{
+   return calloc(size,1);
+}
+static inline void *celt_alloc_scratch (size_t size)
+{
+   /* Scratch space doesn't need to be cleared */
+   return calloc(size,1);
+}
+```
+After:
+```c
+static inline void *celt_alloc (size_t size)
+{
+   return malloc(size);
+}
+static inline void *celt_alloc_scratch (size_t size)
+{
+   /* Scratch space doesn't need to be cleared */
+   return malloc(size);
+}
+```
+
+## redis-099 — Accumulate unbounded data in a list of fixed blocks, not one huge realloc'd buffer
+
+### Generic form
+Before:
+```text
+append(data):
+    if need > capacity: reallocate one contiguous buffer and copy it all
+```
+After:
+```text
+append(data):
+    while data is not empty:
+        if last block is full: add a new fixed-size block to the list
+        copy what fits into the last block    // old data never moves
+```
+
 ## redis-104 — Compute derived values once per request and pass them along
 
 ### Opus 7a56741b 2009-06-13 · `libcelt/celt.c` · `celt_encode_float`
@@ -185,4 +247,42 @@ static inline void decode_comb32(int _n,int _m,int *_x,int *_s,ec_dec *_dec){
   ALLOC(u,_n,celt_uint32_t);
   cwrsi32(_n,_m,ec_dec_uint(_dec,ncwrs_u32(_n,_m,u)),_x,_s,u);
 }
+```
+
+## redis-111 — Replace a pure function over a small domain with a precomputed table
+
+### Generic form
+Before:
+```text
+digits = 1
+while v >= 10:
+    v = v / 10; digits += 1
+```
+After:
+```text
+table[0..65536] = precomputed digit counts   // built once
+if v < 65536: digits = table[v]
+else: digits = slow_path(v)
+// only helps while inputs stay inside the table's domain
+```
+
+## redis-132 — Unpack bit-packed fields in parallel with byte shuffles, and port kernels to every ISA
+
+### Generic form
+Before:
+```text
+# 6-bit fields, 3 packed bytes -> 4 output bytes
+for each group of 3 bytes:
+    v = b0 | b1 << 8 | b2 << 16
+    for k in 0..4: out[k] = (v >> (6 * k)) & 63
+```
+After:
+```text
+for each vector of packed groups:
+    v = byte_shuffle(load(src), SPREAD)       # one group per 32-bit lane
+    a = v & 0x3F
+    b = (v << 2) & 0x3F00
+    c = (v << 4) & 0x3F0000
+    d = (v << 6) & 0x3F000000
+    store(out, a | b | c | d)                 # one field per byte
 ```

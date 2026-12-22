@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (220 techniques)
+# Lens: gpu-rendering (232 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -90,6 +90,18 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-330 | Change presentation mode per present instead of recreating the swap chain | Recreating a swap chain to toggle vsync is expensive and causes hitches, so with blocking vsync people skip presents instead.
 - duckstation-343 | Accumulate draws into persistently mapped buffers and flush only on state change | Write vertices straight into a mapped stream buffer through a cursor pointer.
 - duckstation-344 | Page-indexed texture cache with content-hash reuse and intrusive lists | Index cached textures by the fixed-size pages of source memory they cover, so a write invalidates only the sources on the touched pages.
+- ffmpeg-244 | Keep frames in device memory across stages; map or import them instead of downloading and re-uploading | Carry a frames-context handle along the pipeline so each stage can operate on the same surfaces, derive a compatible context when two APIs share a device, and when host access is unavoidable, map the memory…
+- ffmpeg-245 | Submit transfers asynchronously and rotate over every available command queue | Give uploads their own execution context, submit without waiting, track completion with per-image synchronisation objects, and distribute submissions round-robin across all queues the device exposes for that…
+- ffmpeg-246 | Size device surface pools from the real pipeline depth and keep surfaces registered between uses | Hardware codecs work from a fixed set of surfaces.
+- ffmpeg-247 | Keep several requests outstanding on asynchronous hardware instead of submit-then-wait | When an accelerator API separates submission from retrieval, submit several items before blocking on the oldest result, or use completion callbacks instead of polling.
+- ffmpeg-248 | Keep the pool of in-flight GPU work small and reclaim finished slots promptly | More concurrent command contexts and frames in flight is not faster past a point.
+- ffmpeg-249 | Use pooled, correctly-typed staging buffers for CPU-GPU transfers and let the device copy | Uploads and downloads should draw temporary buffers from a pool, request host-cached memory when the CPU will read the result, import host memory directly when the driver supports it with a fallback when it…
+- ffmpeg-250 | Give each GPU decode thread a small local window of the bitstream | Serial parsing code on a GPU reads the input a few bits at a time from a large buffer; each read is a slow global memory access.
+- ffmpeg-251 | Avoid per-item reads of device memory; gather on the device and read back once | Reading device-local or write-combined memory from the CPU is an uncached bus access per load.
+- ffmpeg-252 | Pass a separable 2-D table as two 1-D factors so constants can fold | If a table is an outer product t[y][x] = s[y] * s[x], supply the 1-D factors instead of the 2-D table.
+- ffmpeg-253 | Put shader tables and per-slice state in the storage class the driver handles best | Where a shader reads its data from matters more than the arithmetic.
+- ffmpeg-254 | Run a serial coder across one SIMD group in lockstep instead of one lane plus barriers | When a workgroup implements a serial algorithm with one active invocation and shared memory guarded by barriers, restructure it so the whole subgroup executes the serial steps on uniform values and each lane…
+- ffmpeg-255 | Keep only the lines a predictor needs in a small cache instead of round-tripping through images | A predictor that needs the previous one or two lines does not need a full intermediate image.
 - flycast-043 | Offer cheaper framebuffer formats and hardware-accelerated surfaces | Fill rate and bandwidth grow with bits per pixel.
 - flycast-071 | Use a minimal shader for depth-only passes | A pass that only writes depth doesn't need textures, lighting or blending.
 - flycast-073 | Keep rendered results on the GPU instead of reading them back | Reading pixels back from the GPU stalls the pipeline and then costs CPU conversion and a re-upload.

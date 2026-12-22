@@ -867,12 +867,12 @@ Watch out: consolidation removes per-entity isolation (quotas, deletion, noisy n
 Seen in NATS: 21a990d2b5 2021-09-08 Per-session MQTT streams replaced by one `$MQTT_sess` stream with `MaxMsgsPer: 1` and a subject per hashed client ID, read via last-for-subject lookups; existing sessions are migrated.
 
 ### nats-166 — Skip over announced payloads and bulk-copy them
-Lens: networking · Source: NATS
+Lens: networking · Source: NATS · Also: FFmpeg
 Principle: Once a header announces the payload length, jump the parse index to the payload's end instead of visiting each byte, and copy split payloads in one call.
 Why it is faster: A per-byte state machine is ideal for short control lines but wasteful over kilobytes of opaque payload. Skipping makes large-message cost proportional to header size plus one memcpy.
 Applies elsewhere: Web / backend: multipart and chunked-transfer parsers. • Data / databases: length-prefixed protocols (Kafka, gRPC frames); log readers skipping record bodies.
 Watch out: validate the announced length against limits before trusting it to move the index.
-Seen in NATS: 90d1d6d572 2015-06-25 "Much improved large message performance": the loop becomes an index loop with `i = c.as + c.pa.size - LEN_CR_LF`, and `MSG_PAYLOAD` copies `toCopy` bytes at once. • c6d37ecf8f 2016-08-01 Same skip for route messages ("Route performance for larger messages").
+Seen in NATS: 90d1d6d572 2015-06-25 "Much improved large message performance": the loop becomes an index loop with `i = c.as + c.pa.size - LEN_CR_LF`, and `MSG_PAYLOAD` copies `toCopy` bytes at once. • c6d37ecf8f 2016-08-01 Same skip for route messages ("Route performance for larger messages"). • Also seen in FFmpeg (ffmpeg-232): 1af3571e05 2011-10-29 JPEG parser skips marker segments by their length field instead of scanning through them. • 87eebb3454 2011-12-18 H.264 parser skips the start-code search when the unit size is known from the container. • dcd30b83b4 2011-03-14 MXF demuxer parses the header up to the essence, seeks to the footer and walks partitions backwards, so large files are not read through to find metadata. • 17c84f4ed2 2011-12-10 Offset advanced by count times entry size in one step rather than in a loop.
 
 ### nats-168 — Make frame trailers free
 Lens: networking · Source: NATS

@@ -1,0 +1,79 @@
+# Before/after examples for pebble cards (4 cards)
+
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
+awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
+
+## pebble-012 — Search from where you already are before searching from scratch
+
+### Generic form
+Before:
+```text
+for key in keys:
+    pos = binary_search(a[0..n], key)
+```
+After:
+```text
+pos = 0
+for key in keys:
+    if a[pos] <= key:                    // gallop forward from the last answer
+        w = 1
+        while pos + w < n and a[pos + w] <= key: pos += w; w *= 2
+        pos += binary_search(a[pos .. min(pos + w, n)], key)
+    else:
+        pos = binary_search(a[0..pos], key)
+// for ascending or nearby keys; about twice as slow on random keys
+```
+
+## pebble-037 — Frame-of-reference integers: one base plus the narrowest fixed-width deltas
+
+### Generic form
+Before:
+```text
+store n values as 8 bytes each
+get(i): return values[i]
+```
+After:
+```text
+base = min(values)
+width = narrowest of {0,1,2,4,8} bytes that holds max - min
+store base, then (v - base) in width bytes for each v
+get(i): return base + deltas[i]        // still O(1)
+```
+
+## pebble-039 — Bit-pack k-bit codes and read them with one unaligned word load
+
+### Generic form
+Before:
+```text
+codes = array of 16-bit or 32-bit integers, each using only k bits
+get(i): return codes[i]
+```
+After:
+```text
+pack codes back to back, k bits each; pad the tail with spare bytes
+get(i):
+    bit = i * k
+    w = unaligned 32-bit load at byte (bit / 8)
+    return (w >> (bit % 8)) & ((1 << k) - 1)
+// smaller, not faster to decode while the unpacked array fits in cache
+```
+
+## pebble-082 — Prefer xor or binary fuse filters for static sets
+
+### Generic form
+Before:
+```text
+for run in runs:
+    if binary_search(run, key) found: return it
+return none
+```
+After:
+```text
+h = hash(key)
+for run in runs:                         // filter built once per immutable run
+    (p0, p1, p2, fp) = positions_and_fingerprint(h, run.seed)
+    if run.f[p0] xor run.f[p1] xor run.f[p2] != fp: continue
+    if binary_search(run, key) found: return it
+return none
+// smaller than a bloom filter; a one-line blocked bloom usually probes faster
+```

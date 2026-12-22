@@ -1,14 +1,6 @@
-# Snes9x — technique cards (156)
+# Snes9x — technique cards (145)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
-
-### snes9x-001 — Catch up a subordinate component only when someone observes it
-Lens: laziness · Source: Snes9x
-Principle: Don't advance a dependent simulation in lockstep with its driver. Add the elapsed time to a debt counter and settle the debt in one batch when its state is read or written, or at a periodic boundary. Many tiny calls become a few large ones, and the inner loop stays tight and hot in cache.
-Why it is faster: —
-Applies elsewhere: lazy physics or animation updates that run only when an object is queried or rendered. Deferred layout in UI toolkits, settled on read of `offsetHeight`. Accumulated sensor integration on a microcontroller, settled when the host polls.
-Watch out: —
-Seen in Snes9x: With byuu's SMP and blargg's DSP combined, every SMP tick called `dsp.spc_dsp.run(1)` through a `DSP::enter`/`synchronize_smp` wrapper. The first step removed that wrapper indirection and called `spc_dsp.run(cycles)` directly per opcode. The second step only increments `dsp.clock`. A new `DSP::synchronize()` (`if (clock) { spc_dsp.run(clock); clock = 0; }`) runs before every DSP register `read`/`write` and once in `S9xAPUEndScanline`. 08f5601c 2011-06 “Reduce the sync footprint slightly with less indirection.” · 7c468e51 2011-06 “Remove parts of DSP wrapper we don't need.” · 91e69af0 2011-06 “Loosen SMP<->DSP synchronization.”
 
 ### snes9x-002 — Account time per operation from a table, not per sub-step
 Lens: algorithms · Source: Snes9x
@@ -72,7 +64,7 @@ Principle: Zeroing a big 2-D scratch table every pass touches memory that is mos
 Why it is faster: —
 Applies elsewhere: sparse histogram or bucket tables in image processing. Hash tables reset with generation counters. Per-scanline span buffers in software rasterizers.
 Watch out: —
-Seen in Snes9x: `SetupOBJ` in `gfx.cpp` did `memset(OBJOnLine, 0, sizeof(OBJOnLine))` on a `[SNES_HEIGHT_EXTENDED][128]` array each frame. It now clears only `bool8 AnyOBJOnLine[]`, zeroes `OBJOnLine[Y]` when a sprite first lands on line Y, and skips the per-line 128-sprite scan when `!AnyOBJOnLine[Y]`. c64bfbf6 2013-04 “gfx.cpp: memset less memory at once for FirstSprite+Y, accelerating sprite rendering if not all lines have sprites.”
+Seen in Snes9x: `SetupOBJ` in `gfx.cpp` did `memset(OBJOnLine, 0, sizeof(OBJOnLine))` on a `[SNES_HEIGHT_EXTENDED][128]` array each frame. It now clears only `bool8 AnyOBJOnLine[]`, zeroes `OBJOnLine[Y]` when a sprite first lands on line Y, and skips the per-line 128-sprite scan when `!AnyOBJOnLine[Y]`. c64bfbf6 2013-04 “gfx.cpp: memset less memory at once for FirstSprite+Y, accelerating sprite rendering if not all lines have sprites.” • Also seen in Snes9x (snes9x-136): In `SetupOBJ`'s FirstSprite+Y path, `uint8 OBJOnLine[SNES_HEIGHT_EXTENDED][128]` is left uninitialized. `bool8 AnyOBJOnLine[]` is memset instead, and `if (!AnyOBJOnLine[Y]) { memset(OBJOnLine[Y], 0, ...); AnyOBJOnLine[Y] = TRUE; }` runs on first use. The collection loop then skips lines with `if (AnyOBJOnLine[Y])`. current code: gfx.cpp (SetupOBJ) c64bfbf6
 
 ### snes9x-011 — Fix a runtime-selectable format at compile time
 Lens: compiler-build · Source: Snes9x · Also: ares
@@ -208,7 +200,7 @@ Principle: Consecutive snapshots differ in only a few words. Store `(index, old 
 Why it is faster: —
 Applies elsewhere: undo history in editors, incremental VM or container checkpoints, game replay and rollback netcode, delta-encoded telemetry.
 Watch out: —
-Seen in Snes9x: The new `StateManager` (rewind, based on SSNES code by Themaister) freezes state into `in_state`. `generate_delta` pushes `(i << 32) | xor_` for each differing `uint32` into a `uint64_t` ring sized with `nearest_pow2_size`, then swaps the `tmp_state`/`in_state` pointers. `pop()` XORs records back until it reaches the 0 sentinel. 486cde43 2012-03 “Win32: add rewind support”
+Seen in Snes9x: The new `StateManager` (rewind, based on SSNES code by Themaister) freezes state into `in_state`. `generate_delta` pushes `(i << 32) | xor_` for each differing `uint32` into a `uint64_t` ring sized with `nearest_pow2_size`, then swaps the `tmp_state`/`in_state` pointers. `pop()` XORs records back until it reaches the 0 sentinel. 486cde43 2012-03 “Win32: add rewind support” • Also seen in Snes9x (snes9x-156): `StateManager::generate_delta()` compares 32-bit words of the serialized state and pushes `buffer[top_ptr] = (i << 32) | xor_` into a `uint64_t` ring masked by `buf_size_mask` (from `nearest_pow2_size`). `pop()` applies `tmp_state[addr] ^= xor_` back to the sentinel. `push()` swaps the `tmp_state`/`in_state` buffers instead of copying. current code: statemanager.cpp 8e1b726b
 
 ### snes9x-028 — Sample input as late as possible in the frame
 Lens: scheduling · Source: Snes9x
@@ -331,12 +323,12 @@ Watch out: —
 Seen in Snes9x: The Nintendo Switch (libnx) target gained `-mcpu=cortex-a57+crc+fp+simd -ffast-math` next to `-march=armv8-a -mtune=cortex-a57`. The Unix `configure` gained `--enable-sse41`, `--enable-avx2` and `--enable-neon`, all off by default. 62e5a201 2018-09 “Clean up libnx makefile and enable more optimizations” · c1042e53 2019-05 “unix: Defaults -Ofast and adds --enable-sse41, --enable-avx and --enable-neon.”
 
 ### snes9x-043 — Return early on writes that change nothing
-Lens: branching-fast-paths · Source: Snes9x
+Lens: branching-fast-paths · Source: Snes9x · Also: FFmpeg
 Principle: If writing a control register sets off expensive recomputation (rescheduling timers, rebuilding derived state), compare the new value with the stored one and return when they match. Programs often rewrite the same value in a loop, and each rewrite would otherwise repeat the full side-effect path.
 Why it is faster: —
 Applies elsewhere: React `setState` bailing out on equal values, GPU state caches that skip redundant `glEnable`/bind calls, setters that suppress change notifications when the value is unchanged.
 Watch out: —
-Seen in Snes9x: `S9xSetCPU` handling `$4200` (NMI and IRQ enable) recomputes V/H timer state and IRQ positions. It now begins with `if (Byte == Memory.FillRAM[0x4200]) break;`. db1d5249 2018-06 “Don't do anything when write to $4200 is the same.”
+Seen in Snes9x: `S9xSetCPU` handling `$4200` (NMI and IRQ enable) recomputes V/H timer state and IRQ positions. It now begins with `if (Byte == Memory.FillRAM[0x4200]) break;`. db1d5249 2018-06 “Don't do anything when write to $4200 is the same.” • Also seen in FFmpeg (ffmpeg-061): cc538e9dbd 2016-01-14 The scaler detects unneeded colourspace-detail calls: "This avoids running various table inits unnecessarily". • 92de89d14a 2016-10-17 An equaliser does not rebuild its kernel when a gain command equals the current gain. • 2726b2d7e8 2017-09-04 A frequency-domain filter caches its transform contexts instead of recreating them. • 795063db3b 2010-12-16 AC-3 encoder copies bit allocation from the previous block when exponents are reused: ~57% faster bit allocation, ~25% faster overall encoding. • c4549bd66a 2011-03-28 The copy itself replaced by a pointer to the reference block. • 63e1278d88 2010-07-24 AAC encoder saves each band's maximum value in a table instead of rescanning it for every candidate: almost 20% speedup. • 5bcdc099f3 2011-07-24 DNxHD caches weight-times-quantiser tables for the last quantiser value. • a74dcb7dc0 2012-07-29 Solid-colour video source paints its picture once and hands out references. • a3f0d2b967 2010-09-09 CPU feature detection result cached after the first query. • 07f272bdbb 2011-11-12 Fractal source keeps a cache of computed points across zooming frames.
 
 ### snes9x-045 — Have the producer write straight into the consumer's ring buffer
 Lens: memory-layout · Source: Snes9x
@@ -369,14 +361,6 @@ Why it is faster: —
 Applies elsewhere: video players uploading decoded frames, WebGL texture streaming, map-tile renderers. In Vulkan or D3D12, ring-buffered upload heaps play the same role.
 Watch out: —
 Seen in Snes9x: GTK enabled PBOs by default on GL ≥ 1.5 and switched to `glMapBufferRange(..., GL_WRITE_ONLY | GL_MAP_INVALIDATE_BUFFER_BIT)` on GL ≥ 3.0. In the win32 `COpenGL::Render`, the PBO had been mapped `GL_READ_WRITE`, which made OpenGL with the NTSC filter slow. It is now mapped `GL_WRITE_ONLY`, and the texture internal format changed from `GL_RGB` to `GL_RGBA`. ffdf886a 2018-11 “GTK+: GL: Use PBOs by default, disable on GL < 1.5” · 175b9baf 2019-01 “GTK+: OpenGL: Use MapBufferRange on GL >= 3.0.” · df9e37d7 2019-02 “win32: Fix poor performance with OpenGL/snes_ntsc.”
-
-### snes9x-050 — Keep pixels in their native format all the way to the display
-Lens: memory-layout · Source: Snes9x
-Principle: Each format conversion on the way to the screen (16→24 bit, byte swizzling) is a full pass over the frame in memory. If the destination API accepts the source format (RGB565 textures, 16-bit surfaces), give it that format directly and drop the conversion step.
-Why it is faster: —
-Applies elsewhere: uploading YUV planes and converting in a shader, passing camera frames in their native format to the encoder, embedded LCD drivers that take RGB565 directly.
-Watch out: —
-Seen in Snes9x: The GTK OpenGL driver had a 24-bit PBO mode that ran `S9xConvert(..., 24)` into the mapped buffer. It was removed as “actually useless”, leaving 16-bit (`GL_UNSIGNED_SHORT_5_6_5`) and 32-bit uploads. The NTSC filter's hires path and the libretro build were changed to emit 16-bit/565 output that matches the frontend's format. 94c2c4c4 2018-10 “Remove 24-bit PBO format. It's actually useless.” · 456f9036 2018-05 “Use 16-bit with NTSC filter in hires mode.” · bd7669e7 2019-03 “libretro: Use 565 format for NTSC filter.”
 
 ### snes9x-051 — Wrap an existing buffer instead of copying into a library object
 Lens: memory-layout · Source: Snes9x
@@ -417,14 +401,6 @@ Why it is faster: —
 Applies elsewhere: tiled convolution in image editors, parallel video scalers, GPU compute tiles with shared-memory aprons.
 Watch out: —
 Seen in Snes9x: `internal_threaded_filter` in `gtk_display.cpp` computed destination offsets from `coverage * yscale`, and three copies of the busy-wait loop became `wait_for_jobs_to_complete()` (polling with `sched_yield`). For multithreaded runs, `xBRZ` converts `height + 4` rows starting two rows above the band and scales rows `2..height+2`, so each band has context across the seam. 93a99a48 2019-01 “GTK+: Fix threaded filters.” · 70484ba6 2019-03 “GTK: Fix xBRZ scaler when multithreading enabled.”
-
-### snes9x-056 — Skip reloading a resource whose key hasn't changed
-Lens: laziness · Source: Snes9x
-Principle: Remember the key (path, hash) of the expensive resource currently loaded and return immediately when asked to load the same key again. Settings dialogs and reinit paths often request a reload without the input having changed.
-Why it is faster: —
-Applies elsewhere: asset managers deduplicating texture loads, config hot-reload that compares mtime or hash, memoized compilation of the same shader source.
-Watch out: —
-Seen in Snes9x: `COpenGL::SetShaders` on win32 recompiled the Cg/GLSL shader chain every time it was called. It now keeps `currentShaderFile[MAX_PATH]` and returns early when `lstrcmp(file, currentShaderFile) == 0`. 47dce096 2019-02 “win32: only reload shader if filename changes”
 
 ### snes9x-057 — Parse in a single pass instead of a chain of filter passes
 Lens: algorithms · Source: Snes9x
@@ -778,14 +754,6 @@ Applies elsewhere: `memcpy` with an aligned bulk loop and a byte-wise tail; a JS
 Watch out: —
 Seen in Snes9x: Fast handlers fetch operands straight from `CPU.PCBase[Registers.PCw]` (`Immediate8`). `*Slow` handlers go through `S9xGetByte` and test the M/X flags at run time. `S9xMainLoop` uses `S9xOpcodesSlow` whenever `CPU.PCBase` is NULL (code running from I/O or a special chip) or the instruction could cross a 4 KB map block. current code: cpuexec.cpp (S9xMainLoop), cpuaddr.h (Immediate8 vs Immediate8Slow), cpuops.cpp (S9xOpcodesSlow)
 
-### snes9x-102 — Cache a direct pointer to the current code page
-Lens: memory-layout · Source: Snes9x
-Principle: If the program counter almost always stays inside one memory region, resolve that region to a raw host pointer once and index it directly. Re-resolve only on jumps that leave the region, so per-fetch address translation disappears.
-Why it is faster: —
-Applies elsewhere: a bytecode VM that keeps `uint8_t *ip` into the current function's code array; a stream parser that holds a pointer into the current buffer chunk instead of calling `read()` per byte.
-Watch out: —
-Seen in Snes9x: `S9xSetPCBase()` stores `CPU.PCBase`, a pointer pre-biased so `PCBase[PCw]` addresses the byte. It also caches `CPU.MemSpeed` and `MemSpeedx2` for that region. Branches call it only when the target leaves the 4 KB block: `if ((Registers.PCw & ~MEMMAP_MASK) != (newPC.W & ~MEMMAP_MASK)) S9xSetPCBase(...)`. current code: getset.h (S9xSetPCBase), cpumacro.h (bOP), cpuexec.cpp
-
 ### snes9x-103 — Check a block boundary once per item, not once per byte
 Lens: lookup-tables · Source: Snes9x
 Principle: If a variable-length item might straddle a buffer boundary, look up its length in a table and test the boundary once before decoding. The decoder can then read every byte with an unchecked pointer access.
@@ -826,14 +794,6 @@ Applies elsewhere: software MMUs and TLBs; tagged pointers in language runtimes 
 Watch out: —
 Seen in Snes9x: `Memory.Map[]` has 4096 entries for 4 KB blocks (`MEMMAP_SHIFT 12`). `S9xGetByte` does: `if (GetAddress >= (uint8 *) CMemory::MAP_LAST) { byte = *(GetAddress + (Address & 0xffff)); ... }`. Anything else is an enum tag (`MAP_PPU`, `MAP_LOROM_SRAM`, `MAP_C4`, …) handled by `switch ((pint) GetAddress)`. current code: memmap.h, getset.h (S9xGetByte/S9xSetByte)
 
-### snes9x-108 — Pre-bias base pointers so lookup needs no subtraction
-Lens: memory-layout · Source: Snes9x
-Principle: When filling a translation table, store each entry already offset by the page's own base address. The hot path is then `table[page] + full_address`, with no "minus page start". Mirroring and remapping are also resolved when the table is built.
-Why it is faster: —
-Applies elsewhere: segment-relative addressing in runtimes; texture atlases that store `atlas_ptr - tile_origin` so tile-local coordinates index directly.
-Watch out: —
-Seen in Snes9x: `CMemory::map_lorom` sets `Map[p] = ROM + map_mirror(size, addr) - (i & 0x8000);`, so the read side can add the raw 16-bit offset. `map_mirror()` folds non-power-of-two ROM mirroring into the table once, at load time. current code: memmap.cpp (map_lorom, map_hirom, map_mirror)
-
 ### snes9x-109 — Separate read and write translation tables
 Lens: memory-layout · Source: Snes9x
 Principle: Keep distinct page tables for reads and writes. Read-only regions can map to real memory for reads and to a "discard" tag for writes, so write protection costs nothing extra on either path.
@@ -866,14 +826,6 @@ Applies elsewhere: reading a little-endian `u32` straight from a packet buffer w
 Watch out: —
 Seen in Snes9x: `S9xGetWord` computes a wrap-dependent `mask`. When `(Address & mask) != mask` it skips the two-byte route and does `word = READ_WORD(GetAddress + (Address & 0xffff))`. On LSB-first hosts `READ_WORD` is `*(uint16 *)(s)`. current code: getset.h (S9xGetWord/S9xSetWord), port.h (READ_WORD)
 
-### snes9x-114 — Run a dependent subsystem only when its state is observed
-Lens: laziness · Source: Snes9x
-Principle: Let a secondary component lag behind and bring it up to date only when someone reads or writes its shared state, or at a coarse checkpoint. The two components never step in lockstep, and each runs in long uninterrupted bursts.
-Why it is faster: —
-Applies elsewhere: lazily recomputing derived spreadsheet cells on read; flushing a write-behind cache only on fsync or a read of the same key; catching up a physics simulation only when rendering asks for positions.
-Watch out: —
-Seen in Snes9x: The SPC700 runs only inside `S9xAPUExecute()`. That is called from `S9xAPUReadPort`/`S9xAPUWritePort` ("write_port will run the APU until given clock before writing value") and from `S9xAPUEndScanline()`. The DSP is in turn caught up by `SNES::dsp.synchronize()` once per line. current code: apu/apu.cpp (S9xAPUExecute, S9xAPUReadPort, S9xAPUWritePort, S9xAPUEndScanline), ppu.cpp (0x2140 case)
-
 ### snes9x-115 — Exact rational clock conversion with a carried remainder
 Lens: algorithms · Source: Snes9x
 Principle: To convert between two clocks with an awkward ratio, multiply by the integer numerator, divide by the denominator, and carry the remainder into the next conversion. This uses integer math only, never drifts, and needs no per-tick work.
@@ -905,22 +857,6 @@ Why it is faster: —
 Applies elsewhere: generating float and double variants of a math library from one file; building a signed and an unsigned codec from one source.
 Watch out: —
 Seen in Snes9x: `sa1cpu.cpp` does `#define CPU SA1`, `#define Registers SA1Registers`, `#define S9xGetByte S9xSA1GetByte`, `#define S9xOpcodesM1X1 S9xSA1OpcodesM1X1`, … and `#define SA1_OPCODES`, then `#include "cpuops.cpp"`. Inside, `AddCycles` becomes a plain `SA1.Cycles += (n)`. current code: sa1cpu.cpp, cpuops.cpp (SA1_OPCODES)
-
-### snes9x-119 — Batch rendering until the state actually changes
-Lens: laziness · Source: Snes9x
-Principle: Record which output lines are pending, and render the whole pending span in one pass only when a state change would make the next lines differ. Setup cost is paid once per span of identical state, not once per line.
-Why it is faster: —
-Applies elsewhere: UI toolkits that accumulate dirty regions and paint once per frame; text renderers that draw runs of identically styled glyphs together; batching draw calls until a material change.
-Watch out: —
-Seen in Snes9x: `RenderLine()` only snapshots per-line scroll and Mode 7 matrices into `LineData[]`/`LineMatrixData[]` and advances `IPPU.CurrentLine`. PPU register writes call `FLUSH_REDRAW()` (`if (IPPU.PreviousLine != IPPU.CurrentLine) S9xUpdateScreen();`). `S9xUpdateScreen` then draws lines `PreviousLine..CurrentLine-1` in one go. current code: gfx.cpp (RenderLine, S9xUpdateScreen), ppu.h (FLUSH_REDRAW), ppu.cpp
-
-### snes9x-120 — Ignore writes that don't change anything
-Lens: laziness · Source: Snes9x
-Principle: Before invalidating caches or flushing work in response to a write, compare the new value with the stored one. Programs often rewrite registers with the same value, and that should cost one compare.
-Why it is faster: —
-Applies elsewhere: React-style `setState` bailing out on equal values; skipping a DB UPDATE when the row is unchanged; GPU state caches that elide redundant `glBindTexture`.
-Watch out: —
-Seen in Snes9x: Most PPU cases in `S9xSetPPU` are wrapped as `case 0x2105: if (Byte != Memory.FillRAM[0x2105]) { FLUSH_REDRAW(); ... }`, using `FillRAM` as a shadow of the last written value. OAM writes in `REGISTER_2104` flush and set `OBJChanged` only `if (lowbyte != PPU.OAMData[addr] || highbyte != PPU.OAMData[addr + 1])`. current code: ppu.cpp (S9xSetPPU), ppu.h (REGISTER_2104)
 
 ### snes9x-121 — Decode-on-demand cache with write invalidation
 Lens: laziness · Source: Snes9x · Also: ares
@@ -1009,22 +945,6 @@ Why it is faster: —
 Applies elsewhere: embedded display drivers built for RGB565 or RGB888; serialization code generated per endianness.
 Watch out: —
 Seen in Snes9x: `pixform.h` defines `BUILD_PIXEL_RGB565`, `BUILD_PIXEL_RGB555`, … and selects them with `BUILD_PIXEL(R, G, B)` → `CONCAT(BUILD_PIXEL_, PIXEL_FORMAT)`. `COLOR_ADD` uses `#if GREEN_SHIFT_BITS == 6` to add the 565 green fix-up only when needed. current code: pixform.h, gfx.h
-
-### snes9x-135 — Rebuild derived lists only when their source is dirty
-Lens: laziness · Source: Snes9x
-Principle: If a derived structure (per-row object lists, clip spans) depends on state that rarely changes, keep a dirty flag set by the writers and rebuild only when it is set and someone needs the result.
-Why it is faster: —
-Applies elsewhere: memoized layout in UI frameworks; spatial indexes rebuilt only after entity moves; build systems keyed on file hashes.
-Watch out: —
-Seen in Snes9x: `SetupOBJ()` rebuilds `GFX.OBJLines[]`, the sprites visible on each scanline in priority order, only `if (IPPU.OBJChanged || IPPU.InterlaceOBJ)`. OAM writes set `IPPU.OBJChanged = TRUE`. The per-line list ends with `OBJ[j].Sprite = -1`, so `DrawOBJS` walks it without a count. current code: gfx.cpp (SetupOBJ, DrawOBJS, S9xUpdateScreen), ppu.h (REGISTER_2104)
-
-### snes9x-136 — Initialize large scratch arrays lazily, per row
-Lens: memory-layout · Source: Snes9x
-Principle: Instead of clearing a big 2-D scratch array up front, keep a small per-row "touched" flag and clear a row the first time it is written. Untouched rows cost nothing, and the flag also lets later passes skip them.
-Why it is faster: —
-Applies elsewhere: sparse-set tricks for O(1) clear; hash tables with generation counters instead of memset; per-tile dirty flags in image editors.
-Watch out: —
-Seen in Snes9x: In `SetupOBJ`'s FirstSprite+Y path, `uint8 OBJOnLine[SNES_HEIGHT_EXTENDED][128]` is left uninitialized. `bool8 AnyOBJOnLine[]` is memset instead, and `if (!AnyOBJOnLine[Y]) { memset(OBJOnLine[Y], 0, ...); AnyOBJOnLine[Y] = TRUE; }` runs on first use. The collection loop then skips lines with `if (AnyOBJOnLine[Y])`. current code: gfx.cpp (SetupOBJ) c64bfbf6
 
 ### snes9x-137 — Start in the cheap representation, upgrade retroactively
 Lens: laziness · Source: Snes9x
@@ -1169,14 +1089,6 @@ Why it is faster: —
 Applies elsewhere: editor autosave; debounced localStorage writes; write-behind caches with a flush delay.
 Watch out: —
 Seen in Snes9x: SRAM writes in `S9xSetByte` set `CPU.SRAMModified = TRUE`. `S9xEndScreenRefresh` loads `CPU.AutoSaveTimer = Settings.AutoSaveDelay * Memory.ROMFramesPerSecond` and calls `S9xAutoSaveSRAM()` only when the timer reaches zero. current code: getset.h (S9xSetByte), gfx.cpp (S9xEndScreenRefresh)
-
-### snes9x-156 — XOR-delta history in a power-of-two ring
-Lens: allocation · Source: Snes9x
-Principle: To keep many snapshots cheaply, store only the words that changed as (index, old XOR new) pairs, with a zero sentinel between snapshots. XOR makes each delta its own inverse, so stepping back reapplies it, and unchanged words cost nothing.
-Why it is faster: —
-Applies elsewhere: undo stacks for large documents; incremental VM checkpoints; delta-encoded game replays and rollback netcode.
-Watch out: —
-Seen in Snes9x: `StateManager::generate_delta()` compares 32-bit words of the serialized state and pushes `buffer[top_ptr] = (i << 32) | xor_` into a `uint64_t` ring masked by `buf_size_mask` (from `nearest_pow2_size`). `pop()` applies `tmp_state[addr] ^= xor_` back to the sentinel. `push()` swaps the `tmp_state`/`in_state` buffers instead of copying. current code: statemanager.cpp 8e1b726b
 
 ### snes9x-157 — Skip unchanged input with a shadow copy
 Lens: laziness · Source: Snes9x

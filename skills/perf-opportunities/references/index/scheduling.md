@@ -1,4 +1,4 @@
-# Lens: scheduling (125 techniques)
+# Lens: scheduling (134 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -21,6 +21,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-126 | Cut copies and format conversions in the config decode path | Decode configuration straight into the final typed representation: relabel wire-compatible messages instead of converting field by field, build typed config programmatically instead of generating text and…
 - envoy-127 | Send less over the control-plane stream, and reuse what was already received | On long-lived config streams, send constant identity data once, avoid listing every name for wildcard subscriptions, multiplex subscriptions over shared streams, and cache resources so an updated consumer can…
 - envoy-128 | Hand over state across restarts, transferring only what is durable and used | For zero-downtime restarts, have the new process take listening sockets and needed state from the old one.
+- ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does.
+- ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing.
+- ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer.
+- ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones.
+- ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch.
+- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met.
+- ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
+- ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first.
+- ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.
 - flycast-131 | Measure throughput and shed optional work when behind | Track real speed over a short sliding window.
 - h2o-101 | Give every event-loop turn a work budget per source | Cap how much one readiness event may consume (accepts, bytes read, datagrams, bytes written, packets sent) before yielding back to the loop, so one busy source cannot monopolize the thread. (also: libuv)
 - h2o-103 | Make timer bookkeeping O(1) and minimal per object | Exploit structure in timeouts. Timers sharing one duration form an append-only list sorted by expiry. An object waiting on one thing at a time needs one timer slot, not one per phase. Allocate backend timer…
