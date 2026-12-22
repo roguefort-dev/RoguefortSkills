@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (86 cards)
+# Before/after examples for varnish cards (90 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -1778,6 +1778,29 @@ function release(obj):
 // thousands of threads on one object still fight for its counter
 ```
 
+## varnish-119 — Measure lock contention cheaply before optimizing it
+
+### Generic form
+Before:
+```text
+function lock_counted(m):
+    start = clock()
+    lock(m)
+    m.waited += clock() - start          // two readings of the clock for every use
+```
+After:
+```text
+function lock_counted(m):
+    if try_lock(m):                      // free nearly always: nothing else to do
+        return
+    m.busy += 1                          // atomic, in the line of this lock
+    start = clock()
+    lock(m)
+    m.waited += clock() - start
+// timed with 1 thread: 8 to 11x faster than timing every use, 0.64 to 0.77x of a lock without any count
+// with 4 threads 0.67 to 1.76x of the plain lock: trying first can change who waits
+```
+
 ## varnish-126 — Run periodic jobs from one deadline heap on the shared pool, not one thread each
 
 ### Generic form
@@ -2274,6 +2297,38 @@ function on_close(c):
 // window for the whole connection is a second reason to wait: give that a list of its own
 ```
 
+## varnish-157 — Log binary records into a shared-memory ring read by other processes
+
+### Generic form
+Before:
+```text
+function log_event(log, tag, a, b):      // in the server
+    write(log, name_of(tag) + " " + text(a) + " " + text(b) + "\n")
+```
+After:
+```text
+SIZE = 1024                              // records; memory that other programs can map
+function log_event(ring, tag, a, b):     // one writer: no text, no call, never waits
+    at = ring.head % SIZE
+    ring.number[at] = -1                 // being written
+    ring.data[at] = [tag, a, b]
+    ring.number[at] = ring.head          // written last, with release order
+    ring.head += 1
+function read_events(ring, from, out):   // in a tool of its own; returns where to go on
+    if ring.head - from > SIZE:
+        append(out, "lost " + text(ring.head - SIZE - from) + "\n")
+        from = ring.head - SIZE
+    while from < ring.head:
+        d = ring.data[from % SIZE]
+        if ring.number[from % SIZE] != from:    // overwritten meanwhile
+            return from                  // the next call counts it as lost
+        append(out, name_of(d[0]) + " " + text(d[1]) + " " + text(d[2]) + "\n")
+        from += 1
+    return from
+// timed for the server: 230 to 750x faster than a line written at once, 18 to 35x faster than the text
+// made by hand in a buffer; with the work of the reader 8.5 to 29x
+```
+
 ## varnish-158 — Lock only to reserve space; publish by writing the header last behind a barrier
 
 ### Generic form
@@ -2349,6 +2404,31 @@ function find_kind(log, wanted_id, kind):
 // counted, batches of 40 records, 1 id in 100 wanted: 29x fewer records looked at
 ```
 
+## varnish-163 — Terminate records at the producer so readers parse in place
+
+### Generic form
+Before:
+```text
+function put(ring, bytes):               // record: length, text
+    append(ring, length(bytes))
+    append_all(ring, bytes)
+function matches(ring, at, find):        // find needs a text that ends with 0
+    n = ring[at]
+    copy = append_all(slice(ring, at + 1, at + 1 + n), [0])
+    return find(copy, 0)
+```
+After:
+```text
+function put(ring, bytes):               // record: length, text, 0
+    append(ring, length(bytes))
+    append_all(ring, bytes)
+    append(ring, 0)                      // the length does not count it
+function matches(ring, at, find):
+    return find(ring, at + 1)            // works on the record itself
+// timed in a reader of a log: 1.4 to 1.9x faster than a copy of each record
+// a text with a 0 inside ends early for such functions: use the length there
+```
+
 ## varnish-166 — Maintain the segment index as an append-only log readers tail incrementally
 
 ### Generic form
@@ -2405,4 +2485,37 @@ function with_lock(m, work):
     unlock(m)
 // simulated, 4 threads: 1 addition in 49% of the calls and nothing in the others
 // no fair order: who comes with try_lock can overtake those that wait
+```
+
+## varnish-172 — Keep the consumer's hot loop free of redundant work
+
+### Generic form
+Before:
+```text
+function drain(log, wanted, counts):
+    n = 0
+    while n < length(log.records):
+        if state(log) == "gone":         // asked for every record
+            return n
+        r = copy_of(log.records[n])
+        parts = split(r, " ")
+        if parts[0] == wanted:
+            add_to(counts, parts[1], 1)
+        n += 1
+    return n
+```
+After:
+```text
+function drain(log, wanted, counts):
+    if state(log) == "gone":             // asked once for all that is there now
+        return 0
+    n, end = 0, length(log.records)
+    while n < end:
+        r = log.records[n]               // borrowed: valid until the writer comes round again
+        n += 1
+        if not starts_with(r, wanted + " "):
+            continue
+        add_to(counts, copy_of(part(r, 1)), 1)    // the real thing copies only for a new key
+    return n
+// timed: 8.9 to 10.9x faster, 1.4 to 1.9x of it because records are not copied
 ```

@@ -1,7 +1,44 @@
-# Before/after examples for pcsx2 cards (135 cards)
+# Before/after examples for pcsx2 cards (145 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
+
+## pcsx2-001 — Generate a specialized inner loop per configuration and cache it by key
+
+### Generic form
+Before:
+```text
+function draw(out, span, mode):
+    for i in span.from..span.to:
+        c = span.color
+        if (mode & 1) != 0:              // texture
+            c = (c * texel(i)) >> 8
+        if (mode & 2) != 0:              // fog
+            c = c + 16
+        if (mode & 4) != 0:              // blend with what is there
+            c = (c + out[i]) >> 1
+        out[i] = c
+```
+After:
+```text
+LOOPS = new_map()                        // key: the mode bits
+function draw(out, span, mode):
+    if not has(LOOPS, mode):             // machine code, or loops that the compiler made for all modes
+        set(LOOPS, mode, make_loop(mode))
+    get(LOOPS, mode)(out, span)          // one indirect call for a span
+function make_loop(mode):
+    steps = ["c = span.color"]
+    if (mode & 1) != 0:
+        append(steps, "c = (c * texel(i)) >> 8")
+    if (mode & 2) != 0:
+        append(steps, "c = c + 16")
+    if (mode & 4) != 0:
+        append(steps, "c = (c + out[i]) >> 1")
+    append(steps, "out[i] = c")
+    return compile_loop(steps)           // no test of the mode is left inside
+// timed with 64 loops made by the compiler: 1.2 to 1.6x faster with spans of 4 pixels, 1.7 to 6.3x from 32 on
+// flags copied to a local variable first already gave 0.9 to 1.2x and 1.0 to 5.6x
+```
 
 ## pcsx2-002 — Gate values with an AND mask instead of multiplying by 0 or 1
 
@@ -69,6 +106,28 @@ align(64) const HOT = {
     align(64) powers: [...],         // large table starts on its own line
 }
 base = address_of(HOT)               // one base for all accesses
+```
+
+## pcsx2-011 — Inline the fast path and share out-of-line slow-path stubs
+
+### Generic form
+Before:
+```text
+function emit_read(out, stubs, a):       // address in register a, the result goes there as well
+    append(out, ["save_registers"])
+    append(out, ["call_read", a])        // tests for memory or device inside
+    append(out, ["restore_registers"])
+```
+After:
+```text
+function emit_read(out, stubs, a):
+    append(out, ["page_of", 7, a])       // register 7 = table[address >> 12], 0 for a device
+    if not has(stubs, a):                // one slow way for each register and size, for all places
+        set(stubs, a, [["save_registers"], ["call_read", a], ["restore_registers"], ["return"]])
+    append(out, ["if_zero_call", 7, a])  // rare: goes to the stub and comes back behind the read
+    append(out, ["read_page", a, 7, a])  // skipped after the stub
+// timed: 4.1 to 4.4x faster than the call with 40 blocks, 5.7 to 6.1x with 1000; the slow way repeated at
+// each place was 1.1 to 1.2x and 1.8 to 2.7x slower than the shared one; with 5% devices 3.4 to 3.6x
 ```
 
 ## pcsx2-013 — Remove arbitrary capacity caps that force full flushes
@@ -347,6 +406,54 @@ for y in rows:
 // works when the address splits into a row part plus a column part
 ```
 
+## pcsx2-035 — Size producer–consumer queues for bursty workloads
+
+### Generic form
+Before:
+```text
+function simulate(put, work, places):    // times at which the producer offers items, time to work on each
+    return pipeline(put, work, 4)        // the 5th item of a burst makes the producer wait
+```
+After:
+```text
+function places_for(bursts):             // bursts: largest number of items seen in each period
+    n = 1
+    for b in bursts:
+        n = max(n, b)
+    return 1 << (32 - leading_zeros(n))  // room for the largest burst and some more
+function simulate(put, work, places):
+    return pipeline(put, work, places)
+// timed with bursts of 200 items: 1024 places 1.88 to 1.91x faster than one thread, 32 places 1.05 to 1.07x,
+// 3 places 0.97 to 1.02x; a steady flow needs only 3 (1.8 to 1.9x)
+```
+
+## pcsx2-039 — Use compiler-native thread-local variables instead of TLS API calls
+
+### Generic form
+Before:
+```text
+KEY = none
+function start():
+    KEY = tls_new()
+function add_one():
+    p = tls_get(KEY)                     // a call into the system library, a test, a load
+    tls_set(KEY, p + 1)
+function value():
+    return tls_get(KEY)
+```
+After:
+```text
+COUNT = 0                                // declared as a variable of the thread: one load by its register
+function start():
+    return
+function add_one():
+    COUNT += 1
+function value():
+    return COUNT
+// timed on Windows: 3.0 to 3.4x faster, 2.1 to 3.1 ns less for each use
+// a start value that must be computed brings a test at each use back
+```
+
 ## pcsx2-041 — Don't shrink short-lived buffers after use
 
 ### Generic form
@@ -481,6 +588,30 @@ function on_consumed(ring):                  // ring.used is already updated
 // the consumer must never sleep on an empty ring while wanted is more than the capacity
 ```
 
+## pcsx2-051 — Tune how far a pipelined producer may run ahead
+
+### Generic form
+Before:
+```text
+function choose_depth(measure):
+    return 1                             // the producer waits for each item
+```
+After:
+```text
+function choose_depth(measure):          // measure(d): time for the same work with d items in between
+    best, d = 1, 1
+    time = measure(1)
+    while d < 256:
+        d = d * 2
+        t = measure(d)
+        if t > time * 0.97:              // no real gain any more: a longer queue only adds delay
+            break
+        best, time = d, t
+    return best
+// timed: even stages of 2 us 1.8 to 1.9x faster than one thread with any depth; uneven stages 0.8 to 1.0x with
+// 1 place, 1.27 to 1.36x with 3, 1.69 to 1.89x from 32 on. With 256 KB in each item 1.3 to 1.7x at any depth
+```
+
 ## pcsx2-052 — Power-of-two ring buffer with masked indices
 
 ### Generic form
@@ -559,6 +690,31 @@ function find_mark(data, from, end, guess):    // guess is in from..end
 // 169x when the mark is 777 positions from the guess in a range of 524,288
 // loses badly (0.02x) when it lies near the start of the range and far from the guess
 // with several matches it returns the nearest, not the first
+```
+
+## pcsx2-058 — Emit trivial operations inline instead of calling a generic handler
+
+### Generic form
+Before:
+```text
+function emit(out, i):                   // every guest instruction becomes a call of its handler
+    append(out, ["write_back"])          // the handler works on the values in memory
+    append(out, ["call", i])
+    append(out, ["forget_registers"])
+```
+After:
+```text
+function emit(out, i):
+    if i.op == "add" or i.op == "xor":   // a few loads and one operation: written in place
+        append(out, ["load", 0, i.a])
+        append(out, ["load", 1, i.b])
+        append(out, [i.op, 0, 0, 1])
+        append(out, ["store", i.d, 0])
+        return
+    append(out, ["write_back"])          // rare and long ones stay calls
+    append(out, ["call", i])
+    append(out, ["forget_registers"])
+// timed: 5 to 17x faster than a call for each instruction
 ```
 
 ## pcsx2-059 — Generate nothing for operations that do nothing
@@ -1431,6 +1587,29 @@ function dot(x, y, n):                   // a second version for processors with
 // sums in another order round differently: compare with a tolerance
 ```
 
+## pcsx2-137 — Prefer the platform memcpy over hand-rolled copy loops
+
+### Generic form
+Before:
+```text
+function copy(to, from, n):              // written long ago for another processor
+    i = 0
+    while i + 8 <= n:
+        for k in 0..8:
+            to[i + k] = from[i + k]
+        i += 8
+    while i < n:
+        to[i] = from[i]
+        i += 1
+```
+After:
+```text
+function copy(to, from, n):              // the two do not overlap
+    copy_of_library(to, from, n)         // chosen for this processor; a constant n becomes a load and a store
+// timed against 8 bytes at a time: 0.8 to 1.2x with 1 to 40 bytes, 2.4 to 3.0x from 100 bytes to 64 KB,
+// 1.2 to 1.3x at 16 MB; a constant 16 bytes 5.5 to 6.3x. The one for overlapping blocks was equal here
+```
+
 ## pcsx2-138 — Shrink records to the fields actually consumed
 
 ### Generic form
@@ -1703,6 +1882,25 @@ for y in 0..rows:
 // rows are now `width` apart in dst
 // pitch 4,096: 26-30x for a width of 64, 4.4-7.4x for 1,024, 1.0x for 3,840
 // 0.18x for rows of 60 in a pitch of 64: many tiny copies lose against a big one
+```
+
+## pcsx2-164 — Emit one strip instead of separate primitives
+
+### Generic form
+Before:
+```text
+function emit_quad(out, a, b, c, d):     // corners: a b above, c d below
+    append(out.vertices, a, b, c)
+    append(out.ends, length(out.vertices))
+    append(out.vertices, c, b, d)
+    append(out.ends, length(out.vertices))
+```
+After:
+```text
+function emit_quad(out, a, b, c, d):     // one strip: a b c, then c b d (each second one turns round)
+    append(out.vertices, a, b, c, d)
+    append(out.ends, length(out.vertices))
+// counted: 4 instead of 6 vertices and 1 instead of 2 ends for each quad
 ```
 
 ## pcsx2-171 — Tune work-unit granularity for parallel workers
@@ -2398,6 +2596,33 @@ function arm(m, channel):
 // if the first block has to come at a fixed beat, compute that time in arm
 ```
 
+## pcsx2-243 — Measure at thread granularity, not per operation
+
+### Generic form
+Before:
+```text
+function do_item(t, item):
+    start = cycle_counter()
+    process(item)
+    t.busy += cycle_counter() - start
+function usage(t, now):                  // share of the time since the last report
+    r = t.busy / (now - t.last)
+    t.busy, t.last = 0, now
+    return r
+```
+After:
+```text
+function do_item(t, item):
+    process(item)
+function usage(t, now):                  // once for each report, for the whole thread
+    used = thread_time(t)                // the system counts it anyway
+    r = (used - t.busy) / (now - t.last)
+    t.busy, t.last = used, now
+    return r
+// timed: 3.2 to 3.3x faster with items of 5 ns, no difference from 60 ns on
+// it cannot say which items took the time, and time that others took away is not counted
+```
+
 ## pcsx2-245 — Preload a block's operands into free registers at entry
 
 ### Generic form
@@ -2919,6 +3144,32 @@ function draw_with_feedback(g, d):       // reads: every pixel that filtering ca
     submit_draw(d)                       // no overlap: nothing that it reads can change
 // counted, random boxes, 18% of them overlap: 104x fewer pixels copied
 // needs an interface that allows this when the areas do not meet; some always want a barrier
+```
+
+## pcsx2-277 — Build tables at compile time and size buffers statically
+
+### Generic form
+Before:
+```text
+TABLE = none
+function crc(bytes):
+    if TABLE == none:                    // a test, and an address that must be loaded
+        TABLE = make_table()
+    c = 0
+    for x in bytes:
+        c = TABLE[(c ^ x) & 255]
+    return c
+```
+After:
+```text
+TABLE = make_table()                     // computed by the compiler, a part of the program file
+function crc(bytes):
+    c = 0
+    for x in bytes:
+        c = TABLE[(c ^ x) & 255]
+    return c
+// timed: 1.16 to 1.18x faster with 4 bytes, no difference from 64 bytes on; a test at each byte 0.82 to 1.0x
+// saves the work at the start; a table of megabytes makes the file larger
 ```
 
 ## pcsx2-278 — Lay out filter coefficients for SIMD multiply-add

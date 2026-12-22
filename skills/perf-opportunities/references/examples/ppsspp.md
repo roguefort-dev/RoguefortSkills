@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (164 cards)
+# Before/after examples for ppsspp cards (172 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -434,6 +434,35 @@ function end_frame(cache, frame):
 // differs: a stale entry can live INTERVAL - 1 frames longer; scan at once when memory is short
 ```
 
+## ppsspp-033 — Coalesce many small uploads into one call
+
+### Generic form
+Before:
+```text
+function set_bones(gpu, bones, dirty):
+    for i in 0..length(bones):
+        if dirty[i]:
+            gpu.upload(i, [bones[i]])
+            dirty[i] = false
+```
+After:
+```text
+function set_bones(gpu, bones, dirty):
+    count = 0
+    for d in dirty:
+        if d:
+            count += 1
+    if count * 2 >= length(bones):       // most have changed: one call for the whole array
+        gpu.upload(0, bones)
+    else:
+        for i in 0..length(bones):
+            if dirty[i]:
+                gpu.upload(i, [bones[i]])
+    for i in 0..length(bones):
+        dirty[i] = false
+// counted: 1 call instead of up to one for each of 8 bones, at most twice the bytes
+```
+
 ## ppsspp-034 — Accumulate invalidations and apply them on switch, not by broadcast
 
 ### Generic form
@@ -551,6 +580,35 @@ g.hot[pc & 63] -= 1
 g.vm_state = RUNNING
 ```
 
+## ppsspp-040 — Spill fewer registers: compute in the destination, flush only caller-saved
+
+### Generic form
+Before:
+```text
+function emit_call(out, slots, helper):  // slots: guest register in each host register, or none
+    for s in 0..length(slots):
+        if slots[s] != none:
+            append(out, ["store", slots[s], s])
+    append(out, ["call", helper])
+    for s in 0..length(slots):
+        if slots[s] != none:
+            append(out, ["load", s, slots[s]])
+```
+After:
+```text
+VOLATILE = 4                             // host registers 0..4 may change in a call, the others not
+function emit_call(out, slots, helper):  // helper must not look at the guest registers in memory
+    for s in 0..min(VOLATILE, length(slots)):
+        if slots[s] != none:
+            append(out, ["store", slots[s], s])
+    append(out, ["call", helper])
+    for s in 0..min(VOLATILE, length(slots)):
+        if slots[s] != none:
+            append(out, ["load", s, slots[s]])
+// timed: only 1.02 to 1.05x faster, a store and a load are cheap beside the call itself
+// a helper that spares all registers gained 3x more, the operation written in place 3.5 to 4x
+```
+
 ## ppsspp-042 — Deduplicate constants and flush instruction caches incrementally
 
 ### Generic form
@@ -576,210 +634,6 @@ function end_block(c):
     c.block_start = c.at
 // counted, 300 uses of 40 constants: 40 entries instead of 300
 // the pool must stay within reach of the instructions that use it: start a new one after some KB
-```
-
-## ppsspp-046 — Make sure the optimizer and fast paths are actually on
-
-### liquid-dsp 641979de2 2025-01-04 · `CMakeLists.txt`
-Signal: a build script that calls a directory-scoped "add compile options" command for optimization or ISA flags after the targets it is meant to affect have already been declared.
-Source: https://github.com/jgaeddert/liquid-dsp/commit/641979de2 (MIT)
-Before:
-```cmake
-add_compile_options(-Wall -fPIC -O3 ...)
-/* ... add_library(dotprod OBJECT) ... add_library(vector OBJECT ...) ... */
-if (NEON)
-    add_compile_options("-ffast-math")
-    target_sources(dotprod PUBLIC ...neon.c)
-elseif (AVX)
-    add_compile_options("-mavx2")
-    target_sources(dotprod PUBLIC ...avx.c)
-endif()
-```
-After:
-```cmake
-add_compile_options(-Wall -fPIC -O3 ...)
-if (NEON)
-    add_compile_options("-ffast-math")
-elseif (AVX)
-    add_compile_options("-mavx2")
-elseif (AVX512)
-    add_compile_options("-mavx512f")
-endif()
-/* ... add_library(dotprod OBJECT) ... add_library(vector OBJECT ...) ... */
-if (NEON)
-    target_sources(dotprod PUBLIC ...neon.c)
-elseif (AVX)
-    target_sources(dotprod PUBLIC ...avx.c)
-endif()
-```
-
-### liquid-dsp b3ec3aeb3 2012-03-23 · `makefile.in`
-Signal: a build script that detects CPU SIMD capabilities but never adds the corresponding -msse/-mavx flags to the compiler command line (e.g. the substitution is commented out).
-Source: https://github.com/jgaeddert/liquid-dsp/commit/b3ec3aeb3 (MIT)
-Before:
-```c
-CONFIG_CFLAGS	= @ARCH_OPTION@ @PROFILE_OPTION@ @DEBUG_OPTION@ # @SIMD_FLAGS@
-
-    AX_EXT
-    AC_CHECK_HEADERS(mmintrin.h xmmintrin.h emmintrin.h pmmintrin.h tmmintrin.h smmintrin.h)
-    MLIBS_DOTPROD="src/dotprod/src/dotprod_cccf.mmx.o \
-                   src/dotprod/src/dotprod_crcf.mmx.o \
-                   src/dotprod/src/dotprod_rrrf.mmx.o"
-```
-After:
-```c
-CONFIG_CFLAGS	= @ARCH_OPTION@ @PROFILE_OPTION@ @DEBUG_OPTION@ @SIMD_FLAGS@
-
-    AX_EXT
-    # need at least SSE2
-    if [ test "$ax_cv_have_sse2_ext" = yes && test "$ac_cv_header_emmintrin_h" = yes ]; then
-        MLIBS_DOTPROD="src/dotprod/src/dotprod_cccf.mmx.o \
-                       src/dotprod/src/dotprod_crcf.mmx.o \
-                       src/dotprod/src/dotprod_rrrf.mmx.o"
-    else
-        MLIBS_DOTPROD="src/dotprod/src/dotprod_cccf.o \
-                       src/dotprod/src/dotprod_crcf.o \
-                       src/dotprod/src/dotprod_rrrf.o"
-    fi
-```
-
-### Opus ff31b790 2013-06-17 · `win32/config.h`
-Signal: SIMD code guarded by a GCC-style feature macro that one supported compiler never defines.
-Source: https://github.com/xiph/opus/commit/ff31b790 (BSD-3-Clause)
-Before:
-```c
-#pragma warning(disable : 4996)
-#endif
-
-#include "version.h"
-```
-After:
-```c
-#pragma warning(disable : 4996)
-#endif
-
-/* Enable SSE functions, if compiled with SSE/SSE2 (note that AMD64 implies SSE2) */
-#if defined(_M_X64) || (defined(_M_IX86_FP) && (_M_IX86_FP >= 1))
-#define __SSE__               1
-#endif
-
-#include "version.h"
-```
-
-### Opus 920ff718 2015-11-20 · `configure.ac`
-Signal: a build script that enables SIMD sources based on a host-CPU name pattern that does not include a compatible newer architecture.
-Source: https://github.com/xiph/opus/commit/920ff718 (BSD-3-Clause)
-Before:
-```c
-AS_IF([test x"$enable_intrinsics" = x"yes"],[
-   AS_CASE([$host_cpu],
-   [arm*],
-   [ cpu_arm=yes ... ])
-```
-After:
-```c
-AS_IF([test x"$enable_intrinsics" = x"yes"],[
-   AS_CASE([$host_cpu],
-   [arm*|aarch64*],
-   [ cpu_arm=yes ... ])
-```
-
-### Opus c6f98577 2020-05-18 · `silk/x86/VQ_WMat_EC_sse4_1.c` · `silk_VQ_WMat_EC_sse4_1`
-Signal: a hand-vectorized kernel that is compiled out with a "disabled until updated" guard so the scalar implementation is always used.
-Source: https://github.com/xiph/opus/commit/c6f98577 (BSD-3-Clause)
-Before:
-```c
-#if 0 /* FIXME: SSE disabled until silk_VQ_WMat_EC_sse4_1() gets updated. */
-#  define OVERRIDE_silk_VQ_WMat_EC
-/* ... */
-#endif
-
-/* scalar path used instead: first row of 5x5 quadratic form */
-for( k = 0; k < L; k++ ) {
-    sum2_Q24 = silk_MLA( neg_xX_Q24[ 0 ], XX_Q17[  1 ], cb_row_Q7[ 1 ] );
-    sum2_Q24 = silk_MLA( sum2_Q24,        XX_Q17[  2 ], cb_row_Q7[ 2 ] );
-    sum2_Q24 = silk_MLA( sum2_Q24,        XX_Q17[  3 ], cb_row_Q7[ 3 ] );
-    sum2_Q24 = silk_MLA( sum2_Q24,        XX_Q17[  4 ], cb_row_Q7[ 4 ] );
-    sum2_Q24 = silk_LSHIFT32( sum2_Q24, 1 );
-    sum2_Q24 = silk_MLA( sum2_Q24,        XX_Q17[  0 ], cb_row_Q7[ 0 ] );
-    sum1_Q15 = silk_SMLAWB( sum1_Q15,        sum2_Q24,  cb_row_Q7[ 0 ] );
-    /* ... remaining rows ... */
-    cb_row_Q7 += LTP_ORDER;
-}
-```
-After:
-```c
-#  define OVERRIDE_silk_VQ_WMat_EC
-
-v_XX_31_Q17 = _mm_loadu_si128( (__m128i *)(&XX_Q17[ 1 ] ) );
-v_XX_42_Q17 = _mm_shuffle_epi32( v_XX_31_Q17, _MM_SHUFFLE( 0, 3, 2, 1 ) );
-for( k = 0; k < L; k++ ) {
-    v_cb_row_31_Q7 = OP_CVTEPI8_EPI32_M32( &cb_row_Q7[ 1 ] );
-    v_cb_row_42_Q7 = _mm_shuffle_epi32( v_cb_row_31_Q7, _MM_SHUFFLE( 0, 3, 2, 1 ) );
-    v_cb_row_31_Q7 = _mm_mul_epi32( v_XX_31_Q17, v_cb_row_31_Q7 );
-    v_cb_row_42_Q7 = _mm_mul_epi32( v_XX_42_Q17, v_cb_row_42_Q7 );
-    v_acc1_Q24 = _mm_add_epi64( v_cb_row_31_Q7, v_cb_row_42_Q7 );
-    v_acc2_Q24 = _mm_shuffle_epi32( v_acc1_Q24, _MM_SHUFFLE( 1, 0, 3, 2 ) );
-    v_acc1_Q24 = _mm_add_epi64( v_acc1_Q24, v_acc2_Q24 );
-    sum2_Q24 = _mm_cvtsi128_si32( v_acc1_Q24 );
-    sum2_Q24 = silk_ADD32( neg_xX_Q24[ 0 ], sum2_Q24 );
-    sum2_Q24 = silk_LSHIFT32( sum2_Q24, 1 );
-    sum2_Q24 = silk_MLA( sum2_Q24, XX_Q17[ 0 ], cb_row_Q7[ 0 ] );
-    sum1_Q15 = silk_SMLAWB( sum1_Q15, sum2_Q24, cb_row_Q7[ 0 ] );
-    /* ... remaining rows ... */
-    cb_row_Q7 += LTP_ORDER;
-}
-```
-
-### CMSIS-DSP d7e2c0ea 2025-04-16 · `PythonWrapper/build_linux/create.sh`
-Signal: a build script that sets optimization flags in a per-configuration variable (e.g. release flags) but never selects that configuration.
-Source: https://github.com/ARM-software/CMSIS-DSP/commit/d7e2c0ea (Apache-2.0)
-Before:
-```cmake
-cmake -DHOST=YES \
-  -DLOOPUNROLL=ON \
-  -DWRAPPER=YES \
-  -DCMAKE_C_FLAGS_RELEASE="-std=c11 -Ofast -ffast-math -DNDEBUG -Wall -Wextra" \
-  -DNEON=YES \
-  -G "Unix Makefiles" ..
-```
-After:
-```cmake
-cmake -DHOST=YES \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DLOOPUNROLL=ON \
-  -DWRAPPER=YES \
-  -DCMAKE_C_FLAGS_RELEASE="-std=c11 -O3 -ffast-math -DNDEBUG -Wall -Wextra" \
-  -DNEON=YES \
-  -G "Unix Makefiles" ..
-```
-
-### CMSIS-DSP e968b3cc 2026-03-23 · `setup.py` · `BuildCMSISDSPExtensions`
-Signal: a package build script that configures native code without explicit optimization flags or enables SIMD paths only on some of the platforms that support them.
-Source: https://github.com/ARM-software/CMSIS-DSP/commit/e968b3cc (Apache-2.0)
-Before:
-```python
-configure = [ /* ... */
-  "-DWRAPPER=YES",
-  "-DLOOPUNROLL=ON",
-  "-DCMAKE_BUILD_TYPE=Release",
-]
-if sys.platform == 'darwin' and ARM:
-  configure.extend(["-DNEON=YES", "-DCMAKE_OSX_ARCHITECTURES=arm64", ...])
-```
-After:
-```python
-configure = [ /* ... */
-  "-DWRAPPER=YES",
-  "-DLOOPUNROLL=ON",
-  "-DCMAKE_BUILD_TYPE=Release",
-  '-DCMAKE_C_FLAGS_RELEASE="-std=c11 -O3 -ffast-math -DNDEBUG -Wall -Wextra"',
-  '-DCMAKE_CXX_FLAGS_RELEASE="-std=c++11 -O3 -ffast-math -DNDEBUG -Wall -Wextra -Wno-unused-parameter"'
-]
-if sys.platform == 'darwin' and ARM:
-   configure.extend(["-DNEON=YES", "-DCMAKE_OSX_ARCHITECTURES=arm64", ...])
-if sys.platform == 'linux' and ARM:
-   configure.extend(["-DNEON=YES"])
 ```
 
 ## ppsspp-047 — Reset state by copying a prebuilt template
@@ -1014,6 +868,64 @@ function decode(levels, T, op):
 // if all levels together use about 12 bits, one flat table was 1.7-4.6x faster than nested ones
 ```
 
+## ppsspp-064 — Stay in the fast loop for common control-flow events
+
+### Generic form
+Before:
+```text
+function run(cpu, events):
+    i = 0
+    while i < length(events):
+        i = inner(cpu, events, i)
+        cpu.left = budget(cpu)           // back in the scheduler at each event
+function inner(cpu, events, i):
+    while i < length(events):
+        cpu.left -= 1
+        cpu.sum = u32(cpu.sum * 31 + cpu.left)
+        i += 1
+        if events[i - 1] != 0:
+            return i
+    return i
+```
+After:
+```text
+function run(cpu, events):
+    for e in events:
+        cpu.left -= 1
+        cpu.sum = u32(cpu.sum * 31 + cpu.left)
+        if e != 0:                       // common after all: new budget here, the loop goes on
+            cpu.left = budget(cpu)
+    if length(events) > 0:               // the outer loop did this once at the end
+        cpu.left = budget(cpu)
+// timed: 1.04 to 1.5x faster with an event per 10 steps, 1.0 to 1.1x with one per 1,000: count them first
+```
+
+## ppsspp-065 — Write code the compiler can keep in registers
+
+### Generic form
+Before:
+```text
+function add_all(s, data):               // s and data may overlap for all the compiler knows
+    for i in 0..length(data):
+        x = data[i] * s.gain
+        s.sum += x                       // read and written in memory for each item
+        s.peak = max(s.peak, x)
+        data[i] = x
+```
+After:
+```text
+function add_all(s, data):               // data must not be a part of s
+    sum, peak, gain = s.sum, s.peak, s.gain
+    for i in 0..length(data):
+        x = data[i] * gain
+        sum += x                         // stays in a register, or in lanes
+        peak = max(peak, x)
+        data[i] = x
+    s.sum, s.peak = sum, peak
+// timed: 1.2 to 2.7x faster with 16 items, 1.1 to 17x from 1,000 on (more with wide lanes)
+// others see the totals only at the end; one number read from behind a pointer gains nothing (0.97 to 1.1x, down to 0.19x with 16 items)
+```
+
 ## ppsspp-067 — Intersect dirty bits with an “applicable” mask computed once
 
 ### Generic form
@@ -1051,6 +963,38 @@ After:
 function upload(target, source, w, h, stride):
     store_rows(target, source, w, h, stride)         // the consumer steps by the stride itself
 // 2.1-2.3x for 64x64 and 480x272 pixels of 4 bytes: one pass instead of two
+```
+
+## ppsspp-071 — Recognize an idiom and handle it in bulk
+
+### Generic form
+Before:
+```text
+function run(m, list):
+    for c in list:
+        step(m, c)                       // dispatch for every command
+```
+After:
+```text
+function run(m, list):
+    i = 0
+    while i < length(list):
+        if list[i].op == "set" and is_matrix(list, i):
+            for k in 0..12:              // one test, then a plain copy
+                m[k] = list[i + k].x
+            i += 12
+        else:
+            step(m, list[i])
+            i += 1
+function is_matrix(list, i):             // exact shape: 12 loads, to places 0, 1, .. 11
+    if i + 12 > length(list):
+        return false
+    for k in 0..12:
+        if list[i + k].op != "set" or list[i + k].to != k:
+            return false
+    return true
+// timed with 3 of 4 commands in such runs: 1.55 to 2.4x faster
+// the real test should look at the cheapest difference first
 ```
 
 ## ppsspp-072 — Remove false dependencies that force batches to be split
@@ -1101,6 +1045,27 @@ function run_job(job):                   // in each thread
     fetch_sub(job.busy, 1)               // the last access to job
 // timed with 4 threads: 4,096 values in pieces of 64: 1.7 instead of 12.7 us; 262,144 values in
 // pieces of 1,024: 26 to 29 instead of 38 to 53 us; no clear difference in pieces of 16,384
+```
+
+## ppsspp-076 — Cap expensive optional work per frame and defer the rest
+
+### Generic form
+Before:
+```text
+function frame(waiting, clock):
+    for t in waiting:                    // 40 at once: one frame takes 80 ms
+        upscale(t)
+    clear(waiting)
+```
+After:
+```text
+function frame(waiting, clock):          // waiting: queue, oldest first; until then the plain image is used
+    start = clock()
+    while length(waiting) > 0:
+        upscale(take_first(waiting))     // at least one, or a tiny budget would never finish
+        if clock() - start >= 4:         // milliseconds
+            break
+// counted with 40 pieces of 2 ms: 20 frames with 4 ms more each instead of one with 80 ms more
 ```
 
 ## ppsspp-077 — Detect change with sampled hashes and staggered rechecks
@@ -1656,6 +1621,32 @@ function end_frame(cache, frame):
             drop(cache, k)
 // 31x for 5,000 entries; the scan costs the same as before, once in 32 frames
 // a tick that costs 90 us instead of 3 us can still be seen: spread it if that matters
+```
+
+## ppsspp-113 — Hysteresis: stop optimizing data that keeps changing
+
+### Generic form
+Before:
+```text
+function use_texture(t, frame):
+    if t.changed:
+        t.big = upscale(t.data)          // 100 times the work of an upload
+        t.changed = false
+    return t.big
+```
+After:
+```text
+function use_texture(t, frame):          // t.calm starts as 0, t.big as none
+    if t.changed:                        // on purpose: new contents are shown unscaled at first
+        t.calm = frame + 10
+        t.big = none
+        t.changed = false
+    if t.big == none:
+        if frame < t.calm:
+            return t.data
+        t.big = upscale(t.data)
+    return t.big
+// counted: a texture that changes in each frame is never upscaled, one that rests for 10 frames once
 ```
 
 ## ppsspp-114 — Limit work to the region actually used
@@ -3247,6 +3238,36 @@ last width mod 4 outputs: scalar loop
 # selected per filter size and instruction set through a function pointer
 ```
 
+## ppsspp-218 — Write loops the autovectorizer can handle
+
+### Generic form
+Before:
+```text
+function mix(out, a, b):                 // a: 8 bits, b: 16 bits, total: 64 bits
+    total = 0
+    for i in 0..length(out):
+        out[i] = a[i] + b[i]
+        total += a[i]
+        total += b[i]
+    return total
+```
+After:
+```text
+function mix(out, a, b):                 // out overlaps neither a nor b
+    for i in 0..length(out):
+        out[i] = a[i] + b[i]
+    return sum_of(a, length(out)) + sum_of(b, length(out))
+function sum_of(v, n):                   // a loop for one width: many lanes, no change of width inside
+    total = 0
+    for from in 0..n step 65536:
+        part = 0                         // 32 bits hold 65,536 numbers of 16 bits
+        for i in from..min(n, from + 65536):
+            part += v[i]
+        total += part
+    return total
+// timed: 1.1 to 2.2x faster from 1,000 items on, 0.58 to 1.2x with 16
+```
+
 ## ppsspp-219 — Specialize SIMD loops for the common small sizes
 
 ### Generic form
@@ -4371,6 +4392,42 @@ function after_task(p, w):               // returns the next task, or none: then
             return none
 // simulated, 4,000 random schedules of 2 callers and 2 workers: every task runs exactly once;
 // with an idle worker the shared queue is not touched
+```
+
+## ppsspp-292 — Pin the hottest guest registers to host registers
+
+### Generic form
+Before:
+```text
+function translate(block):               // guest registers live in memory
+    out = []
+    for i in block:
+        append(out, ["load", 0, i.a])
+        append(out, ["load", 1, i.b])
+        append(out, [i.op, 0, 0, 1])
+        append(out, ["store", i.d, 0])
+    return out
+```
+After:
+```text
+PINNED = [8, 9, 10, 11]                  // host registers for guest 0..4, loaded once by the dispatcher
+function place(out, g, scratch):
+    if g < 4:
+        return PINNED[g]
+    append(out, ["load", scratch, g])
+    return scratch
+function translate(block):
+    out = []
+    for i in block:
+        a, b = place(out, i.a, 0), place(out, i.b, 1)
+        if i.d < 4:
+            append(out, [i.op, PINNED[i.d], a, b])
+        else:
+            append(out, [i.op, 0, a, b])
+            append(out, ["store", i.d, 0])
+    return out                           // the dispatcher stores 0..4 when it returns to other code
+// timed with all 16 registers pinned: 1.3 to 1.6x faster than registers kept inside each block
+// choose the most used ones, in host registers that a call does not change
 ```
 
 ## ppsspp-293 — Pack color channels with multiply-add instead of shifts

@@ -1,4 +1,4 @@
-# Lens: platform (132 techniques)
+# Lens: platform (129 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -54,13 +54,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-111 | Do the work in a register and store it plainly when the memory form of an instruction is slow | An instruction that combines computation with a partial or irregular store may be implemented in microcode on some CPUs. (also: simdutf)
 - highway-112 | Choose the variant with the weaker guarantee if your data does not need the stronger one | Library and portable instruction sets define strict results for NaN, negative zero or out-of-range input.
 - highway-114 | Use the widest vector unit only if the work is large enough to pay for switching it on | Some CPUs power up wide units on demand and run at reduced throughput for a while.
-- jemalloc-115 | Use the lightest native lock primitive on each OS | Platform lock types differ widely in size and cost.
+- jemalloc-115 | Use the lightest native lock primitive on each OS | Platform lock types differ widely in size and cost. (also: Tokio)
 - jemalloc-116 | Pick the right spin-wait instruction per architecture, detected at runtime | Spin loops need a CPU hint that delays roughly like x86 `pause` without wasting the pipeline.
 - jemalloc-117 | Match atomics to what the platform does natively | Provide atomics through the best backend each toolchain offers (inline assembly, C11 atomics, compiler builtins), know the ISA's implicit semantics, and keep hot atomics word-sized on platforms where wider…
 - jpegturbo-088 | Compare emulated SIMD with plain code and disable the kernels that lose | Compatibility layers map intrinsics of one architecture to another.
 - libuv-068 | Completion-port I/O: handle inline successes inline and suppress packets nobody will dequeue | In a completion-based I/O model, an operation that finishes synchronously should be handled right away rather than also queued as a completion.
 - libuv-069 | Use a zero-byte probe to wait for data on completion-based I/O, then read what is available | On a completion API that needs a buffer up front, post a zero-length read as a readiness probe.
-- libuv-070 | Go below the portability wrapper: one native call that returns everything you need | When the C runtime or a generic API builds a result from several OS calls, call the native API that returns all the fields at once, or one that needs no handle, and request only what you use.
 - libuv-071 | Query system state with the narrowest direct call, not a heavyweight library or a whole-system snapshot | To get one number (RSS, parent PID, uptime, memory), use the targeted O(1) kernel query or one raw read of a small pseudo-file into a stack buffer.
 - libuv-072 | Multiplex many watchers onto one kernel notification object | Use one OS notification channel per loop (an inotify fd, an event port, an FSEvents stream) for every watcher, and dispatch events to handles in user space, rather than one kernel object per watched path.
 - libuv-073 | Tune OS change-notification coalescing and buffer sizes to the workload | Notification APIs batch events over a latency window and into a kernel-filled buffer.
@@ -72,7 +71,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-062 | Let an operating system lock tell whether a process is still alive | Each process takes a one-byte file lock at an offset equal to its process number and holds it for life.
 - melonds-077 | Keep hot globals in the low 2 GB so generated code can address them directly | On x86-64, a memory operand carries only a signed 32-bit displacement.
 - melonds-089 | Use page protection as a write barrier for cached derived data | If you cache something derived from memory, such as compiled code or a parsed structure, you need to know when the source changes. (also: Flycast)
-- melonds-142 | Reserve address space up front, commit views on demand | To map emulated or arena memory at fixed offsets, first reserve a large contiguous virtual range with no access (`PROT_NONE` mmap, or Windows placeholders), then map file views into slots of it as needed.
 - mesen2-102 | Use the OS's native text-conversion API instead of a generic locale facet | Standard library conversion facets such as `std::wstring_convert`/`codecvt` are general, deprecated, and often slow. (also: libuv)
 - mesen2-121 | Don't route rendering through an indirect or remoted graphics path | Indirect GL rendering, which serializes every GL call through the X server, avoids some driver bugs but costs far more CPU per frame.
 - mgba-024 | Hand-tuned bulk-transfer and SIMD kernels for weak targets | For the few kernels limited by memory bandwidth, use the ISA's load-multiple or SIMD instructions behind a feature check and keep a portable fallback.
@@ -126,7 +124,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-083 | Design the scalar fallback for the scalar machine, not as emulated SIMD | On targets without suitable SIMD, write a byte loop that exploits what scalar cores do well (predictable branches on rare classes, tight run-skipping loops over a classification table, SWAR on 64-bit words)…
 - simdjson-084 | Use native wide arithmetic where available, and emulate it so fast paths survive elsewhere | Feature-test for native 64x64-to-128 multiply, popcount and carry idioms; use them where present, and provide a compact emulation on 32-bit or limited targets so the same fast algorithm still runs instead of…
 - simdjson-085 | Work around per-compiler codegen weaknesses explicitly | Compilers differ in instruction selection, inlining and default tuning; use flags, explicit intrinsics and compiler-specific code paths where measurement shows a toolchain mis-compiles a hot loop, and measure…
-- simdjson-086 | Keep heavy headers and instantiations out of every translation unit | Avoid includes and explicit template instantiations that force every user of a header to compile and initialize code it does not use, and keep one copy of each large table per program.
 - snes9x-030 | Ask the compositor to step aside in fullscreen | A desktop compositor adds a copy and often a frame of latency to every presented image.
 - snes9x-042 | Tune for the exact target CPU when it is known | When a build targets one fixed device, flags such as `-mcpu`/`-mtune` and enabling its SIMD unit let the compiler schedule for that pipeline and auto-vectorize.
 - snes9x-053 | Let the compositor pace windowed output | In a composited window, driver vsync together with the compositor's own frame clock can add latency or judder because two clocks are involved.

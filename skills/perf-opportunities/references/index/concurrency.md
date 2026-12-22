@@ -1,4 +1,4 @@
-# Lens: concurrency (488 techniques)
+# Lens: concurrency (487 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -465,7 +465,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-085 | Block-linked MPSC queue: claim slots with one fetch_add, recycle blocks | Store messages in fixed-capacity blocks linked into a list. (also: Folly, crossbeam)
 - tokio-086 | Broadcast as one bounded ring that overwrites the oldest, with per-slot locking | Fan out through a single ring of slots, each with its own lock and remaining-reader count, instead of a queue per subscriber.
 - tokio-087 | Conflate to the latest value when only current state matters | If consumers need the current state rather than every change, store a single value with a version and let receivers skip intermediate updates. (also: NATS)
-- tokio-088 | Swap in a leaner lock implementation behind a build flag | Word-sized locks with adaptive spinning, no poisoning and no heap allocation beat older platform mutexes.
 - tokio-090 | Try-lock first to skip the lock-ordering retry dance | When lock order says parent-before-child but you already hold the child, first `try_lock` the parent.
 - tokio-091 | Specialize the lock when exactly two parties share a resource | A resource split into two halves (reader and writer) can use a two-party lock: one atomic state and at most one parked waiter.
 - varnish-103 | Split one hot lock into many: stripes, shards and per-purpose locks | Replace a global lock with N independent locks, chosen by hashing the key or the thread (striping), by pool (sharding), or by which fields an operation touches (lock splitting). (also: memcached, Embree)
@@ -478,7 +477,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-115 | Keep serial threads thin: push every movable step to the parallel workers | Any thread that all work passes through (acceptor, dispatcher) caps throughput at its own speed. (also: FFmpeg, dav1d, esbuild)
 - varnish-117 | Reference counts instead of global tracking lists, with cheap add-ref and an opt-out for immortal objects | Track object lifetime with per-object reference counts rather than global "active/cooling" lists that need global locks and sweeps.
 - varnish-118 | Read shared structures without the lock: optimistic reads, pinned boundaries, deferred reclamation | Let readers traverse without the lock and fall back to locking only when they detect a concurrent change.
-- varnish-119 | Measure lock contention cheaply before optimizing it | Wrap all mutexes in one layer. Count contention with "trylock first; if busy, increment a counter, then block", and aggregate by lock class into shared counters rather than logging each event.
+- varnish-119 | Measure lock contention cheaply before optimizing it | Wrap all mutexes in one layer. Count contention with "trylock first; if busy, increment a counter, then block", and aggregate by lock class into shared counters rather than logging each event. (also: HAProxy)
 - xxhash-037 | Give each thread a slice of the key space instead of sharing a structure | To deduplicate or join in parallel without locks, let every worker scan the whole input and keep only items whose hash falls in its own partition. (also: Faiss)
 - zstd-127 | Parallelise by cutting work into self-contained units whose outputs simply concatenate | Split the input into chunks that each produce a valid, independent output, so workers share nothing while running and results join by concatenation. (also: mold)
 - zstd-128 | Create more jobs than threads, with a size cap tied to how far each job looks back | Don't split into exactly N pieces for N threads. (also: LZ4)

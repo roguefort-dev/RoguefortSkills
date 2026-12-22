@@ -1,4 +1,4 @@
-# mGBA — technique cards (161)
+# mGBA — technique cards (160)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mgba-NNN " mgba.md
 
@@ -1281,11 +1281,3 @@ Why it is faster: —
 Applies elsewhere: CPython dicts cache each entry's hash, and SipHash-seeded tables resist collision attacks.
 Watch out: —
 Seen in mGBA: `Table` compares `list[i].key == hash` before `strncmp` or `memcmp`. Buckets start at `LIST_INITIAL_SIZE 4`. `_rebalance` grows the table 4x and sets `seed = seed*134775813+1`. current code: src/util/table.c
-
-### mgba-236 — Ship release builds with LTO and offer profile-guided optimization
-Lens: compiler-build · Source: mGBA
-Principle: Link-time optimization allows inlining across translation units. PGO uses traces from representative workloads to lay out hot paths and specialize branches. CPU-bound interpreters often gain double-digit percentages from these.
-Why it is faster: —
-Applies elsewhere: CPython, Chrome and Firefox ship PGO+LTO builds.
-Watch out: —
-Seen in mGBA: `BUILD_LTO` defaults to ON and adds `-flto` to Release builds. `BUILD_PGO` with `PGO_STAGE_2` runs `-fprofile-generate -fprofile-arcs` first, then `-fprofile-use -fbranch-probabilities`. current code: CMakeLists.txt

@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (55 cards)
+# Before/after examples for h2o cards (57 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -1491,6 +1491,51 @@ function on_event(c, e):
         write_trace(c.id, to_text(e))
 // counted, 200 events per connection, RATIO of 1%: the filter runs 20,000x less often or better
 // a new filter only concerns connections that open later, unless you store its version with c.traced
+```
+
+## h2o-153 — Filter and shrink trace events at the source
+
+### Generic form
+Before:
+```text
+function on_event(ring, kind, record):   // record: always the largest size, 512 bytes
+    append(ring, [kind, record])
+function read_events(ring, filter):
+    out = []
+    for e in ring:
+        if filter(e[0], e[1]):
+            append(out, [e[0], slice(e[1], 0, SIZES[e[0]])])
+    return out
+```
+After:
+```text
+function on_event(ring, kind, record, filter):    // filter: made from the user's wishes, runs here
+    if filter(kind, record):
+        append(ring, [kind, slice(record, 0, SIZES[kind])])    // only the bytes that this kind uses
+function read_events(ring):
+    return ring
+// timed as a test in front of the event: 9 to 25x faster than text made and then matched, 2.4 to 9.6x
+// faster than handing every event to a reader that throws most away
+```
+
+## h2o-154 — Keep the tracer's own output path cheap
+
+### Generic form
+Before:
+```text
+function add_event(out, e):              // one general function for keys and values
+    append(out, format("{%s:%d,%s:%s}", escaped("status"), e.status, escaped("path"), escaped(e.path)))
+```
+After:
+```text
+function add_event(out, e):
+    append(out, "{\"status\":")          // fixed text of known length, nothing in it needs an escape
+    append(out, number_text(e.status))
+    append(out, ",\"path\":")
+    append(out, escaped(e.path))         // comes from outside: always escaped
+    append(out, "}")
+// timed: 1.9 to 3.5x faster than a formatting routine with the same buffer; written out for each line
+// it is only 1.0 to 1.6x faster, because the call to write costs more: collect the lines of a round
 ```
 
 ## h2o-156 — Measure event-loop iteration time, and use it both as a metric and as a control input

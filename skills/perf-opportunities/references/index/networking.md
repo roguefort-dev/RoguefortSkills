@@ -1,4 +1,4 @@
-# Lens: networking (203 techniques)
+# Lens: networking (201 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -100,7 +100,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-108 | Accept one connection per readiness notification | On a level-triggered listener, accept once and return to the loop; the poller will report the socket again if more connections are pending.
 - libuv-110 | Keep a spare descriptor to shed load at the fd limit | Hold one spare fd open. On EMFILE, close it, accept and immediately close every pending connection, then reopen the spare.
 - libuv-111 | Keep several accepts outstanding on completion-based APIs | Post many accept operations with pre-created sockets so bursts of connections never wait for the server to re-arm, with a switch back to one for fairness across processes.
-- libuv-112 | Measure event-loop idle time without perturbing the loop | Timestamp just before a blocking wait and accumulate idle time at the first callback dispatch, polling with a zero timeout first so non-blocking polls are not counted as idle.
 - libuv-113 | Fail loopback connects immediately instead of waiting for SYN retries | For connections to localhost, disable SYN retransmissions so a closed port fails at once.
 - memcached-125 | Let pipelined requests suppress uninteresting replies | Offer quiet or no-reply variants that answer only when there is something to say (a hit, an error).
 - memcached-126 | Move read-modify-write and fetch-plus-touch onto the server | Provide atomic server-side primitives (increment, append, compare-and-swap, get-and-touch) so clients don't do get-modify-set across multiple round trips.
@@ -196,7 +195,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-113 | Assume a fresh socket is ready; let one failed attempt correct you | When a resource is very likely ready at creation (an accepted connection usually has data and is writable, and a new socket pair is writable), start it in the "ready" state and attempt I/O right away.
 - tokio-114 | Wait for readiness once, then run many non-blocking operations | Expose a "wait until readable/writable" call plus non-blocking `try_` operations, so callers can drain or fill a socket with plain syscalls instead of building and awaiting a future per operation.
 - tokio-116 | Count locally, publish occasionally, in cache-line-separated single-writer slots | Each worker should accumulate its metrics in plain, unsynchronized fields and periodically store them into its own padded, single-writer slot that readers can load. (also: Faiss)
-- tokio-117 | Make instrumentation compile out, and borrow rather than clone on the poll path | Instrumentation that is disabled should cost nothing: replace it with a zero-sized mock or a compile-time-false branch.
 - tokio-120 | Expose the batch sizes and intervals that trade latency for throughput | Hard-coded event batch sizes, polling intervals and buffer sizes fit the average workload.
 - varnish-144 | Coalesce identical misses: one fetch, many parked waiters | When several requests miss on the same key, insert a "busy" placeholder, fetch once, and park the others on the entry without holding a thread; release them the moment a usable answer exists. (also: nginx, Kafka, Pebble, curl)
 - varnish-145 | Release parked waiters in a paced, targeted way | When a coalesced fetch completes, wake only a few waiters; each that finishes wakes a few more, so concurrency ramps geometrically, and wake only on events that can satisfy them.

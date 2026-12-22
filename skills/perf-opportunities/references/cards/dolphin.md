@@ -1,4 +1,4 @@
-# Dolphin — technique cards (231)
+# Dolphin — technique cards (219)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dolphin-NNN " dolphin.md
 
@@ -42,21 +42,13 @@ Applies elsewhere: profile-guided optimization, JVM tiered compilation with type
 Watch out: —
 Seen in Dolphin: The IR JIT's 32-bit "fast memory" compiles each block twice. The first build instruments its loads and stores and then jumps back into the JIT. The second build reads the recorded addresses and drops the mask-and-branch on each access. The author called this "the edge over the current JIT". In 2009 the option became `bJITProfiledReJIT`: `DoWriteCode(..., UseProfile, MakeProfile)` gained a separate flag, and the recompiled block is finalized and linked through `FinalizeBlock`. The commit marks it as unsafe, because it depends on a guarantee the PowerPC does not make. 68c451f008 2008-12 “Some WIP work on the JIT” · ef1ecbcd0f 2009-06 “Fixed profiled ReJIT. It's very experimental though. Makes a great performance boost, but is way too unsafe.”
 
-### dolphin-010 — Natively compile whatever tops the profile
-Lens: jit-interpreters · Source: Dolphin
-Principle: A fast path with fallbacks is only as fast as its most common fallback. Profile, find which operations still drop to the slow generic handler, and give each one a native implementation, starting with the most frequent. Each one is small, but together they remove the expensive context switch to the slow path.
-Why it is faster: —
-Applies elsewhere: adding a dedicated SQL fast path for the query shape that dominates logs, writing a native method for the hottest interpreted builtin, vectorizing only the top kernel shown in a flame graph.
-Watch out: —
-Seen in Dolphin: The commit messages name the profile directly. `fabsx`/`fnegx`/`fnabsx` were each falling back to the interpreter. One `Jit64::fsign` now handles all three with a single `ANDPD`/`XORPD`/`ORPD` against a sign mask. `bclrx` got native code for conditional `blr`/`blrl`: a `TEST` on `cr_fast`, then `WriteExitDestInEAX`. `frsqrte` became `RSQRTSS` in the IR JIT, and `subfcx` and `lha` were added in 2008. 9ccf22093d 2009-07 “fabsx was showing up in TD's profiles, so jit it.” · a1904ba721 2009-07 “JIT: this should remove bclrx from TD's profiles...” · 1b936a4f71 2009-07 “JIT for frsqrte; … drops it off a profile I'm looking at.” · c305371725 2008-08 “More 32-bit speed”
-
 ### dolphin-011 — Peephole away moves and saves the code doesn't need
-Lens: jit-interpreters · Source: Dolphin · Also: melonDS
+Lens: jit-interpreters · Source: Dolphin · Also: melonDS, DuckStation
 Principle: Generic emitter helpers often produce a copy into a scratch register followed by a copy out, a zero-extend between registers of the same width, or a push/pop of a register that holds nothing live. Check for these cases while emitting. Each one saved is small, but it runs on every guest instruction of that kind.
 Why it is faster: —
 Applies elsewhere: SQL code generators that skip identity projections, serializers that skip a re-encode when source and destination formats match.
-Watch out: —
-Seen in Dolphin: `MOVZX`/`MOVSX` now degrade to a plain `MOV` when source and destination widths are equal. `UnsafeLoadRegToReg` now byteswaps and sign-extends in the destination register, not via `EAX`, and uses `SAR` instead of `SHR`+`MOVSX` for signed 16-bit loads. The IR `regWriteExit` skips `MOV EAX, x` when x is already in EAX. On x64 `regEmitMemLoad` no longer saves EAX, which the x64 allocator never assigns. c305371725 2008-08 “More 32-bit speed” · 9fe8f8b6dd 2008-11 “Obvious enhancements to load generation; should be a slight speedup.” · ef1ecbcd0f 2009-06 “Fixed profiled ReJIT.” · daf11ee708 2009-02 “remove unnecessary push/pop from 64-bit build (IR.cpp)” • Also seen in melonDS (melonds-095): The x64 fastmem store patch emitted `MOV ABI_PARAM3, rdMapped` even when the two were the same register, so it now checks `if (rdMapped != ABI_PARAM3)`. On A64, `Comp_Arithmetic` uses `ADCS` directly with a register operand instead of building `~op2` with `ORN` and two `ADDS`+`CSET` sequences, and it emits `CSET`/`CSINC` flag capture only when `S` is set. 17ce4d2a 2020-07 “x64 JIT: remove unecessary MOV” · 5a071c4c 2021-06 “some tiny A64 optimisations”
+Watch out: Use three-operand forms where the processor has them.
+Seen in Dolphin: `MOVZX`/`MOVSX` now degrade to a plain `MOV` when source and destination widths are equal. `UnsafeLoadRegToReg` now byteswaps and sign-extends in the destination register, not via `EAX`, and uses `SAR` instead of `SHR`+`MOVSX` for signed 16-bit loads. The IR `regWriteExit` skips `MOV EAX, x` when x is already in EAX. On x64 `regEmitMemLoad` no longer saves EAX, which the x64 allocator never assigns. c305371725 2008-08 “More 32-bit speed” · 9fe8f8b6dd 2008-11 “Obvious enhancements to load generation; should be a slight speedup.” · ef1ecbcd0f 2009-06 “Fixed profiled ReJIT.” · daf11ee708 2009-02 “remove unnecessary push/pop from 64-bit build (IR.cpp)” • Also seen in melonDS (melonds-095): The x64 fastmem store patch emitted `MOV ABI_PARAM3, rdMapped` even when the two were the same register, so it now checks `if (rdMapped != ABI_PARAM3)`. On A64, `Comp_Arithmetic` uses `ADCS` directly with a register operand instead of building `~op2` with `ORN` and two `ADDS`+`CSET` sequences, and it emits `CSET`/`CSINC` flag capture only when `S` is set. 17ce4d2a 2020-07 “x64 JIT: remove unecessary MOV” · 5a071c4c 2021-06 “some tiny A64 optimisations” • Also seen in DuckStation (duckstation-022): `AddValues`/`SubValues`/shift helpers used to do `EmitCopyValue(res, lhs); EmitAdd(res, rhs)`. They now emit `EmitAdd(res, lhs.host_reg, rhs)` when `lhs.IsInHostRegister()`, which “eliminates the extra move on ARM”. 44c76f3bf 2019-12 “CPU/Recompiler: Support three-operand basic operations”
 
 ### dolphin-014 — Run the work on the calling thread instead of handing it off
 Lens: concurrency · Source: Dolphin · Also: LZ4, Rayon, Seastar, mGBA
@@ -330,14 +322,6 @@ Applies elsewhere: Belady-style cache eviction when the access pattern is known 
 Watch out: In straight-line code the next use, not the last use, is the optimal key.
 Seen in Dolphin: In JitIL's `regFindFreeReg`/`fregFindFreeReg`, `RegAllocOrder[nextReg++ % size]` was replaced by a scan over `RI.lastUsed[]` that picks the register with the greatest end. A later change added `fregURegWithoutMov`/`fregBinLHSRegWithMov`, which recycle op1's XMM register when its life ends at this instruction and remove extra `MOVAPD`s. c9855f2c22 2010-07 “JitIL: Implemented linear scan algorithm for register allocation.” · 6f6acf3970 2010-08 “JitIL: Improved the register usage and remove extra MOVAPD instructions.” • Also seen in Flycast (flycast-211): `RegAlloc::SpillReg` scans forward through `block->oplist` for each allocated register's first use. It picks the candidate with the largest `first_use`, or breaks out at once if a register has none. Dirty victims are marked `write_back`, and evictions are delayed through `pending_flushes`. current code: core/hw/sh4/dyna/ssa_regalloc.h
 
-### dolphin-067 — Algebraic simplification and constant folding in the IR builder
-Lens: jit-interpreters · Source: Dolphin
-Principle: Apply rewrite rules when IR nodes are created: fold constants, merge chained immediates, and replace expensive operations with cheaper equivalent ones. Examples are `x + x → x << 1`, multiplying by a power of two becoming a shift, and `-a + b → b - a`. Every rule that fires removes host instructions from every execution of the block.
-Why it is faster: —
-Applies elsewhere: SQL optimizers that simplify predicates, shader compilers, the folding that LLVM's InstCombine does, and spreadsheet engines that simplify formulas before evaluating them.
-Watch out: —
-Seen in Dolphin: `IRBuilder::FoldAdd` gained rules such as `Add x 0 => x`, `Add (Add x i0) i1 => Add x (i0+i1)`, `Add x x => Shl x 1`, factoring of common multipliers, and negation rules. The new `FoldMulHighUnsigned` turns `(x*(1<<i))>>32` into a shift. In Jit64, `regimmop` now folds whenever the source register holds a known immediate, not only when `a == d`. 9f3e2ac2cc 2010-07 “JitIL: Added operand folding rules” · aaa083f8f0 2010-07 “JitIL: Added instruction combining rules” · a3df65bd02 2010-08 “JitIL: Added a new IR instruction, MulHighUnsigned” · 1faff6aeb7 2010-08 “Improved constant folding/propagation in integer instructions”
-
 ### dolphin-069 — Inline short shared helpers into generated code
 Lens: jit-interpreters · Source: Dolphin
 Principle: Calling a tiny shared routine from generated code costs argument moves into fixed registers, a call/return pair, and pressure on the return predictor. Emitting the routine inline makes the code a little larger, but the operand can stay wherever it already is, so the moves disappear along with the call.
@@ -371,12 +355,12 @@ Watch out: Measured: no steady gain over three tests (0.81-1.34x); 0.99-1.01x wh
 Seen in Dolphin: `SafeLoadRegToEAX`/`SafeWriteRegToReg` emitted `CMP 0xf0000000`, `TEST 0x20000000` and `TEST 0x0C000000`, each with its own branch. They now emit a single `TEST(reg, ADDR_MASK_HW_ACCESS | ADDR_MASK_MEM1)`. `Read_Opcode` and `DoJit` replaced five `(addr >> 28) != X` compares with `addr & ADDR_MASK_MEM1`. fe0f25c737 2010-08 “Optimised the memory bounds check in MMU and MMU speed hack games.” · ea7004ffa7 2010-08 “Optimised the JIT cache lookup in JIT and JITIL.”
 
 ### dolphin-073 — Specialize generated code to the configuration at generation time
-Lens: jit-interpreters · Source: Dolphin · Also: Flycast
+Lens: jit-interpreters · Source: Dolphin · Also: Flycast, ares
 Principle: If a hot routine is generated at runtime, settings that are fixed for the session can be checked once while generating it. Paths for disabled modes are simply never emitted, so the run-time code doesn't test flags that cannot change.
 Why it is faster: —
 Applies elsewhere: SQL engines that compile a query to machine code after the schema is known, regex engines that build an engine for the given flags, and shader permutations selected at load time.
-Watch out: —
-Seen in Dolphin: The dispatcher in `JitAsm.cpp` always tested `JIT_ICACHE_VMEM_BIT` and `JIT_ICACHE_EXRAM_BIT` before indexing the instruction cache. It now builds `mask` from `bWii`, `bMMU` and `iTLBHack` while generating the code. For a GameCube game without MMU it emits only `AND EAX, JIT_ICACHE_MASK; MOV EAX, [icache+EAX]`. The commit reports a speed-up of under 5% in GameCube games. ea7004ffa7 2010-08 “Optimised the JIT cache lookup in JIT and JITIL.” · eaa3371f92 2010-08 “Further optimised the JIT cache lookup.” • Also seen in Flycast (flycast-102): `rec_arm64.cpp` replaced its inline-asm `ngen_mainloop` with a `generate_mainloop()` that emits different code for MMU and non-MMU, plus separate `ngen_FailedToFindBlock_mmu`/`_nommu` stubs. x64 followed with `genMainloop()`, which removed `msvc.asm`. `CheckBlock` now loads the block address only `if (mmu_enabled() || force_checks)`. cc4b59f5f 2019-05 “rec-arm64: generate main loop dynamically” · 594241ffa 2021-01 · e773880e6 2021-01 “x64 rec: save one op in CheckBlock”
+Watch out: For a switch that can change, throw the generated code away when it is changed.
+Seen in Dolphin: The dispatcher in `JitAsm.cpp` always tested `JIT_ICACHE_VMEM_BIT` and `JIT_ICACHE_EXRAM_BIT` before indexing the instruction cache. It now builds `mask` from `bWii`, `bMMU` and `iTLBHack` while generating the code. For a GameCube game without MMU it emits only `AND EAX, JIT_ICACHE_MASK; MOV EAX, [icache+EAX]`. The commit reports a speed-up of under 5% in GameCube games. ea7004ffa7 2010-08 “Optimised the JIT cache lookup in JIT and JITIL.” · eaa3371f92 2010-08 “Further optimised the JIT cache lookup.” • Also seen in Flycast (flycast-102): `rec_arm64.cpp` replaced its inline-asm `ngen_mainloop` with a `generate_mainloop()` that emits different code for MMU and non-MMU, plus separate `ngen_FailedToFindBlock_mmu`/`_nommu` stubs. x64 followed with `genMainloop()`, which removed `msvc.asm`. `CheckBlock` now loads the block address only `if (mmu_enabled() || force_checks)`. cc4b59f5f 2019-05 “rec-arm64: generate main loop dynamically” · 594241ffa 2021-01 · e773880e6 2021-01 “x64 rec: save one op in CheckBlock” • Also seen in ares (ares-101): The SH-2, N64 CPU/RSP and PS1 recompilers gained `callInstructionPrologue`, which emits a `call(&...::instructionPrologue)` per instruction only when the tracer is active. `Tracer::setToggle` registers a callback that flushes the recompiler when tracing is turned on or off. cd11421d7 2023-11 “recompiler: enable instruction tracing w/recompilers (#1301)” • Also seen in Dolphin (dolphin-121): The Jit64/JitIL block prologue emitted `CMP(MMCR0,0)` plus a conditional `UpdatePerformanceMonitor` call in every block. It now checks `if (MMCR0.Hex || MMCR1.Hex)` at compile time; the code comments call this a “SPEED HACK”. The Z-comploc pixel shader pass is skipped when `PixelShaderManager::AlphaPreTest()` can prove from the alpha-test configuration that the test always passes or always fails. 853d12b42c 2012-04 “Changed the performance monitor check to a compile time check instead of run-time” · 0efd4e5c29 2012-08 “Skipped the ZCompLoc pass if the result can be determined at compile time”
 
 ### dolphin-075 — Move per-execution decisions from the dispatcher to compile time
 Lens: jit-interpreters · Source: Dolphin
@@ -567,8 +551,8 @@ Lens: jit-interpreters · Source: Dolphin
 Principle: When an operand is a compile-time constant, multiply by 0, -1 or a power of two becomes XOR, NEG or SHL, and constant unsigned division becomes multiply-and-shift. Address arithmetic like `x*4` or `base + x*8` fits in one `LEA` or a scaled memory operand, with no separate MOV and SHL. In hand-written loops, step the induction variable by the stride rather than computing `i*3+k` after a division for the trip count, and force-inline tiny per-element emitters.
 Why it is faster: —
 Applies elsewhere: any compiler or query engine with constant folding, bytecode VMs specializing on immediate operands, index-buffer builders and pixel loops.
-Watch out: Masks of 0xFF and 0xFFFF become zero-extending moves.
-Seen in Dolphin: `mulli`/`mullwx` in `Jit_Integer.cpp` check the immediate: 0 becomes `XOR`, -1 becomes `NEG`, and `(imm & (imm-1)) == 0` becomes `SHL` with the shift found by bit tests, falling back to `IMUL`. `divwx` gained a compiled path, and constant unsigned division was optimized. `CMP r,0` became `TEST r,r`. In the DSP JIT and JitIL, `MOV`+`SHL` pairs became `LEA … MScaled(EAX, SCALE_4)`, and quantized-table calls use `CALLptr(MScaled(EDX, SCALE_8, table))`. The same idea in C++: `IndexGenerator.cpp` loops (`AddList`, `AddQuads`, `AddLineList`) replaced `numTris = numVerts/3` and `index + i*3 + k` with `for (i = 2; i < numVerts; i += 3)` and `index + i - 2`, and `WriteTriangle` became `__forceinline`. a7f3f61598 2012-01 “[Jit64] Constant unsigned division and constant multiplication optimizations” · ea95e603b2 2011-06 “JIT: Get rid of SHLs with shifts of 1, 2, 3” · a2e132dd4b 2013-06 “small index generator optimiztions” · 86935ab4fd 2013-02 “forceinline IndexGenerator::WriteTriangle” • Also seen in Dolphin (dolphin-151): Factoring out `Jit64::MultiplyImmediate` covered 0, −1, powers of two (`SHL` or `LEA [a*2^n]`) and 3/5/9 (`LEA [a+a*k]`). `AndWithMask` and `rlwinmx` use `MOVZX` for byte/half extraction. `mulhwu` uses `IMUL r64; SHR 32`. In generated pixel shaders, the TEV scale table went from `*2`, `*4`, `/2` to `<<1`, `<<2`, `>>1`. 58dc802ce2 2014-08 “JIT64: optimize multiplication by immediate constants” · 41c3dde737 2014-08 “JIT64: optimize rlwinmx/rlwinix and friends” · a666bb6bf6 2014-10 “JIT: optimize mulhwu” · 8b8bb04fd3 2014-02 “PixelShaderGen: Use bit shifts instead of multiplications as a small optimization.”
+Watch out: Masks of 0xFF and 0xFFFF become zero-extending moves. A known constant operand becomes the displacement; the address form leaves the flags alone.
+Seen in Dolphin: `mulli`/`mullwx` in `Jit_Integer.cpp` check the immediate: 0 becomes `XOR`, -1 becomes `NEG`, and `(imm & (imm-1)) == 0` becomes `SHL` with the shift found by bit tests, falling back to `IMUL`. `divwx` gained a compiled path, and constant unsigned division was optimized. `CMP r,0` became `TEST r,r`. In the DSP JIT and JitIL, `MOV`+`SHL` pairs became `LEA … MScaled(EAX, SCALE_4)`, and quantized-table calls use `CALLptr(MScaled(EDX, SCALE_8, table))`. The same idea in C++: `IndexGenerator.cpp` loops (`AddList`, `AddQuads`, `AddLineList`) replaced `numTris = numVerts/3` and `index + i*3 + k` with `for (i = 2; i < numVerts; i += 3)` and `index + i - 2`, and `WriteTriangle` became `__forceinline`. a7f3f61598 2012-01 “[Jit64] Constant unsigned division and constant multiplication optimizations” · ea95e603b2 2011-06 “JIT: Get rid of SHLs with shifts of 1, 2, 3” · a2e132dd4b 2013-06 “small index generator optimiztions” · 86935ab4fd 2013-02 “forceinline IndexGenerator::WriteTriangle” • Also seen in Dolphin (dolphin-151): Factoring out `Jit64::MultiplyImmediate` covered 0, −1, powers of two (`SHL` or `LEA [a*2^n]`) and 3/5/9 (`LEA [a+a*k]`). `AndWithMask` and `rlwinmx` use `MOVZX` for byte/half extraction. `mulhwu` uses `IMUL r64; SHR 32`. In generated pixel shaders, the TEV scale table went from `*2`, `*4`, `/2` to `<<1`, `<<2`, `>>1`. 58dc802ce2 2014-08 “JIT64: optimize multiplication by immediate constants” · 41c3dde737 2014-08 “JIT64: optimize rlwinmx/rlwinix and friends” · a666bb6bf6 2014-10 “JIT: optimize mulhwu” · 8b8bb04fd3 2014-02 “PixelShaderGen: Use bit shifts instead of multiplications as a small optimization.” • Also seen in Dolphin (dolphin-153): In `Jit64::lXXx`, a reg+reg load whose `b` is an immediate is treated as constant-offset mode. The address is computed with `LEA ABI_PARAM1, [ra+offset]` or `LEA [ra+rb]`, or the offset is folded straight into the load. Update forms with a zero offset no longer write back. `psq_l`/`psq_st` got the same change. 043256449e 2014-08 “Jit64: some load/store optimizations” · 7ab820c6f8 2014-07 “JIT: Various JitAsmCommon optimizations”
 
 ### dolphin-114 — Use wider operations: to absorb edge cases, and to merge narrow stores
 Lens: jit-interpreters · Source: Dolphin
@@ -603,12 +587,12 @@ Watch out: —
 Seen in Dolphin: The DSP LLE JIT called `checkExceptions` and an external-interrupt check after every instruction. `DSPAnalyzer.cpp` now sets `CODE_CHECK_INT` on the instruction following opcodes that can raise exceptions, and `DSPEmitter` emits the check only there. External interrupts are processed in the DSP control-register write handler (`main.cpp`) when the CPU sets the flag. ae71e63872 2011-01 “LLE JIT: Minimised exception checking” • Also seen in ares (ares-076): In the SH-2 recompiler, `emitInstruction` used to return a bool. It now returns a `Branch` kind, and `emit` tracks `inDelaySlot = branch == Branch::Slot`. `checkDelaySlot` now starts with `if(!inDelaySlot) return body();`, so it emits the compare-and-jump on `PPM` only after a delayed branch, or on the first instruction of a block, where it is forced on. 8156a7b76 2023-02 “sh2: elide runtime delay slot check when possible” • Also seen in ares (ares-113): The RSP JIT first added an inline epilogue that tested `branch.state` at runtime and called the C++ `instructionEpilogue` only when the state was nonzero. The next commit removed that runtime test: the emitter tracks `delaySlot = hasBranched` itself and emits the legacy call only for real delay slots. Ordinary instructions get a straight-line clock add and PC store. 3e913fda5 2026-04 “n64: add toggled fast RSP instruction epilogue path” · a3d75ad5d 2026-04 “n64: specialize RSP JIT epilogue by delay-slot position” • Also seen in ares (ares-123): The RSP JIT emits the `status.halted` test only when `instructionMaySetHalted()` is true, which covers BREAK and MTC0 to SP_STATUS. The CPU JIT emits its EndBlock test and pipeline commit only when `firstInstruction || delaySlot || info.likelyBranch() || emitCallfEmitted`. f43063803 2026-04 “n64: gate RSP halted checks to relevant opcodes” · 105e8da92 2026-05 “n64: in CPU JIT, make epilogue code conditional in fast paths”
 
 ### dolphin-119 — Jump between generated blocks instead of calling them
-Lens: jit-interpreters · Source: Dolphin
+Lens: jit-interpreters · Source: Dolphin · Also: DuckStation, Flycast
 Principle: If a dispatcher CALLs each compiled block, every block has to save and restore callee-saved registers and return. If the dispatcher saves state once on entry and blocks JMP back to it (or directly to each other), that per-block prologue and epilogue disappear, and state that used to live in a dedicated register can stay in memory.
 Why it is faster: —
 Applies elsewhere: threaded-code and tail-call interpreters (`musttail` in Clang, computed goto in CPython), coroutine trampolines.
-Watch out: —
-Seen in Dolphin: In the DSP JIT `DSPEmitter.cpp`, the dispatcher's `CALLptr(MComplex(EBX,ECX,SCALE_4,0))` became `JMPptr`. Each block's `ABI_PopAllCalleeSavedRegsAndAdjustStack(); RET();` became `JMP(returnDispatcher)`, and the cycle counter moved from a pinned register to `SUB(16, M(&cyclesLeft), …)`. Jit64 block exits in `Jit.cpp` now `JMP(asm_routines.dispatcher)` instead of testing state, popping registers and returning. 7e9f02869a 2011-01 “LLE JIT: Changed the ASM dispatcher so that it jumps to the blocks instead of calling them” · e5d527340d 2012-05 “Optimised the JIT path.”
+Watch out: Generate the dispatcher as machine code too: state pointer in a fixed register, test for pending events in place.
+Seen in Dolphin: In the DSP JIT `DSPEmitter.cpp`, the dispatcher's `CALLptr(MComplex(EBX,ECX,SCALE_4,0))` became `JMPptr`. Each block's `ABI_PopAllCalleeSavedRegsAndAdjustStack(); RET();` became `JMP(returnDispatcher)`, and the cycle counter moved from a pinned register to `SUB(16, M(&cyclesLeft), …)`. Jit64 block exits in `Jit.cpp` now `JMP(asm_routines.dispatcher)` instead of testing state, popping registers and returning. 7e9f02869a 2011-01 “LLE JIT: Changed the ASM dispatcher so that it jumps to the blocks instead of calling them” · e5d527340d 2012-05 “Optimised the JIT path.” • Also seen in DuckStation (duckstation-047): `CodeGenerator::CompileDispatcher()` emits the outer loop for x64 and AArch64. It loads `&g_state` into RBP once, tests `frame_done`, checks `sr & cause & 0xFF00` for interrupts, reloads `downcount` from the head timing event, then indexes the fast map with `pc` and calls it. A follow-up commit inlined the "is the head event due?" comparison into this generated loop so that servicing an interrupt no longer goes through `TimingEvents::UpdateCPUDowncount()`. a6f8dde79 2020-10 “CPU/Recompiler: Faster ASM dispatcher” · 11faf6ccf 2020-10 “CPU/Recompiler: Skip calling event update on interrupts” • Also seen in Flycast (flycast-056): `ngen_mainloop` on ARM64 and x64 was a C `while (sh4_int_bCpuRun) { do { bm_GetCode(pc)(); } while (cycle_counter > 0); ... }`. It is now inline assembly. On ARM64 it saves x19–x28 and s8–s15, sets `mov x28, ctx` and `mov w27, SH4_TIMESLICE`, and loops `bl bm_GetCodeInternal; blr x0; cmp w27,#0; b.gt`. The x64 version also gets SEH directives on Win32. a9a2aad8f 2019-01 “arm64: use register spans allocation...” · a2cd9d7af 2019-01 “x64 dynarec: use register alloc spans...” · cd4e4cbdc 2019-01 “x64 dynarec: ... fully naked main loop in win32 with proper seh directives”
 
 ### dolphin-120 — Track what each unlinked jump waits for, and relink precisely
 Lens: jit-interpreters · Source: Dolphin
@@ -617,14 +601,6 @@ Why it is faster: —
 Applies elsewhere: incremental linkers, dependency-tracked rebuilds, lazy symbol binding with PLT patching.
 Watch out: —
 Seen in Dolphin: The DSP JIT used to wipe every block with `CODE_CALL` set after every 10 compiles and give up when more than 8 calls were unresolved. `DSPEmitter::Compile` now keeps `unresolvedJumps[start_addr]` as a list of target addresses (removing self-links). Both jumps and calls can link, and a linked jump checks the cycle count before entering the next block. a6637c257f 2011-01 “LLE JIT: Reworked the block linking code”
-
-### dolphin-121 — Resolve rarely-changing conditions when you generate code
-Lens: jit-interpreters · Source: Dolphin
-Principle: If a condition almost never changes, decide it once when the code is generated or the program is built, rather than testing it every time the code runs. Only the variant that's needed is emitted. The cost is that a change has to trigger regeneration, or that the result is knowingly a little inexact.
-Why it is faster: —
-Applies elsewhere: feature flags baked into compiled bundles, specializing SQL plans on parameter nullness, shader permutations instead of uniform branches.
-Watch out: —
-Seen in Dolphin: The Jit64/JitIL block prologue emitted `CMP(MMCR0,0)` plus a conditional `UpdatePerformanceMonitor` call in every block. It now checks `if (MMCR0.Hex || MMCR1.Hex)` at compile time; the code comments call this a “SPEED HACK”. The Z-comploc pixel shader pass is skipped when `PixelShaderManager::AlphaPreTest()` can prove from the alpha-test configuration that the test always passes or always fails. 853d12b42c 2012-04 “Changed the performance monitor check to a compile time check instead of run-time” · 0efd4e5c29 2012-08 “Skipped the ZCompLoc pass if the result can be determined at compile time”
 
 ### dolphin-122 — Pay for debugging hooks only when they're used
 Lens: other · Source: Dolphin · Also: ares
@@ -778,14 +754,6 @@ Applies elsewhere: lazy condition-code evaluation in interpreters, storing a com
 Watch out: —
 Seen in Dolphin: Each PPC CR field became a 64-bit `cr_val` holding the sign-extended result. EQ means the low 32 bits are 0, GT means `(s64)v > 0`, and LT means bit 62 is set. `Helper_UpdateCR0` went from an if/else chain to one sign-extend. Later, `GetCRFieldBit`/`SetCRFieldBit` became branchless with `BT`/`BTR`/`SETcc`, and `mfcr` assembles the SO and LT bits from an 8-entry byte table: `MOVZX EAX, m_flagTable[cr_val>>61]`. 0ff1481494 2014-05 “Optimize PPC CR emulation by using magic 64 bit values” · c936984c96 2014-08 “JIT64: faster + branchless crxxx” · 8c71703098 2014-08 “JIT64: faster implementation of mfcr”
 
-### dolphin-149 — Skip computing outputs that are overwritten before anyone reads them
-Lens: compiler-build · Source: Dolphin
-Principle: Run a backward liveness pass over a block. A side effect that a later instruction overwrites before any read is dead, so don't generate it. If the very next consumer can read the value straight from a host register or flag, hand it over there rather than via memory.
-Why it is faster: —
-Applies elsewhere: dead-store elimination in compilers, skipping intermediate DOM writes when a later write replaces them, and coalescing redundant state updates in a reducer.
-Watch out: —
-Seen in Dolphin: `PPCAnalyst` now computes `wantsCA` per op (instruction tables gained `FL_SET_CA`/`FL_READ_CA`), and `JitSetCAIf` calls are guarded by it. The commit calls this “very common in the case of srawix”. The follow-up added `wantsCAInFlags`. When the next op consumes carry, `FinalizeCarry` leaves it in the x86 carry flag (`js.carryFlagSet`) and doesn't write XER. An earlier commit replaced branchy carry setting with `JitSetCAIf(cc)` (`SETcc`), because carries are “common and unpredictable”. 805be80f12 2014-08 “JIT64: Optimize carry handling” · bea2504a51 2014-08 “JIT64: optimize carry calculations” · 45d84605a9 2014-09 “JIT64: optimize carry calculations further”
-
 ### dolphin-150 — Fuse common instruction pairs into one host operation
 Lens: compiler-build · Source: Dolphin · Also: melonDS
 Principle: Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one. Emit the fused form and skip the second instruction. Reordering harmless instructions next to their partner creates more of these pairs.
@@ -793,14 +761,6 @@ Why it is faster: —
 Applies elsewhere: peephole passes in compilers, fused multiply-add, SQL planners combining filter and scan, and bytecode superinstructions.
 Watch out: —
 Seen in Dolphin: `lbz` followed by `extsb` on the same register becomes one `MOVSX` (“PPC has no 8-bit sign-extended load”). Two adjacent `mftb` reads of TU/TL share one timebase computation (with a related change, “~1% faster overall on F-Zero GX”). `fcmpx` followed by `cror` is folded into the compare's output table. `PPCAnalyst` gained `REORDER_CROR`, which moves `cror` up next to the `fcmp`. de86d2003a 2014-09 “JIT: merge lbz + extsb” · 6875d911f1 2014-08 “JIT: merge paired timebase reads where possible” · 97fba41860 2014-10 “JIT: merge fcmpx and cror” • Also seen in Dolphin (dolphin-068): In `Jit64::reg_imm`, `lis rD` followed by `addi rD,rD` or `ori rD,rD` now becomes one `gpr.SetImmediate32`, and `js.skipnext` skips the second instruction. `cmpXX` already merged with a following `bcx`; it now also merges with `bcctrx` and `bclrx`. 99ffecd675 2010-07 “Merge JIT instructions when loading 32-bits immediate values” · f09c5ad6c1 2010-07 “Try to merge cmpXX with all types of conditional branches” • Also seen in melonDS (melonds-072): The two halves of Thumb's 32-bit BL (`tk_BL_LONG_1` + `tk_BL_LONG_2`) are merged in `CompileBlock` into one `tk_BL_LONG`. The second halfword goes into the upper 16 bits of `Instr`, and `T_Comp_BL_Merged()` computes the full target as a constant. 5338c28f 2019-09 “…do thumb bl long merge in the first step…”
-
-### dolphin-153 — Fold address arithmetic into the addressing mode
-Lens: jit-interpreters · Source: Dolphin
-Principle: The x86 `[base + index*scale + disp]` form, and `LEA`, compute an add-and-scale in one instruction without touching flags. Use them instead of separate `MOV`+`ADD`. Treat an operand that is a known constant as a displacement.
-Why it is faster: —
-Applies elsewhere: compilers lower `a[i+1]` this way. In hand-written SIMD loops, keep pointer+offset in the addressing mode instead of incrementing several pointers.
-Watch out: —
-Seen in Dolphin: In `Jit64::lXXx`, a reg+reg load whose `b` is an immediate is treated as constant-offset mode. The address is computed with `LEA ABI_PARAM1, [ra+offset]` or `LEA [ra+rb]`, or the offset is folded straight into the load. Update forms with a zero offset no longer write back. `psq_l`/`psq_st` got the same change. 043256449e 2014-08 “Jit64: some load/store optimizations” · 7ab820c6f8 2014-07 “JIT: Various JitAsmCommon optimizations”
 
 ### dolphin-154 — Avoid false dependencies and domain-crossing penalties
 Lens: simd · Source: Dolphin · Also: PCSX2, PPSSPP
@@ -833,14 +793,6 @@ Why it is faster: —
 Applies elsewhere: ASCII fast paths in UTF-8 decoders, small-integer fast paths in bignum libraries, and handling denormals or NaNs out of line in math kernels.
 Watch out: —
 Seen in Dolphin: The double-to-single conversion in `ConvertDoubleToSingle` had several SSE paths (`PTEST` or an emulated version) to get NaN bits right. The commit notes that “the only values that need to be sent through the slow x87 path are denormals.” The new code does `MOVQ rax,xmm; SHR rax,55; SUB al,0x6D; CMP al,3; JBE x87` and otherwise runs a single `CVTSD2SS`. POV-Ray went from 708 s to 678 s. 59c1a46ab1 2014-08 “JIT: faster PPC_FP code”
-
-### dolphin-159 — Let liveness drive register-cache spills and loads
-Lens: compiler-build · Source: Dolphin
-Principle: A register allocator that knows which values are still needed can write a dead value back once, at its last use, rather than at every branch. It can also skip loading a register whose old value is about to be overwritten. Both shrink code and free registers.
-Why it is faster: —
-Applies elsewhere: linear-scan register allocation, and in any write-back cache, discarding a cached entry once you know it won't be read again.
-Watch out: —
-Seen in Dolphin: `PPCAnalyst` computes `gprInUse`/`fprInUse` for the rest of the block. `Jit64::DoJit` now calls `StoreFromRegister` for registers outside that set, which “should dramatically reduce code size in the case of blocks with lots of branches.” Branch merging flushes unused compare operands before the branch, so they aren't flushed on both sides. Merged int+branch code no longer forces a full flush (`FLUSH_MAINTAIN_STATE`). `BindToRegister(d, false)` skips loading a destination that is only written. f103234e2b 2014-09 “JIT: flush a register if it won't be used for the rest of the block” · fb0960f0ee 2014-10 “JIT: flush unused registers during branch merges” · 97beea1963 2014-08 “JIT: Don't needlessly flush register state in merged integer+branch code” · 710a0ff435 2013-11 “Jit64: don't unnecessarily load registers”
 
 ### dolphin-161 — Generate a decoder specialized to each input format
 Lens: jit-interpreters · Source: Dolphin · Also: PCSX2
@@ -1055,8 +1007,8 @@ Lens: jit-interpreters · Source: Dolphin
 Principle: If one operation produces a carry or condition that the next operation consumes, leave it in the CPU flags. Store it to memory only when something else is about to clobber the flags. This removes a store, a load and a compare per pair.
 Why it is faster: —
 Applies elsewhere: bignum add loops that chain `adc` instead of materializing the carry, and the compiler idea of fusing a compare with the branch that follows it.
-Watch out: —
-Seen in Dolphin: JitArm64 sets `js.carryFlagSet` after carry-producing instructions. If the analyzer reports that the next instruction `wantsCAInFlags`, the store to `xer_ca` is skipped. Consumers such as `addex`/`subfex` then use `ADCS` directly, where they previously had to run `LDRB xer_ca; CMP 1`. A `FlushCarry()` runs before anything that clobbers the flags. 4d88f5410e 2016-10 “JitArm64: Store carry within the host carry flag.” · f449541e65 2016-10 “JitArm64: Implement derefered carry usage.”
+Watch out: Record one state for each value: memory, flag, inverted flag, known constant.
+Seen in Dolphin: JitArm64 sets `js.carryFlagSet` after carry-producing instructions. If the analyzer reports that the next instruction `wantsCAInFlags`, the store to `xer_ca` is skipped. Consumers such as `addex`/`subfex` then use `ADCS` directly, where they previously had to run `LDRB xer_ca; CMP 1`. A `FlushCarry()` runs before anything that clobbers the flags. 4d88f5410e 2016-10 “JitArm64: Store carry within the host carry flag.” · f449541e65 2016-10 “JitArm64: Implement derefered carry usage.” • Also seen in Dolphin (dolphin-256): `js.carryFlagSet`/`carryFlagInverted` became `enum CarryFlag { InPPCState, InHostCarry, InHostCarryInverted, ConstantTrue, ConstantFalse }`. JitArm64 `subfex`/`addzex`/`subfzex` now branch on it. For a constant carry they emit a plain `SUBS`/`NEGS` or `ADD` and skip the `LDRB xer_ca`. 4c2cdb61df 2021-03 “JitArm64: Constant carry flag optimizations”
 
 ### dolphin-197 — Track a value's current representation and convert only on demand
 Lens: jit-interpreters · Source: Dolphin
@@ -1065,14 +1017,6 @@ Why it is faster: —
 Applies elsewhere: keeping strings as UTF-8 or UTF-16 and transcoding only at an API boundary (as V8 does), and tracking whether a GPU texture is in linear or sRGB layout.
 Watch out: —
 Seen in Dolphin: The ARM64 FPR cache gained the states `REG_REG_SINGLE`, `REG_DUP_SINGLE` and `REG_LOWER_PAIR`. `Arm64FPRCache::R()` returns the host register unchanged when the caller asks for the format already held, and emits `FCVTL`/`FCVT` only when a double is needed. Scalar ops on registers that hold only the low lane write directly, without a temp and `INS`. 7ce4c3138e 2015-08 “[AArch64] Optimize cases when an FPR is only used for non-paired ops.” · 1e59dc1025 2016-02 “JitArm64: Single precision tracking.”
-
-### dolphin-198 — Keep hot state in registers instead of memory
-Lens: jit-interpreters · Source: Dolphin
-Principle: Every load from or store to a state struct adds latency and an extra instruction. Pin long-lived values, such as a base pointer, in a register once at the dispatcher. Add frequently written fields to the register allocator so they are written back only when flushed.
-Why it is faster: —
-Applies elsewhere: interpreters that keep `pc`, `sp` and a frame pointer in locals (registers) instead of in the VM struct, and global register variables in embedded firmware.
-Watch out: —
-Seen in Dolphin: JitArm64 used to emit `MOVI2R(X28, base)` at the start of every block. The memory base is now loaded once in the dispatcher. Condition-register fields (`cr_val`) became cacheable via `gpr.BindCRToRegister`/`gpr.CR(crf)`, replacing a `STR` per compare. 55b9ce9b5b 2016-02 “JitArm64: Store memory pointer once, not per block.” · d4e2529f13 2017-04 “JitArm64: Use CR cache”
 
 ### dolphin-200 — Merge adjacent loads and stores into wide or paired ones
 Lens: memory-layout · Source: Dolphin
@@ -1386,14 +1330,6 @@ Applies elsewhere: compilers' dead-flag elimination; GraphQL resolvers computing
 Watch out: —
 Seen in Dolphin: JitArm64's `CARRY_IF_NEEDED(ADD, ADDS, …)` picks the flag-setting form only when `js.op->wantsCA`. `PPCAnalyst` tracks `fprIsStoreSafeBeforeInst`/`AfterInst`, and `ConvertDoubleToSingleLower` emits a single `FCVT` for store-safe registers instead of calling the bit-exact routine. Register-cache flushes then pick whichever conversion is cheaper for that case. `Jit64::fp_arith` skips `HandleNaNs` for add and subtract, because x86 already propagates NaNs correctly for them. baecddd262 2021-03 “JitArm64: Skip calculating carry flag when not needed” · 2a9d88739c 2021-02 “JitArm64: Skip accurate single/double conversion if store-safe” · 54451ac731 2021-02 “Use ConvertSingleToDoubleLower in RW when faster” · 2f1a8ee1b9 2022-11 “Jit64: Skip HandleNaNs for operations that can't generate NaN”
 
-### dolphin-256 — Track where a value currently lives, including when it is a known constant
-Lens: jit-interpreters · Source: Dolphin
-Principle: If the generator records only "in memory" or "in a register", it has to reload or rematerialize values it already knows. Use a richer state: in memory, in the host carry flag, in the inverted host carry flag, or a known constant. Each consumer then picks the cheapest way to use the value, and a known constant gets baked in as an immediate.
-Why it is faster: —
-Applies elsewhere: SSA constant/copy propagation lattices; register allocators that track rematerializable values; interpreters caching the top of the stack in a register.
-Watch out: —
-Seen in Dolphin: `js.carryFlagSet`/`carryFlagInverted` became `enum CarryFlag { InPPCState, InHostCarry, InHostCarryInverted, ConstantTrue, ConstantFalse }`. JitArm64 `subfex`/`addzex`/`subfzex` now branch on it. For a constant carry they emit a plain `SUBS`/`NEGS` or `ADD` and skip the `LDRB xer_ca`. 4c2cdb61df 2021-03 “JitArm64: Constant carry flag optimizations”
-
 ### dolphin-258 — Use the target's fused operand forms and break false dependencies
 Lens: jit-interpreters · Source: Dolphin
 Principle: Many ISAs can extend, shift or permute an operand as part of another instruction. Use those forms to save instructions and scratch registers. When a two-instruction sequence partially writes its destination, start with a full-width move, so the CPU doesn't have to wait on the register's stale old value.
@@ -1594,14 +1530,6 @@ Applies elsewhere: what every native compiler backend does, and worth rememberin
 Watch out: In vector code a sign test is a compare with zero, which often has a form without a constant register.
 Seen in Dolphin: JitArm64 `cmp` now handles constants that fit 12 bits with `SUB(CR, CR, imm)`, so they are no longer moved into a register and sign-extended. Stores of a known zero use `WZR` and skip the byteswap, because a byteswapped zero is still zero. 4a29e0e4f4 2025-02 “JitArm64_Integer: cmp - Subtract 12-bit constant” · a307d9d9b8 2024-11 “JitArm64_LoadStore: Optimize zero stores in stX” • Also seen in PPSSPP (ppsspp-133): x86 `CompITypeMemWrite` now stores any immediate `rt` directly with `MOV(bits, dest, DowncastImm(gpr.R(rt), bits))`, where previously only zero was handled. ARM64 `mtc1` with a known value uses `FMOV(fs, WZR)` for zero, or `FMOV(fs, imm8)` when `FPImm8FromFloat` succeeds. 6bf2c02908 2014-12 “x86 jit: Allow storing all imms directly without bouncing to a register, not just zero.” · 8eedcc7fb0 2015-03 “ARM64: Speedup fpu/vfpu load/stores too…” • Also seen in hashbrown (hashbrown-045): a35580fd80 2024-11-29 The original LoongArch version already used immediate compares for the empty marker. • 3469bb8098 2026-04-11 LoongArch: compares with an immediate zero instead of a zero vector. • 278674b312 2026-04-12 The next day: ors with an immediate marker value instead of a filled vector.
 
-### dolphin-295 — Specialise generated code on a compact "mode word" that is part of the cache key
-Lens: jit-interpreters · Source: Dolphin · Also: ares
-Principle: When generated code depends on a few slow-changing runtime modes, pack them into one feature word. Read it at compile time to choose code paths, and include it in the cache key, so a mode change selects different code instead of the code testing modes at run time.
-Why it is faster: —
-Applies elsewhere: JS engines keying inline caches on hidden-class shape, and shader permutation keys in renderers.
-Watch out: —
-Seen in Dolphin: JIT code now consults `m_ppc_state.feature_flags & FEATURE_FLAG_MSR_DR` (and the IR and PERFMON flags) at compile time, in place of raw MSR/MMCR reads. The same flags become the high bits of the block-map index and of the BLR return-stack key. This makes explicit why ppcState is safe to read at JIT time. 94b31eb4f4 2023-08 “Jit: Replace MSR/MMCR access with feature_flags access” • Also seen in ares (ares-125): The CPU JIT replaced 256-byte "pools" (and whole-pool eviction) with 4 KiB `Section`s of per-word `Block*` chains. `block()` walks the chain for a matching `stateKey` and `vaddrPage`. The load emitter reads `emitStateKey` to choose 32-bit or 64-bit address checks during compilation. 6d6c5d5fa 2026-04 “n64: refactor CPU JIT to introduce 4K sections and state key” · 9e6be60b9 2026-04 “n64: implement all aligned load opcodes in JIT”
-
 ### dolphin-296 — Pick the codec for the direction that is latency-critical
 Lens: io · Source: Dolphin
 Principle: When data is compressed rarely but decompressed while a user waits, choose an algorithm with very fast decompression, even if its ratio is slightly worse.
@@ -1754,14 +1682,6 @@ Applies elsewhere: interpreter dispatch loops, hash-table probe sequences, and a
 Watch out: —
 Seen in Dolphin: The JitArm64 fallback dispatcher reads `msrBits` and `effectiveAddress` with one `LDP`, guarded by a `static_assert` that they are adjacent. It loads `normalEntry` into a separate register before the compares. It indexes with `UBFX(pc, 2, n)` plus an LSL-3 scaled `LDR`, replacing ORR, AND and LSL. c9347a2a19 2023-06 “JitArm64: Use LDP in slow dispatcher” · 06c7862160 2023-08 “JitArm64: Rearrange dispatcher instructions to improve scheduling” · 9e970bcb30 2023-08 “JitArm64: Optiming shifting and masking PC in slow dispatcher”
 
-### dolphin-321 — Give a frequently used rare-variant instruction the native path
-Lens: jit-interpreters · Source: Dolphin
-Principle: If an "exotic" opcode behaves identically to a common one under your current assumptions, route it to the fast implementation. Leaving it on the generic slow path is costly when real workloads hit it in loops.
-Why it is faster: —
-Applies elsewhere: bytecode VMs with superinstructions, and SQL engines mapping rarely seen function aliases onto optimised kernels.
-Watch out: —
-Seen in Dolphin: Without cache emulation, `dcbz_l` behaves like `dcbz`. Both JITs' tables now map opcode 1014 to `&Jit64::dcbz`/`&JitArm64::dcbz` instead of `FallBackToInterpreter`. The SDK's `LCEnable` runs it in a loop. 667c523755 2025-09 “Jit: Use dcbz() emitter for dcbz_l instead of interpreter fallback”
-
 ### dolphin-322 — Optimise cold code for size, hot code for latency
 Lens: jit-interpreters · Source: Dolphin
 Principle: For code that rarely runs, instruction fetch and i-cache misses outweigh pipeline latency. Choose the shortest sequence, even if it is a cycle slower, and free up registers in the process. Also lean on hardware behaviour that already matches the spec, so you can skip redundant checks.
@@ -1802,14 +1722,6 @@ Applies elsewhere: UI-thread message queues, actor mailboxes, and game engines' 
 Watch out: —
 Seen in Dolphin: `ScheduleEvent` from the CPU thread pushes onto the heap directly. Other threads lock only `m_ts_write_lock` to push into `Common::SPSCQueue<Event> m_ts_queue`, and `MoveEvents()` drains that queue into the heap on the CPU thread. current code: `Source/Core/Core/CoreTiming.cpp` • Also seen in Varnish (varnish-122): 255f02cfcf 2013-10-08 "Move inserts into the binheap into the expiry-thread. This should make object creation faster". • ef0666a099 2013-10-08 "The binheap is only manipulated by exp_thread, and it doesn't need to hold any locks to do so. The exp_mtx only protects the inbox." LRU nuking steals storage at once and leaves the rest of the cleanup to the expiry thread. • 33fbcb8e52 2016-02-03 objcore gets its own `exp_list` link, and the inbox becomes a singly linked tail queue. 60036a1ea2 2016-02-03 `EXP_Rearm` no longer takes `lru->mtx` to unlink before mailing. • 1638ff0a64 2020-06-12 `exp_mail_it()` runs under the caller's lock, so inserting and flag checks share one critical section.
 
-### dolphin-328 — Specialise stores to compile-time-known addresses
-Lens: jit-interpreters · Source: Dolphin
-Principle: When constant propagation proves the target address of a store, emit code for that specific destination, such as a direct RAM write or a bump-pointer append to a write-combining buffer, instead of the generic address-translation path.
-Why it is faster: —
-Applies elsewhere: compilers lowering MMIO register writes to direct stores, and kernel ring-buffer producers that write at a cached tail pointer.
-Watch out: —
-Seen in Dolphin: `WriteToConstAddress` checks `IsOptimizableGatherPipeWrite(address)`. If it matches, it loads `gather_pipe_ptr`, does a `SwapAndStore` (in place with MOVBE when available), bumps the pointer and tracks `fifoBytesSinceCheck`. RAM addresses go to `WriteToConstRamAddress`. current code: `Source/Core/Core/PowerPC/Jit64Common/EmuCodeBlock.cpp`
-
 ### dolphin-330 — Spill choice by a cheap cost score with bounded lookahead
 Lens: compiler-build · Source: Dolphin
 Principle: When a register must be freed, score each candidate: a dirty value costs a writeback, and a value needed soon costs a reload. Cap the lookahead so compile time stays linear on huge blocks.
@@ -1817,14 +1729,6 @@ Why it is faster: —
 Applies elsewhere: linear-scan register allocators, and cache eviction that weighs dirty pages against clean ones.
 Watch out: —
 Seen in Dolphin: `RegCache::ScoreRegister` adds 2 if the value isn't in ppcState (it's dirty), and adds `1 + 2 * (5 - log2f(1 + regs_in_count))` if it is used again, looking at most 64 instructions ahead (`std::min(instructionsLeft, 64)`). The comments record that a bias of 2 was found empirically. current code: `Source/Core/Core/PowerPC/Jit64/RegCache/JitRegCache.cpp`
-
-### dolphin-333 — Specialise on known config at compile time, otherwise jump through a routine table
-Lens: jit-interpreters · Source: Dolphin
-Principle: When a conversion is parameterised by a register that is usually constant, emit an inline specialised conversion when the value is known at compile time. Otherwise compute an index from the runtime value and call through a table of pre-generated routines, never through a branchy generic routine.
-Why it is faster: —
-Applies elsewhere: pixel-format converters picked once per surface, and codec dispatch tables indexed by sample format.
-Watch out: —
-Seen in Dolphin: `psq_lXX` checks `js.constantGqrValid[i]` and calls `GenQuantizedLoad(single, type, scale)` inline. Otherwise it masks the GQR with `0x3F07`, ORs it into the base of a 256-byte-aligned `paired_load_quantized` table, and does `CALLptr`. Scale factors come from `alignas(16)` tables such as `m_dequantizeTableS`, and a per-region `ConstantPool` keeps constants within RIP-relative reach. current code: `Source/Core/Core/PowerPC/Jit64/Jit_LoadStorePaired.cpp`, `Jit64Common/Jit64AsmCommon.cpp`, `Jit64Common/ConstantPool.h`
 
 ### dolphin-334 — Describe handlers as data so a code generator can inline the simple ones
 Lens: jit-interpreters · Source: Dolphin · Also: Flycast

@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (163 cards)
+# Before/after examples for dolphin cards (177 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -153,6 +153,33 @@ function on_miss(b, i, kind):
     compile(b)
 // simulated, 95% of the instructions only ever meet RAM, 10,000 runs of each block: 2.2x fewer steps
 // code that runs a few times only pays for being compiled twice
+```
+
+## dolphin-011 — Peephole away moves and saves the code doesn't need
+
+### Generic form
+Before:
+```text
+function emit_op(out, op, d, a, b):      // two-operand processor: x = x op y, register 7 is free
+    append(out, ["move", 7, a])
+    append(out, [op, 7, b])
+    append(out, ["move", d, 7])
+```
+After:
+```text
+function emit_op(out, op, d, a, b):      // op: add, xor or sub
+    if d == a:
+        append(out, [op, d, b])
+    else if d == b and op != "sub":      // order does not matter
+        append(out, [op, d, a])
+    else if d == b:
+        append(out, ["move", 7, a])
+        append(out, [op, 7, b])
+        append(out, ["move", d, 7])
+    else:
+        append(out, ["move", d, a])
+        append(out, [op, d, b])
+// timed: 1.3x faster in long blocks, 1.1 to 1.2x with 400 blocks, 1.2 to 1.3x in short ones
 ```
 
 ## dolphin-014 — Run the work on the calling thread instead of handing it off
@@ -483,6 +510,39 @@ fn neutral_locale():
 fn write_time(out, time, locale):
     if locale != neutral_locale():
         convert_encoding(...)
+```
+
+## dolphin-038 — Replace a virtual stream reader with an inline pointer bump
+
+### Generic form
+Before:
+```text
+function run(reader, handler):           // reader: any class with these functions
+    while reader.left() > 0:
+        op = reader.u8()                 // a call through a table for each field
+        if op == 1:
+            r = reader.u8()
+            handler.set_reg(r, reader.u32())
+        else:
+            handler.other(op)
+```
+After:
+```text
+function u32_at(b, p):
+    return u32((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3])
+function run(b, handler):                // the only kind in use: bytes in memory
+    p, end = 0, length(b)
+    while p < end:
+        op = b[p]
+        if op == 1:
+            if end - p < 6:              // one test for the whole command
+                fail("command is cut off")
+            handler.set_reg(b[p + 1], u32_at(b, p + 2))
+            p += 6
+        else:
+            handler.other(op)
+            p += 1
+// timed: 3.0 to 4.1x faster, with a known handler as well 5.7 to 9.1x
 ```
 
 ## dolphin-040 — Store values contiguously and skip temporary strings
@@ -834,6 +894,27 @@ function choose_victim(registers, uses, now):
 // exact for straight-line code only; values still needed after the block count as used at its end
 ```
 
+## dolphin-069 — Inline short shared helpers into generated code
+
+### Generic form
+Before:
+```text
+function make_helper():                  // clamps the value in register 0 to 0..=255
+    return [["min_const", 0, 255], ["max_const", 0, 0]]
+function emit_clamp(out, r):
+    append(out, ["move", 0, r])
+    append(out, ["call_code", "clamp"])
+    append(out, ["move", r, 0])
+```
+After:
+```text
+function emit_clamp(out, r):             // short enough to repeat: works on any register
+    append(out, ["min_const", r, 255])
+    append(out, ["max_const", r, 0])
+// timed for a helper used by 1 in 12 instructions: 1.2x faster than a call that spares all other
+// registers, 3.5 to 4x faster than an ordinary call; long helpers should stay calls
+```
+
 ## dolphin-070 — Write back only dirty cached values
 
 ### Generic form
@@ -875,6 +956,36 @@ function emit_side_exit(c, cond):
     c.slots = saved                      // the main path still has everything in registers
     patch_target(skip)
 // counted, a block with 4 side exits, none taken: 11.1 instead of 27.5 loads and stores
+```
+
+## dolphin-073 — Specialize generated code to the configuration at generation time
+
+### Generic form
+Before:
+```text
+function translate(block, options):
+    out = []
+    append(out, ["if_flag_call", "trace"])    // tested at every execution
+    for i in block:
+        append(out, ["op", i])
+    return out
+function set_trace(cache, options, on):
+    options.trace = on
+```
+After:
+```text
+function translate(block, options):
+    out = []
+    if options.trace:                    // tested once, while the code is made
+        append(out, ["call", "trace"])
+    for i in block:
+        append(out, ["op", i])
+    return out
+function set_trace(cache, options, on):
+    if options.trace != on:
+        options.trace = on
+        clear_all(cache)                 // all code is made again when it is needed
+// timed in blocks of 4 instructions: 1.2x faster while tracing is off
 ```
 
 ## dolphin-075 — Move per-execution decisions from the dispatcher to compile time
@@ -1321,6 +1432,55 @@ function peek(dev, cache, x, y):             // cache.tiles: a map, cleared by e
 // no gain for single reads far apart; a write or draw that does not clear the cache gives old data
 ```
 
+## dolphin-113 — Strength-reduce arithmetic on known constants and use addressing modes
+
+### Generic form
+Before:
+```text
+function emit_mul(out, d, a, k):         // d = a * k, k known, 0 <= k < 2^31
+    append(out, ["mul_const", d, a, k])
+```
+After:
+```text
+function emit_mul(out, d, a, k):
+    if k == 0:
+        append(out, ["set", d, 0])
+    else if (k & (k - 1)) == 0:
+        append(out, ["shift_left", d, a, trailing_zeros(k)])
+    else if k == 3 or k == 5 or k == 9:  // address arithmetic: a + a * 2, 4 or 8
+        append(out, ["scaled_add", d, a, a, k - 1])
+    else:
+        append(out, ["mul_const", d, a, k])
+// timed: 1.03 to 1.13x faster in long blocks, 0.81 to 0.9x in blocks of 4, where a longer chain or
+// other positions in the code cost more; one multiplication takes only 3 cycles
+```
+
+## dolphin-115 — Invalidate the smallest region, and only for writes that can matter
+
+### Generic form
+Before:
+```text
+function flush(m, from, to):             // the program says: this range changed
+    from = from & ~31                    // whole lines of 32 bytes
+    to = (to + 31) & ~31
+    for b in copy_of(m.blocks):
+        if b.from < to and b.to > from:
+            remove_block(m, b)
+```
+After:
+```text
+function flush(m, from, to):
+    if not differs(m.ram, m.seen, from, to):    // m.seen: the bytes from which code was made
+        return
+    for b in copy_of(m.blocks):
+        if b.from < to and b.to > from and differs(m.ram, m.seen, max(from, b.from), min(to, b.to)):
+            remove_block(m, b)           // only blocks that contain a changed byte
+    put(m.seen, from, slice(m.ram, from, to))
+// timed with a block run per 10 writes: 1.8 to 2.1x faster than dropping every block of the page;
+// the comparison gives 1.3 to 1.7x of it where 9 of 10 writes change nothing. With a block run per 1,000
+// writes the exact search costs more than it saves: 0.5 to 0.9x
+```
+
 ## dolphin-116 — Put a bitset in front of an ordered-map range query
 
 ### Generic form
@@ -1368,6 +1528,29 @@ function raise_from_outside(m, flag):    // interrupts do not come from an instr
     m.budget = 0                         // the test at the end of the block now takes the slow way
 // counted, 1 in 12 instructions can raise something: 11x fewer checks
 // an interrupt is seen at the next end of a block, not at the next instruction
+```
+
+## dolphin-119 — Jump between generated blocks instead of calling them
+
+### Generic form
+Before:
+```text
+function run(cpu, blocks, budget):
+    while cpu.used < budget:
+        block = blocks[cpu.pc]
+        save_registers(cpu)              // every block is a function with entry and exit code
+        block(cpu)                       // sets cpu.pc and adds to cpu.used
+        restore_registers(cpu)
+```
+After:
+```text
+function run(cpu, blocks, budget):       // generated as machine code too
+    save_registers(cpu)                  // once for the whole run
+    while cpu.used < budget:             // the end of each block jumps to this test
+        blocks[cpu.pc](cpu)              // a jump: the block has no entry or exit code
+    restore_registers(cpu)
+// timed: 1.5x faster with 4 blocks, 1.8 to 2.3x with 400, 2.2 to 2.7x with blocks of 4 instructions
+// blocks may use the saved registers freely, but must keep the stack as they found it
 ```
 
 ## dolphin-120 — Track what each unlinked jump waits for, and relink precisely
@@ -1426,6 +1609,27 @@ function draw_all(s, draws):             // s.pipeline and s.texture start as no
 // anything else that sets state behind its back must set s back to none
 // counted, 1,000 draws, a key repeats 60% of the time: 1,491 calls instead of 3,000; also joining
 // equal neighbours (ppsspp-003) 608; several open batches (pcsx2-269) 534; sorted (melonds-109) 12
+```
+
+## dolphin-124 — Cache small immutable GPU objects keyed by their parameters
+
+### Generic form
+Before:
+```text
+function bind_sampler(gpu, p):
+    gpu.bind(gpu.make_sampler(p))        // a new object for each draw
+```
+After:
+```text
+function bind_sampler(gpu, cache, p):    // p: small numbers, packed into one key
+    key = p.filter | (p.wrap_x << 2) | (p.wrap_y << 4) | (p.levels << 6)
+    s = get(cache, key)
+    if s == none:
+        s = gpu.make_sampler(p)
+        set(cache, key, s)
+    gpu.bind(s)
+// counted: at most as many objects as there are different settings, here 64 instead of 2,000
+// the objects must never be changed after they were made
 ```
 
 ## dolphin-125 — Pack composite keys into one integer and use a hash map
@@ -2381,6 +2585,30 @@ After:
 #define MAX16(a,b) _max(a,b)
 ```
 
+## dolphin-195 — Keep a frequently re-read flag in a host flag register
+
+### Generic form
+Before:
+```text
+function emit_compare_branch(out, a, b, flag, target, read_later):
+    append(out, ["compare", a, b])
+    append(out, ["set_if_less", 5])
+    append(out, ["store", flag, 5])      // a guest register of its own
+    append(out, ["load", 5, flag])
+    append(out, ["test", 5])
+    append(out, ["jump_if_not_zero", target])
+```
+After:
+```text
+function emit_compare_branch(out, a, b, flag, target, read_later):
+    append(out, ["compare", a, b])
+    if read_later:                       // someone else reads the flag before it is written again
+        append(out, ["set_if_less", 5])
+        append(out, ["store", flag, 5])  // neither changes the flags of the processor
+    append(out, ["jump_if_less", target])
+// timed: 1.0 to 1.04x with few blocks, 1.2 to 1.4x with 400, 0.82 to 0.89x in blocks of 4
+```
+
 ## dolphin-197 — Track a value's current representation and convert only on demand
 
 ### Generic form
@@ -2588,6 +2816,56 @@ function find(root, path):
         if n == null: return -1
     return n.id
 // about 190x in a tree of 144 entries, when the full path is built for each node
+```
+
+## dolphin-213 — Defer construction until first use
+
+### Generic form
+Before:
+```text
+function open_editor(tools):
+    all = []
+    for t in tools:
+        append(all, build(t))            // most are never used in a session
+    return all
+function use(e, tools, k):
+    return e[k]
+```
+After:
+```text
+function open_editor(tools):
+    return filled(length(tools), none)
+function use(e, tools, k):               // first use from several threads: build it under a lock
+    if e[k] == none:
+        e[k] = build(tools[k])
+    return e[k]
+// timed: 16 to 25x faster when 2% are used, equal (0.99 to 1.06x) when all are
+// the first use takes longer now: keep what must react at once out of this
+```
+
+## dolphin-214 — Keep handles open and query results resident
+
+### Generic form
+Before:
+```text
+function read_block(d, n):
+    f = open(d.fs, d.name)
+    h = parse_header(read_at(f, 0, 16))
+    b = read_at(f, h.start + n * h.size, h.size)
+    close(d.fs, f)
+    return b
+```
+After:
+```text
+function open_disc(fs, name):            // once
+    f = open(fs, name)
+    return {file: f, header: parse_header(read_at(f, 0, 16))}
+function read_block(d, n):
+    return read_at(d.file, d.header.start + n * d.header.size, d.header.size)
+function close_disc(fs, d):
+    close(fs, d.file)
+// timed on Windows: the handle kept 14 to 17x faster for a read of 16 bytes, the header kept needs no call
+// if others may change the file, look at its time now and then
 ```
 
 ## dolphin-217 — Compile specialized code in the background and use a generic fallback meanwhile
@@ -3086,6 +3364,35 @@ function drop(index, k, v):
 // loses with few values per key: 0.6x with 2 or 20; keep a small array there
 ```
 
+## dolphin-262 — Call hot helpers through a custom, minimal calling convention
+
+### Generic form
+Before:
+```text
+function emit_call(out, slots, helper):  // ordinary rule: registers 0..6 are lost in a call
+    for s in 0..6:
+        if slots[s] != none:
+            append(out, ["store", slots[s], s])
+    append(out, ["call", helper])
+    for s in 0..6:
+        if slots[s] != none:
+            append(out, ["load", s, slots[s]])
+```
+After:
+```text
+CHANGES = [0, 1]                         // written by hand: this helper touches only these two
+function emit_call(out, slots, helper):  // a direct call, the target is near the generated code
+    for s in CHANGES:
+        if slots[s] != none:
+            append(out, ["store", slots[s], s])
+    append(out, ["call", helper])
+    for s in CHANGES:
+        if slots[s] != none:
+            append(out, ["load", s, slots[s]])
+// timed with a call in 1 of 12 instructions: 3.0 to 3.4x faster than saving what the ordinary rule asks
+// its slow path must save the rest itself before it calls ordinary functions
+```
+
 ## dolphin-263 — Recognize a whole loop idiom and run it in bulk
 
 ### Generic form
@@ -3581,6 +3888,46 @@ pop():
     store_release(head, head + 1)
 ```
 
+## dolphin-299 — Track known constants separately from where values live
+
+### Generic form
+Before:
+```text
+function set_const(c, g, value):         // one place for each guest register
+    c.at[g] = {kind: "const", value: value}
+function to_register(out, c, g):
+    s = c.free
+    c.free += 1
+    if c.at[g].kind == "const":
+        append(out, ["set", s, c.at[g].value])
+    else:
+        append(out, ["load", s, g])
+    c.at[g] = {kind: "register", slot: s}    // from here on the value is no longer known
+    return s
+function known_value(c, g):
+    if c.at[g].kind == "const":
+        return c.at[g].value
+    return none
+```
+After:
+```text
+function set_const(c, g, value):
+    c.at[g] = {kind: "memory"}
+    c.value[g] = value                   // a fact of its own; every other write sets it to none
+function to_register(out, c, g):
+    s = c.free
+    c.free += 1
+    if c.value[g] != none:
+        append(out, ["set", s, c.value[g]])
+    else:
+        append(out, ["load", s, g])
+    c.at[g] = {kind: "register", slot: s}
+    return s
+function known_value(c, g):              // may answer where the version before had forgotten
+    return c.value[g]
+// timed with constant folding as a whole: 1.1 to 1.2x faster, 0.98 to 1.05x with 400 blocks
+```
+
 ## dolphin-300 — Coalesce adjacent OS mappings into one call
 
 ### Generic form
@@ -4030,4 +4377,30 @@ function hash(data):
 // 66-92x when each call runs the CPU identification instruction (150-450 ns here) before 7 ns of work
 // a detection result kept in a global flag is nearly as fast as the pointer
 // two threads may both resolve: harmless, they store the same value
+```
+
+## dolphin-339 — Template the decoder on its callback so handlers inline
+
+### Generic form
+Before:
+```text
+function run(b, handler):
+    for i in 0..length(b) step 2:
+        if b[i] == 0:
+            handler.reg(b[i + 1])        // a call through a table of functions
+        else:
+            handler.draw(b[i + 1])
+```
+After:
+```text
+function make_run(H):                    // done by the compiler, once for each handler type
+    return (b, h) => run_with(H, b, h)   // both bodies stand inside the loop
+function run_with(H, b, h):
+    for i in 0..length(b) step 2:
+        if b[i] == 0:
+            H.reg(h, b[i + 1])
+        else:
+            H.draw(h, b[i + 1])
+// timed: alone 1.02 to 1.26x faster, because each field was still read by a call through a table; together
+// with a reader that is a plain pointer 1.6 to 2.6x on top of that reader's gain
 ```

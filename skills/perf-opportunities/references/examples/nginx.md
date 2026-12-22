@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (113 cards)
+# Before/after examples for nginx cards (116 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -1170,6 +1170,52 @@ release(i):
 // may return a different free element than the scan
 ```
 
+## nginx-052 — Manage fixed shared regions with a size-class slab allocator that coalesces free pages
+
+### Generic form
+Before:
+```text
+function allocate(z, n):                 // z.free: list of [start, size] sorted by start
+    for k in 0..length(z.free):
+        f = z.free[k]
+        if f[1] >= n:
+            z.free[k] = [f[0] + n, f[1] - n]
+            return f[0]                  // walks over all small holes at the front
+    return none
+```
+After:
+```text
+function allocate(z, n):                 // z.page: 4096 bytes each; up to half a page in slots
+    if n > 2048:
+        return find_run(z, (n + 4095) >> 12)
+    c = max(3, 32 - leading_zeros(n - 1))    // slots of 8, 16, .. 2048 bytes
+    if length(z.part[c]) == 0:
+        p = find_run(z, 1)
+        if p == none:
+            return none
+        z.page[p >> 12] = {class: c, used: filled(4096 >> c, false), count: 0}
+        append(z.part[c], p >> 12)       // pages of the class that have a free slot
+    k = z.part[c][length(z.part[c]) - 1]
+    g = z.page[k]
+    s = first_free(g.used)               // in practice the lowest 0 of a bitmap
+    g.used[s] = true
+    g.count += 1
+    if g.count == length(g.used):
+        remove_last(z.part[c])
+    return (k << 12) + (s << c)
+function find_run(z, pages):             // z.runs: number of the first page -> length, neighbours merged
+    for k, n in z.runs:
+        if n >= pages:
+            remove(z.runs, k)
+            if n > pages:
+                set(z.runs, k + pages, n - pages)
+            return k << 12
+    return none
+// timed against first fit: 2 to 2.6x faster with 100 living blocks up to 255 bytes, 16 to 22x with 3,000,
+// 90 to 150x with 50,000 against taking any hole that fits; with sizes up to 64 KB 0.65 to 0.67x and 5.1 to 5.5x (runs of pages are searched)
+// took 1.1 to 3.3x the memory that was asked for
+```
+
 ## nginx-053 — Keep the I/O path heap-free with bounded on-stack scatter/gather arrays
 
 ### Generic form
@@ -1318,6 +1364,31 @@ function serve(requests):
     destroy_pool(pool)
 // 117-127x for the pool management itself
 // every pointer into the pool is dead after the rewind; one huge request keeps its blocks
+```
+
+## nginx-059 — Describe data with descriptors and copy only when a consumer requires it
+
+### Generic form
+Before:
+```text
+function run_stages(stages, bytes):
+    for s in stages:
+        bytes = copy_of(bytes)           // each stage works on a buffer of its own
+        s.run(bytes)
+    return bytes
+```
+After:
+```text
+function run_stages(stages, bytes):
+    d = {bytes: bytes, own: false}       // a descriptor: where the bytes are, may they be changed
+    for s in stages:
+        if s.changes(d.bytes) and not d.own:
+            d.bytes = copy_of(d.bytes)
+            d.own = true
+        s.run(d.bytes)
+    return d.bytes                       // may be the input itself: do not change it later
+// timed with 4 stages, a change in 1 of 10 messages: 12 to 20x faster with 100 bytes,
+// 21 to 23x with 4 KB, 39 to 46x with 64 KB
 ```
 
 ## nginx-060 — Split and refcount buffers instead of giving every small write a fresh buffer
@@ -2714,6 +2785,31 @@ function send_file(out, f, at, n):
     return copy_by_hand(out, f, at, n)
 // counted on a system without the call: 100 useless calls in 100 sends -> 1
 // wrong if the ability can appear later: then ask again now and then
+```
+
+## nginx-121 — Use the one syscall that does exactly what you need
+
+### Generic form
+Before:
+```text
+function facts(fs, name):
+    f = open(fs, name)                   // three calls and a handle, two of them for one number
+    if f == none:
+        return none
+    size = size_of(fs, f)
+    time = time_of(fs, f)
+    close(fs, f)
+    return [size, time]
+```
+After:
+```text
+function facts(fs, name):
+    s = stat(fs, name)                   // one call, all fields, no handle
+    if s == none:
+        return none
+    return [s.size, s.time]
+// timed on Windows: 1.8 to 2.6x faster than a call for each fact; the same as opening the file and asking once
+// facts of all files of a folder came with its list: 77 to 105x faster
 ```
 
 ## nginx-123 — Batch many datagrams into one send, but only when the queue is deep enough

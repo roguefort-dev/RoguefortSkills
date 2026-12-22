@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (252 techniques)
+# Lens: gpu-rendering (250 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -65,7 +65,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-253 | Do the CPU work before blocking on a fence, when it's safe | When the CPU must wait for submitted GPU work, check whether the next per-frame resource is already free.
 - duckstation-255 | Reuse an intermediate result you already have instead of copying it | If an earlier step has already produced the image or buffer a later step needs, pass that object along.
 - duckstation-327 | Track a dirty rectangle so clears and copies cover only what changed | Keep the union of the areas actually written since the last reset. (also: PCSX2)
-- duckstation-328 | Skip redundant graphics-API state updates, and batch the ones you do make | Re-binding descriptors or setting state that hasn't changed, or isn't used, costs CPU in the driver.
+- duckstation-328 | Skip redundant graphics-API state updates, and batch the ones you do make | Re-binding descriptors or setting state that hasn't changed, or isn't used, costs CPU in the driver. (also: Snes9x, Flycast, PCSX2)
 - duckstation-329 | Write GPU readback results with a compute shader directly into the destination buffer | The render-to-texture, copy-to-staging, read-back path adds a full intermediate surface and copy.
 - duckstation-330 | Change presentation mode per present instead of recreating the swap chain | Recreating a swap chain to toggle vsync is expensive and causes hitches, so with blocking vsync people skip presents instead.
 - duckstation-343 | Accumulate draws into persistently mapped buffers and flush only on state change | Write vertices straight into a mapped stream buffer through a cursor pointer.
@@ -208,7 +208,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-123 | Don't allocate an output nobody reads | A pass that exists only to write depth or stencil doesn't need a colour target.
 - pcsx2-124 | Index shared vertices instead of duplicating them | Expanding strips and fans into independent triangles copies each shared vertex up to three times. (also: DuckStation)
 - pcsx2-150 | Don't run a cheap pre-pass under an expensive exact pass | When an exact method already handles a case, a coarse pre-filter in front of it only adds work.
-- pcsx2-157 | Set state once instead of toggling and restoring it | Saving state, changing it and restoring it around each operation doubles the driver calls.
 - pcsx2-160 | Move work from a stage that needs a barrier into one that doesn't | If an exact result in a fixed-function stage needs the full feedback path (read back, then barrier), compute the hard part earlier, where it is cheap and exact, and leave the fixed unit only a simple…
 - pcsx2-163 | Declare only the bindings each program uses | Some drivers revalidate every active binding when any one of them changes.
 - pcsx2-164 | Emit one strip instead of separate primitives | A quad emitted as two separate triangles writes 6 vertices and ends two primitives.
@@ -246,7 +245,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-231 | Use a hardware feature to drop a software fallback path | If a device extension provides a behavior natively, such as last-vertex provoking for flat shading, enable it when available. (also: Flycast)
 - snes9x-025 | Offload scaling and colour conversion to a hardware or library path | Hand-written per-pixel scaling loops are slow.
 - snes9x-047 | Render the final pass directly to the output surface | In a multi-pass post-processing chain, the last pass doesn't need its own offscreen target that is then drawn again to the screen. (also: Flycast, Filament)
-- snes9x-048 | Set GPU state once, not every frame | If the draw is always the same full-screen quad, bind vertex attribute pointers, enable arrays and upload vertex data once at setup or on resize. (also: Flycast)
 - snes9x-049 | Stream uploads through write-only, invalidated pixel buffers | Write each frame into a mapped pixel-unpack buffer and upload from it asynchronously instead of passing a CPU pointer to `glTexSubImage2D`.
 - snes9x-080 | Throttle right before present, inside the output driver | Frame pacing done far from the swap (in the main loop) gets jitter from all the work in between.
 - snes9x-081 | Bound frames in flight separately from swapchain size | Allocating per-frame CPU resources (command buffers, fences, descriptor sets) for every swapchain image ties latency to however many images the driver hands back.

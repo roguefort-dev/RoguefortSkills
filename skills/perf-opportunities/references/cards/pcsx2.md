@@ -1,14 +1,14 @@
-# PCSX2 — technique cards (207)
+# PCSX2 — technique cards (197)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
 ### pcsx2-001 — Generate a specialized inner loop per configuration and cache it by key
-Lens: jit-interpreters · Source: PCSX2
+Lens: jit-interpreters · Source: PCSX2 · Also: Dolphin, ares
 Principle: When a hot loop's behavior depends on a dozen mode flags, a generic version tests every flag on every pixel or item. Pack the flags into one integer key, generate machine code with only the selected paths for that key at runtime, and keep the result in a map. All the per-item flag tests disappear, and each configuration is compiled only once.
 Why it is faster: —
 Applies elsewhere: query engines compiling a filter expression to native code once per query shape, regex engines JIT-compiling patterns, shader permutation caches keyed by material flags.
-Watch out: —
-Seen in PCSX2: The GSdx software rasterizer replaced its template/function-pointer scanline variants with an xbyak code generator. `GSDrawScanline` looks up `m_env.sel` (a bitfield of ztst, fge, tfx, iip, alpha modes and so on) in a map of `GSDrawScanlineCodeGenerator` objects and calls the emitted function through `m_dsf`. A follow-up moved more of the pipeline into generated code and deleted about 2,500 lines of hand-written variants. 9ee9d817c 2009-02 “GSdx software renderer speed-up, using xbyak to JIT compile a few things” · e131e22ea 2009-02 “GSdx: more JIT code and a little clean-up” • Also seen in PCSX2 (pcsx2-292): `GSCodeGeneratorFunctionMap` keeps `std::unordered_map<u64, VALUE> m_cgmap`, where the key is the scanline selector (`sel.key`), with code memory from `GSCodeReserve`. `GSFunctionMap` also keeps per-key frame, prim, tick and pixel statistics for profiling. There are x64 and arm64 generators (`GSDrawScanlineCodeGenerator.all.cpp`/`.arm64.cpp`). current code: pcsx2/GS/Renderers/Common/GSFunctionMap.h, pcsx2/GS/Renderers/SW/
+Watch out: If the setting is known while generating code, emit that conversion in place instead of the jump.
+Seen in PCSX2: The GSdx software rasterizer replaced its template/function-pointer scanline variants with an xbyak code generator. `GSDrawScanline` looks up `m_env.sel` (a bitfield of ztst, fge, tfx, iip, alpha modes and so on) in a map of `GSDrawScanlineCodeGenerator` objects and calls the emitted function through `m_dsf`. A follow-up moved more of the pipeline into generated code and deleted about 2,500 lines of hand-written variants. 9ee9d817c 2009-02 “GSdx software renderer speed-up, using xbyak to JIT compile a few things” · e131e22ea 2009-02 “GSdx: more JIT code and a little clean-up” • Also seen in PCSX2 (pcsx2-292): `GSCodeGeneratorFunctionMap` keeps `std::unordered_map<u64, VALUE> m_cgmap`, where the key is the scanline selector (`sel.key`), with code memory from `GSCodeReserve`. `GSFunctionMap` also keeps per-key frame, prim, tick and pixel statistics for profiling. There are x64 and arm64 generators (`GSDrawScanlineCodeGenerator.all.cpp`/`.arm64.cpp`). current code: pcsx2/GS/Renderers/Common/GSFunctionMap.h, pcsx2/GS/Renderers/SW/ • Also seen in Dolphin (dolphin-333): `psq_lXX` checks `js.constantGqrValid[i]` and calls `GenQuantizedLoad(single, type, scale)` inline. Otherwise it masks the GQR with `0x3F07`, ORs it into the base of a 256-byte-aligned `paired_load_quantized` table, and does `CALLptr`. Scale factors come from `alignas(16)` tables such as `m_dequantizeTableS`, and a per-region `ConstantPool` keeps constants within RIP-relative reach. current code: `Source/Core/Core/PowerPC/Jit64/Jit_LoadStorePaired.cpp`, `Jit64Common/Jit64AsmCommon.cpp`, `Jit64Common/ConstantPool.h` • Also seen in Dolphin (dolphin-295): JIT code now consults `m_ppc_state.feature_flags & FEATURE_FLAG_MSR_DR` (and the IR and PERFMON flags) at compile time, in place of raw MSR/MMCR reads. The same flags become the high bits of the block-map index and of the BLR return-stack key. This makes explicit why ppcState is safe to read at JIT time. 94b31eb4f4 2023-08 “Jit: Replace MSR/MMCR access with feature_flags access” • Also seen in ares (ares-125): The CPU JIT replaced 256-byte "pools" (and whole-pool eviction) with 4 KiB `Section`s of per-word `Block*` chains. `block()` walks the chain for a matching `stateKey` and `vaddrPage`. The load emitter reads `emitStateKey` to choose 32-bit or 64-bit address checks during compilation. 6d6c5d5fa 2026-04 “n64: refactor CPU JIT to introduce 4K sections and state key” · 9e6be60b9 2026-04 “n64: implement all aligned load opcodes in JIT”
 
 ### pcsx2-002 — Gate values with an AND mask instead of multiplying by 0 or 1
 Lens: branching-fast-paths · Source: PCSX2
@@ -35,12 +35,12 @@ Watch out: Order the members by use, reach them through one base pointer and put
 Seen in PCSX2: The vtlb's `pmap`, `vmap` and `RWFT[5][2][128]` handler table were moved into one `PCSX2_ALIGNED(64, MapData vtlbdata)`, and every access went through it. The commit message blames a 30% slowdown in an earlier revision on “bad cacheline coloring”. c5b366095 2009-03 “Fix for some random slowdown introduced in 815 (bad cacheline coloring caused a random 30% speed drop)” • Also seen in fmt (fmt-083): 028a422eef 2026-11-16 Took over zmij, whose static data is ordered so that the values needed for a float fit in one cache line. • ffdc3fdbd9 2024-07-24 Aligned the digit-pair table so that no entry straddles a hardware boundary.
 
 ### pcsx2-011 — Inline the fast path and share out-of-line slow-path stubs
-Lens: jit-interpreters · Source: PCSX2
+Lens: jit-interpreters · Source: PCSX2 · Also: ares, melonDS
 Principle: At every generated memory access, emit only the common case inline: a table lookup and a direct load or store. Send rare cases through a conditional jump to a stub shared by all call sites. Generated code stays small, the hot path has no call setup, and the shared stubs stay warm in cache.
 Why it is faster: —
 Applies elsewhere: JIT write barriers and allocation fast paths in GCs, bounds checks that branch to a shared trap handler, `__builtin_expect` with `noinline` cold helpers in C.
-Watch out: —
-Seen in PCSX2: `vtlb_dynarec_init` generates ten tiny indirect dispatchers (read/write × 5 operand sizes), each 64-byte aligned, into one executable page `m_IndirectDispatchers`. Each one does `movzx eax,al; sub ecx,0x80000000; sub ecx,eax; call [RWFT…]; jmp ebx`. The inline code is just the `vmap` lookup, a direct access, and `xJS(GetIndirectDispatcherPtr(mode,szidx))`. The commit reports a 2–3% speedup. 1cf028ccf 2009-05 “Optimized vtlb direct path memory operations using some crafty asm code. Expect 2-3% speedups”
+Watch out: The table can also be an emulated cache: compare the line address. One shared slow way was 1.1 to 2.7x faster than one at each place. End the shared piece with a jump to the handler, so that the handler returns straight to the generated code. Fixing up the result of the fallback belongs there as well.
+Seen in PCSX2: `vtlb_dynarec_init` generates ten tiny indirect dispatchers (read/write × 5 operand sizes), each 64-byte aligned, into one executable page `m_IndirectDispatchers`. Each one does `movzx eax,al; sub ecx,0x80000000; sub ecx,eax; call [RWFT…]; jmp ebx`. The inline code is just the `vmap` lookup, a direct access, and `xJS(GetIndirectDispatcherPtr(mode,szidx))`. The commit reports a 2–3% speedup. 1cf028ccf 2009-05 “Optimized vtlb direct path memory operations using some crafty asm code. Expect 2-3% speedups” • Also seen in ares (ares-129): Instruction fetch used to call `CPU::jitFetch`. It is now `cmp32(IcacheTagKeyMem(lineIndex), imm(expectedTagKey))` with a deferred `jitIcacheFillMiss`. Aligned loads compute the dcache line pointer from `(addr>>4)&0x1ff`, compare `tagKey`, add 2 cycles and read the word directly. A miss falls back to the interpreter. b698206d0 2026-04 “n64: in CPU JIT, inline fastpath of icache hit check” · 9e6be60b9 2026-04 “n64: implement all aligned load opcodes in JIT” • Also seen in melonDS (melonds-073): `Gen_MemoryRoutine9(store, size)` emits a shared routine. It checks DTCM and ITCM with `SUB`/`CMP`/`J_CC(CC_B)` and handles them inline. Other addresses get a cycle cost computed with two `CMOVcc` and then `JMP NDS::ARM9Write32`, a tail call. A comment in the file says about 99% of accesses hit the same region every time, and the later speculative fast path builds on that observation. 2c44bf92 2019-07 “JIT: most mem instructions working + branching” • Also seen in PCSX2 (pcsx2-095): For 8- and 16-bit loads, the EE recompiler's `vtlb_DynGenRead32` emitted a `MOVSX`/`MOVZX` after every load. The commit generates sign- and zero-extending variants of the indirect (slow-path) dispatcher in `vtlb_dynarec_init` (7×64-byte slots instead of 5×64), so the extension now happens only after the handler call, inside the shared dispatcher. 3286f0079 2011-07 “EE: very minor VTLB optimisation.”
 
 ### pcsx2-013 — Remove arbitrary capacity caps that force full flushes
 Lens: allocation · Source: PCSX2
@@ -122,14 +122,6 @@ Applies elsewhere: arena allocators resetting a bump pointer instead of zeroing,
 Watch out: —
 Seen in PCSX2: `recResetEE` now skips the 32 MB RAM copy inside `m_recBlockAlloc` (`m_recBlockAllocSize - Ps2MemSize::Base`), and the `0xcc` fill of `recMem` runs only when `IsDevBuild`. This was tried first as a separate `recResetEE_Fast`, then made the only path. ae85ad0f3 2009-07 “Tweak for recompiler resets, helps a bit against the stalls” · 21dac5015 2009-07 “Cleaner version of the EE reset optimisation”
 
-### pcsx2-024 — Don't spill or flush registers the operation leaves unchanged
-Lens: jit-interpreters · Source: PCSX2
-Principle: A register cache should write back and invalidate only the values an operation actually modifies. Flushing an input that is merely read costs a store now and a reload later.
-Why it is faster: —
-Applies elsewhere: compiler register allocators treating operands as read-only, write-back CPU caches, ORMs that track dirty fields and update only those columns.
-Watch out: —
-Seen in PCSX2: EE loads and stores called `_deleteEEreg(_Rs_, 1)`, which flushes the base-address register, even on the constant-address path, where Rs isn't needed at all. The call moved into the non-const branch. A later pass replaced `_deleteEEreg`+`MOV32MtoR` with `_eeMoveGPRtoR(ECX,_Rs_)`, which copies from wherever the value is cached. 43c0d895a 2009-03 “Removed unnecessary rs flushes for loads and stores” · 4c8cf52c9 2009-04 “Regalloc should be working a bit better now”
-
 ### pcsx2-025 — Merge partial writes in a vector register cache instead of writing back
 Lens: jit-interpreters · Source: PCSX2
 Principle: When a cached vector register is only partly modified, writing it to memory and reloading it to combine lanes costs two memory round trips. If another register already holds the same variable, blend the modified lanes into it in registers, and load known-zero values with a register XOR instead of from memory.
@@ -137,14 +129,6 @@ Why it is faster: —
 Applies elsewhere: SIMD code generators for shader compilers, SSA-based vector lane tracking, game-engine math libraries with masked updates.
 Watch out: —
 Seen in PCSX2: microVU's regAlloc `clearNeeded` used to write back every partial write (`xyzw < 0xf`). Now, if a read-only copy of the same VF register is cached, it calls `mVUmergeRegs(i, reg, xyzw)` and drops the partial register. Loads of VF0 without the w lane emit `PXOR`. Finishing regAlloc removed the per-op `flushAll` “for Testing” calls, for a 0–2% gain. 98c185591 2009-07 “More regalloc work/fixes” · 37675b6c4 2009-07 “Finished implementing regAlloc”
-
-### pcsx2-027 — Force-inline tiny hot functions and use register calling conventions
-Lens: compiler-build · Source: PCSX2
-Principle: Small functions called from very hot loops pay call overhead that can exceed their bodies, and stack-based argument passing adds memory traffic. Mark them for forced inlining, or use a register-argument convention where they can't be inlined. Uninline large, rarely called helpers.
-Why it is faster: —
-Applies elsewhere: `static inline` accessors in C hot paths, `[MethodImpl(AggressiveInlining)]` in .NET, keeping cold error paths `noinline`.
-Watch out: —
-Seen in PCSX2: `cpuSetNextBranch`, `cpuTestCycle` and `cpuException` became `__fastcall`, and `cpuTestHwInts` became `__forceinline`. The counter functions (`rcntStartGate`, `rcntWmode`, `rcntRcount` and others) went from `__fastcall` to `__forceinline`, while one-time `vSyncInfoCalc` lost `__forceinline`. SPU2-X force-inlined `MixCoreVoices` and `TimeUpdate`. The block-manager accessors `Index`/`Get`/`operator[]` became `__forceinline`. 149f84b00 2009-03 “A few tweaks to more often called functions = general speedup” · 1d9adee46 2009-04 “couple of changes, very minor speedup” · b14881769 2009-04 “SPU2-X: Small cleanup and made it a bit faster”
 
 ### pcsx2-028 — Turn on optimization flags for bundled third-party libraries
 Lens: compiler-build · Source: PCSX2
@@ -327,8 +311,8 @@ Lens: jit-interpreters · Source: PCSX2 · Also: ares, Flycast, DuckStation
 Principle: If a frequently executed operation is only a few loads, tests and stores, generating that code directly avoids flushing cached registers, the function call itself, and any forced exit from the fast path. Keep the generic call only for the rare complex cases.
 Why it is faster: —
 Applies elsewhere: a bytecode VM that inlines `GETFIELD` on monomorphic shapes; a template engine that compiles simple property lookups to direct accesses instead of going through a resolver.
-Watch out: —
-Seen in PCSX2: `recDI` (Disable Interrupts) used to `iFlushCall(0)`, end the block's cycle window and call `Interp::DI`. It now emits `xMOV eax, Status; xTEST eax, 0x20006; …; xAND eax, ~0x10000; xMOV Status, eax` inline. The commit reports "a significant speedup in Suikoden 3 menu's." e2933b842 2009-11 “Disable Interrupt is now recompiled, thanks to pseudonym :p This is a significant speedup in Suikoden 3 menu's…” • Also seen in ares (ares-120): J/JAL/JR/JALR used to call `RSP::J` and similar. They are now emitted as `mov32(BranchReg(nextpc), imm(...)); mov32(BranchReg(nstate), imm(DelaySlot|EndBlock));`, with the link value masked inline. 2585b4667 2026-04 “n64: inline simple RSP JIT jump opcodes” • Also seen in Flycast (flycast-049): The ARM64 and x64 backends first fell back to `CallRuntime(OpDesc[...]->oph)`, the interpreter handler, for most SH4 IL ops. They now emit native code for shifts, logic, add/sub, `adc`/`sbc`, rotates, `shld`/`shad`, the set-compare family, 16-bit multiplies, `swaplb` and more, using a generic `ngen_BinaryOp_RRO(op, &MacroAssembler::And, ...)` that takes member-function pointers. a9a2aad8f 2019-01 “arm64: use register spans allocation. Implement some opcodes natively” · 18a16f83a 2019-01 “arm64: more native opcodes implemented” · e5ee48efa 2019-01 “arm64: implement swaplb and pref. Various optimizations” · a2cd9d7af 2019-01 “x64 dynarec: ... implement native opcodes” • Also seen in DuckStation (duckstation-023): GTE (coprocessor 2) instructions used to make the recompiler fall back to the interpreter. They became native code that calls thunks. Register reads now emit `EmitLoadCPUStructField(offsetof(Core, m_cop2.m_regs.r32[index]))` for most indices. Only IRGB/ORGB reads and a few sign-extending writes still call `Thunks::ReadGTERegister`/`WriteGTERegister`. a5afb250e 2019-12 “CPU/Recompiler: Don't require fallback for GTE instructions” · 37933e967 2019-12 “CPU/Recompiler: Read GTE registers directly from struct”
+Watch out: Turn the state of the helper into plain variables that generated code can update.
+Seen in PCSX2: `recDI` (Disable Interrupts) used to `iFlushCall(0)`, end the block's cycle window and call `Interp::DI`. It now emits `xMOV eax, Status; xTEST eax, 0x20006; …; xAND eax, ~0x10000; xMOV Status, eax` inline. The commit reports "a significant speedup in Suikoden 3 menu's." e2933b842 2009-11 “Disable Interrupt is now recompiled, thanks to pseudonym :p This is a significant speedup in Suikoden 3 menu's…” • Also seen in ares (ares-120): J/JAL/JR/JALR used to call `RSP::J` and similar. They are now emitted as `mov32(BranchReg(nextpc), imm(...)); mov32(BranchReg(nstate), imm(DelaySlot|EndBlock));`, with the link value masked inline. 2585b4667 2026-04 “n64: inline simple RSP JIT jump opcodes” • Also seen in Flycast (flycast-049): The ARM64 and x64 backends first fell back to `CallRuntime(OpDesc[...]->oph)`, the interpreter handler, for most SH4 IL ops. They now emit native code for shifts, logic, add/sub, `adc`/`sbc`, rotates, `shld`/`shad`, the set-compare family, 16-bit multiplies, `swaplb` and more, using a generic `ngen_BinaryOp_RRO(op, &MacroAssembler::And, ...)` that takes member-function pointers. a9a2aad8f 2019-01 “arm64: use register spans allocation. Implement some opcodes natively” · 18a16f83a 2019-01 “arm64: more native opcodes implemented” · e5ee48efa 2019-01 “arm64: implement swaplb and pref. Various optimizations” · a2cd9d7af 2019-01 “x64 dynarec: ... implement native opcodes” • Also seen in DuckStation (duckstation-023): GTE (coprocessor 2) instructions used to make the recompiler fall back to the interpreter. They became native code that calls thunks. Register reads now emit `EmitLoadCPUStructField(offsetof(Core, m_cop2.m_regs.r32[index]))` for most indices. Only IRGB/ORGB reads and a few sign-extending writes still call `Thunks::ReadGTERegister`/`WriteGTERegister`. a5afb250e 2019-12 “CPU/Recompiler: Don't require fallback for GTE instructions” · 37933e967 2019-12 “CPU/Recompiler: Read GTE registers directly from struct” • Also seen in ares (ares-092): `CPU::instructionEpilogue` held a 7-case `branch.state` switch. This was replaced by a `Pipeline{pc,nextpc,state,nstate}` that the recompiler updates with inline `mov`/`add`/`test` and exits on `jumpEpilog(flag_nz)`. The JIT was then restricted to code running from the icache, and the epilogue call was removed: the icache is simulated by a `jitFetch` call once per 32-byte line, plus an inline `step(2)`. Blocks whose icache is not coherent return `nullptr` and run interpreted. 12f0d0470 2024-08 “n64: remove branch state machine from epilogue (#1598)” · f43da416f 2024-09 “n64: refactor devirtualize and memory ops, force JIT only with instruction cache (#1635)” · 863593ed7 2024-10 “n64: remove call to epilogue function from the jit (#1663)”
 
 ### pcsx2-059 — Generate nothing for operations that do nothing
 Lens: jit-interpreters · Source: PCSX2 · Also: ares, DuckStation
@@ -369,14 +353,6 @@ Why it is faster: —
 Applies elsewhere: Swiss-table style hash maps comparing 16 control bytes at once; IPv6 address matching in a router; packed tuple keys in a columnar database.
 Watch out: —
 Seen in PCSX2: `nVifBlock` was rearranged into a 32-byte `__aligned16`, padded struct, so the hash probe can compare its first 16 bytes with one SSE compare, first through generated code and then inline. microVU's `microRegInfo` became a union with `u32 simple32[2]`, so block lookup uses "two 32 bit compares for fast block compares, instead of 6-7 individual u8 compares". 7b2c66e54 2009-12 “newVif: created a custom memcmp for the vif dynarec block finder…” · c5b47530f 2009-12 “newVif: minor optimizations…” · 76d639ff3 2010-09 “microVU: * Remove need for packed structs through use of unions…”
-
-### pcsx2-068 — Don't save and restore registers nobody keeps live
-Lens: jit-interpreters · Source: PCSX2
-Principle: Defensive save/restore around calls, such as freezing whole register files, adds memory traffic to every crossing between generated and native code. Once the generator guarantees it flushes its state before such calls, the saves are dead weight and can go.
-Why it is faster: —
-Applies elsewhere: trimming callee-saved register pushes in hand-written ISR prologues; leaving FPU/SIMD context out of a lightweight context switch when the thread never used it (lazy FPU switching).
-Watch out: —
-Seen in PCSX2: Plugin and GS calls used to `MMXRegisters::Freeze()`/`Thaw()`. Once the recompilers no longer kept EE data in MMX registers, the freezes were dropped, taking Soul Calibur 3 from 40 to 48 fps. A week later, COP0/COP2 calls got proper `iFlushCall(FLUSH_INTERPRETER)`, and all XMM freezes were removed too. `memcpy_amd_` also stopped backing up MMX/XMM registers to static buffers. 1c898ad5f 2010-06 “Since we're not using MMX registers to hold EE data in the recompilers anymore…” · c06cb7b12 2010-07 “(speedup!) Add missing flushes to COP0 and COP2… and subsequently disable *all* XMM freezes…” · 402f19413 2010-07 “Remove MMX register freezes from MemcpyFast.”
 
 ### pcsx2-069 — Emit tighter instruction sequences in generated code
 Lens: jit-interpreters · Source: PCSX2
@@ -458,14 +434,6 @@ Applies elsewhere: canvases sized to the visible viewport times the device pixel
 Watch out: —
 Seen in PCSX2: GSdx's upscaler created render targets at `1024 * m_upscale_multiplier` in both dimensions. It now starts at `640x512 * multiplier` and raises `m_width/m_height` only when `GetDisplayRect() * multiplier` is larger, which "reduced the overhead of the new scaler". efdeabd86 2009-11 “GSdx: - Reduced the overhead of the new scaler. Instead of just using 1024*1024 blindly, it tries to adapt to games native resolutions…”
 
-### pcsx2-084 — Pass non-trivial objects by const reference and pre-increment iterators
-Lens: compiler-build · Source: PCSX2
-Principle: Passing a class with a constructor by value, or post-incrementing an iterator, can create temporaries that a weak optimizer won't remove. Passing `const&` and using `++it` express the same intent without the copies.
-Why it is faster: —
-Applies elsewhere: C++ code taking `const std::string&` parameters; passing large structs by pointer in C; Rust borrowing instead of cloning.
-Watch out: —
-Seen in PCSX2: microVU helpers such as `mVUallocSFLAGa(x32 reg, …)` became `(const x32& reg, …)`, and `xRegisterSSE::GetInstance(id)` returns a reference from a static table. The commit says MSVC 2008 "can't optimize constructors to save its life". mVU's deque loops changed to `++it` "in-case the compiler doesn't already optimize these out". zzogl's `SetKickVertex(VertexGPU*, Vertex v, …)` now takes `Vertex&` to "avoid useless copy on the stack". 641c3b56c 2010-07 “microVU: avoid making unnecessary copies or instances of xRegister classes…” · b0ec1394d 2010-07 “microVU: minor changes to list traversing…” · 02efc340e 2010-10 “GregMiscellaneous: zzogl-pg: * copy some vertex instead of re compute them twice * pass vertex as reference…”
-
 ### pcsx2-086 — Derive repeated outputs by copying, not recomputing
 Lens: algorithms · Source: PCSX2
 Principle: If several outputs share most of their values with ones already computed, such as corners of a quad or shared vertices of a strip, copy the finished results and patch the few fields that differ. Don't run the full transform again for each.
@@ -522,14 +490,6 @@ Applies elsewhere: building static, non-PIE binaries for hot-path tools on i386;
 Watch out: —
 Seen in PCSX2: The CMake build removed `-fPIC` from all plugins and cleared `CMAKE_SHARED_LIBRARY_C/CXX_FLAGS`, with the comment "we only support x86 architecture. And last but not least it impact the performance." Some `__forceinline` variadic functions had to drop the qualifier as a result. f8163336b 2010-07 “[cmake] remove -fPIC. Expect a little speed up…”
 
-### pcsx2-093 — Forward-declare instead of including heavy headers
-Lens: compiler-build · Source: PCSX2
-Principle: Every header pulled into a widely included file gets parsed again in every translation unit. Replacing includes with forward declarations and `extern` declarations, wherever only pointers or references are used, cuts rebuild times.
-Why it is faster: —
-Applies elsewhere: the pimpl idiom in C++ libraries; `<iosfwd>` instead of `<iostream>`; TypeScript `import type` to trim emitted dependencies.
-Watch out: —
-Seen in PCSX2: A header cleanup removed `<wx/gdicmn.h>`, `<algorithm>` and `<string>` from common headers. They were replaced with `class wxPoint; class wxRect; class wxSize;` and `extern const wxSize wxDefaultSize;`, which "should speed up recompilation times by a few percents". e96dbe443 2010-06 “Major header file house cleaning! Should speed up recompilation times by a few percents…”
-
 ### pcsx2-094 — Per-site cache for indirect jump targets
 Lens: jit-interpreters · Source: PCSX2
 Principle: An indirect jump has to look up where its target lives on every execution. Most indirect jumps go to the same few targets over and over. Give each jump site a small table, indexed by target address, that remembers the resolved entry point, and check it against a cheap validity token before using it. The full search then runs only on a miss or after an invalidation.
@@ -537,22 +497,6 @@ Why it is faster: —
 Applies elsewhere: inline caches for virtual or dynamic method dispatch in JS and Smalltalk VMs, per-route handler caches in a web router, memoised `dlsym` lookups.
 Watch out: —
 Seen in PCSX2: Before this change, microVU's JR/JALR called `mVUsearchProg` on every execution. Each block that ends in an indirect jump now allocates `microJumpCache[mProgSize/2]`. `mVUcompileJIT` returns `jc.x86ptrStart` immediately when `jc.prog == mVU->prog.quick[startPC/8].prog`, so the cached entry is used only if the micro-program that owns it is still current. The check stays valid until VIF writes micro memory again. 835127b69 2010-12 “microVU: Implemented indirect jump address caching (speedup)”
-
-### pcsx2-095 — Push rare-case work into the shared slow path
-Lens: jit-interpreters · Source: PCSX2
-Principle: When code is generated inline at thousands of sites, every byte on the fast path is copied that many times and competes for instruction cache. Work that only the slow path needs, such as fixing up a result after a fallback call, belongs inside the shared out-of-line stub. That keeps every inline copy short.
-Why it is faster: —
-Applies elsewhere: put error formatting and retry logic in a `noinline` cold function, emit the GC write barrier's slow path as one shared stub, or normalise a value only in the cache-miss branch of a memoising wrapper.
-Watch out: —
-Seen in PCSX2: For 8- and 16-bit loads, the EE recompiler's `vtlb_DynGenRead32` emitted a `MOVSX`/`MOVZX` after every load. The commit generates sign- and zero-extending variants of the indirect (slow-path) dispatcher in `vtlb_dynarec_init` (7×64-byte slots instead of 5×64), so the extension now happens only after the handler call, inside the shared dispatcher. 3286f0079 2011-07 “EE: very minor VTLB optimisation.”
-
-### pcsx2-096 — Don't spill state for a feature that isn't implemented
-Lens: jit-interpreters · Source: PCSX2
-Principle: Writing every cached register back to memory before an operation that "might fault" costs stores and later reloads on every memory access. If the fault path doesn't actually exist yet, or never needs that state, flush only what the call really clobbers. Keep values in registers across the access.
-Why it is faster: —
-Applies elsewhere: skip saving a full context before calls that can't throw, or avoid `volatile` and memory barriers around code that never runs concurrently.
-Watch out: —
-Seen in PCSX2: `FLUSH_EXCEPTION` in `iCore.h` went from `0x7ff` to `0x1ff` (“not supported yet, so disabled for a small speedup”). A day later `recLoad64`/`recLoad32` in `iR5900LoadStore.cpp` dropped `iFlushCall(FLUSH_EXCEPTION)` and `_deleteEEreg` for non-constant addresses, and added specialised load/store-with-shift sequences. 8e2887343 2011-05 “Small PCSX2 speedup due to less flushing in the eerec.” · 3c51d6655 2011-05 “EERec: Implemented some common cases of Load/Stores with shifts.”
 
 ### pcsx2-097 — Compare floats as integers when the ordering matches
 Lens: simd · Source: PCSX2
@@ -866,14 +810,6 @@ Applies elsewhere: skip overflow-checked arithmetic when bounds analysis shows i
 Watch out: —
 Seen in PCSX2: In `ACC_BLEND_FULL` mode, the renderer used to switch to software blending for nearly every non-trivial blend. It now calls `GetAlphaMinMax()` when needed and requires software blending only if `m_vt.m_alpha.max > 128` (or `FIX > 128`), because only then can the coefficient exceed 1. The commit reports a massive speed-up at that accuracy level. 9f92f6319 2015-08 “gsdx-ogl: Use GetAlphaMinMax to limit the scope of FULL accurate blending”
 
-### pcsx2-157 — Set state once instead of toggling and restoring it
-Lens: gpu-rendering · Source: PCSX2
-Principle: Saving state, changing it and restoring it around each operation doubles the driver calls. A configuration set once at startup and shared by all draws removes per-draw rebinding. Track state on the CPU, set it to the value that the next consumer needs, and make sure "already done" flags are really updated.
-Why it is faster: —
-Applies elsewhere: state caches in WebGL wrappers. Sort draw calls by material to minimise binds. Avoid redundant `ctx.save()`/`restore()` in Canvas2D.
-Watch out: —
-Seen in PCSX2: The two vertex formats were merged into one VAO that is bound once at startup, and `IASetVertexState` was removed. DATE setup now passes the cached `GLState::scissor` to `OMSetRenderTargets` instead of setting a scissor and then restoring the old one with `glScissor`. `HasBeenCleaned()` no longer sets the flag as a side effect; `WasCleaned()` sets it explicitly, so repeated cleans of the same texture are really skipped. ccc1137e1 2014-10 “gsdx-ogl: merge the two vertex buffer format” · 7367b22e0 2015-05 “gsdx-ogl: reduce toggling of scissor state for DATE” · a5e424512 2015-05 “gsdx-ogl: really avoid consecutive clean”
-
 ### pcsx2-158 — Copy only payload bytes, not the source stride
 Lens: memory-layout · Source: PCSX2
 Principle: When the source rows are wider than the region you need, a single bulk copy of rows × pitch moves padding too. Copy row by row, taking only `width × bpp` bytes into a tightly packed destination. Fewer bytes move, and the staging buffer is smaller.
@@ -1009,14 +945,6 @@ Why it is faster: —
 Applies elsewhere: `__fastcall`/`regparm` for hot callbacks. Trampolines in interpreters that pass arguments in registers.
 Watch out: —
 Seen in PCSX2: `xCALL` sites across iCOP0, iFPU, iR3000A, iR5900 and microVU became `xFastCall(func, arg1, arg2)`, for example `xFastCall(WriteCP0Status, g_cpuConstRegs[_Rt_].UL[0])` in place of a manual `xMOV(ecx, …)` followed by `xCALL`. e3d5eb5a4 2016-01 “core: convert xCALL to xFastCall”
-
-### pcsx2-188 — Let the compiler target the real CPU and assume strict aliasing
-Lens: compiler-build · Source: PCSX2
-Principle: Default build flags target an old baseline and disable assumptions that enable optimization. Building for the host architecture, doing float math in SIMD registers, and allowing strict-aliasing optimizations all give the compiler more room.
-Why it is faster: —
-Applies elsewhere: `-march=native` for self-hosted services. `RUSTFLAGS=-C target-cpu=native`. Removing `-fno-strict-aliasing` after cleaning up type punning.
-Watch out: —
-Seen in PCSX2: CMake defaulted to `-march=native` (with `DISABLE_ADVANCE_SIMD` as an opt-out), added `-mfpmath=sse` to the common flags, and dropped `-fno-strict-aliasing` from GSdx after fixing the aliasing violations. 679fa65b8 2014-10 “cmake: By default optimize for current arch” · 253e801f5 2016-02 “linux: enable float operation on SSE unit” · 0417a1048 2016-07 “gsdx: allow strict aliasing optimization”
 
 ### pcsx2-193 — Use a byte shuffle as a 16-entry lookup table
 Lens: simd · Source: PCSX2 · Also: DuckStation, Highway
@@ -1265,14 +1193,6 @@ Why it is faster: —
 Applies elsewhere: repeated `getComputedStyle` calls, double JSON parses across layers, sending a change event per field instead of per commit.
 Watch out: —
 Seen in PCSX2: `GSTextureCache::LookupSource` dropped a `m_clut.Read32(TEX0, TEXA)` the caller had already done. The COP2 `QMFC2`/`QMTC2` recompiler emitted `MOVAPS` via a temporary XMM register and now moves directly. VIF STROW/STCOL now notify the MTVU thread only when `tag.size == 0`, that is, once the full row is written. c11ca2ff6 2022-07 “GS/TextureCache: Remove redundant CLUT read” · 7aa05c08f 2022-10 “EEJIT/COP2: Remove redundant instruction/allocation” · c9a544353 2020-12 “VIF: Slightly optimise when Row/Col are written to MTVU”
-
-### pcsx2-232 — Force-inline tiny wrappers and mark leaf classes final
-Lens: compiler-build · Source: PCSX2
-Principle: Compilers do not reliably inline constructors of SIMD wrapper types or accessors defined in another file. That leaves real calls and register round trips, especially in debug builds. Define the accessors in the header with a force-inline attribute. Mark classes and overrides `final` so calls on the concrete type can be devirtualised.
-Why it is faster: —
-Applies elsewhere: math-vector libraries in game engines, `sealed` classes in C# and Kotlin for JIT devirtualisation, `#[inline(always)]` on Rust newtype wrappers.
-Watch out: —
-Seen in PCSX2: `GSVector4`/`4i`/`8`/`8i` `(__m128)` constructors got `__forceinline` because MSVC was not inlining them. `GSDevice::GetCurrent()` moved from the .cpp file to the header as `__fi ... const`. `GSRendererDX11` became `final`, with `DrawPrims(...) final` and private inline helpers. 9a435c1a7 2021-03 “GSdx: Re-add __forceinline to GSVector functions” · 212848e93 2021-12 “GSDevice: Force inline accessor methods” · 7b4133ac0 2019-01 “GSdx-d3d11: Add final to Renderer class and DrawPrims, also change some voids to inline.”
 
 ### pcsx2-233 — Allow the compiler to fuse multiply-add
 Lens: compiler-build · Source: PCSX2 · Also: Jolt Physics

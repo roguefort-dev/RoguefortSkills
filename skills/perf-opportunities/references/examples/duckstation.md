@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (151 cards)
+# Before/after examples for duckstation cards (162 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -191,6 +191,53 @@ block.links[1] = block.links[0]
 block.links[0] = { next_address, next }
 found:
 // clear the links that point to a block when that block is invalidated
+```
+
+## duckstation-021 — Keep guest state in host registers and write it back lazily
+
+### Generic form
+Before:
+```text
+function translate(block):               // slots: host registers 0..8
+    out = []
+    for i in block:
+        append(out, ["load", 0, i.a])
+        append(out, ["load", 1, i.b])
+        append(out, [i.op, 0, 0, 1])
+        append(out, ["store", i.d, 0])
+    return out
+```
+After:
+```text
+function slot_of(out, c, g, fill):       // c.of: guest register in each slot, or none
+    for s in 0..8:
+        if c.of[s] == g:
+            c.used[s] = c.now
+            return s
+    s = 0
+    for k in 1..8:                       // oldest one; those of this instruction carry the newest time
+        if c.used[k] < c.used[s]:
+            s = k
+    if c.dirty[s]:
+        append(out, ["store", c.of[s], s])
+    c.of[s], c.dirty[s], c.used[s] = g, false, c.now
+    if fill:
+        append(out, ["load", s, g])
+    return s
+function translate(block):
+    out, c = [], {of: filled(8, none), dirty: filled(8, false), used: zeros(8), now: 0}
+    for i in block:
+        c.now += 1
+        a, b = slot_of(out, c, i.a, true), slot_of(out, c, i.b, true)
+        d = slot_of(out, c, i.d, true)
+        append(out, [i.op, d, a, b])
+        c.dirty[d] = true
+    for s in 0..8:                       // also before every point where others can see the registers
+        if c.dirty[s]:
+            append(out, ["store", c.of[s], s])
+    return out
+// timed: 1.2x faster in long blocks, 1.0 to 1.2x with 400 blocks, 0.84 to 1.02x in blocks of 4 instructions,
+// but together with the removal of dead work and moves 1.7 to 2.9x (1.3 to 1.4x in the short ones)
 ```
 
 ## duckstation-026 — Count up toward a deadline instead of updating two counters
@@ -434,6 +481,35 @@ base = read_pages[address >> PAGE_BITS]
 if base is not none: v = base[address & PAGE_MASK]
 else:                v = load_helper(address)
 // a separate table for writes lets read-only pages hold none
+```
+
+## duckstation-052 — Propagate constants at compile time to pick the access path
+
+### Generic form
+Before:
+```text
+function emit_load(out, d, a, offset, known):
+    append(out, ["load", 0, a])
+    append(out, ["add_const", 0, offset])
+    append(out, ["read_by_table", 0, 0]) // looks the page up, calls the device when it is not memory
+    append(out, ["store", d, 0])
+```
+After:
+```text
+function emit_load(out, d, a, offset, known):
+    if known[a] != none:                 // value of the guest register at this point, or none
+        address = u32(known[a] + offset)
+        if is_ram(address):
+            append(out, ["read_at", 0, address])
+        else:                            // a device: call it at once, no lookup first
+            append(out, ["read_device", 0, address])
+    else:
+        append(out, ["load", 0, a])
+        append(out, ["add_const", 0, offset])
+        append(out, ["read_by_table", 0, 0])
+    append(out, ["store", d, 0])
+// timed: 1.5 to 1.8x faster than the table; equal to a reserved address range (0.95 to 1.05x)
+// a change of the memory map must throw this code away
 ```
 
 ## duckstation-055 — Return error codes from slow-path helpers so the fast path stores no context
@@ -992,6 +1068,35 @@ for e in entries: s += e.key + e.value       // eight per cache line
 // 32 to 8 bytes: 1.4-3.2x for 100 entries, 1.7-4x for 10,000, 3.1-4.5x for 1,000,000
 ```
 
+## duckstation-105 — Mark leaf classes final so calls can be devirtualized
+
+### Generic form
+Before:
+```text
+class_open = {sample: read_sample}       // others may extend it, so each call looks the function up
+function read_sample(v):
+    return v.data[v.at & 7]
+function mix(voices, n):
+    s = 0
+    for v in voices:
+        for i in 0..n:
+            s += v.type.sample(v)
+            v.at += 1
+    return s
+```
+After:
+```text
+function mix(voices, n):                 // class marked final: the compiler knows the function
+    s = 0
+    for v in voices:
+        for i in 0..n:
+            s += v.data[v.at & 7]        // and puts its body here
+            v.at += 1
+    return s
+// timed with reader and handler marked: 4.2 to 6.5x faster
+// calls through a base class stay slow unless the compiler can see the real type
+```
+
 ## duckstation-106 — Make hot-path assertions debug-only and force-inline only in release builds
 
 ### Generic form
@@ -1219,6 +1324,34 @@ function write_trusted(m, a, v):         // loaders and debuggers; tell discard_
     store_to(m.open, a, v)               // never traps
 // simulated, 10,000 stores and code compiled twice in a page that is written: 2 faults instead of
 // 10,000 tests
+```
+
+## duckstation-135 — Liveness-driven register allocation with constant propagation in a block compiler
+
+### Generic form
+Before:
+```text
+function write_backs(block):             // stores after each instruction whose result is in a register
+    out = []
+    for k in 0..length(block):
+        append(out, [k, block[k].d])
+    return out
+```
+After:
+```text
+function write_backs(block):             // backwards: is the value replaced before anyone can see it?
+    replaced = new_set()
+    out = []
+    for k in length(block) - 1..=0 step -1:
+        i = block[k]
+        if not has(replaced, i.d):
+            append(out, [k, i.d])
+        add(replaced, i.d)               // reads in the block use the host register, not the memory
+        if i.can_leave:                  // an error or a call in i: all earlier results must be stored
+            replaced = new_set()
+    return out                           // last store first
+// timed: 1.01 to 1.07x faster when only the stores go away
+// where the instruction itself is dead, drop it as well (1.5 to 1.8x with many dead results)
 ```
 
 ## duckstation-140 — Materialize a base register on first use, not up front
@@ -1841,6 +1974,27 @@ function publish(path, data):            // written once, sent to many: the time
 // level 19 186 ms and 6.0x
 ```
 
+## duckstation-183 — Skip presenting frames that didn't change
+
+### Generic form
+Before:
+```text
+function vsync(gpu, source):
+    gpu.present(source.frame)
+```
+After:
+```text
+function vsync(gpu, source, s):          // s.shown starts as none, s.skipped as 0
+    if source.frame == s.shown and s.skipped < 3:
+        s.skipped += 1
+        return
+    gpu.present(source.frame)            // now and then also the same frame, so that nothing looks stuck
+    s.shown = source.frame
+    s.skipped = 0
+// counted for 30 frames on a 60 Hz screen: 30 instead of 60 presents; a source that stands still
+// presents 1 frame in 4
+```
+
 ## duckstation-184 — Turn off unused language runtime features
 
 ### Generic form
@@ -2219,6 +2373,28 @@ function release(c, e):
 // simulated, 4 of 20 regions rewritten per frame: 21 instead of 394 entries held
 ```
 
+## duckstation-209 — Draw and clear only the pixels that need it
+
+### Generic form
+Before:
+```text
+function show(gpu, screen, image):       // image: x, y, w, h inside the screen
+    gpu.clear(0, 0, screen.w, screen.h)
+    gpu.draw_image(0, 0, screen.w, screen.h, image)    // the shader tests for pixels outside the image
+```
+After:
+```text
+function show(gpu, screen, image):
+    right, below = image.x + image.w, image.y + image.h
+    gpu.clear(0, 0, screen.w, image.y)   // four strips around the image, some may be empty
+    gpu.clear(0, below, screen.w, screen.h)
+    gpu.clear(0, image.y, image.x, below)
+    gpu.clear(right, image.y, screen.w, below)
+    gpu.draw_image(image.x, image.y, right, below, image)
+// counted: every pixel is written once instead of twice
+// on a GPU that draws in tiles clear everything at the start of the pass instead: that is free there
+```
+
 ## duckstation-210 — Compare batch-break keys against current state, not derived copies
 
 ### Generic form
@@ -2265,6 +2441,27 @@ function get_texture(p, w, h, will_upload):
     return create_texture(w, h)
 // counted, 10 temporary targets per frame, 1 of them filled by an upload: 1 instead of 10
 // textures
+```
+
+## duckstation-213 — Emit conditional-select instead of a branch in generated code
+
+### Generic form
+Before:
+```text
+function emit_pick(out, d, c, a, b):     // d = a if c != 0, else b
+    append(out, ["move", 6, b])
+    append(out, ["skip_if_zero", c, 1])
+    append(out, ["move", 6, a])
+    append(out, ["move", d, 6])
+```
+After:
+```text
+function emit_pick(out, d, c, a, b):
+    append(out, ["move", 6, b])
+    append(out, ["move_if_not_zero", 6, c, a])    // nothing to predict
+    append(out, ["move", d, 6])
+// timed with 1 in 6 instructions a selection: 1.1 to 1.3x faster when the data decide at random,
+// 0.82 to 0.86x when the choice is always the same; keep the branch there
 ```
 
 ## duckstation-216 — Reset only the used prefix of a large buffer
@@ -2390,6 +2587,28 @@ if overflow: trap()
 ```
 
 ## duckstation-226 — Promise no aliasing with restrict
+
+### Generic form
+Before:
+```text
+function scale(out, src, k, n):          // the compiler must assume that out may overlap src or k
+    for i in 0..n:
+        out[i] = src[i] * k[0]           // so k[0] is read again after each write
+```
+After:
+```text
+function scale(out, src, k, n):          // declared: out overlaps nothing else ("restrict")
+    f = k[0]                             // what the compiler may do now
+    whole = n - n % 4
+    for i in 0..whole step 4:
+        a, b, c, d = src[i], src[i + 1], src[i + 2], src[i + 3]
+        out[i], out[i + 1], out[i + 2], out[i + 3] = a * f, b * f, c * f, d * f
+    for i in whole..n:
+        out[i] = src[i] * f
+// timed: totals kept in a struct 0.87 to 1.3x with 16 items, 1.1 to 4.5x faster with more; a simple loop 0.95 to 1.3x from 1,000 items on, because the compiler tests
+// for an overlap itself, with 16 items anything from 0.19 to 1.3x: measure short loops
+// a caller that passes overlapping memory gets wrong results: check that in test builds
+```
 
 ### Opus 05974935 2008-03-25 · `libcelt/pitch.c` · `find_spectral_pitch`
 Signal: two same-typed temporary arrays obtained from an allocator and then read and written together in loops, with no aliasing annotation.
@@ -3089,6 +3308,35 @@ function run_draw(driver, r):
     return aligned_size(r)
 ```
 
+## duckstation-272 — Return one named object so the compiler can elide the copy
+
+### Generic form
+Before:
+```text
+function parse(text):
+    if length(text) == 0:
+        empty = make_record()            // a second object: the compiler cannot build both in place
+        empty.valid = false
+        return copy_of(empty)
+    r = make_record()
+    r.valid = true
+    r.words[0] = length(text)
+    return copy_of(r)
+```
+After:
+```text
+function parse(text, r):                 // r: the caller's place, handed over by the compiler
+    r.valid = false                      // the only local object, returned on every path
+    r.words = zeros(4)
+    if length(text) == 0:
+        return r
+    r.valid = true
+    r.words[0] = length(text)
+    return r
+// timed: 1.8 to 2.1x faster with 32 bytes, 2.4 to 4.3x with 256, 1.5 to 2.2x with 4 KB
+// a forced move of the local ("return move(r)") switches this off again
+```
+
 ## duckstation-273 — Format numbers with locale-free primitives, not streams
 
 ### Generic form
@@ -3178,6 +3426,35 @@ function on_command(op, have):
     e.run(have)
     return true
 // 40% of the calls short of input: 1.85-1.9x
+```
+
+## duckstation-281 — Bake decode-time flags into specialized handlers when the caller resolves them once
+
+### Generic form
+Before:
+```text
+function decode(word):
+    return {word: word, run: shift}
+function shift(g, word):                 // decodes amount and kind at every execution
+    n = (word >> 4) & 31
+    if (word & 1) != 0:
+        g[0] = u32(g[0] << n)
+    else:
+        g[0] = u32(g[0]) >>> n
+```
+After:
+```text
+function decode(word):                   // done once for code that runs many times
+    n = (word >> 4) & 31
+    if (word & 1) != 0:
+        return {word: word, run: shift_left_by(n)}
+    return {word: word, run: shift_right_by(n)}
+function shift_left_by(n):               // compiled code: one instance for each n, no test inside
+    return (g, word) => (g[0] = u32(g[0] << n))
+function shift_right_by(n):
+    return (g, word) => (g[0] = u32(g[0]) >>> n)
+// timed for loops over pixels whose variant was stored with the span: 1.2 to 1.5x faster with 4 pixels,
+// 1.7 to 6.4x from 32 on, 0.7 to 1.9x of a look-up by mode for each span
 ```
 
 ## duckstation-283 — Store a fixed-capacity container inline instead of behind a heap pointer
@@ -3866,6 +4143,37 @@ function end_frame(t):
 // scattered, 2.4% when close together; a merged list (pcsx2-273) 1.6% and 2.3%, in 6.9 and 1.1 calls
 ```
 
+## duckstation-328 — Skip redundant graphics-API state updates, and batch the ones you do make
+
+### Generic form
+Before:
+```text
+function draw_all(gpu, draws):
+    for d in draws:
+        gpu.set_pipeline(d.pipeline)
+        gpu.set_texture(d.texture)
+        gpu.set_line_width(d.width)
+        gpu.draw(d.mesh)
+```
+After:
+```text
+function draw_all(gpu, draws):           // starts unknown: other code may have changed the state
+    pipeline, texture, width = none, none, none
+    for d in draws:
+        if d.pipeline != pipeline:
+            gpu.set_pipeline(d.pipeline)
+            pipeline = d.pipeline
+        if d.texture != texture:
+            gpu.set_texture(d.texture)
+            texture = d.texture
+        if d.has_lines and d.width != width:    // only for pipelines that use it
+            gpu.set_line_width(d.width)
+            width = d.width
+        gpu.draw(d.mesh)
+// counted for draws in runs of about 10 with equal state: 16 times fewer state calls
+// forget the known state when another library has drawn in between
+```
+
 ## duckstation-331 — Coalesce many small scattered writes into a few block writes at load time
 
 ### Generic form
@@ -3889,6 +4197,33 @@ function apply_patch(mem, blocks):
     return mem
 // 3.9-8.0x when the writes form runs of 12
 // 0.7-0.8x when no two of them are neighbours
+```
+
+## duckstation-333 — Map guest memory into a reserved host address range so loads become one host instruction
+
+### Generic form
+Before:
+```text
+function read8(m, a):                    // table of pages; mirrors point to the same memory
+    page = m.pages[(a >> 12) & 1023]
+    if page == none:
+        return m.device(a)
+    return page[a & 4095]
+```
+After:
+```text
+function reserve(m):                     // once: a range as large as all addresses, nothing in it yet
+    m.range = reserve_range(1024 * 4096)
+    for p in 0..1024:                    // the same memory is shown at every mirror
+        if m.pages[p] != none:
+            show_at(m.range, p * 4096, m.pages[p])
+function read8(m, a):                    // one instruction; a page without memory raises a fault
+    x = load_or_fault(m.range, a & 4194303)
+    if x == none:                        // in the fault handler, not in the generated code
+        return m.device(a)
+    return x
+// timed: 1.6 to 1.7x faster than the table in generated code with 40 blocks, 1.4x with 1000
+// a fault takes microseconds: code that meets a device often must be changed to call it directly
 ```
 
 ## duckstation-334 — Speculate the fast path and backpatch it to a slow call on the first fault

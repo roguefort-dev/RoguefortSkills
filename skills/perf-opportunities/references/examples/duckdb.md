@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (129 cards)
+# Before/after examples for duckdb cards (130 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -3394,4 +3394,27 @@ function process(job)
         lowest = minimum of cost[k].estimate()
         drop every k with estimate > 1.25 * lowest
         if rounds == MIN + MIN / 2 + 1: best = candidate with the lowest estimate
+```
+
+## duckdb-154 — Keep instrumentation always available but free when off; expose engine decisions
+
+### Generic form
+Before:
+```text
+function trace(log, on, name, values):   // the caller has built the values already
+    line = name + ": " + join(values, ", ")
+    if on:
+        append(log, line)
+function work(log, on, items):
+    for x in items:
+        trace(log, on, "item", [text(x.id), describe(x)])
+```
+After:
+```text
+function work(log, on, items):           // on: a plain read, no lock around it
+    for x in items:
+        if on:                           // no text and no list are made while it is off
+            append(log, "item: " + text(x.id) + ", " + describe(x))
+// timed while off: 280 to 370x faster with 1 point per request, 100 to 180x with 8; equal while on
+// a switch read under a lock is 4 to 8x slower than this with 1 point, 2.5 to 2.8x with 8
 ```

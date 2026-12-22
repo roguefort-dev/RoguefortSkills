@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (104 cards)
+# Before/after examples for kafka cards (107 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -2743,6 +2743,27 @@ else:
 // gain is large only when the level check itself is slow
 ```
 
+## kafka-172 — Look up loggers once, never per request or per object
+
+### Generic form
+Before:
+```text
+function make_connection(loggers, id):
+    lock(loggers)
+    log = get(loggers.all, "net.Connection")
+    unlock(loggers)
+    return {id: id, log: log}
+```
+After:
+```text
+LOG = none
+function start(loggers):                 // once for the class
+    LOG = get(loggers.all, "net.Connection")
+function make_connection(loggers, id):
+    return {id: id, log: LOG}
+// timed: 39 to 43x faster, 21 to 23 ns less for each object
+```
+
 ## kafka-173 — Make metric recording one cheap branch: check enablement once, reuse a timestamp, skip empty sensors and unused quota checks
 
 ### Generic form
@@ -2770,6 +2791,55 @@ function on_batch(m, records):
         m.sensors.age.record(oldest, t)  // one value for the batch: differs by design
 // counted, batches of 500: 2,000x fewer clock readings, 500x fewer updates
 // a histogram of single values needs every record
+```
+
+## kafka-174 — Keep metric registries and hot counters free of contention and O(n) inserts
+
+### Generic form
+Before:
+```text
+function count(m, name, thread):
+    lock(m)
+    if not has(m.all, name):             // a hit waits here as well
+        m.all = copy_with(m.all, name, {cells: zeros(1)})    // a new copy of the whole map
+    get(m.all, name).cells[0] += 1
+    unlock(m)
+function value(m, name):
+    return sum(get(m.all, name).cells)
+```
+After:
+```text
+function count(m, name, thread):         // m.all: a map that many threads may read and change
+    c = get(m.all, name)
+    if c == none:
+        c = put_if_missing(m.all, name, {cells: zeros(8)})    // returns the one that is in the map
+    c.cells[thread % 8] += 1             // atomic; each cell in a cache line of its own
+function value(m, name):
+    return sum(get(m.all, name).cells)
+// timed: hits that share the lock 3.3 to 9x faster with 8 threads, 0.88 to 1.26x with 1; cells for
+// each thread 0.9 to 5.1x more with 8 threads, nothing with 1
+// a sum over cells is not a snapshot: do not steer by it
+```
+
+## kafka-175 — Build descriptive metric metadata lazily, and do not create metrics for disabled features
+
+### Generic form
+Before:
+```text
+function make_metric(name, tags):
+    return {name: name, info: describe(name, tags), value: 0}
+function info(m):
+    return m.info
+```
+After:
+```text
+function make_metric(name, tags):        // tags must not change later, or be copied here
+    return {name: name, tags: tags, info: none, value: 0}
+function info(m):
+    if m.info == none:
+        m.info = describe(m.name, m.tags)
+    return m.info
+// timed: 13 to 15x faster when nobody asks, 9 to 13x when 1% are read, equal when all are
 ```
 
 ## kafka-176 — Bound the memory of metrics: expire idle sensors, shrink buffers, share strings

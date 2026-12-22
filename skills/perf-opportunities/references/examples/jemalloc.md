@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (79 cards)
+# Before/after examples for jemalloc cards (86 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -1167,6 +1167,41 @@ fill(out, n):
     lock(s);  s.engine.fill(out, n);  unlock(s)
 ```
 
+## jemalloc-090 — Split coarse locks by data domain and lock only where shared state is touched
+
+### Generic form
+Before:
+```text
+function handle(c, op):
+    lock(c.all)                          // one lock, taken before the kind of the call is known
+    if op.kind == "stat":
+        c.stats[op.key] += 1
+    else if op.kind == "free":
+        append(c.free, op.key)
+    else:
+        set(c.map, op.key, op.value)
+    unlock(c.all)
+```
+After:
+```text
+function handle(c, op):                  // each lock in a cache line of its own, next to its data
+    if op.kind == "stat":
+        lock(c.stats_lock)
+        c.stats[op.key] += 1
+        unlock(c.stats_lock)
+    else if op.kind == "free":
+        lock(c.free_lock)
+        append(c.free, op.key)
+        unlock(c.free_lock)
+    else:
+        lock(c.map_lock)
+        set(c.map, op.key, op.value)
+        unlock(c.map_lock)
+// whoever needs two takes them in this order: stats, free, map
+// timed: 1.25 to 2.5x faster with 3 or 8 threads that write, equal with 1 thread, 0.8 to 1.1x when 9 of 10
+// only read one of them (let readers share there: 1.15 to 2.5x); side by side in one line 0.86 to 1.7x
+```
+
 ## jemalloc-092 — Mark items as in-flight, drop the lock, process, then reinsert
 
 ### Generic form
@@ -1421,6 +1456,27 @@ drain():                             // the single consumer
     process every node
 ```
 
+## jemalloc-115 — Use the lightest native lock primitive on each OS
+
+### Generic form
+Before:
+```text
+function make_lock():
+    return kernel_mutex()                // an object of the system: a system call for each use
+```
+After:
+```text
+function make_lock():                    // chosen when the program is built, checked once at the start
+    if can_wait_on_a_word():
+        return word_lock()               // 4 bytes, a call into the system only when it is taken
+    if has_slim_lock():
+        return slim_lock()
+    return kernel_mutex()
+// timed on Windows with 1 thread, each lock around an update of ~1 ns: slim lock 1.1 to 1.7x the time of a word
+// lock, critical section 1.5 to 2.1x, kernel object about 100x
+// slim locks may not be taken twice by one thread and promise no order
+```
+
 ## jemalloc-120 — Size the reusable-memory reserve by demand and let it decay over time
 
 ### Generic form
@@ -1524,6 +1580,35 @@ for each pos in progress:
     release(done, edge)
     done = edge
 # by design, up to STEP bytes stay mapped a little longer
+```
+
+## jemalloc-124 — Keep address space mapped and recycle it instead of unmapping
+
+### Generic form
+Before:
+```text
+function get_region(m, n):
+    return map_new(m, n)                 // new pages, filled with zeros one by one at the first use
+function give_back(m, r):
+    unmap(m, r)
+```
+After:
+```text
+function get_region(m, n):               // n: a multiple of the page size
+    for k in 0..length(m.kept):
+        r = m.kept[k]
+        if length(r.data) == n:
+            m.kept[k] = m.kept[length(m.kept) - 1]
+            remove_last(m.kept)
+            clear_contents(r)            // the contents may be old or zero: clear what must be zero
+            return r
+    return map_new(m, n)
+function give_back(m, r):
+    contents_not_needed(m, r)            // the system may take the pages, the addresses stay ours
+    append(m.kept, r)
+// timed on Windows against new pages, cleared before use: 1.1 to 2.5x faster with 256 KB; when 1/8 is used 1.7x
+// with 4 MB and 1.14 to 1.18x with 64 MB, when all is used 0.74 to 0.87x and 0.52 to 0.64x
+// one buffer that is simply kept was 1.5 to 28x faster than either: give pages up only when idle
 ```
 
 ## jemalloc-125 — Track which memory is already zero and never zero or check it twice
@@ -1749,6 +1834,41 @@ function choose(free, n):                // a tree that is ordered by address do
     return best
 // simulated, blocks of mixed lifetimes, three mixes of sizes: 8, 13, 14% fewer pages in use; the
 // tightest fit (best fit) needs another 2 to 3% less, but its heap ends as high
+```
+
+## jemalloc-141 — Choose the fit policy per pool by how soon its memory will be reused
+
+### Generic form
+Before:
+```text
+function allocate(pool, n):              // one rule for every pool: lowest address that fits
+    best = none
+    for r in pool.free:
+        if r.size >= n and (best == none or r.at < best.at):
+            best = r
+    if best != none:
+        take_out(pool.free, best)
+    return best
+```
+After:
+```text
+function allocate(pool, n):
+    if pool.reused_soon:                 // last freed first: warm in the cache, found at once
+        for k in length(pool.free) - 1..=0 step -1:
+            r = pool.free[k]
+            if r.size >= n:
+                take_out(pool.free, r)
+                return r
+        return none
+    best = none                          // long-lived memory: keeps the high end free
+    for r in pool.free:
+        if r.size >= n and (best == none or r.at < best.at):
+            best = r
+    if best != none:
+        take_out(pool.free, best)
+    return best
+// timed: any fit 1.7 to 2.8x faster with 100 living blocks, 9.6 to 15.5x with 1,000 to 3,000; it needed 1.4 to
+// 2.4x the bytes asked for, the lowest address 1.2 to 1.5x
 ```
 
 ## jemalloc-142 — Refuse to split a much larger free block for a small request
@@ -2003,4 +2123,79 @@ function read_total(shards):
     return n
 // simulated with random schedules: no count lost; count_free with a load and a store instead: 43% lost
 // so a writer that is added later must hold the lock as well, or use fetch_add
+```
+
+## jemalloc-158 — Place counters where the work already touches memory, and keep report-only data out of hot structs
+
+### Generic form
+Before:
+```text
+function on_alloc(pool, size):
+    lock(pool)
+    s = pool.stats                       // a block of its own, seldom in the cache
+    s.count += 1
+    s.bytes += size
+    unlock(pool)
+```
+After:
+```text
+function on_alloc(pool, size):           // pool: lock, count and bytes in one cache line
+    lock(pool)                           // brings the line in anyway
+    pool.count += 1
+    pool.bytes += size
+    unlock(pool)
+// timed with 20,000 pools: 1.5 to 1.6x faster
+// names and limits that only the report needs go the other way, out of this line
+```
+
+## jemalloc-160 — Resolve a hierarchical name prefix once, then query many leaves
+
+### Generic form
+Before:
+```text
+function read_all(tree, arena, leaves):
+    out = []
+    for leaf in leaves:
+        append(out, find(tree, ["stats", "arenas", arena, leaf]))    // four steps by name
+    return out
+```
+After:
+```text
+function read_all(tree, arena, leaves):
+    out = []
+    node = find(tree, ["stats", "arenas", arena])    // once for the common part
+    if node == none:
+        for leaf in leaves:
+            append(out, none)
+        return out
+    for leaf in leaves:
+        append(out, find(node, [leaf]))
+    return out
+// timed as counters below a known prefix: 5.4 to 7.9x faster than the whole name with 1 thread,
+// 17 to 56x with 8; counters that the owner keeps itself are 5.4 to 9.5x faster still with 1 thread
+// look the prefix up again when the tree is rebuilt
+```
+
+## jemalloc-161 — Give frequent pollers a cheap direct path to live counters
+
+### Generic form
+Before:
+```text
+function poll(stats, name):              // called for every request by a cache that watches its size
+    lock(stats)
+    v = get(stats.all, name).value
+    unlock(stats)
+    return v
+```
+After:
+```text
+function open_counter(stats, name):      // once
+    lock(stats)
+    c = get(stats.all, name)             // stays at its place as long as its owner lives
+    unlock(stats)
+    return c
+function poll(c):
+    return c.value                       // one load
+// timed: 41 to 56x faster than by name under a lock that nobody else wants
+// the value may lag behind a little; the address is a part of the interface from now on
 ```

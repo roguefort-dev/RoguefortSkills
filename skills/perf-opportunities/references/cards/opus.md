@@ -1,4 +1,4 @@
-# Opus — technique cards (70)
+# Opus — technique cards (69)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### opus-NNN " opus.md
 
@@ -401,14 +401,6 @@ Why it is faster: When a decaying signal reaches the subnormal range, many CPUs 
 Applies elsewhere: Audio / DSP: IIR filters, reverbs and resamplers fed silence • ML / numerics: recurrent states that decay toward zero • Games / graphics: damped physics and smoothing filters
 Watch out: The offset must be negligible relative to the signal; setting flush-to-zero and denormals-are-zero modes is an alternative where the whole process can use them.
 Seen in Opus: 6b151b8b 2025-11-19 In `dred_convert_to_16k` (`dnn/dred_encoder.c`) the downmix written into the upsampling buffer now has `VERY_SMALL` added to every sample, for both mono and stereo paths; commit message says "Fixes a denormal issue in DRED encoding", no measurement given. • Also seen in speexdsp (speexdsp-024): 69a5f8a9a9 2003-11-12 Fills silent excitation with 1e-30 instead of zero, reported as a fix for "the performance problem caused by underflows". • e92f830694 2005-04-29 Raised the constant to 1e-15 and also added it inside the decaying pitch-repetition loops, where a start value alone keeps shrinking.
-
-### opus-077 — Make configuration values compile-time constants in specialised builds
-Lens: compiler-build · Source: Opus
-Principle: Access parameters like channel count through a macro that becomes a literal in specialised builds, and derive sizes from constants inside functions rather than passing them as arguments.
-Why it is faster: A literal channel count of one lets the compiler drop the channel loop, fold strides to one and delete stereo-only code. Sizes derived from visible constants allow unrolling and fixed trip counts that a runtime argument prevents.
-Applies elsewhere: Embedded: mono-only or fixed-rate firmware builds • Native / systems: C++ template parameters or Rust const generics for fixed sizes • Games / graphics: shader permutations compiled per feature set
-Watch out: Each specialised build is another configuration to test; keep the general build in CI as well.
-Seen in Opus: 05e56c4d 2008-04-10 `libcelt/modes.h` adds `#define CHANNELS(mode) (1)` under `DISABLE_STEREO` (else `(mode)->nbChannels`); `compute_band_energies`, `normalise_bands`, `quant_bands` and others in `libcelt/bands.c` and `libcelt/celt.c` now use `const int C = CHANNELS(m)`, and `renormalise_bands`/`stereo_mix` are wrapped in `#ifndef DISABLE_STEREO`. No measurement given. • f11d6f49 2008-04-18 `find_spectral_pitch` in `libcelt/pitch.c` dropped the `overlap`, `lag` and `C` parameters and now sets `const int C = CHANNELS(m)`, `const int overlap = OVERLAP(m)` and `const int lag = MAX_PERIOD` locally; the caller in `libcelt/celt.c` was updated. No measurement given. • ba11d783 2008-04-21 `intra_prediction()`, `intra_unquant()` and `intra_fold()` in `vq.c` dropped their `int C` parameter and take the mode instead, computing `const int C = CHANNELS(m)`, where `CHANNELS(mode)` is defined as `(1)` under `DISABLE_STEREO`. Commit: "so the single-channel case can be optimised"; no measurement given.
 
 ### opus-080 — Let the compiler vectorise simple kernels with targeted flags
 Lens: compiler-build · Source: Opus · Also: SoundTouch, Faiss

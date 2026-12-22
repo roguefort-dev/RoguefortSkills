@@ -1,4 +1,4 @@
-# ares — technique cards (83)
+# ares — technique cards (79)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ares-NNN " ares.md
 
@@ -370,14 +370,6 @@ Applies elsewhere: maintaining a sorted-list invariant on insert instead of re-s
 Watch out: Measured: 0.97-0.98x in an interpreter; it can pay only in generated code.
 Seen in ares: The N64 CPU and RSP epilogues did `ipu.r[0] = 0` after every instruction. Now only the interpreter does that. The recompiler returns early for simple ops whose destination is r0 (`ADDIU`, `ORI`, `LUI` and others: `if(Rtn == 0) return 0;`), and emits `emitZeroClear(Rtn)` after calls to helpers such as `ADDI` or `LDL` that must still raise exceptions. For the RSP, the decoder's `r.def` bit 0 decides when to emit `mov32(mem(R0), imm(0))`. 401aab6d6 2024-07 “n64: clear r0 only when it was written to (#1580)” · 5453fe084 2024-08 “n64: (rsp/recompiler) clear r0 only when necessary (#1581)”
 
-### ares-092 — Replace per-instruction helper calls with inline generated code
-Lens: jit-interpreters · Source: ares
-Principle: A call out of generated code into a general-purpose helper costs a call, an argument setup and a switch, all repeated per instruction. Turn the helper's state machine into plain state variables that the generated code updates inline, and handle rare cases, like an incoherent cache, by declining to compile and falling back to the interpreter. The emitted code gets larger, but the hot loop no longer leaves the JIT.
-Why it is faster: —
-Applies elsewhere: inlining bounds or tag checks into bytecode JIT output, replacing virtual "onTick" hooks with data-driven flags, compiling regexes to code instead of interpreting state tables.
-Watch out: —
-Seen in ares: `CPU::instructionEpilogue` held a 7-case `branch.state` switch. This was replaced by a `Pipeline{pc,nextpc,state,nstate}` that the recompiler updates with inline `mov`/`add`/`test` and exits on `jumpEpilog(flag_nz)`. The JIT was then restricted to code running from the icache, and the epilogue call was removed: the icache is simulated by a `jitFetch` call once per 32-byte line, plus an inline `step(2)`. Blocks whose icache is not coherent return `nullptr` and run interpreted. 12f0d0470 2024-08 “n64: remove branch state machine from epilogue (#1598)” · f43da416f 2024-09 “n64: refactor devirtualize and memory ops, force JIT only with instruction cache (#1635)” · 863593ed7 2024-10 “n64: remove call to epilogue function from the jit (#1663)”
-
 ### ares-094 — Batch ticks with compile-time counts and unswitch loops
 Lens: compiler-build · Source: ares
 Principle: If an inner routine runs N times in a row with the same enable flags, pass N and the per-instance constants as template arguments. Test the flags once outside the batch and loop inside the callee. The compiler can then unroll the loop and drop impossible cases, such as features a given instance never has.
@@ -417,14 +409,6 @@ Why it is faster: —
 Applies elsewhere: nested `disable_irq`/`enable_irq` counters in kernels, reentrant locks, nested transaction savepoints.
 Watch out: The same counter spares nested critical sections the shared store and full fence that the outermost entry needs.
 Seen in ares: On Apple silicon, `memory::jitprotect` called `pthread_jit_write_protect_np` on every call. It now keeps a `static thread_local s32 depth` and switches only on 0→1 for writable and 1→0 for executable, with a debug-build throw on unmatched calls. 9a8e7f8b6 2023-11 “recompiler: allow jitprotect() calls to be nested (#1306)” • Also seen in crossbeam (crossbeam-060): 24f09ce4 2015-08-21 "Make pinning actually reentrant": entering returns at once if the thread is already inside. • 93934913 2017-01-27 Collect garbage only on the outermost entry; doing so in nested sections could advance the epoch wrongly.
-
-### ares-101 — Generate instrumentation only while it is switched on
-Lens: jit-interpreters · Source: ares
-Principle: Diagnostic hooks in generated code cost something on every execution. Emit them only when the feature is enabled, and when it is toggled, flush the code cache so the code is regenerated with or without the hooks. Normal runs pay nothing.
-Why it is faster: —
-Applies elsewhere: dynamic tracing (eBPF or DTrace probes patched in on demand), feature-flagged logging compiled out of hot paths, re-JITting with profiling counters only during warm-up.
-Watch out: —
-Seen in ares: The SH-2, N64 CPU/RSP and PS1 recompilers gained `callInstructionPrologue`, which emits a `call(&...::instructionPrologue)` per instruction only when the tracer is active. `Tracer::setToggle` registers a callback that flushes the recompiler when tracing is turned on or off. cd11421d7 2023-11 “recompiler: enable instruction tracing w/recompilers (#1301)”
 
 ### ares-104 — Sleep for the computed drain time instead of spinning
 Lens: io · Source: ares
@@ -474,14 +458,6 @@ Applies elsewhere: SQLite's amalgamation, CMake `UNITY_BUILD` in game engines, b
 Watch out: —
 Seen in ares: The `ARES_UNITY_CORES` option adds a `<core>.cpp` per core (for example `a26.cpp` including `cpu.cpp`, `tia.cpp` and the rest), and `#pragma once` deduplicates the headers. The commit reports CI builds going from 9m16s to 6m47s, and speed gains of Knuckles Chaotix 101→108 VPS and Snowboard Kids 66→69 VPS. 2ed2ed34b 2025-01 “build: Add option to build cores as single compilation units (#1746)” • Also seen in mimalloc (mimalloc-037): 26a874eb3f 2019-06-19 First import: src/static.c already exists as a single file that includes the other sources. • f650cab4f3 2026-10-09 "for better codegen, we prefer the static.c single source for release builds"; also marks two arena iteration functions as force-inline so that their callbacks can be inlined. • Also seen in LuaJIT (luajit-090): 55b1695971 2009-12-08 The makefile has an amalgamation target that builds the core from the single file ljamalg.c.
 
-### ares-110 — ThinLTO with an incremental cache
-Lens: compiler-build · Source: ares
-Principle: Full LTO re-optimizes the whole program on every link. ThinLTO does summary-based cross-module optimization in parallel and can cache per-module results, so incremental links take seconds or less while keeping most of the cross-module inlining.
-Why it is faster: —
-Applies elsewhere: Chromium and Android native builds, Rust's `lto = "thin"`, large C++ services that need fast relinks.
-Watch out: —
-Seen in ares: The clang build switched from `-flto` to `-flto=thin`, with `--thinlto-cache-dir` or `-cache_path_lto` (`-lldltocache` under clang-cl), and lld became the default linker off macOS. The commit says incremental LTO links dropped "from tens of seconds to less than a second". libco's `co_swap_function` needed external linkage to work under ThinLTO. 65a3d38a2 2023-03 “build: enable clang ThinLTO” · 4b2b00a83 2023-03 “nall: use llvm's lld linker with clang”
-
 ### ares-111 — Keep frequently changing constants out of widely included headers
 Lens: compiler-build · Source: ares · Also: H2O
 Principle: A value that changes every release, if it is defined in a header everything includes, forces a full rebuild each time it changes. Declare it `extern` in the header and define it in one source file, so only that file recompiles.
@@ -513,14 +489,6 @@ Why it is faster: —
 Applies elsewhere: tagged pointers that use the low bits as flags; a hash-table slot whose key 0 means empty.
 Watch out: —
 Seen in ares: Both the emulated icache and dcache lines replaced `bool valid; u32 tag;` with `u32 tagKey` (bit 0 = valid). `hit()` becomes `valid() && (tagKey & ~1u) == t`, and the JIT compares `tagKey` with `(paddr & ~0xfff) | 1` in one instruction. f241c4095 2026-04 “n64: optimize dcache to use a single word with both tag and valid bit”
-
-### ares-129 — Emulate cache lookups inline in generated code
-Lens: jit-interpreters · Source: ares
-Principle: An emulated cache hit is the common case, so test it inline with a computed line address and one compare, and call into the emulator only on a miss. A memory access then costs a few host instructions in place of a function call.
-Why it is faster: —
-Applies elsewhere: software TLB fast paths in QEMU; inline lookup of a per-thread allocation cache.
-Watch out: —
-Seen in ares: Instruction fetch used to call `CPU::jitFetch`. It is now `cmp32(IcacheTagKeyMem(lineIndex), imm(expectedTagKey))` with a deferred `jitIcacheFillMiss`. Aligned loads compute the dcache line pointer from `(addr>>4)&0x1ff`, compare `tagKey`, add 2 cycles and read the word directly. A miss falls back to the interpreter. b698206d0 2026-04 “n64: in CPU JIT, inline fastpath of icache hit check” · 9e6be60b9 2026-04 “n64: implement all aligned load opcodes in JIT”
 
 ### ares-130 — Speculate on conventions for stack and global pointers
 Lens: jit-interpreters · Source: ares

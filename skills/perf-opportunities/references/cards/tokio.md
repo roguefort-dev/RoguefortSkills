@@ -1,4 +1,4 @@
-# Tokio — technique cards (81)
+# Tokio — technique cards (79)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### tokio-NNN " tokio.md
 
@@ -466,14 +466,6 @@ Applies elsewhere: Web / backend: configuration reload, feature-flag snapshots, 
 Watch out: intermediate values are lost by design, so don't use this for events or deltas that must all be processed.
 Seen in Tokio: 70f4fc481c 2019-02-22 "sync: Add watch, a single value broadcast channel" that "only retains the last sent value". • 116a18b849 2020-01-29 Receivers shrank from 4 words to 2 by using the `Arc` address as identity and moving the version into the shared state (an `AtomicUsize` read with Relaxed). • b921fe45ac 2023-02-17 Waiters spread over 8 `Notify` instances chosen at random. `notify_waiters` loops over all of them. • Also seen in NATS (nats-119): 48fd559bfc 2022-01-13 Raft `updateLeadChange`: `leadc` capacity went from 8 to 1. On a full channel it dequeues the stale value and retries. The old code logged "Failed to post lead change".
 
-### tokio-088 — Swap in a leaner lock implementation behind a build flag
-Lens: concurrency · Source: Tokio
-Principle: Word-sized locks with adaptive spinning, no poisoning and no heap allocation beat older platform mutexes. Offer them as an opt-in dependency behind a uniform internal shim.
-Why it is faster: A one-byte or one-word lock with a user-space fast path and brief spinning avoids syscalls on short contention and takes less memory per instance. A poison-handling shim keeps call sites identical whichever implementation is compiled in, and the feature gate keeps compile time low for users who don't need it.
-Applies elsewhere: Native / systems: futex-based mutexes or abseil `Mutex` instead of pthread defaults; a fast allocator (mimalloc/jemalloc) behind a build flag. • Data / databases: custom latches in the buffer manager behind a stable latch API.
-Watch out: platform mutexes improve over time, so re-benchmark periodically. Lock semantics (fairness, poisoning, reentrancy) must match across implementations.
-Seen in Tokio: e35038ed79 2020-01-24 Added the `parking_lot` feature, "more efficient than the ones in std". • cc8a662598 2020-05-06 Added `RwLock` to the shim. 444660664b 2020-09-25 Poison-handling shim so call sites stay uniform. • 1923350880 2020-10-12 Included `parking_lot` in the `full` feature.
-
 ### tokio-090 — Try-lock first to skip the lock-ordering retry dance
 Lens: concurrency · Source: Tokio
 Principle: When lock order says parent-before-child but you already hold the child, first `try_lock` the parent. Fall back to unlock-child, lock-parent, relock-child (and revalidate) only if that fails.
@@ -633,14 +625,6 @@ Why it is faster: A shared `fetch_add` on every poll bounces a cache line betwee
 Applies elsewhere: Web / backend: Prometheus-style clients with per-thread or per-core counter cells, summed at scrape time (Java `LongAdder`). • Native / systems: Per-CPU kernel statistics. Game-engine frame counters merged once per frame. • Data / databases: Per-connection query counters folded into global stats when the connection goes idle.
 Watch out: Publication frequency trades freshness for overhead. Counters that drive control decisions (autoscaling, adaptive intervals) may need more frequent publishing than dashboards do. Within one long call, keep the counts in local variables and add them to the shared totals once at its end.
 Seen in Tokio: 98578a6f4a 2021-08-27 `WorkerStatsBatcher { park_count, steal_count, poll_count }` with plain `u64`s, `submit()` doing `store(..., Relaxed)`, and `#[repr(align(128))] WorkerStats`, one per worker. • f45320a9c0 2021-11-08 Added busy-duration tracking the same way. • 8a2408edcf 2026-10-23 Each LIFO-slot poll is recorded separately in the poll-time histogram, so the data used for tuning reflects every poll. • Also seen in Faiss (faiss-082): 5b83ec6856 2026-03-11 Replaced a critical section in the statistics of a binary graph search by an atomic addition; the message puts lock contention at 87% of CPU time. • 5dcef1858d 2026-03-13 Went on to a reduction over the loop instead of updates from a destructor. • 2496f63f76 2026-09-23 Changed statistics of concurrent searches to relaxed atomics; the message shows 0.117 against 21.866 million operations per second at 64 threads. • fdb9535c15 2026-09-26 Added a process-wide switch, since the counters still took 74.14% of user cycles at 64 threads.
-
-### tokio-117 — Make instrumentation compile out, and borrow rather than clone on the poll path
-Lens: networking · Source: Tokio
-Principle: Instrumentation that is disabled should cost nothing: replace it with a zero-sized mock or a compile-time-false branch. Instrumentation that is enabled should avoid refcount traffic and allocation on every poll.
-Why it is faster: A runtime "metrics enabled?" check still costs a load and a branch per event, and it keeps counter fields in hot structs. A mock module or `cfg!` guard lets the compiler delete the code and the fields. Entering a tracing span via `clone().entered()` costs an atomic increment and decrement per poll, while `enter()` on a borrowed span costs neither.
-Applies elsewhere: Web / backend: Gate verbose tracing behind build flags or tree-shakeable modules. Pass OpenTelemetry context by reference, not by copying per call. • Embedded: Use macros that expand to nothing in release firmware, so trace points cost neither flash nor cycles. • Native / systems: Use static tracepoints (USDT, kernel static keys) that are a nop until enabled.
-Watch out: If production builds exclude the instrumentation, you can't turn it on in production. Pick which signals must always be available and make those cheap instead.
-Seen in Tokio: 98578a6f4a 2021-08-27 `runtime/stats/mock.rs`: the stats types compile to no-ops when the feature is off. • fccc28f1d0 2026-04-08 The eager-handoff check is guarded by `cfg!(tokio_unstable)`, so it compiles out of stable builds. • 5f52f113d4 2026-06-23 `oneshot::Receiver::poll` and `Sleep::poll_elapsed`: `self.resource_span.clone().entered()` became `this.resource_span.enter()`.
 
 ### tokio-120 — Expose the batch sizes and intervals that trade latency for throughput
 Lens: networking · Source: Tokio

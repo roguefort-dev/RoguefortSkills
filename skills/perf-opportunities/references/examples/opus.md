@@ -1,4 +1,4 @@
-# Before/after examples for opus cards (70 cards)
+# Before/after examples for opus cards (69 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## opus-NNN /{p=1;print;next} /^## /{p=0} p' opus.md
@@ -3678,36 +3678,6 @@ if (enc->channels == 1) {
     for (i=0;i<in_len;i++) downmix[up*i] = FLOAT2INT16(.5*up*(in[2*i]+in[2*i+1]))+VERY_SMALL;
 }
 /* ... downmix is then filtered/resampled to 16 kHz ... */
-```
-
-## opus-077 — Make configuration values compile-time constants in specialised builds
-
-### Opus 05e56c4d 2008-04-10 · `libcelt/bands.c` · `compute_band_energies`
-Signal: Hot loops whose stride and outer iteration count come from a runtime struct field that, in common deployments, always holds the same small value.
-Source: https://github.com/xiph/opus/commit/05e56c4d (BSD-3-Clause)
-Before:
-```c
-int i, c, B, C;
-B = m->nbMdctBlocks;
-C = m->nbChannels;
-for (c=0;c<C;c++)
-   for (i=0;i<m->nbEBands;i++)
-      for (j=B*eBands[i];j<B*eBands[i+1];j++)
-         maxval = MAX32(maxval, ABS32(X[j*C+c]));
-```
-After:
-```c
-#ifdef DISABLE_STEREO
-#define CHANNELS(mode) (1)
-#else
-#define CHANNELS(mode) ((mode)->nbChannels)
-#endif
-int i, c;
-const int C = CHANNELS(m);
-for (c=0;c<C;c++)
-   for (i=0;i<m->nbEBands;i++)
-      for (j=eBands[i];j<eBands[i+1];j++)
-         maxval = MAX32(maxval, ABS32(X[j*C+c]));
 ```
 
 ## opus-080 — Let the compiler vectorise simple kernels with targeted flags

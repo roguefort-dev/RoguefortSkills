@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (142 cards)
+# Before/after examples for rocksdb cards (144 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -1804,6 +1804,37 @@ function new_txn(options):
 // options must outlive the transaction, and a large member makes the parent costly to move
 ```
 
+## rocksdb-082 — Remove hidden copies: move, borrow, and point to static data
+
+### Generic form
+Before:
+```text
+function status_text(code):
+    return copy_of(TEXTS[code])          // a new string for each call
+TEXTS = ["ok", "not found", "the value is too large"]
+function total(list):
+    own = copy_of(list)                  // passed by value
+    return sum(own)
+function next_event(q):
+    e = copy_of(q.list[q.at])            // 128 bytes, two fields are used
+    q.at += 1
+    return e.time + e.kind
+```
+After:
+```text
+TEXTS = ["ok", "not found", "the value is too large"]
+function status_text(code):
+    return TEXTS[code]                   // points to fixed text
+function total(list):                    // borrowed: only read, only during the call
+    return sum(list)
+function next_event(q):
+    e = q.list[q.at]                     // look at it in its place, then pass over it
+    q.at += 1
+    return e.time + e.kind
+// timed: fixed text 21 to 32x faster; a list 13 to 17x with 4 numbers, 4 to 7x with 100, 2.4 to 39x with
+// 10,000; records of 128 bytes 2.0 to 2.8x. The place must not be filled again while it is in use
+```
+
 ## rocksdb-084 — Request exactly what the allocator will hand you
 
 ### Generic form
@@ -3408,6 +3439,31 @@ parallel for w in 0..WORKERS:
 for w in 0..WORKERS:
     shared.append_all(own[w])
 # same items; readers see them only after the merge
+```
+
+## rocksdb-170 — Pipeline the stages of a serialized write path
+
+### Generic form
+Before:
+```text
+function write_group(db, group):         // one leader does both stages
+    lock(db.writer)
+    append_log(db, group)
+    apply(db, group)
+    unlock(db.writer)
+```
+After:
+```text
+function write_group(db, group):
+    lock(db.log_queue)                   // the next group writes its log while this one is applied
+    append_log(db, group)
+    lock(db.apply_queue)                 // taken before the first is given up: the order stays
+    unlock(db.log_queue)
+    apply(db, group)                     // readers see it only from here on
+    unlock(db.apply_queue)
+// timed as two stages in two threads: 1.8 to 1.9x faster with even stages of 2 us, 1.3 to 1.5x with 20 us and
+// 256 KB each, 0.8 to 1.0x with uneven stages and no place between them; counted: the log of a group overlaps
+// the work of the one before
 ```
 
 ## rocksdb-172 — Accumulate shared updates privately and publish them in bulk

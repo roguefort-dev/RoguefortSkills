@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (66 cards)
+# Before/after examples for tokio cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -1039,6 +1039,39 @@ function poll_ready(s, waker):           // s.waker starts as none; only this ta
     return false
 // counted, a task polls 100 times before it is ready: 1 copy instead of 100
 // if another thread can take the waker, change it only under the protocol of the state word
+```
+
+## tokio-064 — Lend a borrowed handle during a call; refcount only when it escapes
+
+### Generic form
+Before:
+```text
+function poll(task, io):
+    task.refs += 1                       // atomic: the waker counts as an owner
+    waker = {task: task, owned: true}
+    ready = io.poll(waker)
+    release(waker)
+    return ready
+function keep(io, waker):
+    waker.task.refs += 1
+    io.waiting = {task: waker.task, owned: true}
+function release(waker):
+    if waker.owned:
+        waker.task.refs -= 1
+```
+After:
+```text
+function poll(task, io):
+    waker = {task: task, owned: false}   // lent: the poller holds the task during the call
+    return io.poll(waker)                // nothing to give back
+function keep(io, waker):                // only who keeps it counts
+    waker.task.refs += 1
+    io.waiting = {task: waker.task, owned: true}
+function release(waker):
+    if waker.owned:
+        waker.task.refs -= 1
+// timed: 2.5 to 3x faster for a call that does nothing else (1.4 ns less), 1.24 to 1.39x when 1 call in 64 keeps
+// it in a list; a count that is not atomic gains 2.2x where one thread owns everything
 ```
 
 ## tokio-066 — One static vtable per concrete type, with thin handles to a single block

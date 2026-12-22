@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (118 cards)
+# Before/after examples for postgresql cards (119 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -3116,6 +3116,35 @@ function build_leaves(keys):
     return pages
 // simulated, 5% more keys at random places: 4 page splits instead of 498, for 11% more pages
 // for data that never changes, fill the pages
+```
+
+## postgresql-215 — Make instrumentation cheap enough to leave on
+
+### Generic form
+Before:
+```text
+function run_node(node, instrument):
+    start = system_clock()
+    row = node.next()
+    node.time += system_clock() - start
+    node.rows += 1
+    return row
+```
+After:
+```text
+function run_node(node, instrument):
+    if instrument == "rows":             // most questions need only the counts
+        row = node.next()
+        node.rows += 1
+        return row
+    start = cycle_counter()              // of the processor; to ns only in the report
+    row = node.next()
+    node.time += cycle_counter() - start
+    node.rows += 1
+    return row
+// timed: counting costs nothing measurable; around 5 ns of work the counter of the processor was 3.5x faster
+// than the system clock and still 3.3x slower than no timing; no difference from 60 ns of work on
+// check at the start that the counter runs at a steady rate, else use the system clock
 ```
 
 ## postgresql-217 — Keep telemetry in memory and persist it rarely, on demand

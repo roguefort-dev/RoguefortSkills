@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (59 cards)
+# Before/after examples for ares cards (61 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -373,6 +373,36 @@ on run:
     if h not in store: store[h] = translate(region)
     run(store[h])
 // pays when translation costs much more than the hash and the same programs return
+```
+
+## ares-049 — Make cache entries smaller so partial overwrites don't evict everything
+
+### Generic form
+Before:
+```text
+function block_at(m, pc):                // one entry for 1024 words
+    k = pc >> 10
+    e = m.entry[k]
+    if e == none or not same_words(m.ram, e.words, k << 10):
+        e = {words: slice(m.ram, k << 10, (k + 1) << 10), code: zeros(1024)}
+        m.entry[k] = e
+    if e.code[pc & 1023] == 0:
+        e.code[pc & 1023] = translate(m, pc)
+    return e.code[pc & 1023]
+```
+After:
+```text
+function block_at(m, pc):                // one entry for 64 words; a block ends at the edge of its slice
+    k = pc >> 6
+    e = m.entry[k]
+    if e == none or not same_words(m.ram, e.words, k << 6):    // in practice a flag set by writes
+        e = {words: slice(m.ram, k << 6, (k + 1) << 6), code: zeros(64)}
+        m.entry[k] = e
+    if e.code[pc & 63] == 0:
+        e.code[pc & 63] = translate(m, pc)
+    return e.code[pc & 63]
+// timed: 1.3 to 1.8x faster than blocks of a whole page when writes hit near code and blocks run often,
+// 1.0 to 1.4x when they run rarely, 0.72 to 0.99x when no write comes near code
 ```
 
 ## ares-051 — Two-level lookup: a direct-mapped fast path backed by a content-hashed store, with dirty bits
@@ -821,6 +851,46 @@ function step(cpu, x):
     execute(cpu, x)
 // 0.97-0.98x in an interpreter: one store to a cached line is free there
 // pays in generated code, where the store disappears together with the useless operation
+```
+
+## ares-094 — Batch ticks with compile-time counts and unswitch loops
+
+### Generic form
+Before:
+```text
+function step(t, n):
+    for i in 0..n:
+        tick(t)
+function tick(t):                        // a call for each tick
+    if not t.on:
+        return
+    t.count -= 1
+    if t.count == 0:
+        t.count = t.reload
+        t.fired += 1
+    if t.has_sweep and t.sweep > 0:
+        t.sweep -= 1
+```
+After:
+```text
+function step_plain(t, n):               // for timers without a sweep; n is a constant at each caller
+    if not t.on:                         // nothing in the loop changes t.on
+        return
+    for i in 0..n:
+        t.count -= 1
+        if t.count == 0:
+            t.count = t.reload
+            t.fired += 1
+function step_sweep(t, n):               // for the one timer that has it
+    step_plain(t, n)
+    if t.on:
+        t.sweep = max(0, t.sweep - n)
+function step(t, n):
+    if t.has_sweep:
+        step_sweep(t, n)
+    else:
+        step_plain(t, n)
+// timed with 8 ticks at a time: 2.9 to 3.6x faster, 2.2 to 3.5x of it from the loop inside the function
 ```
 
 ## ares-096 — Compute small calendar facts arithmetically

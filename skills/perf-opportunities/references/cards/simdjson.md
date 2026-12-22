@@ -1,4 +1,4 @@
-# simdjson — technique cards (73)
+# simdjson — technique cards (72)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### simdjson-NNN " simdjson.md
 
@@ -433,14 +433,6 @@ Why it is faster: GCC's generic tuning splits unaligned 256-bit loads and stores
 Applies elsewhere: Native / systems: AVX2 code built with GCC generic tuning; popcount/ctz-heavy code (bitmaps, HyperLogLog) built with MSVC. • Embedded: Vendor compilers without builtins: use explicit intrinsics, verified in the disassembly.
 Watch out: Workarounds outlive the bugs they address; tie each to a compiler version check or a benchmark so it can be removed later.
 Seen in simdjson: a3d3e347a2 2021-03-01 Adds `-mno-avx256-split-unaligned-load -mno-avx256-split-unaligned-store` for GCC on x86. • 431aed6e88 2018-09-30 Builds with `-O3` "as the results are better with GCC". • 17f5d0517d 2018-11-09 Switches to the more common `__tzcnt_u64`; a53d95099c 2019-07-29 adds an intrinsic-based flatten (`_mm_tzcnt_64`, `_blsr_u64`, `_popcnt64`) for Visual Studio; 6788b12d65 2019-08-01 reverts the clever trailing-zero use after "major performance regression under haswell+ for stage 1", keeping `_blsr_u64`. • 49c7654a70 2022-06-02 and f91a1ae07e 2022-05-26 enable AVX-512 by default, including on Visual Studio 2019+.
-
-### simdjson-086 — Keep heavy headers and instantiations out of every translation unit
-Lens: platform · Source: simdjson
-Principle: Avoid includes and explicit template instantiations that force every user of a header to compile and initialize code it does not use, and keep one copy of each large table per program.
-Why it is faster: This saves build time and binary size more than runtime: `<iostream>` brings static initializers that cannot be dead-stripped when libstdc++ is linked statically, and explicit instantiations in a header make every TU compile and optimize the whole component. Tables defined per TU or per ISA namespace are duplicated, wasting cache and binary space.
-Applies elsewhere: Native / systems: Header-only C++ libraries; large generated tables (Unicode, CRC) in multi-ISA builds. • Embedded: Avoid iostream entirely to keep static init and image size down. • Web / backend: The same idea as tree-shaking-friendly imports in JS bundles.
-Watch out: Moving instantiations out of headers can lose inlining at call sites; keep hot paths header-visible.
-Seen in simdjson: d036fdf919 2021-08-13 "Reduce #include bloat": library headers use `<ostream>` instead of `<iostream>`, because "iostreams cannot be dead-code-stripped". • d5a606b7e7 2026-09-30 Removing explicit instantiations cut the compile time of a file that only includes `simdjson.h` from 2.76 s to 0.82 s (GCC 16 -O3). • 82ca01f0b8 2026-11-20 and 683e686e47 2026-10-21 Digit tables live in a class-template static member (one copy per program) instead of one per implementation namespace. • 2c7fbc1538 2026-01-16 Precompiled headers, `/MP` and incremental linking; 17a1a8e187 2023-03-09 builds debug builds with `-Og`.
 
 ### simdjson-087 — Parse decimals as an exact integer mantissa plus a power, with a tiny correctly-rounded fast path
 Lens: compression · Source: simdjson · Also: meshoptimizer, yyjson

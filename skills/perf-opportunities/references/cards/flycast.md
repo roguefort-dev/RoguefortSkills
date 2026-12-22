@@ -1,4 +1,4 @@
-# Flycast — technique cards (120)
+# Flycast — technique cards (115)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -19,12 +19,12 @@ Watch out: A setting per game turns the fusion off, because it misses division b
 Seen in Flycast: When the SH4 decoder (`dyna/decoder.cpp`) sees the opening division instruction, `MatchDiv32` scans ahead for 32 repetitions of `ROTCL Rn` / `DIV1 Rm,Rn` that use the same registers. On a match it emits a single `shop_div32u`/`shop_div32s` and a fix-up `shop_div32p2`. The commit cited here removed a `printf` that fired every time a match failed. 3b1c38ad5 2015-03 “sh4/driver: don't log on div32 missmatch” • Also seen in Flycast (flycast-212): `MatchDiv32` scans 32 `rotcl`/`div1` pairs that use consistent registers. If `match == 65`, the decoder emits `shop_div32u` or `shop_div32s` followed by `shop_div32p2`, which replaces the 64-instruction software division loop. current code: core/hw/sh4/dyna/decoder.cpp • Also seen in Flycast (flycast-064): The SH4 decoder's `MatchDiv32` in `core/hw/sh4/dyna/decoder.cpp` fuses the 32-step `div1` sequence. A new `settings.dynarec.DisableDivMatching`, auto-set for certain titles, returns `false` early because the match “doesn't handle division by zero and edge cases”. Later per-game entries follow the same pattern. 315205caa 2018-07 “Add setting to disable div32 matching (Pro Pinball Trilogy)”
 
 ### flycast-004 — Run cheap peephole passes over the IR before code generation
-Lens: jit-interpreters · Source: Flycast
+Lens: jit-interpreters · Source: Flycast · Also: Dolphin
 Principle: Short passes over a block's intermediate representation can drop writes that are overwritten before anyone reads them, and can link constants across operations. That shrinks the code the backend has to emit. Any pass that breaks correctness on real workloads has to be switchable off without touching the others.
 Why it is faster: —
 Applies elsewhere: dead-store elimination in compilers, coalescing redundant DOM writes in UI frameworks, and collapsing repeated `SET`s to the same key in a write-ahead log before flushing.
-Watch out: —
-Seen in Flycast: `AnalyseBlock` in `dyna/shil.cpp` runs `srt_waw` (a "write after write without read" pass that removes dead writes to the T flag) and `constlink`. The `dejcond` pass broke Shenmue, so it was commented out at a small speed cost. A store-queue pass, `sq_pref`, runs only when `settings.dynarec.unstable_opt` is set. 8653e5e0f 2013-12 “dejcond breaks shenmue, disabled. Hrfm. This (might) reduce speed a tiny bit.” · fda7844f7 2013-12 “Remove a duplicated boolean expression from function srt_waw()...” · 90db7054a 2014-02 “idleskip should default to true”
+Watch out: If the next consumer can take the value from a register or flag, hand it over there.
+Seen in Flycast: `AnalyseBlock` in `dyna/shil.cpp` runs `srt_waw` (a "write after write without read" pass that removes dead writes to the T flag) and `constlink`. The `dejcond` pass broke Shenmue, so it was commented out at a small speed cost. A store-queue pass, `sq_pref`, runs only when `settings.dynarec.unstable_opt` is set. 8653e5e0f 2013-12 “dejcond breaks shenmue, disabled. Hrfm. This (might) reduce speed a tiny bit.” · fda7844f7 2013-12 “Remove a duplicated boolean expression from function srt_waw()...” · 90db7054a 2014-02 “idleskip should default to true” • Also seen in Dolphin (dolphin-149): `PPCAnalyst` now computes `wantsCA` per op (instruction tables gained `FL_SET_CA`/`FL_READ_CA`), and `JitSetCAIf` calls are guarded by it. The commit calls this “very common in the case of srawix”. The follow-up added `wantsCAInFlags`. When the next op consumes carry, `FinalizeCarry` leaves it in the x86 carry flag (`js.carryFlagSet`) and doesn't write XER. An earlier commit replaced branchy carry setting with `JitSetCAIf(cc)` (`SETcc`), because carries are “common and unpredictable”. 805be80f12 2014-08 “JIT64: Optimize carry handling” · bea2504a51 2014-08 “JIT64: optimize carry calculations” · 45d84605a9 2014-09 “JIT64: optimize carry calculations further”
 
 ### flycast-006 — Put speculative fast paths behind an explicit opt-in
 Lens: jit-interpreters · Source: Flycast
@@ -41,14 +41,6 @@ Why it is faster: —
 Applies elsewhere: choosing `armhf` over `armel` for embedded Linux, `__vectorcall` on Windows for SIMD-heavy math libraries, and passing small structs by value in registers.
 Watch out: —
 Seen in Flycast: Under `ARM_HARDFP`, `ngen_CC_Param`/`ngen_CC_Call` in the ARM JIT now place `CPT_f32` arguments and return values in `f0`... with `VMOV` instead of in `r0`... `-mfloat-abi=softfp` was dropped from `core.mk`, and `Android.mk` notes that hardfp needs NDK r9b+. 35b38e3a7 2014-01 “hardfp calling support”
-
-### flycast-008 — Ship with aggressive optimization flags and without debug info
-Lens: compiler-build · Source: Flycast
-Principle: For hot numeric code, compile at `-O3` with vectorization, the frame pointer freed for use as a general register, no exceptions and no RTTI. Hide symbols by default and give each function and data item its own section so the linker can drop unused code. Leaving `-g` in a release build bloats it, and on some toolchains, such as browser-hosted wasm/asm.js, it costs a great deal of memory at runtime.
-Why it is faster: —
-Applies elsewhere: release builds of game engines and codecs, `-fvisibility=hidden` with `--gc-sections` for shared libraries on mobile, and stripping source maps from production JS bundles.
-Watch out: —
-Seen in Flycast: `core.mk` builds with `-O3 -frename-registers -fsingle-precision-constant -ffast-math -ftree-vectorize -fomit-frame-pointer`. C and C++ flags were split so that `-fno-exceptions -fno-rtti` apply only to C++. Android adds `-fvisibility=hidden -ffunction-sections -fdata-sections`. `-g` was removed from the release flags. The emscripten build stopped running out of memory in Chrome and Firefox once `-g` was dropped and `-O3` was passed at link time. ee2a1b7d2 2014-05 “Split CFLAGS/CXXFLAGS on core.mk, warning fixes” · 718cace9a 2015-02 “emscripten: Fix chrome & firefox OOM by enabling opts” · 014d73949 2015-03 “Update for ndk-10d, improved build options” · 30709c948 2015-05 “Android makefile: C doesn't support -fvisibility-inlines-hidden”
 
 ### flycast-010 — Decouple producer and renderer with a single-slot queue that drops when busy
 Lens: concurrency · Source: Flycast
@@ -255,8 +247,8 @@ Lens: compiler-build · Source: Flycast
 Principle: Set build parallelism from the machine's processor count instead of a hard-coded value. Give each target platform its own object directory so switching targets reuses earlier objects instead of rebuilding everything.
 Why it is faster: —
 Applies elsewhere: `make -j$(nproc)`, separate CMake build trees per configuration, and per-arch output folders in cross-compiling CI.
-Watch out: —
-Seen in Flycast: `custom_rules.xml` now passes `-j${env.NUMBER_OF_PROCESSORS}` (default `-j4`, overridable with `NDKBUILDOPT`) to ndk-build. The Linux Makefile writes to `obj-$(platform)/` instead of a shared `obj/`. bedb8564f 2014-10 “Update ant/custom-build.xml to use env processor count ...” · d295bad50 2015-07 “Makefile: Use separate obj directories for each platform”
+Watch out: MSVC needs the /MP switch for it. MSBuild has a scheduler that spreads files over projects as well, not only inside one.
+Seen in Flycast: `custom_rules.xml` now passes `-j${env.NUMBER_OF_PROCESSORS}` (default `-j4`, overridable with `NDKBUILDOPT`) to ndk-build. The Linux Makefile writes to `obj-$(platform)/` instead of a shared `obj/`. bedb8564f 2014-10 “Update ant/custom-build.xml to use env processor count ...” · d295bad50 2015-07 “Makefile: Use separate obj directories for each platform” • Also seen in Flycast (flycast-173): In the `WIN32` branch of `CMakeLists.txt`: `if(MSVC) set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /MP") endif()`. 3f30dd01a 2022-12 “Support for multi-processor compilation with MSVC (/MP option) (#830)” • Also seen in Flycast (flycast-204): For Visual Studio generators, CMake now appends `UseMultiToolTask=true` and `EnforceProcessCountAcrossBuilds=true` to `CMAKE_VS_GLOBALS` instead of adding `/MP`. The UWP CI build passes `-- /m`. b71541f8d 2024-02 “cmake: improved parallelism in msbuild”
 
 ### flycast-048 — Remember which register already holds a value
 Lens: jit-interpreters · Source: Flycast
@@ -303,7 +295,7 @@ Lens: jit-interpreters · Source: Flycast
 Principle: To turn a condition into 0 or 1, `setcc al; movzx reg, al` is shorter and needs no constant register, while `mov reg,0; mov tmp,1; cmovcc reg,tmp` needs three instructions and a temporary. For float equality, a single `ucomiss` plus flag tests replaces a compare-to-mask, a move to a GPR and an AND.
 Why it is faster: —
 Applies elsewhere: branchless boolean code in compilers, and comparator functions in sort kernels.
-Watch out: —
+Watch out: Measured in generated x86-64 code with half of the instructions comparisons: setcc followed by widening the same register ran at 0.69 to 0.71x of two constants and a conditional move, because it depends on the old value of the register. Clearing the register before the compare and then using setcc was fastest, 1.05 to 1.08x over the constants and 1.5 to 1.55x over the version in the card. Not tested: the variant for comparing floating-point numbers.
 Seen in Flycast: In `rec_x64.cpp`, `shop_adc`, `shop_sbc` and the `shop_set*` family now use `setc`, `sete`, `setge` and so on, followed by `movzx`. `shop_fseteq` and `shop_fsetgt` use `ucomiss` with `seta` or `lahf; test ah,0x44; setnp`, replacing `cmpeqss`, `movd` and `and`. 31163b8d7 2019-01 “x64 dynarec: various fixes and optimizations”
 
 ### flycast-063 — Compile small fixed programs into straight-line native code
@@ -410,14 +402,6 @@ Applies elsewhere: protocol parsers that read only the fields a handler touches,
 Watch out: —
 Seen in Flycast: `AICADSP_Step` (`core/hw/aica/dsp_interp.cpp`) adds `if (IPtr[0]==0 && IPtr[1]==0 && IPtr[2]==0 && IPtr[3]==0) { ...; continue; }`. It moves `TWA`, `IWA`, `TABLE`, `MWT`, `MRD`, `NOFL`, `MASA`, `ADREB` and `NXADR` extraction into the branches that use them, and defines `verify()` away in `RELEASE` builds. 11738c9b1 2018-08 “DSP: interpreter optimization”
 
-### flycast-089 — Ship optimized builds that target the host ISA, with unused checks compiled out
-Lens: compiler-build · Source: Flycast
-Principle: A debug flag like `-O0 -g` left in the shared build file can make release binaries several times slower. Enabling the target's SIMD unit (`-mfpu=neon`) lets the compiler and assembler use it. Compiling out unused features and assertions with preprocessor guards removes their checks from hot loops.
-Why it is faster: —
-Applies elsewhere: CI checks that release flags are set, `-march` tuning for known deploy targets, and `NDEBUG` stripping of `assert`.
-Watch out: —
-Seen in Flycast: `core/core.mk` was reverted from `-c -O0 -g` to `-c -O3`. The generic ARMhf rule in `shell/linux/Makefile` adds `-mfpu=neon` to `MFLAGS` and `ASFLAGS` when the platform string contains `neon`. `#define NO_MMU` wraps the MMU exception paths in `sh4_interpreter.cpp` in `#if !defined(NO_MMU)`. ae2b5e33b 2018-07 “core.mk: Revert `-O0 -g` to `-O3`” · 225b38dd1 2015-08 “Add optional NEON support in the generic ARMhf rule.” · d85e4d8df 2015-09 “sh4/mmu: Don't use exceptions when disabled”
-
 ### flycast-095 — Give volatile entries their own cache area so they don't flush the stable ones
 Lens: jit-interpreters · Source: Flycast
 Principle: If a few entries are invalidated over and over, mixing them with long-lived entries forces frequent full flushes. Count failures per key. Once a key goes over a threshold, put it in a small separate area that can be cleared on its own, and leave the main area alone.
@@ -435,12 +419,12 @@ Watch out: —
 Seen in Flycast: `CheckBlock` in each backend gained `SmcCheckLevel`. `FullCheck` emits 8-byte `cmp`s over the whole block, `FastCheck` compares only the first dword at `block->addr`, and `NoCheck` emits nothing. 6438a402d 2019-03 “dynarec: add option to control smc code checks: none, fast, full”
 
 ### flycast-099 — Run SSA optimization passes on the IR before code generation
-Lens: compiler-build · Source: Flycast
+Lens: compiler-build · Source: Flycast · Also: Dolphin
 Principle: Version every register write (SSA). That makes constant propagation, dead-code removal and algebraic identities (a+0, a*1, a&0) simple and safe. Evaluate fully constant ops at compile time, using the same reference implementation the interpreter uses so results can't drift. Allocate host registers on the SSA form.
 Why it is faster: —
 Applies elsewhere: query-plan constant folding; a template engine pre-evaluating static expressions; shader compilers; Babel/Terser constant folding.
-Watch out: —
-Seen in Flycast: `core/hw/sh4/dyna/ssa.h` added `AddVersionPass`, `ConstPropPass`, `DeadCodeRemovalPass` and `ConstantExpressionsPass`, and `ssa_regalloc.h` added an SSA register allocator. Fully constant ops are run through the canonical SHIL implementations (`ExecuteConstOp`). Later a `WriteAfterWritePass` drops stores that are overwritten before being read. 692556ca5 2019-06 “dynarec: ssa initial commit” · 623d70d71 2019-06 “ssa register allocator and more ssa stuff” · 70ea7c4d7 2019-06 “ssa: use canonical implementations to compute const ops” · 318852e26 2019-06 • Also seen in Flycast (flycast-210): `SSAOptimizer::Optimize` runs `AddVersionPass`, `ConstPropPass`, `DeadCodeRemovalPass`, `SimplifyExpressionPass`, `CombineShiftsPass`, `DeadRegisterPass`, `IdentityMovePass` and `SingleBranchTargetPass`. `CombineShiftsPass` merges adjacent same-direction shifts while the total stays ≤ 31. `skipSingleBranchTarget` follows up to five `bra`+`nop` hops within the block's pages. current code: core/hw/sh4/dyna/ssa.cpp
+Watch out: Rules can run while the code is built: x + x to a shift, -a + b to b - a, chains of constants merged.
+Seen in Flycast: `core/hw/sh4/dyna/ssa.h` added `AddVersionPass`, `ConstPropPass`, `DeadCodeRemovalPass` and `ConstantExpressionsPass`, and `ssa_regalloc.h` added an SSA register allocator. Fully constant ops are run through the canonical SHIL implementations (`ExecuteConstOp`). Later a `WriteAfterWritePass` drops stores that are overwritten before being read. 692556ca5 2019-06 “dynarec: ssa initial commit” · 623d70d71 2019-06 “ssa register allocator and more ssa stuff” · 70ea7c4d7 2019-06 “ssa: use canonical implementations to compute const ops” · 318852e26 2019-06 • Also seen in Flycast (flycast-210): `SSAOptimizer::Optimize` runs `AddVersionPass`, `ConstPropPass`, `DeadCodeRemovalPass`, `SimplifyExpressionPass`, `CombineShiftsPass`, `DeadRegisterPass`, `IdentityMovePass` and `SingleBranchTargetPass`. `CombineShiftsPass` merges adjacent same-direction shifts while the total stays ≤ 31. `skipSingleBranchTarget` follows up to five `bra`+`nop` hops within the block's pages. current code: core/hw/sh4/dyna/ssa.cpp • Also seen in Dolphin (dolphin-067): `IRBuilder::FoldAdd` gained rules such as `Add x 0 => x`, `Add (Add x i0) i1 => Add x (i0+i1)`, `Add x x => Shl x 1`, factoring of common multipliers, and negation rules. The new `FoldMulHighUnsigned` turns `(x*(1<<i))>>32` into a shift. In Jit64, `regimmop` now folds whenever the source register holds a known immediate, not only when `a == d`. 9f3e2ac2cc 2010-07 “JitIL: Added operand folding rules” · aaa083f8f0 2010-07 “JitIL: Added instruction combining rules” · a3df65bd02 2010-08 “JitIL: Added a new IR instruction, MulHighUnsigned” · 1faff6aeb7 2010-08 “Improved constant folding/propagation in integer instructions”
 
 ### flycast-100 — Jump straight past trampoline blocks
 Lens: jit-interpreters · Source: Flycast
@@ -690,14 +674,6 @@ Applies elsewhere: hot-patchable function prologues (`-fpatchable-function-entry
 Watch out: —
 Seen in Flycast: At block exits in `core/rec-ARM64/rec_arm64.cpp`, `GenBranch(...)` and `GenCall(linkBlock*Stub)` are now followed by `Nop(); Nop();`, and three NOPs follow the `arm64_no_update` branch. With the full MMU on, linked blocks can then be re-patched in place. c04c696ba 2023-01 “arm64 dynarec: pad link section with nop to allow full mmu relink”
 
-### flycast-164 — Make fixed values visible as compile-time constants
-Lens: compiler-build · Source: Flycast
-Principle: An option that can no longer change, or a pointer to a fixed address, still costs a load and a test on every use if it is stored as a mutable global. Declaring it `constexpr`, or `T * const` with an initializer, lets the compiler fold the value and delete dead branches.
-Why it is faster: —
-Applies elsewhere: `if constexpr` feature flags, `process.env.NODE_ENV` replaced at bundle time, and Rust `const` config with dead-code elimination.
-Watch out: —
-Seen in Flycast: After the integer-division safe mode was removed, `extern Option<bool> DynarecSafeMode` became `constexpr bool DynarecSafeMode = false;`, so the `if (config::DynarecSafeMode) return false;` guards in the decoder's `MatchDiv32u/s` compile away. AICA register views that `libAICA_Init` used to assign at runtime (`CommonData`, `DSPData`, `MCIEB`…) became statically initialized `* const` pointers into `aica_reg`. 0d2e6f5e9 2021-09 “remove safe mode/div matching option” · 41723a831 2023-11 “use static init when possible. use unnamed bit-fields. refactor vmuBeep”
-
 ### flycast-165 — Specialize on access width with templates, not a runtime size argument
 Lens: compiler-build · Source: Flycast
 Principle: A handler that takes `u32 sz` and branches on 1/2/4 pays that switch on every call, and it can't return a correctly typed value. Templating on the value type makes the size a compile-time fact. Each instantiation is branch-free, and calls with a size known at the call site resolve directly.
@@ -745,14 +721,6 @@ Why it is faster: —
 Applies elsewhere: `#ifdef __ARM_NEON` or `__AVX2__` SIMD paths, and Rust `cfg(target_feature)`.
 Watch out: —
 Seen in Flycast: CMake used to skip OpenMP on Apple and define `TARGET_NO_OPENMP`. Now `find_package(OpenMP)` runs whenever `USE_OPENMP` is set, and `TexCache.cpp` and the libretro core test `#ifdef _OPENMP`. The xBRZ texture upscaler (`UpscalexBRZ`) then splits its work across `omp_get_num_procs() - 1` threads wherever OpenMP is present. 12929c457 2022-05 “openmp: use _OPENMP preprocessor, search openmp pkg unconditionally if enabled”
-
-### flycast-173 — Compile translation units in parallel
-Lens: compiler-build · Source: Flycast
-Principle: MSVC compiles a project's source files one at a time unless you pass `/MP`. That flag fans the compiles out across cores, which cuts full rebuild times on large C++ code bases.
-Why it is faster: —
-Applies elsewhere: `make -j` and Ninja, Gradle parallel builds, and `tsc --build` with project references.
-Watch out: —
-Seen in Flycast: In the `WIN32` branch of `CMakeLists.txt`: `if(MSVC) set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /MP") endif()`. 3f30dd01a 2022-12 “Support for multi-processor compilation with MSVC (/MP option) (#830)”
 
 ### flycast-175 — Do the indirection lookup in the shader, filter by hand
 Lens: gpu-rendering · Source: Flycast
@@ -897,14 +865,6 @@ Why it is faster: —
 Applies elsewhere: pimpl idiom, precompiled headers, forward declarations in public APIs.
 Watch out: —
 Seen in Flycast: About 620 lines of the SH4 SSA optimizer (`SSAOptimizer::Optimize`, its passes and helpers) moved from `ssa.h` to a new `ssa.cpp`. Driver helpers became `static` and `ngen.h` lost four declarations. 30b42a8a7 2026-02 “sh4 dyna: lighter headers” • Also seen in fmt (fmt-071): 94edb1a71c 2017-12-06 Added a light header for the core interface. • e01d26e1a4 2020-11-09 Moved dynamic argument lists into their own header. • 79f1506fe3 2024-01-09 Introduced a smaller base header beneath the core one. • 4331abed26 2024-01-10 Moved the function that returns a string out of it. For 11.0 the changelog compares 100 files: 19.0 s before, 4.8 s after.
-
-### flycast-204 — Let the build tool run compiler processes across projects in parallel
-Lens: compiler-build · Source: Flycast
-Principle: The compiler's per-file parallelism (`/MP`) stops at project boundaries. MSBuild's multi-tool task scheduler spreads compiles over all cores across projects, so builds finish sooner.
-Why it is faster: —
-Applies elsewhere: `make -j`, Ninja's global job pool, distributed compilation (distcc, sccache).
-Watch out: —
-Seen in Flycast: For Visual Studio generators, CMake now appends `UseMultiToolTask=true` and `EnforceProcessCountAcrossBuilds=true` to `CMAKE_VS_GLOBALS` instead of adding `/MP`. The UWP CI build passes `-- /m`. b71541f8d 2024-02 “cmake: improved parallelism in msbuild”
 
 ### flycast-208 — Tag the page table's pointer bits with a handler id or mirror shift
 Lens: memory-layout · Source: Flycast

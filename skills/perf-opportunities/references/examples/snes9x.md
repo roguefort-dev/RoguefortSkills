@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (79 cards)
+# Before/after examples for snes9x cards (81 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -103,6 +103,62 @@ write(row, col, v):
         row_touched[row] = true;  zero(table[row])
     table[row][col] = v
 // when most cells get written, the plain full clear is as fast or faster
+```
+
+## snes9x-011 — Fix a runtime-selectable format at compile time
+
+### Generic form
+Before:
+```text
+UNPACK = {rgb565: unpack_565, rgb555: unpack_555}
+function unpack_565(p):
+    return ((p >> 11) << 19) | (((p >> 5) & 63) << 10) | ((p & 31) << 3)
+function unpack_555(p):
+    return (((p >> 10) & 31) << 19) | (((p >> 5) & 31) << 11) | ((p & 31) << 3)
+function convert(out, src, format):
+    for i in 0..length(src):
+        out[i] = UNPACK[format](src[i])
+```
+After:
+```text
+FORMAT = "rgb565"                        // fixed for this build
+function convert(out, src):
+    for i in 0..length(src):
+        p = src[i]
+        if FORMAT == "rgb565":           // decided by the compiler
+            out[i] = ((p >> 11) << 19) | (((p >> 5) & 63) << 10) | ((p & 31) << 3)
+        else:
+            out[i] = (((p >> 10) & 31) << 19) | (((p >> 5) & 31) << 11) | ((p & 31) << 3)
+// timed: 2.2 to 3.3x faster with 8 pixels, 7.5 to 25x from 256 on, because the loop can use lanes
+// a format in a variable that is tested in the loop was equal (0.91 to 1.13x): the compiler splits the loop
+```
+
+### Opus 05e56c4d 2008-04-10 · `libcelt/bands.c` · `compute_band_energies`
+Signal: Hot loops whose stride and outer iteration count come from a runtime struct field that, in common deployments, always holds the same small value.
+Source: https://github.com/xiph/opus/commit/05e56c4d (BSD-3-Clause)
+Before:
+```c
+int i, c, B, C;
+B = m->nbMdctBlocks;
+C = m->nbChannels;
+for (c=0;c<C;c++)
+   for (i=0;i<m->nbEBands;i++)
+      for (j=B*eBands[i];j<B*eBands[i+1];j++)
+         maxval = MAX32(maxval, ABS32(X[j*C+c]));
+```
+After:
+```c
+#ifdef DISABLE_STEREO
+#define CHANNELS(mode) (1)
+#else
+#define CHANNELS(mode) ((mode)->nbChannels)
+#endif
+int i, c;
+const int C = CHANNELS(m);
+for (c=0;c<C;c++)
+   for (i=0;i<m->nbEBands;i++)
+      for (j=eBands[i];j<eBands[i+1];j++)
+         maxval = MAX32(maxval, ABS32(X[j*C+c]));
 ```
 
 ## snes9x-013 — Match rates exactly to skip the resampling stage
@@ -1362,6 +1418,38 @@ function draw_frame(f):
     if f.effect_strength > 0:
         blend_effects(f)
 // counted, random frames, 30% of them dropped: 61% fewer passes, the same pictures
+```
+
+## snes9x-139 — Specialize bulk transfers by destination
+
+### Generic form
+Before:
+```text
+function transfer(m, from, to, n):
+    for i in 0..n:
+        x = read(m, from + i)            // where does it lie? asked for each byte
+        if to >= 65536:
+            write(m, to, x)              // a device: always the same address
+        else:
+            write(m, to + i, x)
+```
+After:
+```text
+function transfer(m, from, to, n):
+    if to < 65536 and to + n <= 65536 and from + n <= length(m.rom):
+        put(m.ram, to, slice(m.rom, from, from + n))
+        return
+    if to >= 65536 and from + n <= length(m.rom):
+        for i in from..from + n:
+            m.port(m.rom[i])             // each byte has an effect, in order
+        return
+    for i in 0..n:                       // everything else, slowly
+        x = read(m, from + i)
+        if to >= 65536:
+            write(m, to, x)
+        else:
+            write(m, to + i, x)
+// timed with 64 to 2,000 bytes, a quarter of them to a device: 10 to 11x faster
 ```
 
 ## snes9x-140 — Resumable unrolled loops via switch-into-loop

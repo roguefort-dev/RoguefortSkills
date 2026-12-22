@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (67 cards)
+# Before/after examples for seastar cards (70 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -789,6 +789,28 @@ function drop(p):
     if p.count == 0: destroy(p)
 // 4.5x for a clone and a drop without any contention
 // one copy that slips to another thread is a data race: enforce the rule by type or by a debug check
+```
+
+## seastar-054 — Remove the heap allocation from each operation on hot paths
+
+### Generic form
+Before:
+```text
+function send_one(out, x):
+    list = [x]                           // made only because the function wants a list
+    send_all(out, list, 0, 1)
+function send_all(out, list, from, to):
+    for i in from..to:
+        append(out, list[i])
+```
+After:
+```text
+function send_one(out, items, i):        // items: where the value lives already
+    send_all(out, items, i, i + 1)       // a view of one element
+function send_all(out, list, from, to):
+    for i in from..to:
+        append(out, list[i])
+// timed: 22 to 30x faster, 20 to 33 ns less for each call; the view must not outlive the value
 ```
 
 ## seastar-059 — Cap the size of any single allocation
@@ -1656,6 +1678,33 @@ for each allocation of size s:
         lock; records.append(details); unlock
 ```
 
+## seastar-155 — Use tracepoints that cost almost nothing when disabled
+
+### Generic form
+Before:
+```text
+function handle(t, req):
+    if t.on:
+        append(t.lines, "read " + text(req.id) + " offset " + text(req.offset))
+    return req.offset + 1
+function show(t):
+    return t.lines
+```
+After:
+```text
+POINTS = ["read %1 offset %2"]           // texts are fixed when the program is built
+function handle(t, req):
+    if t.on:                             // off: a load, a test, a branch that is always predicted
+        append(t.records, [0, req.id, req.offset])    // on: numbers only
+    return req.offset + 1
+function show(t):                        // in the tool that reads the trace
+    out = []
+    for r in t.records:
+        append(out, fill_in(POINTS[r[0]], r[1], r[2]))
+    return out
+// timed: off the same as any other test of a flag; on 92 to 105x faster than making the text
+```
+
 ## seastar-156 — Export metrics incrementally; never build the whole report in one go
 
 ### Generic form
@@ -1679,4 +1728,33 @@ function export_all(families, out):
         yield_if_needed()                // other tasks; families must not be removed meanwhile
 // counted, 200 families of 1 to 100 series: 108x less text in memory at once
 // values of different families are from slightly different times
+```
+
+## seastar-157 — Make the per-series export path allocation-free and do repeated work once
+
+### Generic form
+Before:
+```text
+function export_all(series, out):
+    for s in series:
+        labels = []
+        for l in s.labels:
+            append(labels, l[0] + "=\"" + escaped(l[1]) + "\"")
+        append(out, s.name + "{" + join(labels, ",") + "} " + text(s.value) + "\n")
+```
+After:
+```text
+function make_series(name, labels):      // once; keep: the text that never changes
+    parts = []
+    for l in labels:
+        append(parts, l[0] + "=\"" + escaped(l[1]) + "\"")
+    return {head: name + "{" + join(parts, ",") + "} ", value: 0, used: false}
+function export_all(series, out):        // out: a growing buffer of bytes
+    for s in series:
+        if s.used:                       // on purpose: a series that never counted is left out
+            append(out, s.head)
+            append(out, text(s.value))
+            append(out, "\n")
+// timed: 22 to 69x faster than a string for each line, 1.8 to 3.3x of it from the labels alone;
+// with 90% unused series left out 270 to 312x. Alerts that expect a 0 must know about that
 ```

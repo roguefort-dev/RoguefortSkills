@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (93 cards)
+# Before/after examples for envoy cards (98 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -2447,6 +2447,56 @@ function on_settings(p, c, limit):
 // one entry per host name, and bounded: the limit may differ behind the same address
 ```
 
+## envoy-161 — Create metric objects once per long-lived owner, and look them up before deriving
+
+### Generic form
+Before:
+```text
+function on_request(registry, cluster, status):
+    name = "cluster." + cluster.name + ".rq_" + text(status)
+    count_up(registry, name)             // finds or makes the counter under a lock
+```
+After:
+```text
+function make_cluster(registry, name):   // once; the cluster lives longer than its connections
+    c = {name: name, rq: new_map()}
+    for status in [2, 3, 4, 5]:
+        set(c.rq, status, counter(registry, "cluster." + name + ".rq_" + text(status)))
+    return c
+function on_request(registry, cluster, status):
+    add_one(get(cluster.rq, status))     // an atomic addition
+// timed: 36 to 66x faster with 1 thread, 24 to 199x with 8 threads
+// counters of a cluster that nobody uses exist now too, with the value 0
+```
+
+## envoy-162 — Don't allocate metrics that may never be incremented
+
+### Generic form
+Before:
+```text
+function make_cluster(name):
+    return {name: name, stats: zeros(100)}
+function count(c, k):
+    c.stats[k] += 1
+function read(c, k):
+    return c.stats[k]
+```
+After:
+```text
+function make_cluster(name):
+    return {name: name, stats: none}
+function count(c, k):
+    if c.stats == none:                  // threads: the one that loses the exchange frees its block
+        c.stats = zeros(100)
+    c.stats[k] += 1
+function read(c, k):
+    if c.stats == none:                  // report a 0, or alerts will miss the metric
+        return 0
+    return c.stats[k]
+// timed to make 2,000 owners and count: 115 to 224x faster with 1% used, 11 to 36x with 10%,
+// 0.87 to 1.01x when all are used; 800 bytes less for each unused owner
+```
+
 ## envoy-163 — Plain atomic counters with latched deltas and a used flag
 
 ### Generic form
@@ -2552,6 +2602,29 @@ function flush_metrics(store, sinks):
 // very large stores: stream in parts, or the memory for all texts is needed at once
 ```
 
+## envoy-167 — Iterate the authoritative store instead of snapshotting it
+
+### Generic form
+Before:
+```text
+function export_all(store, out):
+    list = []
+    for m in values(store):              // a copy of every name and value first
+        append(list, {name: copy_of(m.name), value: m.value})
+    for m in list:
+        append(out, line(m))
+```
+After:
+```text
+function for_each(store, size, item):    // under the lock of the store
+    size(length(store))
+    for m in values(store):
+        item(m)
+function export_all(store, out):
+    for_each(store, n => reserve(out, n), m => append(out, line(m)))
+// timed: 1.5 to 2x faster; nobody can add a metric meanwhile, so keep the work for each item short
+```
+
 ## envoy-168 — Maintain the exported subset at creation time
 
 ### Generic form
@@ -2595,6 +2668,72 @@ for name in names:
         if name does not contain rule.required_text: continue     // cheap reject
         if rule.regex matches name: apply(rule, name)
 // a pattern without a literal first token must be tried for every name
+```
+
+## envoy-171 — Tiered inclusion matching with memoized and definitive fast paths
+
+### Generic form
+Before:
+```text
+function wanted(rules, name):            // for each new metric or event
+    for p in rules.patterns:             // the dear tests first
+        if matches(p, name):
+            return true
+    for x in rules.prefixes:
+        if starts_with(name, x):
+            return true
+    return false
+```
+After:
+```text
+function wanted(rules, name, known):     // known: map, only for answers that needed the patterns
+    for x in rules.prefixes:
+        if starts_with(name, x):
+            return true                  // definitive, nothing to remember
+    if length(rules.patterns) == 0:
+        return false
+    r = get(known, name)
+    if r == none:
+        r = false
+        for p in rules.patterns:
+            if matches(p, name):
+                r = true
+                break
+        if length(known) >= 10000:       // names may never end
+            clear(known)
+        set(known, name, r)
+    return r
+// timed, the decision alone: 7.9 to 8.1x faster with 50 patterns, but 0.4 to 0.8x with 3 and 0.2 to 0.3x with
+// one prefix, where the tests cost less than the map; for fixed kinds one bit each is 6 to 34x faster
+```
+
+## envoy-172 — Do tracing work only for spans that will be exported
+
+### Generic form
+Before:
+```text
+function handle(tracer, req):
+    tags = new_map()
+    for level in [tracer.tags, req.route.tags]:    // later levels win
+        for k, v in level:
+            set(tags, k, v)
+    set(tags, "path", describe(req))
+    if req.sampled:
+        append(tracer.out, tags)
+```
+After:
+```text
+function handle(tracer, req):
+    if not req.sampled:                  // known at the start of the request
+        return
+    span = new_map()
+    for level in [tracer.tags, req.route.tags]:
+        for k, v in level:
+            set(span, k, v)              // straight into the span, no map in between
+    set(span, "path", describe(req))
+    append(tracer.out, span)
+// timed with events of which 9 to 17% were kept: 7.8 to 15.6x faster than text made first and thrown away
+// (3.3x with 50 patterns to match); of no use when the decision falls at the end of the request
 ```
 
 ## envoy-174 — Bound metric cardinality

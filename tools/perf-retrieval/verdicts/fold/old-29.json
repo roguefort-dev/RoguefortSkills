@@ -1,0 +1,380 @@
+[
+ {
+  "dup": "ares-110",
+  "canonical": "snes9x-040",
+  "why": "both optimise the whole program at link time",
+  "note": "ThinLTO does it in parallel from summaries and caches each module, so links after a small change stay short."
+ },
+ {
+  "dup": "mesen2-142",
+  "canonical": "snes9x-040",
+  "why": "both optimise the whole program at link time",
+  "note": "Let the link step use all cores (partitions); it runs on one thread by default and the code is nearly the same."
+ },
+ {
+  "dup": "melonds-056",
+  "canonical": "snes9x-040",
+  "why": "both optimise the whole program at link time",
+  "note": "The archiver must understand link-time objects, and some code may miscompile. Use -Og for debug builds that stay fast enough to run."
+ },
+ {
+  "dup": "mgba-236",
+  "canonical": "snes9x-040",
+  "why": "both optimise the whole program at link time",
+  "note": "Add profile-guided optimisation from a typical run for interpreters and other branch-heavy code."
+ },
+ {
+  "dup": "duckstation-346",
+  "canonical": "duckdb-107",
+  "why": "both raise the instruction-set baseline and optimise the whole program",
+  "note": "On targets with few registers also drop the frame pointer."
+ },
+ {
+  "dup": "flycast-089",
+  "canonical": "duckdb-107",
+  "why": "both target the real processor and compile debug checks out",
+  "note": "Look for a forgotten -O0 -g in shared build files."
+ },
+ {
+  "dup": "flycast-008",
+  "canonical": "duckdb-107",
+  "why": "both treat release flags and binary size as performance settings",
+  "note": "Hide symbols, give each function a section of its own so that the linker drops unused ones, and leave debug data out."
+ },
+ {
+  "dup": "pcsx2-188",
+  "canonical": "duckdb-107",
+  "why": "both raise the instruction-set baseline of the build",
+  "note": "Also allow strict-aliasing optimisation and do float arithmetic in vector registers."
+ },
+ {
+  "dup": "melonds-152",
+  "canonical": "melonds-036",
+  "why": "both make the optimised configuration the default of the build",
+  "note": "Set initial values of the flags instead of editing the final ones, so that users can still override them."
+ },
+ {
+  "dup": "ppsspp-046",
+  "canonical": "mesen2-089",
+  "why": "both check that the optimiser flags really reach the compiler",
+  "note": "Check also that fast paths behind compiler macros are switched on with every compiler, and optimise bundled hot libraries in debug builds."
+ },
+ {
+  "dup": "melonds-115",
+  "canonical": "mesen2-089",
+  "why": "both guard against release flags that get lost silently",
+  "note": "Replacing the default flags can drop NDEBUG and leave asserts in; edit them in place."
+ },
+ {
+  "dup": "mesen2-090",
+  "canonical": "mesen2-059",
+  "why": "both switch run-time hardening off in the hot module",
+  "note": "Also allow inlining of any suitable function and omit frame pointers."
+ },
+ {
+  "dup": "flycast-173",
+  "canonical": "flycast-045",
+  "why": "both compile source files in parallel",
+  "note": "MSVC needs the /MP switch for it."
+ },
+ {
+  "dup": "flycast-204",
+  "canonical": "flycast-045",
+  "why": "both compile source files in parallel",
+  "note": "MSBuild has a scheduler that spreads files over projects as well, not only inside one."
+ },
+ {
+  "dup": "pcsx2-093",
+  "canonical": "seastar-104",
+  "why": "both keep heavy headers out of widely included files",
+  "note": "Use forward and extern declarations where only pointers or references are needed."
+ },
+ {
+  "dup": "simdjson-086",
+  "canonical": "seastar-104",
+  "why": "both keep heavy headers out of widely included files",
+  "note": "Keep one copy of each large table per program and move explicit template instantiations out of headers, except hot ones."
+ },
+ {
+  "dup": "mesen2-050",
+  "canonical": "duckstation-028",
+  "why": "both force small hot helpers inline",
+  "note": "A function with exactly one caller can be forced inline as well: it adds no code."
+ },
+ {
+  "dup": "pcsx2-232",
+  "canonical": "duckstation-028",
+  "why": "both force tiny accessors inline",
+  "note": "Define them in the header. For virtual calls mark leaf classes final (duckstation-105)."
+ },
+ {
+  "dup": "pcsx2-027",
+  "canonical": "duckstation-067",
+  "why": "both inline hot helpers and keep rare large ones out of line",
+  "note": "Where a call must stay, use a convention that passes arguments in registers."
+ },
+ {
+  "dup": "melonds-035",
+  "canonical": "ppsspp-145",
+  "why": "both move small hot methods into the header",
+  "note": "A template also frees the container from one element type."
+ },
+ {
+  "dup": "mesen2-127",
+  "canonical": "ppsspp-145",
+  "why": "both let the compiler see small callees from the hot loop",
+  "note": "Here the loop moves into the file of its callees instead of the callees into a header."
+ },
+ {
+  "dup": "duckstation-147",
+  "canonical": "duckstation-103",
+  "why": "both make one compiled copy per value of a selector and pick it once"
+ },
+ {
+  "dup": "opus-077",
+  "canonical": "snes9x-011",
+  "why": "both turn a run-time setting into a constant of the build",
+  "note": "Derive sizes from the constant inside functions, and keep the general build in the tests."
+ },
+ {
+  "dup": "flycast-164",
+  "canonical": "netty-101",
+  "why": "both turn fixed settings into compile-time constants",
+  "note": "A pointer to a fixed address can be a constant too."
+ },
+ {
+  "dup": "mesen2-092",
+  "canonical": "melonds-011",
+  "why": "both give each caller a version without the test of its mode",
+  "note": "Same thing with one template and a flag that has a default value, so existing callers stay unchanged."
+ },
+ {
+  "dup": "snes9x-062",
+  "canonical": "duckstation-272",
+  "why": "both let the compiler build the result in the caller's place",
+  "note": "A forced move of the returned local switches this off: write a plain return."
+ },
+ {
+  "dup": "pcsx2-084",
+  "canonical": "rocksdb-082",
+  "why": "both pass by reference to avoid a hidden copy",
+  "note": "Use the pre-increment form of iterators, so that no temporary copy is made."
+ },
+ {
+  "dup": "ppsspp-164",
+  "canonical": "rocksdb-082",
+  "why": "both remove copies hidden in ordinary-looking code",
+  "note": "Look at the front of a queue in place, then advance; construct a record with its final fields instead of assigning and patching."
+ },
+ {
+  "dup": "tokio-117",
+  "canonical": "tigerbeetle-160",
+  "why": "both remove instrumentation from the build when it is off",
+  "note": "When it is on, borrow handles instead of counting references at every poll."
+ },
+ {
+  "dup": "haproxy-177",
+  "canonical": "varnish-119",
+  "why": "both count and time waits per lock",
+  "note": "Switch back-off off while diagnosing, so that the waiting caller shows up in a profile."
+ },
+ {
+  "dup": "libuv-112",
+  "canonical": "tigerbeetle-161",
+  "why": "both split the time of an event loop into waiting and work",
+  "note": "Poll once without waiting first, so that polls that never blocked are not counted as idle; that costs a system call per turn."
+ },
+ {
+  "dup": "libuv-070",
+  "canonical": "nginx-121",
+  "why": "both use one system call that returns everything needed",
+  "note": "On Windows ask by name for all attributes; undocumented calls need a check at run time and a fallback."
+ },
+ {
+  "dup": "tokio-088",
+  "canonical": "jemalloc-115",
+  "why": "both swap in a lighter lock type",
+  "note": "Keep it behind one small layer and measure again after system updates: here the lock of the standard library was the fastest."
+ },
+ {
+  "dup": "ares-092",
+  "canonical": "pcsx2-058",
+  "why": "both generate the operation in place instead of calling a helper",
+  "note": "Turn the state of the helper into plain variables that generated code can update."
+ },
+ {
+  "dup": "duckstation-047",
+  "canonical": "dolphin-119",
+  "why": "both let generated blocks return to the dispatcher by a jump",
+  "note": "Generate the dispatcher as machine code too: state pointer in a fixed register, test for pending events in place."
+ },
+ {
+  "dup": "dolphin-067",
+  "canonical": "flycast-099",
+  "why": "both fold constants and simplify in the intermediate code",
+  "note": "Rules can run while the code is built: x + x to a shift, -a + b to b - a, chains of constants merged."
+ },
+ {
+  "dup": "dolphin-153",
+  "canonical": "dolphin-113",
+  "why": "both use scaled addressing instead of separate moves and adds",
+  "note": "A known constant operand becomes the displacement; the address form leaves the flags alone."
+ },
+ {
+  "dup": "dolphin-010",
+  "canonical": "melonds-094",
+  "why": "both translate operations that still fall back to the interpreter",
+  "note": "Take the most frequent fallback of a profile first."
+ },
+ {
+  "dup": "dolphin-321",
+  "canonical": "melonds-094",
+  "why": "both translate operations that still fall back to the interpreter",
+  "note": "A rare variant that behaves like a common one can use its translation."
+ },
+ {
+  "dup": "ppsspp-041",
+  "canonical": "melonds-094",
+  "why": "both translate operations that still fall back to the interpreter",
+  "note": "Resolve modifiers that are known at translation time into the choice of operands."
+ },
+ {
+  "dup": "ares-129",
+  "canonical": "pcsx2-011",
+  "why": "both test the common case in place and call out otherwise",
+  "note": "The table can also be an emulated cache: compare the line address. One shared slow way was 1.1 to 2.7x faster than one at each place."
+ },
+ {
+  "dup": "melonds-073",
+  "canonical": "pcsx2-011",
+  "why": "both share one slow way between all places",
+  "note": "End the shared piece with a jump to the handler, so that the handler returns straight to the generated code."
+ },
+ {
+  "dup": "pcsx2-095",
+  "canonical": "pcsx2-011",
+  "why": "both move the work of the rare case into the shared slow way",
+  "note": "Fixing up the result of the fallback belongs there as well."
+ },
+ {
+  "dup": "dolphin-328",
+  "canonical": "duckstation-052",
+  "why": "both choose the access by an address known at translation time",
+  "note": "A known target can also be a write-combining buffer: append to it directly."
+ },
+ {
+  "dup": "ares-101",
+  "canonical": "dolphin-073",
+  "why": "both test a setting while generating code, not while running it",
+  "note": "For a switch that can change, throw the generated code away when it is changed."
+ },
+ {
+  "dup": "dolphin-121",
+  "canonical": "dolphin-073",
+  "why": "both test a setting while generating code, not while running it"
+ },
+ {
+  "dup": "duckstation-136",
+  "canonical": "ppsspp-040",
+  "why": "both keep live values out of the registers a call may change",
+  "note": "Give long-lived values registers that calls preserve first; measured 1.01 to 1.04x."
+ },
+ {
+  "dup": "pcsx2-096",
+  "canonical": "ppsspp-040",
+  "why": "both flush only what the call really clobbers",
+  "note": "A possible fault that nobody handles is no reason to write everything back."
+ },
+ {
+  "dup": "pcsx2-068",
+  "canonical": "ppsspp-040",
+  "why": "both save only registers that a call changes and someone needs"
+ },
+ {
+  "dup": "dolphin-198",
+  "canonical": "duckstation-021",
+  "why": "both keep hot state in registers and write it back late",
+  "note": "Pin the pointer to the state once in the dispatcher. Copying state to local variables in a plain interpreter ran at 0.64 to 1.03x."
+ },
+ {
+  "dup": "ppsspp-052",
+  "canonical": "duckstation-021",
+  "why": "both let the register allocator hold state between instructions",
+  "note": "Flags can be held like other registers, and derived values such as a translated address too."
+ },
+ {
+  "dup": "pcsx2-024",
+  "canonical": "duckstation-021",
+  "why": "both write back only registers that were changed",
+  "note": "An input that is only read stays valid in its register."
+ },
+ {
+  "dup": "dolphin-333",
+  "canonical": "pcsx2-001",
+  "why": "both jump to a routine without tests, chosen by packed mode bits",
+  "note": "If the setting is known while generating code, emit that conversion in place instead of the jump."
+ },
+ {
+  "dup": "dolphin-295",
+  "canonical": "pcsx2-001",
+  "why": "both make the packed mode bits part of the key of generated code"
+ },
+ {
+  "dup": "duckstation-137",
+  "canonical": "melonds-087",
+  "why": "both specialise code on what was seen at translation time",
+  "note": "Current register values can serve as guesses for addresses too; keep the guard."
+ },
+ {
+  "dup": "duckstation-092",
+  "canonical": "duckstation-135",
+  "why": "both write values known at translation time as immediates"
+ },
+ {
+  "dup": "dolphin-159",
+  "canonical": "duckstation-135",
+  "why": "both let liveness decide about loads and stores of the register cache",
+  "note": "Write a value back once at its last use, not at each branch."
+ },
+ {
+  "dup": "dolphin-149",
+  "canonical": "flycast-004",
+  "why": "both drop results that are overwritten before anyone reads them",
+  "note": "If the next consumer can take the value from a register or flag, hand it over there."
+ },
+ {
+  "dup": "duckstation-022",
+  "canonical": "dolphin-011",
+  "why": "both avoid copies into a register before the operation",
+  "note": "Use three-operand forms where the processor has them."
+ },
+ {
+  "dup": "dolphin-256",
+  "canonical": "dolphin-195",
+  "why": "both let a value stay in the processor's carry flag",
+  "note": "Record one state for each value: memory, flag, inverted flag, known constant."
+ },
+ {
+  "dup": "snes9x-048",
+  "canonical": "duckstation-328",
+  "why": "both leave out state calls that change nothing",
+  "note": "If every draw is the same, set state and vertex data once at the start and after a resize."
+ },
+ {
+  "dup": "pcsx2-157",
+  "canonical": "duckstation-328",
+  "why": "both leave out state calls that change nothing",
+  "note": "Do not save and restore state around each operation; set what the next one needs."
+ },
+ {
+  "dup": "melonds-157",
+  "canonical": "duckstation-333",
+  "why": "both show the same memory at every mirror address by mapping"
+ },
+ {
+  "dup": "melonds-142",
+  "canonical": "duckstation-333",
+  "why": "both reserve an address range and map memory views into it",
+  "note": "On Windows reserve with placeholders, so that no other allocation can take a freed slot."
+ }
+]

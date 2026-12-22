@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (76 cards)
+# Before/after examples for aeron cards (79 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -1928,6 +1928,33 @@ function on_error(l, e, now):            // l.by_key: empty at first
 // only the first message is kept: write the ids of a few later ones somewhere as well
 ```
 
+## aeron-149 — Expose telemetry as shared-memory counters aggregated in place
+
+### Generic form
+Before:
+```text
+function on_event(shared, bytes):
+    add_atomic(shared, 0, 1)             // slots in memory that other programs read
+    add_atomic(shared, 1, bytes)
+function end_of_turn(shared):
+    return
+```
+After:
+```text
+EVENTS = 0                               // plain numbers of this thread
+BYTES = 0
+function on_event(shared, bytes):
+    EVENTS += 1
+    BYTES += bytes
+function end_of_turn(shared):            // the turn may end without any event
+    if EVENTS > 0:
+        add_atomic(shared, 0, EVENTS)
+        add_atomic(shared, 1, BYTES)
+        EVENTS, BYTES = 0, 0
+// timed: 4 to 5.2x faster with 8 threads that share the slots, nothing with 1 (0.97 to 1.0x)
+// readers see the numbers of the last whole turn
+```
+
 ## aeron-150 — Track loop cycle time and stalls on every agent
 
 ### Generic form
@@ -1951,4 +1978,59 @@ function run_agent(a):                   // a.max and a.slow: counters that othe
         if d > LIMIT:                    // LIMIT: above the usual idle time
             store(a.slow, a.slow + 1)    // only this thread writes it
 // counted, 1,000 rounds with 3 stalls: found all 3 and the longest one, 1,000 clock readings
+```
+
+## aeron-151 — Let operators exclude the noisiest events from broad logging categories
+
+### Generic form
+Before:
+```text
+function make_mask(kinds, wanted):       // wanted: names of whole groups
+    mask = []
+    for k in kinds:
+        append(mask, has(wanted, k.group))
+    return mask
+```
+After:
+```text
+function make_mask(kinds, wanted, except):    // except: single events that are too many
+    mask = []
+    for k in kinds:                      // once, when the settings change
+        append(mask, has(wanted, k.group) and not has(except, k.name))
+    return mask
+function on_event(log, mask, kind, make):
+    if mask[kind]:                       // all that an unwanted event costs
+        append(log, make())
+// timed: all groups on, the two noisiest events (90%) left out: 17 to 20x faster than making and matching
+// each text, 1.2 to 1.5x faster than matching the name first
+```
+
+## aeron-152 — Build the log writer as a garbage-free, batched pipeline
+
+### Generic form
+Before:
+```text
+function drain(log, events):
+    for e in events:
+        line = "[" + text(e.time) + "] " + e.name + " " + text(e.value) + "\n"
+        write(log, line)                 // a call into the system for each line
+```
+After:
+```text
+function drain(log, events):             // log.buffer is kept; piece: adds text to it, makes no object
+    log.used = 0
+    for e in events:
+        piece(log, "[")
+        piece_number(log, e.time)
+        piece(log, "] ")
+        piece(log, e.name)
+        piece(log, " ")
+        piece_number(log, e.value)
+        piece(log, "\n")
+        if log.used >= 65536:            // the buffer has room for one line more than this
+            write(log, take(log))
+    if log.used > 0:                     // a round without events writes nothing
+        write(log, take(log))
+// timed, 100 lines at a time: 11 to 13x faster with short lines, 6 to 9.3x with long ones or escapes
+// what is still in the buffer is lost in a crash: write it out on the way down
 ```

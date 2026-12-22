@@ -1,4 +1,4 @@
-# HAProxy — technique cards (153)
+# HAProxy — technique cards (152)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### haproxy-NNN " haproxy.md
 
@@ -1201,14 +1201,6 @@ Why it is faster: Function-level profiles blame the function; instruction-level 
 Applies elsewhere: Native / systems: `perf annotate`, `perf c2c` for false sharing; `pahole` to see which fields share a line. • Web / backend: JVM async-profiler in cpu/itimer mode with assembly view; padding hot counters with `@Contended` after confirmation. • Data / databases: latch and buffer-descriptor layouts verified with hardware-counter sampling.
 Watch out: sample skid attributes stalls to the instruction after the culprit; confirm with a layout change and a benchmark rather than trusting a single annotation.
 Seen in HAProxy: 90e9b8c8b6 2021-03-03 perf showed "a huge access cost on global.mode in process_stream()" caused by neighbouring atomic counters; `struct global` reordered. • a1090a5b61 2021-04-10 `fdtab` appeared in perf top because `ha_used_fds` shared its line; moved to a read-mostly section. • cc2672f48b 2021-03-03 A counter re-read right after its atomic increment showed in perf; fetch-and-add variants were introduced. • 4dd33d9c32 2022-12-20 Profiling on 48 threads showed `pool_free()` stalling on `pool->limit`; splitting hot fields took a QUIC test from 42 to 96 Gbps. • fd012b6c59 2025-11-03 12.87% of samples on a load of `server_id_hdr_name`; moving counters behind an alignment boundary gave +1% on ARM and x86. • a9df6947b4 2026-01-28 8.26% on a single `test %ecx` load in `may_dequeue_tasks()`: +3.6% RPS after separating the fields. • a79a67b52f 2026-01-28 27% of a function's samples on one `mfence`; replaced by atomic loads, +0.5-3%.
-
-### haproxy-177 — Measure lock contention directly and make it visible at its source
-Lens: observability · Source: HAProxy
-Principle: Count lock acquisitions and time spent waiting per lock, and when back-off or spinning hides the culprit, switch it off for diagnosis so the contending caller appears in the profile.
-Why it is faster: Contention shows up in CPU profiles as time in generic wait or back-off functions, detached from whoever caused it. Per-lock counters (acquisitions, wait seconds) identify the lock; disabling back-off moves samples back onto the contended function; "stolen time" separates contention from oversubscription.
-Applies elsewhere: Web / backend: Go mutex and block profiles; Java JFR monitor-wait events. • Data / databases: latch wait statistics per latch type (InnoDB, Postgres LWLock waits). • Native / systems: `perf lock`, lock-stat in the kernel, instrumented builds with per-lock counters.
-Watch out: lock instrumentation adds overhead to the locks it measures; use a separate debug build or runtime switch, and compare the uninstrumented build for final numbers.
-Seen in HAProxy: 8d38805d3d 2017-11-05 Scheduler run-queue lookups measured as skips (430M skips for 200k lookups) and spin-lock time (85.2 s to 0.46 s), alongside 15.9k to 447k req/s. • b20aa9eef3 2018-10-15 Time in the wait-queue lock on 12 threads: 4.7 s to 11 ms. • 1e928c074b 2019-05-28 Wait-queue write locks per run: 1,125,496 to 173, contention about 4.3x lower. • d48ed6643b 2020-10-16 About 5% of runtime waiting on the task wait-queue lock; with a seek lock, `wake_expired_tasks()` CPU 2.15% to 1.04%. • b13044cc1a 2022-10-11 `PLOCK_DISABLE_EBO` switches exponential back-off off so contended functions show in perf top instead of the wait functions.
 
 ### haproxy-178 — Sweep tuning parameters, choose the knee, and re-derive when the architecture changes
 Lens: observability · Source: HAProxy · Also: Kafka, zstd, SQLite, PostgreSQL

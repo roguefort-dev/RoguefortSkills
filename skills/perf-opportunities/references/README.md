@@ -1,6 +1,6 @@
 # Technique library
 
-6724 distinct optimization techniques mined from the commit histories of 87 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3986 cross-project duplicates folded).
+6660 distinct optimization techniques mined from the commit histories of 87 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (4050 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
@@ -13,23 +13,23 @@
 | lookup-tables | 145 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 244 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
 | cpu-microopt | 661 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 272 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| compiler-build | 243 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 318 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 557 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 412 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 488 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| concurrency | 487 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 183 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 303 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
-| networking | 203 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
+| networking | 201 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 166 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
-| jit-interpreters | 206 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
-| gpu-rendering | 252 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
+| jit-interpreters | 180 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
+| gpu-rendering | 250 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
 | compression | 105 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 32 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
-| platform | 132 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
-| observability | 180 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
+| platform | 129 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
+| observability | 179 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
 | other | 50 | Techniques that fit no other lens. |
 
 ## Sources (cards/<prefix>.md)
@@ -38,7 +38,7 @@
 |---|---|---|
 | Abseil | abseil | 80 |
 | Aeron | aeron | 94 |
-| ares | ares | 83 |
+| ares | ares | 79 |
 | BLAKE3 | blake3 | 28 |
 | Box2D | box2d | 39 |
 | Brotli | brotli | 30 |
@@ -49,9 +49,9 @@
 | crossbeam | crossbeam | 31 |
 | curl | curl | 82 |
 | dav1d | dav1d | 50 |
-| Dolphin | dolphin | 231 |
+| Dolphin | dolphin | 219 |
 | DuckDB | duckdb | 139 |
-| DuckStation | duckstation | 239 |
+| DuckStation | duckstation | 232 |
 | Embree | embree | 40 |
 | EnTT | entt | 32 |
 | Envoy | envoy | 111 |
@@ -62,11 +62,11 @@
 | FFTW | fftw | 33 |
 | FidelityFX | ffx | 41 |
 | Filament | filament | 97 |
-| Flycast | flycast | 120 |
+| Flycast | flycast | 115 |
 | fmt | fmt | 57 |
 | Folly | folly | 70 |
 | H2O | h2o | 82 |
-| HAProxy | haproxy | 153 |
+| HAProxy | haproxy | 152 |
 | hashbrown | hashbrown | 30 |
 | Highway | highway | 88 |
 | jemalloc | jemalloc | 98 |
@@ -75,45 +75,45 @@
 | KFR | kfr | 40 |
 | libdeflate | libdeflate | 42 |
 | libjpeg-turbo | jpegturbo | 53 |
-| libuv | libuv | 58 |
+| libuv | libuv | 56 |
 | liquid-dsp | liquiddsp | 53 |
 | LMDB | lmdb | 31 |
 | LuaJIT | luajit | 70 |
 | LZ4 | lz4 | 38 |
-| melonDS | melonds | 114 |
+| melonDS | melonds | 107 |
 | memcached | memcached | 87 |
 | memchr | memchr | 24 |
-| Mesen2 | mesen2 | 112 |
+| Mesen2 | mesen2 | 107 |
 | meshoptimizer | meshopt | 76 |
-| mGBA | mgba | 161 |
+| mGBA | mgba | 160 |
 | mimalloc | mimalloc | 39 |
 | mold | mold | 45 |
 | NATS | nats | 114 |
 | Netty | netty | 100 |
 | nginx | nginx | 127 |
 | oneTBB | onetbb | 42 |
-| Opus | opus | 70 |
-| PCSX2 | pcsx2 | 207 |
+| Opus | opus | 69 |
+| PCSX2 | pcsx2 | 197 |
 | Pebble | pebble | 97 |
 | PFFFT | pffft | 19 |
 | Polars | polars | 38 |
 | PostgreSQL | postgresql | 127 |
-| PPSSPP | ppsspp | 207 |
+| PPSSPP | ppsspp | 203 |
 | Rayon | rayon | 46 |
 | RE2 | re2 | 58 |
 | Redis | redis | 168 |
 | ripgrep | ripgrep | 52 |
 | RocksDB | rocksdb | 155 |
 | Seastar | seastar | 100 |
-| simdjson | simdjson | 73 |
+| simdjson | simdjson | 72 |
 | simdutf | simdutf | 42 |
-| Snes9x | snes9x | 113 |
+| Snes9x | snes9x | 111 |
 | SoundTouch | soundtouch | 10 |
 | speexdsp | speexdsp | 39 |
 | SQLite | sqlite | 167 |
 | Tantivy | tantivy | 40 |
 | TigerBeetle | tigerbeetle | 123 |
-| Tokio | tokio | 81 |
+| Tokio | tokio | 79 |
 | uWebSockets | uws | 10 |
 | Varnish | varnish | 106 |
 | VOLK | volk | 44 |

@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (138 cards)
+# Before/after examples for haproxy cards (139 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -3821,6 +3821,38 @@ function is_known(n):
     return false
 // 5x for 20,000 numbers that arrive a few places out of order, and one range is left instead of 20,000 entries
 // limit the number of ranges: a hostile peer can send every second number
+```
+
+## haproxy-174 — Build low-overhead profiling into the product, switchable at runtime
+
+### Generic form
+Before:
+```text
+function run_task(p, task):
+    start = clock()
+    task.run()
+    waited = clock() - start
+    p.time[task.kind] += waited
+    p.calls[task.kind] += 1
+```
+After:
+```text
+CPU = 1                                  // bits of p.what: which counters are wanted now
+CALLS = 2
+function run_task(p, task):
+    if p.what == 0:                      // one test for everything
+        task.run()
+        return
+    start = 0
+    if (p.what & CPU) != 0:
+        start = clock()
+    task.run()
+    if (p.what & CPU) != 0:
+        p.time[task.kind] += clock() - start
+    if (p.what & CALLS) != 0:
+        p.calls[task.kind] += 1
+// timed: a set of bits costs as little as one flag (0.96 to 1.01x); two readings of the clock took ~40 ns,
+// 12x the time of a 5 ns task, 1.6x of a 60 ns one, 1.04x of a 1 us one
 ```
 
 ## haproxy-175 — Make disabled instrumentation cost nothing, including its arguments

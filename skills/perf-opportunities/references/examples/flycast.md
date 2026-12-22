@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (65 cards)
+# Before/after examples for flycast cards (73 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -52,6 +52,33 @@ function divide32(cpu, x):
     cpu[x.r] = cpu[x.q] - q * cpu[x.d]
     cpu[x.q] = q
 // 6.3-8.2x for the whole division in an interpreter
+```
+
+## flycast-004 — Run cheap peephole passes over the IR before code generation
+
+### Generic form
+Before:
+```text
+function clean(block):
+    return block
+```
+After:
+```text
+function clean(block):                   // instructions without a side effect whose result nobody reads
+    live = filled(16, true)              // at the end of the block every register may be read
+    keep = []
+    for k in length(block) - 1..=0 step -1:
+        i = block[k]
+        if i.effect or live[i.d]:
+            append(keep, i)
+            if i.effect:                 // may leave the block: everything must be right here
+                live = filled(16, true)
+            else:
+                live[i.d] = false
+            live[i.a], live[i.b] = true, true
+    return reversed(keep)
+// timed: 1.5 to 1.8x faster in blocks of about 20 instructions, 1.0 to 1.05x in blocks of 4
+// keep a switch that turns the pass off, to find out whether it causes an error
 ```
 
 ## flycast-010 — Decouple producer and renderer with a single-slot queue that drops when busy
@@ -195,6 +222,40 @@ stubs = [execute_add, execute_xor]                    // translated code calls i
 // current predictors use the history of branches; for old CPUs, or where the first call becomes direct
 ```
 
+## flycast-020 — Fully unroll loops whose trip count is a compile-time constant
+
+### Generic form
+Before:
+```text
+function make_runner(n):
+    return run_list
+function run_list(g, ops):
+    for i in 0..length(ops):
+        ops[i].f(g, ops[i].x)
+```
+After:
+```text
+function run_1(g, ops):
+    ops[0].f(g, ops[0].x)
+function run_2(g, ops):
+    ops[0].f(g, ops[0].x)
+    ops[1].f(g, ops[1].x)                // each place has a branch of its own for the predictor
+function run_3(g, ops):                  // made by a macro, up to 16 in the real thing
+    ops[0].f(g, ops[0].x)
+    ops[1].f(g, ops[1].x)
+    ops[2].f(g, ops[2].x)
+function run_list(g, ops):
+    for i in 0..length(ops):
+        ops[i].f(g, ops[i].x)
+RUNNERS = [run_list, run_1, run_2, run_3]
+function make_runner(n):                 // once for each list
+    if n < length(RUNNERS):
+        return RUNNERS[n]
+    return run_list
+// timed: 1.4 to 1.6x faster with 10 lists of 1 to 16 calls, 1.06 to 1.13x with 1,000 lists;
+// with lists of 1 to 4 calls 0.9 to 1.3x and 0.70 to 0.76x: the choice of the runner is hard to predict
+```
+
 ## flycast-022 — Bump-allocate the code cache and flush it all when full
 
 ### Generic form
@@ -238,6 +299,38 @@ function handler_at(table, address):         // one slot per 2-byte instruction,
     return table[(address >> 1) & (len(table) - 1)]
 // 10-12x against a hash map with 20,000 entries; two table levels, which save memory: 6.6-7.3x
 // the flat table costs a pointer per possible address
+```
+
+## flycast-025 — Bring up a new JIT with per-op interpreter fallback, then widen native coverage
+
+### Generic form
+Before:
+```text
+function step(cpu):                      // interpreter: decode and dispatch at every execution
+    word = cpu.code[cpu.pc]
+    cpu.pc += 1
+    handler(word >> 24)(cpu, word)
+function run_block(cpu, n):
+    for i in 0..n:
+        step(cpu)
+```
+After:
+```text
+function translate(cpu, start, n, native):
+    out = []                             // native: operations that have a translation so far
+    for i in start..start + n:
+        op = cpu.code[i] >> 24
+        if has(native, op):
+            append(out, get(native, op)(cpu.code[i]))
+        else:                            // works from the first day, one operation after the other is added
+            append(out, call_of(handler(op), cpu.code[i]))
+    append(out, set_pc(start + n))
+    return out                           // machine code, kept for the next visits
+function run_block(cpu, block):
+    for piece in block:                  // straight-line code, no loop in the real thing
+        piece(cpu)
+// timed: calls alone run at 0.38 to 0.64x of an interpreter that keeps decoded instructions, so this
+// is a way to start; with every operation translated it was 2 to 10x faster, with registers pinned 9 to 84x
 ```
 
 ## flycast-027 — Rasterize in blocks with trivial accept and reject
@@ -907,6 +1000,40 @@ function same_rest(m, b):
 // is loaded over it, but only 6% when a single word is patched: then the block runs with old code
 ```
 
+## flycast-099 — Run SSA optimization passes on the IR before code generation
+
+### Generic form
+Before:
+```text
+function emit_all(block):
+    out = []
+    for i in block:
+        append(out, i)
+    return out
+```
+After:
+```text
+function emit_all(block):                // one walk with the known values; const: d = value
+    known, out = filled(16, none), []
+    for i in block:
+        x, y = known[i.a], known[i.b]
+        if i.op == "const":
+            r = i.value
+        else if x != none and y != none:
+            r = evaluate(i.op, x, y)     // the interpreter's own function, so results cannot differ
+        else if i.op == "xor" and i.a == i.b:
+            r = 0
+        else:
+            r = none
+        known[i.d] = r
+        if r != none:
+            append(out, {op: "const", d: i.d, a: 0, b: 0, value: r})
+        else:
+            append(out, i)
+    return out                           // constants that nobody reads now go with the dead instructions
+// timed: 1.1 to 1.2x faster where 1 in 10 values was known, 0.98 to 1.05x with 400 blocks
+```
+
 ## flycast-100 — Jump straight past trampoline blocks
 
 ### Generic form
@@ -1009,6 +1136,33 @@ function offset(S, x, y):
     return (S[x] << 1) | S[y]
 // mixing 8 sizes: 1.3x with AVX-512, 2x there with cold tables
 // slower (0.7-0.8x) in a baseline build with warm tables; no gain with a single size
+```
+
+## flycast-119 — Drop empty work items before they reach the GPU
+
+### Generic form
+Before:
+```text
+function begin(list, state):
+    append(list, {state: state, vertices: 0})
+function submit(gpu, list):
+    for d in list:
+        gpu.set(d.state)
+        gpu.draw(d.vertices)
+```
+After:
+```text
+function begin(list, state):             // the entry before may have stayed empty
+    if length(list) > 0 and list[length(list) - 1].vertices == 0:
+        list[length(list) - 1].state = state
+    else:
+        append(list, {state: state, vertices: 0})
+function submit(gpu, list):
+    for d in list:
+        if d.vertices > 0:               // the last one can be empty as well
+            gpu.set(d.state)
+            gpu.draw(d.vertices)
+// counted: no state change and no draw for lists without vertices
 ```
 
 ## flycast-121 — Use the expensive algorithm only when the input needs it
@@ -1124,6 +1278,24 @@ function on_texture_freed(g, t):         // when the GPU is done with it as well
             remove(g.sets, k)
 // counted, 2,000 draws in a frame with 150 textures: 2,000 sets written in every frame -> 150 in the
 // first one, then none
+```
+
+## flycast-130 — Read contiguous data in one pass
+
+### Generic form
+Before:
+```text
+function read_picture(out, src, width, rows):
+    for field in 0..2:                   // rows of the two fields lie next to each other
+        for y in field..rows step 2:
+            put(out, y * width, slice(src, y * width, (y + 1) * width))
+```
+After:
+```text
+function read_picture(out, src, width, rows):
+    put(out, 0, slice(src, 0, rows * width))    // one buffer without gaps
+// timed: 1.0 to 1.2x faster with 480 rows of 1,440 bytes, 0.6 to 1.7x with 4,800; more for a device or a
+// disk, where each row is a call: counted 1 instead of one for each row
 ```
 
 ## flycast-131 — Measure throughput and shed optional work when behind
@@ -1268,6 +1440,30 @@ function drop_cached(c, e):
                 unprotect(p)             // at once, not with the next cleanup
 // simulated, 2 of 8 entries rewritten in each of 200 frames: 8 faults instead of 1600; those
 // entries are compared by hash from then on (the fault counts are never lowered here)
+```
+
+## flycast-143 — Memoize per-object GPU bindings within a frame
+
+### Generic form
+Before:
+```text
+function draw_pass(gpu, objects):
+    for o in objects:
+        gpu.bind(gpu.write_bindings(o))
+        gpu.draw(o)
+```
+After:
+```text
+function draw_pass(gpu, objects, made):  // made: map of this frame, emptied when a new frame starts
+    for o in objects:
+        b = get(made, o.id)
+        if b == none:
+            b = gpu.write_bindings(o)
+            set(made, o.id, b)
+        gpu.bind(b)
+        gpu.draw(o)
+// counted: with 4 passes over the same objects a quarter of the bindings is written
+// an object that changes between two passes needs a new entry
 ```
 
 ## flycast-145 — Primitive restart instead of degenerate triangles
@@ -1606,4 +1802,30 @@ parse<UV, COLOR, POS>(src, vertices):    // one copy per format
         read POS ...
 // once per batch
 PARSERS[format.uv][format.color][format.pos](src, vertices)
+```
+
+## flycast-222 — Size the entry table to the maximum guest RAM and mask once
+
+### Generic form
+Before:
+```text
+function find_block(cpu):
+    pc = cpu.pc
+    if pc >= cpu.ram_size:               // 4096 or 16384 words, depends on the machine
+        pc = pc % cpu.ram_size
+    return get(cpu.blocks, pc)           // map from address to code
+function add_block(cpu, pc, b):
+    set(cpu.blocks, pc, b)
+```
+After:
+```text
+LARGEST = 16384                          // the largest memory of all machines
+function start(cpu):                     // never none: the entry leads to the translator
+    cpu.entry = filled(LARGEST, cpu.translate)
+function find_block(cpu):
+    return cpu.entry[cpu.pc & (LARGEST - 1)]    // no size, no test, no search
+function add_block(cpu, pc, b):          // a smaller memory repeats, so enter the block at each copy
+    for a in pc..LARGEST step cpu.ram_size:
+        cpu.entry[a] = b
+// timed: 1.4 to 2x faster than a hash map, 128 KB for 16,384 entries of 8 bytes
 ```

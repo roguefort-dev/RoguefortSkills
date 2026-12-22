@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (106 cards)
+# Before/after examples for zstd cards (107 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -1350,6 +1350,38 @@ while input.remaining > 0:
 
 ## zstd-059 — Move large temporaries off the stack into caller-supplied scratch
 
+### Generic form
+Before:
+```text
+function count_kinds(src):
+    count = zeros(4096)                  // a large array in the frame of a small function
+    kinds = 0
+    for x in src:
+        if count[x] == 0:
+            kinds += 1
+        count[x] += 1
+    return kinds
+```
+After:
+```text
+function scratch_size():                 // the caller asks once and keeps the memory
+    return 4096
+function count_kinds(src, scratch):      // scratch: all 0 at the start and again at the end
+    if length(scratch) < scratch_size():
+        fail("scratch is too small")
+    kinds = 0
+    for x in src:
+        if scratch[x] == 0:
+            kinds += 1
+        scratch[x] += 1
+    for x in src:                        // only what was used
+        scratch[x] = 0
+    return kinds
+// timed with 20 bytes of input: the exact size instead of 4x or 16x too much 3.7 to 3.8x and 14 to 15x faster,
+// clearing only what was used another 4.5 to 4.9x; with 2,000 bytes that clearing loses (0.7 to 0.8x)
+// memory of the caller by itself gains no time over the stack (0.94 to 1.01x), but the stack stays small
+```
+
 ### CMSIS-DSP e45dc7c2 2021-11-15 · `Source/MatrixFunctions/arm_mat_mult_opt_q31.c` · `arm_mat_mult_opt_q31`
 Signal: a function that declares a variable-length local array sized from its input dimensions to hold an intermediate copy of the data.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/e45dc7c2 (Apache-2.0)
@@ -2376,6 +2408,35 @@ enqueue(data):
   queue.push(() ->
     h = pool.acquire()
     work(h, data); commit(h))
+```
+
+## zstd-133 — Hand data between stages by reference: one shared ring, pointer swaps, mask-indexed job tables
+
+### Generic form
+Before:
+```text
+function submit(p, data):                // data: buffer that the caller fills again
+    job = {number: p.next, input: copy_of(data)}
+    set(p.jobs, p.next, job)
+    p.next += 1
+function result_of(p, n):
+    return get(p.jobs, n)
+```
+After:
+```text
+JOBS = 16                                // a power of two
+function submit(p, data):                // returns an empty buffer for the full one
+    at = p.next & (JOBS - 1)
+    if p.next - p.done == JOBS:          // the oldest is still in use: the caller must wait
+        return none
+    old = p.jobs[at].input
+    p.jobs[at] = {number: p.next, input: data}
+    p.next += 1
+    return old
+function result_of(p, n):
+    return p.jobs[n & (JOBS - 1)]
+// timed with 256 KB in each item: 1.1 to 1.5x faster than a queue with new buffers; with 128 bytes no
+// clear difference (0.94 to 1.04x), with 200 items in a burst it is too short (1.01 to 1.04x of one thread)
 ```
 
 ## zstd-134 — Run order-dependent steps incrementally, in workers, ordered by ticket

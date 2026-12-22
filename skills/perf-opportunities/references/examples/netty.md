@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (73 cards)
+# Before/after examples for netty cards (77 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -516,6 +516,40 @@ function done(t, me):
 // a task that is given back twice is used by two owners: check for that in test builds
 ```
 
+## netty-048 — Carve large chunks with a pooled size-class allocator
+
+### Generic form
+Before:
+```text
+function allocate(c, n):
+    return system_allocate(n)
+function release(c, b):
+    system_free(b)
+```
+After:
+```text
+function allocate(c, n):                 // c: of this thread; c.shared: slabs with a lock
+    k = class_of(n)                      // sizes of 16, 32, 48, .. 128, 160, 192, 224, 256, 320, ..
+    if length(c.cache[k]) > 0:
+        return take_last(c.cache[k])
+    b = take_slot(c.shared, k)           // from a chunk of some megabytes
+    return b
+function release(c, b):
+    if length(c.cache[b.class]) < 32:    // no more than this waits here
+        append(c.cache[b.class], b)
+    else:
+        give_slot(c.shared, b)
+function class_of(n):                    // number of the smallest class that holds n
+    if n <= 128:
+        return max(0, ((n + 15) >> 4) - 1)
+    g = 31 - leading_zeros(n - 1)        // 2^g < n <= 2^(g + 1), four classes between them
+    return 8 + (g - 7) * 4 + (((n - 1) >> (g - 2)) & 3)
+// timed inside a fixed region against first fit: 2.7 to 6.4x faster with 100 living blocks, 20 to 44x with
+// 1,000 to 3,000; against taking any hole that fits 123 to 220x with 50,000;
+// 1.1 to 2.5x faster than its slabs alone (4 to 7x with sizes to 64 KB)
+// took 1.1 to 4x the memory that was asked for
+```
+
 ## netty-052 — Accumulate data as a list of segments behind one logical buffer
 
 ### Generic form
@@ -569,6 +603,28 @@ function compress(b, out):               // returns false if out has no room: no
     return true
 // read from the code, a buffer that is compressed and checked: 0 instead of 3 copies around the
 // two calls
+```
+
+## netty-054 — Copy at absolute offsets instead of creating temporary view objects
+
+### Generic form
+Before:
+```text
+function copy_part(to, at, from, start, n):
+    a = view(to, at, at + n)             // two objects for one copy
+    b = view(from, start, start + n)
+    a.set(b)
+```
+After:
+```text
+function copy_part(to, at, from, start, n):
+    if n <= 32:
+        for i in 0..n:                   // offsets counted from the start of both
+            to[at + i] = from[start + i]
+    else:
+        to.set(view(from, start, start + n), at)
+// timed in JavaScript: 4.8 to 8.8x faster with 4 bytes, 2 to 2.9x with 16; with 64 bytes the loop is slower
+// (0.8x) and with 1,024 far slower (0.06 to 0.09x), so views stay for longer copies
 ```
 
 ## netty-056 — Reuse callback, task and future objects; offer allocation-free call shapes
@@ -1881,4 +1937,48 @@ for each allocation:
     if (n & (INTERVAL - 1)) == 0:        // INTERVAL is a power of two
         lock; records.append(details); unlock
 // can miss rare events; keep a mode that records everything
+```
+
+## netty-174 — Capture expensive diagnostic detail only when it will be reported
+
+### Generic form
+Before:
+```text
+function note_use(b):
+    b.last = names_of(stack())           // text for every frame, at every use
+function report(b):
+    return b.last
+```
+After:
+```text
+function note_use(b):
+    b.last = stack()                     // only the addresses
+function report(b):                      // only for a buffer that was lost
+    if b.last == none:
+        return none
+    return names_of(b.last)
+// timed for a stack of 20 calls: 13 to 14x faster; a number for the place in the code instead of
+// a stack is another 80x faster, but does not tell who called
+```
+
+## netty-176 — Keep metrics off the contended path
+
+### Generic form
+Before:
+```text
+function allocate(pool, n, thread):
+    add_atomic(pool.used, 0, n)          // one number for all threads
+    return take(pool, n)
+function used(pool):
+    return pool.used[0]
+```
+After:
+```text
+function allocate(pool, n, thread):
+    add_atomic(pool.used, thread % 8, n) // cells in cache lines of their own
+    return take(pool, n)
+function used(pool):                     // rare: add the cells up, no lock
+    return sum(pool.used)
+// timed: 4.1 to 5.3x faster with 8 threads, no difference with 1
+// a count that follows from rarer events (blocks made and freed) needs no cells: the same gain
 ```

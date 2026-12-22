@@ -1,4 +1,4 @@
-# Lens: observability (180 techniques)
+# Lens: observability (179 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -59,7 +59,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-174 | Build low-overhead profiling into the product, switchable at runtime | Keep per-task CPU time, latency, lock-wait and allocation counters in the production binary, enabled on demand, so hot spots and contention can be found on real traffic.
 - haproxy-175 | Make disabled instrumentation cost nothing, including its arguments | Put the "is tracing enabled?" test outside the call so that argument evaluation, string length computation and the call itself are skipped when tracing is off. (also: Aeron, H2O, jemalloc, Kafka, Varnish, memcached, Netty, PostgreSQL, DuckStation, PCSX2, Mesen2)
 - haproxy-176 | Read the profile at the instruction level: a hot trivial load means cache-line sharing | When a simple load, test or fence shows a large share of samples in an annotated profile, the cost is a cache miss or coherence stall, not computation; look at what shares that cache line.
-- haproxy-177 | Measure lock contention directly and make it visible at its source | Count lock acquisitions and time spent waiting per lock, and when back-off or spinning hides the culprit, switch it off for diagnosis so the contending caller appears in the profile.
 - haproxy-178 | Sweep tuning parameters, choose the knee, and re-derive when the architecture changes | Pick batch sizes, shard counts, back-off curves and similar constants by sweeping them on representative hardware, judging throughput and tail latency together, and redo the sweep when the design or target… (also: Kafka, zstd, SQLite, PostgreSQL)
 - haproxy-179 | Microbenchmark primitives in isolation, in units that transfer | Measure hot primitives (scanners, lookups, generators, hashes) alone with realistic inputs, and report cycles per byte, nanoseconds per operation or misses per lookup, so results compare across machines and… (also: liquid-dsp)
 - hashbrown-059 | Benchmark at sizes just below the thresholds, with constant-size churn | Structures with load limits behave differently just before a limit than just after it.
@@ -152,8 +151,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-155 | Benchmark with realistic arrivals, keys and configuration | Drive load with open-loop (Poisson) arrivals, non-monotonic and skewed keys, varied field values and the production build configuration, and run long enough to hit background work.
 - tigerbeetle-157 | Microbenchmark each data-structure choice with optimizer barriers and robust estimates | Give every hot data structure its own benchmark that runs tiny in normal tests (so it never bitrots) and large on demand, uses a fixed seed, prints a hash of its result, and reports a low-order statistic of…
 - tigerbeetle-159 | Require a meaningful win before accepting complexity | Measure before hand-optimizing, and remove micro-optimizations whose effect is statistically real but practically small.
-- tigerbeetle-160 | Build span tracing in, at zero cost when off | Instrument key phases with spans behind a build-time switch or a fixed event enum, emitting a standard trace format, so profiling builds show timelines and production pays nothing (or very little).
-- tigerbeetle-161 | Split event-loop time into kernel wait and callback CPU | Account separately for time spent waiting in the kernel and time spent running callbacks, and plot queue depths and cache hit rates.
+- tigerbeetle-160 | Build span tracing in, at zero cost when off | Instrument key phases with spans behind a build-time switch or a fixed event enum, emitting a standard trace format, so profiling builds show timelines and production pays nothing (or very little). (also: Tokio)
+- tigerbeetle-161 | Split event-loop time into kernel wait and callback CPU | Account separately for time spent waiting in the kernel and time spent running callbacks, and plot queue depths and cache hit rates. (also: libuv)
 - tigerbeetle-162 | Log only slow sections, with a stack trace | Wrap suspect code in a timer that stays silent unless the section exceeds a threshold, and can print a backtrace when it does.
 - tigerbeetle-163 | Keep metrics and logging overhead bounded | Format metrics into one shared fixed buffer and skip an emission if the previous send is still in flight, emit on a coarse interval, index metric tables densely, and avoid locks the logger does not need.
 - tigerbeetle-164 | Use a fixed-memory histogram for latency percentiles | Record latencies into bounded buckets instead of storing every sample. (also: KFR)

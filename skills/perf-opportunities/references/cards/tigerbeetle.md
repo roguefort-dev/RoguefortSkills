@@ -915,20 +915,20 @@ Watch out: small wins can compound on a very hot path; set the threshold per pat
 Seen in TigerBeetle: c7fde8c403 2023-08-31 Drops a "zeroed" performance TODO after showing the plain u64-OR loop and a `@Vector(16,u8)` version compile to the same code. • 2c2be78ae9 2025-09-15 Removes direct-pointer access and prefetching from radix sort: "statistically significant but practically negligible (below 2% on our benchmarks)".
 
 ### tigerbeetle-160 — Build span tracing in, at zero cost when off
-Lens: observability · Source: TigerBeetle
+Lens: observability · Source: TigerBeetle · Also: Tokio
 Principle: Instrument key phases with spans behind a build-time switch or a fixed event enum, emitting a standard trace format, so profiling builds show timelines and production pays nothing (or very little).
 Why it is faster: Stalls in a distributed or pipelined system are invisible in aggregate counters. Built-in spans make them visible across the whole cluster without attaching an external profiler. A compile-time switch removes the instrumentation entirely when not wanted; a small fixed-enum tracer is cheap enough to leave in.
 Applies elsewhere: Web / backend: emit trace-event JSON from Node or Go services for Perfetto; Rust `tracing` with compile-time level filters. • Embedded: ring-buffered event traces dumped on demand.
-Watch out: span overhead adds up on per-value paths; trace phases, not inner loops.
-Seen in TigerBeetle: 3a70edb214 2022-11-28 Tracing API with `-Dtracer-backend=none|perfetto`; 8f975e358a adds Tracy. • de130e2c64 2024-08-31 Built-in tracer writing Chrome trace-event JSON with replica id as pid (merge 671f1314e9); f79422897d, 4908b0e3f5 and dfd4760819 instrument replica, grid, compaction and commit. • a83e93e560 2024-09-09 Removes Tracy (net −825 lines) and traces grid reads and writes.
+Watch out: span overhead adds up on per-value paths; trace phases, not inner loops. When it is on, borrow handles instead of counting references at every poll.
+Seen in TigerBeetle: 3a70edb214 2022-11-28 Tracing API with `-Dtracer-backend=none|perfetto`; 8f975e358a adds Tracy. • de130e2c64 2024-08-31 Built-in tracer writing Chrome trace-event JSON with replica id as pid (merge 671f1314e9); f79422897d, 4908b0e3f5 and dfd4760819 instrument replica, grid, compaction and commit. • a83e93e560 2024-09-09 Removes Tracy (net −825 lines) and traces grid reads and writes. • Also seen in Tokio (tokio-117): 98578a6f4a 2021-08-27 `runtime/stats/mock.rs`: the stats types compile to no-ops when the feature is off. • fccc28f1d0 2026-04-08 The eager-handoff check is guarded by `cfg!(tokio_unstable)`, so it compiles out of stable builds. • 5f52f113d4 2026-06-23 `oneshot::Receiver::poll` and `Sleep::poll_elapsed`: `self.resource_span.clone().entered()` became `this.resource_span.enter()`.
 
 ### tigerbeetle-161 — Split event-loop time into kernel wait and callback CPU
-Lens: observability · Source: TigerBeetle
+Lens: observability · Source: TigerBeetle · Also: libuv
 Principle: Account separately for time spent waiting in the kernel and time spent running callbacks, and plot queue depths and cache hit rates.
 Why it is faster: This tells CPU-bound from I/O-bound at a glance, so effort goes to the right side. Queue depth and SQE submitted-vs-queued counts show whether I/O concurrency is actually being used.
 Applies elsewhere: Web / backend: Node `monitorEventLoopDelay`; per-request CPU vs wall time in tracing. • Native / systems: reactor metrics around `epoll_wait`.
-Watch out: reading the clock twice per loop has a cost; use a cheap monotonic source.
-Seen in TigerBeetle: e9dfa6e90a 2023-03-08 Plots cache hits and misses; b083d777f2 traces SQEs queued vs submitted. • d4ba3b0af5 2023-04-03 Traces time in io_uring separately from time in callbacks. • 805561e34c 2026-03-11 Metric for CPU time across all IO backends; 2e133ca787 adds kernel-time accounting around `io_uring_enter`.
+Watch out: reading the clock twice per loop has a cost; use a cheap monotonic source. Poll once without waiting first, so that polls that never blocked are not counted as idle; that costs a system call per turn.
+Seen in TigerBeetle: e9dfa6e90a 2023-03-08 Plots cache hits and misses; b083d777f2 traces SQEs queued vs submitted. • d4ba3b0af5 2023-04-03 Traces time in io_uring separately from time in callbacks. • 805561e34c 2026-03-11 Metric for CPU time across all IO backends; 2e133ca787 adds kernel-time accounting around `io_uring_enter`. • Also seen in libuv (libuv-112): e8effd4556 2020-03-26 `uv_metrics_idle_time()`: with `UV_METRICS_IDLE_TIME`, each backend's `uv__io_poll` first polls with `timeout = 0`, records the entry time only when it will block, and updates idle time before the first callback.
 
 ### tigerbeetle-162 — Log only slow sections, with a stack trace
 Lens: observability · Source: TigerBeetle

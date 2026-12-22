@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (121 cards)
+# Before/after examples for mgba cards (125 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -1248,6 +1248,27 @@ else:
 // approximation: the two tiers differ slightly by design
 ```
 
+## mgba-099 — Flush and upload only the bytes you wrote; bind state only when it changes
+
+### Generic form
+Before:
+```text
+function upload(gpu, screen, buffer):
+    gpu.copy(buffer, 0, length(buffer))
+```
+After:
+```text
+function mark(screen, y):                // for each row that is drawn
+    screen.first = min(screen.first, y)
+    screen.last = max(screen.last, y + 1)
+function upload(gpu, screen, buffer):    // starts as first = rows, last = 0: nothing is dirty
+    if screen.first < screen.last:
+        gpu.copy(buffer, screen.first * screen.width, screen.last * screen.width)
+    screen.first, screen.last = screen.rows, 0
+// counted in bytes: only the rows from the first to the last changed one; no gain when rows at both ends
+// change, then keep one flag for each part
+```
+
 ## mgba-101 — Give buffers advance-without-copy operations for zero-copy use
 
 ### Generic form
@@ -1637,6 +1658,31 @@ if pos < filled:
     move buf[pos .. filled] to buf[0]
 filled = filled - pos
 pos = 0
+```
+
+## mgba-130 — Group draws by state and flush caches once per frame
+
+### Generic form
+Before:
+```text
+function draw_all(gpu, quads):
+    for q in quads:
+        gpu.flush_cache()
+        gpu.bind(q.texture)
+        gpu.draw([q.at])
+```
+After:
+```text
+function draw_all(gpu, quads):           // quads in the order in which they must appear
+    gpu.flush_cache()                    // once, all of them are written before the first draw
+    batch = []
+    for i in 0..length(quads):
+        append(batch, quads[i].at)
+        if i + 1 == length(quads) or quads[i + 1].texture != quads[i].texture:
+            gpu.bind(quads[i].texture)
+            gpu.draw(batch)
+            batch = []
+// counted: one draw for each run of quads with the same texture, one cache flush for a frame
 ```
 
 ## mgba-132 — Reduce high-rate events to a statistic at the consumer's rate
@@ -2224,6 +2270,26 @@ function count(items, state):
 // 1.4x when it passes for 95%
 ```
 
+## mgba-179 — Validate the exact expression you will use, so the compiler can share it
+
+### Generic form
+Before:
+```text
+function read(m, a):
+    if ((a & 536870911) >> 2) < length(m):    // one form for the test
+        return m[(a >> 2) & 134217727]   // another for the access: both are computed, then tested again
+    return 0
+```
+After:
+```text
+function read(m, a):
+    i = (a & 536870911) >> 2             // one number for both
+    if i < length(m):
+        return m[i]
+    return 0
+// timed: 1.03 to 1.2x faster in a loop of reads
+```
+
 ## mgba-181 — Encode rarely-changing state as a bitmask; answer hot queries with mask & table[phase]
 
 ### Generic form
@@ -2692,6 +2758,30 @@ fn free_block(b) {
         unmap_pages(b)
     }
 }
+```
+
+## mgba-211 — Move the pipeline sync point so stages overlap
+
+### Generic form
+Before:
+```text
+function frame(video, cpu, n):
+    cpu.make(n)
+    video.draw(n)
+    video.wait(n)                        // at the end of each frame: the two never run together
+```
+After:
+```text
+function frame(video, cpu, n):           // the picture is one frame late
+    cpu.make(n)
+    if n > 0:
+        video.wait(n - 1)                // before the new one is handed over
+    video.draw(n)
+function finish(video, n):               // before the pictures are read or saved
+    if n > 0:
+        video.wait(n - 1)
+// timed as handing over with one place against waiting for the answer: 5.1 to 7x faster with items of 2 us,
+// 2.6 to 3.3x with uneven ones, 1.8 to 1.9x with 20 us; against doing both in one thread 0.8 to 1.9x
 ```
 
 ## mgba-215 — Drop the backlog on a rate change and keep watermarks within capacity

@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (86 cards)
+# Before/after examples for mesen2 cards (88 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -896,6 +896,34 @@ function add_all(pairs, prefix):
 // only when the consumer does not keep the key
 ```
 
+## mesen2-065 — Replace a general-purpose hook with a dedicated countdown
+
+### Generic form
+Before:
+```text
+function run(cpu, steps):
+    for n in 0..steps:
+        if cpu.hook != none:             // general: called for every instruction
+            cpu.hook(cpu)
+        step(cpu)
+function make_hook(every, poll):
+    left = every
+    return cpu => (left == 1 ? (left = every, poll(cpu)) : (left -= 1))
+```
+After:
+```text
+function run(cpu, steps, every, poll):
+    for n in 0..steps:
+        cpu.left -= 1                    // cpu.left starts as every
+        if cpu.left == 0:
+            cpu.left = every
+            poll(cpu)
+        step(cpu)
+// timed for a loop that read the clock in each turn of ~1 ns: every 64 turns 20x faster, every 1,024 turns
+// 25x, like no test at all; with turns of 25 ns 1.6 to 1.8x. The longest stretch without a poll grew from 0.50 to
+// 0.52 ms with uneven work and 64 turns, to 0.55 ms with 1,024
+```
+
 ## mesen2-067 — Bind references to cache entries instead of copying structs
 
 ### Generic form
@@ -1189,6 +1217,210 @@ function on_return(trace):
     return trace.ring[trace.top]
 // the stack never exceeds 512 entries, and push and pop stay as cheap as before
 // differs: after more than 512 nested calls the oldest returns give none
+```
+
+## mesen2-089 — Make sure the optimization flags reach the compiler
+
+### liquid-dsp 641979de2 2025-01-04 · `CMakeLists.txt`
+Signal: a build script that calls a directory-scoped "add compile options" command for optimization or ISA flags after the targets it is meant to affect have already been declared.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/641979de2 (MIT)
+Before:
+```cmake
+add_compile_options(-Wall -fPIC -O3 ...)
+/* ... add_library(dotprod OBJECT) ... add_library(vector OBJECT ...) ... */
+if (NEON)
+    add_compile_options("-ffast-math")
+    target_sources(dotprod PUBLIC ...neon.c)
+elseif (AVX)
+    add_compile_options("-mavx2")
+    target_sources(dotprod PUBLIC ...avx.c)
+endif()
+```
+After:
+```cmake
+add_compile_options(-Wall -fPIC -O3 ...)
+if (NEON)
+    add_compile_options("-ffast-math")
+elseif (AVX)
+    add_compile_options("-mavx2")
+elseif (AVX512)
+    add_compile_options("-mavx512f")
+endif()
+/* ... add_library(dotprod OBJECT) ... add_library(vector OBJECT ...) ... */
+if (NEON)
+    target_sources(dotprod PUBLIC ...neon.c)
+elseif (AVX)
+    target_sources(dotprod PUBLIC ...avx.c)
+endif()
+```
+
+### liquid-dsp b3ec3aeb3 2012-03-23 · `makefile.in`
+Signal: a build script that detects CPU SIMD capabilities but never adds the corresponding -msse/-mavx flags to the compiler command line (e.g. the substitution is commented out).
+Source: https://github.com/jgaeddert/liquid-dsp/commit/b3ec3aeb3 (MIT)
+Before:
+```c
+CONFIG_CFLAGS	= @ARCH_OPTION@ @PROFILE_OPTION@ @DEBUG_OPTION@ # @SIMD_FLAGS@
+
+    AX_EXT
+    AC_CHECK_HEADERS(mmintrin.h xmmintrin.h emmintrin.h pmmintrin.h tmmintrin.h smmintrin.h)
+    MLIBS_DOTPROD="src/dotprod/src/dotprod_cccf.mmx.o \
+                   src/dotprod/src/dotprod_crcf.mmx.o \
+                   src/dotprod/src/dotprod_rrrf.mmx.o"
+```
+After:
+```c
+CONFIG_CFLAGS	= @ARCH_OPTION@ @PROFILE_OPTION@ @DEBUG_OPTION@ @SIMD_FLAGS@
+
+    AX_EXT
+    # need at least SSE2
+    if [ test "$ax_cv_have_sse2_ext" = yes && test "$ac_cv_header_emmintrin_h" = yes ]; then
+        MLIBS_DOTPROD="src/dotprod/src/dotprod_cccf.mmx.o \
+                       src/dotprod/src/dotprod_crcf.mmx.o \
+                       src/dotprod/src/dotprod_rrrf.mmx.o"
+    else
+        MLIBS_DOTPROD="src/dotprod/src/dotprod_cccf.o \
+                       src/dotprod/src/dotprod_crcf.o \
+                       src/dotprod/src/dotprod_rrrf.o"
+    fi
+```
+
+### Opus ff31b790 2013-06-17 · `win32/config.h`
+Signal: SIMD code guarded by a GCC-style feature macro that one supported compiler never defines.
+Source: https://github.com/xiph/opus/commit/ff31b790 (BSD-3-Clause)
+Before:
+```c
+#pragma warning(disable : 4996)
+#endif
+
+#include "version.h"
+```
+After:
+```c
+#pragma warning(disable : 4996)
+#endif
+
+/* Enable SSE functions, if compiled with SSE/SSE2 (note that AMD64 implies SSE2) */
+#if defined(_M_X64) || (defined(_M_IX86_FP) && (_M_IX86_FP >= 1))
+#define __SSE__               1
+#endif
+
+#include "version.h"
+```
+
+### Opus 920ff718 2015-11-20 · `configure.ac`
+Signal: a build script that enables SIMD sources based on a host-CPU name pattern that does not include a compatible newer architecture.
+Source: https://github.com/xiph/opus/commit/920ff718 (BSD-3-Clause)
+Before:
+```c
+AS_IF([test x"$enable_intrinsics" = x"yes"],[
+   AS_CASE([$host_cpu],
+   [arm*],
+   [ cpu_arm=yes ... ])
+```
+After:
+```c
+AS_IF([test x"$enable_intrinsics" = x"yes"],[
+   AS_CASE([$host_cpu],
+   [arm*|aarch64*],
+   [ cpu_arm=yes ... ])
+```
+
+### Opus c6f98577 2020-05-18 · `silk/x86/VQ_WMat_EC_sse4_1.c` · `silk_VQ_WMat_EC_sse4_1`
+Signal: a hand-vectorized kernel that is compiled out with a "disabled until updated" guard so the scalar implementation is always used.
+Source: https://github.com/xiph/opus/commit/c6f98577 (BSD-3-Clause)
+Before:
+```c
+#if 0 /* FIXME: SSE disabled until silk_VQ_WMat_EC_sse4_1() gets updated. */
+#  define OVERRIDE_silk_VQ_WMat_EC
+/* ... */
+#endif
+
+/* scalar path used instead: first row of 5x5 quadratic form */
+for( k = 0; k < L; k++ ) {
+    sum2_Q24 = silk_MLA( neg_xX_Q24[ 0 ], XX_Q17[  1 ], cb_row_Q7[ 1 ] );
+    sum2_Q24 = silk_MLA( sum2_Q24,        XX_Q17[  2 ], cb_row_Q7[ 2 ] );
+    sum2_Q24 = silk_MLA( sum2_Q24,        XX_Q17[  3 ], cb_row_Q7[ 3 ] );
+    sum2_Q24 = silk_MLA( sum2_Q24,        XX_Q17[  4 ], cb_row_Q7[ 4 ] );
+    sum2_Q24 = silk_LSHIFT32( sum2_Q24, 1 );
+    sum2_Q24 = silk_MLA( sum2_Q24,        XX_Q17[  0 ], cb_row_Q7[ 0 ] );
+    sum1_Q15 = silk_SMLAWB( sum1_Q15,        sum2_Q24,  cb_row_Q7[ 0 ] );
+    /* ... remaining rows ... */
+    cb_row_Q7 += LTP_ORDER;
+}
+```
+After:
+```c
+#  define OVERRIDE_silk_VQ_WMat_EC
+
+v_XX_31_Q17 = _mm_loadu_si128( (__m128i *)(&XX_Q17[ 1 ] ) );
+v_XX_42_Q17 = _mm_shuffle_epi32( v_XX_31_Q17, _MM_SHUFFLE( 0, 3, 2, 1 ) );
+for( k = 0; k < L; k++ ) {
+    v_cb_row_31_Q7 = OP_CVTEPI8_EPI32_M32( &cb_row_Q7[ 1 ] );
+    v_cb_row_42_Q7 = _mm_shuffle_epi32( v_cb_row_31_Q7, _MM_SHUFFLE( 0, 3, 2, 1 ) );
+    v_cb_row_31_Q7 = _mm_mul_epi32( v_XX_31_Q17, v_cb_row_31_Q7 );
+    v_cb_row_42_Q7 = _mm_mul_epi32( v_XX_42_Q17, v_cb_row_42_Q7 );
+    v_acc1_Q24 = _mm_add_epi64( v_cb_row_31_Q7, v_cb_row_42_Q7 );
+    v_acc2_Q24 = _mm_shuffle_epi32( v_acc1_Q24, _MM_SHUFFLE( 1, 0, 3, 2 ) );
+    v_acc1_Q24 = _mm_add_epi64( v_acc1_Q24, v_acc2_Q24 );
+    sum2_Q24 = _mm_cvtsi128_si32( v_acc1_Q24 );
+    sum2_Q24 = silk_ADD32( neg_xX_Q24[ 0 ], sum2_Q24 );
+    sum2_Q24 = silk_LSHIFT32( sum2_Q24, 1 );
+    sum2_Q24 = silk_MLA( sum2_Q24, XX_Q17[ 0 ], cb_row_Q7[ 0 ] );
+    sum1_Q15 = silk_SMLAWB( sum1_Q15, sum2_Q24, cb_row_Q7[ 0 ] );
+    /* ... remaining rows ... */
+    cb_row_Q7 += LTP_ORDER;
+}
+```
+
+### CMSIS-DSP d7e2c0ea 2025-04-16 · `PythonWrapper/build_linux/create.sh`
+Signal: a build script that sets optimization flags in a per-configuration variable (e.g. release flags) but never selects that configuration.
+Source: https://github.com/ARM-software/CMSIS-DSP/commit/d7e2c0ea (Apache-2.0)
+Before:
+```cmake
+cmake -DHOST=YES \
+  -DLOOPUNROLL=ON \
+  -DWRAPPER=YES \
+  -DCMAKE_C_FLAGS_RELEASE="-std=c11 -Ofast -ffast-math -DNDEBUG -Wall -Wextra" \
+  -DNEON=YES \
+  -G "Unix Makefiles" ..
+```
+After:
+```cmake
+cmake -DHOST=YES \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DLOOPUNROLL=ON \
+  -DWRAPPER=YES \
+  -DCMAKE_C_FLAGS_RELEASE="-std=c11 -O3 -ffast-math -DNDEBUG -Wall -Wextra" \
+  -DNEON=YES \
+  -G "Unix Makefiles" ..
+```
+
+### CMSIS-DSP e968b3cc 2026-03-23 · `setup.py` · `BuildCMSISDSPExtensions`
+Signal: a package build script that configures native code without explicit optimization flags or enables SIMD paths only on some of the platforms that support them.
+Source: https://github.com/ARM-software/CMSIS-DSP/commit/e968b3cc (Apache-2.0)
+Before:
+```python
+configure = [ /* ... */
+  "-DWRAPPER=YES",
+  "-DLOOPUNROLL=ON",
+  "-DCMAKE_BUILD_TYPE=Release",
+]
+if sys.platform == 'darwin' and ARM:
+  configure.extend(["-DNEON=YES", "-DCMAKE_OSX_ARCHITECTURES=arm64", ...])
+```
+After:
+```python
+configure = [ /* ... */
+  "-DWRAPPER=YES",
+  "-DLOOPUNROLL=ON",
+  "-DCMAKE_BUILD_TYPE=Release",
+  '-DCMAKE_C_FLAGS_RELEASE="-std=c11 -O3 -ffast-math -DNDEBUG -Wall -Wextra"',
+  '-DCMAKE_CXX_FLAGS_RELEASE="-std=c++11 -O3 -ffast-math -DNDEBUG -Wall -Wextra -Wno-unused-parameter"'
+]
+if sys.platform == 'darwin' and ARM:
+   configure.extend(["-DNEON=YES", "-DCMAKE_OSX_ARCHITECTURES=arm64", ...])
+if sys.platform == 'linux' and ARM:
+   configure.extend(["-DNEON=YES"])
 ```
 
 ## mesen2-091 — Turn a runtime constant into a template parameter and pick the instance once

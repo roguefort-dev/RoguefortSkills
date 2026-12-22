@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (99 cards)
+# Before/after examples for tigerbeetle cards (102 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -899,6 +899,27 @@ function take(): return pool.pop_back()      // the one used last, probably stil
 function give(b): pool.push_back(b)
 // 4 KB buffers, 4 in use, filled each time: 1.3x with 256 in the pool, 1.4-2x with 2,048
 // the same few buffers come back at once, which hides a use after give(): poison them in test builds
+```
+
+## tigerbeetle-063 — Make a large static footprint resident, cheap to translate, and out of core dumps
+
+### Generic form
+Before:
+```text
+function start(m, n):
+    m.data = map_new(m, n)               // the pages come later, one fault each, in the middle of the work
+```
+After:
+```text
+function start(m, n):                    // everything is allocated here, nothing later
+    m.data = map_new(m, n)
+    ask_for_large_pages(m.data)          // may be refused
+    for at in 0..n step 4096:
+        m.data[at] = 0                   // the fault happens now; locking the pages does the same
+    leave_out_of_dumps(m.data)
+// timed, touching included: no gain in the sum (0.79 to 0.92x when all is used, 0.50 to 0.65x when 1/8 is), but
+// the work itself meets no fault any more; a second thread that touches the next buffer gave 1.05 to 2.1x
+// from 4 MB on, 0.05 to 0.12x with 256 KB
 ```
 
 ## tigerbeetle-064 — State the overlap at each call site: memcpy versus memmove
@@ -2595,6 +2616,57 @@ function make_room(s):                   // only when all slots are taken
     return old
 // one store per message instead of a list operation; the scan runs once per new connection
 // a few hundred connections at most
+```
+
+## tigerbeetle-160 — Build span tracing in, at zero cost when off
+
+### Generic form
+Before:
+```text
+function commit(t, op):
+    if t.on:
+        append(t.spans, ["begin", "commit", t.now()])
+    apply(op)
+    if t.on:
+        append(t.spans, ["end", "commit", t.now()])
+```
+After:
+```text
+TRACING = false                          // set when the program is built
+function commit(t, op):
+    if TRACING:                          // the compiler drops both blocks
+        append(t.spans, ["begin", "commit", t.now()])
+    apply(op)
+    if TRACING:
+        append(t.spans, ["end", "commit", t.now()])
+// timed: 1.4 to 2x faster than a flag that is off (0.2 to 0.5 ns less for a request with 1 point), no
+// difference with 8 points; so a run-time flag is the better choice nearly everywhere
+```
+
+## tigerbeetle-161 — Split event-loop time into kernel wait and callback CPU
+
+### Generic form
+Before:
+```text
+function turn(loop):
+    events = wait(loop)
+    for e in events:
+        start = clock()
+        e.run()
+        loop.busy += clock() - start
+```
+After:
+```text
+function turn(loop):                     // loop.mark: time at which the last turn ended
+    events = wait(loop)
+    t = clock()
+    loop.idle += t - loop.mark           // inside the system
+    for e in events:
+        e.run()
+    loop.mark = clock()
+    loop.busy += loop.mark - t           // everything outside
+// timed: with one reading as an end and a start 1.9x faster around 5 ns of work, 1.3x around 60 ns;
+// counted: two readings for a turn instead of two for each event
 ```
 
 ## tigerbeetle-162 — Log only slow sections, with a stack trace

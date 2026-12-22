@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (85 cards)
+# Before/after examples for melonds cards (92 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -66,6 +66,31 @@ function tick(units, active):
 // with all 16 active: 2.8x with AVX-512, 0.7x in a baseline build
 ```
 
+## melonds-007 — Update each component only as often as its precision requires
+
+### Generic form
+Before:
+```text
+function run(devices, steps):
+    for n in 0..steps:
+        for d in devices:
+            advance(d, 1)
+```
+After:
+```text
+function run(devices, steps):            // steps: a multiple of 64
+    for n in 0..steps step 64:
+        for k in 0..64:
+            for d in devices:
+                if d.fine:               // in the real thing two lists, or two calls
+                    advance(d, 1)
+        for d in devices:                // their effect is seen only at the end of a line
+            if not d.fine:
+                advance(d, 64)
+// timed with 2 fine and 3 coarse devices: 1.9 to 2.4x faster
+// a coarse device may act up to 63 steps late; one that others read in between belongs to the fine ones
+```
+
 ## melonds-009 — Flatten configuration into a page-granular lookup table
 
 ### Generic form
@@ -110,6 +135,41 @@ function fetch_all(bus, addrs):      // every address belongs to some region
     return out
 // 3.3-5x with a jump every 4 to 64 accesses, testing only at jumps
 // drop the cached region when the mapping changes
+```
+
+## melonds-011 — Replace mode-flag parameters with dedicated entry points
+
+### Generic form
+Before:
+```text
+function read(m, a, how):                // how: 1 = code, 2 = data
+    if how == 1:
+        m.time += 2
+    if how == 2:
+        m.time += 1
+        if a == m.watch:
+            m.stop = true
+    return m.ram[a & 1023]
+function fetch(m, pc):
+    return read(m, pc, 1)
+function load_word(m, a):
+    return read(m, a, 2)
+```
+After:
+```text
+function read_code(m, a):
+    m.time += 2
+    return m.ram[a & 1023]
+function read_data(m, a):
+    m.time += 1
+    if a == m.watch:
+        m.stop = true
+    return m.ram[a & 1023]
+function fetch(m, pc):                   // the caller always knew it
+    return read_code(m, pc)
+function load_word(m, a):
+    return read_data(m, a)
+// timed, functions that stay calls: 1.07 to 1.26x faster; no gain where the compiler puts them in place
 ```
 
 ## melonds-015 — Compute the expensive interpolation weight once, reuse it for every attribute
@@ -771,6 +831,39 @@ function hash_steps(xs, shift):      // store shift = log2(scale) instead
 // no gain in a loop vectorised with AVX-512
 ```
 
+## melonds-057 — Translate hot code into native blocks, keyed by address
+
+### Generic form
+Before:
+```text
+function run(cpu, steps):
+    for n in 0..steps:
+        word = cpu.code[cpu.pc]          // fetched and decoded every time
+        cpu.pc += 1
+        execute(cpu, word >> 8, word & 255)
+```
+After:
+```text
+function run(cpu, blocks, turns):
+    for n in 0..turns:
+        b = get(blocks, cpu.pc)
+        if b == none:
+            b = translate(cpu, cpu.pc)
+            set(blocks, cpu.pc, b)
+        b(cpu)                           // straight-line machine code, sets cpu.pc at its end
+function translate(cpu, pc):
+    out = []
+    repeat:
+        op, x = cpu.code[pc] >> 8, cpu.code[pc] & 255
+        pc += 1
+        append(out, code_for(op, x))
+        if ends_block(op) or pc == length(cpu.code):
+            append(out, code_for_exit(pc))    // used when no jump was taken
+            return join_code(out)
+// timed with real machine code: 2 to 10x faster than an interpreter of decoded instructions, 9 to 84x with
+// registers kept; as a list of calls it loses: 0.4 to 0.77x of a plain interpreter in loops, 0.18x run once
+```
+
 ## melonds-058 — Allocate registers with lookahead over the block
 
 ### Generic form
@@ -1024,6 +1117,29 @@ if need[i] is empty: r = compute(instruction)
 else:                r = compute(instruction);  state.flags = flags_of(r, inputs)
 ```
 
+## melonds-080 — Don't load a value that is about to be fully overwritten
+
+### Generic form
+Before:
+```text
+function target(out, cache, g, i):       // host register for the result of instruction i
+    s = cache.free
+    append(out, ["load", s, g])
+    cache.free += 1
+    return s
+```
+After:
+```text
+function target(out, cache, g, i):
+    s = cache.free
+    if i.a == g or i.b == g or i.partial:    // the old value is read, or only a part is written
+        append(out, ["load", s, g])
+    cache.free += 1
+    return s
+// timed: 1.02 to 1.07x faster, 1.2 to 1.4x in blocks of 4 instructions
+// an instruction that writes only under a condition reads the old value too
+```
+
 ## melonds-081 — Fuse adjacent operations into one at decode time
 
 ### Generic form
@@ -1101,6 +1217,46 @@ After:
 if branch is taken and now < next_event:
     passes = ceil((next_event - now) / loop_cost)
     now += passes * loop_cost            // nothing can change before the event
+```
+
+## melonds-087 — Specialize code on the case observed at compile time
+
+### Generic form
+Before:
+```text
+function make_read(site):
+    return read_any
+function read_any(m, a):
+    if a < 4096:
+        return m.ram[a]
+    if a < 8192:
+        return m.rom[a - 4096]
+    return m.device(a)
+```
+After:
+```text
+function make_read(site):                // site.seen: region of the first access, noted by the interpreter
+    if site.seen == "ram":
+        return read_ram
+    if site.seen == "rom":
+        return read_rom
+    return read_any
+function read_ram(m, a):
+    if a < 4096:                         // the guess is always checked
+        return m.ram[a]
+    return read_any(m, a)
+function read_rom(m, a):
+    if a >= 4096 and a < 8192:
+        return m.rom[a - 4096]
+    return read_any(m, a)
+function read_any(m, a):
+    if a < 4096:
+        return m.ram[a]
+    if a < 8192:
+        return m.rom[a - 4096]
+    return m.device(a)
+// timed for loops over pixels: 1.0 to 1.5x faster with 4 pixels, 1.1 to 5.7x from 32 on; with many modes at
+// random a loop for each mode is better. For memory reads in decoded code no gain: 0.86 to 1.07x
 ```
 
 ## melonds-088 — Let the MMU do address translation, and back-patch on fault
@@ -1219,6 +1375,50 @@ function find(T, addr):
     return T[off >> SHIFT]
 // 16-57x over a library hash map, 2-12x over a flat open-addressed table, with 4096 slots
 // one test covers both ends if off is an unsigned value that wraps
+```
+
+## melonds-094 — Shrink the slow-path fallback set
+
+### Generic form
+Before:
+```text
+function translate(block, native):       // native: operations that can be translated
+    pieces, run = [], []
+    for i in block:
+        if has(native, i.op):
+            append(run, i)
+        else:                            // leave the block, interpret one, start a new block
+            if length(run) > 0:
+                append(pieces, {kind: "code", list: run})
+            append(pieces, {kind: "interpret", list: [i]})
+            run = []
+    if length(run) > 0:
+        append(pieces, {kind: "code", list: run})
+    return pieces
+```
+After:
+```text
+function add_most_used(native, counts, make):
+    best = none                          // counts: how often each operation was interpreted
+    for op in keys(counts):
+        if has(make, op) and (best == none or get(counts, op) > get(counts, best)):
+            best = op
+    if best != none:
+        add(native, best)                // write its translation next, then measure again
+        remove(counts, best)
+    return best
+function translate(block, native):       // the same function; the blocks get longer by themselves
+    pieces = []
+    for i in block:
+        kind = "interpret"
+        if has(native, i.op):
+            kind = "code"
+        if kind == "code" and length(pieces) > 0 and pieces[length(pieces) - 1].kind == "code":
+            append(pieces[length(pieces) - 1].list, i)
+        else:
+            append(pieces, {kind: kind, list: [i]})
+    return pieces
+// timed: with a call in 1 of 12 instructions, translating it too gave 3.5 to 4.1x
 ```
 
 ## melonds-096 — Hoist runtime-invariant choices out of hot loops with templates
@@ -2003,6 +2203,34 @@ if (e >> 32) == address:
 else:
     code = translate(address)
     table[(address >> ALIGN_BITS) & MASK] = (address << 32) | code
+```
+
+## melonds-155 — Fine-grained code index plus page protection for invalidation
+
+### Generic form
+Before:
+```text
+function write8(m, a, x):
+    m.ram[a] = x
+    if has(m.pages_with_code, a >> 12):  // data beside code in the page
+        drop_page(m, a >> 12)            // all its blocks are translated again
+```
+After:
+```text
+function add_block(m, b):                // chunks of 512 bytes; m.code: one flag for each
+    for c in b.from >> 9..=(b.to - 1) >> 9:
+        m.code[c] = 1
+function write8(m, a, x):
+    m.ram[a] = x
+    if m.code[a >> 9] != 0:              // with protected pages only a write to such a page comes here
+        drop_blocks(m, a >> 9)           // blocks that touch the chunk, then the flag
+function drop_blocks(m, c):
+    for b in copy_of(m.blocks):
+        if (b.from >> 9) <= c and c <= ((b.to - 1) >> 9):
+            remove_block(m, b)
+    m.code[c] = 0                        // other chunks of a dropped block may keep a flag: harmless
+// timed: 1.2 to 1.5x faster when writes hit near or in code and a block runs per 10 writes, 0.95 to 1.34x with
+// one per 1,000; 0.8 to 1.0x when nothing is written near code
 ```
 
 ## melonds-165 — Per-page cost tables and a cached region pointer for instruction fetch
