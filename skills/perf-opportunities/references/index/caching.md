@@ -1,4 +1,4 @@
-# Lens: caching (272 techniques)
+# Lens: caching (275 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -96,6 +96,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-015 | Traverse subproblems depth-first so they shrink into cache | A divide-and-conquer algorithm can finish one subproblem completely before touching the next instead of sweeping level by level. (also: PFFFT)
 - libdeflate-016 | Skip rebuilding derived tables that are already loaded | If a mode uses fixed tables, build them the first time and set a flag.
 - libdeflate-018 | Reorder steps so one computed statistic serves them all | Look for steps that scan the same data for the same counts.
+- libvips-022 | Answer a request from any cached area that encloses it | When cached results cover ranges or rectangles, a lookup should not ask for an equal key.
+- libvips-023 | Skip forward by reading small chunks into the cache | When a thread asks a forward-only source for something ahead of the read position, read the lines between in chunks of fixed height and let the cache keep them.
+- libvips-028 | On a cache hit, refresh the entries the result depends on as well | If cached results are built from other cached results, a hit on one is also a use of its inputs.
 - lmdb-015 | Keep the last known oldest reader and rescan only when it blocks progress | The oldest version in use can only move forward.
 - lmdb-018 | Adjust other open iterators after a change instead of making them search again | Keep all iterators of a transaction on a list.
 - lmdb-019 | Read a block's state from its own version stamp instead of searching lists | Give every open transaction a work number above all committed versions, and write it into each block it makes writable.
@@ -120,7 +123,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-098 | Memoize per-key match results, and skip empty ranges in bulk | When each item has to be checked against a long rule list, and the same items come up again and again, cache the list of matching rules per item key, including "no matches".
 - mimalloc-017 | Let a saturating score decide how much to keep warm | Raise a small counter by several points when keeping an entry paid off and lower it by one when it did not.
 - mimalloc-018 | Recycle rare heavy objects through a few atomic slots | Keep a small fixed array of pointers. To release an object, put it in an empty slot with compare-and-swap; to acquire one, take it out of a full slot in the same way. If no slot fits, use the normal slow path.
-- nats-071 | Private per-thread caches invalidated by a global generation counter | Give each reader its own lock-free cache.
+- nats-071 | Private per-thread caches invalidated by a global generation counter | Give each reader its own lock-free cache. (also: libvips)
 - nats-072 | Know when a cache does not pay: skip negatives, opt out under churn, drop unbounded memos | Cache only results likely to be reused. Do not cache negative results for sprayed keys, let high-churn or low-hit structures disable caching, remove memoization keyed by unbounded input when recomputing is…
 - nats-073 | Evict before inserting, evict minimally, recycle the evicted entry, and let one pruner run | When a bounded cache is full, evict first and then insert, so the new entry cannot be its own victim.
 - nats-074 | Expire idle caches by last access, and keep small metadata longer than bulk data | Expire a loaded cache only if it has not been used since a timer was armed, tracked with an access timestamp or generation counter.
@@ -140,7 +143,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-071 | Share a cache index across worker processes in shared memory, and serialize outside the lock | Keep cache metadata (keys, validity, size, use counts) in a shared-memory slab zone so every worker sees every hit. (also: HAProxy, curl)
 - nginx-073 | Serve stale and refresh in the background | When an entry expires or the origin fails, return the stale copy at once and refresh it off the request path, so client latency and availability do not depend on the origin. (also: Varnish, Polars, uWebSockets)
 - nginx-074 | Admit entries only after repeated use, and keep useless entries out | Track a cheap per-key counter and store or keep an object only after it has been requested N times.
-- nginx-075 | Cache open descriptors and file metadata | Cache fds and stat results by path, in a tree plus LRU queue.
+- nginx-075 | Cache open descriptors and file metadata | Cache fds and stat results by path, in a tree plus LRU queue. (also: libvips)
 - nginx-076 | Revalidate cheaply instead of refetching or reparsing | When a cached item's validity runs out, check whether it changed with a cheap probe (a conditional request, or `stat` of mtime plus inode) before doing the expensive reload. (also: DuckDB, curl)
 - nginx-077 | Run cache maintenance in a background process with watermarks and a time budget | Expiry and size enforcement belong in a separate helper, not the request path.
 - nginx-078 | Start serving cold and rebuild the index in the background from metadata only | After a restart, do not block startup on scanning millions of cache entries.
@@ -212,7 +215,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-098 | Warm the cache with data you just wrote | Freshly written data is often read soon and is already in memory, so insert it into the cache while writing instead of reading it back from storage later. (also: TigerBeetle)
 - rocksdb-099 | Put metadata and write buffers under the same memory budget as cached data | Charge index and filter blocks, write buffers and transient read buffers to one shared cache budget, shared across instances, so total memory is bounded and the least valuable bytes are evicted, whatever… (also: Pebble)
 - rocksdb-101 | Pin what is expensive to rebuild instead of letting it compete | Some cached objects cost orders of magnitude more to rebuild than a normal miss, or are needed by every access.
-- rocksdb-102 | Keep only evictable entries on the eviction list, and work outside the lock | Entries currently referenced cannot be freed, so keep them off the LRU list.
+- rocksdb-102 | Keep only evictable entries on the eviction list, and work outside the lock | Entries currently referenced cannot be freed, so keep them off the LRU list. (also: libvips)
 - rocksdb-104 | Skip the cache layer for objects that are always resident | If a class of objects will be kept open anyway (unlimited open files), store direct pointers to them and skip the cache lookup, hash and lock on every access.
 - rocksdb-105 | Remember misses and recent results, not only hits | Cache the fact that something is absent, or the result of an expensive read, and keep a tiny victim cache of the most recent buffers, so repeated calls don't redo the same I/O. (also: PostgreSQL, FFmpeg, ClickHouse)
 - rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work. (also: Tantivy, oneTBB, Embree)

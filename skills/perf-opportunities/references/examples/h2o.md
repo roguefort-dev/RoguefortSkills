@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (57 cards)
+# Before/after examples for h2o cards (58 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -770,6 +770,37 @@ function on_complete(r):
     r.done(r)                            // may reuse or release r: do not touch it afterwards
 // timed: 1.0-1.4 ns with memory of the caller, 22-24 ns with the Windows allocator, 1.4-1.6 ns with
 // a list of free objects in each thread
+```
+
+## h2o-056 — Use a double buffer only when filling and sending overlap; collapse to one buffer when production is paced by completion
+
+### Generic form
+Before:
+```text
+function produced(piece):
+    append(filling, piece)
+    if is_empty(inflight):
+        swap(filling, inflight)
+        start_write(inflight)
+function write_completed():
+    clear(inflight)
+    if not is_empty(filling):            // never true: nothing arrives during a write
+        swap(filling, inflight)
+        start_write(inflight)
+    ask_for_more()
+```
+After:
+```text
+// the producer delivers only after ask_for_more(), one piece (not empty) for each call
+function produced(piece):
+    assert(not writing)                  // fails if the protocol ever lets the producer run ahead
+    append(body, piece)
+    writing = true
+    start_write(body)
+function write_completed():
+    writing = false
+    clear(body)
+    ask_for_more()
 ```
 
 ## h2o-061 — Cache open file descriptors, metadata and failures for one event-loop iteration

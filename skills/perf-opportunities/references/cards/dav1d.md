@@ -27,12 +27,12 @@ Watch out: Quadratic in the worst case. Keep a hard bound on the size, and prese
 Seen in dav1d: df3e7b9422 2026-11-27 Sorts the motion vector candidates, at most eight entries, with a stable insertion sort. • Also seen in CRoaring (croaring-021): f5a708c500 2026-07-31 The library sort in the tail of the vector union took 53% of its cycles at 64 elements, 80 to 130 ns per call. Unions became 2.75 times faster at 8 values per container, 1.78 times at 64 and 1.40 times at 256.
 
 ### dav1d-005 — Compute related statistics together and slide the window
-Lens: algorithms · Source: dav1d
+Lens: algorithms · Source: dav1d · Also: libvips
 Principle: If several window sums run over the same data, keep them in one loop. Carry the previous samples and their squares in local variables rather than loading and recomputing them for every position.
 Why it is faster: Data is streamed through the cache once instead of once per statistic. Each square is computed once instead of once for every window position that contains it.
 Applies elsewhere: Web / backend: Compute count, sum and maximum in a single reduce over large arrays. • Native / systems: Fuse loops over the same column; rolling hashes and moving averages. • Audio / DSP / graphics: RMS and peak in one meter loop; mean and variance for local contrast. • Embedded: One pass over a sample buffer is often all the time there is.
-Watch out: For wide windows use add-new, subtract-old running sums, but beware of drift in floating point.
-Seen in dav1d: e413c8ed87 2020-10-21 Merged the box sum and the box sum of squares into one function with sliding locals for both. • bcebc7bd89 2020-10-21 Reduced the memory used by the same filter code.
+Watch out: For wide windows use add-new, subtract-old running sums, but beware of drift in floating point. With integer input both sums stay exact, so they never need a restart; clamp the variance at zero before the root.
+Seen in dav1d: e413c8ed87 2020-10-21 Merged the box sum and the box sum of squares into one function with sliding locals for both. • bcebc7bd89 2020-10-21 Reduced the memory used by the same filter code. • Also seen in libvips (libvips-007): 5494f610e2 2007-08-29 In the first import, im_stdif.c keeps both sums while it moves along a line, and updates them by the columns that leave and enter.
 
 ### dav1d-008 — Point at constant defaults instead of copying them for each job
 Lens: laziness · Source: dav1d
@@ -91,12 +91,12 @@ Watch out: Works only for a fixed shape. If the tree is large, a compact formula
 Seen in dav1d: e2892ffa2d 2018-09-04 The initial import already builds such a tree in src/intra_edge.c, with neighbour availability flags for each partition shape and chroma layout; the block traversal follows it. • af0375ca35 2019-05-17 Small clean-up of the function that builds the tree.
 
 ### dav1d-019 — Tabulate a small-domain function when its parameters change
-Lens: lookup-tables · Source: dav1d · Also: Tantivy
+Lens: lookup-tables · Source: dav1d · Also: Tantivy, libvips
 Principle: If a function of a value with few possible levels also depends on settings that change rarely, compute it for all levels when the settings change. The inner loop does one lookup.
 Why it is faster: It moves shifts, minimum and maximum operations from per-edge to per-setting frequency. A table with 64 entries takes one cache line of bytes.
 Applies elsewhere: Web / backend: Cache formatted labels or prices per currency when the locale changes. • Native / systems: Precompute the shift and mask of each size class when the configuration loads. • Audio / DSP / graphics: Gamma, dither or velocity curves rebuilt when a control moves. • Embedded: A 64-byte table in RAM saves arithmetic on every sample.
-Watch out: Every path that changes the setting must trigger the rebuild. For cheap functions, vectorised arithmetic can beat a lookup. Measured: 1.2 to 1.3x in serial code, but only 0.06 to 0.18x of vectorised arithmetic in bulk loops of 4,096 elements or more. An attribute with a wide range can first be stored as a one-byte code on a logarithmic scale, which makes a 256-entry table possible.
-Seen in dav1d: e2892ffa2d 2018-09-04 The initial import computes the inner and outer limits for all 64 filter levels per sharpness value (src/lf_mask.c). • Also seen in Tantivy (tantivy-046): cde4c391cd 2018-03-21 Moved the one-byte length codes with their 256-entry table into a module; the table is exact up to 40 and grows geometrically after that. • b7f8884246 2018-03-22 Introduced BM25 scoring with the length-dependent part computed for all 256 codes when the query weight is created. • f88b7200b2 2025-11-26 Shares that table between scorers through a reference count and avoids a copy for each boost.
+Watch out: Every path that changes the setting must trigger the rebuild. For cheap functions, vectorised arithmetic can beat a lookup. Measured: 1.2 to 1.3x in serial code, but only 0.06 to 0.18x of vectorised arithmetic in bulk loops of 4,096 elements or more. An attribute with a wide range can first be stored as a one-byte code on a logarithmic scale, which makes a 256-entry table possible. A table for 16-bit values pays only if far more values than 65,536 are looked up after each build.
+Seen in dav1d: e2892ffa2d 2018-09-04 The initial import computes the inner and outer limits for all 64 filter levels per sharpness value (src/lf_mask.c). • Also seen in Tantivy (tantivy-046): cde4c391cd 2018-03-21 Moved the one-byte length codes with their 256-entry table into a module; the table is exact up to 40 and grows geometrically after that. • b7f8884246 2018-03-22 Introduced BM25 scoring with the length-dependent part computed for all 256 codes when the query weight is created. • f88b7200b2 2025-11-26 Shares that table between scorers through a reference count and avoids a copy for each boost. • Also seen in libvips (libvips-037): 5494f610e2 2007-08-29 In the first import, im_sharpen.c puts the whole sharpening curve into a table over the range of differences. • 955a5a97cc 2017-11-26 Read the sRGB tables directly in the loop, about 2x faster than through a function that clips. • 05d80c09c9 2025-05-23 Linearised rendered SVG with a 16-bit table instead of a gamma step. • ed1b938bf4 2026-06-11 Used 256-entry tables for flattening 8-bit images: 82 ms to 79 ms on black and to 80 ms on other colours.
 
 ### dav1d-021 — Unroll a loop into straight decisions when the bound is always the same
 Lens: branching-fast-paths · Source: dav1d
@@ -139,12 +139,12 @@ Watch out: Compilers sometimes merge the two forms. It matters only for branches
 Seen in dav1d: bf7adb7567 2020-06-18 Branches on the input instead of waiting for the population count, which has 3 cycles of latency; it also avoids a flag bug on some Haswell CPUs. • b839931993 2020-02-03 Uses conditional moves that depend on a single flag, since multi-flag forms need an additional micro-operation on many AMD CPUs. • b252334a3a 2020-12-09 Tests a level for zero before spreading it over a vector.
 
 ### dav1d-028 — Stop a minimum or maximum search when the limit is reached
-Lens: branching-fast-paths · Source: dav1d
+Lens: branching-fast-paths · Source: dav1d · Also: libvips
 Principle: If the smallest possible value is known, end the search as soon as it appears. Check it once per row, so that the inner loop stays simple.
 Why it is faster: If the extreme is also the most common value, most searches end after the first row and leave the rest of the memory untouched.
 Applies elsewhere: Web / backend: Stop scanning log levels or permissions when the strongest is found. • Native / systems: Minimum over unsigned keys, any/all reductions and alpha-beta search. • Audio / DSP / graphics: Peak detection ends at full scale; depth tests at the near plane. • Embedded: Stop polling channels once the maximum priority is pending.
-Watch out: If the extreme is rare, the additional test is pure cost and may prevent vectorisation over rows. Measured: 0.70x on an 8x8 block with the extreme at a random place in a plain x86-64 build, and 0.90x if it never occurs.
-Seen in dav1d: 5a4ae34270 2019-08-08 "Quick out if seg_id == 0" in the search for the smallest previous segment number in a block.
+Watch out: If the extreme is rare, the additional test is pure cost and may prevent vectorisation over rows. Measured: 0.70x on an 8x8 block with the extreme at a random place in a plain x86-64 build, and 0.90x if it never occurs. Tell parallel workers to stop as well; an early exit changes which of several equal extremes is reported.
+Seen in dav1d: 5a4ae34270 2019-08-08 "Quick out if seg_id == 0" in the search for the smallest previous segment number in a block. • Also seen in libvips (libvips-009): 4ce3346a4f 2011-09-05 Let the minimum stop early when it sees the smallest value of the type. • af76be3657 2026-12-19 Moved the test to the end of the row, so that every path reaches it, and stopped only when all requested values equal the limit.
 
 ### dav1d-029 — Fuse a chain of calls that always follow each other into one routine
 Lens: cpu-microopt · Source: dav1d

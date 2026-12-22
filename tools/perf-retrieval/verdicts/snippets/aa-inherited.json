@@ -1822,5 +1822,13 @@
  "mgba-209": {
   "before": "fn new_block(bytes) {\n    return map_pages(bytes)           // one kernel area for each block\n}",
   "after": "fn new_block(bytes) {\n    if bytes < 2097152 {\n        return heap_alloc(bytes)\n    }\n    return map_pages(bytes)\n}\nfn free_block(b) {\n    if b.size < 2097152 {\n        heap_free(b)\n    } else {\n        unmap_pages(b)\n    }\n}"
+ },
+ "dolphin-205": {
+  "before": "if !is_finite(r) || !is_finite(g) || !is_finite(b) {\n    out = 0\n} else {\n    out = 0.25 * r + 0.625 * g + 0.125 * b\n}",
+  "after": "let y = 0.25 * r + 0.625 * g + 0.125 * b   // weights must not be zero\nout = is_finite(y) ? y : 0"
+ },
+ "duckdb-088": {
+  "before": "let img = open(name)\nrender(img)\n// caches and the file stay until the collector removes img",
+  "after": "let img = open(name)\nrender(img)\nfor stage in img.stages {\n    stage.drop_caches()               // must be able to start again if asked\n}"
  }
 }

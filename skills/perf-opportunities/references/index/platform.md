@@ -1,4 +1,4 @@
-# Lens: platform (129 techniques)
+# Lens: platform (130 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -28,7 +28,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-086 | Pin the critical thread to dedicated cores | On big.LITTLE and mobile SoCs, the scheduler may migrate a latency-critical thread onto a slow core or share its core with background work.
 - duckstation-114 | Choose transfer paths per driver based on measurements | The "fast" upload or readback path in an API spec is not fast on every driver.
 - duckstation-117 | Hit precise deadlines by sleeping first and spinning at the end | OS sleep timers routinely wake up late by anywhere from a fraction of a millisecond to several. (also: Snes9x)
-- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2, Dolphin, FFmpeg, Highway, zlib-ng, libdeflate, Box2D)
+- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2, Dolphin, FFmpeg, Highway, zlib-ng, libdeflate, Box2D, libvips)
 - duckstation-182 | Tell the scheduler your deadline, and throttle before presenting | On OSes that schedule by load heuristics, a periodic real-time workload gets inconsistent timeslices.
 - duckstation-254 | Choose the fastest equivalent API per driver | Two API calls that do the same thing can differ several times in speed on a particular vendor's driver.
 - duckstation-257 | Keep expensive system handles alive, and update them in place | Driver instances, audio contexts and similar handles are slow to create and sometimes leak when destroyed. (also: Snes9x)
@@ -68,6 +68,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-077 | Pick the cheapest flush primitive that still gives the durability or ordering you promised | Platforms offer several flush strengths (full cache flush, barrier, plain fsync, data-only sync).
 - libuv-078 | Offer a memory-mapped read/write path where the OS makes buffered calls expensive | For workloads that benefit, read and write files through a file mapping, with views aligned to the OS allocation granularity and clipped to end-of-file, and with page-fault errors turned into ordinary I/O…
 - libuv-080 | Report I/O sizes that match the physical device | When your layer reports a preferred I/O size to callers, report one that matches the underlying hardware sector or page size, so their buffers are aligned with it.
+- libvips-089 | Count only the fast cores when choosing the default thread number | On processors with two kinds of cores, ask the system for the number of fast ones and use that as the default.
 - lmdb-062 | Let an operating system lock tell whether a process is still alive | Each process takes a one-byte file lock at an offset equal to its process number and holds it for life.
 - melonds-077 | Keep hot globals in the low 2 GB so generated code can address them directly | On x86-64, a memory operand carries only a signed 32-bit displacement.
 - melonds-089 | Use page protection as a write barrier for cached derived data | If you cache something derived from memory, such as compiled code or a parsed structure, you need to know when the source changes. (also: Flycast)

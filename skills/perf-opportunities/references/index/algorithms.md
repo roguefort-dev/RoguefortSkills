@@ -1,4 +1,4 @@
-# Lens: algorithms (876 techniques)
+# Lens: algorithms (882 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -106,7 +106,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-001 | Thread a linked list of the interesting elements through the output array itself | If a first pass finds the nonzero elements of a sparse array and a second pass must visit them, store in each such slot the value together with the index of the previously found one.
 - dav1d-003 | Collapse runs of identical inputs into one weighted step | If a scan calls a pure function on neighbouring cells and coarse objects make many cells identical, compare each cell with the previous one.
 - dav1d-004 | Use a stable insertion sort for lists of a handful of elements | For candidate lists bounded by about eight entries, a plain insertion sort is hard to beat. (also: CRoaring)
-- dav1d-005 | Compute related statistics together and slide the window | If several window sums run over the same data, keep them in one loop.
+- dav1d-005 | Compute related statistics together and slide the window | If several window sums run over the same data, keep them in one loop. (also: libvips)
 - dolphin-055 | Hash the key once and switch the ordered map to a hash map | If a lookup table never needs ordered iteration, a hash map answers in O(1) where a tree takes O(log n) multi-word comparisons.
 - dolphin-081 | Detect changes with a sampled, cheap hash | To decide whether a large buffer changed, you don't always need to hash every byte.
 - dolphin-116 | Put a bitset in front of an ordered-map range query | If most queries ask "is anything here?" and the answer is usually no, a dense bitset with one bit per fixed-size chunk answers in a single memory access.
@@ -234,7 +234,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-012 | Detect that an iteration has entered a cycle instead of running it to the iteration cap | For iterated maps where some inputs never reach the exit condition, compare the current state against a saved earlier state (saved at doubling intervals).
 - ffmpeg-013 | Evaluate an expensive function on a coarse grid and fill between samples that agree | Compute the costly per-point function at every other point first.
 - ffmpeg-014 | Answer "nearest valid neighbour in each direction" with linear sweeps, not a search per item | When every cell needs the nearest good cell to its left, right, top and bottom, make one pass per direction carrying the last good value and its distance, storing them per cell.
-- ffmpeg-015 | Apply a separable 2D operation as two 1D passes | When a 2D kernel is the outer product of a vertical and a horizontal kernel, run the rows and then the columns.
+- ffmpeg-015 | Apply a separable 2D operation as two 1D passes | When a 2D kernel is the outer product of a vertical and a horizontal kernel, run the rows and then the columns. (also: libvips)
 - ffmpeg-016 | Use the cheap solver for passes that do not need the expensive one's generality | A multi-pass refinement uses a general solver every pass, but the first pass has uniform weights and only needs an initial estimate.
 - ffmpeg-017 | Build a multiplicative lookup table with a sieve instead of calling the expensive function per entry | If f(a*b) can be derived from f(a) and f(b), fill the table by walking multiples of primes the way a prime sieve does, so the slow library function runs only for the primes.
 - ffmpeg-019 | Gather all pairwise statistics in one pass, then score candidates from the table | If a greedy selection loop rescans the raw data once per chosen candidate, replace the rescans with a single pass that fills a small co-occurrence table.
@@ -385,6 +385,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-005 | Keep a counter instead of a container when only the size is asked | If a collection is only ever checked for emptiness or size, replace it with an integer count.
 - libuv-006 | Stop scanning once the known number of hits is found | When an API tells you how many items are ready (poll's return value, a popcount, a completion count), stop the scan as soon as you have found that many.
 - libuv-007 | Sort with a byte-wise comparator unless humans read the order | Locale-aware collation is expensive and environment-dependent.
+- libvips-002 | Build all smaller levels while the base level streams past | Each level keeps a pair of rows. When both are filled, average them into one row of the next level, which does the same. The base image is read once, from top to bottom.
+- libvips-004 | Compute which grid cells a tile touches instead of testing them all | In a regular grid the first and last cell under a rectangle follow from a division.
+- libvips-005 | Track the rectangle of real content instead of testing pixels | If you added the empty border yourself, you know where the content is.
+- libvips-006 | Slide a histogram along the row instead of sorting each window | For medians and other rank filters on 8-bit data, keep a histogram of the window.
+- libvips-008 | Merge several close pairs after each full comparison | Clustering by joining the closest pair compares all pairs before each join.
+- libvips-010 | Flood fill by whole runs, not by single pixels | From a start pixel, widen left and right to the border and fill the run at once.
 - liquiddsp-001 | Remove processing stages that do not change the outcome enough | Review multi-pass pipelines and parallel detectors for stages whose contribution to the result is negligible, such as an extra scrambling pass or a second correlator at another lag, and drop them.
 - liquiddsp-002 | Use a minimal circular delay line when only one lagged sample is needed | If a stage needs only the sample from a fixed number of steps ago, keep a small array of that length with one read-then-write index instead of a general sliding-window object that maintains a contiguous view…
 - liquiddsp-004 | Compute the nearest point on a regular grid directly instead of searching | To find the closest of P equally spaced values (points on a ring, levels on a grid), divide the offset by the spacing and round, instead of looping over all P candidates comparing distances.
@@ -564,7 +570,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-002 | Choose the enumeration order that indexes data in its natural form | For a combinatorial codebook, pick an enumeration whose rank can be computed directly from the vector as stored, so encode and decode skip conversion to and from an intermediate representation such as sorted…
 - opus-003 | Prune candidates that cannot win and shrink the survivor count | In a greedy or beam search, skip candidate moves that point away from the target while many steps remain, and cut the number of survivors carried to an expensive second stage when the first stage is accurate…
 - opus-004 | Place most units with a cheap projection before greedy refinement | In a greedy allocation that places K units one at a time with a full search per unit, place many units at once when K is large, for example by flooring a scaled projection as close to K as possible without…
-- opus-005 | Shrink the input before a costly analysis by downmixing or decimating | When an analysis such as a pitch or correlation search needs only one estimate, sum channels into one signal first, and at higher sample rates decimate by a larger factor so the search runs on the same number… (also: SoundTouch, x264)
+- opus-005 | Shrink the input before a costly analysis by downmixing or decimating | When an analysis such as a pitch or correlation search needs only one estimate, sum channels into one signal first, and at higher sample rates decimate by a larger factor so the search runs on the same number… (also: SoundTouch, x264, libvips)
 - opus-007 | Transform a scratch copy instead of undoing in-place transforms | If a buffer you do not own is transformed in place temporarily and then inverse-transformed to restore it, copy it into scratch and transform the copy.
 - opus-008 | Route duplicate inner loops through one optimised shared kernel | When several places compute the same dot product, correlation or FIR, express them all through one shared kernel (autocorrelation as cross-correlation with itself, per-lag inner products as one multi-lag…
 - opus-009 | Choose the FFT factorisation that avoids twiddle multiplications | In a mixed-radix FFT, order stages so one runs with all twiddles equal to one and give it a multiply-free butterfly. (also: PFFFT)
@@ -629,7 +635,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-077 | Detect change with sampled hashes and staggered rechecks | Fully hashing large buffers on every use to detect changes is costly.
 - ppsspp-084 | Extract bit fields a word at a time | Reading an N-bit field one bit per iteration costs N loop trips.
 - ppsspp-087 | Fold a summary into the append instead of a second pass | If you build a list and then compute a hash or summary over all of it, update the summary as each item is added. (also: Tantivy)
-- ppsspp-100 | Hoist inner-loop invariants into a precomputed row | In a nested loop, any sub-expression that depends only on the outer or inner index can be computed once per index value and stored in a small array.
+- ppsspp-100 | Hoist inner-loop invariants into a precomputed row | In a nested loop, any sub-expression that depends only on the outer or inner index can be computed once per index value and stored in a small array. (also: libvips)
 - ppsspp-112 | Amortize cache eviction: run it rarely and only under pressure | Scanning a whole cache for stale entries every frame is wasted work when little has aged out.
 - ppsspp-114 | Limit work to the region actually used | Hashing, copying or scanning a whole buffer when only part of it matters wastes bandwidth in proportion to the unused part.
 - ppsspp-117 | Analyze data before it is expanded | If a property survives a transformation, such as upscaling or decompression, compute it on the small input instead of the large output.

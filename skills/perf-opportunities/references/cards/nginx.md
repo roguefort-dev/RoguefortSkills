@@ -531,12 +531,12 @@ Watch out: the first N requests always miss, so set N low for expensive misses. 
 Seen in nginx: f3b0e4906 2007-12-22 `open_file_cache_min_uses`: files used fewer times are reopened, not kept open. 421a3b800 2007-12-25 adds no vnode events for under-used files. • 52859f2f1 2009-03-23 `proxy_cache_min_uses`: `fcn->uses++; if (uses >= min_uses) OK else NGX_HTTP_CACHE_SCARCE`. 9a354261f 2009-04-21 fixes it for fastcgi. • 23ce9baf0 2022-10-12 Stops saving TLSv1.3 sessions to the session cache when stateless tickets are used, "to avoid trashing session cache with useless data".
 
 ### nginx-075 — Cache open descriptors and file metadata
-Lens: caching · Source: nginx
+Lens: caching · Source: nginx · Also: libvips
 Principle: Cache fds and stat results by path, in a tree plus LRU queue. A hot static file then costs a lookup instead of `open`, `fstat` and `close` on every request. Invalidate via kernel file events when available, otherwise revalidate after a validity period.
 Why it is faster: Each request saves three syscalls and their kernel path-walk and locking. Derived facts (such as "use directio for this size") are cached too. Expiring one or two old entries per release keeps cleanup amortized.
 Applies elsewhere: Web / backend: Static servers in Node or Go caching `fs.Stat` results and handles. • Data / databases: Table-file handle caches (MySQL `table_open_cache`, InnoDB open-files limit). • Native / systems: Build tools caching stat results within one run.
-Watch out: cached fds keep deleted files alive and serve old content until revalidation. Bound the staleness with a validity period.
-Seen in nginx: d92bee51e, 140c7556a 2007-09-01 "open file cache" and its HTTP wiring. • 9afd58ffe 2007-09-03 `open_file_cache_events` makes kqueue vnode invalidation optional. • ff71b948b 2007-12-21 Switches to an `ngx_queue` LRU, and `ngx_open_file_cleanup` drops "one or two expired open files". • 77cdae181 2008-09-12 Caches the `is_directio` flag, so the size test and fcntl are skipped on hits.
+Watch out: cached fds keep deleted files alive and serve old content until revalidation. Bound the staleness with a validity period. If opening parses headers or indexes, let all threads share one counted handle and keep only the last few unused ones open.
+Seen in nginx: d92bee51e, 140c7556a 2007-09-01 "open file cache" and its HTTP wiring. • 9afd58ffe 2007-09-03 `open_file_cache_events` makes kqueue vnode invalidation optional. • ff71b948b 2007-12-21 Switches to an `ngx_queue` LRU, and `ngx_open_file_cleanup` drops "one or two expired open files". • 77cdae181 2008-09-12 Caches the `is_directio` flag, so the size test and fcntl are skipped on hits. • Also seen in libvips (libvips-029): 6f144cc346 2025-04-06 Added a cache of slide connections shared across threads and load calls, because opening some formats can take many seconds. All connections share one 32 MB tile cache, and connections in an error state are not kept.
 
 ### nginx-076 — Revalidate cheaply instead of refetching or reparsing
 Lens: caching · Source: nginx · Also: DuckDB, curl

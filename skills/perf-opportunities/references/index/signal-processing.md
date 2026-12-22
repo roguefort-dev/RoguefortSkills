@@ -1,4 +1,4 @@
-# Lens: signal-processing (32 techniques)
+# Lens: signal-processing (34 techniques)
 
 Transforms, filters, resampling and other numeric kernels over samples and pixels.
 
@@ -9,7 +9,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-275 | Use transform structure: split-radix recursion and compute only the non-redundant half | Choose the factorisation with the lowest operation count (split-radix for power-of-two FFTs) and exploit output symmetry: an inverse MDCT of N outputs contains only N/2 independent values, so compute those…
 - ffmpeg-276 | Interpolate two filter outputs instead of interpolating every coefficient | A polyphase resampler with linear interpolation between adjacent phases can either blend the two coefficient sets per tap and then filter, or filter with each set and blend the two results. (also: speexdsp)
 - ffmpeg-277 | Add a tiny kernel for the degenerate input, and a batched one for runs of it | When a transform's input very often has only its first (DC) coefficient set, or none, detect that from a count you already have and run a constant-fill kernel instead of the full transform. (also: x264)
-- ffmpeg-278 | Convert straight from source to destination representation; skip the canonical intermediate when no stage needs it | Pipelines often normalise input to one internal format, process, then convert out.
+- ffmpeg-278 | Convert straight from source to destination representation; skip the canonical intermediate when no stage needs it | Pipelines often normalise input to one internal format, process, then convert out. (also: libvips)
 - ffmpeg-279 | Compute half of a symmetric filter bank and generate trig values by recurrence | Windowed-sinc filters are symmetric and their phases share sine values.
 - ffmpeg-280 | Evaluate a symmetric function once and apply it to both mirrored positions | When weights are symmetric around the centre (windows, linear-phase filters, radial kernels), compute each weight once in a half-length loop and use it for index i and index n-1-i.
 - ffmpeg-281 | Compute the shared product once per butterfly and derive both outputs by add and subtract | In rotation and butterfly stages the two (or four) outputs contain the same products with opposite signs.
@@ -24,11 +24,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jpegturbo-082 | Test for an all-zero tail and replace the transform by a fill | In a separable transform, a row or column whose elements are all zero except the first has a constant result.
 - jpegturbo-084 | Produce a smaller result directly from the low-frequency part of the data | When the consumer needs a reduced version, use a representation that already separates coarse from fine detail and evaluate only the coarse part at the target size.
 - kfr-052 | Use a self-sorting variant when a scratch buffer is affordable | Some in-place algorithms leave the result scrambled and need a final reordering.
-- kfr-053 | Pack real data into a half-size complex transform | A real sequence of length N can be reinterpreted as N/2 complex values, transformed once and separated afterwards. (also: speexdsp)
+- kfr-053 | Pack real data into a half-size complex transform | A real sequence of length N can be reinterpreted as N/2 complex values, transformed once and separated afterwards. (also: speexdsp, libvips)
 - kfr-054 | Precompute the part of a sum that cannot change within the block | A partitioned convolution sums products of filter partitions with past input blocks.
 - kfr-055 | Change the sample rate by using different forward and inverse transform sizes | For ratios that are powers of two and long filters, transform a block, shape the spectrum, then invert at a different size.
 - kfr-056 | Compute only the outputs you keep and only the inputs that are non-zero | Rate conversion by L/M is defined as inserting zeros, filtering and discarding.
 - kfr-057 | Compute only the wanted frequency bins with a two-term recurrence | If just a few spectral bins are needed, run a second-order recurrence per bin instead of a full transform.
+- libvips-084 | Approximate a large filter by a few boxes with running sums | Cut the shape of a filter kernel into horizontal layers.
+- libvips-086 | Shrink by a whole factor with boxes, then finish with the good filter | For a strong reduction, average whole blocks first until a factor of about two or three is left.
 - pffft-029 | Use a cheaper product when one operand is known to be real | A symmetric, zero-phase filter has a purely real frequency response.
 - pffft-032 | Decimate with integrators and combs in wrapping integers | A cascade of running sums at the input rate, then differences at the output rate, equals a moving-average filter of any length without multiplications.
 - soundtouch-021 | Weight the fixed side of a repeated correlation once | When one block is compared with many shifted blocks under the same weights, multiply the weights into the fixed block before the loop.

@@ -1,4 +1,4 @@
-# Head-to-head results (16)
+# Head-to-head results (17)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -9,6 +9,7 @@ When two techniques optimise the same starting point, both were implemented agai
 - duckdb-116 beat clickhouse-045 | count random keys in a hash table larger than the cache, prefetching the slot of a key a few rows ahead | a fixed 16 rows ahead gave the same speed within 5% at 16 MB and 256 MB with cheap, middle and heavy steps (1.0-2.4x over no prefetch), in both builds; the only gain, no prefetch in cache (up to 13%), comes from the size test that duckdb-116 already asks for
 - the plain original beat kfr-029 | fill a buffer with uniform random floats | 1.1-1.9x slower than the scalar generator, n=64..1M, SSE2 and AVX2; eight jump-ahead lanes gave the same numbers up to 2.7x faster
 - box2d-001 beat embree-056 | the nodes of a finished search tree lie where the builder put them | 2K to 1M items, points anywhere or in a corner, both builds: depth-first order 1.0-2.0x over scattered nodes; busiest 4096 nodes first 1.0-1.2x, and with the rest depth first a tie with child pairs in depth-first order, or slower (0.85-1.03x)
+- cmsisdsp-031 beat libvips-053 | turn a float into a table index that must stay inside the table | 1.05x to 4.75x over library minimum and maximum, against 1.81x to 7.50x for processor minimum and maximum: 1.23x to 1.77x behind in all 6 cases (4,000 values to 96 MB; inside, 30% outside, NaN), both builds, six runs; a seventh, noisy run had it 1.14x ahead in one case
 - dolphin-097 beat dolphin-088 | expand 8-bit intensity bytes to 32-bit RGBA pixels | unpack 2.0-2.3x faster than broadcast+mask, n=64..1M px, SSE2
 - snes9x-159 beat melonds-029 | blend two packed RGB565 pixels with integer weights | R|B+G two multiplies 1.24-1.38x faster than three masked multiplies, n=64..1M, SSE2 and AVX-512 builds
 - pcsx2-067 beat dolphin-218 | compare keys of several plain fields, field by field | Comparing the key as a few wide words ran at 1.0 to 5.7x of field by field; the general memory compare at 0.1 to 1.1x, and it lost to the wide words everywhere.

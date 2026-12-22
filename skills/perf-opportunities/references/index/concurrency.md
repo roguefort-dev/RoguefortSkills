@@ -1,4 +1,4 @@
-# Lens: concurrency (487 techniques)
+# Lens: concurrency (488 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -246,6 +246,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-063 | Make asynchronous signals ordinary loop events, and keep them from interrupting sleeps | Have the signal handler do almost nothing (write a small record to a pipe and bump a counter) and handle everything in the event loop.
 - libuv-064 | Create helper threads lazily, with explicit stacks reserved rather than committed | Don't start a thread until its feature is used. (also: dav1d, zstd)
 - libuv-065 | Check cheaply whether a blocking call is needed before handing it to a worker or blocking the loop | Before sending a potentially blocking operation to the thread pool, ask a cheap non-blocking question that may show it is unnecessary.
+- libvips-071 | Use the ready pieces, compute one missing piece, then look again | A request that needs several cache entries should not take them in fixed order.
 - lmdb-044 | Give each reader thread its own cache-line-sized slot and keep it | Readers of a versioned structure only have to announce which version they use.
 - lz4-057 | Make a sequential stream parallel by priming each segment with the preceding window | If the state at any point depends only on the last W items, a segment can start anywhere: rebuild its state from the W items before it, and then process the segment.
 - lz4-058 | Start workers only when a job finds all existing ones busy | The requested thread count is an upper limit, not a target.
@@ -402,7 +403,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-046 | Pool scratch space and give the pool a slot for every running thread | Matchers shared between threads need mutable scratch.
 - ripgrep-047 | Give each worker its own stack and steal only when it runs dry | For recursive work, push children to the worker's own LIFO deque, and let idle workers take batches from others. (also: Rayon, Embree)
 - ripgrep-048 | Detect completion by counting active workers, not pending items | Work is finished when all workers are idle and the queues are empty.
-- rocksdb-158 | Hold the lock only to snapshot or publish state; do I/O and heavy work outside it | Under a shared mutex, take references or swap pointers and nothing else. (also: memcached, NATS, Pebble, mGBA, ares, DuckDB, Varnish, HAProxy, jemalloc, Kafka, curl, Netty, PostgreSQL, Tokio, dav1d, PPSSPP, nginx, ClickHouse)
+- rocksdb-158 | Hold the lock only to snapshot or publish state; do I/O and heavy work outside it | Under a shared mutex, take references or swap pointers and nothing else. (also: memcached, NATS, Pebble, mGBA, ares, DuckDB, Varnish, HAProxy, jemalloc, Kafka, curl, Netty, PostgreSQL, Tokio, dav1d, PPSSPP, nginx, ClickHouse, libvips)
 - rocksdb-159 | Defer frees, destruction and logging until after unlock, or hand them to a background thread | Under the lock, collect what must be freed, deleted or logged into a local list or buffer. (also: Varnish, Pebble, Tokio, Folly, LMDB, ClickHouse)
 - rocksdb-160 | Group commit: one leader performs the serialized step for all waiting writers | When many threads each need an expensive serialized operation (log append plus fsync), let the first arrival become leader, combine everyone queued behind it into one operation, then wake the followers.
 - rocksdb-161 | Shard contended state, and choose the shard without creating new contention | Split a structure protected by one lock into independent shards selected by hash, current CPU or a thread-local random number. (also: Pebble, HAProxy, Kafka, PostgreSQL, Folly)
@@ -443,7 +444,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-179 | Let readers ignore entries past their snapshot instead of locking an append-only index | For an append-only shared structure, give each reader a high-water mark captured at start, and have it ignore entries beyond that mark.
 - sqlite-180 | Parallelize independent bulk work and stream the final merge | Split large sorts into memory-sized runs sorted on worker threads, merge incrementally, and feed the final merge directly to the consumer instead of materializing it.
 - sqlite-181 | Order side effects so concurrent observers never see a state that forces a retry | Publish a version or generation number only after the change it describes is complete, so other actors see a consistent state and do not spin in restart loops.
-- tigerbeetle-089 | Software-pipeline read → compute → write with double buffers | Split a streaming job into I/O and CPU stages with at least two buffers per stage. (also: LMDB, Mesen2, simdjson)
+- tigerbeetle-089 | Software-pipeline read → compute → write with double buffers | Split a streaming job into I/O and CPU stages with at least two buffers per stage. (also: LMDB, Mesen2, simdjson, libvips)
 - tigerbeetle-090 | Schedule by resource availability, and let the pipeline emerge | Replace a hand-coded pipeline with one dispatcher loop.
 - tigerbeetle-091 | Pace background work into fixed per-slot quotas, recomputed every slot | Divide a periodic background job (compaction, metadata cleanup) by the number of foreground slots before its deadline.
 - tigerbeetle-092 | Partition concurrent jobs so they can never touch the same data | Schedule parallel jobs in phases where, by construction, no item is shared.

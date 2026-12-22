@@ -1,4 +1,4 @@
-# Lens: scheduling (183 techniques)
+# Lens: scheduling (187 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -43,7 +43,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-091 | Replace a barrier per block by one long parallel region | If a loop runs over many blocks and starts a parallel region in each, invert the nesting.
 - faiss-092 | Look for serial steps between parallel ones | After the main computation has been parallelised, the remaining serial steps set the limit.
 - faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each.
-- ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does.
+- ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips)
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer.
 - ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones.
@@ -93,6 +93,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-102 | Recompute the remaining timeout from real elapsed time after an interrupted wait | When a timed wait returns early (signal, spurious wakeup, chunked timeout), subtract the time actually elapsed from the deadline rather than restarting or subtracting the requested amount.
 - libuv-103 | Stop early timed-wait returns from turning into spin loops | If the clock is coarser than the wait primitive, credit the requested timeout to loop time when the wait timed out; if an API keeps returning slightly early, grow the residual timeout instead of re-waiting…
 - libuv-104 | Collect expired timers before running any callback | Move every currently expired timer out of the timer structure into a ready list, then run the callbacks from that list.
+- libvips-073 | Grow and shrink a pool by how many workers are blocked | Start a pipeline with part of the possible workers and look at it now and then.
+- libvips-075 | Run small low-priority jobs beside the main queue, not in it | When one shared worker group serves jobs of very different size, take the small single-threaded ones out.
+- libvips-076 | Do not let fast workers run more than one row ahead | When pieces are handed out in order over a source that only moves forward, limit how far the workers can spread.
+- libvips-077 | Ask for the largest of several overlapping areas first | If several inputs come from the same source with different margins, prepare the one with the widest margin first.
 - lmdb-048 | Limit the search for a perfect fit, in proportion to the request | Searching the free list for a contiguous run may never succeed when it is fragmented.
 - lmdb-049 | Move the cleanup trigger away when a sweep finds nothing | Start sweeping a table well before it is full.
 - luajit-118 | Raise the retry cost after a failure, add randomness, then give up | After a failed attempt at an expensive optimisation, increase the number of events needed for the next attempt and add a few random bits.
@@ -170,7 +174,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-017 | Make the event poller the thread parker, and let one idle worker at a time own it | Implement "sleep until there is work" as "block in the I/O poller with a timeout for the next timer".
 - tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup. (also: Rayon, Box2D)
 - tokio-019 | When a task must block, hand off the worker's queues, not the task | If code on a scheduler thread is about to block, give that thread's scheduling state (run queue, driver role) to another thread and block in place.
-- tokio-020 | An elastic blocking pool: reuse idle threads, count notifications exactly, scan shards fairly | Run blocking jobs on a separate pool that keeps idle threads alive for a timeout and hands new jobs to an idle thread before spawning. (also: H2O)
+- tokio-020 | An elastic blocking pool: reuse idle threads, count notifications exactly, scan shards fairly | Run blocking jobs on a separate pool that keeps idle threads alive for a timeout and hands new jobs to an idle thread before spawning. (also: H2O, libvips)
 - tokio-021 | Cooperative preemption: a per-task operation budget in a thread-local counter | Without preemption, a task whose inputs are always ready never yields.
 - tokio-022 | Budget accounting rules: charge only for progress, after acquisition, and exempt watchdogs | Deduct from a fairness budget only when an operation actually made progress, and only after a fair resource has been granted.
 - tokio-023 | Yield to a deferred list that is flushed after the event driver runs | A task that yields voluntarily (or is out of budget) should go behind pending I/O and timer events.

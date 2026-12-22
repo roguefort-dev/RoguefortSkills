@@ -1,4 +1,4 @@
-# Lens: amortization (175 techniques)
+# Lens: amortization (177 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -84,6 +84,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-042 | Lease blocks of identifiers from a central allocator | Have workers request a block of ids in one round trip and hand them out locally, prefetching the next block asynchronously before the current one runs out. (also: Varnish)
 - kafka-043 | Debounce bursts of triggers into one expensive reaction | When many events each trigger the same costly recomputation (rebalance, propagation, assignment), coalesce them: set a flag, wait for a quiet period or a maximum interval, and react once. (also: Snes9x)
 - kfr-011 | Maintain sorted order on insert instead of sorting for each query | If queries need order statistics after nearly every insertion, insert each value in its place by binary search.
+- libvips-019 | Ask the stage before you for a block of lines, not for single lines | A stage that reads its input line by line should request several lines at once, up to a bounded block.
+- libvips-020 | Compute everything in one run and cut it into pages as it arrives | If an output has many pages or frames, do not start the pipeline once for each.
 - liquiddsp-021 | Precompute per-element correction factors that depend only on configuration | When every block multiplies element i by a factor that depends only on i and setup-time parameters (a phase rotation, a ratio of two calibration arrays, a normalization constant), compute that factor once…
 - liquiddsp-023 | Keep sliding-window reads contiguous with an oversized buffer and rare memmove | Implement a sliding window over an array longer than the window, append at an advancing offset, and move the tail back with one memmove only when the end is reached, so every read is a contiguous pointer with… (also: FFmpeg)
 - liquiddsp-024 | Prepare filter coefficients once in a kernel-specific object | Instead of calling a dot-product routine with raw coefficient pointers for every output, create a kernel object at filter construction that copies the coefficients into the layout the vector kernel wants…

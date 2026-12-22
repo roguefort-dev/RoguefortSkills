@@ -1,4 +1,4 @@
-# Lens: io (303 techniques)
+# Lens: io (304 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -147,6 +147,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-097 | Make kernel busy-polling optional, not the default | A polling thread that spins to avoid submission syscalls should be an explicit opt-in, with known-bad kernel versions refused.
 - libuv-098 | Set up shared rings so the hot path never faults or indirects | Prefault shared-memory rings at creation, map them in one region when possible, and drop index tables that are always the identity.
 - libuv-099 | Cancel in-flight async operations directly | Cancel a specific outstanding request through the OS cancel call rather than by issuing a dummy request that supersedes it.
+- libvips-079 | Map a file window with a wide margin around the request | When a file is seen through a movable memory window, map much more than the current request on both sides.
 - lmdb-051 | Commit by overwriting the older of two fixed root slots | Write all new data to unused places, flush, then write one small root record into the slot that does not hold the current root.
 - lmdb-052 | Write the tiny commit record through a synchronous handle, or let the next commit flush it | A commit often ends with a small record followed by a second full flush.
 - lmdb-053 | Use the data-only sync, and the full one only when the file has grown | A data-only sync skips file metadata such as the modification time.
@@ -228,7 +229,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-176 | Attempt the operation instead of checking first | Checking that a file exists and then opening it costs two filesystem round trips, and it's racy.
 - ppsspp-190 | Spread I/O across frames with a time budget and a loader thread | Loading assets on demand inside a frame causes hitches.
 - ppsspp-206 | Defer metadata queries until a caller needs the answer | Opening a file does not mean the caller will ask for its size or start sector. (also: esbuild, mGBA)
-- ppsspp-208 | Touch only the bytes the answer needs | Many questions about a file can be answered without reading or rewriting it.
+- ppsspp-208 | Touch only the bytes the answer needs | Many questions about a file can be answered without reading or rewriting it. (also: libvips)
 - redis-153 | Buffer in user space so you make one syscall per block, not per field | A producer or consumer that works in tiny pieces (fields, headers, single values) should go through a user-space buffer, with a syscall only when the buffer is full or at an explicit flush. (also: ares, curl, FFTW, mGBA, FFmpeg, dav1d, fmt, TigerBeetle, Varnish, SQLite, Cap'n Proto)
 - redis-154 | Use a readiness event loop indexed by fd, on the best poller the OS offers | Keep per-fd event slots in an array indexed by the descriptor so registration is O(1), and use a poller whose cost scales with ready descriptors (epoll, kqueue, event ports) rather than all watched descriptors.
 - redis-156 | Gather scattered buffers into one syscall (writev) | When output is spread over several buffers (header, static buffer, list of chunks), pass them all to one scatter-gather call instead of one write per buffer or copying them together first. (also: H2O, Varnish, Kafka, Netty, Tokio, Cap'n Proto)
@@ -283,7 +284,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-163 | Ask the storage what it guarantees and drop safeguards it makes redundant | Journaling and padding exist to survive torn or non-atomic writes.
 - sqlite-164 | Make storage access sequential: allocate adjacent and ascending, bulk-load in order | Place logically adjacent data at physically adjacent, ascending offsets, and when building a structure from sorted input, fill blocks fully in order.
 - sqlite-165 | Write back from a log in target order, newest version only, resuming from a watermark | When folding a log into the main store, sort entries by destination, keep only the latest version of each block, start after what is already applied, and choose the sorting method by input size.
-- sqlite-166 | Read without intermediate copies: memory-mapping, direct reads, borrowed pointers | Let consumers read data where it already sits, in a memory-mapped file or a cache buffer, or read large values straight into the destination instead of staging them in a cache. (also: mGBA)
+- sqlite-166 | Read without intermediate copies: memory-mapping, direct reads, borrowed pointers | Let consumers read data where it already sits, in a memory-mapped file or a cache buffer, or read large values straight into the destination instead of staging them in a cache. (also: mGBA, libvips)
 - sqlite-167 | Track file state in memory instead of asking the kernel | If the program can know a file's size, existence or reusability from its own state, keep it in a variable and skip `stat`, `fstat`, `truncate`, `open` and similar calls. (also: mGBA, PCSX2, RocksDB, Pebble)
 - sqlite-169 | Grow files in large chunks and record the logical size separately | Extend files by preallocated chunks rather than per write, and store the logical size in a header so the physical file may be larger. (also: PostgreSQL, Seastar)
 - sqlite-170 | Evict what is cheap to drop, and start flushing before you must | When a cache needs a victim, prefer entries that need no write or no sync.
@@ -306,4 +307,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-138 | Pace and shed at the front door under overload | When descriptors, sessions or threads run out, add a growing sleep to the accept loop and drop new connections past a cap, while keeping work that is already cheap to finish.
 - varnish-142 | Bound descriptor-closing loops by the real highest fd, or close them in one call | Before exec, close inherited descriptors with `close_range`/`closefrom` when available, otherwise loop only up to the highest fd actually in use, and never re-evaluate the limit inside the loop. (also: H2O)
 - yyjson-061 | Save parser state only at token boundaries and plant a stop byte at the end of the data | To parse input that arrives in pieces, record a resume point after each finished token.
-- zlibng-057 | Make an outer buffer a multiple of the inner layer's output unit | If a wrapper hands work to an engine with its own internal buffer, size the wrapper's buffer so that the engine can deliver whole units.
+- zlibng-057 | Make an outer buffer a multiple of the inner layer's output unit | If a wrapper hands work to an engine with its own internal buffer, size the wrapper's buffer so that the engine can deliver whole units. (also: libvips)

@@ -1,4 +1,4 @@
-# Lens: lookup-tables (145 techniques)
+# Lens: lookup-tables (148 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -17,7 +17,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-013 | Compress a lookup table by storing small offsets from a predictable base | If a table value is always close to something you can compute, store only the difference, in as few bits as its range needs.
 - dav1d-015 | Shift, negate or halve table values so they fit the narrowest type | Look at the range of a constant table. Subtracting from a constant, changing the sign convention or indexing by i/2 often makes the values fit in 8 bits. Undo the mapping in the arithmetic, where it is often…
 - dav1d-018 | Precompute the answers for a fixed recursive structure | If a recursive traversal always follows the same shape and each node needs facts derived from its position, build a static tree of answers once.
-- dav1d-019 | Tabulate a small-domain function when its parameters change | If a function of a value with few possible levels also depends on settings that change rarely, compute it for all levels when the settings change. (also: Tantivy)
+- dav1d-019 | Tabulate a small-domain function when its parameters change | If a function of a value with few possible levels also depends on settings that change rarely, compute it for all levels when the settings change. (also: Tantivy, libvips)
 - dolphin-002 | Store the cache index in the source slot itself | If every lookup key is a location you control, write a tag plus the entry's index into that location when the entry is created.
 - dolphin-029 | Fold constant offsets into the lookup table | If every use of a table entry adds the same constant, add it once when building the table.
 - dolphin-031 | Compute small conversions with shifts instead of tables | A tiny lookup table still costs a memory load and cache space.
@@ -69,6 +69,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-021 | Resolve two short symbols with one table lookup | If two complete codes often fit inside the index bits, store both results in the entry.
 - libdeflate-022 | Build a replicated lookup table by doubling it | A prefix-indexed table repeats short codes at a regular stride.
 - libdeflate-025 | Fold a two-range lookup into one table with a computed shift | If a mapping repeats its pattern at a coarser scale, use one small table for both ranges.
+- libvips-033 | Read an expensive function from a table and interpolate | If the argument lies in a known range, store the function at evenly spaced points.
+- libvips-034 | Use the exponent and top bits of a float as the table index | For a function over many orders of magnitude, take the index straight from the bits of the number.
+- libvips-036 | Look up an angle from a few top bits of both coordinates | When only a rough direction is needed, keep the top four bits of each signed component and join them to one 8-bit index.
 - liquiddsp-026 | Replace bit-at-a-time loops with byte-indexed lookup tables | Operations such as finding the highest set bit or reversing bit order can be done one byte at a time through a 256-entry table and then reassembled. (also: libdeflate)
 - liquiddsp-027 | Count bits or parity only over the bytes a narrow value can occupy | When an operand is known to fit in 12, 16 or 24 bits, compute its population count or parity with only the byte-table lookups those bits need, inline, instead of calling a generic full-word popcount function…
 - liquiddsp-028 | Precompute transform twiddle factors into a table at plan time | The complex exponentials used in a direct DFT or a small transform depend only on the size and the index product, so compute them once when the plan is created and index the table (for example by (i*k) mod N)… (also: Opus)
@@ -78,7 +81,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-034 | Tabulate small periodic waveforms | If a signal's value is a simple function of a small phase index and a small parameter, store every combination in a table.
 - melonds-070 | Put a small lossy cache in front of an authoritative map | A flat array indexed by every possible key is fast but huge.
 - melonds-092 | Direct-mapped lookup tables instead of hashing for dense keys | When keys are addresses inside a few known, bounded regions, a hash map spends time hashing and probing.
-- melonds-108 | Precompute fixed-point weight tables for interpolation | Interpolation kernels such as cosine and cubic evaluate transcendental or polynomial functions of the fractional position. (also: ares, Mesen2)
+- melonds-108 | Precompute fixed-point weight tables for interpolation | Interpolation kernels such as cosine and cubic evaluate transcendental or polynomial functions of the fractional position. (also: ares, Mesen2, libvips)
 - melonds-125 | Convert a small palette once, then index it per pixel | If every pixel looks up one of K colours and then converts it, do the conversion K times up front and keep the results in a table.
 - melonds-126 | Build lookup tables at compile time with constexpr | If a table is computed at runtime, you pay an init call and an "initialised yet?" flag check, and you can't make the table `const`. (also: Opus, PCSX2, speexdsp)
 - mesen2-001 | Replace range-check cascades and switches with a precomputed table | When a function maps a small key to a result through a chain of comparisons or a big switch, compute every answer once at startup and store it in an array. (also: PCSX2, SQLite, Pebble)
@@ -111,7 +114,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-267 | Memoize the result of a brute-force geometric search | If an offset is found by scanning a 2-D grid until an address matches, and the same pairs of surfaces come up again and again, cache the answer keyed on both surfaces' parameters.
 - pcsx2-289 | Store hash chains as contiguous arrays ended by a sentinel | A linked hash chain costs a cache miss per hop.
 - pcsx2-296 | Index cached surfaces by memory page | To find which cached textures a memory write invalidates, keep one list of surfaces per page of guest memory.
-- pffft-005 | Index a sine table with a wrapping integer phase | Represent phase as an unsigned integer in which the full range is one turn.
+- pffft-005 | Index a sine table with a wrapping integer phase | Represent phase as an unsigned integer in which the full range is one turn. (also: libvips)
 - ppsspp-062 | Precompute shift/mask pairs for table-driven decoding | A decoder that walks nested tables should store each level's field extraction ready to use: a shift and a ready-made mask, not a bit count to turn into a mask each step.
 - ppsspp-083 | Prefer branch-free arithmetic to a large lookup table | A lookup table looks free, but a big one evicts useful data from cache and gathers poorly into SIMD lanes.
 - ppsspp-095 | Table-driven side effects instead of per-entry callbacks | When most handlers in a dispatch table only mark something dirty, store the dirty mask as data in the table.

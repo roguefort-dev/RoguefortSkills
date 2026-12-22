@@ -1,0 +1,6 @@
+{
+ "h2o-056": {
+  "before": "function produced(piece):\n    append(filling, piece)\n    if is_empty(inflight):\n        swap(filling, inflight)\n        start_write(inflight)\nfunction write_completed():\n    clear(inflight)\n    if not is_empty(filling):            // never true: nothing arrives during a write\n        swap(filling, inflight)\n        start_write(inflight)\n    ask_for_more()",
+  "after": "// the producer delivers only after ask_for_more(), one piece (not empty) for each call\nfunction produced(piece):\n    assert(not writing)                  // fails if the protocol ever lets the producer run ahead\n    append(body, piece)\n    writing = true\n    start_write(body)\nfunction write_completed():\n    writing = false\n    clear(body)\n    ask_for_more()"
+ }
+}

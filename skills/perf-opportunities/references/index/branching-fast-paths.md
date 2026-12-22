@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (244 techniques)
+# Lens: branching-fast-paths (245 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -30,7 +30,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-024 | Split a filter by which parameters are zero and simplify each version | A kernel with several optional terms has common cases where one term is zero.
 - dav1d-025 | Split a loop into start, middle and end so the middle has no conditions | If border handling is needed only for the first and last few iterations, run those with the general code and the rest with a loop that has no edge tests.
 - dav1d-027 | Base a branch on the earliest value that decides it | If a condition can be computed from the input as well as from a derived result, use the input.
-- dav1d-028 | Stop a minimum or maximum search when the limit is reached | If the smallest possible value is known, end the search as soon as it appears.
+- dav1d-028 | Stop a minimum or maximum search when the limit is reached | If the smallest possible value is known, end the search as soon as it appears. (also: libvips)
 - dolphin-034 | Move per-item branches to setup time | A branch on a value that is constant for a whole batch, such as a component count or a format flag, still runs once per item. (also: KFR)
 - dolphin-043 | Check rare conditions once per slice, not every step | Testing for an external interrupt or pause request before every simulated instruction puts a load and branch in the innermost loop, though the condition changes rarely.
 - dolphin-045 | Stop a scan at a sentinel instead of checking every slot | Scanning a fixed-size array and testing each slot for "used" visits every slot even when only one or two are filled.
@@ -40,7 +40,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-145 | Pair calls with returns so the CPU's return predictor works | CPUs predict `RET` targets with a hardware return-stack buffer, but only when every `RET` matches a `CALL`.
 - dolphin-148 | Store the result itself, not the flags derived from it | If several flags are cheap to derive from a value (zero, positive, negative), store the value lazily in a form where each flag test is a single instruction, rather than computing and packing flags with…
 - dolphin-158 | Narrow the slow path to exactly the inputs that need it | If an expensive fallback is needed only for a small, easily identified input class, test for that class with a couple of integer ops and send everything else down the fast path.
-- dolphin-205 | Test for rare inputs only when the result is rare | If an exceptional input always produces an exceptional output (NaN in gives NaN out), compute first and check the inputs only when the output is exceptional.
+- dolphin-205 | Test for rare inputs only when the result is rare | If an exceptional input always produces an exceptional output (NaN in gives NaN out), compute first and check the inputs only when the output is exceptional. (also: libvips)
 - dolphin-267 | Replace per-field conditionals with bit arithmetic | "If bit i is set, add 1" over many flags is just a popcount of a mask.
 - dolphin-304 | Null object instead of null checks | If a pointer may be "nothing", install a do-nothing implementation instead of null.
 - duckstation-026 | Count up toward a deadline instead of updating two counters | Maintaining both "elapsed" and "remaining" counters doubles the stores on a very hot path.
@@ -116,6 +116,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-033 | Test for the minimum useful run with one word compare | If only runs of at least four count, compare four bytes at once with a word filled with the first byte.
 - libdeflate-035 | Write separate loops for finding the first hit and for improving it | A search has two phases with different tests: get any hit, then beat it.
 - libdeflate-036 | Skip alignment and set-up work for short input | Preparation such as aligning a pointer costs the same for every call but pays back per byte.
+- libvips-039 | Test for opaque and empty pixels before undoing premultiplication | If alpha is 255 the colour is already right, and if it is 0 there is no colour.
 - lmdb-021 | Mark idle entries with the value that can never win the comparison | When scanning entries for a minimum, let inactive ones hold the largest possible number.
 - luajit-039 | Predict the common case from the source, run a fast version, revert if wrong | When the shape of the code strongly suggests which case will occur, emit an operation specialised for it.
 - luajit-043 | Test at the bottom of the loop and enter through one check | Turn "while" loops into one guard before the loop plus a test at the end of the body.
@@ -184,7 +185,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-096 | Inner loop for runs of the same command | If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself. (also: yyjson)
 - ppsspp-146 | A tight inner loop for the hot subset of commands | If a stream of commands is dominated by a few opcodes, put a small dedicated loop in front of the general dispatcher.
 - ppsspp-160 | Fast path for the aligned, full-size case | General code that handles every offset, size and permutation is slow for the usual case.
-- ppsspp-184 | Reject or short-circuit the common trivial case first | Put the cheapest test for "nothing to do" at the top of a costly routine: fully outside the bounds, no clipping needed, lane masked off, channel unused.
+- ppsspp-184 | Reject or short-circuit the common trivial case first | Put the cheapest test for "nothing to do" at the top of a costly routine: fully outside the bounds, no clipping needed, lane masked off, channel unused. (also: libvips)
 - ppsspp-202 | Canonicalize state from the actual data to reach a cheaper path | Configured state is often more general than what the data in use can produce.
 - ppsspp-226 | Tighten an interpreter's dispatch loop | In an interpreter's hottest loop, every instruction counts.
 - ppsspp-268 | Route to the vectorized general path when the scalar fast path won't apply | A "fast" special-case routine is often fast only for a narrow set of states and falls back to slow per-element work otherwise.
@@ -219,8 +220,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-138 | Skip passes whose output cannot be seen | Before running an expensive stage, check cheaply whether its result can affect the output, and skip it if not.
 - snes9x-140 | Resumable unrolled loops via switch-into-loop | When a loop body is a fixed cycle of N steps that may stop at any step and resume later, unroll the cycle inside a `do` loop and jump into it with a `switch` on the saved step index (Duff's device).
 - snes9x-151 | Branch-free clamp to a signed 16-bit range | Check for overflow by casting to the narrow type and comparing.
-- soundtouch-004 | Keep fixed-size versions of the loop for the common small counts | If an inner count is nearly always one or two, write or generate versions with the count fixed and keep a general loop for the rest. (also: meshoptimizer, libjpeg-turbo)
-- speexdsp-020 | Insert into a small top-N list from the worst end | Keep the best N as a sorted array and test each new score against the worst entry first.
+- soundtouch-004 | Keep fixed-size versions of the loop for the common small counts | If an inner count is nearly always one or two, write or generate versions with the count fixed and keep a general loop for the rest. (also: meshoptimizer, libjpeg-turbo, libvips)
+- speexdsp-020 | Insert into a small top-N list from the worst end | Keep the best N as a sorted array and test each new score against the worst entry first. (also: libvips)
 - tantivy-049 | Search a small fixed block by counting comparisons | In a sorted block of fixed size, compare the target with several evenly spaced pivots at once and count how many are smaller.
 - tantivy-052 | Find a bucket by counting the boundaries that are not larger | With at most a handful of buckets, precompute the first raw value of every bucket and compute the bucket as the number of boundaries that are less than or equal to the value.
 - tantivy-053 | Assign all ids up front when the table is small | Creating per-group state at first sight puts a test in front of every update.

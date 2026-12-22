@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "libvips-053",
+  "winner": "cmsisdsp-031",
+  "start": "turn a float into a table index that must stay inside the table",
+  "result": "1.05x to 4.75x over library minimum and maximum, against 1.81x to 7.50x for processor minimum and maximum: 1.23x to 1.77x behind in all 6 cases (4,000 values to 96 MB; inside, 30% outside, NaN), both builds, six runs; a seventh, noisy run had it 1.14x ahead in one case"
+ }
+]

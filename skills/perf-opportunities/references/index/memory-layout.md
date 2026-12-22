@@ -1,4 +1,4 @@
-# Lens: memory-layout (557 techniques)
+# Lens: memory-layout (558 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -62,7 +62,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-066 | Combine two-dimensional offsets into one precomputed linear offset | If neighbour positions come from a table of (dy, dx) pairs and the buffer stride is fixed, store dy * stride + dx.
 - dolphin-006 | Unpack bitfields into one byte per field | When code mostly reads and writes individual 4-bit fields of a packed register, each update costs a load, AND-mask, shift, OR and store.
 - dolphin-036 | Translate an address once, then walk a raw pointer | Going through a general accessor for every byte means repeating the whole address decode (region checks, masking, table lookup) for adjacent bytes. (also: PPSSPP)
-- dolphin-091 | Decode directly into the format the consumer wants | Decoding to an intermediate format and then converting to what the API wants costs an extra pass and an extra buffer. (also: PPSSPP, PostgreSQL, speexdsp, meshoptimizer)
+- dolphin-091 | Decode directly into the format the consumer wants | Decoding to an intermediate format and then converting to what the API wants costs an extra pass and an extra buffer. (also: PPSSPP, PostgreSQL, speexdsp, meshoptimizer, libvips)
 - dolphin-093 | Small set-associative cache in front of a slow translation | Address translation that walks page tables or hash tables is expensive, but accesses cluster on a few pages.
 - dolphin-178 | Track "already clear" to skip redundant resets, and use memset when you do clear | A cache-invalidate that runs often but usually finds the cache already empty should check a cheap flag first.
 - dolphin-200 | Merge adjacent loads and stores into wide or paired ones | If consecutive fields are read or written together, one wide or paired memory operation replaces several narrow ones.
@@ -92,7 +92,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-158 | Write results in place instead of via a temporary copy | The pattern “copy the struct into a local, modify it, copy it back” moves the whole struct twice per call.
 - duckstation-160 | Size lookup tables to the reachable domain and drop the bounds check | If upstream code already clamps the key range, a table sized for a wider range wastes memory and cache, and a per-lookup range test re-checks a guarantee that already holds.
 - duckstation-162 | Bulk-copy ring-buffer ranges with memcpy for trivial types | Popping N elements from a circular buffer one at a time costs a modulo and a branch per element. (also: Snes9x)
-- duckstation-179 | Size and share buffers by actual need, not worst case | Buffers sized for the largest possible configuration, and multiplied across N history slots, waste a lot of memory. (also: Aeron, NATS, Flycast, FFmpeg)
+- duckstation-179 | Size and share buffers by actual need, not worst case | Buffers sized for the largest possible configuration, and multiplied across N history slots, waste a lot of memory. (also: Aeron, NATS, Flycast, FFmpeg, libvips)
 - duckstation-198 | Make unused template members take zero bytes | When a field exists only in some instantiations, an empty placeholder type still takes at least one byte and its alignment padding, which bloats every object. (also: Seastar, fmt, EnTT)
 - duckstation-200 | Store data in the format the consumer can use as-is | If the destination can accept the source's bit layout directly, choose that format. (also: mGBA, Snes9x, Dolphin)
 - duckstation-218 | Map only the hot alias of a mirrored memory region | Mapping every mirror of a region with the MMU makes all of them fast, but each protection change then needs one `mprotect` per mirror.
@@ -168,7 +168,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-011 | Evict cache entries by age, a few per frame | Store a "last dirtied" timestamp (a frame number) instead of a boolean in each cache entry.
 - flycast-031 | Pre-expand data into the layout the inner loop consumes | If every sample needs a neighbourhood, such as the 2×2 texels for bilinear filtering, store each sample with its neighbours already decoded and laid out next to each other in aligned memory.
 - flycast-036 | Swap through a scalar temporary, not a temporary array | To exchange two arrays element by element, use one register-held temporary inside the loop.
-- flycast-038 | Decode images at the size you display them, and free them promptly | Read only the image header first to learn the dimensions, then decode with a subsample factor so the full-resolution bitmap is never allocated.
+- flycast-038 | Decode images at the size you display them, and free them promptly | Read only the image header first to learn the dimensions, then decode with a subsample factor so the full-resolution bitmap is never allocated. (also: libvips)
 - flycast-066 | Copy fixed-size packets as aligned SIMD blocks, with an early exit for the common case | For a hot routine that copies a 32-byte record and then usually does nothing more, three things help.
 - flycast-078 | Tile vertical passes by column blocks | A filter that reads a pixel's upper and lower neighbors while walking down full image columns strides through memory and misses the cache constantly.
 - flycast-112 | Bypass translation for accesses known to be physical | When a caller always holds physical addresses, as DMA engines do, call the untranslated accessor.
@@ -221,7 +221,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-052 | Work in tiles with a small overlap to cap temporary memory | If a pass needs intermediate values for the whole input but uses only near neighbours, process tiles and compute the intermediate values for the tile plus its border.
 - jolt-053 | Keep the free list in the empty slots and mark it with the low pointer bit | An array of aligned pointers has spare low bits. (also: EnTT)
 - jpegturbo-061 | Write straight into the destination and use a bounce buffer only when space runs short | Check once per block whether the destination has room for the worst-case output. (also: yyjson)
-- jpegturbo-064 | Let an identity stage hand on its input pointer instead of copying | Define the interface of a pipeline stage so that it returns where its output is, rather than filling a buffer given by the caller. (also: Tantivy)
+- jpegturbo-064 | Let an identity stage hand on its input pointer instead of copying | Define the interface of a pipeline stage so that it returns where its output is, rather than filling a buffer given by the caller. (also: Tantivy, libvips)
 - jpegturbo-065 | Provide context rows by rearranging pointers instead of moving rows | A filter that needs rows above and below the current group can address its rows through a pointer list.
 - jpegturbo-066 | Give the same array a second meaning when its first purpose is finished | If two phases need arrays of the same shape and the first is no longer needed when the second begins, use one array for both.
 - jpegturbo-067 | Pack all fields of a state-table entry into one word | If every step of a state machine reads several small fields of the same entry, combine them into a single integer and extract them with shifts. (also: Brotli)
@@ -243,6 +243,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-020 | Store booleans as bits in one flags word, and overlap bits whose meanings are mutually exclusive | Represent each boolean state as a bit in a shared flags integer; when the word fills up, let bits that only apply to one subtype reuse the same positions across subtypes.
 - libuv-024 | Lay out your public buffer type to be binary-identical to the OS structure | Define the library's buffer or descriptor type with exactly the field order and types of the native scatter/gather struct on each platform, so arrays can be handed to the kernel without conversion.
 - libuv-025 | Remove an index table whose mapping is always the identity | If an indirection array maps slot i to entry i, fill it once at setup or eliminate it entirely, instead of rewriting or reading through it on every operation.
+- libvips-064 | Keep a short list for each class next to the large common table | A global hash of all properties is right for finding one of them.
 - liquiddsp-069 | Order matrix multiply loops so the innermost loop is unit-stride | For row-major matrices, use the i-k-j loop order: broadcast one element of the left matrix and accumulate it times a contiguous row of the right matrix into a contiguous output row, instead of a dot product… (also: CMSIS-DSP)
 - lmdb-029 | Write a length-prefixed slice from the middle of an array without copying | A record format wants a count followed by values, and the values already lie in a larger array. (also: uWebSockets)
 - lmdb-032 | Keep small offsets in key order and let the items lie in any order | Divide a page into an array of offsets that grows from the front and items that are added from the back.

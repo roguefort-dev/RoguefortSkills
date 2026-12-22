@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (130 cards)
+# Before/after examples for duckdb cards (131 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -2073,6 +2073,24 @@ function store(item):                        // len(item) <= BLOCK
     return ref
 // 4 KB blocks, build and read back: 13-46x for 40-byte items, 7-13x for 300, 2.7-3.8x for 1,500
 // a block can be freed only when its last item is gone: do not mix short and long lifetimes
+```
+
+## duckdb-088 — Release memory as soon as a phase is done; stream instead of buffering
+
+### Generic form
+Before:
+```text
+let img = open(name)
+render(img)
+// caches and the file stay until the collector removes img
+```
+After:
+```text
+let img = open(name)
+render(img)
+for stage in img.stages {
+    stage.drop_caches()               // must be able to start again if asked
+}
 ```
 
 ## duckdb-089 — Make in-memory structures relocatable so they can spill (pointer swizzling)

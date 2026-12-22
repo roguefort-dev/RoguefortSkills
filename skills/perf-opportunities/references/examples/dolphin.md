@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (177 cards)
+# Before/after examples for dolphin cards (178 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -2717,6 +2717,23 @@ while i + size(block) <= n:
     store_vectors(dst + i, block)
     i += size(block)
 copy(dst + i, block, n - i)      # tail
+```
+
+## dolphin-205 — Test for rare inputs only when the result is rare
+
+### Generic form
+Before:
+```text
+if !is_finite(r) || !is_finite(g) || !is_finite(b) {
+    out = 0
+} else {
+    out = 0.25 * r + 0.625 * g + 0.125 * b
+}
+```
+After:
+```text
+let y = 0.25 * r + 0.625 * g + 0.125 * b   // weights must not be zero
+out = is_finite(y) ? y : 0
 ```
 
 ## dolphin-207 — Detect spin loops and jump time forward

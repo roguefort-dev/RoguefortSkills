@@ -1,4 +1,4 @@
-# Lens: simd (318 techniques)
+# Lens: simd (321 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -83,7 +83,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-152 | Vectorize per-pixel color conversion with fixed-point lanes | Color-space conversion applies the same integer formula to every pixel, which makes it ideal for SIMD.
 - duckstation-153 | Repack pixel formats with byte shuffles | Converting 32-bit RGBX to packed 24-bit RGB or to 16-bit forms byte by byte is slow and branchy.
 - duckstation-154 | Vector main loop plus scalar tail for fills | Fill the aligned bulk with full-width vector stores and finish the remainder with scalar stores.
-- duckstation-155 | Drop known-zero taps and vectorize the FIR | Many filters have structurally zero coefficients, such as every other tap in a half-band resampler. (also: dav1d)
+- duckstation-155 | Drop known-zero taps and vectorize the FIR | Many filters have structurally zero coefficients, such as every other tap in a half-band resampler. (also: dav1d, libvips)
 - duckstation-190 | Write SIMD kernels against a width-agnostic vector alias | Write the kernel once in terms of an alias such as `VecN` plus constants like `LANES`, and choose 128-bit or 256-bit lanes at compile time.
 - duckstation-192 | Emulate missing SIMD instructions so one code path serves older CPUs | Don't keep a separate scalar path for CPUs that lack a newer instruction set. (also: Opus)
 - duckstation-196 | Pick the cheapest instruction for mask tests and blends on each ISA | The same operation can cost 1 or 5 instructions depending on how it is written.
@@ -170,6 +170,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-035 | Run a serial cascade as a pipeline with one stage per vector lane | Filters in series cannot be vectorised over time because each output feeds back.
 - kfr-039 | Decompose a wide shuffle into two in-register permutes and a blend | If a shuffle of a multi-register value takes its results from only two registers, permute each of them separately and merge with a mask.
 - libdeflate-065 | Sum in narrow per-position counters and multiply once per chunk | If each vector lane is always multiplied by the same weight, first add up the raw values per lane.
+- libvips-059 | Put the loop over filter taps outside and a block of pixels inside | A vertical filter can finish one pixel after the other, or add one tap to a whole block of pixels at a time.
+- libvips-060 | Use narrow integer weights only if a test shows they are accurate enough | Vector code is fastest with 8 or 16-bit weights, but some masks do not survive the rounding.
+- libvips-061 | Turn the loop over channels into one flat loop when all constants are equal | If the same scale and offset apply to every channel, the channel structure does not matter.
 - liquiddsp-056 | Keep coefficient copies for every input alignment to allow aligned vector loads | When the input pointer of a vector kernel can have any alignment, store one copy of the coefficient array for each possible element misalignment (shifted by 0 to lanes-1 elements) and pick the copy matching…
 - liquiddsp-058 | Unroll SIMD reductions with independent accumulators and dispatch on length | For long vectors, unroll the vector loop to handle four registers per iteration into four independent accumulators combined after the loop, and choose between the unrolled and simple kernel at run time by… (also: KFR, Highway, zlib-ng, simdutf, Faiss)
 - liquiddsp-060 | Keep SIMD accumulators in registers instead of unions and scalar temporaries | Declare SIMD accumulators as plain vector types, keep partial sums in registers across the loop, and store to memory only once after the loop; continue scalar tail accumulation in the folded lanes rather than…
@@ -281,7 +284,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-039 | Round a free length up to the vector width | If you choose the length of a kernel, such as a filter or a feature vector, round it up to a multiple of the vector width when you create it.
 - uws-016 | Write the output a little to the left so that whole words cannot hurt the next record | A loop over whole words writes up to one word past the end of a record.
 - volk-017 | Reach new architectures through a portable SIMD layer, then go native for hot kernels | Get vector code onto additional targets quickly by expressing kernels in a portable SIMD code generator or compiling existing intrinsics through a translation header. (also: ares)
-- volk-018 | Map elementwise array operations onto full-width vector instructions with a scalar tail | Loops that apply one simple operation per element (add, subtract, multiply, divide, sqrt, min, max, bitwise and/or, scale and convert) map one-to-one onto vector instructions. (also: liquid-dsp)
+- volk-018 | Map elementwise array operations onto full-width vector instructions with a scalar tail | Loops that apply one simple operation per element (add, subtract, multiply, divide, sqrt, min, max, bitwise and/or, scale and convert) map one-to-one onto vector instructions. (also: liquid-dsp, libvips)
 - volk-020 | Accumulate sum and sum of squares in one vector pass | Compute mean and variance (or energy) in a single pass that keeps a vector sum accumulator and a vector sum-of-squares accumulator.
 - volk-021 | Use plain contiguous loads when lane order does not matter | When data is consumed in its original order, or when lane order is irrelevant to the result such as in a sum, load it with plain contiguous vector loads and split halves as needed.
 - volk-022 | Multiply interleaved complex vectors with duplicated parts, pair swap and addsub | For interleaved (re, im) data, duplicate the second operand's real parts and imaginary parts into two registers, multiply the first operand by the real copy and its pair-swapped version by the imaginary copy,… (also: liquid-dsp)

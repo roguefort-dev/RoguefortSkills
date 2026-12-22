@@ -195,12 +195,12 @@ Watch out: —
 Seen in Flycast: The register-bank and FPU-bank swap functions in `sh4_core_regs.cpp` changed `u32 temp[8]`/`temp[16]` to a single `u32 temp` per iteration. cbda836a9 2015-07 “she/core: Less stupid register swap functions”
 
 ### flycast-038 — Decode images at the size you display them, and free them promptly
-Lens: memory-layout · Source: Flycast
+Lens: memory-layout · Source: Flycast · Also: libvips
 Principle: Read only the image header first to learn the dimensions, then decode with a subsample factor so the full-resolution bitmap is never allocated. Recycle temporary bitmaps as soon as the scaled copy exists. Peak memory, decode time and GC pressure all fall.
 Why it is faster: —
 Applies elsewhere: responsive `srcset` images on the web, thumbnail pipelines, and Glide/Coil downsampling on Android.
-Watch out: —
-Seen in Flycast: `InputModFragment` decodes the button sheet with `options.inSampleSize = 2` and halves its crop coordinates. A later commit calls `image.recycle()` before resizing. `XMLParser` uses `inJustDecodeBounds` to compute a sample ratio for a 72-pixel target before decoding the real image. 4525bfcca 2014-01 “Resample images when loading, Don't recycle during use” · 2a8b099ac 2014-06 “Clear the image from memory before resizing it” · 14d29d967 2015-07 “Add caching of image files for disk info”
+Watch out: Take the largest reduction that stays at or above the target, use smaller levels stored in the file, and finish with a good filter.
+Seen in Flycast: `InputModFragment` decodes the button sheet with `options.inSampleSize = 2` and halves its crop coordinates. A later commit calls `image.recycle()` before resizing. `XMLParser` uses `inJustDecodeBounds` to compute a sample ratio for a 72-pixel target before decoding the real image. 4525bfcca 2014-01 “Resample images when loading, Don't recycle during use” · 2a8b099ac 2014-06 “Clear the image from memory before resizing it” · 14d29d967 2015-07 “Add caching of image files for disk info” • Also seen in libvips (libvips-001): 7df1d944ed 2009-10-12 Set both terms of the scale fraction for the JPEG decoder. • 19a838470b 2016-02-28 Added reduced decoding for WebP. • 22ba9106b5 2018-10-31 Read the best stored level of slide images for thumbnails, which the message calls much quicker. • 6b9d89b103 2018-11-16 Did the same for TIFF pyramids. • d61a85f6c9 2019-08-27 Kept the reduction from shrinking one side to zero. • 197239727d 2021-03-18 Added reduced decoding for JPEG 2000. • 1f321d366b 2021-10-27 Turned it off for WebP animations with partial frames, where it caused judder.
 
 ### flycast-039 — Cache remote assets on local storage
 Lens: io · Source: Flycast · Also: esbuild
