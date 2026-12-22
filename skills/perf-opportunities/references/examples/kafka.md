@@ -1762,27 +1762,36 @@ function on_server(s, r):                // s.sessions: id -> {round, entries}
 Before:
 ```text
 function follow(f):                      // after every change of the leader
-    end = ask(f.leader, {what: "end of epoch", epoch: f.epoch})
-    if end < f.at:
-        cut_log(f, end)
+    d = ask(f.leader, {what: "end of epoch", from: f.at, epoch: f.epoch})
+    while d != none:                     // see find_divergence below
+        cut_log(f, d)
+        d = ask(f.leader, {what: "end of epoch", from: f.at, epoch: f.epoch})
     fetch(f)                             // a second round trip
 ```
 After:
 ```text
-function fetch(f):
+function fetch(f):                       // f.epoch: epoch of the last record in f.log
     r = ask(f.leader, {what: "records", from: f.at, epoch: f.epoch})
-    if r.diverged_at != none:            // the answer comes instead of the records
-        cut_log(f, r.diverged_at)        // f.at and f.epoch follow the new end of the log
+    if r.diverged != none:               // the answer comes instead of the records
+        cut_log(f, r.diverged)           // and the next fetch checks again
         return
     append_all(f.log, r.records)
     f.at += len(r.records)
     if len(r.records) > 0:
-        f.epoch = r.records[len(r.records) - 1].epoch    // of its own last record
+        f.epoch = r.records[len(r.records) - 1].epoch
+function cut_log(f, d):                  // also sets f.at and f.epoch to the new end
+    truncate(f, min(d.at, end_of_epoch(f.log, d.epoch)))
 function answer_fetch(l, q):             // on the leader
-    end = end_of_epoch(l, q.epoch)       // where the records of that epoch end here
-    if q.from > end:
-        return {diverged_at: end}
-    return {diverged_at: none, records: records_from(l, q.from)}
+    d = find_divergence(l, q)
+    if d != none:
+        return {diverged: d}
+    return {diverged: none, records: records_from(l, q.from)}
+function find_divergence(l, q):
+    e = last_epoch_up_to(l.log, q.epoch) // the largest one in this log that is <= q.epoch
+    end = end_of_epoch(l.log, e)         // position after the last record with an epoch <= e
+    if q.from > 0 and (e != q.epoch or q.from > end):    // the position alone is not enough
+        return {epoch: e, at: end}
+    return none
 // counted: 1 round trip after a change of leader instead of 2, except when logs have diverged
 // needs a new version of the message: old servers must still get the separate question
 ```
