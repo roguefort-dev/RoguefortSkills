@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (34 cards)
+# Before/after examples for melonds cards (38 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -64,6 +64,33 @@ function tick(units, active):
         active = active & (active - 1)
 // 12-39x with 1 of 16 active
 // with all 16 active: 2.8x with AVX-512, 0.7x in a baseline build
+```
+
+## melonds-010 — Cache a direct pointer to the current region; refresh it only on region change
+
+### Generic form
+Before:
+```text
+function fetch_all(bus, addrs):
+    out = []
+    for a in addrs:
+        r = find_region(bus, a)      // range tests for every access
+        out.append(r.bytes[a - r.start])
+    return out
+```
+After:
+```text
+function fetch_all(bus, addrs):      // every address belongs to some region
+    out = []
+    lo = 0; hi = 0; bytes = none     // the current region covers lo..hi
+    for a in addrs:
+        if a < lo or a >= hi:        // left the region: look it up again
+            r = find_region(bus, a)
+            lo = r.start; hi = r.start + len(r.bytes); bytes = r.bytes
+        out.append(bytes[a - lo])
+    return out
+// 3.3-5x with a jump every 4 to 64 accesses, testing only at jumps
+// drop the cached region when the mapping changes
 ```
 
 ## melonds-015 — Compute the expensive interpolation weight once, reuse it for every attribute
@@ -192,6 +219,34 @@ function visible(v, threshold):
     return v > threshold
 // 1.5-2.7x per call
 // no gain in a loop where the compiler can hoist the test on "enabled"
+```
+
+## melonds-023 — Pad buffers with a sentinel border to remove edge cases
+
+### Generic form
+Before:
+```text
+function edges(z, w, h):             // counts cells whose right or lower neighbour differs; outside counts as 0
+    n = 0
+    for y in 0..h:
+        for x in 0..w:
+            r = 0; d = 0
+            if x + 1 < w: r = z[y * w + x + 1]
+            if y + 1 < h: d = z[(y + 1) * w + x]
+            if z[y * w + x] != r or z[y * w + x] != d: n += 1
+    return n
+```
+After:
+```text
+function edges(z, w, h):             // z has one extra column and row of zeros: (w + 1) * (h + 1) cells
+    p = w + 1; n = 0
+    for y in 0..h:
+        for x in 0..w:
+            i = y * p + x
+            if z[i] != z[i + 1] or z[i] != z[i + p]: n += 1
+    return n
+// 3.6-13.5x with four neighbours and a border on all sides
+// the border must be restored if anything writes into it
 ```
 
 ## melonds-028 — Pack a multi-field ordering into one integer key
@@ -621,6 +676,45 @@ static const opus_int16 freq_table_Q16[ 27 ] = {
 static const char * const error_strings[8] = {
    "success", "invalid argument", /* ... */
 };
+```
+
+## melonds-120 — Store instead of read-modify-write when the result is known
+
+### Generic form
+Before:
+```text
+function mark(seen, ids):            // seen[i] is only ever 0 or 1
+    for i in ids: seen[i] = seen[i] | 1        // load, OR, store
+```
+After:
+```text
+function mark(seen, ids):
+    for i in ids: seen[i] = 1        // store only
+// 1.9-2.6x for scattered positions
+// little or nothing (1.0-1.3x) for a contiguous run, where both forms vectorise
+```
+
+## melonds-121 — Fixed slot arrays of plain function pointers instead of maps of type-erased callables
+
+### Generic form
+Before:
+```text
+handlers = map()                     // ordered map: id -> closure object
+function on(id, f): handlers.put(id, f)
+function fire(id, x):
+    if handlers.has(id): return handlers.get(id)(x)
+    return 0
+```
+After:
+```text
+handler = array(16, none)            // ids are 0..=15; plain function pointers
+context = array(16, none)
+function on(id, f, ctx): handler[id] = f; context[id] = ctx
+function fire(id, x):
+    if handler[id] == none: return 0
+    return handler[id](context[id], x)
+// 2x with random ids, 1.3-2x with a repeating pattern
+// needs a small, known range of ids: check it before indexing
 ```
 
 ## melonds-125 — Convert a small palette once, then index it per pixel

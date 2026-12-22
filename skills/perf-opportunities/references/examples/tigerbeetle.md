@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (21 cards)
+# Before/after examples for tigerbeetle cards (22 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -116,6 +116,31 @@ turn each count[b] into starting offsets
 for b in 0..4:                             # 4 stable scatter passes
     for it in src: dst[offset[b][byte b of it.key]++] = it
     swap(src, dst)
+```
+
+## tigerbeetle-007 — Use the lightest primitive the inputs allow (2-way, or synchronous, merge)
+
+### Generic form
+Before:
+```text
+function merge(a, b):                // the general k-way merge: a heap of stream heads
+    return merge_streams([a, b])
+```
+After:
+```text
+function merge(a, b):                // two sorted arrays already in memory
+    out = []; i = 0; j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:             // ties come from a first
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    extend(out, a[i..len(a)])
+    extend(out, b[j..len(b)])
+    return out
+// 6-9x for runs of 100, 2.2-3.1x for runs of 100,000
 ```
 
 ## tigerbeetle-011 — Eytzinger (BFS-order) search layouts, and deleting them when a simpler scan catches up

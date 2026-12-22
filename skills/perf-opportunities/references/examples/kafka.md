@@ -1,7 +1,39 @@
-# Before/after examples for kafka cards (11 cards)
+# Before/after examples for kafka cards (15 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
+
+## kafka-007 — Scan for expired items only when the earliest deadline could have passed
+
+### Generic form
+Before:
+```text
+function expire(items, now):         // items: map from id to deadline
+    out = []
+    for id in items.keys_sorted():
+        if items.get(id) <= now: out.append(id)
+    for id in out: items.remove(id)
+    return out
+```
+After:
+```text
+earliest = [INF]                     // never later than the real minimum
+function track(items, id, deadline):
+    items.put(id, deadline)
+    earliest[0] = min(earliest[0], deadline)
+function expire(items, now):
+    out = []
+    if now < earliest[0]: return out           // the common call
+    m = INF
+    for id in items.keys_sorted():
+        if items.get(id) <= now: out.append(id)
+        else: m = min(m, items.get(id))
+    for id in out: items.remove(id)
+    earliest[0] = m
+    return out
+// 14-15x with 16 items, 4-8x with 512, with few calls finding something due
+// removing or extending an item may leave the bound too early: one wasted scan, never a missed item
+```
 
 ## kafka-008 — Least-loaded selection: sort once for a single pass, use a heap for repeated picks
 
@@ -35,6 +67,33 @@ function f(items, bins):
 // 2x at 16 bins, 6x at 100; with 4 bins the scan was faster (0.8x)
 ```
 
+## kafka-009 — Closed-form quota assignment with a fast path for the homogeneous case
+
+### Generic form
+Before:
+```text
+function quotas(items, m):           // deals the items one at a time to the least loaded member
+    load = array(m, 0)
+    for i in 0..items:
+        best = 0
+        for k in 1..m:
+            if load[k] < load[best]: best = k
+        load[best] += 1
+    return load
+```
+After:
+```text
+function quotas(items, m):           // m is at least 1
+    load = []
+    for k in 0..m:
+        q = items / m                // integer division
+        if k < items % m: q += 1     // the first ones take the remainder
+        load.append(q)
+    return load
+// 30-35x with 20 members, 90-117x with 2,000, against a heap of loads
+// only when every member may take every item
+```
+
 ## kafka-011 — Sort once, then sweep or two-pointer walk
 
 ### Generic form
@@ -65,6 +124,39 @@ function f(intervals):
     return out
 // closed intervals: touching ends merge; for half-open keep one convention throughout
 // about 3x at 100 intervals, 30x at 1000; no gain at 10
+```
+
+## kafka-013 — Remember a failed search and resume from a cursor
+
+### Generic form
+Before:
+```text
+function place(items, m):            // each item goes to the first member with the lowest load
+    load = array(m, 0); out = []
+    for i in 0..items:
+        best = 0
+        for k in 1..m:
+            if load[k] < load[best]: best = k
+        load[best] += 1
+        out.append(best)
+    return out
+```
+After:
+```text
+function place(items, m):            // m is at least 1
+    load = array(m, 0); out = []
+    level = 0; k = 0                 // no member before k has load == level
+    for i in 0..items:
+        while load[k] != level:
+            k += 1
+            if k == m:               // nobody is left at this level: remember it, start the next
+                level += 1
+                k = 0
+        load[k] += 1
+        out.append(k)
+    return out
+// 23x with 20 members, 2,500x with 2,000, against a rescan from the lowest level
+// restart level and cursor whenever a load can go down
 ```
 
 ## kafka-014 — Fair, load-aware selection: weighted random over a cumulative table, per-destination cursors
@@ -141,6 +233,31 @@ function f(a, x):
     return lo
 // a loop that sets lo = mid must round up instead: lo + ((hi - lo + 1) >> 1), or it never ends
 // 2.6-5x from 8 to 100k entries; compilers turn an integer (lo + hi) / 2 into a shift anyway
+```
+
+## kafka-044 — Renumber entities to dense integers and keep per-entity data in primitive arrays
+
+### Generic form
+Before:
+```text
+function total_load(moves, load_of):           // load_of: hash map from broker name to load
+    s = 0
+    for m in moves: s += load_of.get(m.from) - load_of.get(m.to)
+    return s
+```
+After:
+```text
+function number(names):              // once: name -> 0, 1, 2, ...
+    id_of = map()
+    for n in names:
+        if not id_of.has(n): id_of.put(n, id_of.size_now())
+    return id_of
+function total_load(moves, load):    // moves hold ids; load is a plain array
+    s = 0
+    for m in moves: s += load[m.from] - load[m.to]
+    return s
+// 28-34x when the events already carry ids; 3.2x when each event's name is first looked up for four attributes
+// renumber when the set of names changes
 ```
 
 ## kafka-057 — Pool equal-sized buffers under a global memory cap, with fair waiting or a non-blocking fallback

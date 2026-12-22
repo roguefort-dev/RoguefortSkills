@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (47 cards)
+# Before/after examples for zstd cards (53 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -448,6 +448,106 @@ while o < end:
 # periods 3, 5, 6, 7 doubling the written span is faster
 ```
 
+## zstd-045 — Store values at the narrowest width, and patch rare outliers out of band
+
+### Generic form
+Before:
+```text
+function total(lengths):             // bytes; 255 means the real value follows in the next 2 bytes
+    s = 0; i = 0
+    while i < len(lengths):
+        if lengths[i] == 255:        // an escape test for every element
+            s += lengths[i + 1] | (lengths[i + 2] << 8)
+            i += 3
+        else:
+            s += lengths[i]
+            i += 1
+    return s
+```
+After:
+```text
+function total(b):                   // 16-bit values; at most one per block needed more
+    s = 0
+    for x in b.low: s += x           // no test, vectorises
+    if b.long_at != -1: s += 65536   // the value at long_at is low[long_at] + 65536
+    return s
+// 3.4-9.2x for the sum; the narrower storage by itself was a tie (about 1.0x) in cache
+// start a new block when a second long value appears
+```
+
+## zstd-047 — Keep a small fingerprint next to each entry so false candidates die without a second load
+
+### Generic form
+Before:
+```text
+function find(t, key):               // open addressing; empty entries have ref -1 and at least one exists
+    i = hash(key) & t.mask
+    while t.entry[i].ref != -1:
+        if same(t.keys[t.entry[i].ref], key): return t.entry[i].ref      // a cache miss per candidate
+        i = (i + 1) & t.mask
+    return -1
+```
+After:
+```text
+function find(t, key):               // each entry also holds the top 32 bits of the 64-bit hash
+    h = hash(key)
+    i = h & t.mask; tag = h >> 32
+    while t.entry[i].ref != -1:
+        if t.entry[i].tag == tag and same(t.keys[t.entry[i].ref], key): return t.entry[i].ref
+        i = (i + 1) & t.mask
+    return -1
+// 43-byte keys, table half full: 1.3x for hits and 1.55x for misses at 300,000 keys, 1.1x at 1,000
+```
+
+## zstd-049 — Fixed-size buckets used as rings with an in-band head
+
+### Generic form
+Before:
+```text
+function insert(bucket, x):          // newest first; the oldest falls off the end
+    i = len(bucket) - 1
+    while i > 0:
+        bucket[i] = bucket[i - 1]
+        i -= 1
+    bucket[0] = x
+function newest(bucket, k): return bucket[k]
+```
+After:
+```text
+function insert(bucket, x):          // slot 0 holds the cursor, the other slots are a ring
+    n = len(bucket) - 1
+    bucket[0] = (bucket[0] + n - 1) % n        // or a mask when n is a power of two
+    bucket[1 + bucket[0]] = x
+function newest(bucket, k):          // k is 0..n
+    n = len(bucket) - 1
+    return bucket[1 + ((bucket[0] + k) % n)]
+// 4.6x with 64 slots, 12x with 256; mixed at 16 (0.7-2.3x), where a vector shift is as cheap
+```
+
+## zstd-050 — Give read-mostly data its own lookup-optimised layout
+
+### Generic form
+Before:
+```text
+function find(t, key):               // chains: next[] links entries scattered in insertion order
+    i = t.head[hash(key) & t.mask]
+    while i != -1:
+        if t.key[i] == key: return t.value[i]
+        i = t.next[i]
+    return none
+```
+After:
+```text
+function find(t, key):               // built once: entries sorted by bucket, start[b]..start[b + 1]
+    b = hash(key) & t.mask
+    from = t.start[b]; end = t.start[b + 1]
+    for i in from..end:
+        if t.key[i] == key: return t.value[i]
+    return none
+// 1.25-1.3x with 2,000 entries, 2x with 1 million
+// any insertion means a rebuild
+```
+
 ## zstd-051 — Group state by lifetime so it can be cloned or shared as a block
 
 ### Generic form
@@ -466,6 +566,47 @@ struct Tables: a, b, c, d, tmp1, tmp2
 save(dst, src):
   copy_bytes(dst, src, offset_of(Tables.tmp1))
   // tmp1 and tmp2 are never read from a saved copy
+```
+
+## zstd-053 — Power-of-two circular tables indexed by mask, grown on demand
+
+### Generic form
+Before:
+```text
+function get(t, id): return t.slot[id % t.size]          // size is known only at run time
+```
+After:
+```text
+function get(t, id): return t.slot[id & (t.size - 1)]
+function grow(t):                    // when the live range first..next fills the table
+    old = t.slot; mask = t.size - 1
+    t.size = t.size * 2
+    t.slot = array(t.size, 0)
+    for id in t.first..t.next: t.slot[id & (t.size - 1)] = old[id & mask]
+// 3-4.4x over the division, 1.2-2.1x over compare-and-wrap
+// the size must be a power of two, which can waste almost half the memory of a large table
+```
+
+## zstd-054 — One grow-only workspace per context, carved into all its tables
+
+### Generic form
+Before:
+```text
+function begin(ctx, a, b, c):        // sizes in bytes; three allocations and frees for each job
+    free(ctx.x); free(ctx.y); free(ctx.z)
+    ctx.x = allocate(a); ctx.y = allocate(b); ctx.z = allocate(c)
+```
+After:
+```text
+function begin(ctx, a, b, c):        // ctx starts as {base: none, cap: 0}
+    a = (a + 63) & ~63; b = (b + 63) & ~63     // keep each table aligned
+    if a + b + c > ctx.cap:
+        if ctx.base != none: free(ctx.base)
+        ctx.cap = a + b + c
+        ctx.base = allocate(ctx.cap)
+    ctx.x = ctx.base; ctx.y = ctx.x + a; ctx.z = ctx.y + b
+// 4x for small jobs, over 300x for large ones, where fresh memory is mapped each time
+// tables hold data from the last job: clear what must start at zero; the peak size stays allocated
 ```
 
 ## zstd-055 — Size tables and buffers to the actual input, not the configured maximum

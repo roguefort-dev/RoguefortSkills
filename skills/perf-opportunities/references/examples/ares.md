@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (12 cards)
+# Before/after examples for ares cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -37,6 +37,24 @@ After:
 write(index, v):
     if index == SPECIAL: v = adjust(v)
     value[index] = v
+```
+
+## ares-023 — Index registers by array instead of switching on the number
+
+### Generic form
+Before:
+```text
+function read(r, n):                 // n is 0..=3 here; 16 cases in the measured version
+    if n == 0: return r.d0
+    if n == 1: return r.d1
+    if n == 2: return r.a0
+    return r.sp
+```
+After:
+```text
+function read(r, n):                 // the four fields are one array, in number order
+    return r.reg[n & 3]              // the mask replaces a range check
+// 5-24x for reads and 2.6-12x for updates against a 16-case switch; most when the number is unpredictable
 ```
 
 ## ares-048 — Key a compilation cache by content hash so swapped-in code is reused
@@ -83,6 +101,88 @@ on run at entry e:
         if h not in store: store[h] = translate(block at e)
         front[e] = store[h]
     run(front[e])
+```
+
+## ares-069 — Keep a decoded shadow copy, updated on write
+
+### Generic form
+Before:
+```text
+function write(m, i, word):          // word holds four 4-bit pixels, leftmost in the top bits
+    m.packed[i] = word
+function line(m, start, n, palette):
+    out = []
+    for i in start..start + n:
+        out.append(palette[(m.packed[i >> 2] >> (12 - 4 * (i & 3))) & 15])
+    return out
+```
+After:
+```text
+function write(m, i, word):          // updates both copies
+    m.packed[i] = word
+    for k in 0..4: m.pixel[4 * i + k] = (word >> (12 - 4 * k)) & 15
+function line(m, start, n, palette):
+    out = []
+    for i in start..start + n: out.append(palette[m.pixel[i]])
+    return out
+// reading: 2.4-2.7x for whole lines, 1.5-1.6x for random pixels
+// writing is 7-8x slower and memory is 3x as large: pays only when reads far outnumber writes
+```
+
+## ares-071 — Make huge bitmaps sparse: hash table of 64-bit words
+
+### Generic form
+Before:
+```text
+visited = set()                      // hash set with one entry per 64-bit key
+function visit(key):                 // returns true the first time
+    if visited.has(key): return false
+    visited.add(key)
+    return true
+```
+After:
+```text
+words = map()                        // hash map: key >> 6 -> 64-bit mask of the low six bits
+function visit(key):
+    old = 0
+    if words.has(key >> 6): old = words.get(key >> 6)
+    bit = 1 << (key & 63)
+    if (old & bit) != 0: return false
+    words.put(key >> 6, old | bit)
+    return true
+// dense runs of keys: 32x less memory, 2.9x faster when tested in order, a tie in random order
+// loses with isolated keys: 0.56-1.2x and twice the memory of a plain set
+```
+
+## ares-081 — Frequency-counted front cache before a linear search
+
+### Generic form
+Before:
+```text
+function find(entries, page):        // returns an index or -1; pages are distinct
+    for i in 0..len(entries):
+        if entries[i].page == page: return i
+    return -1
+```
+After:
+```text
+slot = array(4, 0)                   // indexes of recently found entries
+uses = array(4, 0)                   // 0 means the slot is empty
+function find(entries, page):
+    for k in 0..4:
+        if uses[k] != 0 and entries[slot[k]].page == page:
+            uses[k] += 1             // saturate at the counter's maximum
+            return slot[k]
+    for i in 0..len(entries):
+        if entries[i].page == page:
+            k = 0
+            for j in 1..4:
+                if uses[j] < uses[k]: k = j
+            slot[k] = i; uses[k] = 1
+            return i
+    return -1
+// set every use count to 0 whenever an entry changes
+// 5x with 90% of lookups on 3 of 32 entries; 0.75x when the match is always the first entry, 0.84-1.5x when uniform
 ```
 
 ## ares-083 — Move the loop inside the callee
@@ -162,6 +262,25 @@ After:
 # all.c:  #include "alloc.c"  #include "free.c"  #include "page.c" ...
 if release: library(name, sources = [all.c])
 else:       library(name, sources = [alloc.c, free.c, page.c, ...])
+```
+
+## ares-128 — Pack the valid flag into the tag word
+
+### Generic form
+Before:
+```text
+function hit(line, tag):             // tag is a multiple of 2: bit 0 is always 0
+    return line.valid and line.tag == tag
+function fill(line, tag): line.valid = true; line.tag = tag
+function drop(line): line.valid = false
+```
+After:
+```text
+function hit(line, tag):
+    return line.key == (tag | 1)     // one load, one compare
+function fill(line, tag): line.key = tag | 1
+function drop(line): line.key = 0
+// 1.2x, in cache and with 1 million lines
 ```
 
 ## ares-138 — Overlap work and wait only when its result is consumed

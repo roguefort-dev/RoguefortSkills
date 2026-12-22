@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (26 cards)
+# Before/after examples for jemalloc cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -121,6 +121,31 @@ function pop_min(h):                   // h not empty
     return m    // 5-10x over a tree for re-keying 64+ timers; for pop + insert an array heap was 1.5-3x faster
 ```
 
+## jemalloc-008 — Update a derived summary or ordering only when the change can affect it
+
+### Generic form
+Before:
+```text
+function change(s, i, v):            // s.top is the maximum of s.value
+    s.value[i] = v
+    s.top = max(s.value)             // rescans after every change
+```
+After:
+```text
+function change(s, i, v):
+    old = s.value[i]
+    s.value[i] = v
+    if v >= s.top: s.top = v
+    else if old == s.top:            // the maximum may be gone: only now rescan
+        m = s.value[0]
+        for x in s.value:
+            m = max(m, x)
+            if m == old: return      // another entry has the same value
+        s.top = m
+// 6.8-7.5x with 16 values, 143-156x with 512, random changes
+// loses its gain when most changes hit the maximum itself
+```
+
 ## jemalloc-010 — Derive several independent hashes from one wide hash call
 
 ### Generic form
@@ -240,6 +265,22 @@ for (i=0; i<_dec_msg_len; i++) {
     s1 = hamming74_dec_gentab[r1];
     _msg_dec[i] = (s0 << 4) | s1;
 }
+```
+
+## jemalloc-028 — Store the value the hot path needs where its first lookup lands
+
+### Generic form
+Before:
+```text
+function size_of(index, objects, kinds, key):
+    return kinds[objects[index[key].object].kind].size       // three dependent loads
+```
+After:
+```text
+function size_of(index, objects, kinds, key):
+    return index[key].size           // copied when the entry was stored
+// 1.8-2.3x
+// every path that changes the size must also update the copies, so copy only what rarely changes
 ```
 
 ## jemalloc-033 — Eliminate per-object headers: find metadata from the address

@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (21 cards)
+# Before/after examples for simdjson cards (24 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -20,6 +20,78 @@ for r in resources:
 list = arena.array(capacity = n)
 for r in resources:
   if r.last == pass: list.push(r)
+```
+
+## simdjson-022 — Store a tree as one flat array of tagged fixed-width words in document order
+
+### Generic form
+Before:
+```text
+function sum(node):                  // one allocation per node, plus a child list
+    if node.kind == 1: return node.value
+    s = 0
+    for c in node.children: s += sum(c)
+    return s
+```
+After:
+```text
+function flatten(node, tape):        // done directly while parsing; top 8 bits: tag, low 56: payload
+    if node.kind == 1:
+        tape.append((1 << 56) | node.value)
+        return
+    tape.append(2 << 56)
+    for c in node.children: flatten(c, tape)
+    tape.append(3 << 56)
+function sum(tape):                  // one forward pass, no pointers
+    s = 0
+    for w in tape:
+        if (w >> 56) == 1: s += w & ((1 << 56) - 1)
+    return s
+// 5.7-19x to sum, 4.5-5.6x to build
+// values above 56 bits need a second word; inserting in the middle shifts everything after it
+```
+
+## simdjson-023 — Record the matching end of every container so subtrees can be skipped in O(1)
+
+### Generic form
+Before:
+```text
+function next_sibling(tape, i):      // skips the value at i; tags: 2 opens, 3 closes, others are leaves
+    depth = 0
+    loop:
+        t = tape[i] >> 56
+        if t == 2: depth += 1
+        if t == 3: depth -= 1
+        i += 1
+        if depth == 0: return i
+```
+After:
+```text
+function close(tape, open):          // at build time, when the container started at open ends
+    tape.append((3 << 56) | open)
+    tape[open] = (2 << 56) | len(tape)         // index just past the close
+function next_sibling(tape, i):
+    if (tape[i] >> 56) == 2: return tape[i] & ((1 << 56) - 1)
+    return i + 1
+// more than 100x when skipping large containers; nothing to gain when every element is read anyway
+```
+
+## simdjson-026 — Over-allocate output buffers so writes can be fixed-size and unconditional
+
+### Generic form
+Before:
+```text
+function emit(out, at, src, from, n):          // n is 0..=16
+    copy(out, at, src, from, n)      // variable length: a call or a byte loop
+    return at + n
+```
+After:
+```text
+function emit(out, at, src, from, n):          // both buffers have 16 spare bytes at the end
+    copy(out, at, src, from, 16)     // always 16: one load, one store
+    return at + n                    // the next write covers the excess
+// 7.4-7.7x for pieces of 0 to 15 bytes; 2.6-2.9x for 0 to 40 bytes with a loop of 16-byte copies
+// only for output written front to back: bytes after the piece are overwritten
 ```
 
 ## simdjson-034 — Hand buffers over by move only when they are well filled; otherwise copy and keep the buffer

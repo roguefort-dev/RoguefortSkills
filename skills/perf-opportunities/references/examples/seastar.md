@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (9 cards)
+# Before/after examples for seastar cards (11 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -31,6 +31,55 @@ pop():                               // queue not empty
     head = (head + 1) & (capacity - 1);  size -= 1
     return x
 // growth moves elements, so pointers into the queue become invalid
+```
+
+## seastar-005 — Use a good hash, store it in the node, and compute it once for every purpose
+
+### Generic form
+Before:
+```text
+function rebuild(table, nodes):      // hashes every key again
+    for n in nodes:
+        b = hash(n.key) & (len(table) - 1)
+        n.next = table[b]
+        table[b] = n
+```
+After:
+```text
+function make_node(key): return {key: key, hash: hash(key), next: none}
+function rebuild(table, nodes):
+    for n in nodes:
+        b = n.hash & (len(table) - 1)          // the stored hash; the key is not touched
+        n.next = table[b]
+        table[b] = n
+function matches(n, key, h):         // and a cheap rejection in every lookup
+    return n.hash == h and same(n.key, key)
+// 21-22x for rebuilding with 38-byte keys
+// costs 4 to 8 bytes per entry; pointless for integer keys
+```
+
+## seastar-013 — Make bulk operations work per chunk, not per element
+
+### Generic form
+Before:
+```text
+function drop_front(q, n):           // chunks of CHUNK items; n is at most the item count
+    for i in 0..n:
+        q.head += 1
+        if q.head == CHUNK:
+            recycle(pop_first(q.chunks))
+            q.head = 0
+```
+After:
+```text
+function drop_front(q, n):
+    while n >= CHUNK - q.head:       // whole chunks
+        n -= CHUNK - q.head
+        recycle(pop_first(q.chunks))
+        q.head = 0
+    q.head += n
+// 33-100x; the cost follows the number of chunks
+// items that need a destructor must still be visited one by one
 ```
 
 ## seastar-040 — Link metadata with 32-bit indices instead of pointers

@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (12 cards)
+# Before/after examples for h2o cards (14 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -76,6 +76,51 @@ n = encode(payload, out + guess)              // encode in place
 if varint_size(n) != guess:
     move the payload to out + varint_size(n)  // rare
 write_varint(out, n)
+```
+
+## h2o-047 — Recycle growable buffers through power-of-two size-class bins
+
+### Generic form
+Before:
+```text
+function acquire(size): return allocate(size)
+function release(buf): free(buf)
+```
+After:
+```text
+free_list = lists(40)                // one per thread; class k holds buffers of 2^k bytes
+function acquire(size):              // size is at least 1
+    k = max(6, log2_ceil(size))      // at least 64 bytes; log2_ceil from count-leading-zeros
+    if len(free_list[k]) > 0: return pop_last(free_list[k])
+    return allocate(1 << k)
+function release(buf):               // the capacity 2^k gives the class
+    free_list[log2_ceil(len(buf))].append(buf)
+// 95-126x when only the header is touched, 6.4-10x when the whole buffer is written
+// up to twice the memory for each buffer, and the lists keep their peak: trim them when idle
+```
+
+## h2o-053 — Grow a consume-from-front buffer by compacting first, and double only when it is genuinely full
+
+### Generic form
+Before:
+```text
+function reserve(b, n):              // always slides the live bytes to the front
+    live = b.tail - b.head
+    if live + n > b.cap: grow(b, max(b.cap * 2, live + n))
+    else: copy(b.data, 0, b.data, b.head, live)
+    b.head = 0; b.tail = live
+```
+After:
+```text
+function reserve(b, n):
+    live = b.tail - b.head
+    if b.cap - b.tail >= n: return             // it already fits after the tail
+    if live * 2 <= b.cap and live + n <= b.cap:
+        copy(b.data, 0, b.data, b.head, live)  // cheap: at most half full
+    else: grow(b, max(b.cap * 2, live + n))    // copies the live bytes only
+    b.head = 0; b.tail = live
+// 1.2x with 100 live bytes, 18x with 60 KB live
+// pointers into the buffer are invalid after either move
 ```
 
 ## h2o-054 — Touch each byte once: fuse copy with transform and pass large structs by reference

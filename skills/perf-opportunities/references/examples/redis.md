@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (42 cards)
+# Before/after examples for redis cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -23,6 +23,61 @@ if not found:
     else:
         i = slow_prepare(hash)     # grow or look for an earlier tombstone
     put(i, key)
+```
+
+## redis-002 — Keep a handle to your container node for O(1) removal
+
+### Generic form
+Before:
+```text
+function remove(list, client):       // walks to the node that holds client
+    n = list.next                    // list is a ring with a sentinel node
+    while n != list:
+        if n.client == client:
+            n.prev.next = n.next
+            n.next.prev = n.prev
+            return
+        n = n.next
+```
+After:
+```text
+function add(list, client):
+    n = {client: client, prev: list.prev, next: list}
+    list.prev.next = n
+    list.prev = n
+    client.node = n                  // remembered; or embed the links in the client
+function remove(list, client):
+    n = client.node
+    if n == none: return
+    n.prev.next = n.next
+    n.next.prev = n.prev
+    client.node = none
+// 370-380x with 2,000 members, no reliable gain with 16
+// every path that unlinks the node must clear the handle
+```
+
+## redis-003 — Replace linear scans with a hashed or sorted index
+
+### Generic form
+Before:
+```text
+function find(names, name):          // compares with every name
+    for i in 0..len(names):
+        if names[i] == name: return i
+    return -1
+```
+After:
+```text
+function build(names):               // once; again whenever the names change
+    index = map()
+    for i in 0..len(names):
+        if not index.has(names[i]): index.put(names[i], i)
+    return index
+function find(index, name):
+    if index.has(name): return index.get(name)
+    return -1
+// hash: 1.2x with 16 names, 7x with 100; sorted array and binary search: 1.0x, 2.5-2.9x, 21-23x with 2,000
+// loses with 6 names: 0.55x for both
 ```
 
 ## redis-005 — Augment ordered indexes with counts for O(log N) rank, count and offset
@@ -215,6 +270,26 @@ function f(keys):                      // list of sorted blocks of at most MAX k
 // MAX = 128 keys of 8 bytes: inserts 2x at 1000 keys, 56x at 200k
 // a walk over 64-key blocks was 11-20x (1000) to 80-115x (200k) faster than one node per key
 // the list of blocks is itself an array: above some millions of keys make it a tree
+```
+
+## redis-016 — Exploit the ordering in your real access pattern
+
+### Generic form
+Before:
+```text
+function insert(list, item):         // ordered by time; walks from the oldest entry
+    p = list                         // list is a ring with a sentinel node
+    while p.next != list and p.next.time <= item.time: p = p.next
+    link_after(p, item)
+```
+After:
+```text
+function insert(list, item):         // new items are nearly always the latest
+    p = list.prev                    // so walk back from the newest
+    while p != list and p.time > item.time: p = p.prev
+    link_after(p, item)
+// 2,000 items: 480x when always the newest, 180x with 20% late by a few places
+// input in reverse order now meets the worst case instead
 ```
 
 ## redis-017 — Seek from whichever end is closer
@@ -532,6 +607,32 @@ size(symbols)
 // cost[][] holds fractions of a bit, for example in units of 1/256
 ```
 
+## redis-059 — Pack small collections into one contiguous blob; promote to a real structure past a threshold
+
+### Generic form
+Before:
+```text
+function get(o, field):              // a hash map for every object, however small
+    if o.fields.has(field): return o.fields.get(field)
+    return none
+```
+After:
+```text
+LIMIT = 8
+function get(o, field):              // small: [len, name bytes, value, len, ...] in one byte array
+    if o.big != none:                // converted once, when it passed LIMIT fields
+        if o.big.has(field): return o.big.get(field)
+        return none
+    i = 0
+    while i < len(o.blob):
+        n = o.blob[i]
+        if n == len(field) and same(o.blob[i + 1..i + 1 + n], field): return o.blob[i + 1 + n]
+        i += n + 2
+    return none
+// reading one field: 2.1-2.4x with 4 fields
+// loses with more: 0.64-0.72x at 16, 0.17x at 64; a higher limit trades read time for memory
+```
+
 ## redis-060 — Co-allocate an object's header, payload and metadata in one block
 
 ### Generic form
@@ -547,6 +648,52 @@ After:
 // node = { flags, next[0], next[1], ... } in one block
 for i in 0..n:
   node = mem[node + NEXT + cls[input[i]]]   // one load
+```
+
+## redis-064 — Store numbers as machine integers, tagged with an encoding
+
+### Generic form
+Before:
+```text
+function set_value(o, text): o.text = text
+function increment(o, by):           // parses and formats each time
+    o.text = to_text(to_int(o.text) + by)
+function get_text(o): return o.text
+```
+After:
+```text
+function set_value(o, text):
+    n = parse_exact_int(text)        // none unless to_text(n) gives back the same text
+    if n != none:
+        o.tag = INT; o.value = n     // in the slot itself
+    else:
+        o.tag = TEXT; o.value = text
+function increment(o, by):           // o.tag must be INT, else report an error
+    o.value += by
+function get_text(o):
+    if o.tag == INT: return to_text(o.value)
+    return o.value
+// numeric reads: 14x with 1,000 values, 27-32x with 200,000
+// loses when values are mostly read back as text: 0.35x; texts such as 007 or +5 must stay text
+```
+
+## redis-069 — Store small scalars inline in the container slot instead of boxing them
+
+### Generic form
+Before:
+```text
+function set_int(slot, v): slot.p = box(v)     // a heap object for each number
+function get_int(slot): return unbox(slot.p)
+```
+After:
+```text
+struct Slot: kind: u8, union { p: pointer, i: i64, d: f64 }
+function set_int(slot, v):           // free what p owned first if kind was a pointer
+    slot.kind = INT; slot.u = v      // stored in the slot
+function get_int(slot): return slot.u
+// replacing: 64-112x; random reads 1.6-1.7x with 200,000 values
+// no reliable gain for reads (0.6-1.2x) while everything is in cache
+// always test kind before using the union
 ```
 
 ## redis-071 — Pack small metadata into bitfields and spare header bits

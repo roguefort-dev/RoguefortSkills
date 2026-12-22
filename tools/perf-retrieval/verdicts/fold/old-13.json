@@ -1,0 +1,20 @@
+[
+ {
+  "dup": "dolphin-059",
+  "canonical": "pcsx2-235",
+  "why": "Same test for equal strides, then one memcpy for the whole block.",
+  "note": "The same test collapses per-row fills into one memset."
+ },
+ {
+  "dup": "dolphin-317",
+  "canonical": "haproxy-066",
+  "why": "Both allocate without zeroing memory that is overwritten next.",
+  "note": "In C++, resize and value-initialising new also zero; use make_unique_for_overwrite or an equivalent buffer."
+ },
+ {
+  "dup": "duckstation-284",
+  "canonical": "haproxy-050",
+  "why": "Both reorder fields by size to remove padding holes.",
+  "note": "For cache-line isolation, align the single global instance, not the type, so arrays and copies stay unpadded."
+ }
+]

@@ -79,7 +79,7 @@ Lens: algorithms · Source: PCSX2
 Principle: When a lookup scans a cache of expensive artifacts, check recently used entries first, because hits cluster in time. Rather than evicting everything when full, age entries: young entries are searched before old ones, entries unused for a long time are killed, and only a fraction is evicted when the cache is full.
 Why it is faster: —
 Applies elsewhere: generational GCs, CLOCK/2Q page replacement, CDN edge caches, prepared-statement caches in database drivers.
-Watch out: —
+Watch out: Measured: with uniform lookups over 200 entries, move-to-front ran at 0.63-0.73x of a fixed order.
 Seen in PCSX2: microVU program search: `mVUcmpProg` first checks programs with `last_used` set. Programs unused for about 7 seconds are killed (`curFrame - frame`). When all slots are full, a quarter are killed instead of all of them. A `progList` keeps search order oldest to newest. Later, `isOld` was added after 30 frames unused: young programs are searched first, then old ones, and death comes after 3,600 frames. 2c3043862 2009-05 “Cached Program search is faster/smarter … search recently used blocks first” · 7f5827cee 2009-07 “Kill programs if they haven't been used in ~7 seconds. Only kill 1/4” · 2bcf704ff 2009-07 “we now have young/old/dead programs”
 
 ### pcsx2-017 — Validate a cached artifact against only the input bytes it used
@@ -255,7 +255,7 @@ Lens: algorithms · Source: PCSX2
 Principle: Padding a string one character at a time in a loop calls append repeatedly, each time checking capacity. A single `append(n, c)` does the same work in one call. For base-16 output, `& 0xf` and `>> 4` replace a general division and modulo.
 Why it is faster: —
 Applies elsewhere: JSON/CSV writers, hex dump utilities, logging formatters, `String.prototype.padStart` versus loops.
-Watch out: —
+Watch out: Measured: padding of 2 characters ran at 0.6x in bulk; 54 characters gained 6x.
 Seen in PCSX2: In `vssprintf.cpp`, `while (size-- > 0) dest += c;` became `dest.append(size, c)`, digit copies became `dest.append(tmp, n)`, and the number conversion got a `base == 16` branch using `num & 0xf` / `num >> 4`. d1ae92e20 2009-03 “Minor optimizations to vssprintf”
 
 ### pcsx2-043 — Pad a handler table to the full index range to drop the range check
@@ -359,7 +359,7 @@ Lens: algorithms · Source: PCSX2
 Principle: When a brute-force search target usually sits near a known point, start there and move outward in both directions, instead of sweeping from one end. Expected cost drops from proportional to the range to proportional to the typical offset. Persist the result under a compact key so the search only ever runs once per input.
 Why it is faster: —
 Applies elsewhere: finding a sync marker in a media file near its expected offset; bisect-style probing around the last known good value; caching a font or ICC lookup by a hash of the file path.
-Watch out: —
+Watch out: Measured: a target far from the guess and near the start of the range ran at 0.02x.
 Seen in PCSX2: `FindLayer1Start` looked for the DVD layer-break "CD001" descriptor by scanning from 25% to 75% of the image. It now begins at `midsector = (iso->blocks/2) & ~0xf` and reads `midsector-deviation` and `midsector+deviation` on each step, because "most images have the layer break quite close to the middle". The result is cached in `LayerBreakCache.ini` under `HashTools::Hash(filename)`. c2368da81 2009-11 “Layer break search works on an inside->out path now (should be a good bit faster for most images).” · fedbb42a9 2009-11 “* Cdvd Layer break cache uses hashed strings instead of the literal filename…”
 
 ### pcsx2-058 — Emit trivial operations inline instead of calling a generic handler
@@ -503,7 +503,7 @@ Lens: memory-layout · Source: PCSX2
 Principle: Every read of a bitfield member compiles to a load, shift and mask, and every write to a read-modify-write. If a field is already byte- or word-aligned, declaring it as a plain `uint8_t`/`uint32_t` lets the compiler use a single move.
 Why it is faster: —
 Applies elsewhere: network header structs where fields are naturally byte-aligned; ECS component layouts; GPU constant buffers.
-Watch out: —
+Watch out: Measured: no gain for single fields (0.92-1.01x); summing three fields over an array ran at 0.5x of packed words.
 Seen in PCSX2: GSdx's GS register unions declared fields like `uint32 R:8; uint32 G:8; uint32 B:8;`, `uint32 SIGID:32` and `uint64 REGS:64`. These became `uint8 R, G, B; uint8 _PAD1[5];` and plain `uint32`/`uint64`, as part of a "minor optimization" to VertexKick/DrawingKick and the packed-register handlers. 645188e0e 2010-08 “GSdx: Minor optimization and some code simplifications relating to VertexKick/DrawingKick…”
 
 ### pcsx2-082 — Age out idle pooled resources
@@ -1071,7 +1071,7 @@ Lens: memory-layout · Source: PCSX2
 Principle: Linked lists scatter their nodes across the heap, so each step of a scan risks a cache miss. A vector, or a list whose links are indices into one contiguous array, keeps the nodes together. Linear scans then run at memory bandwidth, and move-to-front stays cheap.
 Why it is faster: —
 Applies elsewhere: slot maps or arenas with index links in game engines. `Vec` instead of `LinkedList` in Rust. Array-backed LRU lists.
-Watch out: —
+Watch out: Measured: a list linked by indices into one array gained only 1.17-1.24x once its order was shuffled.
 Seen in PCSX2: `GSDirtyRectList` and `GSCodeBuffer::m_buffers` moved from `std::list` to `std::vector`. A new `GSFastList<T>` stores `Element{data, uint16 next_index, prev_index}` in one buffer, with `MoveFront(index)`. It replaced `std::list` in the hardware and software texture caches and in `GSDevice`. b431d172b 2017-08 “GSdx GSDirtyRect: std::vector instead of std::list, to speedup linear scan.” · 3300470a2 2017-05 “GSdx GSCodeBuffer: std::vector instead of std::list” · 676c7b89c 2017-08 “GSdx GSFastList: Introducing the custom container template class.” · a0aa585af 2017-08 “GSdx GSTextureCache: Using FastList instead of std::list.” · 965334350 2017-08 “GSdx GSTextureCacheSW: Ported erase iterator trick. Using FastList” • Also seen in PCSX2 (pcsx2-109): `GSLocalMemory::GetPage2TileMap` switched from `list<GSVector2i>[MAX_PAGES]` to `vector<GSVector2i>` and sorts each page's vector in place instead of sorting a temp vector and splicing it into a list. The same month, `GSOffset::GetPages` started returning a `vector<uint32>` instead of a `list<uint32>`. 5325f9b49 2011-12 “GSdx: Small optimizations here and there” · 6f97ca35e 2011-12 “GSdx: GSOffset::GetPages was caching a ridiculous amount of data…”
 
 ### pcsx2-181 — Memoize expensive derived bitmaps by their input key
@@ -1467,12 +1467,12 @@ Watch out: —
 Seen in PCSX2: `pcsx2/CMakeLists.txt` adds `-ffp-contract=fast` for GCC/Clang (Clang defaults to off) and `/fp:contract` for MSVC 1930+. ced58a047 2022-05 “CMake: Set fp-contract=fast”
 
 ### pcsx2-235 — Collapse per-field or per-row work into one block operation
-Lens: memory-layout · Source: PCSX2
+Lens: memory-layout · Source: PCSX2 · Also: Dolphin, Mesen2
 Principle: When elements are contiguous (equal source and destination stride, equal to the row size), copy or compare the whole span with a single `memcpy`/`memcmp`. A small struct compared with `memcmp` compiles to one wide compare and one branch, instead of one per field.
 Why it is faster: —
 Applies elsewhere: image blits that detect tightly packed rows, ORM dirty checks over POD structs, packet header comparison.
-Watch out: —
-Seen in PCSX2: `StringUtil::StrideMemCpy`/`StrideMemCmp` gained the fast path `if (src_stride == dst_stride && src_stride == copy_size) memcpy(dst, src, src_stride * count)`. `GSVector2T::operator==` changed from `x == v.x && y == v.y` to `memcmp(this, &v, sizeof(*this)) == 0`. 325542283 2022-03 “Common/StringUtil: Optimize equal stride copy case” · f2e6c61bf 2022-09 “GS: Use memcmp for GSVector2 comparisons”
+Watch out: Measured: one copy of 2 MB or more with the Windows C library ran at 0.45-0.6x of 4 KB row copies. The same test collapses per-row fills into one memset.
+Seen in PCSX2: `StringUtil::StrideMemCpy`/`StrideMemCmp` gained the fast path `if (src_stride == dst_stride && src_stride == copy_size) memcpy(dst, src, src_stride * count)`. `GSVector2T::operator==` changed from `x == v.x && y == v.y` to `memcmp(this, &v, sizeof(*this)) == 0`. 325542283 2022-03 “Common/StringUtil: Optimize equal stride copy case” · f2e6c61bf 2022-09 “GS: Use memcmp for GSVector2 comparisons” • Also seen in Dolphin (dolphin-059): `CreateTexture2D`/`ReplaceTexture2D` (D3D9, A8R8G8B8) now check `if (pitch*4 == Lock.Pitch && !swap_r_b) memcpy(Lock.pBits, buffer, Lock.Pitch*height);` and fall back to the row loop otherwise. The commit says EFB-to-RAM copies, which upload big textures, get faster. 4f10ded2b6 2010-05 “Slightly optimize uploading D3DFMT_A8R8G8B8 data to textures” • Also seen in Mesen2 (mesen2-108): `Renderer::DrawScreen` and `DrawHud` on Windows used a per-row `memcpy` into the mapped D3D11 texture. They now check `if(rowPitch != dd.RowPitch)` to keep the row loop, and otherwise call `memcpy(surfacePointer, videoBuffer, rowPitch * height)`. af2afc4c 2023-10 “Reduced CPU usage for HUDs and when paused” • Also seen in Dolphin (dolphin-308): Clearing a skipped EFB copy now does `std::memset(dst, clear_byte, bytes_per_row * num_blocks_y)` when `bytes_per_row == stride`. The XFB clear dropped x86-only SSE intrinsics and memcpy's a `static constexpr` 32-byte pattern, so ARM gets vectorised code too. d74e757bad 2026-09 “TextureCacheBase: Optimize EFB and XFB uninitialization”
 
 ### pcsx2-237 — Keep connections open and batch commands
 Lens: io · Source: PCSX2

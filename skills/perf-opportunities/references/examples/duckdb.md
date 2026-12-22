@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (57 cards)
+# Before/after examples for duckdb cards (61 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -424,6 +424,28 @@ for i in 0..n:
 for p in 0..P: emit(p, sel[start[p] .. start[p + 1]])
 ```
 
+## duckdb-022 — Compute a position directly instead of walking to it
+
+### Generic form
+Before:
+```text
+function skip(r, count):             // width-bit values packed back to back
+    for i in 0..count:
+        r.bit += r.width
+        while r.bit >= 64:
+            r.bit -= 64
+            r.word += 1
+```
+After:
+```text
+function skip(r, count):
+    at = r.word * 64 + r.bit + count * r.width
+    r.word = at >> 6
+    r.bit = at & 63
+// constant time: several hundred times for 1,000 values
+// only while every value has the same width; add up the block sizes when it changes per block
+```
+
 ## duckdb-026 — Keep per-block min/max summaries and skip blocks that cannot match
 
 ### Generic form
@@ -629,6 +651,40 @@ for each batch of rows:
 // best near 50% selectivity; at a few percent, plain short-circuit is faster
 ```
 
+## duckdb-058 — Represent a filtered subset as an index list, not a copy
+
+### Generic form
+Before:
+```text
+function totals(cols, key, limit):   // keep rows with key < limit, then sum each column
+    kept = lists(len(cols))
+    for c in 0..len(cols):
+        for i in 0..len(key):
+            if key[i] < limit: kept[c].append(cols[c][i])      // copies every column
+    out = []
+    for c in kept:
+        s = 0
+        for x in c: s += x
+        out.append(s)
+    return out
+```
+After:
+```text
+function totals(cols, key, limit):
+    rows = array(len(key), 0); n = 0
+    for i in 0..len(key):
+        rows[n] = i                  // always write, advance only when kept
+        if key[i] < limit: n += 1
+    out = []
+    for c in cols:
+        s = 0
+        for i in rows[0..n]: s += c[i]
+        out.append(s)
+    return out
+// 1.0-1.1x when each column is read once afterwards
+// loses with 8 later passes over the kept rows: 0.3-0.4x at 50-98% kept, 0.6-0.95x at 2%: compact first
+```
+
 ## duckdb-060 — Fixed-size string headers with an inline prefix (short strings fully inline)
 
 ### Generic form
@@ -645,6 +701,54 @@ equal(a, b):
     if first 8 bytes of a and b differ: return false     // length + prefix
     if a.length <= 12: return last 8 bytes of a and b are equal
     return bytes_equal(a.pointer, b.pointer, a.length)
+```
+
+## duckdb-061 — Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid"
+
+### Generic form
+Before:
+```text
+function sum(col):                   // {valid, value} pairs, 16 bytes each
+    s = 0
+    for x in col:
+        if x.valid: s += x.value
+    return s
+```
+After:
+```text
+function sum(values, mask):          // mask is none when nothing is missing, else 1 bit per value
+    s = 0
+    if mask == none:
+        for v in values: s += v
+        return s
+    for i in 0..len(values):
+        s += values[i] & -((mask[i >> 6] >> (i & 63)) & 1)     // 0 or all ones, no branch
+    return s
+// no missing values: 5.8-8.4x; 10% missing: a tie with SSE2, 5x with AVX-512
+// against a separate byte-flag column, 10% missing: 1.1x with SSE2 but 0.6-0.8x with AVX-512
+```
+
+## duckdb-062 — Use row-major layout for data accessed by key; give each row one contiguous heap area
+
+### Generic form
+Before:
+```text
+function row_total(cols, rows):      // one array per field; rows are visited by key, in random order
+    s = 0
+    for r in rows:
+        for c in cols: s += c[r]     // one cache line per field
+    return s
+```
+After:
+```text
+function row_total(table, width, rows):        // fields of one row side by side
+    s = 0
+    for r in rows:
+        at = r * width
+        for x in table[at..at + width]: s += x
+    return s
+// 4.7-5.9x when all 8 fields are read
+// loses when one field is wanted: 0.5-0.8x for random rows, 0.06-0.13x for a full scan
 ```
 
 ## duckdb-063 — Store variable-length values as one byte blob plus an offsets array; derive what you can

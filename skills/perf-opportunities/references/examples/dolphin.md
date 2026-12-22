@@ -1,7 +1,33 @@
-# Before/after examples for dolphin cards (38 cards)
+# Before/after examples for dolphin cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
+
+## dolphin-006 — Unpack bitfields into one byte per field
+
+### Generic form
+Before:
+```text
+function set_field(r, i, v):         // eight 4-bit fields in one 32-bit word
+    s = 4 * i
+    r.word = (r.word & ~(15 << s)) | (v << s)
+function top_bit(r, i):
+    return ((r.word >> (4 * i)) & 8) != 0
+function whole(r): return r.word
+```
+After:
+```text
+function set_field(r, i, v):         // one byte per field
+    r.f[i] = v
+function top_bit(r, i):
+    return (r.f[i] & 8) != 0
+function whole(r):                   // only the rare whole-register access packs
+    w = 0
+    for i in 0..8: w = w | (r.f[i] << (4 * i))
+    return w
+// 1.3-1.7x for a field write followed by a test
+// loses when the whole word is read after every write: 10-17x slower
+```
 
 ## dolphin-014 — Run the work on the calling thread instead of handing it off
 
@@ -102,6 +128,64 @@ function convolve(a, b):
     return run(get_plan(size), a, b)
 ```
 
+## dolphin-036 — Translate an address once, then walk a raw pointer
+
+### Generic form
+Before:
+```text
+function sum_record(bus, a):         // 12 bytes; read_byte decodes the whole address every time
+    s = 0
+    for k in 0..12: s += read_byte(bus, a + k)
+    return s
+```
+After:
+```text
+function sum_record(bus, a):
+    region = find_region(bus, a)     // decode once; none for device registers
+    if region != none:
+        at = a - region.start
+        if at + 12 <= len(region.bytes):       // the record must not leave the region
+            s = 0
+            for k in 0..12: s += region.bytes[at + k]
+            return s
+    s = 0
+    for k in 0..12: s += read_byte(bus, a + k)
+    return s
+// 5-5.6x with four regions
+// only valid while the mapping cannot change during the walk
+```
+
+## dolphin-041 — Use a fixed-capacity ring buffer for streaming queues
+
+### Generic form
+Before:
+```text
+function push(q, x):                 // one allocated node per item
+    node = {value: x, next: none}
+    if q.last == none: q.first = node
+    else: q.last.next = node
+    q.last = node
+function pop(q):                     // the queue is not empty
+    x = q.first.value
+    q.first = q.first.next
+    if q.first == none: q.last = none
+    return x
+```
+After:
+```text
+SIZE = 8                             // a power of two, at least the largest depth
+function push(q, x):                 // q starts as {slot: array(SIZE, 0), head: 0, tail: 0}
+    assert(q.tail - q.head < SIZE)
+    q.slot[q.tail & (SIZE - 1)] = x
+    q.tail += 1
+function pop(q):                     // not empty: head != tail
+    x = q.slot[q.head & (SIZE - 1)]
+    q.head += 1
+    return x
+// 34-39x against linked nodes, 2.2-3x against a growable double-ended queue
+// needs a known maximum depth; decide what a full ring does: refuse, wait or overwrite
+```
+
 ## dolphin-044 — Compile out debug checks in release builds
 
 ### Generic form
@@ -130,6 +214,33 @@ y = pow(x, 2)
 After:
 ```text
 y = x * x
+```
+
+## dolphin-055 — Hash the key once and switch the ordered map to a hash map
+
+### Generic form
+Before:
+```text
+function find(tree, key):            // ordered map: a multi-word compare at every level
+    n = tree.root
+    while n != none:
+        c = compare(key, n.key)
+        if c == 0: return n.value
+        if c < 0: n = n.left
+        else: n = n.right
+    return none
+```
+After:
+```text
+function make_key(fields): return {fields: fields, hash: hash(fields)}       // hashed once
+function find(t, key):               // open addressing, at least one slot empty
+    i = key.hash & t.mask
+    while t.slot[i] != none:
+        if t.slot[i].hash == key.hash and same(t.slot[i].fields, key.fields): return t.slot[i].value
+        i = (i + 1) & t.mask
+    return none
+// 20-byte keys: 1.3-1.4x with 8 entries, 2.3-2.5x with 64, 4.5-5x with 2,000, 13x with 200,000
+// iteration is no longer in key order
 ```
 
 ## dolphin-058 — Filter redundant state uploads with a shadow copy and one memcmp
@@ -452,6 +563,58 @@ function smooth(st, x):               # unrolls; / DIV may be a shift
     return st.old
 ```
 
+## dolphin-171 — Set-associative indexing instead of scanning a history
+
+### Generic form
+Before:
+```text
+history = array(128, -1)             // the last 128 pages; at holds the next position to replace
+at = [0]
+function known(page):                // scans from the newest, all 128 on a miss
+    for k in 1..129:
+        if history[(at[0] + 128 - k) & 127] == page: return true
+    history[at[0]] = page
+    at[0] = (at[0] + 1) & 127
+    return false
+```
+After:
+```text
+way = array(128, -1)                 // 64 sets of 2; -1 is never a page
+older = array(64, 0)                 // which way of the set to replace next
+function known(page):
+    s = page & 63
+    for w in 0..2:
+        if way[2 * s + w] == page:
+            older[s] = 1 - w
+            return true
+    way[2 * s + older[s]] = page
+    older[s] = 1 - older[s]
+    return false
+// 7.8-17x with 40 pages in use, 21-27x with 1,000 pages, 1.2x with 2
+// pages that share a set evict each other earlier: a miss must only cost time, never correctness
+```
+
+## dolphin-172 — Transform the search key once, not every element
+
+### Generic form
+Before:
+```text
+function find(words, key):           // the data is stored in the other byte order
+    for i in 0..len(words):
+        if swap32(words[i]) == key: return i
+    return -1
+```
+After:
+```text
+function find(words, key):
+    k = swap32(key)                  // once
+    for i in 0..len(words):
+        if words[i] == k: return i
+    return -1
+// 1.2-1.6x with an early exit; 2.2x with SSE2 when counting every match, 1.2x with AVX-512
+// only for equality and bit masks: order comparisons still need the decoded value
+```
+
 ## dolphin-173 — Bitsets with popcount and count-trailing-zeros iteration
 
 ### Generic form
@@ -475,6 +638,26 @@ for w in 0..word_count:
 # same ascending order; bits that handle() sets in the word
 # being visited are missed, because `bits` is a copy
 # no gain when nearly every bit is set
+```
+
+## dolphin-178 — Track "already clear" to skip redundant resets, and use memset when you do clear
+
+### Generic form
+Before:
+```text
+function put(c, i, v): c.slot[i] = v
+function invalidate(c):              // called far more often than put
+    for i in 0..len(c.slot): c.slot[i] = 0
+```
+After:
+```text
+function put(c, i, v): c.slot[i] = v; c.clear = false
+function invalidate(c):              // c.clear starts true with every slot 0
+    if c.clear: return
+    for i in 0..len(c.slot): c.slot[i] = 0
+    c.clear = true
+// 16 KB table: 260-410x when nothing was stored since the last call, a tie when something always was
+// every path that fills a slot must reset the flag
 ```
 
 ## dolphin-190 — Retire hand-tuned routines once the platform library is better
@@ -638,6 +821,31 @@ draw<Op>(dst, src, n, op: Op):               // the callable's own type is the p
     for i in 0..n: dst[i] = op(src[i])       // direct and inlinable
 ```
 
+## dolphin-261 — Use a hash map of sets for a reverse index with frequent deletes
+
+### Generic form
+Before:
+```text
+function add(index, k, v): index.append({k: k, v: v})    // tree or list with repeated keys
+function drop(index, k, v):          // walks all entries of k to find this v
+    for i in 0..len(index):
+        if index[i].k == k and index[i].v == v:
+            remove_at(index, i)
+            return
+```
+After:
+```text
+function add(index, k, v):           // hash map from key to a hash set of values
+    if not index.has(k): index.put(k, set())
+    index.get(k).add(v)
+function drop(index, k, v):
+    if not index.has(k): return
+    index.get(k).remove(v)
+    if index.get(k).size == 0: index.remove(k)
+// 3.7-3.8x with 2,000 values per key
+// loses with few values per key: 0.6x with 2 or 20; keep a small array there
+```
+
 ## dolphin-267 — Replace per-field conditionals with bit arithmetic
 
 ### Generic form
@@ -704,6 +912,33 @@ function has(word, x):
     return ((word[x div 64] >> (x mod 64)) & 1) == 1
 // lookups 3-5x; ranges 10x for 4 addresses, 2000x for 4096
 // needs a dense, bounded key space: memory is domain / 8 bytes, whatever the set holds
+```
+
+## dolphin-288 — After a local change, re-check locally instead of rescanning from the start
+
+### Generic form
+Before:
+```text
+function settle(ops):                // whole passes until nothing changes
+    changed = true
+    while changed:
+        changed = false
+        for i in 0..len(ops) - 1:
+            if should_swap(ops[i], ops[i + 1]):
+                t = ops[i]; ops[i] = ops[i + 1]; ops[i + 1] = t
+                changed = true
+```
+After:
+```text
+function settle(ops):
+    i = 0
+    while i + 1 < len(ops):
+        if should_swap(ops[i], ops[i + 1]):
+            t = ops[i]; ops[i] = ops[i + 1]; ops[i + 1] = t
+            i = max(0, i - 1)        // only the pair before can have become swappable
+        else: i += 1
+// 1.1-1.35x with 32 or 1,000 entries and few swaps
+// should_swap must depend only on the two neighbours and must never undo a swap
 ```
 
 ## dolphin-297 — Use a spinlock for tiny, almost never contended critical sections
@@ -789,6 +1024,28 @@ function covered(end, x):
     return a is not none and x < end[a]
 // 3-5x with runs of 64, 1.5x with runs of 4, slower (0.5-0.6x) with isolated values
 // at 100k values in runs of 4 a plain hash set was 3x faster still
+```
+
+## dolphin-306 — Bit-pack cache keys
+
+### Generic form
+Before:
+```text
+function same_key(a, b):             // ten small fields, 4 bytes each: 40 bytes hashed and compared
+    for i in 0..10:
+        if a[i] != b[i]: return false
+    return true
+```
+After:
+```text
+function pack(fields):               // every field fits in 6 bits: 60 bits in one 64-bit word
+    k = 0
+    for i in 0..10: k = k | (fields[i] << (6 * i))
+    return k
+function same_key(a, b):             // a and b are packed; hash the word the same way
+    return a == b
+// hash lookup: 3-5x with packed keys, 1.6-2.5x when each lookup packs its key first
+// a field that outgrows its 6 bits silently aliases other keys: check the range when packing
 ```
 
 ## dolphin-315 — Process whole blocks straight from the input buffer

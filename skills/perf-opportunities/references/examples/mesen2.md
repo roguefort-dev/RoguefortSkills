@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (23 cards)
+# Before/after examples for mesen2 cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -443,6 +443,30 @@ get(i):
     return material[i]
 ```
 
+## mesen2-097 — Bucket records by the key you filter on
+
+### Generic form
+Before:
+```text
+function draw(sprites, layers):      // every layer scans all sprites
+    out = []
+    for l in 0..layers:
+        for s in sprites:
+            if s.layer == l: out.append(s.id)
+    return out
+```
+After:
+```text
+function draw(sprites, layers):      // s.layer is below layers
+    bucket = lists(layers)           // filled once per frame, in list order; reuse the storage
+    for s in sprites: bucket[s.layer].append(s.id)
+    out = []
+    for l in 0..layers:
+        for id in bucket[l]: out.append(id)
+    return out
+// 16-176x when the buckets are filled once and scanned many times
+```
+
 ## mesen2-100 — Scan text in place instead of splitting it into a vector of strings
 
 ### Generic form
@@ -488,6 +512,25 @@ function count(xs):
     return (n, z, both)
 // 1.2-5.6x on random flags
 // slower (0.4x) in a baseline x86-64 build when all elements are alike
+```
+
+## mesen2-138 — Size a container in one step instead of growing it element by element
+
+### Generic form
+Before:
+```text
+function zeroed(n):
+    v = []
+    reserve(v, n)
+    for i in 0..n: v.append(0)       // a capacity check and a store for each element
+    return v
+```
+After:
+```text
+function zeroed(n):
+    if n == 0: return []             // no allocation
+    return allocate_zeroed(n)        // one block; the allocator may hand out pages that are already zero
+// 1.3x for 16 elements, 8x for 1,000, over 100x for 1 million
 ```
 
 ## mesen2-157 — Use static polymorphism (CRTP) for hot customization points

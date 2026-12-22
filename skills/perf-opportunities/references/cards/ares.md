@@ -311,7 +311,7 @@ Lens: memory-layout · Source: ares
 Principle: A dense bitmap over a 64-bit key space can't be allocated. Split each key into a high part, used as a hash key, and a low 6-bit index into a 64-bit word stored in the entry. Memory then scales with the number of touched regions rather than with the size of the key space, and dense neighbourhoods still share words.
 Why it is faster: —
 Applies elsewhere: Roaring bitmaps, sparse visited-sets in crawlers or graph traversals, coverage maps in fuzzers.
-Watch out: —
+Watch out: Measured: isolated keys ran at 0.56-1.2x a plain hash set, with twice its memory; only dense runs gained.
 Seen in ares: The instruction tracer's "do not trace twice" mask was `vector<u08>`, sized `1 << (addressBits-3)`, which broke when the N64 moved to 64-bit addresses. It is now `hashset<VisitMask>`, where `VisitMask{upper = address>>6, u64 mask}` and `visit()` tests and sets `1ull << (address & 0x3f)`. f1b7eb058 2022-10 “debugger: use hashset to track visited addresses”
 
 ### ares-073 — Table-driven translation with a likely fast path for the common mode
@@ -351,7 +351,7 @@ Lens: memory-layout · Source: ares
 Principle: If a linear search over N entries keeps hitting the same few, put a tiny cache of pointers to the hottest entries in front of it. Count hits, and on a miss replace the least-used slot. Most lookups then finish after a handful of comparisons.
 Why it is faster: —
 Applies elsewhere: move-to-front lists for symbol tables, a small "recent" set in front of a regex or route table, an MRU cache of open file handles.
-Watch out: —
+Watch out: Measured: uniform lookups over 32 entries were mixed (0.84-1.5x); when the match is always the first entry, the cache gave 0.75x.
 Seen in ares: `CPU::TLB::load/store` used to scan all 32 TLB entries on every mapped access. The work was split into `load(vaddr, const Entry&)` helpers, with a `TlbCache` of four `{entry*, frequency}` slots checked first. A full-scan hit calls `tlbCache.insert`, which replaces the slot with the lowest frequency. 181570e50 2023-06 “n64: add cache to speed up the lookup of the 4 most active pages”
 
 ### ares-082 — A pared-down fast path for lookups that were already validated

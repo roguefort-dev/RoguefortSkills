@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (17 cards)
+# Before/after examples for nginx cards (24 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -21,6 +21,23 @@ lookup(s):
         if table[h].key == s: return table[h].value
         h = (h + 1) mod size
     return none
+```
+
+## nginx-004 — Order a tree by a machine-word hash and compare the full key only on ties
+
+### Generic form
+Before:
+```text
+function goes_left(a, b):            // compares the long keys at every level
+    return compare(a.key, b.key) < 0
+```
+After:
+```text
+function goes_left(a, b):            // hash is computed once and stored in the node
+    if a.hash != b.hash: return a.hash < b.hash
+    return compare(a.key, b.key) < 0           // equal hashes: the full key decides
+// 1.8-1.9x
+// the tree is no longer in key order, so ordered walks and range lookups are gone
 ```
 
 ## nginx-005 — Embed list links in the object so one node can sit in several structures
@@ -165,6 +182,28 @@ loop:
     i += 1
 ```
 
+## nginx-015 — Use the order you already maintain to stop scanning early
+
+### Generic form
+Before:
+```text
+function find(queue, id):            // sorted by id, ascending
+    for i in 0..len(queue):
+        if queue[i] == id: return i
+    return -1
+```
+After:
+```text
+function find(queue, id):
+    for i in 0..len(queue):
+        if queue[i] >= id:           // passed the place where it would be
+            if queue[i] == id: return i
+            return -1
+    return -1
+// 1.1-1.8x for ids spread evenly, half of them absent; 4.4-337x when the ids wanted are near the front
+// for long arrays use binary search; this suits linked lists
+```
+
 ## nginx-017 — Find an unknown limit by doubling until failure, then binary search
 
 ### Generic form
@@ -244,6 +283,82 @@ count = prev_tagged & 511
 prev  = prev_tagged & ~511
 ```
 
+## nginx-042 — Store append-only collections as chunked arrays (an unrolled list)
+
+### Generic form
+Before:
+```text
+function push(l, x):                 // one allocated node per element
+    node = {value: x, next: none}
+    if l.last == none: l.head = node
+    else: l.last.next = node
+    l.last = node
+```
+After:
+```text
+function push(l, x):                 // chunks of 32 elements, linked
+    if l.last == none or l.last.n == 32:
+        c = {n: 0, item: array(32, 0), next: none}
+        if l.last == none: l.head = c
+        else: l.last.next = c
+        l.last = c
+    l.last.item[l.last.n] = x
+    l.last.n += 1
+// against one node per element: 9-15x to append, 2.6-12x to iterate
+// against a doubling array: 3.6x at 20 items, but 0.6x at 1,000 and 0.3-1.0x to iterate
+// what chunks still offer there: elements never move and no large copy happens
+```
+
+## nginx-043 — Make direct-indexed tables sparse: null for empty buckets, sentinel-terminated rows
+
+### Generic form
+Before:
+```text
+function find(table, k):             // each slot: {rows, n}
+    b = table[k >> 16]
+    low = k & 0xFFFF
+    for i in 0..b.n:
+        if low >= b.rows[i].start and low <= b.rows[i].last: return b.rows[i].value
+    return 0
+```
+After:
+```text
+function find(table, k):             // each slot: rows, or none; every list ends with a row of value 0
+    rows = table[k >> 16]
+    if rows == none: return 0
+    low = k & 0xFFFF; i = 0
+    while rows[i].value != 0:
+        if low >= rows[i].start and low <= rows[i].last: return rows[i].value
+        i += 1
+    return 0
+// 1.3-1.6x for random keys over a large table, half the first-level memory; 1.0-1.1x for a few hot keys
+// 0 must never be a real value
+```
+
+## nginx-047 — Keep a cursor past exhausted arena blocks
+
+### Generic form
+Before:
+```text
+function alloc(pool, n):             // n fits in an empty block; tries every block from the first
+    for i in 0..len(pool.blocks):
+        b = pool.blocks[i]
+        if b.cap - b.used >= n: return take(b, n)
+    return take(add_block(pool), n)
+```
+After:
+```text
+function alloc(pool, n):             // pool.current starts at 0; each block has failed = 0
+    for i in pool.current..len(pool.blocks):
+        b = pool.blocks[i]
+        if b.cap - b.used >= n: return take(b, n)
+        b.failed += 1
+        if b.failed > 4 and i == pool.current: pool.current = i + 1      // retired
+    return take(add_block(pool), n)
+// 40-66x at 20,000 allocations; the gain grows with the number of full blocks
+// the space left in a retired block is lost until the pool is freed
+```
+
 ## nginx-048 — Return small churned objects to a free list inside the arena
 
 ### Generic form
@@ -287,6 +402,51 @@ parse(sizes)
 data = builder.view_internal()           # points into builder's own buffer
 use(data)
 builder.release()
+```
+
+## nginx-058 — Exploit the bump pointer: reset instead of rebuild, grow in place when you are last
+
+### Generic form
+Before:
+```text
+function serve(requests):
+    for r in requests:
+        pool = create_pool()         // allocates its blocks again each time
+        handle(pool, r)
+        destroy_pool(pool)
+```
+After:
+```text
+function serve(requests):
+    pool = create_pool()
+    for r in requests:
+        handle(pool, r)
+        for b in pool.blocks: b.used = 0       // keep the blocks, rewind them
+        pool.current = 0
+    destroy_pool(pool)
+// 117-127x for the pool management itself
+// every pointer into the pool is dead after the rewind; one huge request keeps its blocks
+```
+
+## nginx-061 — Extend the previous buffer or descriptor instead of adding a new one
+
+### Generic form
+Before:
+```text
+function add(chain, at, n):          // one allocated descriptor for every piece
+    chain.append({at: at, len: n})
+```
+After:
+```text
+function add(chain, at, n):
+    if len(chain) > 0:
+        last = chain[len(chain) - 1]
+        if last.at + last.len == at:           // directly after the previous piece
+            last.len += n
+            return
+    chain.append({at: at, len: n})
+// 42x for 2,000 adjoining pieces, and one descriptor instead of 2,000 for the later write
+// check any limit on the length of one descriptor, and that both pieces share one owner
 ```
 
 ## nginx-089 — Put the common case first, and measure what "common" really is

@@ -1,4 +1,4 @@
-# Lens: memory-layout (484 techniques)
+# Lens: memory-layout (482 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -45,7 +45,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-006 | Unpack bitfields into one byte per field | When code mostly reads and writes individual 4-bit fields of a packed register, each update costs a load, AND-mask, shift, OR and store.
 - dolphin-030 | Align buffers and strides for the consumer | Aligned SIMD stores are cheaper than unaligned ones, and GPUs fetch vertex attributes fastest when each attribute and the stride are 4-byte multiples.
 - dolphin-036 | Translate an address once, then walk a raw pointer | Going through a general accessor for every byte means repeating the whole address decode (region checks, masking, table lookup) for adjacent bytes. (also: PPSSPP)
-- dolphin-059 | Collapse a row-by-row copy into one memcpy when the strides match | If the source and destination pitches are equal and no per-pixel conversion is needed, the 2D copy is really one contiguous block. (also: Mesen2)
 - dolphin-091 | Decode directly into the format the consumer wants | Decoding to an intermediate format and then converting to what the API wants costs an extra pass and an extra buffer.
 - dolphin-093 | Small set-associative cache in front of a slow translation | Address translation that walks page tables or hash tables is expensive, but accesses cluster on a few pages.
 - dolphin-136 | Regenerate instead of reading back from write-only memory | Memory mapped from a GPU (write-combined or write-only) is extremely slow to read, and some mapping modes forbid reads entirely.
@@ -87,7 +86,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-239 | Put fields that are used together next to each other | Arrange a struct so the fields touched on the hot path share cache lines, and push cold configuration to the end.
 - duckstation-276 | Keep snapshots in the cheaper memory tier | When frequent snapshots of state would use up a scarce resource (VRAM, device memory), keep an equivalent snapshot in a cheaper tier.
 - duckstation-283 | Store a fixed-capacity container inline instead of behind a heap pointer | A container whose capacity is a small compile-time constant can live inside its owning struct.
-- duckstation-284 | Reorder fields and align instances, not types, to remove padding | Group fields by size, largest first and bools together, so the compiler inserts no alignment holes.
 - duckstation-285 | Keep optional-value flags in a shared bitmask | `std::optional<T>` adds a bool that usually rounds up to `alignof(T)`, so a struct with many optional fields doubles in size.
 - duckstation-315 | Place co-accessed fields adjacently and load them as a pair | If two fields are always read together, put them next to each other and enforce it with `static_assert(offsetof(...))`.
 - envoy-036 | Keep rarely-set sub-objects out of line and share one immutable default | When most instances leave a large optional part unset, store a null pointer instead of an inline member, and have the accessor return a reference to one process-wide default object when it is null.
@@ -310,7 +308,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-186 | Share one constant table across threads, allocated low in memory | Per-instance copies of constant tables waste cache, because every thread pulls in its own copy. (also: FFmpeg)
 - pcsx2-202 | Search a dense array of key-and-pointer pairs | A linear search through a linked list of large nodes touches one cache line, and suffers a dependent miss, for each candidate.
 - pcsx2-217 | Put JIT constants in a static array next to the code | Generated code can reach data within ±2 GB through 32-bit RIP-relative displacements.
-- pcsx2-235 | Collapse per-field or per-row work into one block operation | When elements are contiguous (equal source and destination stride, equal to the row size), copy or compare the whole span with a single `memcpy`/`memcmp`.
+- pcsx2-235 | Collapse per-field or per-row work into one block operation | When elements are contiguous (equal source and destination stride, equal to the row size), copy or compare the whole span with a single `memcpy`/`memcmp`. (also: Dolphin, Mesen2)
 - pcsx2-265 | Fill linear runs of a swizzled layout with a plain vector fill | In a tiled or swizzled layout, writing a constant pixel by pixel through the address function is slow.
 - pcsx2-282 | Bound content-addressed caches by entry count | A cache bounded only by age can grow without limit when a workload creates thousands of short-lived unique entries.
 - pcsx2-283 | Use the pointer's sign bit to mark entries that need a handler | A software page table can store host pointers and handler IDs in the same word.

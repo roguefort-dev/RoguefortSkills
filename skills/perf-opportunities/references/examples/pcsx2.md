@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (29 cards)
+# Before/after examples for pcsx2 cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -42,6 +42,30 @@ binary search:
     if sorted[mid].key < key: ...      // no pointer chase
 ```
 
+## pcsx2-016 — Search caches in recency order and age entries in generations
+
+### Generic form
+Before:
+```text
+function find(cache, key):           // fixed order
+    for i in 0..len(cache):
+        if cache[i].key == key: return cache[i]
+    return none
+```
+After:
+```text
+function find(cache, key):           // cache is an array of pointers
+    for i in 0..len(cache):
+        if cache[i].key == key:
+            e = cache[i]
+            for j in 0..i: cache[i - j] = cache[i - j - 1]         // one block move
+            cache[0] = e             // most recent first
+            return e
+    return none
+// 4-4.8x when 90% of lookups go to 5 of 200 entries
+// loses with uniform lookups: 0.63-0.73x, because every hit also moves entries
+```
+
 ## pcsx2-030 — Specialize the dominant format pair in a generic copy loop
 
 ### Generic form
@@ -80,6 +104,26 @@ for y in rows:
     base = ROW[y0 + y]
     for x in columns: out[y][x] = mem[base + COL[x0 + x]]
 // works when the address splits into a row part plus a column part
+```
+
+## pcsx2-042 — Append in bulk and use shifts for power-of-two radixes
+
+### Generic form
+Before:
+```text
+function pad_left(out, text, width):
+    while width > len(text):
+        append(out, ' ')             // a capacity check for each space
+        width -= 1
+    append_all(out, text)
+```
+After:
+```text
+function pad_left(out, text, width):
+    if width > len(text): append_n(out, ' ', width - len(text))      // one check, one fill
+    append_all(out, text)
+// 6x for 54 spaces
+// loses for 2 spaces: 0.6x, where the loop is cheaper than the call
 ```
 
 ## pcsx2-045 — Pack and unpack bitfields with lane-parallel shifts
@@ -133,6 +177,30 @@ else:                                  # dst aligned to the vector
     store_fence()                      # once, before hand-over
 ```
 
+## pcsx2-057 — Search outward from the most likely position, and cache the answer
+
+### Generic form
+Before:
+```text
+function find_mark(data, from, end): // exactly one position matches
+    for i in from..end:
+        if is_mark(data, i): return i
+    return -1
+```
+After:
+```text
+function find_mark(data, from, end, guess):    // guess is in from..end
+    k = 0
+    while guess - k >= from or guess + k < end:
+        if guess - k >= from and is_mark(data, guess - k): return guess - k
+        if guess + k < end and is_mark(data, guess + k): return guess + k
+        k += 1
+    return -1
+// 169x when the mark is 777 positions from the guess in a range of 524,288
+// loses badly (0.02x) when it lies near the start of the range and far from the guess
+// with several matches it returns the nearest, not the first
+```
+
 ## pcsx2-089 — Precompute derived values at decode time
 
 ### Generic form
@@ -166,6 +234,23 @@ if site.address != jump_address:
     site.target  = hash_map.find(jump_address)
 target = site.target
 // pays when a site mostly repeats its last target; reset it on invalidation
+```
+
+## pcsx2-098 — Sorted flat array with memmove and range erase
+
+### Generic form
+Before:
+```text
+function erase_range(list, a, b):    // sorted array; removes positions a..b
+    for i in a..b: remove_at(list, a)          // shifts the whole tail each time
+```
+After:
+```text
+function erase_range(list, a, b):
+    n = len(list)
+    copy(list, a, list, b, n - b)    // one move; source and destination overlap
+    truncate(list, n - (b - a))
+// 7-10x for 10 of 100 items, about 540x for 2,000 of 20,000
 ```
 
 ## pcsx2-099 — Precompute ownership instead of dividing per query
@@ -325,6 +410,28 @@ function f(head, next, blocks):
 // for a single lookup the build cost more than the walk (0.4x)
 ```
 
+## pcsx2-174 — End chains with a sentinel instead of storing their length
+
+### Generic form
+Before:
+```text
+function find(bucket, key):          // {entries, n}
+    for i in 0..bucket.n:            // loads and checks a length
+        if bucket.entries[i].key == key: return bucket.entries[i].code
+    return none
+```
+After:
+```text
+function find(bucket, key):          // one pointer; the list ends with an entry whose code is none
+    i = 0
+    loop:
+        if bucket[i].key == key: return bucket[i].code
+        if bucket[i].code == none: return none
+        i += 1
+// all lookups hit: 1.7x with 2 entries per bucket, 1.3x with 8
+// the sentinel's key may equal a real key: its code is none, so the answer is still right
+```
+
 ## pcsx2-176 — Use scalar compares for short early-exit searches
 
 ### Generic form
@@ -424,6 +531,35 @@ for t in (pos mod L)..taps step L:       # taps that meet a real sample
     j -= 1
 ```
 
+## pcsx2-201 — Use a FIFO ring, not a scan for enabled slots
+
+### Generic form
+Before:
+```text
+function retire(slots, now):         // looks for the oldest enabled slot, again and again
+    out = []
+    loop:
+        best = -1
+        for i in 0..len(slots):
+            if slots[i].enabled and (best == -1 or slots[i].done_at < slots[best].done_at): best = i
+        if best == -1 or slots[best].done_at > now: return out
+        slots[best].enabled = false
+        out.append(slots[best].id)
+```
+After:
+```text
+function retire(q, now):             // q.ring in issue order; positions head..tail are waiting
+    out = []
+    while q.head != q.tail:
+        e = q.ring[q.head & (len(q.ring) - 1)]
+        if e.done_at > now: return out         // everything behind it finishes later
+        out.append(e.id)
+        q.head += 1
+    return out
+// 5x with 4 slots, 10-12x with 8, 70-88x with 64
+// only when entries finish in the order they were issued
+```
+
 ## pcsx2-202 — Search a dense array of key-and-pointer pairs
 
 ### Generic form
@@ -476,6 +612,25 @@ program = load(blob) if blob is valid else none
 if program is none:
   program = compile(source)
   store.put(key, binary(program))
+```
+
+## pcsx2-235 — Collapse per-field or per-row work into one block operation
+
+### Generic form
+Before:
+```text
+function copy_rows(dst, dst_stride, src, src_stride, width, rows):
+    for y in 0..rows: copy(dst, y * dst_stride, src, y * src_stride, width)
+```
+After:
+```text
+function copy_rows(dst, dst_stride, src, src_stride, width, rows):
+    if dst_stride == width and src_stride == width:      // no gaps: one contiguous span
+        copy(dst, 0, src, 0, width * rows)
+        return
+    for y in 0..rows: copy(dst, y * dst_stride, src, y * src_stride, width)
+// 8x with 16-byte rows, 2x with 256-byte rows, a tie from about 1 KB per row
+// loses for spans of 2 MB and more on the Windows C library: 0.45-0.6x of 4 KB row copies
 ```
 
 ## pcsx2-254 — Clamp floats with integer min/max on their bit patterns

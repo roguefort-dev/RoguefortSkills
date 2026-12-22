@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (34 cards)
+# Before/after examples for rocksdb cards (39 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -75,6 +75,27 @@ sort(v); remove adjacent duplicates
 return v
 ```
 
+## rocksdb-005 — Pick the container for the access pattern you actually have
+
+### Generic form
+Before:
+```text
+function delay(queue, x):            // min-heap; x never decreases from one call to the next
+    heap_push(queue, x)
+    if len(queue) > DEPTH: return heap_pop(queue)
+    return none
+```
+After:
+```text
+function delay(queue, x):            // a FIFO already is in order
+    assert(len(queue) == 0 or x >= queue[len(queue) - 1])
+    push_back(queue, x)
+    if len(queue) > DEPTH: return pop_front(queue)
+    return none
+// 4.9-5.3x with 16 waiting, 3.7-3.8x with 4,096
+// one item out of order silently breaks the result, so keep the assertion
+```
+
 ## rocksdb-006 — Merge many sorted streams with a purpose-built heap: lazy build, replace-top, cached child comparison, one K-way pass
 
 ### Generic form
@@ -93,6 +114,59 @@ while h.top is not END:
     (key, s) = h.top; emit key
     h.top = (next(s), s)          // replace in place, no pop + push
     sift_down(h)                  // stops at once if s still holds the minimum
+```
+
+## rocksdb-007 — Skip comparisons the search, or the data's metadata, already settled
+
+### Generic form
+Before:
+```text
+function seek(list, key):            // skip list; list.head has a next pointer for every level
+    p = list.head; l = list.levels - 1
+    while l >= 0:
+        n = p.next[l]
+        if n != none and compare(n.key, key) < 0: p = n
+        else: l -= 1
+    return p.next[0]
+```
+After:
+```text
+function seek(list, key):
+    p = list.head; l = list.levels - 1; rejected = none
+    while l >= 0:
+        n = p.next[l]
+        if n == rejected: l -= 1     // none, or a node already known to be at or after key
+        else if compare(n.key, key) < 0: p = n
+        else:
+            rejected = n
+            l -= 1
+    return p.next[0]
+// 1.1x with 10,000 string keys, no gain with 32
+// after a rejection none cannot appear again on a lower level, so one test covers both cases
+```
+
+## rocksdb-010 — Check only the candidates, not the whole universe
+
+### Generic form
+Before:
+```text
+function garbage(files, live_files, candidates):
+    live = set()
+    for f in live_files: live.add(f)           // all of them, to judge a few
+    out = []
+    for c in candidates:
+        if not live.has(c): out.append(c)
+    return out
+```
+After:
+```text
+function garbage(ref_count, candidates):       // index kept up to date as files gain and lose users
+    out = []
+    for c in candidates:
+        if not ref_count.has(c): out.append(c)
+    return out
+// 50 candidates: 3.5x with 100 live files, over 1,000x with 100,000
+// a file that never becomes a candidate leaks: keep an occasional full sweep
 ```
 
 ## rocksdb-014 — Interpolation search, chosen per block from statistics gathered at write time
@@ -146,6 +220,33 @@ function insert(T, key, value):        // build once; true if placed
         b = pair[random_below(2)];  s = random_below(4)
         (key, value), b[s] = b[s], (key, value)    // evict and re-place that one
     return false    // rebuild larger. 1.6-2.3x on misses; on hits 0.5-1.0x, and linear probing beat it by 1.5-4.5x
+```
+
+## rocksdb-016 — Apply cancelling operations as they arrive when replaying a log
+
+### Generic form
+Before:
+```text
+function replay(log):                // {add, id}; an id is added at most once, deleted only after
+    added = []; deleted = set()
+    for r in log:
+        if r.add: added.append(r.id)
+        else: deleted.add(r.id)
+    out = []
+    for id in added:
+        if not deleted.has(id): out.append(id)
+    return sorted(out)
+```
+After:
+```text
+function replay(log):
+    live = set()                     // never larger than the real live set
+    for r in log:
+        if r.add: live.add(r.id)
+        else: live.remove(r.id)
+    return sorted(live.list())
+// 1.3x when 90% of the adds are later deleted, and memory follows the live set
+// loses when nothing is deleted: 0.05-0.07x, since every add now costs a hash insert
 ```
 
 ## rocksdb-038 — Confine all probes for a key to one cache line
@@ -225,6 +326,39 @@ After:
 keys = array of key;  payloads = separate region
 for i in 0..n:
     if keys[i] matches: use(payloads[i])                 // only key bytes scanned
+```
+
+## rocksdb-068 — Add a tiny hash directory to sorted blocks for point lookups
+
+### Generic form
+Before:
+```text
+function find(block, key):           // keys sorted, no duplicates
+    lo = 0; hi = len(block.keys)
+    while lo < hi:
+        mid = (lo + hi) >> 1
+        if block.keys[mid] < key: lo = mid + 1
+        else: hi = mid
+    if lo < len(block.keys) and block.keys[lo] == key: return lo
+    return -1
+```
+After:
+```text
+function build(keys, size):          // at most 253 keys; size is a power of two
+    dir = array(size, 255)           // 255: empty
+    for i in 0..len(keys):
+        h = hash(keys[i]) & (size - 1)
+        if dir[h] == 255: dir[h] = i
+        else: dir[h] = 254           // 254: several keys, use binary search
+    return dir
+function find(block, key):
+    i = block.dir[hash(key) & (len(block.dir) - 1)]
+    if i == 255: return -1
+    if i == 254: return binary_search(block, key)       // the version above
+    if block.keys[i] == key: return i
+    return -1
+// 1.3-1.5x for hits, 2.4-3.3x for misses, about one byte per slot
+// range scans still use the sorted keys
 ```
 
 ## rocksdb-073 — Keep the common small case on the stack or inline

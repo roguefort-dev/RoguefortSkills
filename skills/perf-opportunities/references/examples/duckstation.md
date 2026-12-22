@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (43 cards)
+# Before/after examples for duckstation cards (46 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -540,6 +540,23 @@ void celt_pitch_xcorr_avx2(const float *_x, const float *_y, float *xcorr, int l
 #endif
 ```
 
+## duckstation-160 — Size lookup tables to the reachable domain and drop the bounds check
+
+### Generic form
+Before:
+```text
+function get(table, x, y):           // table covers -2048..2048 on both axes: 4096 x 4096
+    if x < -2048 or x >= 2048 or y < -2048 or y >= 2048: return 0
+    return table[(y + 2048) * 4096 + (x + 2048)]
+```
+After:
+```text
+function get(table, x, y):           // upstream already clamps x and y to -1024..1024: 2048 x 2048
+    return table[(y + 1024) * 2048 + (x + 1024)]
+// 1.3-1.9x for random positions, 1.5-1.6x along rows
+// out-of-range input now reads the wrong cell or outside the table: assert the range in debug builds
+```
+
 ## duckstation-162 — Bulk-copy ring-buffer ranges with memcpy for trivial types
 
 ### Generic form
@@ -1048,6 +1065,31 @@ FFT_FREE(_q->time_buf);
 FFT_FREE(_q->freq_buf);
 ```
 
+## duckstation-242 — Store many small strings in one bump-allocated pool and refer to them by offset
+
+### Generic form
+Before:
+```text
+function load_names(lines):
+    names = []
+    for s in lines: names.append(copy_string(s))         // one heap string each
+    return names
+function name(names, i): return names[i]
+```
+After:
+```text
+function load_names(lines):
+    pool = []; at = []
+    for s in lines:
+        at.append(len(pool))
+        extend(pool, s)
+        pool.append(0)               // terminator; or store the length instead
+    return {pool: pool, at: at}
+function name(t, i): return string_at(t.pool, t.at[i])
+// 3.5-5.9x to store; random reads 1.0-2.3x, a tie when everything is in cache
+// strings must not contain the terminator; hold offsets, not pointers, while the pool grows
+```
+
 ## duckstation-243 — Use a sorted flat array instead of a node-based hash map for read-mostly indexes
 
 ### Generic form
@@ -1207,6 +1249,32 @@ for i in 0..n:
     add = (chroma[i] * 91881) >> 16   // once per pair
     out[2 * i] = clamp(luma[2 * i] + add)
     out[(2 * i) + 1] = clamp(luma[(2 * i) + 1] + add)
+```
+
+## duckstation-310 — Don't reorder a priority queue for an update that ends where it started
+
+### Generic form
+Before:
+```text
+function run_now(queue, e, ticks):   // queue is sorted by due time
+    unlink(queue, e)
+    e.due = 0
+    insert_sorted(queue, e)          // to the front
+    e.run(ticks)
+    unlink(queue, e)
+    e.due = ticks + e.period
+    insert_sorted(queue, e)          // walks back to about where it was
+```
+After:
+```text
+function run_now(queue, e, ticks):
+    e.run(ticks)                     // e keeps its place in the queue
+    e.due = ticks + e.period
+    if in_order(e): return           // still between its two neighbours
+    unlink(queue, e)
+    insert_sorted(queue, e)
+// 12-23x with 8 events, 83-156x with 64, when the event returns to the same place
+// the callback must not expect e to be at the front, nor reschedule e itself
 ```
 
 ## duckstation-312 — Early-out when an increment doesn't cross any threshold

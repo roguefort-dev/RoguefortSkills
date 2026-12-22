@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (36 cards)
+# Before/after examples for mgba cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -802,6 +802,27 @@ init(width)                                   // once per thread
     scratch = aligned_alloc(64, max(filter_bytes(width), measure_bytes(width)))
 filter_row(width):  run_filter(scratch)
 measure_row(width): run_measure(scratch)
+```
+
+## mgba-230 — Pack sort key and payload into one word; generate one inner loop per mode
+
+### Generic form
+Before:
+```text
+function blend(line, layer):         // lower priority number wins; an earlier layer keeps ties
+    for i in 0..len(line):
+        if layer[i].prio < line[i].prio:
+            line[i].prio = layer[i].prio
+            line[i].colour = layer[i].colour
+```
+After:
+```text
+function pack(p): return (p.prio << 24) | p.colour        // colour fits in 24 bits, priority in 8
+function blend(line, layer):         // unsigned 32-bit words
+    for i in 0..len(line):
+        if (layer[i] >> 24) < (line[i] >> 24): line[i] = layer[i]
+// 1.45-1.64x
+// comparing the whole words instead would let the colour decide ties
 ```
 
 ## mgba-231 — Load packed sub-word data a word at a time and unpack with constant shifts

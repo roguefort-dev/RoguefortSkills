@@ -247,7 +247,7 @@ Lens: memory-layout · Source: melonDS
 Principle: A loop that moves one 32-bit element per iteration does half the work it could on a 64-bit machine. Widen the element type, or replicate a fill value into both halves of a 64-bit word. Loop overhead and store count both halve, and compilers vectorize the wider loop more readily.
 Why it is faster: —
 Applies elsewhere: filling a framebuffer with a solid color, `memset` patterns of more than one byte, clearing tables in embedded code with `uint64_t` stores.
-Watch out: —
+Watch out: Measured: no gain (0.94-1.0x) for fills; the compiler vectorises the 32-bit loop as well.
 Seen in melonDS: The backdrop fill now builds `u64 backdrop |= backdrop << 32` and stores `*(u64*)&BGOBJLine[i]` with stride 2. The scanline copy from `mode1gfx` to `dst` also moves 64 bits at a time. 44e1593e 2019-05 “some optimization to the 2D pipeline”
 
 ### melonds-046 — Cache a direct pointer for the common unambiguous mapping
@@ -679,7 +679,7 @@ Lens: memory-layout · Source: melonDS
 Principle: `x |= 1` on a value that can only be 0 or 1 has the same result as `x = 1`, but it adds a load and a data dependency. In a per-pixel or per-element loop, a plain store pipelines better and lets the compiler vectorize or combine stores.
 Why it is faster: —
 Applies elsewhere: setting flags in byte arrays (visited sets in BFS), `memset` instead of OR-ing a mask byte by byte, and marking dirty bytes in card tables.
-Watch out: —
+Watch out: Measured: little gain (1.0-1.3x) for contiguous runs, where both forms vectorise; scattered stores gained 1.9-2.6x.
 Seen in melonDS: In `SoftRenderer::RenderShadowMaskScanline`, the left-edge fill changed from `StencilBuffer[256*(y&1) + x] |= 0x1;` to `= 1;`. 509107fb 2021-05 “set instead of or stencil buffer for left edges”
 
 ### melonds-121 — Fixed slot arrays of plain function pointers instead of maps of type-erased callables

@@ -191,7 +191,7 @@ Lens: memory-layout · Source: Varnish
 Principle: Instead of a full pointer per optional attribute, store a 16-bit offset into the object's own arena. Attributes with the same value can share one offset until they diverge.
 Why it is faster: Four 8-byte pointers become four 2-byte slots, which shrinks the hot struct. Offsets are position-independent, so they also survive relocation and work in shared or persistent memory. Aliasing equal values avoids storing two copies of one address.
 Applies elsewhere: Native / systems: Use relative offsets in mmap'd or serialized structures, such as FlatBuffers vtables. • Data / databases: Use slot or offset arrays in slotted pages instead of pointers. • Web / backend: Store uint16 offsets into a per-request byte buffer for parsed fields.
-Watch out: 16-bit offsets cap the arena at 64 KB. Every access adds a base-plus-offset step and needs an "absent" sentinel.
+Watch out: 16-bit offsets cap the arena at 64 KB. Every access adds a base-plus-offset step and needs an "absent" sentinel. Measured: smaller entries (40 to 16 bytes) gave no reliable read gain (0.5-1.3x); the benefit is memory.
 Seen in Varnish: 7066708217 2015-03-18 Session attributes are stored "as a 16 bit index into the session workspace to compress struct sess", through generated `SES_Reserve_*`/`SES_Get_*` accessors. • 194e3d680d 2015-03-18 `sattr[SA_CLIENT_ADDR] = sattr[SA_REMOTE_ADDR]`: addresses share a slot until a PROXY header makes them differ.
 
 ### varnish-047 — Serialize stored records into one flat blob and read fields straight from it

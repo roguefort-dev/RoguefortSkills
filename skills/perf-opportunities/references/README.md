@@ -1,6 +1,6 @@
 # Technique library
 
-6042 distinct optimization techniques mined from the commit histories of 61 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2428 cross-project duplicates folded).
+6039 distinct optimization techniques mined from the commit histories of 61 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2431 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
@@ -15,8 +15,8 @@
 | cpu-microopt | 554 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 225 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 275 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 484 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 393 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| memory-layout | 482 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 392 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 462 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 153 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 332 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
@@ -42,9 +42,9 @@
 | CMSIS-DSP | cmsisdsp | 41 |
 | curl | curl | 98 |
 | dav1d | dav1d | 50 |
-| Dolphin | dolphin | 260 |
+| Dolphin | dolphin | 258 |
 | DuckDB | duckdb | 146 |
-| DuckStation | duckstation | 269 |
+| DuckStation | duckstation | 268 |
 | Envoy | envoy | 118 |
 | FastNoiseLite | fnl | 9 |
 | FFmpeg | ffmpeg | 214 |

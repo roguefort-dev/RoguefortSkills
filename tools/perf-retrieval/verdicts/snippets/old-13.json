@@ -1,0 +1,542 @@
+{
+ "aeron-040": {
+  "before": "function total(objs, order):         // object -> wrapper -> buffer -> value\n    s = 0\n    for i in order:\n        s += objs[i].wrapper.buffer.value     // three loads, each waits for the one before\n    return s",
+  "after": "function total(objs, order):         // the value is embedded in the object at build time\n    s = 0\n    for i in order:\n        s += objs[i].value\n    return s\n// 3x with 1,000 objects in cache, 10-11x with 1 million visited in random order\n// every write to the value must now go to the object itself: no second owner may keep the old buffer"
+ },
+ "envoy-043": {
+  "before": "function total_area(shapes):         // array of pointers to separately allocated objects\n    s = 0\n    for p in shapes: s += p.area()   // pointer load, table load, indirect call\n    return s",
+  "after": "function total_area(shapes):         // array of {kind, w, h} stored by value\n    s = 0\n    for r in shapes:\n        a = r.w * r.h\n        if r.kind == 1: a = a >> 1   // triangle\n        s += a\n    return s\n// 5-13x for 100 to 1 million shapes of 24 bytes\n// loses when elements are large and moved: sorting 256-byte records by value ran 3-4x slower than sorting pointers"
+ },
+ "haproxy-050": {
+  "before": "struct Item: a: u8, p: u64, b: u8, q: u64, c: u16, r: u64, d: u32      // 56 bytes, 24 of them padding\nfunction sum(items):\n    s = 0\n    for x in items: s += (x.p xor x.d) + x.a\n    return s",
+  "after": "struct Item: p: u64, q: u64, r: u64, d: u32, c: u16, a: u8, b: u8      // 32 bytes, no padding\nfunction sum(items):\n    s = 0\n    for x in items: s += (x.p xor x.d) + x.a\n    return s\n// 1.2-1.8x once the array is larger than the first cache level\n// a tie (0.97-1.3x) while both layouts fit in it"
+ },
+ "ares-023": {
+  "before": "function read(r, n):                 // n is 0..=3 here; 16 cases in the measured version\n    if n == 0: return r.d0\n    if n == 1: return r.d1\n    if n == 2: return r.a0\n    return r.sp",
+  "after": "function read(r, n):                 // the four fields are one array, in number order\n    return r.reg[n & 3]              // the mask replaces a range check\n// 5-24x for reads and 2.6-12x for updates against a 16-case switch; most when the number is unpredictable"
+ },
+ "ares-069": {
+  "before": "function write(m, i, word):          // word holds four 4-bit pixels, leftmost in the top bits\n    m.packed[i] = word\nfunction line(m, start, n, palette):\n    out = []\n    for i in start..start + n:\n        out.append(palette[(m.packed[i >> 2] >> (12 - 4 * (i & 3))) & 15])\n    return out",
+  "after": "function write(m, i, word):          // updates both copies\n    m.packed[i] = word\n    for k in 0..4: m.pixel[4 * i + k] = (word >> (12 - 4 * k)) & 15\nfunction line(m, start, n, palette):\n    out = []\n    for i in start..start + n: out.append(palette[m.pixel[i]])\n    return out\n// reading: 2.4-2.7x for whole lines, 1.5-1.6x for random pixels\n// writing is 7-8x slower and memory is 3x as large: pays only when reads far outnumber writes"
+ },
+ "ares-071": {
+  "before": "visited = set()                      // hash set with one entry per 64-bit key\nfunction visit(key):                 // returns true the first time\n    if visited.has(key): return false\n    visited.add(key)\n    return true",
+  "after": "words = map()                        // hash map: key >> 6 -> 64-bit mask of the low six bits\nfunction visit(key):\n    old = 0\n    if words.has(key >> 6): old = words.get(key >> 6)\n    bit = 1 << (key & 63)\n    if (old & bit) != 0: return false\n    words.put(key >> 6, old | bit)\n    return true\n// dense runs of keys: 32x less memory, 2.9x faster when tested in order, a tie in random order\n// loses with isolated keys: 0.56-1.2x and twice the memory of a plain set"
+ },
+ "ares-081": {
+  "before": "function find(entries, page):        // returns an index or -1; pages are distinct\n    for i in 0..len(entries):\n        if entries[i].page == page: return i\n    return -1",
+  "after": "slot = array(4, 0)                   // indexes of recently found entries\nuses = array(4, 0)                   // 0 means the slot is empty\nfunction find(entries, page):\n    for k in 0..4:\n        if uses[k] != 0 and entries[slot[k]].page == page:\n            uses[k] += 1             // saturate at the counter's maximum\n            return slot[k]\n    for i in 0..len(entries):\n        if entries[i].page == page:\n            k = 0\n            for j in 1..4:\n                if uses[j] < uses[k]: k = j\n            slot[k] = i; uses[k] = 1\n            return i\n    return -1\n// set every use count to 0 whenever an entry changes\n// 5x with 90% of lookups on 3 of 32 entries; 0.75x when the match is always the first entry, 0.84-1.5x when uniform"
+ },
+ "ares-128": {
+  "before": "function hit(line, tag):             // tag is a multiple of 2: bit 0 is always 0\n    return line.valid and line.tag == tag\nfunction fill(line, tag): line.valid = true; line.tag = tag\nfunction drop(line): line.valid = false",
+  "after": "function hit(line, tag):\n    return line.key == (tag | 1)     // one load, one compare\nfunction fill(line, tag): line.key = tag | 1\nfunction drop(line): line.key = 0\n// 1.2x, in cache and with 1 million lines"
+ },
+ "curl-049": {
+  "before": "function count_expired(entries, now):          // {start_sec, start_usec, life_ms}; now is {sec, usec}\n    n = 0\n    for e in entries:\n        age = (now.sec - e.start_sec) * 1000000 + (now.usec - e.start_usec)\n        if age >= e.life_ms * 1000: n += 1\n    return n",
+  "after": "function deadline(e):                          // once, when the entry is stored (microseconds)\n    return e.start_sec * 1000000 + e.start_usec + e.life_ms * 1000\nfunction count_expired(deadlines, now_usec):\n    n = 0\n    for d in deadlines:\n        if now_usec >= d: n += 1\n    return n\n// 2.5-2.7x, 3.6-4.4x with AVX-512; use signed 64-bit values\n// a lifetime that can change later must be stored as well"
+ },
+ "haproxy-053": {
+  "before": "function earliest(times):            // {sec, usec} with usec in 0..1000000; not empty\n    m = times[0]\n    for t in times:\n        if t.sec < m.sec or (t.sec == m.sec and t.usec < m.usec): m = t\n    return m",
+  "after": "function pack(t): return t.sec * 1000000 + t.usec         // once, when the clock is read\nfunction earliest(times):            // one signed 64-bit count of microseconds each\n    m = times[0]\n    for t in times:\n        if t < m: m = t\n    return m\n// 2.2x for the minimum, 12-30x once vectorised with AVX-512; 2.2-6.6x for add-then-compare\n// a 32-bit tick wraps: compare it with signed(a - b) < 0, not a < b"
+ },
+ "curl-050": {
+  "before": "timers = []                          // {kind, when}, at most one per kind\nfunction set_timer(kind, when):\n    for i in 0..len(timers):\n        if timers[i].kind == kind:\n            timers[i].when = when\n            return\n    timers.append({kind: kind, when: when})    // may allocate\nfunction earliest():\n    m = INF\n    for t in timers: m = min(m, t.when)\n    return m",
+  "after": "when_of = array(12, INF)             // one slot per kind; INF means not set\nfunction set_timer(kind, when):\n    when_of[kind] = when\nfunction earliest():\n    m = INF\n    for w in when_of: m = min(m, w)\n    return m\n// 3.7-4.5x with 12 kinds, against a sorted list with one allocated node per timer\n// every instance pays for all kinds, set or not"
+ },
+ "postgresql-079": {
+  "before": "function lower_bound(keys, k):       // sorted {block, offset}: first index not below k\n    lo = 0; hi = len(keys)\n    while lo < hi:\n        mid = (lo + hi) >> 1; e = keys[mid]\n        if e.block < k.block or (e.block == k.block and e.offset < k.offset): lo = mid + 1\n        else: hi = mid\n    return lo",
+  "after": "function pack(k):                    // offset fits in 16 bits, block in 48; unsigned 64-bit result\n    return (k.block << 16) | k.offset\nfunction lower_bound(keys, k):       // keys and k are packed; the order is unchanged\n    lo = 0; hi = len(keys)\n    while lo < hi:\n        mid = (lo + hi) >> 1\n        if keys[mid] < k: lo = mid + 1\n        else: hi = mid\n    return lo\n// 4-4.5x for the search in 100,000 keys, 1.6x for sorting them"
+ },
+ "dolphin-006": {
+  "before": "function set_field(r, i, v):         // eight 4-bit fields in one 32-bit word\n    s = 4 * i\n    r.word = (r.word & ~(15 << s)) | (v << s)\nfunction top_bit(r, i):\n    return ((r.word >> (4 * i)) & 8) != 0\nfunction whole(r): return r.word",
+  "after": "function set_field(r, i, v):         // one byte per field\n    r.f[i] = v\nfunction top_bit(r, i):\n    return (r.f[i] & 8) != 0\nfunction whole(r):                   // only the rare whole-register access packs\n    w = 0\n    for i in 0..8: w = w | (r.f[i] << (4 * i))\n    return w\n// 1.3-1.7x for a field write followed by a test\n// loses when the whole word is read after every write: 10-17x slower"
+ },
+ "dolphin-036": {
+  "before": "function sum_record(bus, a):         // 12 bytes; read_byte decodes the whole address every time\n    s = 0\n    for k in 0..12: s += read_byte(bus, a + k)\n    return s",
+  "after": "function sum_record(bus, a):\n    region = find_region(bus, a)     // decode once; none for device registers\n    if region != none:\n        at = a - region.start\n        if at + 12 <= len(region.bytes):       // the record must not leave the region\n            s = 0\n            for k in 0..12: s += region.bytes[at + k]\n            return s\n    s = 0\n    for k in 0..12: s += read_byte(bus, a + k)\n    return s\n// 5-5.6x with four regions\n// only valid while the mapping cannot change during the walk"
+ },
+ "melonds-010": {
+  "before": "function fetch_all(bus, addrs):\n    out = []\n    for a in addrs:\n        r = find_region(bus, a)      // range tests for every access\n        out.append(r.bytes[a - r.start])\n    return out",
+  "after": "function fetch_all(bus, addrs):      // every address belongs to some region\n    out = []\n    lo = 0; hi = 0; bytes = none     // the current region covers lo..hi\n    for a in addrs:\n        if a < lo or a >= hi:        // left the region: look it up again\n            r = find_region(bus, a)\n            lo = r.start; hi = r.start + len(r.bytes); bytes = r.bytes\n        out.append(bytes[a - lo])\n    return out\n// 3.3-5x with a jump every 4 to 64 accesses, testing only at jumps\n// drop the cached region when the mapping changes"
+ },
+ "dolphin-178": {
+  "before": "function put(c, i, v): c.slot[i] = v\nfunction invalidate(c):              // called far more often than put\n    for i in 0..len(c.slot): c.slot[i] = 0",
+  "after": "function put(c, i, v): c.slot[i] = v; c.clear = false\nfunction invalidate(c):              // c.clear starts true with every slot 0\n    if c.clear: return\n    for i in 0..len(c.slot): c.slot[i] = 0\n    c.clear = true\n// 16 KB table: 260-410x when nothing was stored since the last call, a tie when something always was\n// every path that fills a slot must reset the flag"
+ },
+ "dolphin-306": {
+  "before": "function same_key(a, b):             // ten small fields, 4 bytes each: 40 bytes hashed and compared\n    for i in 0..10:\n        if a[i] != b[i]: return false\n    return true",
+  "after": "function pack(fields):               // every field fits in 6 bits: 60 bits in one 64-bit word\n    k = 0\n    for i in 0..10: k = k | (fields[i] << (6 * i))\n    return k\nfunction same_key(a, b):             // a and b are packed; hash the word the same way\n    return a == b\n// hash lookup: 3-5x with packed keys, 1.6-2.5x when each lookup packs its key first\n// a field that outgrows its 6 bits silently aliases other keys: check the range when packing"
+ },
+ "duckdb-058": {
+  "before": "function totals(cols, key, limit):   // keep rows with key < limit, then sum each column\n    kept = lists(len(cols))\n    for c in 0..len(cols):\n        for i in 0..len(key):\n            if key[i] < limit: kept[c].append(cols[c][i])      // copies every column\n    out = []\n    for c in kept:\n        s = 0\n        for x in c: s += x\n        out.append(s)\n    return out",
+  "after": "function totals(cols, key, limit):\n    rows = array(len(key), 0); n = 0\n    for i in 0..len(key):\n        rows[n] = i                  // always write, advance only when kept\n        if key[i] < limit: n += 1\n    out = []\n    for c in cols:\n        s = 0\n        for i in rows[0..n]: s += c[i]\n        out.append(s)\n    return out\n// 1.0-1.1x when each column is read once afterwards\n// loses with 8 later passes over the kept rows: 0.3-0.4x at 50-98% kept, 0.6-0.95x at 2%: compact first"
+ },
+ "duckdb-061": {
+  "before": "function sum(col):                   // {valid, value} pairs, 16 bytes each\n    s = 0\n    for x in col:\n        if x.valid: s += x.value\n    return s",
+  "after": "function sum(values, mask):          // mask is none when nothing is missing, else 1 bit per value\n    s = 0\n    if mask == none:\n        for v in values: s += v\n        return s\n    for i in 0..len(values):\n        s += values[i] & -((mask[i >> 6] >> (i & 63)) & 1)     // 0 or all ones, no branch\n    return s\n// no missing values: 5.8-8.4x; 10% missing: a tie with SSE2, 5x with AVX-512\n// against a separate byte-flag column, 10% missing: 1.1x with SSE2 but 0.6-0.8x with AVX-512"
+ },
+ "duckdb-062": {
+  "before": "function row_total(cols, rows):      // one array per field; rows are visited by key, in random order\n    s = 0\n    for r in rows:\n        for c in cols: s += c[r]     // one cache line per field\n    return s",
+  "after": "function row_total(table, width, rows):        // fields of one row side by side\n    s = 0\n    for r in rows:\n        at = r * width\n        for x in table[at..at + width]: s += x\n    return s\n// 4.7-5.9x when all 8 fields are read\n// loses when one field is wanted: 0.5-0.8x for random rows, 0.06-0.13x for a full scan"
+ },
+ "duckstation-160": {
+  "before": "function get(table, x, y):           // table covers -2048..2048 on both axes: 4096 x 4096\n    if x < -2048 or x >= 2048 or y < -2048 or y >= 2048: return 0\n    return table[(y + 2048) * 4096 + (x + 2048)]",
+  "after": "function get(table, x, y):           // upstream already clamps x and y to -1024..1024: 2048 x 2048\n    return table[(y + 1024) * 2048 + (x + 1024)]\n// 1.3-1.9x for random positions, 1.5-1.6x along rows\n// out-of-range input now reads the wrong cell or outside the table: assert the range in debug builds"
+ },
+ "pcsx2-235": {
+  "before": "function copy_rows(dst, dst_stride, src, src_stride, width, rows):\n    for y in 0..rows: copy(dst, y * dst_stride, src, y * src_stride, width)",
+  "after": "function copy_rows(dst, dst_stride, src, src_stride, width, rows):\n    if dst_stride == width and src_stride == width:      // no gaps: one contiguous span\n        copy(dst, 0, src, 0, width * rows)\n        return\n    for y in 0..rows: copy(dst, y * dst_stride, src, y * src_stride, width)\n// 8x with 16-byte rows, 2x with 256-byte rows, a tie from about 1 KB per row\n// loses for spans of 2 MB and more on the Windows C library: 0.45-0.6x of 4 KB row copies"
+ },
+ "haproxy-049": {
+  "before": "struct Session: id: u64, name: 80 bytes, refs: u32, peer: 100 bytes, state: u32, stats: 56 bytes      // three cache lines\nfunction active(sessions, order):\n    n = 0\n    for i in order:\n        x = sessions[i]\n        if x.state == 1 and x.refs != 0: n += x.id & 1\n    return n",
+  "after": "struct Session: id: u64, refs: u32, state: u32, name: 80 bytes, peer: 100 bytes, stats: 56 bytes      // hot fields in the first line\nfunction active(sessions, order):    // the array starts on a cache-line boundary\n    n = 0\n    for i in order:\n        x = sessions[i]\n        if x.state == 1 and x.refs != 0: n += x.id & 1\n    return n\n// three hot fields of 256-byte records in random order: 2.0-2.4x with 2,000 records, 1.8-1.9x with 400,000\n// only 1.1-1.2x with 32 records, which stay in the first cache level"
+ },
+ "envoy-038": {
+  "before": "function get(o, i): return o.value[i]          // none when unset; one slot for each of 64 options",
+  "after": "function get(o, i):                  // o.vals holds only the values that are set, in option order\n    if ((o.mask >> i) & 1) == 0: return none\n    return o.vals[popcount(o.mask & ((1 << i) - 1))]\n// 5% of the options set: random reads 1.7-1.8x with 300,000 objects, 0.9-1.25x when all fit in cache\n// loses when most options are set: reads 0.36-0.76x, building 0.45-0.99x"
+ },
+ "ppsspp-059": {
+  "before": "struct Node: key: u64, extra: list             // an embedded list in every node, nearly always empty\nfunction add_extra(node, x): node.extra.append(x)\nfunction count_extra(node): return len(node.extra)",
+  "after": "struct Node: key: u64, extra: pointer          // starts as none\nfunction add_extra(node, x):\n    if node.extra == none: node.extra = []     // allocated on first use\n    node.extra.append(x)\nfunction count_extra(node):\n    if node.extra == none: return 0\n    return len(node.extra)\n// 1% of nodes with extras: 1.4-3.2x to build and free, 3.9-7x to scan the keys\n// loses when every node has extras: building runs at 0.46-0.49x"
+ },
+ "haproxy-054": {
+  "before": "function count_ident(text):          // three 256-entry tables of one byte each: is_alpha, is_digit, is_mark\n    n = 0\n    for c in text:\n        if is_alpha[c] or is_digit[c] or is_mark[c]: n += 1\n    return n",
+  "after": "function count_ident(text):          // one 256-entry table: bit 0 alpha, bit 1 digit, bit 2 mark\n    n = 0\n    for c in text:\n        if (class_of[c] & 7) != 0: n += 1\n    return n\n// three classes tested together: 1.6x, 4.7x with AVX-512\n// a tie when only one class is tested: 0.96x, 1.28x with AVX-512"
+ },
+ "jemalloc-028": {
+  "before": "function size_of(index, objects, kinds, key):\n    return kinds[objects[index[key].object].kind].size       // three dependent loads",
+  "after": "function size_of(index, objects, kinds, key):\n    return index[key].size           // copied when the entry was stored\n// 1.8-2.3x\n// every path that changes the size must also update the copies, so copy only what rarely changes"
+ },
+ "kafka-044": {
+  "before": "function total_load(moves, load_of):           // load_of: hash map from broker name to load\n    s = 0\n    for m in moves: s += load_of.get(m.from) - load_of.get(m.to)\n    return s",
+  "after": "function number(names):              // once: name -> 0, 1, 2, ...\n    id_of = map()\n    for n in names:\n        if not id_of.has(n): id_of.put(n, id_of.size_now())\n    return id_of\nfunction total_load(moves, load):    // moves hold ids; load is a plain array\n    s = 0\n    for m in moves: s += load[m.from] - load[m.to]\n    return s\n// 28-34x when the events already carry ids; 3.2x when each event's name is first looked up for four attributes\n// renumber when the set of names changes"
+ },
+ "libuv-020": {
+  "before": "function idle(h):                    // eight separate integers per handle, three tested here\n    return h.closing == 0 and h.reading == 0 and h.writing == 0\nfunction set_reading(h, on): h.reading = on",
+  "after": "CLOSING = 1; READING = 2; WRITING = 4\nfunction idle(h):                    // one load, one test for any of the three\n    return (h.flags & (CLOSING | READING | WRITING)) == 0\nfunction set_reading(h, on):\n    h.flags = h.flags & ~READING\n    if on != 0: h.flags = h.flags | READING\n// testing three states: 3.3-14x over arrays of handles\n// setting one flag becomes a read-modify-write, unsafe if another thread writes a different flag"
+ },
+ "melonds-023": {
+  "before": "function edges(z, w, h):             // counts cells whose right or lower neighbour differs; outside counts as 0\n    n = 0\n    for y in 0..h:\n        for x in 0..w:\n            r = 0; d = 0\n            if x + 1 < w: r = z[y * w + x + 1]\n            if y + 1 < h: d = z[(y + 1) * w + x]\n            if z[y * w + x] != r or z[y * w + x] != d: n += 1\n    return n",
+  "after": "function edges(z, w, h):             // z has one extra column and row of zeros: (w + 1) * (h + 1) cells\n    p = w + 1; n = 0\n    for y in 0..h:\n        for x in 0..w:\n            i = y * p + x\n            if z[i] != z[i + 1] or z[i] != z[i + p]: n += 1\n    return n\n// 3.6-13.5x with four neighbours and a border on all sides\n// the border must be restored if anything writes into it"
+ },
+ "melonds-120": {
+  "before": "function mark(seen, ids):            // seen[i] is only ever 0 or 1\n    for i in ids: seen[i] = seen[i] | 1        // load, OR, store",
+  "after": "function mark(seen, ids):\n    for i in ids: seen[i] = 1        // store only\n// 1.9-2.6x for scattered positions\n// little or nothing (1.0-1.3x) for a contiguous run, where both forms vectorise"
+ },
+ "melonds-121": {
+  "before": "handlers = map()                     // ordered map: id -> closure object\nfunction on(id, f): handlers.put(id, f)\nfunction fire(id, x):\n    if handlers.has(id): return handlers.get(id)(x)\n    return 0",
+  "after": "handler = array(16, none)            // ids are 0..=15; plain function pointers\ncontext = array(16, none)\nfunction on(id, f, ctx): handler[id] = f; context[id] = ctx\nfunction fire(id, x):\n    if handler[id] == none: return 0\n    return handler[id](context[id], x)\n// 2x with random ids, 1.3-2x with a repeating pattern\n// needs a small, known range of ids: check it before indexing"
+ },
+ "mgba-230": {
+  "before": "function blend(line, layer):         // lower priority number wins; an earlier layer keeps ties\n    for i in 0..len(line):\n        if layer[i].prio < line[i].prio:\n            line[i].prio = layer[i].prio\n            line[i].colour = layer[i].colour",
+  "after": "function pack(p): return (p.prio << 24) | p.colour        // colour fits in 24 bits, priority in 8\nfunction blend(line, layer):         // unsigned 32-bit words\n    for i in 0..len(line):\n        if (layer[i] >> 24) < (line[i] >> 24): line[i] = layer[i]\n// 1.45-1.64x\n// comparing the whole words instead would let the colour decide ties"
+ },
+ "nginx-042": {
+  "before": "function push(l, x):                 // one allocated node per element\n    node = {value: x, next: none}\n    if l.last == none: l.head = node\n    else: l.last.next = node\n    l.last = node",
+  "after": "function push(l, x):                 // chunks of 32 elements, linked\n    if l.last == none or l.last.n == 32:\n        c = {n: 0, item: array(32, 0), next: none}\n        if l.last == none: l.head = c\n        else: l.last.next = c\n        l.last = c\n    l.last.item[l.last.n] = x\n    l.last.n += 1\n// against one node per element: 9-15x to append, 2.6-12x to iterate\n// against a doubling array: 3.6x at 20 items, but 0.6x at 1,000 and 0.3-1.0x to iterate\n// what chunks still offer there: elements never move and no large copy happens"
+ },
+ "nginx-043": {
+  "before": "function find(table, k):             // each slot: {rows, n}\n    b = table[k >> 16]\n    low = k & 0xFFFF\n    for i in 0..b.n:\n        if low >= b.rows[i].start and low <= b.rows[i].last: return b.rows[i].value\n    return 0",
+  "after": "function find(table, k):             // each slot: rows, or none; every list ends with a row of value 0\n    rows = table[k >> 16]\n    if rows == none: return 0\n    low = k & 0xFFFF; i = 0\n    while rows[i].value != 0:\n        if low >= rows[i].start and low <= rows[i].last: return rows[i].value\n        i += 1\n    return 0\n// 1.3-1.6x for random keys over a large table, half the first-level memory; 1.0-1.1x for a few hot keys\n// 0 must never be a real value"
+ },
+ "pebble-041": {
+  "before": "function next_set(words, i):         // first set bit at or after i, or -1\n    w = i >> 6\n    if w >= len(words): return -1\n    m = (words[w] >> (i & 63)) << (i & 63)\n    while m == 0:\n        w += 1\n        if w == len(words): return -1\n        m = words[w]                 // walks every empty word\n    return w * 64 + trailing_zeros(m)",
+  "after": "function next_set(words, summary, i):          // summary bit w is set when words[w] is not 0\n    w = i >> 6\n    if w >= len(words): return -1\n    m = (words[w] >> (i & 63)) << (i & 63)\n    if m != 0: return w * 64 + trailing_zeros(m)\n    w += 1; g = w >> 6\n    if g >= len(summary): return -1\n    s = (summary[g] >> (w & 63)) << (w & 63)\n    while s == 0:                    // each summary word covers 4096 bits\n        g += 1\n        if g == len(summary): return -1\n        s = summary[g]\n    w = g * 64 + trailing_zeros(s)\n    return w * 64 + trailing_zeros(words[w])\n// walking 1 million bits: 57-69x with 16 set, 2.5x with 4,096 set\n// a tie or slightly slower (0.9-1.07x) when half are set"
+ },
+ "pebble-044": {
+  "before": "function next_key(rows, i):          // rows of one key are adjacent; returns the first row of the next key\n    p = rows[i].prefix\n    i += 1\n    while i < len(rows) and same(rows[i].prefix, p): i += 1     // decode and compare each\n    return i",
+  "after": "function next_key(is_new, count, i):           // bit i of is_new: prefix differs from row i - 1\n    i += 1\n    while i < count:\n        m = is_new[i >> 6] >> (i & 63)\n        if m != 0: return i + trailing_zeros(m)\n        i = ((i >> 6) + 1) << 6      // rest of the word is the same key\n    return count\n// 7.5x with one version per key, 22x with 3, 290-400x with 50"
+ },
+ "pebble-047": {
+  "before": "function before(a, b):               // follows both key pointers on every step of the search\n    return compare(a.key, b.key) < 0",
+  "after": "function abbreviate(key):            // once per node: first 8 bytes, big-endian, padded with zeros\n    p = 0\n    for i in 0..8:\n        p = p << 8\n        if i < len(key): p = p | key[i]\n    return p\nfunction before(a, b):               // prefix is stored in the node\n    if a.prefix != b.prefix: return a.prefix < b.prefix       // unsigned\n    return compare(a.key, b.key) < 0\n// 2.6-3.1x with random keys\n// loses with keys that share their first 8 bytes: 0.88-0.93x, so strip a common prefix first"
+ },
+ "postgresql-072": {
+  "before": "function field(row, k):              // each field is a length byte followed by that many bytes\n    at = 0\n    for i in 0..k: at += 1 + row[at]           // starts over for every field\n    n = row[at]\n    return row[at + 1..at + 1 + n]\nfunction read_fields(row, count):\n    out = []\n    for k in 0..count: out.append(field(row, k))\n    return out",
+  "after": "function read_fields(row, count):    // one walk\n    out = []; at = 0\n    for k in 0..count:\n        n = row[at]\n        out.append(row[at + 1..at + 1 + n])\n        at += 1 + n\n    return out\n// 1.7-2.7x for 4 fields, 5.4-6.9x for 16\n// no gain, or 0.63x, when only one field near the end is wanted and the rest are extracted too"
+ },
+ "postgresql-082": {
+  "before": "function get(s, i): return s.state[i]          // one byte per item, four possible states\nfunction set_state(s, i, v): s.state[i] = v",
+  "after": "function get(s, i): return (s.bits[i >> 2] >> (2 * (i & 3))) & 3\nfunction set_state(s, i, v):         // read-modify-write of a shared byte\n    k = 2 * (i & 3)\n    s.bits[i >> 2] = (s.bits[i >> 2] & ~(3 << k)) | (v << k)\n// a quarter of the memory, and counting one state over all items is 9-10x faster (word-wide popcount)\n// loses for single items: reads 0.56-0.65x in cache and 0.87x at 64 million items, writes 0.40-0.65x"
+ },
+ "zstd-047": {
+  "before": "function find(t, key):               // open addressing; empty entries have ref -1 and at least one exists\n    i = hash(key) & t.mask\n    while t.entry[i].ref != -1:\n        if same(t.keys[t.entry[i].ref], key): return t.entry[i].ref      // a cache miss per candidate\n        i = (i + 1) & t.mask\n    return -1",
+  "after": "function find(t, key):               // each entry also holds the top 32 bits of the 64-bit hash\n    h = hash(key)\n    i = h & t.mask; tag = h >> 32\n    while t.entry[i].ref != -1:\n        if t.entry[i].tag == tag and same(t.keys[t.entry[i].ref], key): return t.entry[i].ref\n        i = (i + 1) & t.mask\n    return -1\n// 43-byte keys, table half full: 1.3x for hits and 1.55x for misses at 300,000 keys, 1.1x at 1,000"
+ },
+ "ppsspp-134": {
+  "before": "function copy12(dst, d, src, s):     // copy(..., 4) is one 32-bit load and store\n    copy(dst, d, src, s, 4)\n    copy(dst, d + 4, src, s + 4, 4)\n    copy(dst, d + 8, src, s + 8, 4)",
+  "after": "function copy12(dst, d, src, s):\n    copy(dst, d, src, s, 8)          // one unaligned 64-bit load and store\n    copy(dst, d + 8, src, s + 8, 4)\n// 1.5-2.9x while the data fits in cache, 1.04x at 1 million records\n// needs a target that allows unaligned 64-bit access"
+ },
+ "ppsspp-225": {
+  "before": "function flagged(ops):               // tests a flag inside every 24-byte record\n    out = []\n    for i in 0..len(ops):\n        if ops[i].flag != 0: out.append(i)\n    return out",
+  "after": "function flagged(flags):             // one byte per record, 0 or 1, in an array of their own\n    out = []; i = 0\n    while i + 8 <= len(flags):\n        if load64(flags, i) != 0:    // eight flags in one load\n            for k in i..i + 8:\n                if flags[k] != 0: out.append(k)\n        i += 8\n    for k in i..len(flags):\n        if flags[k] != 0: out.append(k)\n    return out\n// 1.9-5x with few flags set\n// with 1 in 8 set: 2-2.7x with SSE2 but 0.69-0.95x with AVX-512"
+ },
+ "ppsspp-284": {
+  "before": "function find_block(cache, pc):      // hash map from address to compiled block\n    if cache.has(pc): return cache.get(pc)\n    return none",
+  "after": "function find_block(slot, pc):       // one entry per 4-byte instruction of a 2^12-byte region\n    return slot[(pc & 0xFFF) >> 2]   // none where nothing is compiled\n// 1.9-4x\n// pc must be aligned and inside the region, or the mask silently aliases another address\n// memory grows with the address range: reserve it lazily when the range is large"
+ },
+ "redis-059": {
+  "before": "function get(o, field):              // a hash map for every object, however small\n    if o.fields.has(field): return o.fields.get(field)\n    return none",
+  "after": "LIMIT = 8\nfunction get(o, field):              // small: [len, name bytes, value, len, ...] in one byte array\n    if o.big != none:                // converted once, when it passed LIMIT fields\n        if o.big.has(field): return o.big.get(field)\n        return none\n    i = 0\n    while i < len(o.blob):\n        n = o.blob[i]\n        if n == len(field) and same(o.blob[i + 1..i + 1 + n], field): return o.blob[i + 1 + n]\n        i += n + 2\n    return none\n// reading one field: 2.1-2.4x with 4 fields\n// loses with more: 0.64-0.72x at 16, 0.17x at 64; a higher limit trades read time for memory"
+ },
+ "rocksdb-068": {
+  "before": "function find(block, key):           // keys sorted, no duplicates\n    lo = 0; hi = len(block.keys)\n    while lo < hi:\n        mid = (lo + hi) >> 1\n        if block.keys[mid] < key: lo = mid + 1\n        else: hi = mid\n    if lo < len(block.keys) and block.keys[lo] == key: return lo\n    return -1",
+  "after": "function build(keys, size):          // at most 253 keys; size is a power of two\n    dir = array(size, 255)           // 255: empty\n    for i in 0..len(keys):\n        h = hash(keys[i]) & (size - 1)\n        if dir[h] == 255: dir[h] = i\n        else: dir[h] = 254           // 254: several keys, use binary search\n    return dir\nfunction find(block, key):\n    i = block.dir[hash(key) & (len(block.dir) - 1)]\n    if i == 255: return -1\n    if i == 254: return binary_search(block, key)       // the version above\n    if block.keys[i] == key: return i\n    return -1\n// 1.3-1.5x for hits, 2.4-3.3x for misses, about one byte per slot\n// range scans still use the sorted keys"
+ },
+ "simdjson-022": {
+  "before": "function sum(node):                  // one allocation per node, plus a child list\n    if node.kind == 1: return node.value\n    s = 0\n    for c in node.children: s += sum(c)\n    return s",
+  "after": "function flatten(node, tape):        // done directly while parsing; top 8 bits: tag, low 56: payload\n    if node.kind == 1:\n        tape.append((1 << 56) | node.value)\n        return\n    tape.append(2 << 56)\n    for c in node.children: flatten(c, tape)\n    tape.append(3 << 56)\nfunction sum(tape):                  // one forward pass, no pointers\n    s = 0\n    for w in tape:\n        if (w >> 56) == 1: s += w & ((1 << 56) - 1)\n    return s\n// 5.7-19x to sum, 4.5-5.6x to build\n// values above 56 bits need a second word; inserting in the middle shifts everything after it"
+ },
+ "simdjson-023": {
+  "before": "function next_sibling(tape, i):      // skips the value at i; tags: 2 opens, 3 closes, others are leaves\n    depth = 0\n    loop:\n        t = tape[i] >> 56\n        if t == 2: depth += 1\n        if t == 3: depth -= 1\n        i += 1\n        if depth == 0: return i",
+  "after": "function close(tape, open):          // at build time, when the container started at open ends\n    tape.append((3 << 56) | open)\n    tape[open] = (2 << 56) | len(tape)         // index just past the close\nfunction next_sibling(tape, i):\n    if (tape[i] >> 56) == 2: return tape[i] & ((1 << 56) - 1)\n    return i + 1\n// more than 100x when skipping large containers; nothing to gain when every element is read anyway"
+ },
+ "simdjson-026": {
+  "before": "function emit(out, at, src, from, n):          // n is 0..=16\n    copy(out, at, src, from, n)      // variable length: a call or a byte loop\n    return at + n",
+  "after": "function emit(out, at, src, from, n):          // both buffers have 16 spare bytes at the end\n    copy(out, at, src, from, 16)     // always 16: one load, one store\n    return at + n                    // the next write covers the excess\n// 7.4-7.7x for pieces of 0 to 15 bytes; 2.6-2.9x for 0 to 40 bytes with a loop of 16-byte copies\n// only for output written front to back: bytes after the piece are overwritten"
+ },
+ "snes9x-107": {
+  "before": "function read(bus, a):               // a range test per kind of memory\n    if a < 0x2000: return bus.ram[a]\n    if a < 0x4000: return read_device(bus, a)\n    if a >= 0x8000: return bus.rom[a - 0x8000]\n    return 0",
+  "after": "function read(bus, a):               // one entry per 4 KB page: {bytes, start} or a small tag\n    p = bus.page[a >> 12]\n    if p > LAST_TAG: return bus.host[p + (a & 0xFFF)]       // p is the page's host address\n    if p == DEVICE: return read_device(bus, a)\n    return 0                         // UNMAPPED\n// 2.5x for random addresses, 1.3-1.5x for sequential ones, with more kinds of memory than shown\n// host addresses must all be larger than the tags; remapping only rewrites page entries"
+ },
+ "sqlite-061": {
+  "before": "function first_visit(seen, i):       // seen: one 32-bit counter per item\n    if seen[i] != 0: return false\n    seen[i] = 1\n    return true",
+  "after": "function first_visit(seen, i):       // seen: one bit per item\n    bit = 1 << (i & 63)\n    if (seen[i >> 6] & bit) != 0: return false\n    seen[i >> 6] = seen[i >> 6] | bit\n    return true\n// 16 million items in random order: 1.7-2x over 32-bit entries, 1.0-1.3x over bytes, at 1/32 and 1/8 of the memory\n// loses with 4,096 items, where everything fits in the first cache level: 0.6-0.8x"
+ },
+ "varnish-038": {
+  "before": "function expired(objects, order, now):         // 512-byte objects, 8 bytes of each are needed\n    n = 0\n    for i in order:\n        if objects[i].expires <= now: n += 1\n    return n",
+  "after": "function expired(handles, order, now):         // 16-byte handles {expires, object}, kept in one array\n    n = 0\n    for i in order:\n        if handles[i].expires <= now: n += 1   // the object is touched only when it is really removed\n    return n\n// random order: 1.7-2.1x with 1,000 objects, 19-20x with 200,000\n// each use of the object through its handle costs one more load"
+ },
+ "varnish-044": {
+  "before": "function has_attr(o, k):             // walks the attribute list stored with the body\n    for a in o.body.attrs:\n        if a.kind == k: return true\n    return false",
+  "after": "function set_attr(o, k, v):\n    o.body.attrs.append({kind: k, value: v})\n    o.present = o.present | (1 << k)           // kinds are 0..=31\nfunction has_attr(o, k): return ((o.present >> k) & 1) != 0\n// 5-14x; the body is not touched at all\n// every path that adds or removes an attribute must update the bitmap"
+ },
+ "zstd-045": {
+  "before": "function total(lengths):             // bytes; 255 means the real value follows in the next 2 bytes\n    s = 0; i = 0\n    while i < len(lengths):\n        if lengths[i] == 255:        // an escape test for every element\n            s += lengths[i + 1] | (lengths[i + 2] << 8)\n            i += 3\n        else:\n            s += lengths[i]\n            i += 1\n    return s",
+  "after": "function total(b):                   // 16-bit values; at most one per block needed more\n    s = 0\n    for x in b.low: s += x           // no test, vectorises\n    if b.long_at != -1: s += 65536   // the value at long_at is low[long_at] + 65536\n    return s\n// 3.4-9.2x for the sum; the narrower storage by itself was a tie (about 1.0x) in cache\n// start a new block when a second long value appears"
+ },
+ "zstd-049": {
+  "before": "function insert(bucket, x):          // newest first; the oldest falls off the end\n    i = len(bucket) - 1\n    while i > 0:\n        bucket[i] = bucket[i - 1]\n        i -= 1\n    bucket[0] = x\nfunction newest(bucket, k): return bucket[k]",
+  "after": "function insert(bucket, x):          // slot 0 holds the cursor, the other slots are a ring\n    n = len(bucket) - 1\n    bucket[0] = (bucket[0] + n - 1) % n        // or a mask when n is a power of two\n    bucket[1 + bucket[0]] = x\nfunction newest(bucket, k):          // k is 0..n\n    n = len(bucket) - 1\n    return bucket[1 + ((bucket[0] + k) % n)]\n// 4.6x with 64 slots, 12x with 256; mixed at 16 (0.7-2.3x), where a vector shift is as cheap"
+ },
+ "zstd-050": {
+  "before": "function find(t, key):               // chains: next[] links entries scattered in insertion order\n    i = t.head[hash(key) & t.mask]\n    while i != -1:\n        if t.key[i] == key: return t.value[i]\n        i = t.next[i]\n    return none",
+  "after": "function find(t, key):               // built once: entries sorted by bucket, start[b]..start[b + 1]\n    b = hash(key) & t.mask\n    from = t.start[b]; end = t.start[b + 1]\n    for i in from..end:\n        if t.key[i] == key: return t.value[i]\n    return none\n// 1.25-1.3x with 2,000 entries, 2x with 1 million\n// any insertion means a rebuild"
+ },
+ "zstd-053": {
+  "before": "function get(t, id): return t.slot[id % t.size]          // size is known only at run time",
+  "after": "function get(t, id): return t.slot[id & (t.size - 1)]\nfunction grow(t):                    // when the live range first..next fills the table\n    old = t.slot; mask = t.size - 1\n    t.size = t.size * 2\n    t.slot = array(t.size, 0)\n    for id in t.first..t.next: t.slot[id & (t.size - 1)] = old[id & mask]\n// 3-4.4x over the division, 1.2-2.1x over compare-and-wrap\n// the size must be a power of two, which can waste almost half the memory of a large table"
+ },
+ "curl-064": {
+  "before": "function escape(out, text):          // out is a growable buffer; each append checks its capacity\n    for c in text:\n        if c == 38: append(out, [38, 97, 109, 112, 59])      // & becomes &amp;\n        else: append(out, [c])",
+  "after": "function escape(out, text):\n    buf = array(256, 0); n = 0\n    for c in text:\n        if n > 251:                  // room for the longest piece, 5 bytes\n            append(out, buf[0..n])\n            n = 0\n        if c == 38:\n            copy(buf, n, [38, 97, 109, 112, 59], 0, 5)\n            n += 5\n        else:\n            buf[n] = c\n            n += 1\n    append(out, buf[0..n])\n// 7-11x when pieces are a few bytes each\n// send what is staged at every boundary where the reader waits"
+ },
+ "curl-065": {
+  "before": "function push(q, x): q.data.append(x)\nfunction consume(q, n):              // the unread bytes slide to the front every time\n    copy(q.data, 0, q.data, n, len(q.data) - n)\n    truncate(q.data, len(q.data) - n)",
+  "after": "CHUNK = 4096                         // q starts as {chunks: [], head: 0, tail: CHUNK, spare: []}\nfunction push(q, x):\n    if q.tail == CHUNK:\n        if len(q.spare) > 0: q.chunks.append(pop_last(q.spare))\n        else: q.chunks.append(array(CHUNK, 0))\n        q.tail = 0\n    q.chunks[len(q.chunks) - 1][q.tail] = x\n    q.tail += 1\nfunction consume(q, n):              // n is at most the number of bytes held\n    q.head += n\n    while q.head >= CHUNK:\n        q.spare.append(pop_first(q.chunks))    // cap the pool in real code\n        q.head -= CHUNK\n    if len(q.chunks) == 0: q.tail = CHUNK\n// 50x with 256 KB waiting, 1.2-1.3x with 2 KB\n// a parser that needs contiguous bytes must handle data that crosses a chunk"
+ },
+ "dolphin-041": {
+  "before": "function push(q, x):                 // one allocated node per item\n    node = {value: x, next: none}\n    if q.last == none: q.first = node\n    else: q.last.next = node\n    q.last = node\nfunction pop(q):                     // the queue is not empty\n    x = q.first.value\n    q.first = q.first.next\n    if q.first == none: q.last = none\n    return x",
+  "after": "SIZE = 8                             // a power of two, at least the largest depth\nfunction push(q, x):                 // q starts as {slot: array(SIZE, 0), head: 0, tail: 0}\n    assert(q.tail - q.head < SIZE)\n    q.slot[q.tail & (SIZE - 1)] = x\n    q.tail += 1\nfunction pop(q):                     // not empty: head != tail\n    x = q.slot[q.head & (SIZE - 1)]\n    q.head += 1\n    return x\n// 34-39x against linked nodes, 2.2-3x against a growable double-ended queue\n// needs a known maximum depth; decide what a full ring does: refuse, wait or overwrite"
+ },
+ "haproxy-066": {
+  "before": "function receive(conn, size):\n    buf = allocate_zeroed(size)      // clears bytes that the read replaces\n    n = read_into(conn, buf, size)\n    return {data: buf, len: n}",
+  "after": "function receive(conn, size):\n    buf = allocate(size)             // contents undefined\n    n = read_into(conn, buf, size)\n    return {data: buf, len: n}       // only data[0..len] may ever be read\n// 64 KB buffer: 6.2-6.8x for a 100-byte read, 1.5x when filled; 1.3x for 4 KB filled\n// no gain at 4 MB, where a fresh allocation is zeroed by the operating system anyway\n// never let the bytes after len reach a peer or a file: they hold old data"
+ },
+ "tokio-039": {
+  "before": "function read_some(conn, buf):       // buf.data keeps its allocation between reads\n    fill(buf.data, 0)                // all of it, every time\n    buf.len = read_into(conn, buf.data, len(buf.data))",
+  "after": "function read_some(conn, buf):\n    if not buf.initialised:          // the reader demands initialised memory: do it once\n        fill(buf.data, 0)\n        buf.initialised = true\n    buf.len = read_into(conn, buf.data, len(buf.data))\n// 22x for 100-byte reads, 1.3-2.1x when the buffer is filled\n// use only data[0..len]: older bytes remain after it"
+ },
+ "h2o-047": {
+  "before": "function acquire(size): return allocate(size)\nfunction release(buf): free(buf)",
+  "after": "free_list = lists(40)                // one per thread; class k holds buffers of 2^k bytes\nfunction acquire(size):              // size is at least 1\n    k = max(6, log2_ceil(size))      // at least 64 bytes; log2_ceil from count-leading-zeros\n    if len(free_list[k]) > 0: return pop_last(free_list[k])\n    return allocate(1 << k)\nfunction release(buf):               // the capacity 2^k gives the class\n    free_list[log2_ceil(len(buf))].append(buf)\n// 95-126x when only the header is touched, 6.4-10x when the whole buffer is written\n// up to twice the memory for each buffer, and the lists keep their peak: trim them when idle"
+ },
+ "h2o-053": {
+  "before": "function reserve(b, n):              // always slides the live bytes to the front\n    live = b.tail - b.head\n    if live + n > b.cap: grow(b, max(b.cap * 2, live + n))\n    else: copy(b.data, 0, b.data, b.head, live)\n    b.head = 0; b.tail = live",
+  "after": "function reserve(b, n):\n    live = b.tail - b.head\n    if b.cap - b.tail >= n: return             // it already fits after the tail\n    if live * 2 <= b.cap and live + n <= b.cap:\n        copy(b.data, 0, b.data, b.head, live)  // cheap: at most half full\n    else: grow(b, max(b.cap * 2, live + n))    // copies the live bytes only\n    b.head = 0; b.tail = live\n// 1.2x with 100 live bytes, 18x with 60 KB live\n// pointers into the buffer are invalid after either move"
+ },
+ "haproxy-077": {
+  "before": "function append(s, x):\n    need = s.len + len(x)\n    if need > s.cap: resize(s, need)           // exact: reallocates for nearly every append\n    copy(s.data, s.len, x, 0, len(x))\n    s.len = need",
+  "after": "function append(s, x):\n    need = s.len + len(x)\n    if need > s.cap: resize(s, (need + 63) & ~63)        // multiples of 64\n    copy(s.data, s.len, x, 0, len(x))\n    s.len = need\n// 2.9-4.2x for pieces of a few bytes even when rounding only to multiples of 8\n// long strings still cost quadratic copying: double the capacity instead"
+ },
+ "sqlite-068": {
+  "before": "function append(s, x):\n    if s.len == s.cap: resize(s, s.cap + 64)   // a fixed step: total copying is quadratic\n    s.data[s.len] = x\n    s.len += 1",
+  "after": "function append(s, x):\n    if s.len == s.cap: resize(s, max(64, s.cap * 2))\n    s.data[s.len] = x\n    s.len += 1\nfunction finish(s): resize(s, s.len)           // exact size if it will live long\n// 3.5-7.2x\n// up to half the space is unused until finish, and the copy needs both buffers at once"
+ },
+ "mesen2-138": {
+  "before": "function zeroed(n):\n    v = []\n    reserve(v, n)\n    for i in 0..n: v.append(0)       // a capacity check and a store for each element\n    return v",
+  "after": "function zeroed(n):\n    if n == 0: return []             // no allocation\n    return allocate_zeroed(n)        // one block; the allocator may hand out pages that are already zero\n// 1.3x for 16 elements, 8x for 1,000, over 100x for 1 million"
+ },
+ "tokio-043": {
+  "before": "function frame(header, payload):\n    out = []                         // grows several times on the way\n    extend(out, header)\n    extend(out, payload)\n    return out",
+  "after": "function frame(header, payload):\n    out = with_capacity(len(header) + len(payload))      // one allocation of the exact size\n    extend(out, header)\n    extend(out, payload)\n    return out\n// 3.3-3.6x for 16 items, 1.7-2x for larger outputs, when items arrive one at a time\n// cap any length that comes from a peer before reserving it"
+ },
+ "nginx-047": {
+  "before": "function alloc(pool, n):             // n fits in an empty block; tries every block from the first\n    for i in 0..len(pool.blocks):\n        b = pool.blocks[i]\n        if b.cap - b.used >= n: return take(b, n)\n    return take(add_block(pool), n)",
+  "after": "function alloc(pool, n):             // pool.current starts at 0; each block has failed = 0\n    for i in pool.current..len(pool.blocks):\n        b = pool.blocks[i]\n        if b.cap - b.used >= n: return take(b, n)\n        b.failed += 1\n        if b.failed > 4 and i == pool.current: pool.current = i + 1      // retired\n    return take(add_block(pool), n)\n// 40-66x at 20,000 allocations; the gain grows with the number of full blocks\n// the space left in a retired block is lost until the pool is freed"
+ },
+ "nginx-058": {
+  "before": "function serve(requests):\n    for r in requests:\n        pool = create_pool()         // allocates its blocks again each time\n        handle(pool, r)\n        destroy_pool(pool)",
+  "after": "function serve(requests):\n    pool = create_pool()\n    for r in requests:\n        handle(pool, r)\n        for b in pool.blocks: b.used = 0       // keep the blocks, rewind them\n        pool.current = 0\n    destroy_pool(pool)\n// 117-127x for the pool management itself\n// every pointer into the pool is dead after the rewind; one huge request keeps its blocks"
+ },
+ "sqlite-065": {
+  "before": "function acquire(size): return allocate(size)\nfunction release(p): free(p)",
+  "after": "function make_slab(slab, count):     // SLOT bytes each, in one block of count * SLOT bytes\n    slab.base = allocate(count * SLOT)\n    slab.end = slab.base + count * SLOT\n    slab.free = 0                    // 0: no free slot\n    for i in 0..count: release(slab, slab.base + i * SLOT)\nfunction acquire(slab, size):\n    if size > SLOT or slab.free == 0: return allocate(size)      // the general allocator\n    p = slab.free\n    slab.free = load(p)              // the free slot stores the address of the next one\n    return p\nfunction release(slab, p):\n    if p < slab.base or p >= slab.end: free(p)\n    else:\n        store(p, slab.free)\n        slab.free = p\n// 12-13x while requests fit; 1.1-1.3x with 2,000 live objects on 512 slots\n// single-threaded: give each thread or connection its own slab"
+ },
+ "sqlite-079": {
+  "before": "function new_node(set):              // one allocation per node\n    p = allocate(NODE)\n    set.all.append(p)\n    return p\nfunction destroy(set):\n    for p in set.all: free(p)",
+  "after": "PER_CHUNK = 32                       // set starts as {chunks: [], used: PER_CHUNK}\nfunction new_node(set):\n    if set.used == PER_CHUNK:\n        set.chunks.append(allocate(PER_CHUNK * NODE))\n        set.used = 0\n    p = set.chunks[len(set.chunks) - 1] + set.used * NODE\n    set.used += 1\n    return p\nfunction destroy(set):\n    for c in set.chunks: free(c)\n// 7.4-10x to build and free\n// single nodes cannot be returned; a set of one node still takes a whole chunk"
+ },
+ "ppsspp-196": {
+  "before": "function add_draw(list, count, state):\n    c = zeroed_command()             // 128 bytes, most of them unused by this kind\n    c.kind = 1; c.count = count; c.state = state\n    push_copy(list, c)               // and all 128 are copied",
+  "after": "function add_draw(list, count, state):\n    c = next_slot(list)              // advances the length; contents undefined\n    c.kind = 1; c.count = count; c.state = state         // 12 bytes written\n// 2.1-2.4x\n// write every field that this kind of command reads, and never read the others"
+ },
+ "varnish-054": {
+  "before": "function build(arena, parts):        // parts: byte strings of unknown total length\n    n = 0\n    for p in parts: n += len(p)      // a first pass only to learn the size\n    if n > len(arena.data) - arena.at: return none\n    at = arena.at\n    arena.at += n\n    for p in parts:\n        copy(arena.data, at, p, 0, len(p))\n        at += len(p)\n    return at - n",
+  "after": "function build(arena, parts):        // write straight into the free space, commit at the end\n    at = arena.at\n    for p in parts:\n        if len(p) > len(arena.data) - at: return none        // nothing was committed\n        copy(arena.data, at, p, 0, len(p))\n        at += len(p)\n    start = arena.at\n    arena.at = at                    // exactly the bytes written\n    return start\n// 1.2x for short strings; more when the first pass is itself expensive (formatting)\n// nothing else may allocate from the arena until the commit"
+ },
+ "varnish-055": {
+  "before": "function attempt(parts):             // every temporary is allocated and freed on its own\n    tmp = []\n    for p in parts: tmp.append(allocate(len(p)))\n    r = work(tmp)\n    for t in tmp: free(t)\n    return r",
+  "after": "function attempt(arena, parts):      // assumes the arena has room for all parts\n    mark = arena.at\n    tmp = []\n    for p in parts:\n        tmp.append(arena.at)\n        arena.at += len(p)\n    r = work(tmp)\n    arena.at = mark                  // frees everything at once, also on failure\n    return r\n// 53-60x for the allocation work of a scope with many small temporaries\n// a result that points into the scope must be copied out before the rollback"
+ },
+ "zstd-054": {
+  "before": "function begin(ctx, a, b, c):        // sizes in bytes; three allocations and frees for each job\n    free(ctx.x); free(ctx.y); free(ctx.z)\n    ctx.x = allocate(a); ctx.y = allocate(b); ctx.z = allocate(c)",
+  "after": "function begin(ctx, a, b, c):        // ctx starts as {base: none, cap: 0}\n    a = (a + 63) & ~63; b = (b + 63) & ~63     // keep each table aligned\n    if a + b + c > ctx.cap:\n        if ctx.base != none: free(ctx.base)\n        ctx.cap = a + b + c\n        ctx.base = allocate(ctx.cap)\n    ctx.x = ctx.base; ctx.y = ctx.x + a; ctx.z = ctx.y + b\n// 4x for small jobs, over 300x for large ones, where fresh memory is mapped each time\n// tables hold data from the last job: clear what must start at zero; the peak size stays allocated"
+ },
+ "duckstation-242": {
+  "before": "function load_names(lines):\n    names = []\n    for s in lines: names.append(copy_string(s))         // one heap string each\n    return names\nfunction name(names, i): return names[i]",
+  "after": "function load_names(lines):\n    pool = []; at = []\n    for s in lines:\n        at.append(len(pool))\n        extend(pool, s)\n        pool.append(0)               // terminator; or store the length instead\n    return {pool: pool, at: at}\nfunction name(t, i): return string_at(t.pool, t.at[i])\n// 3.5-5.9x to store; random reads 1.0-2.3x, a tie when everything is in cache\n// strings must not contain the terminator; hold offsets, not pointers, while the pool grows"
+ },
+ "haproxy-003": {
+  "before": "function lowest_free(used):          // from id 1 every time\n    id = 1\n    while used.has(id): id += 1\n    used.add(id)\n    return id\nfunction release(used, id): used.remove(id)",
+  "after": "first = [1]                          // every id below first[0] is in use\nfunction lowest_free(used):\n    id = first[0]\n    while used.has(id): id += 1\n    used.add(id)\n    first[0] = id + 1\n    return id\nfunction release(used, id):\n    used.remove(id)\n    first[0] = min(first[0], id)\n// 16-21x with 200 ids in use, 177-231x with 3,000\n// every path that releases an id must lower the hint"
+ },
+ "haproxy-014": {
+  "before": "function move_all(dst, src):         // singly linked lists with head and last\n    n = src.head\n    while n != none:\n        next = n.next\n        n.next = none\n        if dst.last == none: dst.head = n\n        else: dst.last.next = n\n        dst.last = n\n        n = next\n    src.head = none; src.last = none",
+  "after": "function move_all(dst, src):\n    if src.head == none: return\n    if dst.last == none: dst.head = src.head\n    else: dst.last.next = src.head\n    dst.last = src.last\n    src.head = none; src.last = none\n// 1.9x for 4 nodes, several hundred times for 1,000\n// only when nothing in a node has to change, such as an owner pointer"
+ },
+ "jemalloc-008": {
+  "before": "function change(s, i, v):            // s.top is the maximum of s.value\n    s.value[i] = v\n    s.top = max(s.value)             // rescans after every change",
+  "after": "function change(s, i, v):\n    old = s.value[i]\n    s.value[i] = v\n    if v >= s.top: s.top = v\n    else if old == s.top:            // the maximum may be gone: only now rescan\n        m = s.value[0]\n        for x in s.value:\n            m = max(m, x)\n            if m == old: return      // another entry has the same value\n        s.top = m\n// 6.8-7.5x with 16 values, 143-156x with 512, random changes\n// loses its gain when most changes hit the maximum itself"
+ },
+ "kafka-007": {
+  "before": "function expire(items, now):         // items: map from id to deadline\n    out = []\n    for id in items.keys_sorted():\n        if items.get(id) <= now: out.append(id)\n    for id in out: items.remove(id)\n    return out",
+  "after": "earliest = [INF]                     // never later than the real minimum\nfunction track(items, id, deadline):\n    items.put(id, deadline)\n    earliest[0] = min(earliest[0], deadline)\nfunction expire(items, now):\n    out = []\n    if now < earliest[0]: return out           // the common call\n    m = INF\n    for id in items.keys_sorted():\n        if items.get(id) <= now: out.append(id)\n        else: m = min(m, items.get(id))\n    for id in out: items.remove(id)\n    earliest[0] = m\n    return out\n// 14-15x with 16 items, 4-8x with 512, with few calls finding something due\n// removing or extending an item may leave the bound too early: one wasted scan, never a missed item"
+ },
+ "libuv-006": {
+  "before": "function dispatch(slots, ready):     // walks every slot although `ready` says how many are set\n    out = []\n    for i in 0..len(slots):\n        if slots[i] != 0: out.append(i)\n    return out",
+  "after": "function dispatch(slots, ready):     // ready is the exact number of set slots\n    out = []\n    if ready == 0: return out\n    for i in 0..len(slots):\n        if slots[i] != 0:\n            out.append(i)\n            ready -= 1\n            if ready == 0: return out\n    return out\n// 8-43x when the set slots are near the front, 1.6x when 3 are anywhere\n// loses to a vectorised full scan: 0.3x with AVX-512 for 3 anywhere, 0.63x and 0.15x when all are set"
+ },
+ "mesen2-097": {
+  "before": "function draw(sprites, layers):      // every layer scans all sprites\n    out = []\n    for l in 0..layers:\n        for s in sprites:\n            if s.layer == l: out.append(s.id)\n    return out",
+  "after": "function draw(sprites, layers):      // s.layer is below layers\n    bucket = lists(layers)           // filled once per frame, in list order; reuse the storage\n    for s in sprites: bucket[s.layer].append(s.id)\n    out = []\n    for l in 0..layers:\n        for id in bucket[l]: out.append(id)\n    return out\n// 16-176x when the buckets are filled once and scanned many times"
+ },
+ "nginx-004": {
+  "before": "function goes_left(a, b):            // compares the long keys at every level\n    return compare(a.key, b.key) < 0",
+  "after": "function goes_left(a, b):            // hash is computed once and stored in the node\n    if a.hash != b.hash: return a.hash < b.hash\n    return compare(a.key, b.key) < 0           // equal hashes: the full key decides\n// 1.8-1.9x\n// the tree is no longer in key order, so ordered walks and range lookups are gone"
+ },
+ "nginx-015": {
+  "before": "function find(queue, id):            // sorted by id, ascending\n    for i in 0..len(queue):\n        if queue[i] == id: return i\n    return -1",
+  "after": "function find(queue, id):\n    for i in 0..len(queue):\n        if queue[i] >= id:           // passed the place where it would be\n            if queue[i] == id: return i\n            return -1\n    return -1\n// 1.1-1.8x for ids spread evenly, half of them absent; 4.4-337x when the ids wanted are near the front\n// for long arrays use binary search; this suits linked lists"
+ },
+ "pebble-008": {
+  "before": "function overlapping(ranges, a, b):  // sorted, not overlapping; which ones touch a..b, for a < b\n    first = 0; last = 0\n    for i in 0..len(ranges):\n        if ranges[i].end <= a: first = i + 1\n        if ranges[i].start < b: last = i + 1\n    return ranges[first..last]",
+  "after": "function overlapping(ranges, a, b):  // a view, nothing is copied\n    lo = 0; hi = len(ranges)\n    while lo < hi:                   // first range that ends after a\n        m = (lo + hi) >> 1\n        if ranges[m].end <= a: lo = m + 1\n        else: hi = m\n    first = lo; hi = len(ranges)\n    while lo < hi:                   // first range that starts at or after b, searched from there\n        m = (lo + hi) >> 1\n        if ranges[m].start < b: lo = m + 1\n        else: hi = m\n    return ranges[first..lo]\n// 7.6-39x with 2,000 ranges\n// 32 ranges: 1.7-1.9x with SSE2, but 0.65-0.74x against a scan vectorised with AVX-512"
+ },
+ "postgresql-006": {
+  "before": "function lookup(entries, id):        // a list of {id, value}, searched in order\n    for e in entries:\n        if e.id == id: return e.value\n    return none",
+  "after": "function lookup(value_of, id):       // one slot for every possible id; none where nothing is stored\n    if id >= len(value_of): return none\n    return value_of[id]\n// against the list 8-2000x, growing with its length; against binary search 4-29x\n// ids must come from a small dense range: memory follows the largest id, not the number of entries"
+ },
+ "opus-004": {
+  "before": "function place(x, k):                // k unit pulses, one at a time, each after a full search\n    y = array(len(x), 0); xy = 0; yy = 0\n    for p in 0..k:\n        place_one(x, y)              // tries every position; updates y\n    return y",
+  "after": "function place(x, k):                // x holds magnitudes; k is at least 1\n    n = len(x); y = array(n, 0); left = k\n    total = 0\n    for v in x: total += v\n    if k > n and total > 0:          // the cheap projection only pays with many pulses\n        for i in 0..n:\n            y[i] = (k * x[i]) / total          // rounds down, so the sum never exceeds k\n            left -= y[i]\n    for p in 0..left: place_one(x, y)          // at most n - 1 pulses remain\n    return y\n// 8.4-8.6x for 64 pulses in 16 positions, with equal quality scores in that test\n// no gain when pulses are fewer than positions; the result can differ slightly from the full greedy search"
+ },
+ "aeron-007": {
+  "before": "function find(slots, id):            // 1,024 slots, most of them never used\n    for i in 0..len(slots):\n        if slots[i].used and slots[i].id == id: return i\n    return -1",
+  "after": "function find(t, id):                // t.high: one past the highest slot ever used\n    for i in 0..t.high:\n        if t.slots[i].used and t.slots[i].id == id: return i\n    return -1\nfunction insert(t, i, id):\n    t.slots[i] = {used: true, id: id}\n    t.high = max(t.high, i + 1)\n// 21-27x with 20 slots used out of 1,024; a tie with 900 used\n// freed slots may be reused in any order, but high must cover every live one"
+ },
+ "aeron-011": {
+  "before": "held = map()                         // packets that came early: offset -> bytes\nfunction receive(s, offset, data):   // s.out grows only in order; fixed packet boundaries\n    held.put(offset, data)\n    while held.has(len(s.out)):\n        p = held.get(len(s.out))\n        held.remove(len(s.out))\n        extend(s.out, p)",
+  "after": "function receive(s, offset, data):   // s.buf is preallocated for the whole window\n    copy(s.buf, offset, data, 0, len(data))\n    s.high = max(s.high, offset + len(data))\n    s.got[offset / PACKET] = true\n    while s.tail < s.high and s.got[s.tail / PACKET]:\n        s.tail = min(s.tail + PACKET, s.high)  // buf[0..tail] is complete\n// 43-48x in order, 46x with 10% late, over 300x shuffled, against an ordered map\n// PACKET is the fixed packet size (only the last may be shorter); check offset + length against the window"
+ },
+ "curl-018": {
+  "before": "function rate(samples, k):           // bytes in each past second; sums the window at every call\n    s = 0\n    for i in max(0, len(samples) - k)..len(samples): s += samples[i]\n    return s / max(1, min(k, len(samples)))",
+  "after": "SIZE = 8                             // window + 1 entries of {total, time}, times in milliseconds\nfunction sample(r, total, now):      // total bytes so far; r.n counts samples\n    r.ring[r.n % SIZE] = {total: total, time: now}\n    r.n += 1\nfunction rate(r):                    // bytes per second between the oldest and newest sample\n    if r.n < 2: return 0\n    new = r.ring[(r.n - 1) % SIZE]\n    old = r.ring[max(r.n, SIZE) % SIZE]\n    if r.n < SIZE: old = r.ring[0]\n    return ((new.total - old.total) * 1000) / max(1, new.time - old.time)\n// 23-31x with a window of 1,024 samples\n// loses with 8 samples (0.85-0.9x): there the gain is only the use of real elapsed time"
+ },
+ "dolphin-055": {
+  "before": "function find(tree, key):            // ordered map: a multi-word compare at every level\n    n = tree.root\n    while n != none:\n        c = compare(key, n.key)\n        if c == 0: return n.value\n        if c < 0: n = n.left\n        else: n = n.right\n    return none",
+  "after": "function make_key(fields): return {fields: fields, hash: hash(fields)}       // hashed once\nfunction find(t, key):               // open addressing, at least one slot empty\n    i = key.hash & t.mask\n    while t.slot[i] != none:\n        if t.slot[i].hash == key.hash and same(t.slot[i].fields, key.fields): return t.slot[i].value\n        i = (i + 1) & t.mask\n    return none\n// 20-byte keys: 1.3-1.4x with 8 entries, 2.3-2.5x with 64, 4.5-5x with 2,000, 13x with 200,000\n// iteration is no longer in key order"
+ },
+ "dolphin-171": {
+  "before": "history = array(128, -1)             // the last 128 pages; at holds the next position to replace\nat = [0]\nfunction known(page):                // scans from the newest, all 128 on a miss\n    for k in 1..129:\n        if history[(at[0] + 128 - k) & 127] == page: return true\n    history[at[0]] = page\n    at[0] = (at[0] + 1) & 127\n    return false",
+  "after": "way = array(128, -1)                 // 64 sets of 2; -1 is never a page\nolder = array(64, 0)                 // which way of the set to replace next\nfunction known(page):\n    s = page & 63\n    for w in 0..2:\n        if way[2 * s + w] == page:\n            older[s] = 1 - w\n            return true\n    way[2 * s + older[s]] = page\n    older[s] = 1 - older[s]\n    return false\n// 7.8-17x with 40 pages in use, 21-27x with 1,000 pages, 1.2x with 2\n// pages that share a set evict each other earlier: a miss must only cost time, never correctness"
+ },
+ "dolphin-172": {
+  "before": "function find(words, key):           // the data is stored in the other byte order\n    for i in 0..len(words):\n        if swap32(words[i]) == key: return i\n    return -1",
+  "after": "function find(words, key):\n    k = swap32(key)                  // once\n    for i in 0..len(words):\n        if words[i] == k: return i\n    return -1\n// 1.2-1.6x with an early exit; 2.2x with SSE2 when counting every match, 1.2x with AVX-512\n// only for equality and bit masks: order comparisons still need the decoded value"
+ },
+ "dolphin-261": {
+  "before": "function add(index, k, v): index.append({k: k, v: v})    // tree or list with repeated keys\nfunction drop(index, k, v):          // walks all entries of k to find this v\n    for i in 0..len(index):\n        if index[i].k == k and index[i].v == v:\n            remove_at(index, i)\n            return",
+  "after": "function add(index, k, v):           // hash map from key to a hash set of values\n    if not index.has(k): index.put(k, set())\n    index.get(k).add(v)\nfunction drop(index, k, v):\n    if not index.has(k): return\n    index.get(k).remove(v)\n    if index.get(k).size == 0: index.remove(k)\n// 3.7-3.8x with 2,000 values per key\n// loses with few values per key: 0.6x with 2 or 20; keep a small array there"
+ },
+ "dolphin-288": {
+  "before": "function settle(ops):                // whole passes until nothing changes\n    changed = true\n    while changed:\n        changed = false\n        for i in 0..len(ops) - 1:\n            if should_swap(ops[i], ops[i + 1]):\n                t = ops[i]; ops[i] = ops[i + 1]; ops[i + 1] = t\n                changed = true",
+  "after": "function settle(ops):\n    i = 0\n    while i + 1 < len(ops):\n        if should_swap(ops[i], ops[i + 1]):\n            t = ops[i]; ops[i] = ops[i + 1]; ops[i + 1] = t\n            i = max(0, i - 1)        // only the pair before can have become swappable\n        else: i += 1\n// 1.1-1.35x with 32 or 1,000 entries and few swaps\n// should_swap must depend only on the two neighbours and must never undo a swap"
+ },
+ "duckdb-022": {
+  "before": "function skip(r, count):             // width-bit values packed back to back\n    for i in 0..count:\n        r.bit += r.width\n        while r.bit >= 64:\n            r.bit -= 64\n            r.word += 1",
+  "after": "function skip(r, count):\n    at = r.word * 64 + r.bit + count * r.width\n    r.word = at >> 6\n    r.bit = at & 63\n// constant time: several hundred times for 1,000 values\n// only while every value has the same width; add up the block sizes when it changes per block"
+ },
+ "duckstation-310": {
+  "before": "function run_now(queue, e, ticks):   // queue is sorted by due time\n    unlink(queue, e)\n    e.due = 0\n    insert_sorted(queue, e)          // to the front\n    e.run(ticks)\n    unlink(queue, e)\n    e.due = ticks + e.period\n    insert_sorted(queue, e)          // walks back to about where it was",
+  "after": "function run_now(queue, e, ticks):\n    e.run(ticks)                     // e keeps its place in the queue\n    e.due = ticks + e.period\n    if in_order(e): return           // still between its two neighbours\n    unlink(queue, e)\n    insert_sorted(queue, e)\n// 12-23x with 8 events, 83-156x with 64, when the event returns to the same place\n// the callback must not expect e to be at the front, nor reschedule e itself"
+ },
+ "envoy-012": {
+  "before": "function find(c, name):              // compares names one by one\n    for i in 0..len(c.items):\n        if c.items[i].name == name: return c.items[i].value\n    return none",
+  "after": "LIMIT = 16\nfunction find(c, name):              // c.index starts as none; names are unique\n    if c.index == none:\n        if len(c.items) <= LIMIT:\n            for i in 0..len(c.items):\n                if c.items[i].name == name: return c.items[i].value\n            return none\n        c.index = map()              // built by the first lookup past the limit\n        for i in 0..len(c.items): c.index.put(c.items[i].name, i)\n    if not c.index.has(name): return none\n    return c.items[c.index.get(name)].value\nfunction add(c, item):\n    c.items.append(item)\n    if c.index != none: c.index.put(item.name, len(c.items) - 1)\n// 1.0-1.2x at 16 entries, 4x at 64, 25-27x at 512\n// an index at 4 or 8 entries loses (0.3-0.6x), hence the limit; removals must also fix the index"
+ },
+ "envoy-017": {
+  "before": "function render(entries):            // {name, value}; sorts all entries, comparing long names each time\n    out = []\n    for e in sort_by_name(entries): out.append(e)        // stable sort\n    return out",
+  "after": "function render(entries):\n    group = map()                    // name -> its entries, in arrival order\n    for e in entries:\n        if not group.has(e.name): group.put(e.name, [])\n        group.get(e.name).append(e)\n    out = []\n    for name in group.keys_sorted():           // only the distinct names are sorted\n        for e in group.get(name): out.append(e)\n    return out\n// 20,000 entries with string names: 1.5x with 50 names, 1.15-1.2x with 2,000\n// loses with integer keys (0.2-0.4x); not sorting at all, where allowed, saves over 100x"
+ },
+ "pcsx2-016": {
+  "before": "function find(cache, key):           // fixed order\n    for i in 0..len(cache):\n        if cache[i].key == key: return cache[i]\n    return none",
+  "after": "function find(cache, key):           // cache is an array of pointers\n    for i in 0..len(cache):\n        if cache[i].key == key:\n            e = cache[i]\n            for j in 0..i: cache[i - j] = cache[i - j - 1]         // one block move\n            cache[0] = e             // most recent first\n            return e\n    return none\n// 4-4.8x when 90% of lookups go to 5 of 200 entries\n// loses with uniform lookups: 0.63-0.73x, because every hit also moves entries"
+ },
+ "pcsx2-042": {
+  "before": "function pad_left(out, text, width):\n    while width > len(text):\n        append(out, ' ')             // a capacity check for each space\n        width -= 1\n    append_all(out, text)",
+  "after": "function pad_left(out, text, width):\n    if width > len(text): append_n(out, ' ', width - len(text))      // one check, one fill\n    append_all(out, text)\n// 6x for 54 spaces\n// loses for 2 spaces: 0.6x, where the loop is cheaper than the call"
+ },
+ "pcsx2-057": {
+  "before": "function find_mark(data, from, end): // exactly one position matches\n    for i in from..end:\n        if is_mark(data, i): return i\n    return -1",
+  "after": "function find_mark(data, from, end, guess):    // guess is in from..end\n    k = 0\n    while guess - k >= from or guess + k < end:\n        if guess - k >= from and is_mark(data, guess - k): return guess - k\n        if guess + k < end and is_mark(data, guess + k): return guess + k\n        k += 1\n    return -1\n// 169x when the mark is 777 positions from the guess in a range of 524,288\n// loses badly (0.02x) when it lies near the start of the range and far from the guess\n// with several matches it returns the nearest, not the first"
+ },
+ "pcsx2-174": {
+  "before": "function find(bucket, key):          // {entries, n}\n    for i in 0..bucket.n:            // loads and checks a length\n        if bucket.entries[i].key == key: return bucket.entries[i].code\n    return none",
+  "after": "function find(bucket, key):          // one pointer; the list ends with an entry whose code is none\n    i = 0\n    loop:\n        if bucket[i].key == key: return bucket[i].code\n        if bucket[i].code == none: return none\n        i += 1\n// all lookups hit: 1.7x with 2 entries per bucket, 1.3x with 8\n// the sentinel's key may equal a real key: its code is none, so the answer is still right"
+ },
+ "pebble-011": {
+  "before": "function run(keys, limits):          // keys ascending; report each limit when a key reaches it\n    fired = array(len(limits), false); out = []\n    for k in keys:\n        for i in 0..len(limits):     // every limit, for every key\n            if not fired[i] and k >= limits[i]:\n                fired[i] = true\n                out.append({limit: i, key: k})\n    return out",
+  "after": "function run(keys, limits):\n    heap = heap_of(limits)           // min-heap of {at, index}, smallest at first, then index\n    out = []\n    next = INF\n    if len(heap) > 0: next = heap_top(heap).at\n    for k in keys:\n        while k >= next:             // one compare for nearly every key\n            out.append({limit: heap_pop(heap).index, key: k})\n            next = INF\n            if len(heap) > 0: next = heap_top(heap).at\n    return out\n// 3-4x with 2 limits, 18x with 16, over 500x with 500\n// limits passed by the same key are reported in order of limit, not of index"
+ },
+ "ppsspp-135": {
+  "before": "function touching(items, a, end):    // items overlapping a..end, a < end; items are never empty\n    out = set()\n    for x in items:\n        if x.start < end and x.end > a: out.add(x)\n    return out",
+  "after": "function insert(bucket, x):          // bucket: a map from page number to items; pages of 4 KB\n    for p in (x.start >> 12)..=((x.end - 1) >> 12):\n        if not bucket.has(p): bucket.put(p, [])\n        bucket.get(p).append(x)\nfunction touching(bucket, a, end):\n    out = set()                      // an item on two pages must count once\n    for p in (a >> 12)..=((end - 1) >> 12):\n        if bucket.has(p):\n            for x in bucket.get(p):\n                if x.start < end and x.end > a: out.add(x)\n    return out\n// 64-byte ranges: 7-10x with 30 items, 70-220x with 2,000\n// loses for a 1 MB range: 0.05-0.07x with 30 items, 0.24-0.82x with more; scan all items there"
+ },
+ "ppsspp-178": {
+  "before": "function find(list, a):              // ranges linked in address order; the first starts at 0\n    n = list.first\n    while n.next != none and n.next.start <= a: n = n.next\n    return n",
+  "after": "function find(list, a):              // head[s]: the range that contains address s << 16\n    n = list.head[a >> 16]\n    while n.next != none and n.next.start <= a: n = n.next\n    return n\nfunction split(list, n, at):         // n.start < at < end of n\n    m = {start: at, next: n.next}\n    n.next = m\n    for s in ((at + 0xFFFF) >> 16)..len(list.head):\n        if list.head[s] != n: return           // slices from at to the end of the old range\n        list.head[s] = m\n    return\n// 64-68x with 100 ranges, over 10,000x with 20,000\n// merging must redirect the slices that pointed to the removed range"
+ },
+ "redis-002": {
+  "before": "function remove(list, client):       // walks to the node that holds client\n    n = list.next                    // list is a ring with a sentinel node\n    while n != list:\n        if n.client == client:\n            n.prev.next = n.next\n            n.next.prev = n.prev\n            return\n        n = n.next",
+  "after": "function add(list, client):\n    n = {client: client, prev: list.prev, next: list}\n    list.prev.next = n\n    list.prev = n\n    client.node = n                  // remembered; or embed the links in the client\nfunction remove(list, client):\n    n = client.node\n    if n == none: return\n    n.prev.next = n.next\n    n.next.prev = n.prev\n    client.node = none\n// 370-380x with 2,000 members, no reliable gain with 16\n// every path that unlinks the node must clear the handle"
+ },
+ "sqlite-005": {
+  "before": "function insert(t, x):               // sorted blocks of up to 4 (real: 128); a full search each time\n    b = find_block(t, x)             // the first block whose last element is not below x, else the last\n    insert_sorted(t.blocks[b], x)\n    if len(t.blocks[b]) == 4: split_half(t, b)",
+  "after": "function insert(t, x):               // t.blocks holds at least one block, empty only when t is\n    last = t.blocks[len(t.blocks) - 1]\n    if len(last) == 0 or x >= last[len(last) - 1]:\n        if len(last) == 3: t.blocks.append([x])          // a fresh block, nothing is moved\n        else: last.append(x)\n        return\n    b = find_block(t, x)\n    insert_sorted(t.blocks[b], x)\n    if len(t.blocks[b]) == 4: split_half(t, b)\n// 8.7-13x for sorted input, 5-7x with 5% late arrivals\n// blocks end up full, so later inserts in the middle split at once"
+ },
+ "rocksdb-005": {
+  "before": "function delay(queue, x):            // min-heap; x never decreases from one call to the next\n    heap_push(queue, x)\n    if len(queue) > DEPTH: return heap_pop(queue)\n    return none",
+  "after": "function delay(queue, x):            // a FIFO already is in order\n    assert(len(queue) == 0 or x >= queue[len(queue) - 1])\n    push_back(queue, x)\n    if len(queue) > DEPTH: return pop_front(queue)\n    return none\n// 4.9-5.3x with 16 waiting, 3.7-3.8x with 4,096\n// one item out of order silently breaks the result, so keep the assertion"
+ },
+ "rocksdb-010": {
+  "before": "function garbage(files, live_files, candidates):\n    live = set()\n    for f in live_files: live.add(f)           // all of them, to judge a few\n    out = []\n    for c in candidates:\n        if not live.has(c): out.append(c)\n    return out",
+  "after": "function garbage(ref_count, candidates):       // index kept up to date as files gain and lose users\n    out = []\n    for c in candidates:\n        if not ref_count.has(c): out.append(c)\n    return out\n// 50 candidates: 3.5x with 100 live files, over 1,000x with 100,000\n// a file that never becomes a candidate leaks: keep an occasional full sweep"
+ },
+ "rocksdb-016": {
+  "before": "function replay(log):                // {add, id}; an id is added at most once, deleted only after\n    added = []; deleted = set()\n    for r in log:\n        if r.add: added.append(r.id)\n        else: deleted.add(r.id)\n    out = []\n    for id in added:\n        if not deleted.has(id): out.append(id)\n    return sorted(out)",
+  "after": "function replay(log):\n    live = set()                     // never larger than the real live set\n    for r in log:\n        if r.add: live.add(r.id)\n        else: live.remove(r.id)\n    return sorted(live.list())\n// 1.3x when 90% of the adds are later deleted, and memory follows the live set\n// loses when nothing is deleted: 0.05-0.07x, since every add now costs a hash insert"
+ },
+ "seastar-005": {
+  "before": "function rebuild(table, nodes):      // hashes every key again\n    for n in nodes:\n        b = hash(n.key) & (len(table) - 1)\n        n.next = table[b]\n        table[b] = n",
+  "after": "function make_node(key): return {key: key, hash: hash(key), next: none}\nfunction rebuild(table, nodes):\n    for n in nodes:\n        b = n.hash & (len(table) - 1)          // the stored hash; the key is not touched\n        n.next = table[b]\n        table[b] = n\nfunction matches(n, key, h):         // and a cheap rejection in every lookup\n    return n.hash == h and same(n.key, key)\n// 21-22x for rebuilding with 38-byte keys\n// costs 4 to 8 bytes per entry; pointless for integer keys"
+ },
+ "seastar-013": {
+  "before": "function drop_front(q, n):           // chunks of CHUNK items; n is at most the item count\n    for i in 0..n:\n        q.head += 1\n        if q.head == CHUNK:\n            recycle(pop_first(q.chunks))\n            q.head = 0",
+  "after": "function drop_front(q, n):\n    while n >= CHUNK - q.head:       // whole chunks\n        n -= CHUNK - q.head\n        recycle(pop_first(q.chunks))\n        q.head = 0\n    q.head += n\n// 33-100x; the cost follows the number of chunks\n// items that need a destructor must still be visited one by one"
+ },
+ "tigerbeetle-007": {
+  "before": "function merge(a, b):                // the general k-way merge: a heap of stream heads\n    return merge_streams([a, b])",
+  "after": "function merge(a, b):                // two sorted arrays already in memory\n    out = []; i = 0; j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:             // ties come from a first\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    extend(out, a[i..len(a)])\n    extend(out, b[j..len(b)])\n    return out\n// 6-9x for runs of 100, 2.2-3.1x for runs of 100,000"
+ },
+ "ppsspp-087": {
+  "before": "function record(items):\n    list = []\n    for x in items: list.append(x)\n    h = 0\n    for x in list: h = ((h * 31) + x) & 0xFFFFFFFF       // a second pass over everything\n    return {list: list, hash: h}",
+  "after": "function record(items):\n    list = []; h = 0\n    for x in items:\n        list.append(x)\n        h = ((h * 31) + x) & 0xFFFFFFFF        // x is still in a register\n    return {list: list, hash: h}\n// 1.3x for 100 and for 1 million 16-byte items\n// anything that edits an item later must recompute the hash"
+ },
+ "ppsspp-100": {
+  "before": "function grid(p, n, m):              // weight() is a cubic polynomial\n    out = []\n    for i in 0..n:\n        for j in 0..m: out.append(weight(p, i, n) * weight(p, j, m))       // 2 * n * m evaluations\n    return out",
+  "after": "function grid(p, n, m):\n    row = array(m, 0)\n    for j in 0..m: row[j] = weight(p, j, m)    // depends on j only\n    out = []\n    for i in 0..n:\n        w = weight(p, i, n)\n        for j in 0..m: out.append(w * row[j])\n    return out                       // n + m evaluations\n// 3x for a 64 by 64 grid with four weights per axis"
+ },
+ "ppsspp-150": {
+  "before": "function step(s, found):             // s.all: everything so far; s.index: a set of what was processed\n    extend(s.all, found)\n    for x in s.all: s.index.add(x)   // everything again at each step",
+  "after": "function step(s, found):\n    for x in found: s.index.add(x)   // only what is new\n    extend(s.all, found)\n// 2.8x after 10 steps, 62-64x after 300: the old cost is quadratic\n// only when old items never need another look because of the new ones"
+ },
+ "pcsx2-201": {
+  "before": "function retire(slots, now):         // looks for the oldest enabled slot, again and again\n    out = []\n    loop:\n        best = -1\n        for i in 0..len(slots):\n            if slots[i].enabled and (best == -1 or slots[i].done_at < slots[best].done_at): best = i\n        if best == -1 or slots[best].done_at > now: return out\n        slots[best].enabled = false\n        out.append(slots[best].id)",
+  "after": "function retire(q, now):             // q.ring in issue order; positions head..tail are waiting\n    out = []\n    while q.head != q.tail:\n        e = q.ring[q.head & (len(q.ring) - 1)]\n        if e.done_at > now: return out         // everything behind it finishes later\n        out.append(e.id)\n        q.head += 1\n    return out\n// 5x with 4 slots, 10-12x with 8, 70-88x with 64\n// only when entries finish in the order they were issued"
+ },
+ "pcsx2-098": {
+  "before": "function erase_range(list, a, b):    // sorted array; removes positions a..b\n    for i in a..b: remove_at(list, a)          // shifts the whole tail each time",
+  "after": "function erase_range(list, a, b):\n    n = len(list)\n    copy(list, a, list, b, n - b)    // one move; source and destination overlap\n    truncate(list, n - (b - a))\n// 7-10x for 10 of 100 items, about 540x for 2,000 of 20,000"
+ },
+ "postgresql-019": {
+  "before": "function pack(ids): return ids       // sorted, 8 bytes each\nfunction unpack(ids): return ids",
+  "after": "function pack(ids):                  // sorted: store the gaps, 7 bits per byte, low bits first\n    out = []; last = 0\n    for id in ids:\n        d = id - last\n        last = id\n        while d > 127:\n            out.append((d & 127) | 128)        // the top bit says that more follows\n            d = d >> 7\n        out.append(d)\n    return out\nfunction unpack(bytes):\n    out = []; id = 0; d = 0; shift = 0\n    for b in bytes:\n        d = d | ((b & 127) << shift); shift += 7\n        if b < 128:\n            id += d\n            out.append(id); d = 0; shift = 0\n    return out\n// 8x less memory with gaps below 100, 2.8x with gaps up to 100,000\n// scanning in memory loses: 0.1x and 0.03x of a plain array; pays only when it saves I/O or fits in memory"
+ },
+ "rocksdb-007": {
+  "before": "function seek(list, key):            // skip list; list.head has a next pointer for every level\n    p = list.head; l = list.levels - 1\n    while l >= 0:\n        n = p.next[l]\n        if n != none and compare(n.key, key) < 0: p = n\n        else: l -= 1\n    return p.next[0]",
+  "after": "function seek(list, key):\n    p = list.head; l = list.levels - 1; rejected = none\n    while l >= 0:\n        n = p.next[l]\n        if n == rejected: l -= 1     // none, or a node already known to be at or after key\n        else if compare(n.key, key) < 0: p = n\n        else:\n            rejected = n\n            l -= 1\n    return p.next[0]\n// 1.1x with 10,000 string keys, no gain with 32\n// after a rejection none cannot appear again on a lower level, so one test covers both cases"
+ },
+ "varnish-018": {
+  "before": "function find(list, key):            // busy entries are mixed in, often in front\n    for e in list:\n        if e.ready and e.key == key: return e\n    return none",
+  "after": "function finish(list, e):            // called when e becomes ready; until then it sits at the tail\n    e.ready = true\n    move_to_front(list, e)\nfunction find(list, key):\n    for e in list:\n        if not e.ready: return none  // only busy entries from here on\n        if e.key == key: return e\n    return none\n// half the entries busy and in front before: 1.6-1.9x with 16 entries, 15-22x with 400\n// new entries must be added at the tail; with several ready entries of one key the most recent wins"
+ },
+ "sqlite-010": {
+  "before": "function replace(list, key, value):  // sorted by key; key is present\n    i = lower_bound(list, key)\n    remove_at(list, i)               // shifts the tail down\n    i = lower_bound(list, key)       // searches again\n    insert_at(list, i, {key: key, value: value})         // and shifts it back up",
+  "after": "function replace(list, key, value):\n    list[lower_bound(list, key)].value = value           // same size, same place\n// 10x with 32 records, 64-70x with 4,000\n// only when the new record has the same size and key; otherwise take the general path"
+ },
+ "nginx-061": {
+  "before": "function add(chain, at, n):          // one allocated descriptor for every piece\n    chain.append({at: at, len: n})",
+  "after": "function add(chain, at, n):\n    if len(chain) > 0:\n        last = chain[len(chain) - 1]\n        if last.at + last.len == at:           // directly after the previous piece\n            last.len += n\n            return\n    chain.append({at: at, len: n})\n// 42x for 2,000 adjoining pieces, and one descriptor instead of 2,000 for the later write\n// check any limit on the length of one descriptor, and that both pieces share one owner"
+ },
+ "kafka-013": {
+  "before": "function place(items, m):            // each item goes to the first member with the lowest load\n    load = array(m, 0); out = []\n    for i in 0..items:\n        best = 0\n        for k in 1..m:\n            if load[k] < load[best]: best = k\n        load[best] += 1\n        out.append(best)\n    return out",
+  "after": "function place(items, m):            // m is at least 1\n    load = array(m, 0); out = []\n    level = 0; k = 0                 // no member before k has load == level\n    for i in 0..items:\n        while load[k] != level:\n            k += 1\n            if k == m:               // nobody is left at this level: remember it, start the next\n                level += 1\n                k = 0\n        load[k] += 1\n        out.append(k)\n    return out\n// 23x with 20 members, 2,500x with 2,000, against a rescan from the lowest level\n// restart level and cursor whenever a load can go down"
+ },
+ "kafka-009": {
+  "before": "function quotas(items, m):           // deals the items one at a time to the least loaded member\n    load = array(m, 0)\n    for i in 0..items:\n        best = 0\n        for k in 1..m:\n            if load[k] < load[best]: best = k\n        load[best] += 1\n    return load",
+  "after": "function quotas(items, m):           // m is at least 1\n    load = []\n    for k in 0..m:\n        q = items / m                // integer division\n        if k < items % m: q += 1     // the first ones take the remainder\n        load.append(q)\n    return load\n// 30-35x with 20 members, 90-117x with 2,000, against a heap of loads\n// only when every member may take every item"
+ },
+ "curl-014": {
+  "before": "function same_name(a, b):            // ignores ASCII case\n    if len(a) != len(b): return false\n    for i in 0..len(a):\n        if lower(a[i]) != lower(b[i]): return false\n    return true",
+  "after": "function same_name(a, b):\n    if len(a) != len(b): return false\n    if equal_bytes(a, b): return true          // the likely answer: identical\n    for i in 0..len(a):\n        if lower(a[i]) != lower(b[i]): return false\n    return true\n// 8.5-8.9x when 98% of the pairs are identical\n// 0.95-0.97x when they never are"
+ },
+ "redis-003": {
+  "before": "function find(names, name):          // compares with every name\n    for i in 0..len(names):\n        if names[i] == name: return i\n    return -1",
+  "after": "function build(names):               // once; again whenever the names change\n    index = map()\n    for i in 0..len(names):\n        if not index.has(names[i]): index.put(names[i], i)\n    return index\nfunction find(index, name):\n    if index.has(name): return index.get(name)\n    return -1\n// hash: 1.2x with 16 names, 7x with 100; sorted array and binary search: 1.0x, 2.5-2.9x, 21-23x with 2,000\n// loses with 6 names: 0.55x for both"
+ },
+ "redis-016": {
+  "before": "function insert(list, item):         // ordered by time; walks from the oldest entry\n    p = list                         // list is a ring with a sentinel node\n    while p.next != list and p.next.time <= item.time: p = p.next\n    link_after(p, item)",
+  "after": "function insert(list, item):         // new items are nearly always the latest\n    p = list.prev                    // so walk back from the newest\n    while p != list and p.time > item.time: p = p.prev\n    link_after(p, item)\n// 2,000 items: 480x when always the newest, 180x with 20% late by a few places\n// input in reverse order now meets the worst case instead"
+ },
+ "postgresql-089": {
+  "before": "function acquire(size): return allocate(size)            // general allocator, one free for each\nfunction release(p): free(p)",
+  "after": "function acquire(g, size):           // blocks of BLOCK bytes aligned to BLOCK; size is at most BLOCK - 16\n    size = (size + 15) & ~15\n    if g.block == none or g.used + size > BLOCK:\n        if g.block != none:\n            header(g.block).closed = true\n            if header(g.block).live == 0: free_block(g.block)\n        g.block = new_block()        // header {live: 0, closed: false} in the first 16 bytes\n        g.used = 16\n    p = g.block + g.used\n    g.used += size\n    header(g.block).live += 1\n    return p\nfunction release(p):\n    b = p & ~(BLOCK - 1)             // the block is found from the address\n    header(b).live -= 1\n    if header(b).live == 0 and header(b).closed: free_block(b)\n// first in, first out lifetimes: 10x with 50 live, 2.4-2.6x with 5,000\n// one long-lived object keeps its whole block; the open block is freed at shutdown"
+ },
+ "redis-064": {
+  "before": "function set_value(o, text): o.text = text\nfunction increment(o, by):           // parses and formats each time\n    o.text = to_text(to_int(o.text) + by)\nfunction get_text(o): return o.text",
+  "after": "function set_value(o, text):\n    n = parse_exact_int(text)        // none unless to_text(n) gives back the same text\n    if n != none:\n        o.tag = INT; o.value = n     // in the slot itself\n    else:\n        o.tag = TEXT; o.value = text\nfunction increment(o, by):           // o.tag must be INT, else report an error\n    o.value += by\nfunction get_text(o):\n    if o.tag == INT: return to_text(o.value)\n    return o.value\n// numeric reads: 14x with 1,000 values, 27-32x with 200,000\n// loses when values are mostly read back as text: 0.35x; texts such as 007 or +5 must stay text"
+ },
+ "redis-069": {
+  "before": "function set_int(slot, v): slot.p = box(v)     // a heap object for each number\nfunction get_int(slot): return unbox(slot.p)",
+  "after": "struct Slot: kind: u8, union { p: pointer, i: i64, d: f64 }\nfunction set_int(slot, v):           // free what p owned first if kind was a pointer\n    slot.kind = INT; slot.u = v      // stored in the slot\nfunction get_int(slot): return slot.u\n// replacing: 64-112x; random reads 1.6-1.7x with 200,000 values\n// no reliable gain for reads (0.6-1.2x) while everything is in cache\n// always test kind before using the union"
+ },
+ "pebble-034": {
+  "before": "function lower_bound(rows, k):       // rows of 48 bytes: {key, seq, value}; keys sorted\n    lo = 0; hi = len(rows)\n    while lo < hi:\n        m = (lo + hi) >> 1\n        if rows[m].key < k: lo = m + 1\n        else: hi = m\n    return lo",
+  "after": "function lower_bound(block, k):      // block: {key: [...], seq: [...], value: [...]}\n    lo = 0; hi = len(block.key)\n    while lo < hi:\n        m = (lo + hi) >> 1\n        if block.key[m] < k: lo = m + 1\n        else: hi = m\n    return lo\nfunction row(block, i):              // a full row gathers from every column\n    return {key: block.key[i], seq: block.seq[i], value: block.value[i]}\n// scanning the keys: 4-7.6x; binary search over 4,096 rows: 1.8-1.9x\n// binary search over 128 rows is mixed: 1.4x, and 0.6x in the AVX-512 build"
+ },
+ "postgresql-084": {
+  "before": "function find(index, key):           // sorted copies of the wide keys, each with its row\n    i = lower_bound(index, key)      // compares 40 bytes and more per step\n    if i < len(index) and same(index[i].key, key): return index[i].row\n    return -1",
+  "after": "function find(index, rows, key):     // sorted {h, row}: a 32-bit hash instead of the key\n    h = hash(key) & 0xFFFFFFFF\n    i = lower_bound_hash(index, h)\n    while i < len(index) and index[i].h == h:            // several keys may share a hash\n        if same(rows[index[i].row].key, key): return index[i].row     // recheck the real key\n        i += 1\n    return -1\n// 2.2x with 1,000 keys, 2.9-3x with 300,000, and a much smaller index\n// equality only: no ranges, no ordering"
+ }
+}

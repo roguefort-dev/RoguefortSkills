@@ -1,4 +1,4 @@
-# Dolphin — technique cards (260)
+# Dolphin — technique cards (258)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dolphin-NNN " dolphin.md
 
@@ -329,14 +329,6 @@ Why it is faster: —
 Applies elsewhere: virtual-DOM diffing, skipping `glUniform` calls when values are unchanged, dirty-checking a config block before writing it to flash.
 Watch out: —
 Seen in Dolphin: `SetMultiVSConstant4fv` in the DX9 plugin compared and copied `lastVSconstants` component by component in two nested loops. It is now: `if (memcmp(&lastVSconstants[n], f, count*16)) { memcpy(...); D3D::SetVertexShaderConstantF(...); }` 7923903f92 2010-05 “A minor speed up for SetMultiVSConstant4fv()” • Also seen in PCSX2 (pcsx2-139): `GSUniformBufferOGL::cache_upload()` keeps a 32-byte-aligned `cache` of the previous contents and calls `upload()` only if `memcmp` differs. Earlier, the PS constant-buffer cache was trimmed so it skips fields that derive from others (MinMax follows WH and MskFix), and compares `GSVector4i` lanes in place instead of copying them to the stack first. fa15d7fd2 2016-05 “gsdx ogl: generic code to cache uniform buffer” · 6fe9ee387 2014-10 “gsdx-ogl: optimize the PS cb cache” • Also seen in libuv (libuv-013): 1282d64868 2012-08-23 Each watcher keeps `events` (applied) and `pevents` (wanted). `uv__io_poll` does `if (w->events == w->pevents) continue;`, and kqueue emits EV_ADD only for newly appearing filters. • c98083ef26 2013-02-22 The check moves to `uv__io_start`, so an unchanged watcher is never queued (event ports excepted, since they re-arm every tick). 52ae826492 2017-02-15 simplifies that hot-path check. • b57dc51116 2026-08-20 Mirrors it in `uv__io_stop`, typically `uv__io_stop(POLLOUT)` after a synchronously completed write. Main-thread wakeups per round trip fell from 2.0 to 1.0, process CPU time fell 31% for embedders, and plain `uv_run` used 7.5% less CPU. • 80f6a9c643 2013-01-10 `uv__nonblock`/`uv__cloexec`: "Bail out now if already set/clear" omits the second `fcntl()`. 550147fd67 2015-01-12 `uv_tty_set_mode` returns early when the mode is unchanged. • a9e95a33bc 2014-12-27 An attempt to set `SO_REUSEADDR` only after `bind()` hit EADDRINUSE ("saves a system call in what is normally the common case") was reverted in ebc50aee1d 2014-12-29 after IPv6-disabled test regressions. • Also seen in memcached (memcached-011): 32f382b605 2003-05-27 `update_event()`: `if (c->ev_flags == new_flags) return;` before `event_del`/`event_set`/`event_add`. • 60a5ff1fc8 2003-08-12 `set_cork()` caches `is_corked` to skip redundant `setsockopt` calls. • a85a6e15d3 2008-04-29 Skips `memmove` when source equals destination (`if (c->ritem != c->rcurr)`). • 833a7234bb 2023-02-21 Proxy write and timeout helpers check `event_pending` before adding or removing an event, avoiding redundant `epoll_ctl` calls. • 48e6702582 2023-06-27 The IO-return notify path documents the contract that "we are only guaranteed to get syscalls if the queue is empty". • fd94be90ab 2023-06-28 `proxy_submit_cb` sets `do_notify` only if the IO thread's inbound queue was empty before the concat. Later producers skip the eventfd write.
-
-### dolphin-059 — Collapse a row-by-row copy into one memcpy when the strides match
-Lens: memory-layout · Source: Dolphin · Also: Mesen2
-Principle: If the source and destination pitches are equal and no per-pixel conversion is needed, the 2D copy is really one contiguous block. A single large `memcpy` moves it at full memory bandwidth, with no per-row loop overhead.
-Why it is faster: —
-Applies elsewhere: image libraries that check `stride == width*bpp`, framebuffer blits, and NumPy's contiguous fast path.
-Watch out: The same test collapses per-row fills into one memset.
-Seen in Dolphin: `CreateTexture2D`/`ReplaceTexture2D` (D3D9, A8R8G8B8) now check `if (pitch*4 == Lock.Pitch && !swap_r_b) memcpy(Lock.pBits, buffer, Lock.Pitch*height);` and fall back to the row loop otherwise. The commit says EFB-to-RAM copies, which upload big textures, get faster. 4f10ded2b6 2010-05 “Slightly optimize uploading D3DFMT_A8R8G8B8 data to textures” • Also seen in Mesen2 (mesen2-108): `Renderer::DrawScreen` and `DrawHud` on Windows used a per-row `memcpy` into the mapped D3D11 texture. They now check `if(rowPitch != dd.RowPitch)` to keep the row loop, and otherwise call `memcpy(surfacePointer, videoBuffer, rowPitch * height)`. af2afc4c 2023-10 “Reduced CPU usage for HUDs and when paused” • Also seen in Dolphin (dolphin-308): Clearing a skipped EFB copy now does `std::memset(dst, clear_byte, bytes_per_row * num_blocks_y)` when `bytes_per_row == stride`. The XFB clear dropped x86-only SSE intrinsics and memcpy's a `static constexpr` 32-byte pattern, so ARM gets vectorised code too. d74e757bad 2026-09 “TextureCacheBase: Optimize EFB and XFB uninitialization”
 
 ### dolphin-060 — Trigger a transfer once, when its final parameter is written
 Lens: io · Source: Dolphin
@@ -1319,7 +1311,7 @@ Lens: algorithms · Source: Dolphin
 Principle: A member-wise `operator<` built with `std::tie` compiles into a long, branchy chain, and it runs on every map lookup. If the key is plain bytes and padding is zeroed in the constructor and copy operations, a single `memcmp` gives a valid total order and runs as a vectorized compare.
 Why it is faster: —
 Applies elsewhere: hashing and comparing pipeline-state structs in Vulkan/D3D12 renderers, and composite keys in in-memory indexes.
-Watch out: —
+Watch out: Measured: ordered lookups on 40-byte keys ran at 0.5x (first field decides) to 0.85x of field-by-field; equality gained 3.2x only with AVX-512.
 Seen in Dolphin: `GXPipelineConfig`/`GXUberPipelineConfig`, looked up on every draw, gained a `memset` constructor and `memcpy` copy operations. `operator<`/`==` became `std::memcmp(this, &rhs, sizeof(*this))`. 590307b94c 2018-02 “ShaderCache: Use memcmp for comparing pipeline UIDs”
 
 ### dolphin-220 — Binary-search a dynamic index instead of switching on it
@@ -1599,7 +1591,7 @@ Lens: algorithms · Source: Dolphin
 Principle: A `multimap` (a red-black tree) makes "remove this one value under key K" an O(n) scan over K's range, plus tree rebalancing. Store `unordered_map<K, unordered_set<V>>` instead. Lookup, insert and erase of a specific value all become expected O(1).
 Why it is faster: —
 Applies elsewhere: reverse dependency graphs in build systems, pub/sub subscriber maps, followers indexes, and DOM event-listener registries.
-Watch out: —
+Watch out: Measured: with 2 or 20 values per key, hash sets ran at 0.57-0.66x of scanned lists.
 Seen in Dolphin: `JitBaseBlockCache::links_to` changed from `std::multimap<u32, JitBlock*>` to `std::unordered_map<u32, std::unordered_set<JitBlock*>>`. `DestroyBlock` now does `it->second.erase(&block)` instead of an `equal_range` erase loop. Profiling had shown `DestroyBlock` above 50% of CPU time. According to the commit message, 7-second stutters in an invalidation-heavy game dropped to about 0.7 seconds. c812ab6a63 2021-04 “Jit: Optimize block link queries by using hash tables”
 
 ### dolphin-262 — Call hot helpers through a custom, minimal calling convention
@@ -1887,7 +1879,7 @@ Lens: memory-layout · Source: Dolphin
 Principle: On common 64-bit ABIs, a trivially copyable struct of 16 bytes or less is passed and returned in two registers, while a larger one goes through memory. Order fields from largest to smallest to remove padding, and encode less eagerly, until the struct fits.
 Why it is faster: —
 Applies elsewhere: `Result`/`Option` types, span or slice structs, and small geometry types passed by value in hot math code.
-Watch out: —
+Watch out: Measured: under the Windows x64 calling convention, 16-byte structs still pass through memory and gained nothing (0.99-1.0x); SysV gained 4.4-5.8x.
 Seen in Dolphin: The x64 emitter's `OpArg` moved `u64 offset` first and `u8 scale` last, which brings it to 16 bytes. The ARM64 `FixupBranch` now stores a pre-encoded `instruction` word and patches only the distance in `SetJumpTarget`, which removed the type, condition and register fields. 283218bc29 2026-01 “x64Emitter: Reduce padding in OpArg” · 819553ea4a 2026-08 “Arm64Emitter: Make FixupBranch smaller”
 
 ### dolphin-306 — Bit-pack cache keys
@@ -1953,14 +1945,6 @@ Why it is faster: —
 Applies elsewhere: register coalescing in compiler backends, and hand-written inner loops that reuse the output register as an accumulator.
 Watch out: —
 Seen in Dolphin: JitArm64 `WriteExit`/`FakeLKExit` accept an `exit_address_after_return_reg` and push it directly instead of running `MOVI2R` again. `subfic` and several other instructions allocate a temp only when `d == a`; otherwise they compute in `RD`. 7daa19f40d 2023-08 “JitArm64: Avoid loading compilerPC multiple times if it's already in a register.” · 5d647251f7 2024-05 “JitArm64: subfic - Conditionally skip temp reg allocation”
-
-### dolphin-317 — Allocate without initialising when you'll overwrite everything
-Lens: allocation · Source: Dolphin
-Principle: The value-initialising forms `vector::resize` and `new T[n]()` zero memory that the next step overwrites completely. Use an allocate-uninitialised buffer such as `make_unique_for_overwrite`, and write by index instead of `push_back`.
-Why it is faster: —
-Applies elsewhere: image decoders, network receive buffers, and `Vec::with_capacity` followed by `set_len` in Rust (unsafe but common).
-Watch out: —
-Seen in Dolphin: Texture data moved from `std::vector<u8>` to `Common::UniqueBuffer<u8>`, which deletes `resize` on purpose because it "often unnecessarily copies data about to be overwritten". `RGBAToRGB` writes by `buffer[buffer_index++]`. `LinearDiskCache` uses `std::make_unique_for_overwrite<V[]>`. 5a80105555 2025-05 “Common and VideoCommon: Change texture data from std::vector to Common::UniqueBuffer.” · f78fa2e9f1 2025-04 “LinearDiskCache: Use make_unique_for_overwrite.”
 
 ### dolphin-318 — Build off-lock, then swap under the lock
 Lens: concurrency · Source: Dolphin

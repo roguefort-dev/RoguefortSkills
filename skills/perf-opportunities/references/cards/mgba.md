@@ -567,7 +567,7 @@ Lens: memory-layout · Source: mGBA
 Principle: Writing `((T*)base)[off >> k]` shifts right only for the hardware to scale back left. The compiler can't fold the two, because it doesn't know the low bits are zero. Adding the byte offset to the pointer saves ALU operations on every access.
 Why it is faster: —
 Applies elsewhere: `DataView` byte offsets, or pre-shifted indices, in WASM and typed-array code; packet parsers.
-Watch out: —
+Watch out: Measured: no gain (1.00x) when the offset is masked first; the compiler then folds the two shifts.
 Seen in mGBA: `LOAD_32LE` changed from `((uint32_t*)ARR)[(ADDR) >> 2]` to `*(uint32_t*)((uintptr_t)ARR + ADDR)`, and the same for the other widths. The ROM-mirror path masks with `& -4` to stay aligned. This sits under every emulated memory access. 42f5934b2 2016-07 “All: Faster memory read/write”
 
 ### mgba-089 — Bypass generic dispatch when the target is known
@@ -967,7 +967,7 @@ Lens: allocation · Source: mGBA · Also: libjpeg-turbo
 Principle: One wide clear, which compiles to vector stores, followed by the few non-zero assignments is smaller and faster than resetting each field individually.
 Why it is faster: —
 Applies elsewhere: `memset`/`= {0}` for a struct reset; `Object.assign(obj, DEFAULTS)`.
-Watch out: For very sparse use of a large array, clear only the touched positions instead.
+Watch out: For very sparse use of a large array, clear only the touched positions instead. Measured: no gain (0.90-0.97x) for an 80-byte struct; the compiler merges the individual stores.
 Seen in mGBA: `GBAVideoSoftwareRendererReset` zeroed about 20 BG fields one by one. It now does `memset(bg,0,sizeof *bg)` and then sets `dx`, `dmy`, `yCache` and `index`. f4217a7a7 2022-06 “Use memset instead of manually assigning” • Also seen in libjpeg-turbo (jpegturbo-062): 88aeed428f 1992-12-10 Version 4 cleared the coefficient blocks wholesale before decoding. The comment calls this wholesale zeroing and assumes that it is faster than "retail".
 
 ### mgba-154 — Let the consumer derive data it can compute itself

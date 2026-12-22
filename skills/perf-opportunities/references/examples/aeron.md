@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (7 cards)
+# Before/after examples for aeron cards (10 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -27,6 +27,54 @@ function f(a):                         // order of a does not matter
     return a
 // anything that stores an element's index must be updated for the moved one
 // no gain when almost nothing expires in a short array; 20x+ from 1000 elements, half expired
+```
+
+## aeron-007 — Bound every scan by what can actually contain a match
+
+### Generic form
+Before:
+```text
+function find(slots, id):            // 1,024 slots, most of them never used
+    for i in 0..len(slots):
+        if slots[i].used and slots[i].id == id: return i
+    return -1
+```
+After:
+```text
+function find(t, id):                // t.high: one past the highest slot ever used
+    for i in 0..t.high:
+        if t.slots[i].used and t.slots[i].id == id: return i
+    return -1
+function insert(t, i, id):
+    t.slots[i] = {used: true, id: id}
+    t.high = max(t.high, i + 1)
+// 21-27x with 20 slots used out of 1,024; a tie with 900 used
+// freed slots may be reused in any order, but high must cover every live one
+```
+
+## aeron-011 — Reassemble out-of-order data by placing it at its offset, then scan one gap at a time
+
+### Generic form
+Before:
+```text
+held = map()                         // packets that came early: offset -> bytes
+function receive(s, offset, data):   // s.out grows only in order; fixed packet boundaries
+    held.put(offset, data)
+    while held.has(len(s.out)):
+        p = held.get(len(s.out))
+        held.remove(len(s.out))
+        extend(s.out, p)
+```
+After:
+```text
+function receive(s, offset, data):   // s.buf is preallocated for the whole window
+    copy(s.buf, offset, data, 0, len(data))
+    s.high = max(s.high, offset + len(data))
+    s.got[offset / PACKET] = true
+    while s.tail < s.high and s.got[s.tail / PACKET]:
+        s.tail = min(s.tail + PACKET, s.high)  // buf[0..tail] is complete
+// 43-48x in order, 46x with 10% late, over 300x shuffled, against an ordered map
+// PACKET is the fixed packet size (only the last may be shorter); check offset + length against the window
 ```
 
 ## aeron-014 — Allocate free ids with one insert-and-test and a bitset, skipping reserved ranges arithmetically
@@ -76,6 +124,28 @@ Container:
   # next cache line
   remote_list                       # written by other threads
   prev, next, heap                  # slow path only
+```
+
+## aeron-040 — Flatten pointer chains on hot paths
+
+### Generic form
+Before:
+```text
+function total(objs, order):         // object -> wrapper -> buffer -> value
+    s = 0
+    for i in order:
+        s += objs[i].wrapper.buffer.value     // three loads, each waits for the one before
+    return s
+```
+After:
+```text
+function total(objs, order):         // the value is embedded in the object at build time
+    s = 0
+    for i in order:
+        s += objs[i].value
+    return s
+// 3x with 1,000 objects in cache, 10-11x with 1 million visited in random order
+// every write to the value must now go to the object itself: no second owner may keep the old buffer
 ```
 
 ## aeron-047 — Reserve space in the destination and encode in place (claim, write, commit)

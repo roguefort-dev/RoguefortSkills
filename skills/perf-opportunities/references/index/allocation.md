@@ -1,4 +1,4 @@
-# Lens: allocation (393 techniques)
+# Lens: allocation (392 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -32,7 +32,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-260 | Write straight into the output buffer, and skip buffers for data you'll reuse | Building data in a growing temporary vector and then copying it into the final output means repeated reallocations plus one extra full copy.
 - dolphin-279 | Compare strings in place instead of building converted copies | Converting every candidate name to a new `std::string` (decoding, lowercasing) just to compare it allocates once per comparison. (also: ares)
 - dolphin-311 | One container entry per owner, not one per item | If many small records are created and destroyed together (per block, per request), store them as a vector under one map key.
-- dolphin-317 | Allocate without initialising when you'll overwrite everything | The value-initialising forms `vector::resize` and `new T[n]()` zero memory that the next step overwrites completely.
 - duckdb-078 | Allocate once, reset and reuse per batch | Scratch buffers, output batches, executor state and hash-table shells should live as long as the operator or query, and be reset between batches or iterations instead of being freed and allocated again. (also: PostgreSQL)
 - duckdb-079 | Bump-allocate same-lifetime objects from an arena and free them all at once | When many small objects die together (per query, per group, per metadata parse), carve them from large chunks with a pointer bump and release the whole arena in one call. (also: PostgreSQL, RocksDB, Envoy, nginx, H2O, Varnish, Redis, Filament)
 - duckdb-080 | Use fixed-size slab allocators and block pools for uniform objects | For objects of a few fixed sizes (tree nodes, storage blocks), allocate from large buffers sliced into slots and track free slots with a bitmask or a lock-free index queue. (also: Netty)
@@ -108,7 +107,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-063 | Drop your own global pool layer when the system allocator already caches per thread | If the underlying allocator already has per-thread caches, keep only your thread-local layer and fall straight through to `malloc` instead of maintaining a process-wide free list.
 - haproxy-064 | Allocate optional parts lazily, only for the objects and phases that use them | Do not allocate helpers, sub-states or buffers at construction time.
 - haproxy-065 | Release buffers and state as soon as they go idle | Return transient buffers to the pool right after the I/O that used them, shrink objects that enter a terminal state into a small replacement, and delete objects that can no longer be reached. (also: H2O)
-- haproxy-066 | Do not zero or poison memory that is about to be overwritten | Use plain allocation plus explicit initialisation of the fields that are read before being written, instead of `calloc`/`zalloc`/`= {}` or a `memset` before each use.
+- haproxy-066 | Do not zero or poison memory that is about to be overwritten | Use plain allocation plus explicit initialisation of the fields that are read before being written, instead of `calloc`/`zalloc`/`= {}` or a `memset` before each use. (also: Dolphin)
 - haproxy-067 | Reuse per-thread scratch space instead of allocating per call | Allocate a bounded workspace (temporary string, match data, formatting context) once per thread and reuse it on every call. (also: Aeron, Kafka, Seastar, PCSX2)
 - haproxy-068 | Move data by swapping buffer ownership, not by copying | When the destination buffer is empty and the whole source is being moved, swap the two buffer descriptors (pointer, size, head) instead of copying the bytes. (also: H2O, TigerBeetle)
 - haproxy-069 | Reserve headroom and align reads so data lands where its final container expects it | If a payload will later need a header in front of it, receive it at an offset that leaves exactly that room.

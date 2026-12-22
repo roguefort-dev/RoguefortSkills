@@ -327,7 +327,7 @@ Lens: memory-layout · Source: nginx
 Principle: For collections that mostly grow and are iterated in order, use a chain of fixed-size arrays rather than a single array that must be reallocated, or a list with one node per element.
 Why it is faster: Appends never copy existing elements. Iteration is sequential within each chunk, so it prefetches well. There is one link per chunk instead of one per element. Inside an arena, each chunk is contiguous memory.
 Applies elsewhere: Web / backend: Chunked log or event buffers. Use rope or chunk lists for response bodies. • Native / systems: `std::deque`-style segmented vectors. Bump-arena vectors that must not move elements. • Data / databases: Kafka-style segment lists. Column chunks in append-only stores.
-Watch out: random access by index is O(chunks), and deletion is awkward. nginx marks deleted headers with `hash = 0` rather than removing them.
+Watch out: random access by index is O(chunks), and deletion is awkward. nginx marks deleted headers with `hash = 0` rather than removing them. Measured: against a doubling array, 3.6x to append 20 items but 0.6x for 1,000, and 0.3-1.0x to iterate.
 Seen in nginx: b9e344175 2004-09-03 (first appears) `ngx_list_t` / `ngx_list_part_t {elts, nelts, next}`, used for `headers_in.headers` and `headers_out.headers`.
 
 ### nginx-043 — Make direct-indexed tables sparse: null for empty buckets, sentinel-terminated rows
@@ -447,7 +447,7 @@ Lens: allocation · Source: nginx
 Principle: To reuse an arena for a repeating lifetime, rewind its pointers instead of destroying and recreating it. If an array's storage ends exactly at the arena's bump pointer and there is room, extend it in place instead of copying.
 Why it is faster: A reset is O(blocks) and keeps the blocks, so there is no malloc, no fragmentation and memory stays warm. Growing in place avoids the copy-and-abandon cost of doubling, which in an arena would also strand the old buffer.
 Applies elsewhere: Native / systems: Frame allocators reset every frame. Fast `realloc` paths in bump arenas. String builders in zone allocators (V8 style). • Data / databases: Per-batch scratch arenas reset between batches. • Web / backend: Reuse one `ArrayBuffer` per message in a parser.
-Watch out: after a reset, every pointer into the arena is invalid. In-place growth works only for the most recent allocation.
+Watch out: after a reset, every pointer into the arena is invalid. In-place growth works only for the most recent allocation. Measured: extending an array in place one element at a time ran at 0.80-0.85x of copying into doubled capacity.
 Seen in nginx: 805d9db72 2005-02-03 (first appears) `ngx_array_push()`: `if ((u_char *) a->elts + size == p->d.last && p->d.last + a->size <= p->d.end)` bump. Otherwise it allocates `2 * size`. • 65eba4b69 2008-11-25 `ngx_reset_pool()` frees large allocations and sets each block's `d.last` back to just after its header.
 
 ### nginx-059 — Describe data with descriptors and copy only when a consumer requires it

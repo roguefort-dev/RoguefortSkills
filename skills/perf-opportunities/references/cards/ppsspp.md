@@ -871,7 +871,7 @@ Lens: algorithms · Source: PPSSPP · Also: Dolphin
 Principle: Answering "which items overlap [addr, addr+len)?" by scanning all items is O(n) per query, which hurts when queries are frequent and small. Bucket items by fixed-size page when they are inserted, and check only the buckets the range touches.
 Why it is faster: —
 Applies elsewhere: spatial hashing for collision queries, interval lookup in a memory profiler, or invalidating cached tiles on a map.
-Watch out: —
+Watch out: Measured: for a 1 MB range over 4 KB pages, buckets ran at 0.05-0.82x of scanning all items.
 Seen in PPSSPP: `IRBlockCache::FinalizeBlock` appends the block index to `byPage_[page]` for each page in its range. `InvalidateICache` iterates `AddressToPage(address)..AddressToPage(address + length)` and checks only those blocks, instead of looping over all `size_`. The old scan was slow in games that do many small memcpys. 3af78883c7 2017-12 “irjit: Speed up icache block invalidation.” • Also seen in Dolphin (dolphin-209): `JitBaseBlockCache::InvalidateICache` used to iterate the whole `block_map` checking `Overlap`. It now uses `block_range_map`, a map from a `BLOCK_RANGE_MAP_ELEMENTS`-aligned address to the set of blocks touching it, searched with `lower_bound`. This also removed the restriction that made block inlining impossible. f3ed993747 2017-01 “JitCache: Use a map with macro blocks for the occupied memory regions.”
 
 ### ppsspp-136 — Skip per-item teardown when the whole set is discarded
@@ -903,7 +903,7 @@ Lens: memory-layout · Source: PPSSPP
 Principle: Large values stored inline in a map make rehashing, node allocation and iteration move more bytes, and their addresses can't be held safely. Shrink fields to the narrowest type that fits and store big entries behind a pointer.
 Why it is faster: —
 Applies elsewhere: `std::map<K, unique_ptr<Big>>` in C++, struct packing for embedded tables, and Rust's `Box` for large enum variants.
-Watch out: —
+Watch out: Measured: at 200,000 entries of 200 bytes, boxing slowed lookups (0.76-0.82x) and iteration (0.66-0.9x); only growth gained.
 Seen in PPSSPP: `TexCacheEntry::maxLevel` went from `int` to `u8`. Later, `cache_` and `secondCache_` switched to storing `std::unique_ptr<TexCacheEntry>`, created with `new TexCacheEntry{}` and accessed via `iter->second.get()`. 71afaffc20 2015-03 “Pack texture cache entries just a bit tighter.” · 195eb94c8e 2017-02 “Texcache: Keep pointers to entries instead of full entries in the map.”
 
 ### ppsspp-140 — Pick the hash function per target from benchmarks
@@ -1471,7 +1471,7 @@ Lens: memory-layout · Source: PPSSPP
 Principle: Put variable-length records into one contiguous arena and refer to them by offset. Allocations go away, locality improves, and because offsets only increase, an owner can be found by binary search. Keep rarely-set flags in their own byte array (SoA) and jump between set entries with vectorized `memchr`, without testing every struct.
 Why it is faster: —
 Applies elsewhere: flat AST arenas, interned string pools, dirty-bit arrays in caches, and bitmap scans with `ctz`.
-Watch out: —
+Watch out: Measured: with one flag in eight set, scanning flags 8 bytes at a time ran at 0.69-0.95x in the AVX-512 build.
 Seen in PPSSPP: `IRBlockCache` now owns `arena_`. `AllocateBlock(em_address, mipsBytes, instructions)` appends to it, and blocks store `GetInstructionOffset()`. The dispatcher runs `IRInterpret(mips, blocks_.GetArenaPtr() + offset)`. Offset-to-block lookup became a binary search, cross-checked against a linear scan in debug builds. `IRImmRegCache` changed `reg_[i].isImm/immVal` into separate `isImm_[]` and `immVal_[]` arrays. `FlushAll` now advances using `memchr(&isImm_[i], 1, TOTAL - i)`, because “Most of the time, lots are not.” 5526ef012c 2024-06 “Store IR instructions in a large arena vector instead of loosely in each block.” · 8d6e96d04e 2024-06 “Use binary search to find IR block offsets” · 32d8f6196f 2023-08 “irjit: Cut time flushing imm regs.”
 
 ### ppsspp-226 — Tighten an interpreter's dispatch loop

@@ -1,7 +1,35 @@
-# Before/after examples for haproxy cards (37 cards)
+# Before/after examples for haproxy cards (44 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
+
+## haproxy-003 — Don't restart a search from the beginning: seek once, then iterate or resume from a hint
+
+### Generic form
+Before:
+```text
+function lowest_free(used):          // from id 1 every time
+    id = 1
+    while used.has(id): id += 1
+    used.add(id)
+    return id
+function release(used, id): used.remove(id)
+```
+After:
+```text
+first = [1]                          // every id below first[0] is in use
+function lowest_free(used):
+    id = first[0]
+    while used.has(id): id += 1
+    used.add(id)
+    first[0] = id + 1
+    return id
+function release(used, id):
+    used.remove(id)
+    first[0] = min(first[0], id)
+// 16-21x with 200 ids in use, 177-231x with 3,000
+// every path that releases an id must lower the hint
+```
 
 ## haproxy-004 — Augment tree nodes with a subtree summary so filtered lookups prune whole branches
 
@@ -154,6 +182,34 @@ function f(intervals):
 // 8x at 1000 intervals, slower below about 100; if all are known up front, sort once instead
 ```
 
+## haproxy-014 — Use the O(1) operation your list allows: splice with known tails, append instead of reverse
+
+### Generic form
+Before:
+```text
+function move_all(dst, src):         // singly linked lists with head and last
+    n = src.head
+    while n != none:
+        next = n.next
+        n.next = none
+        if dst.last == none: dst.head = n
+        else: dst.last.next = n
+        dst.last = n
+        n = next
+    src.head = none; src.last = none
+```
+After:
+```text
+function move_all(dst, src):
+    if src.head == none: return
+    if dst.last == none: dst.head = src.head
+    else: dst.last.next = src.head
+    dst.last = src.last
+    src.head = none; src.last = none
+// 1.9x for 4 nodes, several hundred times for 1,000
+// only when nothing in a node has to change, such as an owner pointer
+```
+
 ## haproxy-019 — Requeue timers lazily: treat the tree key as a lower bound
 
 ### Generic form
@@ -267,7 +323,53 @@ for (i=0; i<_fs->n; i++)
 e /= _fs->n;
 ```
 
+## haproxy-049 — Put the fields used together on the hot path in the same cache line
+
+### Generic form
+Before:
+```text
+struct Session: id: u64, name: 80 bytes, refs: u32, peer: 100 bytes, state: u32, stats: 56 bytes      // three cache lines
+function active(sessions, order):
+    n = 0
+    for i in order:
+        x = sessions[i]
+        if x.state == 1 and x.refs != 0: n += x.id & 1
+    return n
+```
+After:
+```text
+struct Session: id: u64, refs: u32, state: u32, name: 80 bytes, peer: 100 bytes, stats: 56 bytes      // hot fields in the first line
+function active(sessions, order):    // the array starts on a cache-line boundary
+    n = 0
+    for i in order:
+        x = sessions[i]
+        if x.state == 1 and x.refs != 0: n += x.id & 1
+    return n
+// three hot fields of 256-byte records in random order: 2.0-2.4x with 2,000 records, 1.8-1.9x with 400,000
+// only 1.1-1.2x with 32 records, which stay in the first cache level
+```
+
 ## haproxy-050 — Remove padding holes and narrow over-wide fields
+
+### Generic form
+Before:
+```text
+struct Item: a: u8, p: u64, b: u8, q: u64, c: u16, r: u64, d: u32      // 56 bytes, 24 of them padding
+function sum(items):
+    s = 0
+    for x in items: s += (x.p xor x.d) + x.a
+    return s
+```
+After:
+```text
+struct Item: p: u64, q: u64, r: u64, d: u32, c: u16, a: u8, b: u8      // 32 bytes, no padding
+function sum(items):
+    s = 0
+    for x in items: s += (x.p xor x.d) + x.a
+    return s
+// 1.2-1.8x once the array is larger than the first cache level
+// a tie (0.97-1.3x) while both layouts fit in it
+```
 
 ### Opus 86dd9840 2011-08-12 · `libcelt/modes.h`
 Signal: A struct definition that alternates int-sized fields with pointer fields or pointer-containing sub-structs, leaving alignment holes on 64-bit platforms.
@@ -327,6 +429,51 @@ struct Worker:
 // each step initialises what it reads
 ```
 
+## haproxy-053 — Represent time as one wrapping integer, not a multi-field struct
+
+### Generic form
+Before:
+```text
+function earliest(times):            // {sec, usec} with usec in 0..1000000; not empty
+    m = times[0]
+    for t in times:
+        if t.sec < m.sec or (t.sec == m.sec and t.usec < m.usec): m = t
+    return m
+```
+After:
+```text
+function pack(t): return t.sec * 1000000 + t.usec         // once, when the clock is read
+function earliest(times):            // one signed 64-bit count of microseconds each
+    m = times[0]
+    for t in times:
+        if t < m: m = t
+    return m
+// 2.2x for the minimum, 12-30x once vectorised with AVX-512; 2.2-6.6x for add-then-compare
+// a 32-bit tick wraps: compare it with signed(a - b) < 0, not a < b
+```
+
+## haproxy-054 — Shrink lookup tables until they fit in L1
+
+### Generic form
+Before:
+```text
+function count_ident(text):          // three 256-entry tables of one byte each: is_alpha, is_digit, is_mark
+    n = 0
+    for c in text:
+        if is_alpha[c] or is_digit[c] or is_mark[c]: n += 1
+    return n
+```
+After:
+```text
+function count_ident(text):          // one 256-entry table: bit 0 alpha, bit 1 digit, bit 2 mark
+    n = 0
+    for c in text:
+        if (class_of[c] & 7) != 0: n += 1
+    return n
+// three classes tested together: 1.6x, 4.7x with AVX-512
+// a tie when only one class is tested: 0.96x, 1.28x with AVX-512
+```
+
 ## haproxy-059 — Typed free-list pools, with pools of similar size merged
 
 ### Generic form
@@ -342,6 +489,27 @@ get():
     p = free_head;  free_head = p.next        // link lives in the freed object
     return p
 put(p): p.next = free_head;  free_head = p
+```
+
+## haproxy-066 — Do not zero or poison memory that is about to be overwritten
+
+### Generic form
+Before:
+```text
+function receive(conn, size):
+    buf = allocate_zeroed(size)      // clears bytes that the read replaces
+    n = read_into(conn, buf, size)
+    return {data: buf, len: n}
+```
+After:
+```text
+function receive(conn, size):
+    buf = allocate(size)             // contents undefined
+    n = read_into(conn, buf, size)
+    return {data: buf, len: n}       // only data[0..len] may ever be read
+// 64 KB buffer: 6.2-6.8x for a 100-byte read, 1.5x when filled; 1.3x for 4 KB filled
+// no gain at 4 MB, where a fresh allocation is zeroed by the operating system anyway
+// never let the bytes after len reach a peer or a file: they hold old data
 ```
 
 ## haproxy-070 — Produce directly into the final destination; remove intermediate buffers
@@ -503,6 +671,28 @@ After:
 ALLOC_STACK;
 /* every processing function: */
 SAVE_STACK;
+```
+
+## haproxy-077 — Grow buffers in rounded steps, not by the exact few bytes needed
+
+### Generic form
+Before:
+```text
+function append(s, x):
+    need = s.len + len(x)
+    if need > s.cap: resize(s, need)           // exact: reallocates for nearly every append
+    copy(s.data, s.len, x, 0, len(x))
+    s.len = need
+```
+After:
+```text
+function append(s, x):
+    need = s.len + len(x)
+    if need > s.cap: resize(s, (need + 63) & ~63)        // multiples of 64
+    copy(s.data, s.len, x, 0, len(x))
+    s.len = need
+// 2.9-4.2x for pieces of a few bytes even when rounding only to multiples of 8
+// long strings still cost quadratic copying: double the capacity instead
 ```
 
 ## haproxy-078 — Resolve static decisions once at load time, not per event

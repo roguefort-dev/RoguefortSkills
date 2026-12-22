@@ -31,7 +31,7 @@ Lens: algorithms · Source: Pebble
 Principle: When a list is sorted and its entries do not overlap, find the matching range with two binary searches and return a view (sub-slice) of the original. Narrow each search with any bound you already know.
 Why it is faster: The scan goes from O(n) to O(log n) comparisons, and returning a sub-slice allocates nothing. Starting a search at an index you already know (the lower end of a range found earlier) prunes it further. For data that does overlap, tracking which items were already selected avoids rechecking them when the query range grows.
 Applies elsewhere: Data / databases: Find the shards or segments overlapping a time range in a sorted segment list (Kafka offset index, time-series shards). • Web / backend: Range filters over sorted in-memory arrays, such as price or date windows, with the slice returned as a view. • Embedded: Lookup in sorted calibration or breakpoint tables.
-Watch out: Binary search needs both sortedness and non-overlap. Items that overlap need either a separate path or a layering step (see the entry above).
+Watch out: Binary search needs both sortedness and non-overlap. Items that overlap need either a separate path or a layering step (see the entry above). Measured: with 32 ranges, a scan vectorised with AVX-512 was faster (binary search 0.65-0.74x).
 Seen in Pebble: a9fa61e18f 2018-11-11 Uses binary search to find the range of overlapping files in levels > 0, whose files are sorted and disjoint. • 86edff699f 2019-09-13 L0 files can overlap. The overlap expansion now tracks the indices already selected so they are not rechecked, which cuts string comparisons. • 2da62788ee 2020-11-23 The upper-bound search starts at the lower bound that was already found.
 
 ### pebble-009 — Pick the hash table design for the real table size; re-measure as designs improve
@@ -263,7 +263,7 @@ Lens: memory-layout · Source: Pebble
 Principle: Pair a bitmap with a tiny auxiliary index: a summary bit per 64-bit word for "next set bit", or a running popcount (rank) interleaved with each bitmap word, for "dense index of row i".
 Why it is faster: A summary word skips 4096 rows at once using trailing-zero counts, for about 1/64 extra bits per row. Putting the rank in the same word as the bits it describes makes rank(i) one memory access. A separate rank table measured twice as slow because of the extra cache miss.
 Applies elsewhere: Native / systems: free-space maps in allocators, and run-queue bitmaps in schedulers. • Data / databases: deleted-row and validity bitmaps with rank/select (succinct structures). • Web / backend: feature or permission bitsets scanned for the next enabled entry.
-Watch out: auxiliary bits must be rebuilt on mutation. This suits immutable or append-only bitmaps best.
+Watch out: auxiliary bits must be rebuilt on mutation. This suits immutable or append-only bitmaps best. Measured: with half the bits set, the summary bitmap gave no gain (0.9-1.07x).
 Seen in Pebble: 044895db11 2018-07-05 Rank lookup table for the `ptable` NULL bitmap. `ecde61bf8e` interleaved a 16-bit prefix popcount with each 16 bits of bitmap; the separate table with OnesCount64 was "twice as slow". • 4981bd0e5e 2024-07-01 `colblk.Bitmap` with a summary bitmap and `Successor`/`Predecessor` to find the next key with a new prefix. • 50864faade 2024-09-26 `SeekUnsetBitGE/LE` skip runs of set bits, such as obsolete keys.
 
 ### pebble-043 — Precompute expensive read-time facts at write time and store them as per-row bits
@@ -295,7 +295,7 @@ Lens: memory-layout · Source: Pebble
 Principle: Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links.
 Why it is faster: Most comparisons are decided by two uint64 compares on the same cache line, which avoids a miss to fetch the full key. A stored native field removes slicing, bounds checks and endian decoding on every step.
 Applies elsewhere: Data / databases: 8-byte normalized-key prefixes in sort operators and index entries. • Web / backend: sort objects in JS by a precomputed numeric key instead of comparing strings each time. • Native / systems: keep a hash next to the string in hash-table entries.
-Watch out: the abbreviation must preserve order under the real comparator. Each inline field makes every node larger.
+Watch out: the abbreviation must preserve order under the real comparator. Each inline field makes every node larger. Measured: keys that share their first 12 bytes ran at 0.88-0.93x; the inline prefix then never decides.
 Seen in Pebble: 32c1e970e1 2018-06-15 batchskl `node.inlineKey`: "removes a cache miss for accessing keys during seeks". • 7212f94c39 2018-06-28 Made the prefix extraction a `Comparer` hook, renamed `AbbreviatedKey` in `33822f4225` (2019-02-16). • 7fae04db11 2023-06-27 arenaskl node stores `keyTrailer uint64`: ReadWrite 8-13% faster, IterNext 7.8%, SeekPrefixGE 11%.
 
 ### pebble-048 — Shrink objects that exist in large numbers

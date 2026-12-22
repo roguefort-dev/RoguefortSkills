@@ -647,7 +647,7 @@ Lens: memory-layout · Source: Snes9x
 Principle: Model registers that are accessed both as a whole and in parts as a union whose layout follows host endianness. Partial reads and writes become plain loads and stores, with no shift-and-mask code.
 Why it is faster: —
 Applies elsewhere: IP-address structs with `uint32`/`uint8[4]` views; packed RGBA pixels accessed as one word or as channels.
-Watch out: —
+Watch out: Measured: writing one byte and then reading the whole word ran at 0.43x of mask and OR, from failed store forwarding.
 Seen in Snes9x: `65c816.h` defines `pair` (`B.l`/`B.h`/`W`) and `PC_t`, which gives `xPBPC` (24-bit bank:PC), `W.xPC` and `B.xPB`. Both are laid out under `#ifdef LSB_FIRST`. `Registers.AL &= ...` touches only the low byte. Page-wrap uses `a.B.xPCl++` and bank-wrap uses `a.W.xPC++`. current code: 65c816.h, getset.h (S9xGetWord wrap cases)
 
 ### snes9x-106 — Precompute shifted forms of registers
@@ -655,7 +655,7 @@ Lens: memory-layout · Source: Snes9x
 Principle: If a value is always used shifted or combined (bank << 16), store the shifted copy alongside it and update both on write. Every use site saves the shift.
 Why it is faster: —
 Applies elsewhere: caching `row * stride` for the current row in image code; storing a page base address next to the page number.
-Watch out: —
+Watch out: Measured: no gain (0.98-1.01x) from storing the shifted copy.
 Seen in Snes9x: `ICPU.ShiftedPB` and `ICPU.ShiftedDB` hold the program and data bank pre-shifted to bits 16–23. Address helpers then do `ICPU.ShiftedDB + Registers.Y.W`, and the MVN/MVP handlers set `ICPU.ShiftedDB = Registers.DB << 16` on each write. current code: cpuexec.h (SICPU), cpuops.cpp (Op54*/Op44*), getset.h (S9xSetPCBase)
 
 ### snes9x-107 — Page table whose entries are either pointers or tags

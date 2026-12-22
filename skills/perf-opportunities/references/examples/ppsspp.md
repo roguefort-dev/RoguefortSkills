@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (41 cards)
+# Before/after examples for ppsspp cards (51 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -520,6 +520,28 @@ for i in 0..n:
   q[i] = (abs(coef[i]) * recip) >> k
 ```
 
+## ppsspp-059 — Hold rarely used heavy members behind a pointer
+
+### Generic form
+Before:
+```text
+struct Node: key: u64, extra: list             // an embedded list in every node, nearly always empty
+function add_extra(node, x): node.extra.append(x)
+function count_extra(node): return len(node.extra)
+```
+After:
+```text
+struct Node: key: u64, extra: pointer          // starts as none
+function add_extra(node, x):
+    if node.extra == none: node.extra = []     // allocated on first use
+    node.extra.append(x)
+function count_extra(node):
+    if node.extra == none: return 0
+    return len(node.extra)
+// 1% of nodes with extras: 1.4-3.2x to build and free, 3.9-7x to scan the keys
+// loses when every node has extras: building runs at 0.46-0.49x
+```
+
 ## ppsspp-062 — Precompute shift/mask pairs for table-driven decoding
 
 ### Generic form
@@ -630,6 +652,54 @@ for each plane:
   inverse_transform(plane)
 ```
 
+## ppsspp-087 — Fold a summary into the append instead of a second pass
+
+### Generic form
+Before:
+```text
+function record(items):
+    list = []
+    for x in items: list.append(x)
+    h = 0
+    for x in list: h = ((h * 31) + x) & 0xFFFFFFFF       // a second pass over everything
+    return {list: list, hash: h}
+```
+After:
+```text
+function record(items):
+    list = []; h = 0
+    for x in items:
+        list.append(x)
+        h = ((h * 31) + x) & 0xFFFFFFFF        // x is still in a register
+    return {list: list, hash: h}
+// 1.3x for 100 and for 1 million 16-byte items
+// anything that edits an item later must recompute the hash
+```
+
+## ppsspp-100 — Hoist inner-loop invariants into a precomputed row
+
+### Generic form
+Before:
+```text
+function grid(p, n, m):              // weight() is a cubic polynomial
+    out = []
+    for i in 0..n:
+        for j in 0..m: out.append(weight(p, i, n) * weight(p, j, m))       // 2 * n * m evaluations
+    return out
+```
+After:
+```text
+function grid(p, n, m):
+    row = array(m, 0)
+    for j in 0..m: row[j] = weight(p, j, m)    // depends on j only
+    out = []
+    for i in 0..n:
+        w = weight(p, i, n)
+        for j in 0..m: out.append(w * row[j])
+    return out                       // n + m evaluations
+// 3x for a 64 by 64 grid with four weights per axis
+```
+
 ## ppsspp-101 — Turn divisions into multiplies and constant divisors
 
 ### Generic form
@@ -679,6 +749,53 @@ on ask(input):
         memo[input] = expensive(input)
     return memo[input]
 // loses when inputs rarely repeat; a direct array is faster for dense ids
+```
+
+## ppsspp-134 — Use the widest load/store the data allows
+
+### Generic form
+Before:
+```text
+function copy12(dst, d, src, s):     // copy(..., 4) is one 32-bit load and store
+    copy(dst, d, src, s, 4)
+    copy(dst, d + 4, src, s + 4, 4)
+    copy(dst, d + 8, src, s + 8, 4)
+```
+After:
+```text
+function copy12(dst, d, src, s):
+    copy(dst, d, src, s, 8)          // one unaligned 64-bit load and store
+    copy(dst, d + 8, src, s + 8, 4)
+// 1.5-2.9x while the data fits in cache, 1.04x at 1 million records
+// needs a target that allows unaligned 64-bit access
+```
+
+## ppsspp-135 — Page-bucket index for range invalidation
+
+### Generic form
+Before:
+```text
+function touching(items, a, end):    // items overlapping a..end, a < end; items are never empty
+    out = set()
+    for x in items:
+        if x.start < end and x.end > a: out.add(x)
+    return out
+```
+After:
+```text
+function insert(bucket, x):          // bucket: a map from page number to items; pages of 4 KB
+    for p in (x.start >> 12)..=((x.end - 1) >> 12):
+        if not bucket.has(p): bucket.put(p, [])
+        bucket.get(p).append(x)
+function touching(bucket, a, end):
+    out = set()                      // an item on two pages must count once
+    for p in (a >> 12)..=((end - 1) >> 12):
+        if bucket.has(p):
+            for x in bucket.get(p):
+                if x.start < end and x.end > a: out.add(x)
+    return out
+// 64-byte ranges: 7-10x with 30 items, 70-220x with 2,000
+// loses for a 1 MB range: 0.05-0.07x with 30 items, 0.24-0.82x with more; scan all items there
 ```
 
 ## ppsspp-138 — Stream GPU uploads through linear sub-allocated buffers
@@ -761,6 +878,24 @@ static CURL_INLINE char Curl_raw_toupper(char in)
 }
 ```
 
+## ppsspp-150 — Process only the delta, not the whole accumulated set
+
+### Generic form
+Before:
+```text
+function step(s, found):             // s.all: everything so far; s.index: a set of what was processed
+    extend(s.all, found)
+    for x in s.all: s.index.add(x)   // everything again at each step
+```
+After:
+```text
+function step(s, found):
+    for x in found: s.index.add(x)   // only what is new
+    extend(s.all, found)
+// 2.8x after 10 steps, 62-64x after 300: the old cost is quadratic
+// only when old items never need another look because of the new ones
+```
+
 ## ppsspp-170 — Overshoot the end instead of writing a scalar tail
 
 ### Generic form
@@ -799,6 +934,33 @@ filter_frame(in, out):
 # single still image or unused graph: thread_count = 1
 ```
 
+## ppsspp-178 — A coarse index into a sorted linked structure
+
+### Generic form
+Before:
+```text
+function find(list, a):              // ranges linked in address order; the first starts at 0
+    n = list.first
+    while n.next != none and n.next.start <= a: n = n.next
+    return n
+```
+After:
+```text
+function find(list, a):              // head[s]: the range that contains address s << 16
+    n = list.head[a >> 16]
+    while n.next != none and n.next.start <= a: n = n.next
+    return n
+function split(list, n, at):         // n.start < at < end of n
+    m = {start: at, next: n.next}
+    n.next = m
+    for s in ((at + 0xFFFF) >> 16)..len(list.head):
+        if list.head[s] != n: return           // slices from at to the end of the old range
+        list.head[s] = m
+    return
+// 64-68x with 100 ranges, over 10,000x with 20,000
+// merging must redirect the slices that pointed to the removed range
+```
+
 ## ppsspp-186 — Bit-deposit and extract instructions for format conversion, gated by vendor
 
 ### Generic form
@@ -816,6 +978,25 @@ if cpu_has_fast_bit_deposit:         // test vendor and family too
     r = bit_deposit(x, 0x09249249)
 else:
     r = table[x & 1023]              // or masked shifts
+```
+
+## ppsspp-196 — Append uninitialized slots and fill them in place
+
+### Generic form
+Before:
+```text
+function add_draw(list, count, state):
+    c = zeroed_command()             // 128 bytes, most of them unused by this kind
+    c.kind = 1; c.count = count; c.state = state
+    push_copy(list, c)               // and all 128 are copied
+```
+After:
+```text
+function add_draw(list, count, state):
+    c = next_slot(list)              // advances the length; contents undefined
+    c.kind = 1; c.count = count; c.state = state         // 12 bytes written
+// 2.1-2.4x
+// write every field that this kind of command reads, and never read the others
 ```
 
 ## ppsspp-198 — Don't allocate, load, store or transition attachments a pass doesn't use
@@ -908,6 +1089,33 @@ for x in 0..(width - width mod 4) step 4:   # four outputs per iteration
     add lanes; shift; saturate; store 4 results
 last width mod 4 outputs: scalar loop
 # selected per filter size and instruction set through a function pointer
+```
+
+## ppsspp-225 — Flat layouts for compiler bookkeeping: arenas and flag arrays
+
+### Generic form
+Before:
+```text
+function flagged(ops):               // tests a flag inside every 24-byte record
+    out = []
+    for i in 0..len(ops):
+        if ops[i].flag != 0: out.append(i)
+    return out
+```
+After:
+```text
+function flagged(flags):             // one byte per record, 0 or 1, in an array of their own
+    out = []; i = 0
+    while i + 8 <= len(flags):
+        if load64(flags, i) != 0:    // eight flags in one load
+            for k in i..i + 8:
+                if flags[k] != 0: out.append(k)
+        i += 8
+    for k in i..len(flags):
+        if flags[k] != 0: out.append(k)
+    return out
+// 1.9-5x with few flags set
+// with 1 in 8 set: 2-2.7x with SSE2 but 0.69-0.95x with AVX-512
 ```
 
 ## ppsspp-229 — Replace a remapping table with direct index arithmetic
@@ -1134,6 +1342,24 @@ function store(k, re, im):
     elif k == n / 2: out[n - 1] = re
     else: out[2 * k - 1] = re; out[2 * k] = im
 transform_into(x, n, store)
+```
+
+## ppsspp-284 — Shadow array indexed by address for block lookup
+
+### Generic form
+Before:
+```text
+function find_block(cache, pc):      // hash map from address to compiled block
+    if cache.has(pc): return cache.get(pc)
+    return none
+```
+After:
+```text
+function find_block(slot, pc):       // one entry per 4-byte instruction of a 2^12-byte region
+    return slot[(pc & 0xFFF) >> 2]   // none where nothing is compiled
+// 1.9-4x
+// pc must be aligned and inside the region, or the mask silently aliases another address
+// memory grows with the address range: reserve it lazily when the range is large
 ```
 
 ## ppsspp-293 — Pack color channels with multiply-add instead of shifts

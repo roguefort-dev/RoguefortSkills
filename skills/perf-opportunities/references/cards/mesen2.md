@@ -63,7 +63,7 @@ Lens: memory-layout · Source: Mesen2 · Also: ares
 Principle: If every access reassembles a value from two bytes (`a[i] | a[i+1] << 8`), store the array as native 16-bit words. Each read becomes one load with simpler indexing.
 Why it is faster: —
 Applies elsewhere: keep palettes as `uint32_t` RGBA rather than byte triples, decode a wire format into typed structs once, use typed arrays instead of DataView byte access in JS.
-Watch out: —
+Watch out: Measured: no gain (0.96-1.0x) where the compiler merges the two byte loads into one 16-bit load.
 Seen in Mesen2: CGRAM changed from `uint8_t[512]` to `uint16_t[256]`. Palette fetches in `RenderTilemap`, `RenderSprites`, `RenderBgColor` and Mode 7 went from `_cgram[off] | (_cgram[off+1] << 8)` to `_cgram[idx]`. Byte-level register access is handled only in the rare read/write paths. aa9f7b3f 2019-07 “PPU: Convert CGRAM to uint16_t array (performance + code simplicity)” • Also seen in ares (ares-032): The GBA PPU moved to 16-bit PRAM read directly as `pram[color]`, which the changelog calls a "decent speedup". The new SNES scanline PPU used "little-endian word reads where applicable". The SNES PPU switched to `uint16 vram[32768]`, so `tile = ppu.vram[address]` replaced `vram[a] | vram[a+1] << 8`. The changelog measured that change as a wash. 01b4cb991 2012-04 “Update to v087r20 release.” · f1009ec63 2010-09 “Update to v068r08 release.” · ccd8878d7 2016-06 “Update to v099r07 release.”
 
 ### mesen2-015 — Interleave tables that are read together

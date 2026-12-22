@@ -1,4 +1,4 @@
-# DuckStation — technique cards (269)
+# DuckStation — technique cards (268)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### duckstation-NNN " duckstation.md
 
@@ -831,7 +831,7 @@ Lens: memory-layout · Source: DuckStation · Also: Snes9x
 Principle: A page table normally stores the page's base pointer, so each lookup needs `base + (addr & mask)`. Store `base - page_start` instead, and the final address is just `entry + addr`. That saves an AND and a register on every access, and identical mirrors can share the same physical memory.
 Why it is faster: —
 Applies elsewhere: software TLBs in emulators and sanitizers, segment-relative addressing, relocation tables that store pre-adjusted deltas.
-Watch out: —
+Watch out: Measured: 1.09-1.22x for independent accesses, but a tie (1.00x) when each address depends on the previous load.
 Seen in DuckStation: `GetLUTFastmemPointer(address, ram_ptr)` returns `ram_ptr - address`. The AArch32/AArch64/x64 emitters dropped the `and_(RARG2, addr, PAGE_MASK)` and now load through `[entry + address_reg]`. A follow-up let the LUT cover all RAM mirrors (`RAM_MIRROR_END`) rather than only the first copy, so mirror accesses also take the fast path. 9d40164f8 2023-10 “CPU/Recompiler: Offset LUT fastmem pointers” · c179473c2 2023-10 “Bus: Allow LUT fastmem on mirrors” • Also seen in Snes9x (snes9x-108): `CMemory::map_lorom` sets `Map[p] = ROM + map_mirror(size, addr) - (i & 0x8000);`, so the read side can add the raw 16-bit offset. `map_mirror()` folds non-power-of-two ROM mirroring into the table once, at load time. current code: memmap.cpp (map_lorom, map_hirom, map_mirror)
 
 ### duckstation-135 — Liveness-driven register allocation with constant propagation in a block compiler
@@ -975,7 +975,7 @@ Lens: memory-layout · Source: DuckStation
 Principle: The pattern “copy the struct into a local, modify it, copy it back” moves the whole struct twice per call. Take a reference to the destination and write only the fields that change, reading inputs through references. For small trivially copyable types, pass by value so they travel in registers instead of through memory.
 Why it is faster: —
 Applies elsewhere: Rust's `&mut` out-parameters, avoiding spread copies in hot JS reducers, passing `std::string_view` or `span` by value.
-Watch out: —
+Watch out: Measured: no gain (1.0-1.07x) for a 112-byte struct modified in the same slot; the compiler already removed the copies.
 Seen in DuckStation: In PGXP shift, add/sub and SLT handlers, `PGXP_value ret = g_state.pgxp_gpr[rt]; … g_state.pgxp_gpr[rd] = ret;` became `PGXP_value& prdVal = …; prdVal.x = …`, which the commit calls a “small speedup”. Instruction query helpers now take `const Instruction` (a `u32`) by value, and string utilities take `std::string_view` by value. 37b1aa45d 2024-05 “CPU/PGXP: Minor optimization to shift instructions” · 11f7bfc46 2024-07 “CPU/PGXP: Refactor add/sub for small speedup” · a76495497 2024-08 “CPU/PGXP: Eliminate extra copy in SLT/SLTU” · 3b9c48978 2024-07 “CPU: Pass instruction query values by reference” · 4f84a9886 2023-12 “StringUtil: Pass string_views by value”
 
 ### duckstation-160 — Size lookup tables to the reachable domain and drop the bounds check
@@ -1471,7 +1471,7 @@ Lens: memory-layout · Source: DuckStation · Also: TigerBeetle
 Principle: `#pragma pack(1)` takes away natural alignment. The compiler then has to assume misaligned fields and emit byte-wise or unaligned accesses, which are slow and sometimes trap on strict-alignment CPUs. Keep packing for wire formats and lay hot in-memory structs out naturally.
 Why it is faster: —
 Applies elsewhere: network headers parsed into packed structs and then copied into a natural one, ARM Cortex-M structs where unaligned access faults.
-Watch out: —
+Watch out: Measured: on x86, natural layout lost to packed when it grew records from 20 to 40 bytes (0.67-1.0x); reorder fields too.
 Seen in DuckStation: The GTE register struct in `gte_types.h` lost its `#pragma pack(push, 1)`. The shader-cache index entry was also changed from a packed struct to a naturally laid-out key whose layout is checked with `static_assert`s. 27d26794d 2025-10 “CPU/GTE: Remove unnecessary struct padding” · 525dba5c5 2026-01 “GPUDevice: Use sorted array for storing shader cache entries” • Also seen in TigerBeetle (tigerbeetle-039): 805aefe899 2022-08-24 Account and Transfer switch from packed to extern structs, because packed exposed that "our state machine currently operates on unaligned data, which may negatively impact code generation". `Message.buffer` becomes `[]align(sector_size) u8` and the `@alignCast` calls go away. • 987ce0a9e9 2022-08-24 Asserts `@bitSizeOf(T) == @sizeOf(T)*8` (no implicit padding) for TableInfo, Header, VSRState, SuperBlockSector and IdTreeValue. • 25864fb0b1 2022-07-19 Restricts LSM key sizes to 8, 16, 24 or 32 bytes so composite layouts stay multiples of the alignment. • c5f3e791f2 2026-06-02 Replaces `align(16)` with `align(cache_line_size)` across the schema, the state machine and the client reply, and asserts that `values_offset % cache_line_size == 0`. 847aff0a47 2026-01-26 aligns the merge tree's key and id arrays to 64 bytes.
 
 ### duckstation-239 — Put fields that are used together next to each other
@@ -1746,20 +1746,12 @@ Applies elsewhere: `SmallVector`/`absl::InlinedVector`, fixed ring buffers in RT
 Watch out: —
 Seen in DuckStation: The GPU command FIFO went from `HeapFIFOQueue<u64, 4096>` to `InlineFIFOQueue<u64, 256>`, moved to the end of the `Locals` struct. The commit message: “Avoid the indirection.” 3dd7497f6 2026-05 “GPU: Use InlineFIFOQueue”
 
-### duckstation-284 — Reorder fields and align instances, not types, to remove padding
-Lens: memory-layout · Source: DuckStation
-Principle: Group fields by size, largest first and bools together, so the compiler inserts no alignment holes. If something needs cache-line isolation, put `alignas` on the single global instance, not on the struct type, so that copies and arrays of the type don't inherit 64-byte padding. Smaller hot state takes fewer cache lines.
-Why it is faster: —
-Applies elsewhere: Go and Rust struct field ordering for smaller allocations, packed ECS components, and `pahole`-driven cleanups in the Linux kernel.
-Watch out: —
-Seen in DuckStation: `struct ALIGN_TO_CACHE_LINE SPUState` became `ALIGN_TO_CACHE_LINE static SPUState s_state`, and `CoreThreadState` got the same change. The SPU `Voice` struct (24 instances, walked every sample) was reordered so its bools and phase come first, and the large sample arrays moved to the end. `Settings` packs all its bitfields together. `TimingEvent::m_name` went from `std::string_view` (16 bytes) to `const char*`. 9fe36d9c0 2026-06 “Misc: Reduce unnecessary struct padding” · de332d542 2026-10 “SPU: Eliminate padding in Voice structure” · 0ff4c50bf 2026-10 “Settings: Pack all bitfields together” · 15ad0024d 2026-06 “TimingEvent: Use const char* for name instead of string_view” · 77fe65995 2026-06 “GPU: Inline draw mode into state struct”
-
 ### duckstation-285 — Keep optional-value flags in a shared bitmask
 Lens: memory-layout · Source: DuckStation
 Principle: `std::optional<T>` adds a bool that usually rounds up to `alignof(T)`, so a struct with many optional fields doubles in size. Store all the "has value" bits in one integer and keep each payload bare. Many fields then cost one bit apiece.
 Why it is faster: —
 Applies elsewhere: protobuf's hasbits, null bitmaps in columnar formats (Arrow, Parquet), and sparse config/override records.
-Watch out: —
+Watch out: Measured: testing one bit per field, 300,000 records with 5% or 100% set scanned at 0.61-0.66x with AVX-512; 50% set gained 1.56x.
 Seen in DuckStation: `common/packed_optional.h` adds `PackedOptional<T, Bit>`, whose accessors take the owner's mask: `a.set(mask, 123); if (a.has_value(mask)) ...`. The game database's per-game overrides moved to it, and a `PackedOptionalArray` followed. 507e24952 2026-10 “Common: Add PackedOptional class”
 
 ### duckstation-290 — Guard expensive calls with the cheapest condition that makes them pointless

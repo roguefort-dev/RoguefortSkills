@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (54 cards)
+# Before/after examples for sqlite cards (60 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -25,6 +25,31 @@ function find(head, mask, key):
     return none
 // keep e.hash next to e.next in the entry: in a separate array it gained less
 // 1.25x with one entry per chain, 1.7-2x with four
+```
+
+## sqlite-005 — Give the append-at-the-end case its own cheap path
+
+### Generic form
+Before:
+```text
+function insert(t, x):               // sorted blocks of up to 4 (real: 128); a full search each time
+    b = find_block(t, x)             // the first block whose last element is not below x, else the last
+    insert_sorted(t.blocks[b], x)
+    if len(t.blocks[b]) == 4: split_half(t, b)
+```
+After:
+```text
+function insert(t, x):               // t.blocks holds at least one block, empty only when t is
+    last = t.blocks[len(t.blocks) - 1]
+    if len(last) == 0 or x >= last[len(last) - 1]:
+        if len(last) == 3: t.blocks.append([x])          // a fresh block, nothing is moved
+        else: last.append(x)
+        return
+    b = find_block(t, x)
+    insert_sorted(t.blocks[b], x)
+    if len(t.blocks[b]) == 4: split_half(t, b)
+// 8.7-13x for sorted input, 5-7x with 5% late arrivals
+// blocks end up full, so later inserts in the middle split at once
 ```
 
 ## sqlite-007 — Sort with buffered runs and a k-way merge, not by inserting into a tree
@@ -80,6 +105,25 @@ function f(a, k):                      // reorders a; 0 <= k < length(a)
         else: return a[k]
     return a[k]
 // against a fast library sort: 2x at 1M, a tie at 1000, 0.3x at 31; expected O(n), worst case O(n^2)
+```
+
+## sqlite-010 — Edit in place with the minimum movement
+
+### Generic form
+Before:
+```text
+function replace(list, key, value):  // sorted by key; key is present
+    i = lower_bound(list, key)
+    remove_at(list, i)               // shifts the tail down
+    i = lower_bound(list, key)       // searches again
+    insert_at(list, i, {key: key, value: value})         // and shifts it back up
+```
+After:
+```text
+function replace(list, key, value):
+    list[lower_bound(list, key)].value = value           // same size, same place
+// 10x with 32 records, 64-70x with 4,000
+// only when the new record has the same size and key; otherwise take the general path
 ```
 
 ## sqlite-013 — Prune tree walks that cannot find anything
@@ -367,6 +411,56 @@ for i in 0..n:
 // keep the record form when the fields are always read together
 ```
 
+## sqlite-061 — Use one bit per item when only membership matters
+
+### Generic form
+Before:
+```text
+function first_visit(seen, i):       // seen: one 32-bit counter per item
+    if seen[i] != 0: return false
+    seen[i] = 1
+    return true
+```
+After:
+```text
+function first_visit(seen, i):       // seen: one bit per item
+    bit = 1 << (i & 63)
+    if (seen[i >> 6] & bit) != 0: return false
+    seen[i >> 6] = seen[i >> 6] | bit
+    return true
+// 16 million items in random order: 1.7-2x over 32-bit entries, 1.0-1.3x over bytes, at 1/32 and 1/8 of the memory
+// loses with 4,096 items, where everything fits in the first cache level: 0.6-0.8x
+```
+
+## sqlite-065 — Serve small, short-lived objects from a per-owner slab with a free list
+
+### Generic form
+Before:
+```text
+function acquire(size): return allocate(size)
+function release(p): free(p)
+```
+After:
+```text
+function make_slab(slab, count):     // SLOT bytes each, in one block of count * SLOT bytes
+    slab.base = allocate(count * SLOT)
+    slab.end = slab.base + count * SLOT
+    slab.free = 0                    // 0: no free slot
+    for i in 0..count: release(slab, slab.base + i * SLOT)
+function acquire(slab, size):
+    if size > SLOT or slab.free == 0: return allocate(size)      // the general allocator
+    p = slab.free
+    slab.free = load(p)              // the free slot stores the address of the next one
+    return p
+function release(slab, p):
+    if p < slab.base or p >= slab.end: free(p)
+    else:
+        store(p, slab.free)
+        slab.free = p
+// 12-13x while requests fit; 1.1-1.3x with 2,000 live objects on 512 slots
+// single-threaded: give each thread or connection its own slab
+```
+
 ## sqlite-067 — Keep a buffer when its contents change, and check capacity before resizing
 
 ### Generic form
@@ -388,6 +482,27 @@ assign(v, src, n):
     copy(v.data, src, n)
     v.length = n
 # on reset: v.length = 0; free only if v.capacity > KEEP_LIMIT
+```
+
+## sqlite-068 — Grow transient buffers geometrically; size long-lived ones exactly
+
+### Generic form
+Before:
+```text
+function append(s, x):
+    if s.len == s.cap: resize(s, s.cap + 64)   // a fixed step: total copying is quadratic
+    s.data[s.len] = x
+    s.len += 1
+```
+After:
+```text
+function append(s, x):
+    if s.len == s.cap: resize(s, max(64, s.cap * 2))
+    s.data[s.len] = x
+    s.len += 1
+function finish(s): resize(s, s.len)           // exact size if it will live long
+// 3.5-7.2x
+// up to half the space is unused until finish, and the copy needs both buffers at once
 ```
 
 ## sqlite-069 — Make one allocation for an object and its variable-size parts
@@ -593,6 +708,34 @@ open(owner): owner.scratch = heap_allocate(initial size)
 operation(owner, n):
     if n > owner.scratch.capacity: grow(owner.scratch, n)   // rare
     use(owner.scratch)                        // not reentrant per owner
+```
+
+## sqlite-079 — Allocate uniform nodes in large chunks and free them all at once
+
+### Generic form
+Before:
+```text
+function new_node(set):              // one allocation per node
+    p = allocate(NODE)
+    set.all.append(p)
+    return p
+function destroy(set):
+    for p in set.all: free(p)
+```
+After:
+```text
+PER_CHUNK = 32                       // set starts as {chunks: [], used: PER_CHUNK}
+function new_node(set):
+    if set.used == PER_CHUNK:
+        set.chunks.append(allocate(PER_CHUNK * NODE))
+        set.used = 0
+    p = set.chunks[len(set.chunks) - 1] + set.used * NODE
+    set.used += 1
+    return p
+function destroy(set):
+    for c in set.chunks: free(c)
+// 7.4-10x to build and free
+// single nodes cannot be returned; a set of one node still takes a whole chunk
 ```
 
 ## sqlite-082 — Compute an expensive per-item value on first use and cache it behind a sentinel

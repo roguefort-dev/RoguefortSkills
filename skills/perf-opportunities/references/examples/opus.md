@@ -161,6 +161,31 @@ for (j=0;j<N;j++)
 
 ## opus-004 — Place most units with a cheap projection before greedy refinement
 
+### Generic form
+Before:
+```text
+function place(x, k):                // k unit pulses, one at a time, each after a full search
+    y = array(len(x), 0); xy = 0; yy = 0
+    for p in 0..k:
+        place_one(x, y)              // tries every position; updates y
+    return y
+```
+After:
+```text
+function place(x, k):                // x holds magnitudes; k is at least 1
+    n = len(x); y = array(n, 0); left = k
+    total = 0
+    for v in x: total += v
+    if k > n and total > 0:          // the cheap projection only pays with many pulses
+        for i in 0..n:
+            y[i] = (k * x[i]) / total          // rounds down, so the sum never exceeds k
+            left -= y[i]
+    for p in 0..left: place_one(x, y)          // at most n - 1 pulses remain
+    return y
+// 8.4-8.6x for 64 pulses in 16 positions, with equal quality scores in that test
+// no gain when pulses are fewer than positions; the result can differ slightly from the full greedy search
+```
+
 ### Opus b7c76539 2016-08-15 · `celt/vq.c` · `op_pvq_search_c`
 Signal: a quantizer that first floors a scaled projection to place units, then adds the remaining units one at a time with a full scan, where the projection scale is deliberately conservative.
 Source: https://github.com/xiph/opus/commit/b7c76539 (BSD-3-Clause)

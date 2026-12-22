@@ -373,6 +373,27 @@ matchvar(const void *m1, const void *m2)
 
 ## curl-014 — Exit as soon as the answer is known, and try the likely answer first
 
+### Generic form
+Before:
+```text
+function same_name(a, b):            // ignores ASCII case
+    if len(a) != len(b): return false
+    for i in 0..len(a):
+        if lower(a[i]) != lower(b[i]): return false
+    return true
+```
+After:
+```text
+function same_name(a, b):
+    if len(a) != len(b): return false
+    if equal_bytes(a, b): return true          // the likely answer: identical
+    for i in 0..len(a):
+        if lower(a[i]) != lower(b[i]): return false
+    return true
+// 8.5-8.9x when 98% of the pairs are identical
+// 0.95-0.97x when they never are
+```
+
 ### curl 9b6545c479 2001-11-01 · `lib/url.c` · `ConnectionExists`
 Signal: a linear search that, on finding the one entry that matches the key but is unusable, discards it and keeps scanning the rest of the table even though keys are unique so no further match can exist
 Source: https://github.com/curl/curl/commit/9b6545c479 (curl)
@@ -692,6 +713,30 @@ void *Curl_hash_pick(struct Curl_hash *h, void *key, size_t key_len)
 ```
 
 ## curl-018 — Sliding-window rates from a ring of timestamped samples
+
+### Generic form
+Before:
+```text
+function rate(samples, k):           // bytes in each past second; sums the window at every call
+    s = 0
+    for i in max(0, len(samples) - k)..len(samples): s += samples[i]
+    return s / max(1, min(k, len(samples)))
+```
+After:
+```text
+SIZE = 8                             // window + 1 entries of {total, time}, times in milliseconds
+function sample(r, total, now):      // total bytes so far; r.n counts samples
+    r.ring[r.n % SIZE] = {total: total, time: now}
+    r.n += 1
+function rate(r):                    // bytes per second between the oldest and newest sample
+    if r.n < 2: return 0
+    new = r.ring[(r.n - 1) % SIZE]
+    old = r.ring[max(r.n, SIZE) % SIZE]
+    if r.n < SIZE: old = r.ring[0]
+    return ((new.total - old.total) * 1000) / max(1, new.time - old.time)
+// 23-31x with a window of 1,024 samples
+// loses with 8 samples (0.85-0.9x): there the gain is only the use of real elapsed time
+```
 
 ### curl ef48c73783 2001-10-12 · `lib/progress.c` · `Curl_pgrsUpdate`
 Signal: a current-rate computed from a circular array of cumulative amounts by dividing the difference between newest and oldest sample by the number of slots between them, assuming every slot is exactly one time unit apart
@@ -1988,6 +2033,29 @@ while(he) {
 
 ## curl-049 — Store timestamps as a base plus small integer offsets, or as one absolute deadline
 
+### Generic form
+Before:
+```text
+function count_expired(entries, now):          // {start_sec, start_usec, life_ms}; now is {sec, usec}
+    n = 0
+    for e in entries:
+        age = (now.sec - e.start_sec) * 1000000 + (now.usec - e.start_usec)
+        if age >= e.life_ms * 1000: n += 1
+    return n
+```
+After:
+```text
+function deadline(e):                          // once, when the entry is stored (microseconds)
+    return e.start_sec * 1000000 + e.start_usec + e.life_ms * 1000
+function count_expired(deadlines, now_usec):
+    n = 0
+    for d in deadlines:
+        if now_usec >= d: n += 1
+    return n
+// 2.5-2.7x, 3.6-4.4x with AVX-512; use signed 64-bit values
+// a lifetime that can change later must be stored as well
+```
+
 ### curl 2f897694d8 2026-09-02 · `lib/splay.c` · `Curl_timeouts_offset_us`
 Signal: a structure stores a full seconds-plus-microseconds timestamp as the base for computing relative offsets, although the sub-second part cancels out in every difference taken from it.
 Source: https://github.com/curl/curl/commit/2f897694d8 (curl)
@@ -2037,6 +2105,34 @@ timediff_t Curl_timeouts_offset_us(struct Curl_timeouts *timeouts,
 ```
 
 ## curl-050 — Use fixed slot arrays for small closed key spaces
+
+### Generic form
+Before:
+```text
+timers = []                          // {kind, when}, at most one per kind
+function set_timer(kind, when):
+    for i in 0..len(timers):
+        if timers[i].kind == kind:
+            timers[i].when = when
+            return
+    timers.append({kind: kind, when: when})    // may allocate
+function earliest():
+    m = INF
+    for t in timers: m = min(m, t.when)
+    return m
+```
+After:
+```text
+when_of = array(12, INF)             // one slot per kind; INF means not set
+function set_timer(kind, when):
+    when_of[kind] = when
+function earliest():
+    m = INF
+    for w in when_of: m = min(m, w)
+    return m
+// 3.7-4.5x with 12 kinds, against a sorted list with one allocated node per timer
+// every instance pays for all kinds, set or not
+```
 
 ### curl e9fd794a61 2017-05-09 · `lib/multi.c` · `Curl_expire`
 Signal: a per-object list of pending timers where every re-arm appends a new node, so timers for the same purpose pile up as duplicates that later fire in vain.
@@ -2182,6 +2278,33 @@ if(!WriteConsoleW((HANDLE) fhnd, global->term.buf,
 
 ## curl-064 — Stage small writes in a fixed buffer and emit them in runs
 
+### Generic form
+Before:
+```text
+function escape(out, text):          // out is a growable buffer; each append checks its capacity
+    for c in text:
+        if c == 38: append(out, [38, 97, 109, 112, 59])      // & becomes &amp;
+        else: append(out, [c])
+```
+After:
+```text
+function escape(out, text):
+    buf = array(256, 0); n = 0
+    for c in text:
+        if n > 251:                  // room for the longest piece, 5 bytes
+            append(out, buf[0..n])
+            n = 0
+        if c == 38:
+            copy(buf, n, [38, 97, 109, 112, 59], 0, 5)
+            n += 5
+        else:
+            buf[n] = c
+            n += 1
+    append(out, buf[0..n])
+// 7-11x when pieces are a few bytes each
+// send what is staged at every boundary where the reader waits
+```
+
 ### curl 06e16167d6 2025-11-28 · `lib/memdebug.c` · `curl_dbg_log`
 Signal: a logging function formats each line and immediately writes it to the output file with its own fwrite call.
 Source: https://github.com/curl/curl/commit/06e16167d6 (curl)
@@ -2259,6 +2382,34 @@ while(clen && !result) {
 ```
 
 ## curl-065 — Hold streaming data in a chunked queue with a spare-chunk pool, consumed by cursor
+
+### Generic form
+Before:
+```text
+function push(q, x): q.data.append(x)
+function consume(q, n):              // the unread bytes slide to the front every time
+    copy(q.data, 0, q.data, n, len(q.data) - n)
+    truncate(q.data, len(q.data) - n)
+```
+After:
+```text
+CHUNK = 4096                         // q starts as {chunks: [], head: 0, tail: CHUNK, spare: []}
+function push(q, x):
+    if q.tail == CHUNK:
+        if len(q.spare) > 0: q.chunks.append(pop_last(q.spare))
+        else: q.chunks.append(array(CHUNK, 0))
+        q.tail = 0
+    q.chunks[len(q.chunks) - 1][q.tail] = x
+    q.tail += 1
+function consume(q, n):              // n is at most the number of bytes held
+    q.head += n
+    while q.head >= CHUNK:
+        q.spare.append(pop_first(q.chunks))    // cap the pool in real code
+        q.head -= CHUNK
+    if len(q.chunks) == 0: q.tail = CHUNK
+// 50x with 256 KB waiting, 1.2-1.3x with 2 KB
+// a parser that needs contiguous bytes must handle data that crosses a chunk
+```
 
 ### curl e9e894905c 2011-09-05 · `lib/pingpong.c` · `Curl_pp_vsendf`
 Signal: after a partial send, the unsent remainder is memmoved to the front of the buffer so the next send can start at offset zero.

@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (10 cards)
+# Before/after examples for varnish cards (15 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -82,6 +82,72 @@ function f(built, x):
 // 3-5x at 4-16 rules, 10x at 100
 ```
 
+## varnish-018 — Order linear lists so scans hit usable entries first
+
+### Generic form
+Before:
+```text
+function find(list, key):            // busy entries are mixed in, often in front
+    for e in list:
+        if e.ready and e.key == key: return e
+    return none
+```
+After:
+```text
+function finish(list, e):            // called when e becomes ready; until then it sits at the tail
+    e.ready = true
+    move_to_front(list, e)
+function find(list, key):
+    for e in list:
+        if not e.ready: return none  // only busy entries from here on
+        if e.key == key: return e
+    return none
+// half the entries busy and in front before: 1.6-1.9x with 16 entries, 15-22x with 400
+// new entries must be added at the tail; with several ready entries of one key the most recent wins
+```
+
+## varnish-038 — Split hot bookkeeping fields away from the bulky object
+
+### Generic form
+Before:
+```text
+function expired(objects, order, now):         // 512-byte objects, 8 bytes of each are needed
+    n = 0
+    for i in order:
+        if objects[i].expires <= now: n += 1
+    return n
+```
+After:
+```text
+function expired(handles, order, now):         // 16-byte handles {expires, object}, kept in one array
+    n = 0
+    for i in order:
+        if handles[i].expires <= now: n += 1   // the object is touched only when it is really removed
+    return n
+// random order: 1.7-2.1x with 1,000 objects, 19-20x with 200,000
+// each use of the object through its handle costs one more load
+```
+
+## varnish-044 — Keep a presence bitmap for optional attributes
+
+### Generic form
+Before:
+```text
+function has_attr(o, k):             // walks the attribute list stored with the body
+    for a in o.body.attrs:
+        if a.kind == k: return true
+    return false
+```
+After:
+```text
+function set_attr(o, k, v):
+    o.body.attrs.append({kind: k, value: v})
+    o.present = o.present | (1 << k)           // kinds are 0..=31
+function has_attr(o, k): return ((o.present >> k) & 1) != 0
+// 5-14x; the body is not touched at all
+// every path that adds or removes an attribute must update the bitmap
+```
+
 ## varnish-049 — Store the length with constant strings
 
 ### Generic form
@@ -99,6 +165,64 @@ copy(out, o, word, 0, n)
 o = o + n
 copy(out, o, sep, 0, m)
 o = o + m
+```
+
+## varnish-054 — Reserve the rest of the arena, write in place, commit the actual length
+
+### Generic form
+Before:
+```text
+function build(arena, parts):        // parts: byte strings of unknown total length
+    n = 0
+    for p in parts: n += len(p)      // a first pass only to learn the size
+    if n > len(arena.data) - arena.at: return none
+    at = arena.at
+    arena.at += n
+    for p in parts:
+        copy(arena.data, at, p, 0, len(p))
+        at += len(p)
+    return at - n
+```
+After:
+```text
+function build(arena, parts):        // write straight into the free space, commit at the end
+    at = arena.at
+    for p in parts:
+        if len(p) > len(arena.data) - at: return none        // nothing was committed
+        copy(arena.data, at, p, 0, len(p))
+        at += len(p)
+    start = arena.at
+    arena.at = at                    // exactly the bytes written
+    return start
+// 1.2x for short strings; more when the first pass is itself expensive (formatting)
+// nothing else may allocate from the arena until the commit
+```
+
+## varnish-055 — Snapshot and roll back the arena around bounded scopes
+
+### Generic form
+Before:
+```text
+function attempt(parts):             // every temporary is allocated and freed on its own
+    tmp = []
+    for p in parts: tmp.append(allocate(len(p)))
+    r = work(tmp)
+    for t in tmp: free(t)
+    return r
+```
+After:
+```text
+function attempt(arena, parts):      // assumes the arena has room for all parts
+    mark = arena.at
+    tmp = []
+    for p in parts:
+        tmp.append(arena.at)
+        arena.at += len(p)
+    r = work(tmp)
+    arena.at = mark                  // frees everything at once, also on failure
+    return r
+// 53-60x for the allocation work of a scope with many small temporaries
+// a result that points into the scope must be copied out before the rollback
 ```
 
 ## varnish-094 — Don't run printf machinery when nothing needs formatting

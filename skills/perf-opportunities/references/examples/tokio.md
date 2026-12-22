@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (9 cards)
+# Before/after examples for tokio cards (11 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -143,6 +143,48 @@ consumer, when it finds nothing:
         kernel_wait()
     else if not exchange(parked, false):
         kernel_wait()                // a post is on its way: consume it
+```
+
+## tokio-039 — Read into uninitialized memory and track an "initialized" watermark
+
+### Generic form
+Before:
+```text
+function read_some(conn, buf):       // buf.data keeps its allocation between reads
+    fill(buf.data, 0)                // all of it, every time
+    buf.len = read_into(conn, buf.data, len(buf.data))
+```
+After:
+```text
+function read_some(conn, buf):
+    if not buf.initialised:          // the reader demands initialised memory: do it once
+        fill(buf.data, 0)
+        buf.initialised = true
+    buf.len = read_into(conn, buf.data, len(buf.data))
+// 22x for 100-byte reads, 1.3-2.1x when the buffer is filled
+// use only data[0..len]: older bytes remain after it
+```
+
+## tokio-043 — Pre-size from exact knowledge, and trust size hints only when they are reliable
+
+### Generic form
+Before:
+```text
+function frame(header, payload):
+    out = []                         // grows several times on the way
+    extend(out, header)
+    extend(out, payload)
+    return out
+```
+After:
+```text
+function frame(header, payload):
+    out = with_capacity(len(header) + len(payload))      // one allocation of the exact size
+    extend(out, header)
+    extend(out, payload)
+    return out
+// 3.3-3.6x for 16 items, 1.7-2x for larger outputs, when items arrive one at a time
+// cap any length that comes from a peer before reserving it
 ```
 
 ## tokio-044 — Probe with a tiny stack read before growing a full buffer

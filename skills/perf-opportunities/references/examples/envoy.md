@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (16 cards)
+# Before/after examples for envoy cards (20 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -47,6 +47,36 @@ function f(a):                         // keeps the order
 // no gain if nothing is removed; 1.2x at 1% of 1000, 20x at 50% of 1000
 ```
 
+## envoy-012 — Promote a small linear collection to a hash index lazily, above a size threshold
+
+### Generic form
+Before:
+```text
+function find(c, name):              // compares names one by one
+    for i in 0..len(c.items):
+        if c.items[i].name == name: return c.items[i].value
+    return none
+```
+After:
+```text
+LIMIT = 16
+function find(c, name):              // c.index starts as none; names are unique
+    if c.index == none:
+        if len(c.items) <= LIMIT:
+            for i in 0..len(c.items):
+                if c.items[i].name == name: return c.items[i].value
+            return none
+        c.index = map()              // built by the first lookup past the limit
+        for i in 0..len(c.items): c.index.put(c.items[i].name, i)
+    if not c.index.has(name): return none
+    return c.items[c.index.get(name)].value
+function add(c, item):
+    c.items.append(item)
+    if c.index != none: c.index.put(item.name, len(c.items) - 1)
+// 1.0-1.2x at 16 entries, 4x at 64, 25-27x at 512
+// an index at 4 or 8 entries loses (0.3-0.6x), hence the limit; removals must also fix the index
+```
+
 ## envoy-013 — Prefix lookups: from per-byte tries to path-compressed radix trees in a flat arena
 
 ### Generic form
@@ -78,6 +108,31 @@ function longest(t, s):                // t.node, t.edge, t.child: three flat ar
 // 3-5x over a node per byte and about 200x smaller, with path-like keys
 ```
 
+## envoy-017 — Don't sort unless the consumer needs order; sort group keys, not every entry
+
+### Generic form
+Before:
+```text
+function render(entries):            // {name, value}; sorts all entries, comparing long names each time
+    out = []
+    for e in sort_by_name(entries): out.append(e)        // stable sort
+    return out
+```
+After:
+```text
+function render(entries):
+    group = map()                    // name -> its entries, in arrival order
+    for e in entries:
+        if not group.has(e.name): group.put(e.name, [])
+        group.get(e.name).append(e)
+    out = []
+    for name in group.keys_sorted():           // only the distinct names are sorted
+        for e in group.get(name): out.append(e)
+    return out
+// 20,000 entries with string names: 1.5x with 50 names, 1.15-1.2x with 2,000
+// loses with integer keys (0.2-0.4x); not sorting at all, where allowed, saves over 100x
+```
+
 ## envoy-021 — Bucket consumers by log2 size class for cheap approximate top-k
 
 ### Generic form
@@ -104,6 +159,45 @@ function largest(s, k):
     return out
 // approximate: sizes within one bucket differ by up to 2x (16 units in the lowest)
 // every update pays; with 100 accounts and a query per 4000 updates it lost (0.6x)
+```
+
+## envoy-038 — Pack many mostly-unset optional scalars into a sparse struct with presence bits
+
+### Generic form
+Before:
+```text
+function get(o, i): return o.value[i]          // none when unset; one slot for each of 64 options
+```
+After:
+```text
+function get(o, i):                  // o.vals holds only the values that are set, in option order
+    if ((o.mask >> i) & 1) == 0: return none
+    return o.vals[popcount(o.mask & ((1 << i) - 1))]
+// 5% of the options set: random reads 1.7-1.8x with 300,000 objects, 0.9-1.25x when all fit in cache
+// loses when most options are set: reads 0.36-0.76x, building 0.45-0.99x
+```
+
+## envoy-043 — Store elements by value and flatten class hierarchies
+
+### Generic form
+Before:
+```text
+function total_area(shapes):         // array of pointers to separately allocated objects
+    s = 0
+    for p in shapes: s += p.area()   // pointer load, table load, indirect call
+    return s
+```
+After:
+```text
+function total_area(shapes):         // array of {kind, w, h} stored by value
+    s = 0
+    for r in shapes:
+        a = r.w * r.h
+        if r.kind == 1: a = a >> 1   // triangle
+        s += a
+    return s
+// 5-13x for 100 to 1 million shapes of 24 bytes
+// loses when elements are large and moved: sorting 256-byte records by value ran 3-4x slower than sorting pointers
 ```
 
 ## envoy-044 — Embed bookkeeping in the object: intrusive links, intrusive refcounts, one block per object

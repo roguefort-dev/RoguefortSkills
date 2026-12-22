@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (19 cards)
+# Before/after examples for postgresql cards (26 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -21,6 +21,25 @@ function append(queue, item):
     else: queue.head = item
     queue.tail = item
 # sorted insert: check the tail first; start from that stream's last node
+```
+
+## postgresql-006 — Prefer contiguous arrays and direct indexing over linked structures and searches
+
+### Generic form
+Before:
+```text
+function lookup(entries, id):        // a list of {id, value}, searched in order
+    for e in entries:
+        if e.id == id: return e.value
+    return none
+```
+After:
+```text
+function lookup(value_of, id):       // one slot for every possible id; none where nothing is stored
+    if id >= len(value_of): return none
+    return value_of[id]
+// against the list 8-2000x, growing with its length; against binary search 4-29x
+// ids must come from a small dense range: memory follows the largest id, not the number of entries
 ```
 
 ## postgresql-007 — Engineer the hash table: a well-mixing hash, power-of-two buckets, open addressing
@@ -71,6 +90,38 @@ for x in the sparse input a:
     while b[j + step - 1] < x: j += step; step *= 2     // bounds checked
     j = lower_bound(b[j .. j+step], x)
     if b[j] == x: emit x
+```
+
+## postgresql-019 — Store large sorted ID sets compactly with deltas and adaptive nodes
+
+### Generic form
+Before:
+```text
+function pack(ids): return ids       // sorted, 8 bytes each
+function unpack(ids): return ids
+```
+After:
+```text
+function pack(ids):                  // sorted: store the gaps, 7 bits per byte, low bits first
+    out = []; last = 0
+    for id in ids:
+        d = id - last
+        last = id
+        while d > 127:
+            out.append((d & 127) | 128)        // the top bit says that more follows
+            d = d >> 7
+        out.append(d)
+    return out
+function unpack(bytes):
+    out = []; id = 0; d = 0; shift = 0
+    for b in bytes:
+        d = d | ((b & 127) << shift); shift += 7
+        if b < 128:
+            id += d
+            out.append(id); d = 0; shift = 0
+    return out
+// 8x less memory with gaps below 100, 2.8x with gaps up to 100,000
+// scanning in memory loses: 0.1x and 0.03x of a plain array; pays only when it saves I/O or fits in memory
 ```
 
 ## postgresql-021 — Use sublinear, byte-wise and backtrack-free text algorithms
@@ -190,6 +241,102 @@ struct Table { tags*, packed_size_and_capacity }
 slot_address(i) = tags + capacity + GROUP + i * SLOT
 ```
 
+## postgresql-072 — Precompute field offsets and decode records in one pass
+
+### Generic form
+Before:
+```text
+function field(row, k):              // each field is a length byte followed by that many bytes
+    at = 0
+    for i in 0..k: at += 1 + row[at]           // starts over for every field
+    n = row[at]
+    return row[at + 1..at + 1 + n]
+function read_fields(row, count):
+    out = []
+    for k in 0..count: out.append(field(row, k))
+    return out
+```
+After:
+```text
+function read_fields(row, count):    // one walk
+    out = []; at = 0
+    for k in 0..count:
+        n = row[at]
+        out.append(row[at + 1..at + 1 + n])
+        at += 1 + n
+    return out
+// 1.7-2.7x for 4 fields, 5.4-6.9x for 16
+// no gain, or 0.63x, when only one field near the end is wanted and the rest are extracted too
+```
+
+## postgresql-079 — Pack composite values into one machine integer
+
+### Generic form
+Before:
+```text
+function lower_bound(keys, k):       // sorted {block, offset}: first index not below k
+    lo = 0; hi = len(keys)
+    while lo < hi:
+        mid = (lo + hi) >> 1; e = keys[mid]
+        if e.block < k.block or (e.block == k.block and e.offset < k.offset): lo = mid + 1
+        else: hi = mid
+    return lo
+```
+After:
+```text
+function pack(k):                    // offset fits in 16 bits, block in 48; unsigned 64-bit result
+    return (k.block << 16) | k.offset
+function lower_bound(keys, k):       // keys and k are packed; the order is unchanged
+    lo = 0; hi = len(keys)
+    while lo < hi:
+        mid = (lo + hi) >> 1
+        if keys[mid] < k: lo = mid + 1
+        else: hi = mid
+    return lo
+// 4-4.5x for the search in 100,000 keys, 1.6x for sorting them
+```
+
+## postgresql-082 — Bit-pack small per-item states into a dedicated dense store
+
+### Generic form
+Before:
+```text
+function get(s, i): return s.state[i]          // one byte per item, four possible states
+function set_state(s, i, v): s.state[i] = v
+```
+After:
+```text
+function get(s, i): return (s.bits[i >> 2] >> (2 * (i & 3))) & 3
+function set_state(s, i, v):         // read-modify-write of a shared byte
+    k = 2 * (i & 3)
+    s.bits[i >> 2] = (s.bits[i >> 2] & ~(3 << k)) | (v << k)
+// a quarter of the memory, and counting one state over all items is 9-10x faster (word-wide popcount)
+// loses for single items: reads 0.56-0.65x in cache and 0.87x at 64 million items, writes 0.40-0.65x
+```
+
+## postgresql-084 — Store a fixed-size fingerprint instead of a wide key
+
+### Generic form
+Before:
+```text
+function find(index, key):           // sorted copies of the wide keys, each with its row
+    i = lower_bound(index, key)      // compares 40 bytes and more per step
+    if i < len(index) and same(index[i].key, key): return index[i].row
+    return -1
+```
+After:
+```text
+function find(index, rows, key):     // sorted {h, row}: a 32-bit hash instead of the key
+    h = hash(key) & 0xFFFFFFFF
+    i = lower_bound_hash(index, h)
+    while i < len(index) and index[i].h == h:            // several keys may share a hash
+        if same(rows[index[i].row].key, key): return index[i].row     // recheck the real key
+        i += 1
+    return -1
+// 2.2x with 1,000 keys, 2.9-3x with 300,000, and a much smaller index
+// equality only: no ranges, no ordering
+```
+
 ## postgresql-086 — Shrink static lookup tables: narrower element types, sparse storage
 
 ### Generic form
@@ -278,6 +425,36 @@ struct kiss_fft_state {
 /* ... */
 st->bitrev = (celt_int16*)KISS_FFT_MALLOC(sizeof(celt_int16)*nfft);
 compute_bitrev_table(0, st->bitrev, 1, 1, st->factors, st);
+```
+
+## postgresql-089 — Choose the allocator by lifetime pattern (slab, generation)
+
+### Generic form
+Before:
+```text
+function acquire(size): return allocate(size)            // general allocator, one free for each
+function release(p): free(p)
+```
+After:
+```text
+function acquire(g, size):           // blocks of BLOCK bytes aligned to BLOCK; size is at most BLOCK - 16
+    size = (size + 15) & ~15
+    if g.block == none or g.used + size > BLOCK:
+        if g.block != none:
+            header(g.block).closed = true
+            if header(g.block).live == 0: free_block(g.block)
+        g.block = new_block()        // header {live: 0, closed: false} in the first 16 bytes
+        g.used = 16
+    p = g.block + g.used
+    g.used += size
+    header(g.block).live += 1
+    return p
+function release(p):
+    b = p & ~(BLOCK - 1)             // the block is found from the address
+    header(b).live -= 1
+    if header(b).live == 0 and header(b).closed: free_block(b)
+// first in, first out lifetimes: 10x with 50 live, 2.4-2.6x with 5,000
+// one long-lived object keeps its whole block; the open block is freed at shutdown
 ```
 
 ## postgresql-123 — Remove branches from tiny hot code: dead checks, dummy targets, branchless arithmetic

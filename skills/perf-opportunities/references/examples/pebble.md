@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (12 cards)
+# Before/after examples for pebble cards (18 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -30,6 +30,67 @@ function f(frag, x):                   // binary search on position only
 // up to 2n+1 fragments; rebuild when rules change; 2-4x at 4-16 rules, 8x at 100
 ```
 
+## pebble-008 — Binary-search sorted metadata and return sub-slices instead of scanning
+
+### Generic form
+Before:
+```text
+function overlapping(ranges, a, b):  // sorted, not overlapping; which ones touch a..b, for a < b
+    first = 0; last = 0
+    for i in 0..len(ranges):
+        if ranges[i].end <= a: first = i + 1
+        if ranges[i].start < b: last = i + 1
+    return ranges[first..last]
+```
+After:
+```text
+function overlapping(ranges, a, b):  // a view, nothing is copied
+    lo = 0; hi = len(ranges)
+    while lo < hi:                   // first range that ends after a
+        m = (lo + hi) >> 1
+        if ranges[m].end <= a: lo = m + 1
+        else: hi = m
+    first = lo; hi = len(ranges)
+    while lo < hi:                   // first range that starts at or after b, searched from there
+        m = (lo + hi) >> 1
+        if ranges[m].start < b: lo = m + 1
+        else: hi = m
+    return ranges[first..lo]
+// 7.6-39x with 2,000 ranges
+// 32 ranges: 1.7-1.9x with SSE2, but 0.65-0.74x against a scan vectorised with AVX-512
+```
+
+## pebble-011 — Track many thresholds with a min-heap "frontier" instead of checking each one per item
+
+### Generic form
+Before:
+```text
+function run(keys, limits):          // keys ascending; report each limit when a key reaches it
+    fired = array(len(limits), false); out = []
+    for k in keys:
+        for i in 0..len(limits):     // every limit, for every key
+            if not fired[i] and k >= limits[i]:
+                fired[i] = true
+                out.append({limit: i, key: k})
+    return out
+```
+After:
+```text
+function run(keys, limits):
+    heap = heap_of(limits)           // min-heap of {at, index}, smallest at first, then index
+    out = []
+    next = INF
+    if len(heap) > 0: next = heap_top(heap).at
+    for k in keys:
+        while k >= next:             // one compare for nearly every key
+            out.append({limit: heap_pop(heap).index, key: k})
+            next = INF
+            if len(heap) > 0: next = heap_top(heap).at
+    return out
+// 3-4x with 2 limits, 18x with 16, over 500x with 500
+// limits passed by the same key are reported in order of limit, not of index
+```
+
 ## pebble-012 — Search from where you already are before searching from scratch
 
 ### Generic form
@@ -49,6 +110,34 @@ for key in keys:
     else:
         pos = binary_search(a[0..pos], key)
 // for ascending or nearby keys; about twice as slow on random keys
+```
+
+## pebble-034 — Store records column by column inside each block, with a pluggable key schema
+
+### Generic form
+Before:
+```text
+function lower_bound(rows, k):       // rows of 48 bytes: {key, seq, value}; keys sorted
+    lo = 0; hi = len(rows)
+    while lo < hi:
+        m = (lo + hi) >> 1
+        if rows[m].key < k: lo = m + 1
+        else: hi = m
+    return lo
+```
+After:
+```text
+function lower_bound(block, k):      // block: {key: [...], seq: [...], value: [...]}
+    lo = 0; hi = len(block.key)
+    while lo < hi:
+        m = (lo + hi) >> 1
+        if block.key[m] < k: lo = m + 1
+        else: hi = m
+    return lo
+function row(block, i):              // a full row gathers from every column
+    return {key: block.key[i], seq: block.seq[i], value: block.value[i]}
+// scanning the keys: 4-7.6x; binary search over 4,096 rows: 1.8-1.9x
+// binary search over 128 rows is mixed: 1.4x, and 0.6x in the AVX-512 build
 ```
 
 ## pebble-037 — Frame-of-reference integers: one base plus the narrowest fixed-width deltas
@@ -103,6 +192,87 @@ else if code == RAW:
 else:
     for group in block:
         decode_header_then_group(group)
+```
+
+## pebble-041 — Add small summary or rank structures to bitmaps
+
+### Generic form
+Before:
+```text
+function next_set(words, i):         // first set bit at or after i, or -1
+    w = i >> 6
+    if w >= len(words): return -1
+    m = (words[w] >> (i & 63)) << (i & 63)
+    while m == 0:
+        w += 1
+        if w == len(words): return -1
+        m = words[w]                 // walks every empty word
+    return w * 64 + trailing_zeros(m)
+```
+After:
+```text
+function next_set(words, summary, i):          // summary bit w is set when words[w] is not 0
+    w = i >> 6
+    if w >= len(words): return -1
+    m = (words[w] >> (i & 63)) << (i & 63)
+    if m != 0: return w * 64 + trailing_zeros(m)
+    w += 1; g = w >> 6
+    if g >= len(summary): return -1
+    s = (summary[g] >> (w & 63)) << (w & 63)
+    while s == 0:                    // each summary word covers 4096 bits
+        g += 1
+        if g == len(summary): return -1
+        s = summary[g]
+    w = g * 64 + trailing_zeros(s)
+    return w * 64 + trailing_zeros(words[w])
+// walking 1 million bits: 57-69x with 16 set, 2.5x with 4,096 set
+// a tie or slightly slower (0.9-1.07x) when half are set
+```
+
+## pebble-044 — Encode "same prefix as previous" bits so readers find the next distinct key without comparing
+
+### Generic form
+Before:
+```text
+function next_key(rows, i):          // rows of one key are adjacent; returns the first row of the next key
+    p = rows[i].prefix
+    i += 1
+    while i < len(rows) and same(rows[i].prefix, p): i += 1     // decode and compare each
+    return i
+```
+After:
+```text
+function next_key(is_new, count, i):           // bit i of is_new: prefix differs from row i - 1
+    i += 1
+    while i < count:
+        m = is_new[i >> 6] >> (i & 63)
+        if m != 0: return i + trailing_zeros(m)
+        i = ((i >> 6) + 1) << 6      // rest of the word is the same key
+    return count
+// 7.5x with one version per key, 22x with 3, 290-400x with 50
+```
+
+## pebble-047 — Keep the field each comparison needs inline in the node, already decoded
+
+### Generic form
+Before:
+```text
+function before(a, b):               // follows both key pointers on every step of the search
+    return compare(a.key, b.key) < 0
+```
+After:
+```text
+function abbreviate(key):            // once per node: first 8 bytes, big-endian, padded with zeros
+    p = 0
+    for i in 0..8:
+        p = p << 8
+        if i < len(key): p = p | key[i]
+    return p
+function before(a, b):               // prefix is stored in the node
+    if a.prefix != b.prefix: return a.prefix < b.prefix       // unsigned
+    return compare(a.key, b.key) < 0
+// 2.6-3.1x with random keys
+// loses with keys that share their first 8 bytes: 0.88-0.93x, so strip a common prefix first
 ```
 
 ## pebble-053 — Allocate many nodes from one pointer-free arena and link them by offsets
