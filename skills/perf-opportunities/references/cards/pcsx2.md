@@ -851,12 +851,12 @@ Watch out: —
 Seen in PCSX2: `vs_cb` and `ps_cb` became members of `GSRendererOGL` rather than locals in `DrawPrims`, which cut UBO updates by about 10%. Later, the fog-colour write uses `fc.blend32<8>(ps_cb.FogColor_AREF)` so AREF in lane 3 is left alone, and `MskFix`/`MinMax` are written only in region-clamp modes. The same change was ported to the D3D renderer. 4d1241070 2015-08 “gsdx-ogl: latch constant buffer in rendering object” · 37f9bcf9c 2015-08 “gsdx-ogl: reduce state change” · 11bad7b07 2018-08 “GSdx-d3d: Reduce state change - port from GL.”
 
 ### pcsx2-142 — Cache decompressed chunks with a size-bounded LRU
-Lens: io · Source: PCSX2
+Lens: io · Source: PCSX2 · Also: Tantivy
 Principle: Random reads from a compressed archive keep paying the decompression cost again. Keep recently extracted chunks in memory, with the total size capped, and serve overlapping reads from them. Memory is traded for CPU and disk time.
 Why it is faster: —
 Applies elsewhere: block caches for zstd or gzip seekable archives. Tile caches for compressed map data. Decoded-image caches in browsers and mobile apps.
-Watch out: —
-Seen in PCSX2: `CompressedFileReader.cpp` gained a `ChunksCache`. It started as an array of 50 most-recent entries and became a `std::list` with a byte limit (`SetLimit`/`MatchLimit`, 200 MB by default). `CopyAvailable` serves the part of a read already covered by a cached extraction. 36fe83afc 2014-04 “Gzip ISO: add cache (50 chunks of 4M)” · 86a6fcddc 2014-04 “gzip-iso: Better cache, more cpu for quicker extract”
+Watch out: Let sequential scans bypass the cache, which they would only flush, and release its lock while a block is being decoded.
+Seen in PCSX2: `CompressedFileReader.cpp` gained a `ChunksCache`. It started as an array of 50 most-recent entries and became a `std::list` with a byte limit (`SetLimit`/`MatchLimit`, 200 MB by default). `CopyAvailable` serves the part of a read already covered by a cached extraction. 36fe83afc 2014-04 “Gzip ISO: add cache (50 chunks of 4M)” · 86a6fcddc 2014-04 “gzip-iso: Better cache, more cpu for quicker extract” • Also seen in Tantivy (tantivy-042): 9ab25d2575 2020-11-14 Replaced the cache of the document store reader by a least-recently-used cache of decompressed blocks.
 
 ### pcsx2-143 — Save decoder state at each visited span to resume sequential reads
 Lens: io · Source: PCSX2

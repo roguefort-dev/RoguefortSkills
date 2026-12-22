@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (125 cards)
+# Before/after examples for ppsspp cards (126 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -337,6 +337,26 @@ function pick(q):
     return task
 // needs a small fixed number of priorities (one or a few mask words)
 // 3.5x at 16 tasks, 35-50x at 256; no gain with 4 tasks
+```
+
+## ppsspp-026 — Gate diagnostics behind a cheap check
+
+### Generic form
+Before:
+```text
+for term in terms
+    weight = idf(term)
+    note = describe(term, weight)           // strings and vectors, always built
+    append(weights, {value: weight, note: note})
+```
+After:
+```text
+for term in terms
+    weight = idf(term)
+    note = NONE
+    if want_explanation
+        note = describe(term, weight)
+    append(weights, {value: weight, note: note})
 ```
 
 ## ppsspp-028 — Write the first contributor instead of clearing and then accumulating

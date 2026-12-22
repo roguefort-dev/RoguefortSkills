@@ -1,4 +1,4 @@
-# Lens: compiler-build (263 techniques)
+# Lens: compiler-build (264 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -161,7 +161,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-088 | Check that your inlining macros mean what you think on every compiler | Portability shims that `#define` a compiler keyword can silently replace a strong hint with a weak one on a compiler that already understood the original.
 - mesen2-089 | Make sure the optimization flags reach the compiler | In make, a variable set on the command line overrides every `+=` in the makefile.
 - mesen2-090 | Turn off safety instrumentation and frame pointers in release builds | Compiler security checks (MSVC `/sdl`), inlining limited to explicitly marked functions, and kept frame pointers each cost a little on every call.
-- mesen2-091 | Turn a runtime constant into a template parameter and pick the instance once | If a value such as a scale factor is fixed for the lifetime of an object but read in the innermost loop, make it a template parameter. (also: libjpeg-turbo)
+- mesen2-091 | Turn a runtime constant into a template parameter and pick the instance once | If a value such as a scale factor is fixed for the lifetime of an object but read in the innermost loop, make it a template parameter. (also: libjpeg-turbo, Tantivy)
 - mesen2-092 | Pass call-site facts as template flags to strip branches from shared hooks | When one hook function serves several callers and each caller already knows which subset of the work applies, add a compile-time flag parameter with a default value.
 - mesen2-126 | Reselect a specialized function pointer when the mode changes | If a hot operation takes a parameter that changes rarely, such as a speed setting, generate one unrolled version per value.
 - mesen2-127 | Put a hot loop and its callees in the same translation unit | If a driver loop lives in one source file and the per-step functions live in another, every step is an opaque call.
@@ -216,9 +216,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-024 | Pass whole runs between pipeline stages, not single items | Give each stage of a push pipeline a "consume this whole run" operation next to "consume one item", and implement it in every stage.
 - rayon-027 | Combine many parts as a balanced tree rather than a chain | When a macro, template or builder joins n components with a two-way operation, group them so that the nesting depth is log n and not n.
 - re2-052 | Fix a sentinel at a compile-time constant so the hot loop needs no register for it | If a loop compares with a value that varies per instance only because of how things were numbered, change the numbering so the value is always the same constant.
-- ripgrep-034 | Compile out result details nobody reads | Generated patterns, queries or shaders often request details by default. (also: RE2)
+- ripgrep-034 | Compile out result details nobody reads | Generated patterns, queries or shaders often request details by default. (also: RE2, Tantivy)
 - ripgrep-035 | Use dynamic dispatch where calls are already batched | Specialise generic code on types used in the inner loop, and erase the types that are touched once per block.
-- ripgrep-036 | Keep cold set-up code out of the hot function and inline only tiny accessors | Mark rare or once-per-file code as never inlined, and mark small cross-module helpers used per record as inlinable.
+- ripgrep-036 | Keep cold set-up code out of the hot function and inline only tiny accessors | Mark rare or once-per-file code as never inlined, and mark small cross-module helpers used per record as inlinable. (also: Tantivy)
 - ripgrep-037 | Give shipped binaries a separate whole-program build profile | Keep the everyday profile quick to compile and add a second one with full link-time optimisation, a single code-generation unit and no unwinding, used only for release artefacts.
 - seastar-089 | Keep the async result in one canonical slot; allocate only when something must wait | Do not heap-allocate a shared state block for every promise/future pair.
 - seastar-090 | Run continuations of ready values inline; yield only at loop and await boundaries | If the input of a continuation is already available, call it directly instead of allocating a task and queueing it. (also: Folly)
@@ -249,6 +249,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-118 | Compile one source file twice with renamed symbols | To run two instances of the same engine against different state, include the implementation twice, with macros that rename its globals and entry points the second time.
 - snes9x-124 | Policy templates for pixel kernels, picked once per batch | Express each kernel variant as a template combining small policy types (blend op × pixel plotter × tile walker). (also: Highway)
 - snes9x-150 | Paste opcode bodies into one switch, build as one unit | Put all opcode cases in a single `switch` by including generated fragment files, and compile the component's sources as one translation unit.
+- tantivy-060 | Override bulk operations in adapters and wrappers | An interface often has a slow default for iteration and range reads, built from single reads.
 - tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon)
 - tokio-061 | Make type-dependent branches compile-time constants | When a branch depends only on properties of a type (size, alignment, capability), express it as a compile-time constant so the untaken arm is never instantiated.
 - tokio-062 | De-genericize internals and compile out unused subsystems | Internal types that are generic only for flexibility nobody uses should be made concrete.

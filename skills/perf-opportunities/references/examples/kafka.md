@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (47 cards)
+# Before/after examples for kafka cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -1103,6 +1103,26 @@ while read_at(p, header) returns a full header:
     if check(header) says found: stop
     p += HEADER + header.length                      // jump over the body
 // pays when bodies are large; for bodies of a few KB or less read big chunks
+```
+
+## kafka-135 — Coalesce directory fsyncs into one per batch of file creations or renames
+
+### Generic form
+Before:
+```text
+for file in new_files
+    write_and_sync(file)
+    sync_directory()                    // waits for the device each time
+replace_root(new_root)
+sync_directory()
+```
+After:
+```text
+for file in new_files
+    write_and_sync(file)                // content only
+sync_directory()                        // once: all names are durable
+replace_root(new_root)                  // atomic rename
+sync_directory()                        // the new root is durable
 ```
 
 ## kafka-171 — Keep log calls out of per-item loops: demote, hoist, log on transitions only

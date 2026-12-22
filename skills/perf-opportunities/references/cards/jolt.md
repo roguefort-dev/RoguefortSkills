@@ -179,12 +179,12 @@ Watch out: The store writes past the valid entries, so leave room at the end of 
 Seen in Jolt Physics: 0e3f28e6 2022-02-05 Replaced the four-lane sorting network that packed hits in the tree walks by this method, described in the commit as faster.
 
 ### jolt-049 — Store bounds in a smaller format, rounded outwards
-Lens: memory-layout · Source: Jolt Physics
+Lens: memory-layout · Source: Jolt Physics · Also: Tantivy
 Principle: Bounds used for rejection may be larger than the data but never smaller. Convert minima by rounding down and maxima by rounding up, and a low-precision format stays correct.
 Why it is faster: Half the bytes per bound means more nodes per cache line and fewer misses while walking a tree. The slightly larger boxes cause a few extra visits, which the exact test on the leaf removes.
 Applies elsewhere: Web / backend: Zone maps and min/max statistics with truncated strings or numbers. • Native / systems: BVH and R-tree nodes. • Audio / DSP / graphics: Coarse depth or hit-test pyramids. • Embedded: Range tables with 8-bit limits in flash.
-Watch out: Default conversion rounds to nearest and would cut off valid data. Test the direction for negative numbers as well.
-Seen in Jolt Physics: 686ab6ab 2021-08-12 NodeCodecQuadTreeHalfFloat.h stores the boxes of four children as 16-bit floats with directed rounding, so a node with its four child references takes 64 bytes. HalfFloat.h implements rounding towards negative and positive infinity.
+Watch out: Default conversion rounds to nearest and would cut off valid data. Test the direction for negative numbers as well. Reserve the largest code for "no bound known", so that one byte is enough even if a few bounds are very large.
+Seen in Jolt Physics: 686ab6ab 2021-08-12 NodeCodecQuadTreeHalfFloat.h stores the boxes of four children as 16-bit floats with directed rounding, so a node with its four child references takes 64 bytes. HalfFloat.h implements rounding towards negative and positive infinity. • Also seen in Tantivy (tantivy-067): 09ab4df1fe 2020-12-09 Encoded the largest term frequency of each block in a single byte in the skip data. The largest code stands for an unbounded frequency, and the score bound is computed from it.
 
 ### jolt-050 — Store references as small offsets from a base per block
 Lens: memory-layout · Source: Jolt Physics

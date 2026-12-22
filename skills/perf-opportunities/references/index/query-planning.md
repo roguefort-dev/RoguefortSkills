@@ -11,13 +11,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-029 | Feed the cost model every cheap signal about sizes | Estimate cardinalities from distinct-count sketches, min/max domain sizes, file sizes, cached metadata and block-level statistics.
 - duckdb-030 | Pick the build side by size, and by what it lets you filter | The materialized (build) side of a hash or nested-loop join should normally be the smaller input; flip outer-join types to allow it.
 - duckdb-031 | Pass runtime join filters sideways into the probe-side scan | After building a hash table you know its keys.
-- duckdb-032 | Publish a tightening Top-N boundary as a live scan filter | While an ORDER BY … LIMIT runs, the worst value in the heap only gets better.
+- duckdb-032 | Publish a tightening Top-N boundary as a live scan filter | While an ORDER BY … LIMIT runs, the worst value in the heap only gets better. (also: Tantivy)
 - duckdb-033 | Push predicates, projections, casts and field extraction into the data source | Let the reader evaluate filters, decode filter columns first, and decode other columns only for surviving rows.
-- duckdb-034 | Late materialization: choose rows on narrow data, then fetch wide rows by id | For Top-N, LIMIT/OFFSET or SAMPLE, first compute which rows win using only the sort key plus a row id, then fetch the full payload for just those rows.
+- duckdb-034 | Late materialization: choose rows on narrow data, then fetch wide rows by id | For Top-N, LIMIT/OFFSET or SAMPLE, first compute which rows win using only the sort key plus a row id, then fetch the full payload for just those rows. (also: Tantivy)
 - duckdb-035 | Propagate value statistics to select cheaper kernels | Carry min/max, null presence, maximum length and an ASCII-only flag through the plan.
-- duckdb-036 | Prove predicates and subtrees trivial, then delete them | Use statistics and plan structure to prove filters always true (remove them) or always false (replace the subtree with an empty result), and propagate emptiness upward.
+- duckdb-036 | Prove predicates and subtrees trivial, then delete them | Use statistics and plan structure to prove filters always true (remove them) or always false (replace the subtree with an empty result), and propagate emptiness upward. (also: Tantivy)
 - duckdb-037 | Answer aggregates from metadata instead of data | If block metadata already holds exact counts, min or max, combine the metadata. (also: Filament)
-- duckdb-038 | Compute shared subexpressions and subplans once | Detect repeated expressions, aggregates, filter predicates and whole plan subtrees. (also: SQLite)
+- duckdb-038 | Compute shared subexpressions and subplans once | Detect repeated expressions, aggregates, filter predicates and whole plan subtrees. (also: SQLite, Tantivy)
 - duckdb-039 | Rewrite aggregates algebraically into cheaper or shared primitives | Decompose composite aggregates into shared base aggregates (`SUM(x+C) = SUM(x) + C*COUNT(x)`, `AVG = SUM/COUNT`).
 - duckdb-040 | Aggregate early: push partial aggregation below joins, and derive coarse groupings from fine ones | Pre-aggregate by (group keys plus join keys) below a join, then combine partial states above it.
 - duckdb-041 | Choose the physical algorithm from estimated sizes, using thresholds | The same logical operation has several implementations whose costs cross over: index lookup versus hash join, nested loop versus sort-based range join, filtered aggregates versus GROUP BY with LIST, heap…
@@ -55,7 +55,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-029 | Rewrite to a cheaper equivalent shape | Transform the request algebraically before planning: derive implied predicates and propagate constants, drop joins that cannot affect output, reduce outer joins to inner joins when NULLs are rejected anyway,… (also: PostgreSQL)
 - sqlite-030 | Use declared constraints to delete runtime work | NOT NULL, UNIQUE, index order and literal values are known at compile time.
 - sqlite-031 | Stop as soon as the answer is fixed | If an input of a join or set operation is empty, jump straight to the end.
-- sqlite-032 | Evaluate cheap and selective work first; verify expensive terms on survivors | Order predicates so cheap ones that eliminate the most rows run first, and expensive ones (correlated subqueries, giant posting lists, row fetches) run last, on the candidates that remain.
+- sqlite-032 | Evaluate cheap and selective work first; verify expensive terms on survivors | Order predicates so cheap ones that eliminate the most rows run first, and expensive ones (correlated subqueries, giant posting lists, row fetches) run last, on the candidates that remain. (also: Tantivy)
 - sqlite-033 | Put a Bloom filter in front of expensive probes, but only where it can pay | While building one side of a join or IN set, also fill a small bit array of key hashes.
 - sqlite-034 | Seek over runs of uninteresting rows instead of stepping through them | When the leading index column has few distinct values, iterate those values and seek each one (skip-scan).
 - sqlite-035 | Answer OR with a union of index lookups | When each term of an OR can use some index, look up each term separately and merge the row IDs, with deduplication, instead of scanning the whole table.

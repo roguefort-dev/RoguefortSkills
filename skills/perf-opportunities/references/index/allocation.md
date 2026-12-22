@@ -1,4 +1,4 @@
-# Lens: allocation (414 techniques)
+# Lens: allocation (415 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -13,7 +13,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-058 | Allocate and copy only on the branch that needs it, and drop references early | Do not decode, copy or allocate data that most callers never use.
 - aeron-060 | In C and C++, never construct, copy or relocate what you may not need | Pass callables by reference or perfect-forward them, embed members by value, look up before emplacing, move rather than copy, and grow buffers with `realloc`.
 - ares-099 | Reserve only what was used, and zero on demand | If a producer asks for a worst-case buffer but writes less, give the unused tail back to the bump allocator so allocations stay dense.
-- croaring-083 | Make the iterator a plain value that caches its current block | Let the caller hold the iterator on its own stack and initialise it in place.
+- croaring-083 | Make the iterator a plain value that caches its current block | Let the caller hold the iterator on its own stack and initialise it in place. (also: Tantivy)
 - curl-060 | Retain capacity across uses; release on idle only when memory, not CPU, is the constraint | Do not shrink or free a buffer after each use if it will be needed again soon: grow it to the largest size seen and keep it. (also: simdjson, libjpeg-turbo)
 - curl-064 | Stage small writes in a fixed buffer and emit them in runs | When output is produced a byte or a field at a time, collect it in a small fixed buffer and hand whole runs to the growable buffer, file or socket.
 - curl-065 | Hold streaming data in a chunked queue with a spare-chunk pool, consumed by cursor | Keep in-flight data in a queue of fixed-size chunks instead of one contiguous growable buffer, consume by advancing offsets rather than moving bytes, cap the queue, and recycle freed chunks through a small…
@@ -69,7 +69,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-062 | Read through views: linearize in place and parse a view instead of copying out | When a consumer needs contiguous bytes, coalesce only the requested prefix inside the buffer (a no-op if it is already one slice) and pass a view; never flatten to a fresh string or copy more than asked.
 - envoy-063 | Reference immutable memory instead of copying it in, and tell libraries not to copy | Let buffers and strings point at long-lived or static memory with a release callback, and pass "no copy" flags to lower layers when inputs outlive the call.
 - envoy-064 | Accessors return borrowed views, not owned copies or new references | Return a const reference, view or nullable reference to data the owner already holds; provide a separate owning accessor only for callers that must extend lifetime.
-- envoy-072 | Recycle instead of reallocating: scratch buffers, free lists and bounded pools | Keep output scratch buffers, queues that keep their capacity and bounded pools of expensive objects, and reuse them rather than allocating fresh ones each time. (also: RocksDB, Pebble, Varnish, curl, Tokio, FFmpeg)
+- envoy-072 | Recycle instead of reallocating: scratch buffers, free lists and bounded pools | Keep output scratch buffers, queues that keep their capacity and bounded pools of expensive objects, and reuse them rather than allocating fresh ones each time. (also: RocksDB, Pebble, Varnish, curl, Tokio, FFmpeg, Tantivy)
 - envoy-074 | Bound buffered bytes with high/low watermarks and backpressure | Give every buffer a high and a low watermark; above high, stop reading from the source; below low, resume; and stop reading entirely while waiting on an async dependency or when buffering is only speculative.
 - envoy-075 | Account buffer memory per stream and reclaim from the largest first | Charge buffered bytes to per-stream accounts kept in log2 size-class buckets, move an account only when its class changes, and under pressure reset the largest consumers first with a cap per pass.
 - envoy-076 | Route all allocations through one allocator and let it release memory in the background | Send third-party allocations through the main allocator, use its native background maintenance instead of ad-hoc release timers, tune page release rate, and measure pressure from bytes actually allocated.
@@ -373,6 +373,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-076 | Allocate scratch space once per owner, not once per operation | Move per-call temporaries to the lifetime of the object that uses them. (also: mGBA)
 - sqlite-078 | Offer a deterministic allocator over a fixed memory region | Let the embedder hand the library fixed buffers for its heap, page cache and scratch space, managed by an allocator with bounded worst-case behaviour (size-class free lists, a buddy system).
 - sqlite-079 | Allocate uniform nodes in large chunks and free them all at once | For many small entries of one size (set elements, cache pages), allocate blocks of many entries at a time and release the whole block together, instead of one malloc per entry. (also: TigerBeetle)
+- tantivy-083 | Grow an arena by pages so that nothing ever moves | Allocate from fixed-size pages. An address is one integer whose high bits select the page and whose low bits give the offset. When a request does not fit in the current page, open a new one.
 - tigerbeetle-048 | Allocate everything at startup and forbid allocation afterwards | Size every buffer, pool and table from configured limits, allocate them all once at init, and then switch the allocator into a mode that fails on any further alloc, resize or free.
 - tigerbeetle-050 | Reserve capacity up front and use assume-capacity, single-probe operations | Reserve the full capacity of hash tables and queues once.
 - tigerbeetle-051 | Share buffers by reference count instead of copying them | Have one owner allocate all fixed-size buffers.

@@ -1,4 +1,4 @@
-# Lens: compression (89 techniques)
+# Lens: compression (95 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -7,10 +7,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-125 | Store the allocation size in the spare values of a one-byte type tag | If a node header has a one-byte type and only a few types exist, let all remaining values mean "data block of size class k".
 - dav1d-087 | Convert input once when it enters the window, not at every use | If each decode step inverts, swaps or biases the same buffered state, store the state in the converted form.
 - dav1d-088 | Choose the decoder variant by alphabet size at the call site | A generic symbol search must handle the largest alphabet.
-- duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers.
+- duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers. (also: Tantivy)
 - duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd)
 - duckdb-069 | Narrow values before materializing them (frame of reference on intermediates) | Before data enters anything that buffers, hashes, sorts or spills it, use known value ranges to subtract the minimum and cast to the smallest unsigned type that fits.
-- duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits.
+- duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits. (also: Tantivy)
 - duckdb-071 | Dictionary-encode repetitive strings per block, with a purpose-built builder | Store each distinct value once per block and replace occurrences with small (bitpacked) codes.
 - duckdb-072 | Encode runs, constants and sparse bitmaps compactly | Store repetitive data as (value, run length) pairs.
 - duckdb-073 | Push filters and row selections into the decoder | Give each codec two operations: "which rows match this predicate" (evaluated on encoded data where possible) and "decode only these rows".
@@ -69,6 +69,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-098 | Take the position from the same mask that answered "is there one?" | When a vector test detects that a block contains a special byte, derive its index directly from the compare mask instead of following up with a separate scalar search. (also: simdutf)
 - simdjson-100 | Write short decoded strings straight into the destination's inline buffer | When the target string type has small-buffer optimisation, fill its inline storage directly for short, escape-free strings; otherwise decode into scratch space and roll the scratch pointer back afterwards.
 - simdutf-061 | Turn a per-element state machine into bit masks shifted against each other | Produce one bit per element for each class in a block of 64, then express "must be followed by" rules as shifts of those masks, with the bits that fall off the top carried into the next block.
+- tantivy-103 | Extract several packed values from each word load | When a run of consecutive bit-packed values is wanted, one eight-byte load often holds two, four or eight of them.
+- tantivy-104 | Store distances from a fitted line instead of the values | Offsets, timestamps and counters grow almost linearly.
+- tantivy-105 | Remove the minimum and the common divisor before packing | Subtract the minimum and divide by the greatest common divisor of the differences before choosing a bit width.
+- tantivy-106 | Cut the large empty ranges out of a sparse value domain | Values from a huge domain, such as 128-bit addresses, usually sit in a few dense clusters.
+- tantivy-107 | Subtract one from quantities that are never zero | Gaps between distinct sorted ids and occurrence counts are at least one.
+- tantivy-108 | Build a variable-length integer in a register and write it once | Spread the 7-bit groups into the bytes of a 64-bit word with masks and shifts, set the end marker, and determine the length by comparing the value with the class limits.
 - x264-092 | Compress a sparse block to a bitmask and compute on the mask | When a decision depends only on which entries are non-zero and not on their values, one vector compare turns the block into a bitmask.
 - x264-094 | Accumulate coder output and flush whole bytes | An arithmetic coder shifts its interval by a variable number of bits after each symbol.
 - x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number.
@@ -85,7 +91,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-116 | Use table-driven ANS with per-symbol transforms precomputed at table build | tANS (Finite State Entropy) gets close to arithmetic-coding ratio at Huffman-like speed.
 - zstd-117 | Code wide-range integers as an entropy-coded bucket plus raw extra bits | Map each value to a small code (exact for small values, log-spaced for large ones), entropy-code the code, and append raw extra bits.
 - zstd-118 | Make headers size-dependent, imply what can be derived, and compress table descriptions | Use 1, 2 or 3-byte header forms by magnitude and use each form's full range.
-- zstd-119 | Count symbols into several private sub-tables and merge in a fixed-length pass | Spread histogram increments over several counter tables so repeated symbols do not serialise on one counter. (also: FFmpeg, Highway, libdeflate)
+- zstd-119 | Count symbols into several private sub-tables and merge in a fixed-length pass | Spread histogram increments over several counter tables so repeated symbols do not serialise on one counter. (also: FFmpeg, Highway, libdeflate, Tantivy)
 - zstd-120 | Look up all codes first, then fetch extra bits, skipping zero-length reads | When a record has several table-coded fields with extra bits, do all the independent table lookups first, then read the extra bits.
 - zstd-121 | Size the coding table to the input, and search table depth for minimum total size | Choose table size (and stream count) from the number of symbols.
 - zstd-122 | Build length-limited prefix codes by repaying a Kraft debt, and sort symbols with buckets | Build the optimal Huffman tree, cap code lengths, then repay the resulting Kraft-sum debt by lengthening the cheapest codes.

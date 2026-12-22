@@ -1,4 +1,4 @@
-# Lens: scheduling (174 techniques)
+# Lens: scheduling (176 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -145,6 +145,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-026 | Push unavoidable preparatory work onto idle-priority threads | Work that must happen eventually but not on the critical path (page faulting, hugepage collapse) should run ahead of time on low-priority background threads, so latency-critical code never pays for it.
 - seastar-027 | Bound every queue and make producers pay for overflow | Cap in-flight work at each stage (per-destination queues, cross-core requests, batching stages), and when a cap is hit make the producer wait or do the flushing itself, instead of buffering without limit. (also: Jolt Physics)
 - snes9x-029 | Force a GPU sync after present, touching as little data as possible | Drivers queue several frames ahead, which adds latency.
+- tantivy-092 | Load asynchronously, then decode on a separate CPU pool in bounded batches | Split a scan over remote data into two stages.
+- tantivy-093 | Warm caches for a new version before anyone can see it | When a new snapshot is ready, run the registered warm-up steps on it first.
 - tokio-008 | Private per-worker queues plus one shared injection queue, with an atomic length in front of its lock | Give each worker a private run queue for work it creates, and send work from outside the pool to a single shared queue that any free worker drains.
 - tokio-009 | Same-thread submissions skip synchronization | If the code scheduling work is already running on the thread that owns the target queue, push to an unsynchronized local structure.
 - tokio-011 | Steal half of the victim's queue in one claim, and run one stolen task immediately | An idle worker should take a batch (half of what the victim has), not one item.

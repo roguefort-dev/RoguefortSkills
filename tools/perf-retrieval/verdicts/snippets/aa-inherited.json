@@ -1642,5 +1642,33 @@
  "libuv-056": {
   "before": "# every library brings its own copy of the runtime\nlibrary_a -> pool-core 1.2      # starts one thread per physical core\nlibrary_b -> pool-core 1.5      # starts one thread per physical core again",
   "after": "# pool-core manifest: a unique resource name, so that two copies cannot be linked\nlinks = \"pool-core\"\n\n# default pool size, first match wins\n1. explicit setting in code\n2. environment variable, if it is a number above zero\n3. CPUs available to this process (affinity mask, container quota)\n4. 1"
+ },
+ "pcsx2-142": {
+  "before": "for id in requests\n    block = decode(find_block(id))              // decompresses for each record\n    append(out, block[id % 8])",
+  "after": "for id in requests\n    b = find_block(id)\n    block = cache.get(b)                        // also marks it as recently used\n    if block == NONE\n        block = decode(b)\n        cache.put(b, block)                     // evicts the least recently used one\n    append(out, block[id % 8])"
+ },
+ "aeron-123": {
+  "before": "fn open(path)\n    if path not in cache\n        cache[path] = map_file(path)    // strong reference: never released\n    return cache[path]",
+  "after": "fn open(path)\n    if path in cache\n        mapping = upgrade(cache[path])  // NONE if all users are gone\n        if mapping != NONE\n            return mapping\n    mapping = map_file(path)\n    cache[path] = weak(mapping)         // does not keep it alive\n    return mapping"
+ },
+ "ppsspp-026": {
+  "before": "for term in terms\n    weight = idf(term)\n    note = describe(term, weight)           // strings and vectors, always built\n    append(weights, {value: weight, note: note})",
+  "after": "for term in terms\n    weight = idf(term)\n    note = NONE\n    if want_explanation\n        note = describe(term, weight)\n    append(weights, {value: weight, note: note})"
+ },
+ "rocksdb-141": {
+  "before": "while start < num_rows                      // start is 0 at first\n    end = min(start + 128, num_rows)        // fixed step, many calls\n    extend(hits, filter_rows(start, end))\n    start = end",
+  "after": "horizon = 128                               // set back to 128 after a jump of 128 or more\nwhile start < num_rows                      // start is 0 at first\n    end = min(start + horizon, num_rows)\n    extend(hits, filter_rows(start, end))\n    start = end\n    horizon = min(horizon * 2, 100000)      // sequential so far: look further"
+ },
+ "pebble-108": {
+  "before": "packed = compress(block)\nstored = concat([1], packed)                // always compressed",
+  "after": "packed = compress(block)\nif len(packed) < len(block)\n    stored = concat([1], packed)            // flag 1: compressed\nelse\n    stored = concat([0], block)             // flag 0: raw, read without decoding"
+ },
+ "rocksdb-138": {
+  "before": "for term in terms\n    info = await read_term_info(term)\n    await read_postings(info.postings_range)\n    await read_positions(info.positions_range)",
+  "after": "infos = await_all(terms.map(read_term_info))        // round one\nrequests = []\nfor info in infos\n    append(requests, read_postings(info.postings_range))\n    append(requests, read_positions(info.positions_range))\nawait_all(requests)                                 // round two"
+ },
+ "kafka-135": {
+  "before": "for file in new_files\n    write_and_sync(file)\n    sync_directory()                    // waits for the device each time\nreplace_root(new_root)\nsync_directory()",
+  "after": "for file in new_files\n    write_and_sync(file)                // content only\nsync_directory()                        // once: all names are durable\nreplace_root(new_root)                  // atomic rename\nsync_directory()                        // the new root is durable"
  }
 }

@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (41 cards)
+# Before/after examples for aeron cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -990,4 +990,26 @@ copy(msg, slot.data)
 unlock(log)
 // with 165 ns of checksum: 1.0x on 1 thread, 4x on 4, 1.9x on 12
 // msg must not change in between; parts that depend on the claimed position stay inside
+```
+
+## aeron-123 — Share one reference-counted mapping per file across all users in a process
+
+### Generic form
+Before:
+```text
+fn open(path)
+    if path not in cache
+        cache[path] = map_file(path)    // strong reference: never released
+    return cache[path]
+```
+After:
+```text
+fn open(path)
+    if path in cache
+        mapping = upgrade(cache[path])  // NONE if all users are gone
+        if mapping != NONE
+            return mapping
+    mapping = map_file(path)
+    cache[path] = weak(mapping)         // does not keep it alive
+    return mapping
 ```

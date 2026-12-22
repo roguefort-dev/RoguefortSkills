@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (93 cards)
+# Before/after examples for rocksdb cards (95 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -1732,6 +1732,26 @@ advise_huge_pages(table, bytes)        // a hint; may be ignored
 parallel for key in keys: insert(table, key)   // faults are spread
 ```
 
+## rocksdb-138 — Submit every independent read before waiting on any of them
+
+### Generic form
+Before:
+```text
+for term in terms
+    info = await read_term_info(term)
+    await read_postings(info.postings_range)
+    await read_positions(info.positions_range)
+```
+After:
+```text
+infos = await_all(terms.map(read_term_info))        // round one
+requests = []
+for info in infos
+    append(requests, read_postings(info.postings_range))
+    append(requests, read_positions(info.positions_range))
+await_all(requests)                                 // round two
+```
+
 ## rocksdb-140 — Sort pending reads by offset and merge neighbours into fewer, larger I/Os
 
 ### Generic form
@@ -1751,6 +1771,26 @@ while i < count:
     buffer = read_at(start, end - start)
     for k in i..j: use buffer[wanted[k].offset - start ..][.. wanted[k].length]
     i = j
+```
+
+## rocksdb-141 — Detect sequential access and read ahead in growing windows
+
+### Generic form
+Before:
+```text
+while start < num_rows                      // start is 0 at first
+    end = min(start + 128, num_rows)        // fixed step, many calls
+    extend(hits, filter_rows(start, end))
+    start = end
+```
+After:
+```text
+horizon = 128                               // set back to 128 after a jump of 128 or more
+while start < num_rows                      // start is 0 at first
+    end = min(start + horizon, num_rows)
+    extend(hits, filter_rows(start, end))
+    start = end
+    horizon = min(horizon * 2, 100000)      // sequential so far: look further
 ```
 
 ## rocksdb-144 — Tell the kernel how you will access a file, through the mechanism that actually serves the reads

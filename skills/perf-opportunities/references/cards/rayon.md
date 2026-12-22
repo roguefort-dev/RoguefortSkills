@@ -75,12 +75,12 @@ Watch out: The wrong search variant breaks stability only for equal keys, which 
 Seen in Rayon: a7c6f49 2017-06-22 Added par_merge with this split. Runs that together have fewer than 5,000 elements are merged serially. • b172eee 2017-06-27 Compared the stable parallel sort with the older demo merge sort: 710,419 against 1,145,700 ns/iter for random integers.
 
 ### rayon-010 — Detect runs that are already in order and leave them alone
-Lens: algorithms · Source: Rayon
+Lens: algorithms · Source: Rayon · Also: Tantivy
 Principle: Before merging two neighbouring sorted runs, compare the last element of the left with the first of the right. If they are in order, the two are already one run. The same idea applied to whole chunks detects ascending and strictly descending input, and a descending stretch is reversed only once.
 Why it is faster: Real data is often partly sorted, for example appended logs. One comparison can save a merge of any length, so sorted input costs only the linear scan. The test is negligible next to a merge that is really needed.
 Applies elsewhere: Web / backend: Re-sorting lists after small edits, or merging pages that are already ordered. • Native / systems: Log merging, and compaction of files whose key ranges do not overlap. • Audio / DSP / graphics: Event lists that are usually already in time order. • Embedded: Checking whether a journal is already ordered before sorting it.
-Watch out: Reversing a descending run is stable only if it is strictly descending. Equal neighbours must end the run. Measured for this catalogue on a Ryzen 9 7900X: on random, reversed and few-valued input the test hardly ever fired and the whole merge sort tied, at 0.98x to 1.01x.
-Seen in Rayon: a7c6f49 2017-06-22 Sorted chunks of 2,000 elements in parallel, kept chunks found ascending or descending as they were, and joined neighbours that already follow each other before any merging. • b172eee 2017-06-27 Measured 32,101 ns/iter for ascending input against 251,556 for the demo merge sort, and 52,579 against 178,367 for descending input.
+Watch out: Reversing a descending run is stable only if it is strictly descending. Equal neighbours must end the run. Measured for this catalogue on a Ryzen 9 7900X: on random, reversed and few-valued input the test hardly ever fired and the whole merge sort tied, at 0.98x to 1.01x. For many runs, sort them by minimum first; if no neighbours overlap, concatenate them and copy whole encoded blocks unchanged.
+Seen in Rayon: a7c6f49 2017-06-22 Sorted chunks of 2,000 elements in parallel, kept chunks found ascending or descending as they were, and joined neighbours that already follow each other before any merging. • b172eee 2017-06-27 Measured 32,101 ns/iter for ascending input against 251,556 for the demo merge sort, and 52,579 against 178,367 for descending input. • Also seen in Tantivy (tantivy-019): 4f8481a1e4 2021-05-21 Detects segments whose ranges of the sort key are disjoint, orders the segments by their minimum, and then uses the regular stacking merge.
 
 ### rayon-011 — Split off all keys equal to the pivot when the pivot repeats
 Lens: algorithms · Source: Rayon

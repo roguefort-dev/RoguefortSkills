@@ -1,4 +1,4 @@
-# Lens: laziness (428 techniques)
+# Lens: laziness (431 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -77,7 +77,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-222 | Defer heavyweight callbacks out of the fast path to a safe point | If an event fires in the middle of a tight loop, such as from a side effect inside JIT code, handling it there forces the loop to exit early.
 - duckstation-246 | Check for a change before doing the expensive update | Compare the new value with the old one and return early if they match, or collect change flags and notify once. (also: NATS, curl, Mesen2, mGBA)
 - duckstation-247 | Run speculative re-execution only when its input actually changed | Speculative schemes such as rollback, runahead and optimistic UI pay a large cost each time they are invalidated.
-- duckstation-260 | Defer startup work until first use, and make it thread-safe with call_once | Work done at construction is paid even when the feature is never used. (also: FFmpeg)
+- duckstation-260 | Defer startup work until first use, and make it thread-safe with call_once | Work done at construction is paid even when the feature is never used. (also: FFmpeg, Tantivy)
 - duckstation-267 | Invalidate only the parts that changed | A full model reset forces every view to rebuild its layout and caches.
 - duckstation-291 | Invalidate only the affected cache entries instead of flushing everything | When a small memory range changes, invalidate only the cache lines whose tags match that range. (also: ares)
 - duckstation-297 | Skip computing an output that will be multiplied by zero | If a stage's result only feeds a gain or weight that is currently zero, skip the stage.
@@ -241,7 +241,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-019 | Offer a cheap summary call next to the expensive full state | Split state queries into an O(1) summary (counters, bounds) and a detailed version that builds lists.
 - nats-020 | Derive values arithmetically from invariants instead of tracking or scanning | When a quantity follows from known invariants, compute it.
 - nats-021 | Use exact lookup when the pattern has no wildcard | Check once whether a filter contains wildcards.
-- nats-024 | Provide existence and count queries that build no result set | Many callers of a matcher only need "any match?" or "how many?". (also: RocksDB, PostgreSQL, CRoaring)
+- nats-024 | Provide existence and count queries that build no result set | Many callers of a matcher only need "any match?" or "how many?". (also: RocksDB, PostgreSQL, CRoaring, Tantivy)
 - nats-025 | Let hints go stale and correct them when a lookup finds them wrong | Keeping a hint exact on every delete (such as "first block containing key X") can be expensive.
 - nats-026 | Iterate live entries, not positions, and remember where the last pass stopped | On sparse data, use a "next live entry" primitive that skips deleted ranges inside the store instead of probing every position. (also: CRoaring)
 - nats-028 | Defer or skip building auxiliary structures until something needs them | Indexes, dedupe maps, checksums and recovery state that only some workloads use should be built on first use, or not at all when configuration makes them pointless.
@@ -278,17 +278,17 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-241 | Reschedule a periodic event only while something consumes it | A self-rescheduling event that fires whether or not its consumer is active turns into a busy loop that steals time from real work.
 - pcsx2-266 | Compute an expensive predicate once per unit of work | If a costly test is called from several places while handling one item, store its result in a `std::optional` member and reset it when the next item starts.
 - pcsx2-281 | Re-check flush conditions only when an input actually changed | If a check that decides whether to flush pending work runs on every incoming command, gate it on cheap change detection: a different primitive class, a dirty-register bit, or the first vertex that actually…
-- pebble-012 | Search from where you already are before searching from scratch | When successive operations target nearby positions, first check the current position and take a few cheap steps forward.
+- pebble-012 | Search from where you already are before searching from scratch | When successive operations target nearby positions, first check the current position and take a few cheap steps forward. (also: Tantivy)
 - pebble-013 | Remember the last answer and turn repeated operations into no-ops | Keep the inputs and result of the last positioning or lookup call.
 - pebble-014 | Keep your current position and loaded state after a negative or same-place answer | A "not here" answer from a filter, or a seek that lands on the block already loaded, does not make the loaded state stale.
 - pebble-015 | Stop as soon as the answer cannot change (exhaustion, prefix and bound short-circuits) | Check early whether any further work could still produce a result.
 - pebble-016 | Build optional machinery only when the data actually needs it | Start with the minimal pipeline for the common case.
 - pebble-017 | Open and load per-file components only when a query touches them, and never twice | Constructing a reader should do no I/O. Load each sub-component (index block, range-deletion iterator) at the first operation that needs it. Share one opened component between consumers instead of opening…
 - pebble-018 | Return a cheap placeholder and resolve it only if it wins | In a merge, an input only needs an exact position when it reaches the top.
-- pebble-019 | Hand out lazy handles; let the consumer decide what to materialize | Return a cheap handle (location plus length plus a few attribute bits) instead of the value, and fetch the value only when the consumer actually reads it.
+- pebble-019 | Hand out lazy handles; let the consumer decide what to materialize | Return a cheap handle (location plus length plus a few attribute bits) instead of the value, and fetch the value only when the consumer actually reads it. (also: Tantivy)
 - pebble-020 | Skip comparisons whose answer an invariant already implies | Before calling an expensive comparator, check whether the sort order, a sentinel value, or object identity already determines the result.
-- pebble-021 | Ask the cheapest question that suffices: equality over ordering, prefix proxies, dominant field first | If you only need to know whether keys are equal, test equality instead of computing a three-way order.
-- pebble-022 | Replace per-item checks with one coarse check that covers the whole group | If one test shows that an entire block or input lies inside the bound or range, every per-item check in that group is known to pass.
+- pebble-021 | Ask the cheapest question that suffices: equality over ordering, prefix proxies, dominant field first | If you only need to know whether keys are equal, test equality instead of computing a three-way order. (also: Tantivy)
+- pebble-022 | Replace per-item checks with one coarse check that covers the whole group | If one test shows that an entire block or input lies inside the bound or range, every per-item check in that group is known to pass. (also: Tantivy)
 - pebble-023 | Update incrementally, and skip a rebuild when a cheap check shows nothing relevant changed | After a small local step, rewrite only the parts of derived state that changed.
 - pebble-024 | Skip generic layers when the input is trivially simple | When an input is known to be simple (a single source, no optional component, nothing to interleave), bypass the general combinator, or use a tiny purpose-built implementation that precomputes its few states.
 - pebble-025 | Let callers give an operation a work limit | Add a soft limit to iteration or search calls so the callee can stop at the limit and report "paused here" instead of walking an unbounded run of invisible entries.
@@ -383,8 +383,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
 - sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics)
 - sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back.
-- sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS)
+- sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS, Tantivy)
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty)
+- tantivy-025 | Thread the current candidate through construction | Creating an iterator often includes positioning it on its first match, which can be expensive.
+- tantivy-027 | Rank by a cheap internal key and convert only the winners | Rank by the raw stored representation as long as its order equals the order of the final value: an order-preserving integer, or a term number in a sorted dictionary.
+- tantivy-031 | Offer an iteration mode that does not build unused fields | If many callers read only part of each record, provide an iterator that skips the rest, and make it a different type so that access to the missing field does not compile.
 - tigerbeetle-019 | Reject lookups with a min/max check before any search or I/O | Keep the [min, max] key of every searchable unit (a tree, a sorted run, a result window).
 - tigerbeetle-020 | Split execution into a prefetch phase and a synchronous execute phase | Before executing a batch, gather every key it will touch, dedup them, and resolve them concurrently, cheapest source first (object cache, range reject, in-memory table, then disk).
 - tigerbeetle-021 | Single-flight: never do the same in-flight work twice | Before starting an expensive fetch, check whether the same key is already queued, in flight, or being written. (also: esbuild)

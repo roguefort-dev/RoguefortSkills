@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (55 cards)
+# Before/after examples for pebble cards (56 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -1150,6 +1150,23 @@ function entry(offsets, i):
     return (start, (w >> 16) - start)
 // 1.9-2.15x with random i
 // a load that begins just after one of the two was stored must wait for the store
+```
+
+## pebble-108 — Store data uncompressed when compression does not pay
+
+### Generic form
+Before:
+```text
+packed = compress(block)
+stored = concat([1], packed)                // always compressed
+```
+After:
+```text
+packed = compress(block)
+if len(packed) < len(block)
+    stored = concat([1], packed)            // flag 1: compressed
+else
+    stored = concat([0], block)             // flag 0: raw, read without decoding
 ```
 
 ## pebble-136 — Reclaim deleted ranges with metadata edits instead of rewrites

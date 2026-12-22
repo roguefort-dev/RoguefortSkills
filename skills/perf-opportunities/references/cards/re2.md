@@ -11,12 +11,12 @@ Watch out: The classes must be at least as fine as what the function observes. I
 Seen in RE2: 8e007b1 2017-06-20 Building every DFA state now tries one input byte per class rather than all 257 inputs for each state.
 
 ### re2-002 — Stop reading as soon as the answer can no longer change
-Lens: algorithms · Source: RE2
+Lens: algorithms · Source: RE2 · Also: Tantivy
 Principle: Identify states from which every continuation gives the same result, such as "already failed for good" or "matches whatever follows", and leave the loop when one is reached. The result must be computable without the rest of the input.
 Why it is faster: The remaining input costs nothing instead of one step per element. Detecting such states is done once when the state is built, so the check in the loop is a comparison with a constant.
 Applies elsewhere: Web / backend: Stop validating a request body once it is certain to be rejected. • Native / systems: Short-circuit policy evaluation, constraint checks and checksum comparison of known-bad data. • Audio / DSP / graphics: Skip the rest of a mix when the envelope is at zero and cannot rise. • Embedded: End a sensor debounce or frame parser on an unrecoverable error.
-Watch out: If the caller also needs the position of the end, or side effects such as consuming the stream, those still have to be provided.
-Seen in RE2: 0a38cba 2010-03-02 The first release has a dead state, which ends the search at once, and a full-match state for "matches everything from here on", recognised through a dedicated instruction for the trailing any-byte loop. • f33e706 2016-03-15 Adds a benchmark for that match-everything case.
+Watch out: If the caller also needs the position of the end, or side effects such as consuming the stream, those still have to be provided. Over sorted keys, one settled state also answers the whole run of following keys that share the prefix.
+Seen in RE2: 0a38cba 2010-03-02 The first release has a dead state, which ends the search at once, and a full-match state for "matches everything from here on", recognised through a dedicated instruction for the trailing any-byte loop. • f33e706 2016-03-15 Adds a benchmark for that match-everything case. • Also seen in Tantivy (tantivy-030): 6c311b311d 2026-09-24 Uses the always-match hint of the automaton in the streamer. The changelog reports up to 2x for the series of streamer changes. • 2bb52f1460 2026-09-23 Moved branches that depend on the kind of query behind compile-time parameters, so plain range scans carry no automaton checks.
 
 ### re2-003 — Read a property off the high-level description instead of probing the compiled form
 Lens: algorithms · Source: RE2
@@ -179,12 +179,12 @@ Watch out: The meaning may shift: "matched somewhere" needs the consumer to coll
 Seen in RE2: f7ad022 2017-10-04 Pattern sets had propagated match instructions through all intermediate DFA states to the end of the input. The commit propagates match ids only to the next state, which its message says avoids most of that inefficiency.
 
 ### re2-025 — Derive a cheap necessary condition and run the full test only where it holds
-Lens: algorithms · Source: RE2
+Lens: algorithms · Source: RE2 · Also: Tantivy
 Principle: For each expensive rule, compute something that must be present for it to match, such as a literal substring. Find all literals in one fast pass, then evaluate only rules whose condition is met.
 Why it is faster: With thousands of rules, most have no chance on a given input. A single multi-string search has a cost nearly independent of the number of rules, and only a few full evaluations remain.
 Applies elsewhere: Web / backend: Alert rules, ad targeting, web application firewalls, search queries by trigram index. • Native / systems: Bloom filters before disk lookups; type checks before deep comparison. • Audio / DSP / graphics: Test bounding volumes or energy bands before a detailed classifier. • Embedded: Hardware address filter ahead of software message filters.
-Watch out: The condition must be truly necessary, including case folding and normalisation. Common literals trigger everything; prefer longer or rarer ones.
-Seen in RE2: 0a38cba 2010-03-02 The first release derives AND/OR conditions over required strings from each expression, returns the strings for the caller to search for, and then runs only the expressions whose condition holds. Strings shorter than a minimum length are not used, and rules without a usable condition are always run. • fd50554 2017-11-14 Keeps the table used to merge equal conditions only while building.
+Watch out: The condition must be truly necessary, including case folding and normalisation. Common literals trigger everything; prefer longer or rarer ones. If an expression returns null for a null argument, the presence index of its inputs lists the candidate rows without evaluating anything.
+Seen in RE2: 0a38cba 2010-03-02 The first release derives AND/OR conditions over required strings from each expression, returns the strings for the caller to search for, and then runs only the expressions whose condition holds. Strings shorter than a minimum length are not used, and rules without a usable condition are always run. • fd50554 2017-11-14 Keeps the table used to merge equal conditions only while building. • Also seen in Tantivy (tantivy-034): 047464cf92 2026-09-28 Infers from an expression a boolean formula over the presence of its variables. Documents that do not satisfy it are skipped, and the expression is not evaluated for them.
 
 ### re2-026 — Evaluate many AND/OR conditions by counting satisfied inputs upwards
 Lens: algorithms · Source: RE2

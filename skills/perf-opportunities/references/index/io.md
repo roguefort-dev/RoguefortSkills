@@ -1,4 +1,4 @@
-# Lens: io (343 techniques)
+# Lens: io (344 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -12,7 +12,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-120 | Create and size large files with one metadata call, not by writing zeros | Size new files with `setLength`/`ftruncate` (or kernel-side allocation) and rely on the OS returning zeros, rather than writing zero blocks from user space; recycle files instead of creating new ones where…
 - aeron-121 | Choose sparse or fully allocated files per use, and size buffers to their traffic | Sparse files make creation fast and footprint track actual use; fully allocated files move block allocation off the write path.
 - aeron-122 | Map one contiguous, page-aligned file instead of many small mappings | Put all buffers and metadata for one resource in a single file, map it once, and align the whole length and each section to the file page size (including huge pages).
-- aeron-123 | Share one reference-counted mapping per file across all users in a process | Keep mapped files in a cache keyed by id with a reference count, so every publication, subscription or reader of the same file shares one mapping, and unmap only when the last user leaves.
+- aeron-123 | Share one reference-counted mapping per file across all users in a process | Keep mapped files in a cache keyed by id with a reference count, so every publication, subscription or reader of the same file shares one mapping, and unmap only when the last user leaves. (also: Tantivy)
 - aeron-124 | Read large bounded chunks into a reusable buffer for sequential scans | For one-pass or streaming reads of big files, `pread` large chunks into an aligned, reused buffer and parse in place, rather than mapping the file and touching it record by record; cap the chunk so one…
 - aeron-126 | Release file storage immediately, and defer only on failure | Free resources the moment they are no longer needed and fall back to a retry queue only when the direct free fails; truncate a file before deleting it so space is reclaimed even if deletion is delayed.
 - aeron-129 | Do not dirty mapped pages you only need to read | Map files read-only in tools that only observe them, and never write into a mapped file as a convenience on a read path; copy into the outgoing buffer instead.
@@ -212,7 +212,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-125 | One large read instead of a read and seek per record | Reading a small header and then seeking past each fixed-size record costs one system call per record. (also: NATS)
 - pcsx2-126 | Asynchronous, read-ahead disc I/O | If emulation or rendering waits on a blocking read, the device latency becomes a frame hitch.
 - pcsx2-129 | Keep logging off hot paths in release builds | Console output means formatting, locking and often a synchronous write. (also: Flycast)
-- pcsx2-142 | Cache decompressed chunks with a size-bounded LRU | Random reads from a compressed archive keep paying the decompression cost again.
+- pcsx2-142 | Cache decompressed chunks with a size-bounded LRU | Random reads from a compressed archive keep paying the decompression cost again. (also: Tantivy)
 - pcsx2-143 | Save decoder state at each visited span to resume sequential reads | Seeking inside a stream-compressed file means decompressing again from the nearest index point.
 - pcsx2-144 | Warm the OS cache with a throwaway async read | Once you know which disk region comes next, issue an asynchronous read for it and discard the result.
 - pcsx2-146 | Keep the last file handle open and skip redundant seeks | Opening a file, seeking and closing it again for every small access costs system calls and path resolution.
@@ -226,7 +226,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-155 | Let the log writer's queue absorb device hiccups, bounded only by a natural limit | Between producers and the thread that writes and syncs, allow enough queued buffers that a brief device slowdown does not block every producer.
 - pebble-156 | Fail writes over to a secondary device when the primary stalls | When the log device's latency spikes, switch new log writes to a secondary directory or device.
 - pebble-157 | Adopt prebuilt files by linking and metadata, never by rewriting | To bulk-load data that is already in the store's file format, hard-link the file in and describe it in metadata, such as a table-wide sequence number or a virtual sub-range.
-- pebble-158 | Copy compressed blocks verbatim instead of decoding and re-encoding | When copying a subset of a block-structured file, copy the intersecting blocks byte for byte and reuse the existing filter and metadata.
+- pebble-158 | Copy compressed blocks verbatim instead of decoding and re-encoding | When copying a subset of a block-structured file, copy the intersecting blocks byte for byte and reuse the existing filter and metadata. (also: Tantivy)
 - pebble-159 | Treat each remote request as expensive: open once, coalesce reads, never serialize them | With object storage, separate the "open" metadata lookup from reads so it is paid once.
 - pebble-161 | Cap the number of in-flight reads | Limit concurrent block loads with a semaphore, so a storage stall cannot pile up unbounded memory and threads.
 - pebble-162 | Count buffered, not-yet-written data when deciding where to cut output files | A rolling writer that decides when to start a new file should include the blocks it is still buffering (index, value and range-deletion blocks) in its size estimate.
@@ -267,10 +267,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-058 | Drop the staging buffer when there is only one producer | Intermediate buffering exists to prevent interleaving.
 - ripgrep-059 | Resolve names lexically, once, and only if something consumes them | Making a path absolute can be string work on the current directory, whereas canonicalising consults the file system for every component.
 - ripgrep-060 | Read the directory once and answer existence checks from the listing | Before probing for several optional files in a directory you will enumerate anyway, enumerate first and test the names in memory. (also: esbuild)
-- rocksdb-138 | Submit every independent read before waiting on any of them | When one request needs several reads that don't depend on each other, issue them all at once (vectored, async or thread-pooled) and then wait. (also: Kafka)
+- rocksdb-138 | Submit every independent read before waiting on any of them | When one request needs several reads that don't depend on each other, issue them all at once (vectored, async or thread-pooled) and then wait. (also: Kafka, Tantivy)
 - rocksdb-139 | Suspend instead of block: keep many I/Os in flight per thread behind a synchronous-looking API | Turn each blocking read into a suspension point (coroutine, async task) backed by an async I/O engine.
-- rocksdb-140 | Sort pending reads by offset and merge neighbours into fewer, larger I/Os | Collect the reads you know you will need, sort them by position, and merge ranges that touch or nearly touch (up to a gap threshold). (also: DuckDB)
-- rocksdb-141 | Detect sequential access and read ahead in growing windows | When reads turn out to be sequential, replace many small reads with large prefetches into a buffer you own. (also: Pebble)
+- rocksdb-140 | Sort pending reads by offset and merge neighbours into fewer, larger I/Os | Collect the reads you know you will need, sort them by position, and merge ranges that touch or nearly touch (up to a gap threshold). (also: DuckDB, Tantivy)
+- rocksdb-141 | Detect sequential access and read ahead in growing windows | When reads turn out to be sequential, replace many small reads with large prefetches into a buffer you own. (also: Pebble, Tantivy)
 - rocksdb-142 | Double-buffer sequential reads so I/O overlaps consumption | While the consumer drains buffer A, an async read fills buffer B.
 - rocksdb-143 | Never read past what the query can use: clip prefetch and skip blocks using bounds and cache state | Use the caller's limits (upper bound, prefix, declared scan ranges) and what is already cached to shrink every read to the bytes that will actually be consumed and are actually missing.
 - rocksdb-144 | Tell the kernel how you will access a file, through the mechanism that actually serves the reads | Declare random or sequential access, drop pages you won't reuse, and call OS readahead explicitly for known-sequential reads. (also: Pebble, HAProxy, libdeflate)
@@ -327,6 +327,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-170 | Evict what is cheap to drop, and start flushing before you must | When a cache needs a victim, prefer entries that need no write or no sync.
 - sqlite-171 | Batch writes under one transaction; flush hot aggregates once per commit | Hold one transaction across a batch of operations, and keep frequently updated summary records in memory during the transaction, writing them once at commit. (also: mGBA)
 - sqlite-172 | Let the writer's native format be the fast path for on-disk integrity checks | For checksums over log data, let the writer use its native byte order and record which order it used in the header, so the common case is a plain add loop.
+- tantivy-098 | Put the index of a block after its content | When a block needs a table of item positions, append the items directly to the output and write the table and its length last.
 - tokio-095 | Keep a copy pipeline full, and flush when the source stalls | In a read-to-write relay, refill free buffer space whenever possible, including while the writer is blocked, so each write is as large as possible.
 - tokio-096 | Do more work per hand-off to a blocking thread pool | When an operation must be offloaded to a worker thread (file I/O, directory listing), the fixed cost of the hand-off dominates small operations.
 - tokio-097 | Submit blocking syscalls asynchronously to the kernel instead of to a thread pool | Where the OS offers a completion-based interface (io_uring), submit file operations to it and receive completions on the existing event loop, instead of parking a pool thread in each blocking syscall. (also: H2O, libuv)

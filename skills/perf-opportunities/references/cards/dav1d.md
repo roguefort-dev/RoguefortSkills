@@ -91,12 +91,12 @@ Watch out: Works only for a fixed shape. If the tree is large, a compact formula
 Seen in dav1d: e2892ffa2d 2018-09-04 The initial import already builds such a tree in src/intra_edge.c, with neighbour availability flags for each partition shape and chroma layout; the block traversal follows it. • af0375ca35 2019-05-17 Small clean-up of the function that builds the tree.
 
 ### dav1d-019 — Tabulate a small-domain function when its parameters change
-Lens: lookup-tables · Source: dav1d
+Lens: lookup-tables · Source: dav1d · Also: Tantivy
 Principle: If a function of a value with few possible levels also depends on settings that change rarely, compute it for all levels when the settings change. The inner loop does one lookup.
 Why it is faster: It moves shifts, minimum and maximum operations from per-edge to per-setting frequency. A table with 64 entries takes one cache line of bytes.
 Applies elsewhere: Web / backend: Cache formatted labels or prices per currency when the locale changes. • Native / systems: Precompute the shift and mask of each size class when the configuration loads. • Audio / DSP / graphics: Gamma, dither or velocity curves rebuilt when a control moves. • Embedded: A 64-byte table in RAM saves arithmetic on every sample.
-Watch out: Every path that changes the setting must trigger the rebuild. For cheap functions, vectorised arithmetic can beat a lookup. Measured: 1.2 to 1.3x in serial code, but only 0.06 to 0.18x of vectorised arithmetic in bulk loops of 4,096 elements or more.
-Seen in dav1d: e2892ffa2d 2018-09-04 The initial import computes the inner and outer limits for all 64 filter levels per sharpness value (src/lf_mask.c).
+Watch out: Every path that changes the setting must trigger the rebuild. For cheap functions, vectorised arithmetic can beat a lookup. Measured: 1.2 to 1.3x in serial code, but only 0.06 to 0.18x of vectorised arithmetic in bulk loops of 4,096 elements or more. An attribute with a wide range can first be stored as a one-byte code on a logarithmic scale, which makes a 256-entry table possible.
+Seen in dav1d: e2892ffa2d 2018-09-04 The initial import computes the inner and outer limits for all 64 filter levels per sharpness value (src/lf_mask.c). • Also seen in Tantivy (tantivy-046): cde4c391cd 2018-03-21 Moved the one-byte length codes with their 256-entry table into a module; the table is exact up to 40 and grows geometrically after that. • b7f8884246 2018-03-22 Introduced BM25 scoring with the length-dependent part computed for all 256 codes when the query weight is created. • f88b7200b2 2025-11-26 Shares that table between scorers through a reference count and avoids a copy for each boost.
 
 ### dav1d-021 — Unroll a loop into straight decisions when the bound is always the same
 Lens: branching-fast-paths · Source: dav1d

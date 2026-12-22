@@ -1,4 +1,4 @@
-# Lens: caching (254 techniques)
+# Lens: caching (256 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -26,7 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-223 | Reuse partial results and skip repeated work by identity | If a composite key is built as base ⊕ extra, store the base part too so a later variant can reuse it without rehashing.
 - duckdb-091 | Cache parsed file metadata, keyed by file identity and validated cheaply | Keep parsed footers, schemas and file stats in a process-wide cache keyed by path. (also: curl)
 - duckdb-092 | Cache expensive-to-build handles, artifacts and learned state across calls | Reflection handles, module imports, database instances, grammar matchers, inverse lookup maps and adaptive tuning state are costly to derive and change rarely.
-- duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until…
+- duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy)
 - duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis)
 - envoy-079 | Intern names once up front and use handles on the hot path | Resolve every name a component will use into an interned symbol when the component is constructed, including the full set of values a library can produce, so request-path and update-path code never touches…
 - envoy-080 | Govern the intern pool: share one dictionary, keep unbounded values out, bound to the configured set | Point every store at one shared symbol table, encode request-derived (high-cardinality) segments inline instead of interning them, and pre-register only values the configuration can produce, sending the rest…
@@ -198,7 +198,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-102 | Keep only evictable entries on the eviction list, and work outside the lock | Entries currently referenced cannot be freed, so keep them off the LRU list.
 - rocksdb-104 | Skip the cache layer for objects that are always resident | If a class of objects will be kept open anyway (unlimited open files), store direct pointers to them and skip the cache lookup, hash and lock on every access.
 - rocksdb-105 | Remember misses and recent results, not only hits | Cache the fact that something is absent, or the result of an expensive read, and keep a tiny victim cache of the most recent buffers, so repeated calls don't redo the same I/O. (also: PostgreSQL, FFmpeg)
-- rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work.
+- rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work. (also: Tantivy)
 - rocksdb-107 | Cache final results, and normalize keys so equivalent requests share an entry | For point lookups, cache the final key-to-value result above the block layer. (also: RE2)
 - rocksdb-108 | Add a compressed in-memory tier between RAM and storage | Keep a second cache tier of compressed blocks.
 - rocksdb-109 | Erase entries whose backing object is gone | When the source of cached data is deleted, actively remove its entries (in the background, with tunable effort) instead of waiting for them to age out.
@@ -221,6 +221,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-089 | Delete caches whose upkeep costs more than recomputation | Every cache taxes the writers that keep it valid and adds code and bugs. (also: jemalloc, FFmpeg, esbuild)
 - sqlite-090 | Make cache eviction aware of write cost and memory pressure | When choosing a victim, prefer entries that are clean or cheap to drop.
 - sqlite-091 | Store data in the form readers need: normalize once at write time | Do conversions (case folding, binary encoding, sort order) once when data is stored or registered, rather than on every read or lookup. (also: Seastar)
+- tantivy-039 | Fetch adjacent offsets with one shared lookup | Variable-length records are described by offsets, and every read needs offset i and offset i + 1.
+- tantivy-041 | Keep the automaton states of the shared prefix | When an automaton runs over sorted, prefix-compressed keys, keep the state after each byte in a stack.
 - tigerbeetle-065 | Cache only data that gets re-read, and allow zero-size caches | Rank data types by temporal locality and expected hit rate.
 - tigerbeetle-066 | Store both fence keys and checksums for every child in the index block | Make one index block list, for each data block, its address, checksum, minimum key and maximum key.
 - tigerbeetle-067 | Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it | If you need a Bloom filter, use a split-block design (all bits for a key in one 256-bit block, tested with one vector op).

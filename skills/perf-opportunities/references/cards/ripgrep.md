@@ -147,12 +147,12 @@ Watch out: Do not mask the retention cost by blocking for fuller reads: process 
 Seen in ripgrep: d4b77a8d89 2025-10-14 Looked back by the before-context only. Reading standard input with 999,999 lines of after-context went from 6.658 s to 2.005 s, and peak memory from 51 MB to 30 MB. • 8c6595c215 2025-10-14 A companion change looped on reads until the buffer was full, to amortise short pipe reads. • d47663b1b4 2025-10-19 Reverted that companion: waiting for a full buffer delays output in line-buffered pipelines, and the retention fix alone cured the slowdown.
 
 ### ripgrep-023 — Build expensive immutable state once and clone handles to workers
-Lens: amortization · Source: ripgrep
+Lens: amortization · Source: ripgrep · Also: Tantivy
 Principle: Separate a compiled object into a shared immutable part and small mutable scratch. Construct it once, then give every worker a cheap handle plus its own scratch.
 Why it is faster: Compilation is repeated per worker or per file otherwise, and it can exceed the work on a small file. Private scratch avoids locking, and keeping it across items reuses warm, grown buffers.
 Applies elsewhere: Web / backend: Create HTTP clients, validators and templates at start-up and share them. • Native / systems: Share a read-only index among threads and keep cursors thread-local. • Audio / DSP / graphics: Share FFT plans and sample data among voices with per-voice state. • Embedded: Put constant tables in flash and reuse one static work buffer.
 Watch out: Reused buffers retain their high-water capacity and stale content. Reset lengths on each use, and check that no hidden lock guards the shared part.
-Seen in ripgrep: c809679cf2 2016-08-28 Gave each worker its own input and output buffer, which need no synchronisation. • 9948e0ca07 2016-09-06 Created the searcher once instead of once per worker. • d9ca529356 2018-04-29 Kept decode, line and whole-file buffers inside the reusable searcher object (`searcher/mod.rs`).
+Seen in ripgrep: c809679cf2 2016-08-28 Gave each worker its own input and output buffer, which need no synchronisation. • 9948e0ca07 2016-09-06 Created the searcher once instead of once per worker. • d9ca529356 2018-04-29 Kept decode, line and whole-file buffers inside the reusable searcher object (`searcher/mod.rs`). • Also seen in Tantivy (tantivy-044): c1635c13f6 2019-08-22 The regex query stores a compiled automaton, which users can share across fields and queries. • b9125aad55 2026-09-28 Phrase queries with regular expressions had compiled every pattern again for each segment, at a cost of milliseconds to tens of milliseconds for wide patterns. They now compile once for each query weight. • 1d294ea6dc 2026-09-29 Keeps the compiled form in the query itself, created on first use and shared by clones. The changelog reports up to 9x for the two changes together.
 
 ### ripgrep-024 — Derive an item's key parts once and hand the bundle to every matcher
 Lens: amortization · Source: ripgrep
@@ -227,12 +227,12 @@ Watch out: Size the buffer for the full type range and handle zero with a do-whi
 Seen in ripgrep: 1659fb9b43 2023-09-30 Hand-rolled the decimal formatting for line numbers, columns and offsets in the printer. • Also seen in Folly (folly-110): d51ca1761c 2016-06-23 Appended by pointer and length rather than by an iterator pair; one 64-bit test went from 228 to 211 ns. • 27d52d0f1a 2026-11-16 Skipped the reserve for single numbers, because it counted digits that formatting counts again. • Also seen in fmt (fmt-001): 65d47e5e09 2013-09-09 Added a stand-alone integer formatter whose object holds the buffer and exposes the position of the first character. • 58fcf0c0da 2015-08-05 Simplified the writer to a single pointer that is decremented before each store. • 1f8f5450b5 2020-06-14 Made the digit writer return both ends, so that a caller with an oversized buffer does not need the exact count.
 
 ### ripgrep-034 — Compile out result details nobody reads
-Lens: compiler-build · Source: ripgrep · Also: RE2
+Lens: compiler-build · Source: ripgrep · Also: RE2, Tantivy
 Principle: Generated patterns, queries or shaders often request details by default. Use the form that asks only for what is consumed, such as non-capturing groups when just yes or no is needed.
 Why it is faster: Each capture slot adds instructions to the compiled program and state to copy during matching. Removing them shrinks the program, its caches and compile time without changing which inputs match.
 Applies elsewhere: Web / backend: Select named columns rather than every column in generated queries. • Native / systems: Build parsers in recognise-only mode when no tree is needed. • Audio / DSP / graphics: Strip unused varyings and render targets from generated shaders. • Embedded: Disable unused status and timestamp fields in a DMA descriptor or trace stream.
 Watch out: Back-references and replacement templates number the groups, so changing the kind of a group renumbers the rest.
-Seen in ripgrep: 7227e94ce5 2023-08-04 Switched the glob-to-regex translation to non-capturing groups; the message reports memory reduced by about half in the linked regex issue. • Also seen in RE2 (re2-054): 3ebe734 2017-10-11 Turns on the "never capture" option for all pattern sets, which can only report ids; the comment notes that this might unblock some optimisations.
+Seen in ripgrep: 7227e94ce5 2023-08-04 Switched the glob-to-regex translation to non-capturing groups; the message reports memory reduced by about half in the linked regex issue. • Also seen in RE2 (re2-054): 3ebe734 2017-10-11 Turns on the "never capture" option for all pattern sets, which can only report ids; the comment notes that this might unblock some optimisations. • Also seen in Tantivy (tantivy-061): 8909d72832 2026-12-18 Rewrites capture groups that are never referenced into groups without capture before compilation, and renumbers the remaining ones. The comment names the per-group tracking and the size of the location buffers as the reason.
 
 ### ripgrep-035 — Use dynamic dispatch where calls are already batched
 Lens: compiler-build · Source: ripgrep
@@ -243,12 +243,12 @@ Watch out: It holds only while the call stays batched. A later change to unbuffe
 Seen in ripgrep: 96fbf60f42 2026-11-21 Erased the reader type behind a trait object in the generic search entry point, because reads happen once per buffer fill and so amortise the virtual call.
 
 ### ripgrep-036 — Keep cold set-up code out of the hot function and inline only tiny accessors
-Lens: compiler-build · Source: ripgrep
+Lens: compiler-build · Source: ripgrep · Also: Tantivy
 Principle: Mark rare or once-per-file code as never inlined, and mark small cross-module helpers used per record as inlinable. Verify on workloads other than the one being tuned.
 Why it is faster: Inlining a large cold body into a hot loop's function changes register allocation and spreads the loop over more instruction-cache lines. Tiny accessors have the opposite profile: the call costs more than the body, and separately compiled units cannot inline them unless permitted.
 Applies elsewhere: Web / backend: Move error construction and logging out of request fast paths. • Native / systems: Outline slow allocation or growth paths of containers. • Audio / DSP / graphics: Keep parameter-change handling out of the per-sample function. • Embedded: Place cold fault handlers in slow flash and the hot loop in tightly coupled RAM.
 Watch out: Such effects are compiler-version specific and sometimes just alignment luck. Recheck with counters after toolchain upgrades and remove hints that no longer help.
-Seen in ripgrep: 8db24e1353 2017-03-12 Removed aggressive inlining and outlined byte-order-mark detection; small perturbations had moved UTF-16 search time by nearly 100%. • dd1bc5b898 2023-09-30 Added inline hints to small printer functions. • b9de003f81 2023-10-08 Added inline annotations across the matcher interface.
+Seen in ripgrep: 8db24e1353 2017-03-12 Removed aggressive inlining and outlined byte-order-mark detection; small perturbations had moved UTF-16 search time by nearly 100%. • dd1bc5b898 2023-09-30 Added inline hints to small printer functions. • b9de003f81 2023-10-08 Added inline annotations across the matcher interface. • Also seen in Tantivy (tantivy-062): a9733ba8c2 2026-06-28 The compiler had started to inline the refill of the union iterator after an unrelated change. Forcing it out of line lowered the summed query time of a benchmark set from 0.918605 to 0.841659 s. • 735c588f4f 2026-01-02 Added inline hints and removed an unwrap from the hot path of unions, which the message says generates better assembly. • a8ed685e8c 2026-12-04 The opposite case: removed the cold and never-inline marks from an evaluation function, so that work could be hoisted out of the surrounding loop.
 
 ### ripgrep-037 — Give shipped binaries a separate whole-program build profile
 Lens: compiler-build · Source: ripgrep

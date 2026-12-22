@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (98 cards)
+# Before/after examples for pcsx2 cards (99 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -1067,6 +1067,26 @@ function write_vertices(out, src):           // 16 bytes each: what this drawing
 // w = 1, u = v = 0 and q = 1 are constants on the receiving side
 // 2.4x for writing 65,536 vertices, and half the traffic for the reader
 // check the size of the struct: padding can take back what a removed field saved
+```
+
+## pcsx2-142 — Cache decompressed chunks with a size-bounded LRU
+
+### Generic form
+Before:
+```text
+for id in requests
+    block = decode(find_block(id))              // decompresses for each record
+    append(out, block[id % 8])
+```
+After:
+```text
+for id in requests
+    b = find_block(id)
+    block = cache.get(b)                        // also marks it as recently used
+    if block == NONE
+        block = decode(b)
+        cache.put(b, block)                     // evicts the least recently used one
+    append(out, block[id % 8])
 ```
 
 ## pcsx2-145 — Reset and reuse codec state instead of rebuilding it

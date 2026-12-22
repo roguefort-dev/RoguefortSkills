@@ -51,7 +51,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-242 | Patch the workload's own busy-wait loops | Sometimes the cost lives in the program being run: spin loops that wait on timing, which are cheap on the original hardware and expensive to simulate.
 - pcsx2-243 | Measure at thread granularity, not per operation | Timing every operation with `rdtsc` start/stop pairs adds overhead to the hot path.
 - ppsspp-024 | Skip checked lookups for handles you already trust | Generic handle lookups validate the ID and do a type check (`dynamic_cast`/RTTI) every time.
-- ppsspp-026 | Gate diagnostics behind a cheap check | Timers, name lookups and log formatting in hot paths cost real time even when their output is discarded.
+- ppsspp-026 | Gate diagnostics behind a cheap check | Timers, name lookups and log formatting in hot paths cost real time even when their output is discarded. (also: Tantivy)
 - ppsspp-064 | Stay in the fast loop for common control-flow events | If an inner loop exits to an outer scheduler to “recalculate” on an event you assumed was rare, measure whether it really is.
 - ppsspp-071 | Recognize an idiom and handle it in bulk | If inputs often contain the same recognizable sequence, such as a subroutine that just loads a matrix, check for that exact shape cheaply and run a specialized bulk routine.
 - ppsspp-076 | Cap expensive optional work per frame and defer the rest | In a real-time loop, spikes hurt more than throughput lost on average.

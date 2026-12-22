@@ -147,12 +147,12 @@ Watch out: The update creates a loop-carried dependency and prevents random entr
 Seen in KFR: cd942ff 2026-06-30 Steps the reversed tile index with a leading-zero count and two masks. • 291c14f 2026-07-10 Wraps the same idea in a small generator that flips the affected top bits with one XOR. • Also seen in libdeflate (libdeflate-046): 1a3f34eab9 2018-12-25 Replaced the bit-by-bit loop that advances to the next bit-reversed codeword. • a64bd1e830 2018-12-27 Kept the bit scan when the table builder was restructured around doubling.
 
 ### kfr-026 — Transform the threshold once instead of every element
-Lens: cpu-microopt · Source: KFR
+Lens: cpu-microopt · Source: KFR · Also: Tantivy
 Principle: A comparison f(x) >= t with a monotonic f equals x >= inverse_f(t). Convert the constant and compare raw values.
 Why it is faster: An expensive function per element, such as a logarithm, becomes one evaluation per query. The remaining comparison vectorises, and on sorted data it even permits a binary search.
 Applies elsewhere: Web / backend: Rewrite a predicate on a function of a column as a range on the column, so an index applies. • Native / systems: Compare squared distances with a squared radius. • Audio / DSP / graphics: Gates and compressors: compare in linear or squared domain rather than in decibels. • Embedded: Compare raw ADC counts with a limit converted at configuration time.
-Watch out: Requires monotonicity over the data range; a decreasing function flips the comparison. Rounding can shift values that sit exactly on the limit.
-Seen in KFR: 743228e 2018-11-12 Added the inverse conversion from loudness to energy and located the gate in the raw energy values rather than converting each stored value to a logarithm.
+Watch out: Requires monotonicity over the data range; a decreasing function flips the comparison. Rounding can shift values that sit exactly on the limit. For integer codes, round the lower bound up and the upper one down; an empty or complete code range needs no scan at all.
+Seen in KFR: 743228e 2018-11-12 Added the inverse conversion from loudness to energy and located the gate in the raw energy values rather than converting each stored value to a logarithm. • Also seen in Tantivy (tantivy-001): 694a056255 2023-03-27 Pushed range filtering below the offset and common-divisor transform: the bounds are mapped into the packed domain once, and packed values are compared with vector instructions. IP address columns were switched to 32-bit compact codes for the same reason. • e0b62e00ac 2025-12-29 A range that does not overlap the minimum and maximum of the column yields an iterator that is already finished. • 3bd8a6b4d1 2026-07-29 Precomputes histogram bucket boundaries for small ranges, so that a stored value is compared with boundaries and not converted to a time first.
 
 ### kfr-027 — Generate sines, exponentials and ramps by vector recurrence
 Lens: cpu-microopt · Source: KFR · Also: Filament

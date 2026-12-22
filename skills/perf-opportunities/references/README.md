@@ -1,31 +1,31 @@
 # Technique library
 
-6521 distinct optimization techniques mined from the commit histories of 73 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3041 cross-project duplicates folded).
+6561 distinct optimization techniques mined from the commit histories of 74 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3112 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 768 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 428 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| algorithms | 778 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 431 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 158 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 254 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 139 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 234 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| caching | 256 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| lookup-tables | 140 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 237 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
 | cpu-microopt | 626 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 263 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| compiler-build | 264 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 296 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 526 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 414 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| memory-layout | 536 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 415 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 490 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 174 | Event scheduling, task queues, timers, pacing, latency and fairness. |
-| io | 343 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
+| scheduling | 176 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| io | 344 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 212 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 180 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
 | jit-interpreters | 207 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
 | gpu-rendering | 264 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 58 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
-| compression | 89 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
+| compression | 95 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 31 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 127 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
@@ -99,6 +99,7 @@
 | SoundTouch | soundtouch | 10 |
 | speexdsp | speexdsp | 39 |
 | SQLite | sqlite | 171 |
+| Tantivy | tantivy | 40 |
 | TigerBeetle | tigerbeetle | 127 |
 | Tokio | tokio | 85 |
 | Varnish | varnish | 118 |

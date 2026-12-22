@@ -171,12 +171,12 @@ Watch out: Hidden dependencies between items make partial recomputation wrong. C
 Seen in mold: 97f9e8e416 2026-08-23 Resolved again only the symbols that hit an invalid library definition, three in Chromium; the pass went from 143 ms to 115 ms.
 
 ### mold-046 — Order output records by how the consumer will look them up
-Lens: cpu-microopt · Source: mold
+Lens: cpu-microopt · Source: mold · Also: Tantivy
 Principle: The producer can often choose the order of a table freely. Put entries that refer to the same object next to each other, and put those of the simplest kind first. The consumer can then reuse its last lookup or run a tight loop.
 Why it is faster: Each change of object costs the consumer a lookup with cache misses. Adjacent references to one object need a single lookup and share its cache lines.
 Applies elsewhere: Web / backend: Sort bulk updates by primary key before sending them. • Native / systems: Useful for relocation tables, bulk loads and replay logs. • Audio / DSP / graphics: Sort draw commands by pipeline and material. • Embedded: Order configuration writes by device to avoid bus switches.
 Watch out: The sort is worth it if the output is read more often than written. Some consumers define a meaning for the order.
-Seen in mold: 2cb2723914 2021-03-17 Sorted dynamic relocations, with the remark that the dynamic linker works better with sorted ones. • 73f32940ab 2022-12-08 Prepared a table grouped by hash bucket, as the loader needs it.
+Seen in mold: 2cb2723914 2021-03-17 Sorted dynamic relocations, with the remark that the dynamic linker works better with sorted ones. • 73f32940ab 2022-12-08 Prepared a table grouped by hash bucket, as the loader needs it. • Also seen in Tantivy (tantivy-081): d523543dc7 2021-05-17 Added sorting of an index by a column, with mappings between old and new ids. • 384f31d350 2026-06-22 Brought the feature back for a database that has to check each hit against its visibility map. Checking in the order of row locations is more cache friendly, and the message reports up to 80% speed-up for certain queries.
 
 ### mold-047 — Unroll a multiply-and-add hash with precomputed powers
 Lens: cpu-microopt · Source: mold

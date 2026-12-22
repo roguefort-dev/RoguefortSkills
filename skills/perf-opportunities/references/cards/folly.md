@@ -35,12 +35,12 @@ Watch out: If comparison or move can throw, restore the held element before leav
 Seen in Folly: 5c8a61928d 2025-08-12 Marked the heap comparison as unpredictable, so the compiler prefers conditional moves. • beb34fd14d 2026-06-11 Rewrote the heap sift in the digest merge this way.
 
 ### folly-006 — Merge sorted runs into the consumer instead of a temporary array
-Lens: algorithms · Source: Folly
+Lens: algorithms · Source: Folly · Also: Tantivy
 Principle: When a merged sequence is consumed once in order, feed each element straight from the merge to the consumer. Use a two-way special case for two runs and a heap for more.
 Why it is faster: Concatenating and sorting costs more compares and a buffer that is written and read again. A k-way merge costs log k compares per element and works from the inputs directly. The two-way case needs a single compare and no heap.
 Applies elsewhere: Web / backend: Combine sorted pages from shards while streaming the response. • Native / systems: Compaction can write output while merging. • Audio / DSP / graphics: Mix sorted event lists straight into the render loop. • Embedded: Avoids a buffer as large as all inputs together.
-Watch out: With floating-point accumulation, a different order of equal keys can change the last bits. Measured for this catalogue on a Ryzen 9 7900X: with 100 runs the heap merge ran at 0.48x to 1.02x of concatenating and sorting; a loser tree gained 1.6x to 2.9x.
-Seen in Folly: 9f646cf00f 2018-04-23 Used pairwise in-place merges of sorted digests rather than a sort, going from O(km log km) to O(km log k). • 607bcab248 2025-05-29 Replaced those with a heap merge that feeds compression directly, without an intermediate buffer. • d429e73bc1 2025-05-29 Added a two-way special case.
+Watch out: With floating-point accumulation, a different order of equal keys can change the last bits. Measured for this catalogue on a Ryzen 9 7900X: with 100 runs the heap merge ran at 0.48x to 1.02x of concatenating and sorting; a loser tree gained 1.6x to 2.9x. If ids are remapped on the way, verify that each input stays ascending, or the output is unsorted without an error.
+Seen in Folly: 9f646cf00f 2018-04-23 Used pairwise in-place merges of sorted digests rather than a sort, going from O(km log km) to O(km log k). • 607bcab248 2025-05-29 Replaced those with a heap merge that feeds compression directly, without an intermediate buffer. • d429e73bc1 2025-05-29 Added a two-way special case. • Also seen in Tantivy (tantivy-020): d5e2842575 2026-09-29 Sorted segment merges had copied the positions of every document of a term into a vector before sorting. Memory grew with documents times positions, outside the configured budget. They now stream through a min-heap with one cursor per segment and one reusable buffer.
 
 ### folly-007 — Repair nearly sorted output while writing it
 Lens: algorithms · Source: Folly
@@ -275,12 +275,12 @@ Watch out: Processing must be independent between lists. Many finished lists mak
 Seen in Folly: fea76d690e 2025-12-18 Hazard-pointer reclamation interleaves the walks of its already sharded retired lists. • e76fae10b1 2026-09-01 Added prefetching of the successors in the same walk.
 
 ### folly-060 — Compare short keys with two overlapping loads
-Lens: cpu-microopt · Source: Folly
+Lens: cpu-microopt · Source: Folly · Also: Tantivy
 Principle: For a length between n and 2n bytes, load the first n and the last n bytes of both keys and combine the differences. Do this inline for short keys, and call the library routine only for long ones.
 Why it is faster: A library compare costs a call and several length branches, which dominates for keys of a few bytes. Overlapping loads need no byte loop and no tail. Reads stay inside the buffers because the length is at least n.
 Applies elsewhere: Web / backend: Header names, method names and JSON keys are nearly all short. • Native / systems: Use it in tokenisers, symbol lookups and tries. • Audio / DSP / graphics: Compare small packed state blocks before rebinding. • Embedded: Needs cheap unaligned loads; otherwise compare aligned words.
 Watch out: Lengths must be equal before the call. Do not use the early-out version for secrets, because timing then leaks.
-Seen in Folly: 3b346104dc 2026-11-25 Inlined such a compare for keys of up to 32 bytes in F14 string lookups: 18–35% faster across four CPU types for keys of 1 to 16 bytes.
+Seen in Folly: 3b346104dc 2026-11-25 Inlined such a compare for keys of up to 32 bytes in F14 string lookups: 18–35% faster across four CPU types for keys of 1 to 16 bytes. • Also seen in Tantivy (tantivy-057): 27f202083c 2023-06-08 Added short comparison and copy functions for hash map keys that replace library calls: 4 and 8 byte pairs, and 16-byte steps with an overlapping tail for longer keys. They are part of the changes with 15% to 53% higher throughput.
 
 ### folly-061 — Derive bucket and tag from different, uncorrelated bits of one hash
 Lens: cpu-microopt · Source: Folly · Also: hashbrown
