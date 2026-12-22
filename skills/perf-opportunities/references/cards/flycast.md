@@ -651,12 +651,12 @@ Watch out: —
 Seen in Flycast: Android debug builds now use the release flags plus `-O3` and `-fno-stack-protector`. The macOS Xcode project turned on `GCC_FAST_MATH` to match the other platforms. The Linux x64 Makefile added `LDFLAGS := -no-pie`. 493a833f5 2020-08 “android: compile with -O3 in debug...” · 2bb5a5de9 2020-11 “Enable -ffast-math flag in macOS build also...” · fd7cf9a0f 2019-06 “linux-x64: make a non position independent exec”
 
 ### flycast-137 — Pool large per-frame objects and recycle idle ones
-Lens: allocation · Source: Flycast
+Lens: allocation · Source: Flycast · Also: dav1d
 Principle: If a big object is created and destroyed every frame, keep the released ones in a small free list and hand them back on the next request. When a lookup misses, reuse an entry nobody has touched for a while before allocating a new one. Allocation, page faults and zeroing then happen once instead of every cycle.
 Why it is faster: —
 Applies elsewhere: request or response buffer pools in HTTP servers, connection pools, recycling particle or entity objects in a game loop, reusing `ArrayBuffer`s for WebSocket frames.
-Watch out: —
-Seen in Flycast: `tactx_Alloc` in `core/hw/pvr/ta_ctx.cpp` used to `new` a `TA_context` (with its big vertex and parameter arrays) for every frame, and `tactx_Recycle` deleted it. The pool came back: up to 4 contexts are `Reset()` and kept in `ctx_pool` behind a mutex. Later, `tactx_Find` began stamping `lastFrameUsed`. On a miss it takes over any context unused for more than 60 frames before it allocates a new one: `if (FrameCount - ctx->lastFrameUsed > 60) oldCtx = ctx;` f9e38b11d 2022-05 “pvr: restore TA_context pool” · 37c17e430 2023-02 “pvr: re-use TA contexts if not used for 60 frames”
+Watch out: On a size mismatch free the old entry, so the pool adapts; reused contents are undefined.
+Seen in Flycast: `tactx_Alloc` in `core/hw/pvr/ta_ctx.cpp` used to `new` a `TA_context` (with its big vertex and parameter arrays) for every frame, and `tactx_Recycle` deleted it. The pool came back: up to 4 contexts are `Reset()` and kept in `ctx_pool` behind a mutex. Later, `tactx_Find` began stamping `lastFrameUsed`. On a miss it takes over any context unused for more than 60 frames before it allocates a new one: `if (FrameCount - ctx->lastFrameUsed > 60) oldCtx = ctx;` f9e38b11d 2022-05 “pvr: restore TA_context pool” · 37c17e430 2023-02 “pvr: re-use TA contexts if not used for 60 frames” • Also seen in dav1d (dav1d-068): 9057d286be 2020-11-16 Added a pool for picture buffers; the message reports up to 10% better overall performance on Windows. • 236e1122da 2020-11-20 Extended pools to further per-frame buffers. • 18dee9c72d 2023-05-25 Added a pool for the picture context objects. • 6894b7f2d0 2026-03-17 A popped buffer is reallocated when its size differs from the requested one.
 
 ### flycast-139 — Don't zero buffers you'll overwrite, and swap instead of copy
 Lens: memory-layout · Source: Flycast

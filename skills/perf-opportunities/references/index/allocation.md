@@ -1,4 +1,4 @@
-# Lens: allocation (405 techniques)
+# Lens: allocation (406 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -20,6 +20,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-068 | Borrow an idle or loop-owned scratch buffer instead of dedicating one | If a large buffer exists but sits idle during a phase, or a single-threaded loop runs one handler at a time, let handlers borrow it explicitly rather than embedding private buffers or using small stack arrays.
 - curl-069 | Size fixed buffers to the provable maximum, and keep big ones off the stack | Bound each fixed buffer by the real protocol or domain limit, and move large buffers off the stack into owner or heap storage.
 - curl-070 | Choose initial capacity from measured distributions | Set the initial capacity of inline arrays and tables so the measured common case never grows, and bound how later growth proceeds. (also: libuv)
+- dav1d-070 | Free and allocate instead of reallocating when the old contents are dead | A resize that preserves data is only right if the data is still needed.
 - dolphin-040 | Store values contiguously and skip temporary strings | A vector of pointers to small structs costs one heap allocation per element plus a pointer chase on every access.
 - dolphin-041 | Use a fixed-capacity ring buffer for streaming queues | General-purpose queues (`std::queue`/`deque`) allocate chunks as they grow and carry iterator and bounds machinery.
 - dolphin-078 | Use a fixed-capacity stack array instead of a growable vector on hot paths | If an upper bound on the size is known, a local array with a count avoids heap allocation, the capacity check on each push and the destructor.
@@ -85,7 +86,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-051 | Pass an offset pointer when taking a slice, not the whole string | Some constructors first convert the complete source into a temporary object and then cut out the slice.
 - flycast-022 | Bump-allocate the code cache and flush it all when full | Allocate translated code linearly from one big region. (also: ares)
 - flycast-044 | Parse to primitives instead of boxed wrappers | In managed languages, `Integer.valueOf` returns a boxed object that may be heap-allocated, only to be unboxed right away.
-- flycast-137 | Pool large per-frame objects and recycle idle ones | If a big object is created and destroyed every frame, keep the released ones in a small free list and hand them back on the next request.
+- flycast-137 | Pool large per-frame objects and recycle idle ones | If a big object is created and destroyed every frame, keep the released ones in a small free list and hand them back on the next request. (also: dav1d)
 - flycast-169 | Preallocate a bounded worst-case buffer instead of growing it | Size a streaming buffer once, from the real worst case plus some slack, and drop input when it is full.
 - flycast-193 | Allocation-free ring buffer for diagnostics | A logger that builds `std::string`s and pushes them onto a deque allocates on every message.
 - flycast-226 | Recycle per-frame contexts through a small pool, keeping their capacity | Per-frame command contexts hold large vectors.

@@ -1,9 +1,11 @@
-# Lens: compression (57 techniques)
+# Lens: compression (59 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- dav1d-087 | Convert input once when it enters the window, not at every use | If each decode step inverts, swaps or biases the same buffered state, store the state in the converted form.
+- dav1d-088 | Choose the decoder variant by alphabet size at the call site | A generic symbol search must handle the largest alphabet.
 - duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers.
 - duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd)
 - duckdb-069 | Narrow values before materializing them (frame of reference on intermediates) | Before data enters anything that buffers, hashes, sorts or spills it, use known value ranges to subtract the minimum and cast to the smallest unsigned type that fits.
@@ -19,7 +21,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-258 | Decode prefix codes with a peek-indexed table and compile-time depth | Peek a fixed number of bits and index a table that directly returns (symbol, length).
 - ffmpeg-259 | Refill the bit cache only when the next read could exhaust it, and peek several flags at once | Know how many bits a refill guarantees and skip the refill between reads whose combined worst-case length fits.
 - ffmpeg-260 | Accumulate output bits in a register and store whole words; bulk-copy when aligned | A bit writer should hold a word-sized accumulator and a free-bit count, and touch memory only when the word is full, with one byte-swapped store.
-- ffmpeg-261 | Skip the general bit reader when the fields are byte- or fixed-step aligned | A generic bit reader carries state and refill logic for arbitrary offsets.
+- ffmpeg-261 | Skip the general bit reader when the fields are byte- or fixed-step aligned | A generic bit reader carries state and refill logic for arbitrary offsets. (also: dav1d)
 - ffmpeg-262 | Make the adaptive binary arithmetic decoder branch-free and reshape its state for fewer operations | The most-probable / least-probable decision in an adaptive binary decoder is unpredictable by design.
 - ffmpeg-263 | Turn a small fixed decision tree walk into straight-line nested tests | A generic "walk tree nodes until a leaf" loop is flexible but slow for a tiny tree that never changes.
 - ffmpeg-264 | Make the per-read safety check cheap and branch-free, and let callers that are safe by construction opt out | Guard a low-level reader by clamping its index to the buffer size with a min operation rather than a branch to an error path.
@@ -29,7 +31,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-269 | Prove the worst case fits once, then run the inner loop unchecked | Replace a per-symbol end-of-input test with one check before the loop that the remaining buffer covers the maximum the loop could consume.
 - ffmpeg-270 | Search for a byte pattern a word or vector at a time, with a rare slow path | To find a marker or escape sequence, test many bytes per step for "could a match start here" using word-wide or vector comparisons, and drop to byte-exact handling only when the test fires.
 - ffmpeg-271 | Decode a run of raw arithmetic-coder bits with one division | In a binary arithmetic decoder, each equiprobable (bypass) bit doubles the offset and conditionally subtracts the range, which is one step of long division.
-- ffmpeg-272 | Refill bit and byte readers in large units and read whole values with one bounds check | A reader that fetches or checks one byte at a time pays a refill test per byte.
+- ffmpeg-272 | Refill bit and byte readers in large units and read whole values with one bounds check | A reader that fetches or checks one byte at a time pays a refill test per byte. (also: dav1d)
 - filament-134 | Store generated text as indices into a shared dictionary of lines | Generated programs repeat most lines across variants.
 - filament-136 | Split short codes and their extension bytes into two streams | Sort symbols by frequency so that common ones get one byte.
 - filament-137 | Cut text at generated names so that the rest deduplicates | Dictionary compression fails when almost equal lines differ in an auto-generated identifier.

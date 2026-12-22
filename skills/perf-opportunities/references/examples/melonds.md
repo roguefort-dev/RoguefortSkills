@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (23 cards)
+# Before/after examples for melonds cards (24 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -378,6 +378,31 @@ draw<WRITE>(dst, src, n):                    // compile-time function parameter
     for i in 0..n: WRITE(dst, i, src[i])
 if mode == A: draw<write_a>(dst, src, n)     // one branch per batch
 else:         draw<write_b>(dst, src, n)
+```
+
+## melonds-101 — Machine-word bitsets with count-trailing-zeros iteration
+
+### Generic form
+Before:
+```text
+flags = array of N bytes
+for i in 0..N:
+  if flags[i] != 0:
+    handle(i)
+```
+After:
+```text
+words = array of ceil(N / 64) 64-bit words, all 0
+set(i): words[i >> 6] |= 1 << (i & 63)      # 64-bit shift
+
+for w in 0..word_count:
+  bits = words[w]
+  while bits != 0:
+    handle(w * 64 + trailing_zeros(bits))
+    bits = bits & (bits - 1)                # clear the lowest
+# same ascending order; bits that handle() sets in the word
+# being visited are missed, because `bits` is a copy
+# no gain when nearly every bit is set
 ```
 
 ## melonds-108 — Precompute fixed-point weight tables for interpolation

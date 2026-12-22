@@ -579,12 +579,12 @@ Watch out: —
 Seen in melonDS: `FIFO<T>* InputFIFO = new FIFO<u32>(16)` became `FIFO<u32, 16> InputFIFO`, with `T Entries[NumEntries]` inline, across AES, NWifi, SD, the GX command FIFO and IPC. The `new`/`delete` in `Init`/`DeInit` and the `->` indirections went away. The current `FIFO.h` keeps both the static `template<typename T, u32 NumEntries>` and a dynamic variant. fa4363ed 2020-12 “make FIFO size static whene possible”
 
 ### melonds-101 — Machine-word bitsets with count-trailing-zeros iteration
-Lens: memory-layout · Source: melonDS
+Lens: memory-layout · Source: melonDS · Also: dav1d
 Principle: Store bit flags in 64-bit words instead of bytes. Clearing, OR-ing and testing for any set bit then process 64 flags per instruction, and iterating set bits with `ctz` plus clear-lowest-bit jumps straight from one set bit to the next. Sparse dirty sets cost time proportional to the number of set bits, not their range.
 Why it is faster: —
 Applies elsewhere: Roaring bitmaps, `std::bitset`/Java `BitSet.nextSetBit`, chess bitboards, the Linux scheduler's runqueue bitmap, and free-list bitmaps in allocators (jemalloc, the Go GC).
-Watch out: —
-Seen in melonDS: `NonStupidBitField<Size>` was introduced with the VRAM tracker. Its `Iterator` uses `__builtin_ctzll(RemainingBits)` to visit set bits, used when copying dirty chunks. `6256a42e` moved storage from `u8 Data[Size/8]` to `u64 Data[(Size+63)>>6]`, made bit access `Data[Idx >> 6] & (1ULL << (Idx & 63))`, added `SetRange`, and replaced type-punned `((u32*)Data)[i]` writes. That removed undefined behaviour that broke optimized LTO Clang builds. 6e8bac39 2020-11 “Merge vram dirty tracking...” · 6256a42e 2021-02 “improve and fix NonStupidBitfield also get rid of some UB...”
+Watch out: With nearly all bits set it only ties a plain loop (0.96-1.06x measured).
+Seen in melonDS: `NonStupidBitField<Size>` was introduced with the VRAM tracker. Its `Iterator` uses `__builtin_ctzll(RemainingBits)` to visit set bits, used when copying dirty chunks. `6256a42e` moved storage from `u8 Data[Size/8]` to `u64 Data[(Size+63)>>6]`, made bit access `Data[Idx >> 6] & (1ULL << (Idx & 63))`, added `SetRange`, and replaced type-punned `((u32*)Data)[i]` writes. That removed undefined behaviour that broke optimized LTO Clang builds. 6e8bac39 2020-11 “Merge vram dirty tracking...” · 6256a42e 2021-02 “improve and fix NonStupidBitfield also get rid of some UB...” • Also seen in dav1d (dav1d-023): 8cad67744f 2026-11-27 Walks only active 8x8 blocks with a trailing-zero count and skips block rows whose mask is zero. • c3c3000b24 2026-12-06 Skips the filter call when all edge masks are empty: a significant portion of the calls had all-zero masks yet paid for the indirect call and the mask scan. • 0bd57c6b22 2021-01-08 Builds the 32-bit row mask outside the inner loop, with mild performance improvements, and stores half as many masks.
 
 ### melonds-102 — Snapshot shared inputs so a worker thread gets more slack
 Lens: concurrency · Source: melonDS

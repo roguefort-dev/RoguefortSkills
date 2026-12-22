@@ -1,0 +1,18 @@
+{
+ "melonds-101": {
+  "before": "flags = array of N bytes\nfor i in 0..N:\n  if flags[i] != 0:\n    handle(i)",
+  "after": "words = array of ceil(N / 64) 64-bit words, all 0\nset(i): words[i >> 6] |= 1 << (i & 63)      # 64-bit shift\n\nfor w in 0..word_count:\n  bits = words[w]\n  while bits != 0:\n    handle(w * 64 + trailing_zeros(bits))\n    bits = bits & (bits - 1)                # clear the lowest\n# same ascending order; bits that handle() sets in the word\n# being visited are missed, because `bits` is a copy\n# no gain when nearly every bit is set"
+ },
+ "snes9x-158": {
+  "before": "for x in 0..w:\n  sum = 0\n  for k in -R..=R:\n    sum += weight[k + R] * row[clamp(x + k, 0, w - 1)]\n  out[x] = sum",
+  "after": "# row[-R .. w + R) must be owned and writable; w >= 1\nfor i in 1..=R:\n  save_left[i]  = row[-i];         row[-i] = row[0]\n  save_right[i] = row[w - 1 + i];  row[w - 1 + i] = row[w - 1]\nfor x in 0..w:\n  sum = 0\n  for k in -R..=R:\n    sum += weight[k + R] * row[x + k]\n  out[x] = sum\nfor i in 1..=R:\n  row[-i] = save_left[i];  row[w - 1 + i] = save_right[i]\n# out must not overlap row; no other thread may read the margin\n# for very short rows (w = 4, R = 3) the clamped loop was faster"
+ },
+ "duckstation-155": {
+  "before": "for x in 0..n:\n  sum = 0\n  for k in 0..T:\n    sum += s[x + k] * weight[k]     # many weights are 0\n  out[x] = sum",
+  "after": "# once per filter\nm = 0\nfor k in 0..T:\n  if weight[k] != 0:\n    offset[m] = k;  w[m] = weight[k];  m += 1\n\nfor x in 0..n:\n  sum = 0\n  for j in 0..m:\n    sum += s[x + offset[j]] * w[j]\n  out[x] = sum\n# exact for integers; floats need finite samples\n# measured on a 39-tap half-band filter with 1,024 outputs and more:\n# only 0.7 to 1.05x of the full loop the compiler vectorises"
+ },
+ "tigerbeetle-018": {
+  "before": "complete(i):                        # each i once, any order\n  done[i] = true\nprefix():\n  n = 0\n  while n < count and done[n]: n += 1\n  return n",
+  "after": "mark = 0;  ranges = []              # sorted, disjoint [from, to)\ncomplete(i):                        # each i once\n  if i == mark:\n    mark += 1\n    if ranges not empty and ranges[0].from == mark:\n      mark = ranges[0].to;  remove ranges[0]\n    return\n  k = number of ranges with from < i\n  left  = k > 0 and ranges[k - 1].to == i\n  right = k < length(ranges) and ranges[k].from == i + 1\n  if left and right: ranges[k - 1].to = ranges[k].to;  remove ranges[k]\n  elif left:  ranges[k - 1].to = i + 1\n  elif right: ranges[k].from = i\n  else: insert [i, i + 1) at k      # slow if order is fully random"
+ }
+}

@@ -1,4 +1,4 @@
-# Lens: simd (237 techniques)
+# Lens: simd (245 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -29,6 +29,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - cmsisdsp-040 | Call vectorized library kernels instead of hand-written scalar loops | Replace hand-written per-element loops for fill, add, scale, shift, clamp and similar elementwise work with calls to an existing SIMD-optimized kernel library or a fused vector-expression API, and move…
 - cmsisdsp-041 | Iterate over runs of constant parameters and hand each run to a vector kernel | When an elementwise transform uses parameters that are constant over contiguous runs, such as per-channel scale and zero point, loop over the runs, look the parameters up once per run, replace division by the…
 - cmsisdsp-042 | Replace per-element skip branches with predicated multi-reduction in one pass | When a loop skips elements that fail a range test and adds the rest into several reductions, compute the test as a vector lane predicate and use predicated multiply-accumulate and add instructions, fusing all…
+- dav1d-046 | Test several small neighbours with one wide integer load | If a decision needs "are all n adjacent bytes equal to X" or "is any bit set", load them as one 16, 32 or 64-bit integer and compare with a repeated constant.
+- dav1d-048 | Fill small runs with one store chosen by size class | When a value must be written over 1, 2, 4, 8, 16 or 32 adjacent bytes in many parallel arrays, multiply it into a repeated word and store that.
+- dav1d-049 | Build one element template and copy it, rather than writing fields per element | When a rectangle of an array of structs gets the same value, assemble the struct once in a local variable or a vector register.
+- dav1d-050 | Pass a whole row and its masks to the kernel rather than one cell per call | If a kernel is called per small cell through a function pointer, move the loop inside.
+- dav1d-051 | Pad missing samples with a value that all later operations ignore | Where neighbours are missing, write a sentinel into the padding and let the kernel run without edge tests.
+- dav1d-052 | Subtract a bias so intermediates fit 16-bit lanes | If the unsigned range of an intermediate just exceeds a narrow signed type, subtract a constant before storing it.
+- dav1d-053 | Stay in 8-bit lanes by proving bounds and splitting the accumulator | Do differences, limits and even accumulation in bytes if the bounds allow it.
+- dav1d-055 | Use a rounding high multiply instead of widening to 32 bits | For (a * b + half) >> s with 16-bit inputs, pre-shift one factor so that the wanted bits land in the upper half of the product.
 - dolphin-027 | Decode pixels 16 bytes at a time, with runtime CPU dispatch | Nibble expansion, byte shuffles and channel swizzles map directly onto SIMD AND/shift/OR and byte-shuffle instructions, so one instruction handles 16 pixels or channels.
 - dolphin-028 | Precompute each input byte's vector contribution | A linear transform such as a color-space conversion is a sum of per-input terms.
 - dolphin-097 | Widen packed data with unpack instructions, not per-element broadcasts | To expand narrow elements into wider ones (for example 8-bit intensity into 32-bit RGBA), load a whole run of source bytes into one vector register and interleave it with itself using unpack.
@@ -56,7 +64,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-152 | Vectorize per-pixel color conversion with fixed-point lanes | Color-space conversion applies the same integer formula to every pixel, which makes it ideal for SIMD.
 - duckstation-153 | Repack pixel formats with byte shuffles | Converting 32-bit RGBX to packed 24-bit RGB or to 16-bit forms byte by byte is slow and branchy.
 - duckstation-154 | Vector main loop plus scalar tail for fills | Fill the aligned bulk with full-width vector stores and finish the remainder with scalar stores.
-- duckstation-155 | Drop known-zero taps and vectorize the FIR | Many filters have structurally zero coefficients, such as every other tap in a half-band resampler.
+- duckstation-155 | Drop known-zero taps and vectorize the FIR | Many filters have structurally zero coefficients, such as every other tap in a half-band resampler. (also: dav1d)
 - duckstation-190 | Write SIMD kernels against a width-agnostic vector alias | Write the kernel once in terms of an alias such as `VecN` plus constants like `LANES`, and choose 128-bit or 256-bit lanes at compile time.
 - duckstation-192 | Emulate missing SIMD instructions so one code path serves older CPUs | Don't keep a separate scalar path for CPUs that lack a newer instruction set. (also: Opus)
 - duckstation-194 | Replace per-element conditionals with a computed bit-select mask | "Keep the old value if a flag bit is set, otherwise write the new one" is a per-element branch.
@@ -83,7 +91,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-163 | Filter in the data's native orientation instead of transposing to reuse another kernel | Reusing a horizontal kernel for vertical filtering by transposing the block in and out is convenient but pays two transposes.
 - ffmpeg-166 | Choose the vector length and register grouping per kernel, at run time if needed | On scalable-vector hardware the best element grouping depends on the hardware vector length and on the problem size (for example the filter order).
 - ffmpeg-167 | Rework loops so vector loads are unit-stride; do the reordering in registers | Strided, reversed or gathered loads and stores are far slower than contiguous ones on most vector hardware.
-- ffmpeg-168 | Use integer dot-product instructions, and split kernels so each half can use the best instruction set | Byte-wise multiply-accumulate instructions compute four products and their sum per 32-bit lane in one step.
+- ffmpeg-168 | Use integer dot-product instructions, and split kernels so each half can use the best instruction set | Byte-wise multiply-accumulate instructions compute four products and their sum per 32-bit lane in one step. (also: dav1d)
 - ffmpeg-169 | Add a kernel that produces several adjacent outputs so shared inputs are loaded once | When consecutive calls of a line kernel read mostly the same source rows and recompute the same intermediates, add an entry point that produces two or three output lines per call (including any plain copy in…
 - ffmpeg-170 | Collapse any chain of byte-moving operations into a single table shuffle | A sequence such as unpack, reorder channels, swap endianness, widen with zero, set alpha to a constant only moves bytes or writes constants.
 - ffmpeg-171 | Handle the row tail by re-running the vector kernel on the last full vector | For read-only or idempotent kernels, process the final partial block by moving the pointer back so the last vector ends exactly at the end of the row. (also: xxHash)
@@ -98,7 +106,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-024 | Transpose two vectors in registers and store them whole | When results leave the kernel in the wrong lane order, combine two result vectors with a 2 x 2 transpose and write full aligned vectors.
 - fftw-025 | Finish an odd count with a vector step whose lanes alias | If the loop handles two items per vector and one is left, run the same kernel with a lane stride of zero.
 - fftw-026 | Use the three-operand form when inputs are needed again | Some instruction sets offer a masked form that overwrites an input and an unmasked form with a separate destination.
-- ffx-024 | Pack several small counters into one word and prefix-sum them together | If each counter's maximum fits in a few bits, keep several in one integer.
+- ffx-024 | Pack several small counters into one word and prefix-sum them together | If each counter's maximum fits in a few bits, keep several in one integer. (also: dav1d)
 - filament-036 | Cull with columns of data, a sign mask and a count rounded up to the vector width | Store centres and half sizes as separate arrays and test every item against all planes with no early exit, combining sign bits into a mask.
 - flycast-027 | Rasterize in blocks with trivial accept and reject | Walk a triangle's bounding box in small tiles, such as 4×4 pixels, using the incrementally updated edge functions.
 - flycast-028 | Shade four pixels per instruction with lane masks | Evaluate interpolants as plane equations for four pixels at once (`x*ddx + y*ddy + c` in SSE registers).

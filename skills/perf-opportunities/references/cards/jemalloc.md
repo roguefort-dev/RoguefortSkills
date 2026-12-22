@@ -507,12 +507,12 @@ Watch out: Rollback is only safe if no other thread can have built on the reserv
 Seen in jemalloc: 577d4572b0 2016-10-13 Removes `dss_mtx`: `atomic_cas_p(&dss_max, max_cur, dss_next)` before `sbrk()`, rolled back on failure, with an atomic `dss_exhausted` flag. A big win for `extent_in_dss()`, which deallocation calls repeatedly.
 
 ### jemalloc-112 — Hand off work through a lock-free MPSC queue with one CAS per batch
-Lens: concurrency · Source: jemalloc
+Lens: concurrency · Source: jemalloc · Also: dav1d
 Principle: A Treiber-stack-based multi-producer, single-consumer queue costs producers one CAS per message or per batch; the consumer takes everything at once.
 Why it is faster: Uncontended pushes are a single atomic, batches amortize it further, and the consumer drains in one exchange. Lock-freedom also removes lock-ordering constraints between subsystems that send messages to each other.
 Applies elsewhere: Native / systems: Remote-free queues in allocators; log records handed to a writer thread. • Web / backend: Actor mailboxes. • Embedded: ISR-to-task event queues.
 Watch out: A stack reverses order; restore it on the consumer side if order matters. Unbounded queues need back-pressure.
-Seen in jemalloc: de033f56c0 2021-05-11 `mpsc_queue.h`: "a single CAS as the cost to send a message (or a batch of messages) ... lock-freedom lets us avoid some lock-ordering issues", using the `prev` link to preserve order on batch push.
+Seen in jemalloc: de033f56c0 2021-05-11 `mpsc_queue.h`: "a single CAS as the cost to send a message (or a batch of messages) ... lock-freedom lets us avoid some lock-ordering issues", using the `prev` link to preserve order on batch push. • Also seen in dav1d (dav1d-072): 8f16314dba 2022-06-28 Introduced a separate pending list so tasks can be inserted asynchronously to the scan of the main queue. • dff84e4534 2026-11-21 Replaced the mutex around that list with an atomic stack: compare-and-swap push with release order, one acquire exchange to take everything. • 600590d774 2026-11-21 Publishes tile tasks without locking: the list is written first and a flag is set afterwards.
 
 ### jemalloc-115 — Use the lightest native lock primitive on each OS
 Lens: platform · Source: jemalloc

@@ -155,12 +155,12 @@ Watch out: It is exact only for powers of two. With sizes that round down at eac
 Seen in FidelityFX: 0b1c05b 2019-07-22 The source comments that these values could be recomputed each iteration, "but it's faster to hoist them out and update them". • 34dcacd 2021-12-07 v1.3 also distributed the inverse direction over the subtraction, so the origin term is constant during the loop.
 
 ### ffx-024 — Pack several small counters into one word and prefix-sum them together
-Lens: simd · Source: FidelityFX
+Lens: simd · Source: FidelityFX · Also: dav1d
 Principle: If each counter's maximum fits in a few bits, keep several in one integer. One addition adds all of them, and shifting and adding the word to itself yields the running totals across the fields.
 Why it is faster: A single wave-wide prefix sum computes the ranks for all four bins, where four separate ones were necessary. Bin start offsets take three shifts and three adds.
 Applies elsewhere: Web / backend: Several small flags or counts in one integer reduce over an array once. • Native / systems: Counting sort on nibbles, population counts and rank structures. • Audio / DSP / graphics: Stream compaction into several output classes in one scan. • Embedded: Four 8-bit counters updated by one 32-bit add.
 Watch out: No field may overflow into the next one: with 8 bits the group must hold at most 255 elements. Watch the order of shifts when the total is exactly the limit.
-Seen in FidelityFX: 0ab7e34 2020-11-23 FFX_ParallelSort.h sorts keys within a group by two bits at a time with a packed histogram, which fits because a group has 128 threads.
+Seen in FidelityFX: 0ab7e34 2020-11-23 FFX_ParallelSort.h sorts keys within a group by two bits at a time with a packed histogram, which fits because a group has 128 threads. • Also seen in dav1d (dav1d-047): 70b66ff13f 2019-08-20 Each level byte holds the token in bits 0 to 5 and the clipped low token in bits 6 to 7, so one neighbour sum yields both context values. • fe2bb77424 2021-02-10 The AVX2 self-guided filter packs two running values in one 32-bit integer and computes neighbours of both simultaneously.
 
 ### ffx-025 — Sort a block locally so that scattered writes come out in runs
 Lens: memory-layout · Source: FidelityFX

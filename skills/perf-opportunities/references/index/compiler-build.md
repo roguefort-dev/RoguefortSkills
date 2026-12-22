@@ -1,4 +1,4 @@
-# Lens: compiler-build (213 techniques)
+# Lens: compiler-build (216 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -15,6 +15,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-111 | Keep frequently changing constants out of widely included headers | A value that changes every release, if it is defined in a header everything includes, forces a full rebuild each time it changes. (also: H2O)
 - ares-134 | Resolve argument moves as a parallel copy | When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other.
 - cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size…
+- dav1d-040 | Delete fast paths that real data never takes | Specialised branches cost code size, instruction cache and test effort even when they are not taken.
+- dav1d-041 | Let the compiler discard fallbacks the build target can never use | With run-time dispatch, the portable version of each function is normally kept alive by its first assignment.
+- dav1d-043 | Let variants jump into one shared ending | If several variants of a routine differ only at the start, have them branch to a common epilogue instead of each carrying a copy.
 - dolphin-024 | Specialize generated code and leave out identity operations | When you generate source code from configuration, emitting the general formula and hoping the downstream compiler simplifies it is a missed opportunity.
 - dolphin-038 | Replace a virtual stream reader with an inline pointer bump | A virtual `Read8()`/`Read32()` interface costs an indirect call per field and blocks inlining.
 - dolphin-044 | Compile out debug checks in release builds | Breakpoint lookups, memory watchpoints and checked iterators each add work to every operation. (also: Mesen2, melonDS, ares, PCSX2, Flycast)
@@ -62,7 +65,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-137 | Pass the few scalars a kernel needs directly instead of a pointer to a parameter struct | A leaf kernel that receives a pointer to a large parameter block must load its fields from memory and cannot assume they stay constant.
 - ffmpeg-141 | In build scripts, replace per-item process spawns with built-in string operations and one batched tool call | Command substitution and external filters inside a loop fork a process per iteration.
 - ffmpeg-142 | Tell the compiler that buffers do not overlap, or copy a batch into locals when they may | A loop that reads one pointer and writes another must assume each store can change the next load unless told otherwise.
-- ffmpeg-144 | Mark internal symbols hidden and replace pointer tables with offsets | In a shared library, any exported symbol may be overridden at load time, so references go through an indirection table and calls cannot be inlined. (also: mimalloc)
+- ffmpeg-144 | Mark internal symbols hidden and replace pointer tables with offsets | In a shared library, any exported symbol may be overridden at load time, so references go through an indirection table and calls cannot be inlined. (also: mimalloc, dav1d)
 - ffmpeg-145 | Express a data conversion as a list of primitive operations and optimise the list before running it | Instead of hand-writing one routine per format pair, describe a conversion as a short program of primitive ops (read, convert type, linear transform, dither, clamp, swizzle, write) with per-component…
 - ffmpeg-146 | Enumerate every kernel variant the pipeline can request and generate exactly those | Rather than guessing which specialisations to hand-write, run the pipeline builder over all supported inputs, record the set of distinct kernel signatures, and generate one specialised kernel per signature…
 - ffmpeg-147 | Enable autovectorisation and feed the compiler the facts it needs | Turn the vectoriser on for the code base, then give it no-alias guarantees, alignment and value-range facts, and write reference kernels as simple loops over small fixed arrays.

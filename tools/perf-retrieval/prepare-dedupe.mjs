@@ -19,8 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'ripgrep', prefix: 'ripgrep', name: 'ripgrep', url: 'https://github.com/BurntSushi/ripgrep', license: 'MIT OR Unlicense' },
-  { repo: 'memchr', prefix: 'memchr', name: 'memchr', url: 'https://github.com/BurntSushi/memchr', license: 'MIT OR Unlicense' },
+  { repo: 'dav1d', prefix: 'dav1d', name: 'dav1d', url: 'https://github.com/videolan/dav1d', license: 'BSD-2-Clause' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

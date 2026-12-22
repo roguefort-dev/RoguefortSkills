@@ -1571,12 +1571,12 @@ Watch out: —
 Seen in PPSSPP: `DrawEngineCommon::ExtendNonIndexedPrim` appends a `DeferredInds` entry that points into the last `DeferredVerts`, and bumps that entry's `vertexCount` rather than decoding again. In the `GPUCommonHW` prim loop, a `VADDR` write that doesn't change the address no longer breaks `canExtend`. The `clockwise` cull flag is now computed once per `SubmitPrim` call, not once per draw inside the decode loop. 0260aebc26 2023-10 “Implement fast-path for merging non-indexed draws quickly.” · 200575b2bc 2023-10 “Allow the new optimization through redundant VADDR instructions, very common” · 82606b6eb2 2023-10 “Move the clockwise calculation out of the AddPrim loop”
 
 ### ppsspp-229 — Replace a remapping table with direct index arithmetic
-Lens: algorithms · Source: PPSSPP
+Lens: algorithms · Source: PPSSPP · Also: dav1d
 Principle: If a lookup table only encodes a regular layout, such as row/column strides, compute the index arithmetically and drop the table. That removes a dependent load from every access.
 Why it is faster: —
 Applies elsewhere: swizzled texture addressing, matrix transpose access, and register-file mapping in emulators and VMs.
-Watch out: —
-Seen in PPSSPP: `ReadVector`/`WriteVector` in `MIPSVFPUUtils.cpp` went through `V(reg)`, which looks up `voffset[]`. They now index `currentMIPS->v[base + ((row+i)&3)*4]` directly, with `mtx = (reg << 2) & 0x70`. The commit reports a speedup of at most 0.5% in GTA, “But enough of these small ones and they start adding up.” 0d06af87b6 2023-10 “Interpreter: Optimize ReadVector/WriteVector by removing voffset lookups”
+Watch out: Irregular orders such as zigzag still deserve a table.
+Seen in PPSSPP: `ReadVector`/`WriteVector` in `MIPSVFPUUtils.cpp` went through `V(reg)`, which looks up `voffset[]`. They now index `currentMIPS->v[base + ((row+i)&3)*4]` directly, with `mtx = (reg << 2) & 0x70`. The commit reports a speedup of at most 0.5% in GTA, “But enough of these small ones and they start adding up.” 0d06af87b6 2023-10 “Interpreter: Optimize ReadVector/WriteVector by removing voffset lookups” • Also seen in dav1d (dav1d-014): 5faff38322 2021-02-15 Replaced the one-dimensional scan tables with arithmetic; transposing also reduces stride and padding. • a62c445d84 2019-08-23 Had earlier reduced the horizontal scans to a single shared table. • 5ef6b241f0 2024-08-03 Uses the scan position directly as the offset into the level array: 0.46% faster on the Chimera clip on Sapphire Rapids.
 
 ### ppsspp-230 — Conservative cheap culling with transformed planes
 Lens: algorithms · Source: PPSSPP

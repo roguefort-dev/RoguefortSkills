@@ -1003,12 +1003,12 @@ Watch out: —
 Seen in DuckStation: VRAM fill builds `GSVector4i fill(color16 ×8)`, stores 8 pixels per iteration up to `AlignDownPow2(width, 8)`, then writes the tail. When `(x + width) <= VRAM_WIDTH` it skips the per-column `% VRAM_WIDTH`. `MemsetPtrs()` applies the same idea to fill pointer LUTs with 128-bit stores, and disables Clang's over-eager unrolling. 9a58327cf 2024-08 “GPU: Vectorize VRAM fills” · 0ee671249 2023-10 “Common: Add MemsetPtrs()”
 
 ### duckstation-155 — Drop known-zero taps and vectorize the FIR
-Lens: simd · Source: DuckStation
+Lens: simd · Source: DuckStation · Also: dav1d
 Principle: Many filters have structurally zero coefficients, such as every other tap in a half-band resampler. Delete those taps so the work halves. Then lay the remaining coefficients out contiguously and run the multiply-accumulate four lanes at a time.
 Why it is faster: —
 Applies elsewhere: half-band decimators in SDR and audio DSP, image downscalers, convolution kernels that exploit symmetry.
-Watch out: —
-Seen in DuckStation: The 39-tap reverb resampler already skipped its zero taps. It now loads `resample_coeff` in groups of four and does `acc.add32(coeff.mul32l(srcs.s16to32()))` in five steps, which replaced the scalar `for (i < 20) out += coeff[i] * src[i*2]`. b84d3f14f 2024-08 “SPU: Vectorize reverb resampling”
+Watch out: The caller chooses by filter type; recheck the zeros when coefficient sets are added.
+Seen in DuckStation: The 39-tap reverb resampler already skipped its zero taps. It now loads `resample_coeff` in groups of four and does `acc.add32(coeff.mul32l(srcs.s16to32()))` in five steps, which replaced the scalar `for (i < 20) out += coeff[i] * src[i*2]`. b84d3f14f 2024-08 “SPU: Vectorize reverb resampling” • Also seen in dav1d (dav1d-091): e51f4377fb 2024-02-15 6-tap versions for regular and smooth filters, which are zero-padded: 7 to 15% more frames per second. • 9849ede130 2024-03-18 The same specialisation in AVX2. • f64fdae551 2019-05-18 The last quarter of the overlapped blending mask is always zero, so those pixels are skipped.
 
 ### duckstation-156 — Compile hot kernels per ISA and pick one at startup
 Lens: platform · Source: DuckStation · Also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2

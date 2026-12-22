@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (24 cards)
+# Before/after examples for duckstation cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -249,6 +249,35 @@ while 16 pixels remain:
     store  (c moved down 8 bytes) or (d moved up 4 bytes)
 finish the last n mod 16 pixels one by one
 // a compiler targeting a CPU with byte shuffles may already do this; large gain in a plain x86-64 build
+```
+
+## duckstation-155 — Drop known-zero taps and vectorize the FIR
+
+### Generic form
+Before:
+```text
+for x in 0..n:
+  sum = 0
+  for k in 0..T:
+    sum += s[x + k] * weight[k]     # many weights are 0
+  out[x] = sum
+```
+After:
+```text
+# once per filter
+m = 0
+for k in 0..T:
+  if weight[k] != 0:
+    offset[m] = k;  w[m] = weight[k];  m += 1
+
+for x in 0..n:
+  sum = 0
+  for j in 0..m:
+    sum += s[x + offset[j]] * w[j]
+  out[x] = sum
+# exact for integers; floats need finite samples
+# measured on a 39-tap half-band filter with 1,024 outputs and more:
+# only 0.7 to 1.05x of the full loop the compiler vectorises
 ```
 
 ## duckstation-156 — Compile hot kernels per ISA and pick one at startup

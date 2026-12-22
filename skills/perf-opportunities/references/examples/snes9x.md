@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (12 cards)
+# Before/after examples for snes9x cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -270,6 +270,34 @@ copy ring[read .. read+first] to out[0 .. first]
 copy ring[0 .. n-first] to out[first .. n]
 read += n
 if read >= size: read -= size
+```
+
+## snes9x-158 — Pad the edges so the inner loop has no boundary checks
+
+### Generic form
+Before:
+```text
+for x in 0..w:
+  sum = 0
+  for k in -R..=R:
+    sum += weight[k + R] * row[clamp(x + k, 0, w - 1)]
+  out[x] = sum
+```
+After:
+```text
+# row[-R .. w + R) must be owned and writable; w >= 1
+for i in 1..=R:
+  save_left[i]  = row[-i];         row[-i] = row[0]
+  save_right[i] = row[w - 1 + i];  row[w - 1 + i] = row[w - 1]
+for x in 0..w:
+  sum = 0
+  for k in -R..=R:
+    sum += weight[k + R] * row[x + k]
+  out[x] = sum
+for i in 1..=R:
+  row[-i] = save_left[i];  row[w - 1 + i] = save_right[i]
+# out must not overlap row; no other thread may read the margin
+# for very short rows (w = 4, R = 3) the clamped loop was faster
 ```
 
 ## snes9x-159 — Blend packed colour channels with masked multiplies

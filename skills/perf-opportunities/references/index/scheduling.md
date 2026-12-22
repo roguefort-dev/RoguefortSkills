@@ -1,4 +1,4 @@
-# Lens: scheduling (147 techniques)
+# Lens: scheduling (153 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -15,6 +15,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-029 | Replace completion polling and sleeps with an event the loop can wait on | When a worker thread or another input source finishes, have it write to a descriptor the event loop already watches, rather than having the loop poll on a timer or sleep for a fixed time.
 - curl-030 | Mark tasks dirty instead of faking timers or events | When one component needs another to run as soon as possible, set its bit in a dirty set.
 - curl-031 | When capacity frees up, wake one waiter, not all | On an event that frees one slot, move one pending task to runnable.
+- dav1d-077 | Replace nested thread pools with one pool that takes any ready task | When a program parallelises at several levels (whole items, regions of an item, post-processing rows), give all levels one set of workers and one ordered task list.
+- dav1d-078 | Run the tasks that unblock other work first | In a queue of ready tasks, rank kinds of task by how much later work they release, not by arrival.
+- dav1d-079 | Split a task at the first point where it needs someone else's result | If only the tail of a setup task depends on another job, make the independent head its own task.
+- dav1d-081 | Wait for the part of the input that is actually read | Record during an early pass what each unit of work will really touch: the lowest line of each reference, or a bitmask of references used.
+- dav1d-083 | Size pipeline depth with the square root of the thread count | If two forms of parallelism multiply (items in flight times workers per item), giving each about the square root of the thread count keeps all threads busy.
+- dav1d-084 | Enable look-ahead buffering only if the feature that needs it is active | Holding back an item until the next one arrives is sometimes necessary to decide which to output.
 - envoy-123 | Eliminate superlinear work from config ingestion | Config load paths run once per resource, so any per-insert scan, per-insert erase or repeated expensive lookup turns into O(n²) at scale.
 - envoy-124 | Share one parsed copy of config, by reference, across all consumers | Parse each named resource once and let every subscriber and child hold a reference to it, instead of each keeping its own copy.
 - envoy-125 | Validate by constructing once, then commit the same object | Do not build a throwaway object just to validate config and then build it again to apply it.
@@ -125,7 +131,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-012 | Spill and refill in batches: one lock per half-queue, and spill the newest half | When a bounded local queue overflows, move half of it to the shared queue in one locked operation.
 - tokio-013 | Check the shared queue first every N ticks, with N tuned from measured task cost | Prefer cheap local work, but every Nth scheduling tick look at the shared queue first.
 - tokio-014 | Poll the event source with a zero timeout while busy; never block-park with work pending | A busy executor must still look at I/O and timers periodically, without blocking. (also: libuv)
-- tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more.
+- tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more. (also: dav1d)
 - tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament)
 - tokio-017 | Make the event poller the thread parker, and let one idle worker at a time own it | Implement "sleep until there is work" as "block in the I/O poller with a timeout for the next timer".
 - tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup.

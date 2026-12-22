@@ -18,7 +18,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-285 | Precompute the minimal swap list for an in-place permutation | To permute a buffer in place, analyse the permutation once and store only the indices that start a non-trivial cycle; at run time follow each cycle with a single temporary.
 - ffmpeg-286 | Run a divide-and-conquer kernel bottom-up instead of by call/return recursion | When a recursive algorithm always bottoms out in the same base case, start at the base case and construct ever larger results in a loop, jumping straight between stages.
 - ffmpeg-287 | Assemble transforms from small registered kernels chosen by priority | Instead of one monolithic routine per transform type and size, register small building blocks (each stating the sizes, factors and CPU features it supports and a priority) and let an init-time constructor…
-- ffmpeg-289 | Exploit known-zero regions of a transform's input | Decoders know where the last non-zero coefficient lies.
+- ffmpeg-289 | Exploit known-zero regions of a transform's input | Decoders know where the last non-zero coefficient lies. (also: dav1d)
 - ffmpeg-290 | Process vertical passes in blocks of columns through a packed scratch buffer | A column-at-a-time vertical filter walks memory with a large stride and cannot be vectorised across columns.
 - kfr-052 | Use a self-sorting variant when a scratch buffer is affordable | Some in-place algorithms leave the result scrambled and need a final reordering.
 - kfr-053 | Pack real data into a half-size complex transform | A real sequence of length N can be reinterpreted as N/2 complex values, transformed once and separated afterwards.

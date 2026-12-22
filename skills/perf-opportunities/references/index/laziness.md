@@ -1,4 +1,4 @@
-# Lens: laziness (400 techniques)
+# Lens: laziness (404 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -24,6 +24,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-035 | Prescan cheaply, and fast-path the input that needs nothing | Before an expensive transform (normalization, escaping, glob expansion, formatting a name), run a cheap read-only test that decides whether the transform is needed.
 - curl-036 | Add optional pipeline stages and bookkeeping only when a consumer exists | Insert writer layers, filters, queries and state-tracking structures only when the feature that needs them is active; initialize protocol state at the moment the protocol is actually switched to.
 - curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing.
+- dav1d-008 | Point at constant defaults instead of copying them for each job | If a job starts from a constant table and usually writes its own copy later, keep a pointer that can refer to the read-only original.
+- dav1d-009 | Decide once per frame whether a stage has any work | If the settings can switch off a stage or a colour plane entirely, compute a small mask of active parts at frame start.
+- dav1d-010 | Back up shared pixels only if the neighbour will be modified | An in-place filter keeps original border samples for the next cell.
+- dav1d-012 | Compute the base value inside the final step, not as a separate fill | If a second step overwrites everything the first has written and uses only a scalar from it, let the second step compute that scalar.
 - dolphin-018 | Skip the flush when nothing changed | Periodic or shutdown-time persistence often rewrites data that hasn't changed.
 - dolphin-023 | Cache failures too | If a cache stores only successful results, every request for an input that fails repeats the expensive attempt. (also: mGBA)
 - dolphin-035 | Memoize expensive objects by a key of their inputs | When building an object is costly (generated code, parsed metadata, an opened container) and the same inputs keep coming back, key a map on a compact UID of the inputs and reuse the built object. (also: KFR)
@@ -86,10 +90,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-035 | Offer explicit modes that trade exactness, resolution or binary size for speed | Some users need throughput more than bit-exact or full-resolution output.
 - ffmpeg-036 | Gather only the context this item's type will read | Instead of one routine that eagerly fills every neighbour cache for every item, branch on the item type first and load just the fields that type consumes; defer derived values until the path that needs them…
 - ffmpeg-037 | Keep parsed data in compact stream order and expand it only right before use | When a bitstream delivers values in an order different from how they are consumed, store the compact tokens as read and convert them to the working representation immediately before the stage that needs it,…
-- ffmpeg-038 | Build border/guard data only on the sides and to the depth the consumer will read | Edge extension and edge emulation exist for readers that step outside the valid area.
+- ffmpeg-038 | Build border/guard data only on the sides and to the depth the consumer will read | Edge extension and edge emulation exist for readers that step outside the valid area. (also: dav1d)
 - ffmpeg-041 | Fetch exactly the inputs and widths the kernel consumes | Read 8 bytes if 8 are used, gather only the neighbor samples the selected filter needs, and avoid loading full vectors or point sets "for convenience".
 - ffmpeg-042 | End discovery as soon as everything needed has been seen | Startup analysis that reads "up to N bytes to be safe" should track which facts are still missing and stop when none are.
-- ffmpeg-048 | Reference input planes that pass through unchanged instead of copying them | Split a multi-plane operation into the planes that are actually transformed and the planes that are only copied or filled with a constant.
+- ffmpeg-048 | Reference input planes that pass through unchanged instead of copying them | Split a multi-plane operation into the planes that are actually transformed and the planes that are only copied or filled with a constant. (also: dav1d)
 - ffmpeg-049 | Produce the first result without filling the parallel pipeline | A frame-threaded decoder normally buffers one packet per thread before emitting anything.
 - ffmpeg-050 | Detect frames or regions whose output equals something already available and skip producing them | Before decoding or rendering, check cheap evidence that the result is a copy of the reference (all-zero motion and no residual), is fully hidden by another layer, or will be discarded.
 - fftw-007 | Do not measure until there is something to compare | When looping over candidates to find the fastest, hold back the first measurement.
@@ -364,7 +368,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read.
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
-- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS)
+- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d)
 - sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back.
 - sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS)
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty)

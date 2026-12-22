@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (8 cards)
+# Before/after examples for tigerbeetle cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -46,6 +46,36 @@ while k <= n:
 k = k >> (count_trailing_ones(k) + 1)
 return e[k]                           // k == 0 means no key >= x
 // pays once the array outgrows the fast caches; a separate rank array loses the gain
+```
+
+## tigerbeetle-018 — Track out-of-order completions as a watermark plus coalesced disjoint ranges
+
+### Generic form
+Before:
+```text
+complete(i):                        # each i once, any order
+  done[i] = true
+prefix():
+  n = 0
+  while n < count and done[n]: n += 1
+  return n
+```
+After:
+```text
+mark = 0;  ranges = []              # sorted, disjoint [from, to)
+complete(i):                        # each i once
+  if i == mark:
+    mark += 1
+    if ranges not empty and ranges[0].from == mark:
+      mark = ranges[0].to;  remove ranges[0]
+    return
+  k = number of ranges with from < i
+  left  = k > 0 and ranges[k - 1].to == i
+  right = k < length(ranges) and ranges[k].from == i + 1
+  if left and right: ranges[k - 1].to = ranges[k].to;  remove ranges[k]
+  elif left:  ranges[k - 1].to = i + 1
+  elif right: ranges[k].from = i
+  else: insert [i, i + 1) at k      # slow if order is fully random
 ```
 
 ## tigerbeetle-019 — Reject lookups with a min/max check before any search or I/O

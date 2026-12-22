@@ -1,4 +1,4 @@
-# Lens: algorithms (570 techniques)
+# Lens: algorithms (574 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -33,6 +33,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-017 | Lean hash layouts: singly linked chains, then open addressing | A chained hash whose chains are only walked forward does not need doubly linked nodes; for small integer keys, open addressing in one structure-of-arrays block removes per-entry nodes entirely.
 - curl-018 | Sliding-window rates from a ring of timestamped samples | Compute a "current rate" from a small circular array of (amount, time) samples, using the real elapsed time between the oldest and newest sample.
 - curl-019 | Turn recursive state machines into loops | A state machine that calls itself to advance to the next state should loop instead, so stack use is bounded regardless of input.
+- dav1d-001 | Thread a linked list of the interesting elements through the output array itself | If a first pass finds the nonzero elements of a sparse array and a second pass must visit them, store in each such slot the value together with the index of the previously found one.
+- dav1d-003 | Collapse runs of identical inputs into one weighted step | If a scan calls a pure function on neighbouring cells and coarse objects make many cells identical, compare each cell with the previous one.
+- dav1d-004 | Use a stable insertion sort for lists of a handful of elements | For candidate lists bounded by about eight entries, a plain insertion sort is hard to beat.
+- dav1d-005 | Compute related statistics together and slide the window | If several window sums run over the same data, keep them in one loop.
 - dolphin-055 | Hash the key once and switch the ordered map to a hash map | If a lookup table never needs ordered iteration, a hash map answers in O(1) where a tree takes O(log n) multi-word comparisons.
 - dolphin-081 | Detect changes with a sampled, cheap hash | To decide whether a large buffer changed, you don't always need to hash every byte.
 - dolphin-082 | Skip regenerating output whose content hash is already cached | Before decoding or uploading something expensive, hash the source and check whether the cache already holds an entry with that hash at that key.
@@ -108,7 +112,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-019 | Use index-based (pointer-free) hash tables for shared or relocatable memory | When a table lives in shared memory or a mapped file, link cells by integer offsets instead of pointers.
 - envoy-020 | Shrink rule sets: express pairs as one matcher and deduplicate identical rule trees | If users need two rules to express one intent, add a matcher that covers it in one rule.
 - envoy-021 | Bucket consumers by log2 size class for cheap approximate top-k | To find the largest consumers quickly under pressure, keep accounts in buckets indexed by `bit_width(size >> shift)`.
-- ffmpeg-001 | Evaluate polynomial predictors and ramps incrementally | A fixed polynomial predictor of order k equals k nested first differences, and a linear ramp across a row is one addition per step.
+- ffmpeg-001 | Evaluate polynomial predictors and ramps incrementally | A fixed polynomial predictor of order k equals k nested first differences, and a linear ramp across a row is one addition per step. (also: dav1d)
 - ffmpeg-002 | Compute a parameter in closed form rather than trying every candidate | When an encoder picks a parameter by evaluating the cost of each possible value, look for an estimate derived from a statistic already at hand (a sum, a mean) that lands on or next to the optimum.
 - ffmpeg-005 | Use a heap when you repeatedly extract the smallest and insert a new element | Building Huffman code lengths needs the two smallest weights again and again.
 - ffmpeg-006 | Seed searches with predictors and prune candidates that cannot win | Start a search from a few highly probable candidates (neighbours' results, the previous frame's result, the median), refine locally, and remember what was already evaluated.
@@ -413,7 +417,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-189 | Sequence counters instead of a side tracking table | To find the most recent object for a key, stamp each object with a global, monotonically increasing sequence number when it is used, and pick the maximum among the candidates.
 - ppsspp-227 | Look a value up once and pass it down | If several functions on one path each look up the same derived object, perform the lookup once at the top and pass the result as a parameter.
 - ppsspp-228 | Extend the current batch on a fast path instead of starting a new one | When a new request is compatible with the previous one, such as the same format and contiguous data, append it to the open batch with minimal bookkeeping.
-- ppsspp-229 | Replace a remapping table with direct index arithmetic | If a lookup table only encodes a regular layout, such as row/column strides, compute the index arithmetically and drop the table.
+- ppsspp-229 | Replace a remapping table with direct index arithmetic | If a lookup table only encodes a regular layout, such as row/column strides, compute the index arithmetically and drop the table. (also: dav1d)
 - ppsspp-230 | Conservative cheap culling with transformed planes | A visibility test only has to be conservative: it may draw something that turns out to be invisible, but must never skip something visible.
 - ppsspp-241 | Pre-compose a chain of transforms into one cached matrix | If every point goes through a projection, then a viewport scale, then an offset, fold all of them into one matrix once.
 - ppsspp-250 | Compact finished entries so a scan stays linear | If every step of a pass walks a list of pending checks, and dead entries stay in that list, the pass becomes quadratic.

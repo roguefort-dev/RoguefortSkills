@@ -1,4 +1,4 @@
-# Lens: concurrency (477 techniques)
+# Lens: concurrency (479 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -32,6 +32,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-150 | Cooperative coroutines with a hand-written register swap | Running each emulated chip as a coroutine on one OS thread turns a context switch into saving and restoring the callee-saved registers and jumping.
 - curl-105 | Do check, modify and clean-up in one critical section | When an operation needs several steps on shared state (look up, check staleness, take a reference, enforce limits, prune), do them in one lock acquisition instead of several lock/unlock pairs. (also: jemalloc, Tokio)
 - curl-106 | Set up process-wide state at global init, not in racy lazy statics | Detection or allocation that every thread will need (OS version, lock arrays) should happen once in the library's global init, or live in static storage. (also: Tokio)
+- dav1d-071 | Save the few input lines a neighbour will overwrite so rows can run in parallel | An in-place filter makes each row depend on the row before it, because the neighbour overwrites samples the filter still reads.
+- dav1d-076 | Track out-of-order completion with a bitmap and read the finished prefix with one bit scan | When units finish in any order but consumers need to know how many leading units are complete, set one bit per unit with an atomic OR.
 - dolphin-014 | Run the work on the calling thread instead of handing it off | If thread A only starts thread B and then sleeps in a loop until B finishes, the second thread adds a context switch and sleep latency and runs nothing in parallel. (also: LZ4)
 - dolphin-015 | Pick the wait primitive by expected wait length | Sleep(0) or an empty spin burns a core and pollutes profiles.
 - dolphin-017 | Snapshot the data, then do slow I/O on a background thread | Disk writes, compression and image encoding can stall a real-time loop for hundreds of milliseconds. (also: DuckStation)
@@ -152,8 +154,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-110 | Pack related state into one word so one atomic op updates it | Store flags, small indices, a lock bit or a counter that must change together in the halves or bits of one 32- or 64-bit word, so one atomic load gives a consistent snapshot and one CAS or fetch-op changes… (also: libuv)
 - haproxy-111 | Make each CAS count: small window, good guess, use the returned value | Do all computation that does not depend on the outcome outside the CAS loop, seed the expected value with the most likely current value, and use the value returned by fetch-add or a failed CAS instead of…
 - haproxy-112 | Use native atomic instructions instead of CAS retry loops | Use the CPU's direct atomic operations (bit-test-and-set, fetch-add, exchange, ARMv8.1 LSE and CASP) instead of hand-written or compiler-generated compare-and-swap loops. (also: Netty, PostgreSQL)
-- haproxy-113 | Use the weakest memory ordering that is still correct | Re-derive the ordering each atomic access really needs. (also: Aeron, Netty, Tokio, mimalloc)
-- haproxy-114 | Shrink critical sections: move slow work and side effects out of the lock | Hold a lock only around the shared state it protects. (also: jemalloc, Kafka, memcached, curl, Netty, PostgreSQL, Tokio, mGBA)
+- haproxy-113 | Use the weakest memory ordering that is still correct | Re-derive the ordering each atomic access really needs. (also: Aeron, Netty, Tokio, mimalloc, dav1d)
+- haproxy-114 | Shrink critical sections: move slow work and side effects out of the lock | Hold a lock only around the shared state it protects. (also: jemalloc, Kafka, memcached, curl, Netty, PostgreSQL, Tokio, mGBA, dav1d)
 - haproxy-115 | Prepare outside the lock, publish or detach with one pointer swap | Build a new object without holding any lock and install it with an atomic exchange.
 - haproxy-116 | Give independent sub-structures their own locks | Do not reuse a big object's lock for an unrelated part of it. (also: Tokio)
 - haproxy-117 | Use read locks for lookups and upgrade only when a change is needed | When most accesses only read, use a reader-writer lock: look up under the shared lock and bump refcounts atomically. (also: Kafka, NATS)
@@ -192,7 +194,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-107 | Bind pools to CPUs, and look the CPU up accurately instead of caching it | Select the pool by the CPU a thread is running on rather than by thread identity, so the number of pools matches the cores, and use a cheap, accurate CPU lookup on each choice instead of a cached guess.
 - jemalloc-109 | Change global behaviour by flipping other threads' existing fast-path state | To make all threads take a different path (hooks installed, config changed), let one thread mark the others' per-thread state as "recompute", which each thread already checks on its fast path, instead of…
 - jemalloc-110 | Replace a mutex around a shared boundary with optimistic CAS and rollback | Reserve the new boundary (heap end, log offset) with CAS, perform the side effect, and CAS it back if the side effect fails.
-- jemalloc-112 | Hand off work through a lock-free MPSC queue with one CAS per batch | A Treiber-stack-based multi-producer, single-consumer queue costs producers one CAS per message or per batch; the consumer takes everything at once.
+- jemalloc-112 | Hand off work through a lock-free MPSC queue with one CAS per batch | A Treiber-stack-based multi-producer, single-consumer queue costs producers one CAS per message or per batch; the consumer takes everything at once. (also: dav1d)
 - kafka-100 | Never spin: wake only on state changes and sleep exactly until the next real deadline | An I/O or worker loop should block with a timeout equal to the earliest deadline that can actually produce work, and be woken explicitly when new work appears.
 - kafka-103 | Choose the concurrent structure by measured read/write ratio and contention, not by default | Lock-free and copy-on-write structures are not free: copy-on-write makes writes O(n), skip lists cost more per operation than trees. (also: Envoy)
 - kafka-106 | Reactor threading: acceptor, N selector threads and a separate handler pool | One thread accepts connections and hands them round-robin to N I/O threads, each multiplexing many sockets with its own selector; request execution runs on a separate worker pool fed by a bounded queue, with…
@@ -207,7 +209,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-057 | Cap a slow work class to a fraction of the pool so it cannot starve fast work | Classify submitted jobs by expected latency and limit how many slow jobs run at once, for example to half the workers.
 - libuv-058 | Take the lock-free path first; use a shared/exclusive lock only for the rare conflicting operation | If frequent operations only need to exclude a rare one, not each other, give the frequent ones a shared lock and the rare one an exclusive lock.
 - libuv-063 | Make asynchronous signals ordinary loop events, and keep them from interrupting sleeps | Have the signal handler do almost nothing (write a small record to a pipe and bump a counter) and handle everything in the event loop.
-- libuv-064 | Create helper threads lazily, with explicit stacks reserved rather than committed | Don't start a thread until its feature is used.
+- libuv-064 | Create helper threads lazily, with explicit stacks reserved rather than committed | Don't start a thread until its feature is used. (also: dav1d)
 - libuv-065 | Check cheaply whether a blocking call is needed before handing it to a worker or blocking the loop | Before sending a potentially blocking operation to the thread pool, ask a cheap non-blocking question that may show it is unnecessary.
 - lz4-057 | Make a sequential stream parallel by priming each segment with the preceding window | If the state at any point depends only on the last W items, a segment can start anywhere: rebuild its state from the W items before it, and then process the segment.
 - lz4-058 | Start workers only when a job finds all existing ones busy | The requested thread count is an upper limit, not a target.
@@ -219,7 +221,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-102 | Snapshot shared inputs so a worker thread gets more slack | A producer/consumer pipeline is limited by how early the worker can start and how late the result is needed.
 - melonds-130 | Grant peers a run-ahead budget instead of syncing every step | Lockstep simulation across processes is limited by how often each side blocks waiting for the other.
 - memcached-078 | Split a global lock: first by subsystem, then stripe it by hash | Break a global mutex up in stages. First give each independent subsystem its own lock. Then stripe the main data lock across an array indexed by key hash, sized from the thread count. Finally give each…
-- memcached-081 | Use atomics to avoid a lock, but drop them once a lock already covers the field | A reference count updated with atomic add or subtract lets a release skip the mutex.
+- memcached-081 | Use atomics to avoid a lock, but drop them once a lock already covers the field | A reference count updated with atomic add or subtract lets a release skip the mutex. (also: dav1d)
 - memcached-085 | Per-worker hand-off queues with intrusive links | Give each worker thread its own inbound queue and node freelist instead of a global one, and embed the list link in the work object itself so handing it over allocates nothing.
 - memcached-088 | Let the owner thread keep the accounting, and tolerate a small overshoot | Track "outstanding batches" or memory used in a field that only the owning thread touches.
 - memcached-089 | Split global limits into per-worker budgets | Divide a global concurrency or memory limit by the number of worker threads and enforce each share locally, with no shared counter.
@@ -401,7 +403,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-180 | Pipeline CPU-heavy stages across threads with ordered output, but only when the work is big enough | Split a sequential job (build, compress, write) into stages joined by bounded queues. (also: LZ4)
 - seastar-105 | Partition state per core and communicate only by explicit messages | Give each core (or worker) exclusive ownership of its data, memory and queues, and route any operation on foreign data as a message to its owner.
 - seastar-106 | Batch cross-core messages so one index write publishes many items | When handing work between cores through a shared ring, accumulate items locally and publish them with a single index update; on the consumer side, copy out everything available in one go and only then process…
-- seastar-107 | Separate data written by different cores onto different cache lines | Group fields by the core that writes them and align each group to its own cache line (plus a guard line where adjacent-line prefetching is active). (also: DuckStation)
+- seastar-107 | Separate data written by different cores onto different cache lines | Group fields by the core that writes them and align each group to its own cache line (plus a guard line where adjacent-line prefetching is active). (also: DuckStation, dav1d)
 - seastar-110 | One single-producer/single-consumer ring per pair of cores | Instead of one multi-producer queue, give every ordered pair of cores its own SPSC ring.
 - seastar-112 | Asymmetric memory barriers: keep the frequent side fence-free | When a handshake needs a full fence on both sides but one side runs millions of times and the other rarely, move the whole cost to the rare side with a system-wide barrier, and let the hot side use plain…
 - seastar-115 | Place threads and memory by hardware topology, but only when placement is guaranteed | Pin each worker to a CPU and give it memory from its own NUMA node; pair cooperating threads by SMT sibling, then by node.
@@ -460,7 +462,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-112 | Priority classes with reserved threads, so dependent work cannot deadlock the pool | When some tasks depend on others (a client request waits for a backend fetch), give the providers a higher priority and keep idle threads reserved for them.
 - varnish-113 | Shed new work early, protect cheap in-flight work, and cap thread-monopolizing tasks | When the backlog passes a threshold, refuse new work immediately and count it.
 - varnish-114 | Hand work straight to a parked thread, or run it yourself; chain tasks without stack growth | To dispatch, copy the small argument into an idle worker's arena and wake it.
-- varnish-115 | Keep serial threads thin: push every movable step to the parallel workers | Any thread that all work passes through (acceptor, dispatcher) caps throughput at its own speed. (also: FFmpeg)
+- varnish-115 | Keep serial threads thin: push every movable step to the parallel workers | Any thread that all work passes through (acceptor, dispatcher) caps throughput at its own speed. (also: FFmpeg, dav1d)
 - varnish-116 | Remove locks the ownership model already makes redundant; use reader/writer locks for read-mostly state | If all mutations happen on one thread (the CLI or management thread), readers on that thread need no lock.
 - varnish-117 | Reference counts instead of global tracking lists, with cheap add-ref and an opt-out for immortal objects | Track object lifetime with per-object reference counts rather than global "active/cooling" lists that need global locks and sweeps.
 - varnish-118 | Read shared structures without the lock: optimistic reads, pinned boundaries, deferred reclamation | Let readers traverse without the lock and fall back to locking only when they detect a concurrent change.

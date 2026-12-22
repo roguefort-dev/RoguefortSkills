@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (162 techniques)
+# Lens: branching-fast-paths (168 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -10,6 +10,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
 - ares-085 | Test the steady-state case first and mark it likely | A state machine that spends almost all its time in one state should check that state first, with an early return and a `likely` hint.
 - cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape.
+- dav1d-021 | Unroll a loop into straight decisions when the bound is always the same | If all callers satisfy a fixed relation between the parameters, a variable-length loop runs a small known number of steps.
+- dav1d-022 | Hoist an optional feature test out of the loop and simplify the common path | If a per-element table or weight is usually absent, test this once and run a loop without it.
+- dav1d-024 | Split a filter by which parameters are zero and simplify each version | A kernel with several optional terms has common cases where one term is zero.
+- dav1d-025 | Split a loop into start, middle and end so the middle has no conditions | If border handling is needed only for the first and last few iterations, run those with the general code and the rest with a loop that has no edge tests.
+- dav1d-027 | Base a branch on the earliest value that decides it | If a condition can be computed from the input as well as from a derived result, use the input.
+- dav1d-028 | Stop a minimum or maximum search when the limit is reached | If the smallest possible value is known, end the search as soon as it appears.
 - dolphin-034 | Move per-item branches to setup time | A branch on a value that is constant for a whole batch, such as a component count or a format flag, still runs once per item. (also: KFR)
 - dolphin-043 | Check rare conditions once per slice, not every step | Testing for an external interrupt or pause request before every simulated instruction puts a load and branch in the innermost loop, though the condition changes rarely.
 - dolphin-045 | Stop a scan at a sentinel instead of checking every slot | Scanning a fixed-size array and testing each slot for "used" visits every slot even when only one or two are filled.
@@ -21,7 +27,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-145 | Pair calls with returns so the CPU's return predictor works | CPUs predict `RET` targets with a hardware return-stack buffer, but only when every `RET` matches a `CALL`.
 - dolphin-148 | Store the result itself, not the flags derived from it | If several flags are cheap to derive from a value (zero, positive, negative), store the value lazily in a form where each flag test is a single instruction, rather than computing and packing flags with…
 - dolphin-158 | Narrow the slow path to exactly the inputs that need it | If an expensive fallback is needed only for a small, easily identified input class, test for that class with a couple of integer ops and send everything else down the fast path.
-- dolphin-194 | Range check with one unsigned compare | `lo <= x && x < hi` needs two compares and two branches. (also: DuckStation, FidelityFX)
+- dolphin-194 | Range check with one unsigned compare | `lo <= x && x < hi` needs two compares and two branches. (also: DuckStation, FidelityFX, dav1d)
 - dolphin-205 | Test for rare inputs only when the result is rare | If an exceptional input always produces an exceptional output (NaN in gives NaN out), compute first and check the inputs only when the output is exceptional.
 - dolphin-267 | Replace per-field conditionals with bit arithmetic | "If bit i is set, add 1" over many flags is just a popcount of a mask.
 - dolphin-289 | Don't re-check on entry what the caller already checked | If every path into a routine has already tested a condition, a second test at the callee's entry is pure overhead.
@@ -46,7 +52,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-079 | Compute with flag bits and comparison results instead of branching on them | Treat booleans as 0/1 integers: multiply or mask a constant by a condition, add comparison results into an index, OR several flag words before one test, and combine cheap side-effect-free tests with bitwise…
 - ffmpeg-081 | Test the loop's exit condition every N iterations, then back up to the exact point | When the termination test is a noticeable part of a tight iteration and overshooting is harmless and reversible, run N iterations unconditionally, test once, and on exit replay or rewind to find the exact…
 - ffmpeg-085 | Write unclamped results while OR-ing them together; redo with clamping only if a high bit appeared | When out-of-range values are rare, run the loop without saturation, accumulate the bitwise OR of all results, and test the accumulator once per row.
-- ffmpeg-086 | Clamp with min/max and saturating instructions instead of compares and widening | Express clipping as native min/max or saturating add/subtract, and place the clamp where it is cheapest: saturate the result once rather than limiting the input, and stay in the narrow element width rather…
+- ffmpeg-086 | Clamp with min/max and saturating instructions instead of compares and widening | Express clipping as native min/max or saturating add/subtract, and place the clamp where it is cheapest: saturate the result once rather than limiting the input, and stay in the narrow element width rather… (also: dav1d)
 - fftw-016 | Remove index wrapping from the inner loop | If a loop steps through a table with a stride and wraps around, first make the wrap branch-free.
 - ffx-016 | Accumulate a cheap indicator while loading and skip the heavy loop if it is zero | When a loop's result is the neutral value unless some input is non-zero, load all inputs first and add them up.
 - ffx-017 | Mirror the sampling order so the needed subset is always at the same place | If the relevant part of a neighbourhood depends on which side of the centre the sample falls, flip the order of rows and columns when loading.
