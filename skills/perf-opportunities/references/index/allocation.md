@@ -1,4 +1,4 @@
-# Lens: allocation (416 techniques)
+# Lens: allocation (414 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -109,7 +109,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-061 | Recycle memory while it is still hot: LIFO reuse, evict the coldest, free early | Always hand out the most recently freed object or buffer and trim the oldest ones. (also: Netty)
 - haproxy-062 | Move objects between local and shared pools in clusters | When a per-thread cache spills to or refills from a shared free list, link N objects together and move the whole cluster with one atomic operation or lock acquisition.
 - haproxy-063 | Drop your own global pool layer when the system allocator already caches per thread | If the underlying allocator already has per-thread caches, keep only your thread-local layer and fall straight through to `malloc` instead of maintaining a process-wide free list.
-- haproxy-064 | Allocate optional parts lazily, only for the objects and phases that use them | Do not allocate helpers, sub-states or buffers at construction time.
+- haproxy-064 | Allocate optional parts lazily, only for the objects and phases that use them | Do not allocate helpers, sub-states or buffers at construction time. (also: PCSX2)
 - haproxy-065 | Release buffers and state as soon as they go idle | Return transient buffers to the pool right after the I/O that used them, shrink objects that enter a terminal state into a small replacement, and delete objects that can no longer be reached. (also: H2O)
 - haproxy-066 | Do not zero or poison memory that is about to be overwritten | Use plain allocation plus explicit initialisation of the fields that are read before being written, instead of `calloc`/`zalloc`/`= {}` or a `memset` before each use. (also: Dolphin, Folly, fmt, mold, CRoaring)
 - haproxy-067 | Reuse per-thread scratch space instead of allocating per call | Allocate a bounded workspace (temporary string, match data, formatting context) once per thread and reuse it on every call. (also: Aeron, Kafka, Seastar, PCSX2, LuaJIT)
@@ -170,7 +170,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-115 | Move allocations to the path where the object escapes | If an object is only read and written locally, keep its fields in variables.
 - luajit-116 | Undo speculative work by cutting back an append-only log | If all state of an attempt is in append-only arrays, remember their lengths before you start.
 - lz4-053 | Do not initialise memory that another table guards | If a location is always written before anything can lead to it, its initial contents are irrelevant.
-- melonds-128 | Pass strings by const reference | Passing `std::string` by value copies it, and if it is longer than the small-string buffer that means a heap allocation and a free on every call. (also: Flycast)
 - melonds-141 | Pool GPU resources in size-class free lists | Creating and destroying GPU textures or buffers is slow and fragments driver memory.
 - melonds-143 | Bitmask slot allocator over a static region, with a heap fallback | For a few large, fixed-size blocks, carve a static buffer into N slots and track free slots in one integer.
 - memcached-039 | Pre-build per-request contexts so the request path allocates nothing | Split work into a setup phase that builds every object a request will need (coroutines, request and response slots, cached lookups) and a run phase that checks out a ready context and returns it.
@@ -189,7 +188,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-064 | Reuse buffers, presize containers, construct in place | In a loop, allocate a scratch string once and `clear()` it each pass.
 - mesen2-075 | Batch collection updates behind one change notification | Observable collections that raise an event per `Clear`/`Add` make bound views re-measure for every item.
 - mesen2-099 | Decode straight into the destination buffer | A decoder that fills a temporary byte vector, which is then `memcpy`'d into the real typed array, allocates and touches every byte twice. (also: DuckStation)
-- mesen2-110 | Reuse buffers across periodic refreshes in garbage-collected code | A tool window that refreshes 30–60 times a second and allocates new arrays for memory dumps each time causes frequent GC pauses.
 - mesen2-111 | Pin with a scoped fixed block instead of allocating a GC handle | Allocating a pinned `GCHandle` creates a handle-table entry, requires an explicit free, and leaks if an exception hits before `Free()`.
 - mesen2-132 | Build immutable dispatch tables once per process | A table that depends only on code, such as an opcode-to-handler map, should be static and filled once.
 - mesen2-138 | Size a container in one step instead of growing it element by element | A loop of `push_back` calls, even after `reserve`, does a capacity check and a store per element.
@@ -312,7 +310,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-072 | Grow storage as a speculative analysis progresses instead of reserving the worst case | If an analysis usually fails early, do not allocate its maximum output up front.
 - re2-074 | Count what can be pushed and allocate the scratch stack once | If the number of pushes is bounded by how many items of certain kinds exist, count those kinds at build time and size the scratch buffer from the counts.
 - re2-075 | Skip clearing memory that the algorithm never trusts | If every element is written before it is relied upon, or a stale value is detected by a cross-check, allocate without initialising.
-- redis-084 | Keep and reuse per-call scratch objects, buffers and nodes instead of allocating each time | Allocate hot-path temporaries (argv arrays, key buffers, fake clients, list nodes, command objects) once, clear and refill them on each use, grow only when needed, and release them when the owner goes idle. (also: Aeron, Netty)
+- redis-084 | Keep and reuse per-call scratch objects, buffers and nodes instead of allocating each time | Allocate hot-path temporaries (argv arrays, key buffers, fake clients, list nodes, command objects) once, clear and refill them on each use, grow only when needed, and release them when the owner goes idle. (also: Aeron, Netty, Mesen2)
 - redis-085 | Pre-size hash tables and pick the final representation when the size is known | If the final element count is known (loading, converting, bulk insert, copy), allocate the right bucket count once; if that count already exceeds the compact-encoding threshold, build the scalable structure… (also: LuaJIT)
 - redis-086 | Size byte buffers right the first time: good first guess, exact length, reserve then shrink | Avoid both retry-with-doubling formatting and append-grow loops: estimate a good initial size, use the formatter's returned length to grow exactly once, reserve predictable capacity up front, allocate exactly…
 - redis-087 | Transfer ownership of buffers instead of copying, and use data in place on the common path | When the producer no longer needs a buffer, hand the pointer to the consumer; when data already sits in a usable buffer, parse or store it there instead of copying into a new allocation. (also: curl, Seastar, Tokio, Mesen2, memchr, speexdsp)
@@ -338,7 +336,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-079 | Let many views share one owner, and move cleanups instead of objects | When N results point into the same buffer, take one reference and wrap it in a small refcounted owner that all N share. (also: Seastar)
 - rocksdb-080 | Produce data directly in its final place, and work on encoded bytes in place | Decompress or read straight into the destination buffer, skip staging buffers when the transform is the identity, gather pieces instead of concatenating, and compare or extract fields from the encoded bytes…
 - rocksdb-081 | Embed owned helpers by value and borrow shared ones by plain pointer | A member owned 1:1 by its parent belongs inside the parent, not behind `unique_ptr`/`shared_ptr`. (also: curl, PCSX2, DuckStation, Mesen2)
-- rocksdb-082 | Remove hidden copies: move, borrow, and point to static data | Make frequently returned value types movable, take non-owning views at API boundaries, iterate by reference, and point at static strings for common messages, so allocations and memcpys don't hide in…
+- rocksdb-082 | Remove hidden copies: move, borrow, and point to static data | Make frequently returned value types movable, take non-owning views at API boundaries, iterate by reference, and point at static strings for common messages, so allocations and memcpys don't hide in… (also: melonDS, Flycast)
 - rocksdb-084 | Request exactly what the allocator will hand you | Allocators round requests up to size classes.
 - rocksdb-085 | Give big, hot memory users their own allocator and spread them across arenas | Route large cache buffers through a dedicated allocator: per-thread caches cut lock contention, several arenas chosen by a cheap thread-local random pick spread the load, and special page flags keep the…
 - rocksdb-086 | Reserve address space up front and let the OS commit pages lazily | Map a large anonymous region once. The OS supplies zero-filled physical pages only when touched, so an array can "grow" in place with no copy and a fixed address. (also: mold)

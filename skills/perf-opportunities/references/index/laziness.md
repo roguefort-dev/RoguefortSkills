@@ -1,4 +1,4 @@
-# Lens: laziness (431 techniques)
+# Lens: laziness (428 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -48,7 +48,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-143 | Record bookkeeping in a side table, materialize it only on the slow path | Some state is needed only when something goes wrong, such as which instruction caused a fault.
 - dolphin-170 | Cache derived objects next to the cache entry that produces them | If every cache hit is followed by a second lookup for a derived object, store the derived object in the same entry.
 - dolphin-188 | Schedule events instead of polling every time slice | If a subsystem checks a "something changed?" condition on every scheduler tick, put that work on the scheduler's event queue at the moment the change happens.
-- dolphin-213 | Defer construction until first use | Wrap expensive-to-build members in a lazy holder (value or thunk) that computes on first access. (also: Kafka, PPSSPP)
+- dolphin-213 | Defer construction until first use | Wrap expensive-to-build members in a lazy holder (value or thunk) that computes on first access. (also: Kafka, PPSSPP, Mesen2)
 - dolphin-222 | Dirty flags to skip rescans; periodic instead of per-frame checks | When an expensive overlap search or validation only matters after a specific event, set a flag on that event and skip the search when the flag is clear. (also: Snes9x)
 - dolphin-227 | Derive counters from timestamps instead of ticking them | A counter that advances at a known rate does not need a periodic event to update it. (also: Seastar, melonDS, mGBA)
 - dolphin-253 | Read settings once when they change, not on every hot-path call | A settings lookup that takes a lock, searches maps and parses a string is cheap on its own but costly inside a per-tick function. (also: Mesen2)
@@ -178,7 +178,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-035 | Make incremental caches stop at the first valid entry | When extending a cache by walking forward from a point, stop as soon as you reach an entry that is already valid.
 - mesen2-046 | Skip idle subsystems with a "needs work" flag | A component that is idle most of the time should not be stepped every tick.
 - mesen2-047 | Catch up on demand and jump straight to the next event | Don't step a simulated component every cycle.
-- mesen2-057 | Fetch expensive context only on the path that uses it | Don't build a costly context object, or reset a timer, before a loop that may never need it.
 - mesen2-070 | Check for consumers before computing an expensive key | A content hash used only to match against candidate files is wasted work when there are no candidates.
 - mesen2-076 | Build expensive parts on first view, validate on selection | Don't construct every tab's model, load every list or test every option when a window opens.
 - mesen2-085 | Skip producing output nobody will see while keeping its side effects | When a frame will be dropped, skip computing its pixels but still run the parts with observable side effects, such as bus-timing windows or collision interrupts.
@@ -273,8 +272,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-118 | Have the blocker wake the waiter instead of polling | A waiter that reschedules itself every few ticks to check a condition can spin through thousands of useless wake-ups, each with its own dispatch overhead. (also: memcached)
 - pcsx2-132 | Drop checks that rarely pay off | A "compare before copy" or a full-data analysis only pays if it often lets you skip work.
 - pcsx2-141 | Keep state objects alive across calls so unchanged fields stay unchanged | If you rebuild a state struct from scratch each call, stale or default fields make the dirty-check see changes that aren't real.
-- pcsx2-216 | Allocate per-object side tables only when a feature uses them | A large inline array in every instance costs memory, and time to zero it, even when the path that reads it is disabled.
-- pcsx2-219 | Hash the compact source and cache the expensive result | To find out whether an expensive conversion or upload can be reused, hash its compact input, not the expanded output.
 - pcsx2-228 | Treat a full overwrite as invalidation, not a draw | If an operation provably overwrites a whole buffer with a constant (opaque, unmasked, untested, starting at the origin), don't run it through the expensive pipeline.
 - pcsx2-229 | Flush batched work only when state that matters has changed | Batching renderers flush the pending batch when state changes.
 - pcsx2-230 | Clip the input range to the visible output | When output will be clipped (scissored), map the clip back to the input coordinates with the known linear gradient.

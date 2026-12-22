@@ -1,4 +1,4 @@
-# Mesen2 — technique cards (122)
+# Mesen2 — technique cards (120)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
 
@@ -305,14 +305,6 @@ Why it is faster: —
 Applies elsewhere: an interrupt controller in firmware, `epoll`-style ready masks, the pending-signal check in a scheduler.
 Watch out: —
 Seen in Mesen2: After every PCE CPU instruction and cycle, the old code called `HasIrqSource((PceIrqSource)0xFF)`. It now calls a force-inlined `HasPendingIrq()` that returns `(_state.ActiveIrqs & ~_state.DisabledIrqs) != 0`. 2c0c5511 2022-04 “PCE performance tweaks”
-
-### mesen2-057 — Fetch expensive context only on the path that uses it
-Lens: laziness · Source: Mesen2
-Principle: Don't build a costly context object, or reset a timer, before a loop that may never need it. Fetch it on first use, then reuse it for the rest of the loop.
-Why it is faster: —
-Applies elsewhere: opening a database transaction only when the first write happens, building an error message only when validation fails, starting a span timer only when a callback actually runs.
-Watch out: —
-Seen in Mesen2: `BreakpointManager::InternalCheckBreakpoint` called `GetCpuStateRef` on every check. It now starts with `BaseState* state = nullptr` and fetches the state only when a matching breakpoint has a condition, then reuses it for the remaining breakpoints. `ScriptingContext::InternalCallMemoryCallback` now resets its execution timer only when a registered callback matches the address, through a `needTimerReset` flag, instead of on every memory access. d5a28f14 2022-02 “Debugger: (WIP) Evaluate breakpoints before an instruction starts executing...” · c7ebd57e 2022-07 “Debugger: Lua - Modify Lua core to implement watchdog timer to bypass Lua hooks and improve performance”
 
 ### mesen2-058 — Trim per-element bookkeeping to what consumers read
 Lens: memory-layout · Source: Mesen2
@@ -657,14 +649,6 @@ Why it is faster: —
 Applies elsewhere: swap chains in graphics APIs; ping-pong DMA buffers in embedded audio; triple buffering in video players; lock-free SPSC queues of size two.
 Watch out: —
 Seen in Mesen2: For interlaced frames, `SnesPpu` skipped the output-buffer swap and sent them with `UpdateFrame(frame, true, …)`, a synchronous handoff. Now it always swaps `_currentBuffer` and seeds the new buffer from the previous one with `memcpy` for interlace. Every frame goes through `UpdateFrame(frame, isRewinding, isRewinding)`. The commit message says this speeds up fast-forward when video filters are on. The new `SoftwareRenderer` does `memcpy` into `_textureBuffer[0]` under `_textureLock`, and `Render` just calls `std::swap(_textureBuffer[0], _textureBuffer[1])`. a86f5abf 2023-03 “SNES: Use double buffering for interlaced games (like all other games) Improves fast forward performance when video filters are used…” · 63bac5d4 2023-02 “macOS: Replace SDL renderer with Avalonia…” • Also seen in ares (ares-160): `Screen::frame()` waits for the previous refresh to finish, runs `_inputA.swap(_inputB)`, sets `_frame` and calls `notify_one()`. `Screen::main` waits on a condition variable with a 10 ms timeout and calls `refresh()`. Whether this is threaded is a constexpr choice, `ares::Video::Threaded`. current code: ares/ares/node/video/screen.cpp
-
-### mesen2-110 — Reuse buffers across periodic refreshes in garbage-collected code
-Lens: allocation · Source: Mesen2
-Principle: A tool window that refreshes 30–60 times a second and allocates new arrays for memory dumps each time causes frequent GC pauses. Keep the arrays as fields, fill them through `ref` parameters with `Array.Resize` (which does nothing when the size is unchanged), and copy from a "core" buffer into a "UI" buffer under a lock. That way the background refresh and the UI thread never share one array. Size per-call scratch buffers to a realistic maximum, not a huge worst case.
-Why it is faster: —
-Applies elsewhere: `ArrayPool<T>` in .NET; reused `ByteBuffer`s in Java NIO loops; typed-array pools in WebGL apps; Unity code that avoids per-frame `new`.
-Watch out: —
-Seen in Mesen2: `DebugApi.GetMemoryState(type, ref byte[] dst)` and `GetMemoryAccessCounts(type, ref AddressCounters[])` were added. The tilemap, sprite and tile viewers now keep `_coreData`/`_data` pairs guarded by `_updateLock`. The profiler keeps one `ProfiledFunction[100000]` instead of allocating it on every refresh. `EmuApi.GetLog`, polled every 100 ms, cut its string buffer from 1,000,000 to 100,000 bytes. 126cf052 2023-04 “Debugger: Tilemap viewer - Reduce memory allocations to reduce GC frequency” · 5926ada4 2023-04 “Debugger: Sprite viewer - Reduce memory allocations…” · 9c6c6744 2023-04 “Debugger: Profiler - Reduce memory allocations” · 68e1f0ce 2023-04 “Debugger: Tile viewer - Reduce memory allocations” · fea4df8f 2023-04 “UI: Reduce memory allocations for log window”
 
 ### mesen2-111 — Pin with a scoped fixed block instead of allocating a GC handle
 Lens: allocation · Source: Mesen2

@@ -1,4 +1,4 @@
-# melonDS — technique cards (121)
+# melonDS — technique cards (120)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### melonds-NNN " melonds.md
 
@@ -698,14 +698,6 @@ Applies elsewhere: network packet buffers parsed as structs, DMA buffers on ARM,
 Watch out: —
 Seen in melonDS: `GPU.h` now declares `alignas(u64) u8 VRAM_A[128*1024]` through `VRAM_I`, as well as `Palette`, `OAM` and `VRAMFlat_Texture`, because renderers read them as `u16`/`u32`/`u64`. In `NDS.h`, the two-word divider and sqrt registers (`DivNumerator[2]` and others) are `alignas(u64)` because they are accessed as one 64-bit value. cbd65a13 2023-12 “Add `alignas` specifiers to some arrays based on how they're accessed (#1933)”
 
-### melonds-128 — Pass strings by const reference
-Lens: allocation · Source: melonDS · Also: Flycast
-Principle: Passing `std::string` by value copies it, and if it is longer than the small-string buffer that means a heap allocation and a free on every call. A `const&` parameter costs one pointer. When you need a modified copy, build a new local instead of mutating the parameter.
-Why it is faster: —
-Applies elsewhere: path-handling helpers in C++ tools, `&str` instead of `String` in Rust APIs, `string_view` in parsers.
-Watch out: —
-Seen in melonDS: Constructors and methods of `FATStorage`, `DSi_MMCStorage`, `ARCodeFile`, `Savestate` and `Platform` took `std::string` by value and now take `const std::string&`. `InjectFile` used to reassign `path = "0:/" + path`. It now builds `std::string prefixedPath("0:/"); prefixedPath += path;`. 4b170b94 2023-04 “pointless micro optimisations” • Also seen in Flycast (flycast-117): The INI writer copied every `ConfigSection` and `ConfigEntry` (`ConfigSection section = section_it->second;`). It now uses `const auto&`, and `get_string()` returns `const string&`. The block manager loops over `blkmap` by `const auto&`. clang-tidy's `performance-unnecessary-value-param` changed `AddRef(RuntimeBlockInfoPtr)` and others to take const references. 834082519 2019-09 “ini: use reference to avoid copies. simplify” · bad10bae2 2019-09 “...Use const ref to avoid copies” · fe17d79e8 2021-03 “clang-tidy: run performance-unnecessary-value-param”
-
 ### melonds-129 — Serialise into a memory buffer, then write once
 Lens: io · Source: melonDS · Also: libjpeg-turbo
 Principle: Thousands of small `fread`/`fwrite` calls each pay library locking and bookkeeping. On some platforms they also pay a syscall or a slow filesystem. Serialise into a growable in-memory buffer and do one bulk transfer. The same buffer also serves cases that never touch disk, such as rewind or netplay snapshots.
@@ -847,7 +839,7 @@ Lens: algorithms · Source: melonDS
 Principle: A band-limited step synthesiser records each change of the input as a delta at a fractional timestamp. It then produces output at any rate by summing band-limited step kernels. When the input holds steady, it costs nothing, and you get high-quality resampling without running a filter per input sample.
 Why it is faster: —
 Applies elsewhere: chiptune and console audio (blargg's blip_buf), PWM-to-PCM conversion in firmware, event-driven signal simulation, sparse time-series downsampling.
-Watch out: —
+Watch out: Measured: 0.06-0.08x when the signal changes every 2 samples.
 Seen in melonDS: `SPU::Mix` used to linearly interpolate into a 32 kHz/48 kHz output, and the frontend resampled again. It now does `if (output[0] != OutputLastSamples[0]) blip_add_delta(BlipLeft, BlipTimer, output[0] - OutputLastSamples[0]);`, and `blip_read_samples` produces audio at whatever rate the frontend requests. The frontend resampler was deleted. b7bfb539 2025-09 “Add high-quality resampling using blip-buf to the core (#2412)”
 
 ### melonds-148 — One power-of-two ring buffer instead of back buffer plus copy

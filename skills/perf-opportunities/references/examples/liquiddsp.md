@@ -403,6 +403,35 @@ memmove(_q->w, &_q->freq_buf[_q->n], _q->n*sizeof(TO));  // save overlap
 
 ## liquiddsp-008 — Restrict maximum-likelihood search to tabulated neighbours of the hard decision
 
+### Generic form
+Before:
+```text
+function decode(soft):                       // soft[i] > 0 means that bit i is probably 1
+    best = none
+    best_score = -INF
+    for w in 0..4096:                        // all codewords of a (24, 12) code
+        s = score(CODE[w], soft)             // sum of soft[i] over ones, minus the zeros
+        if s > best_score:
+            best = CODE[w]
+            best_score = s
+    return best
+```
+After:
+```text
+function decode(soft):
+    c0 = CODE[hard_bits(soft)]               // the codeword of the 12 data bits as received
+    best = c0
+    best_score = score(c0, soft)
+    for d in NEAREST:                        // the 759 codewords of weight 8 (linear code)
+        s = score(c0 ^ d, soft)
+        if s > best_score:
+            best = c0 ^ d
+            best_score = s
+    return best
+// 5x; differs: an approximation, wrong when the sent word is no neighbour of c0
+// the same results at light noise; measure the error rate at the noise you expect
+```
+
 ### liquid-dsp 0a5d9b901 2011-07-27 · `src/fec/src/fec_hamming128.c` · `fecsoft_hamming128_decode_n3`
 Signal: a maximum-likelihood decoder that loops over every possible message value, encodes it and computes a distance to the received soft values to pick the minimum.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/0a5d9b901 (MIT)

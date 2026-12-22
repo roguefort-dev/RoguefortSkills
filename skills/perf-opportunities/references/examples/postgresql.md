@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (62 cards)
+# Before/after examples for postgresql cards (70 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -93,6 +93,30 @@ After:
 SORT_TEMPLATE(array, count, ElementType, (a.key > b.key) - (a.key < b.key))
 # expands to an in-place quicksort with the comparison expression inlined,
 # typed swaps, median-of-3 pivot, explicit small stack, small ranges finished directly
+```
+
+## postgresql-015 — Shape B-tree pages for the insert pattern to avoid splits
+
+### Generic form
+Before:
+```text
+function split(pages, p):                    // page p is full
+    page = pages[p]
+    half = floor(len(page) / 2)
+    insert_at(pages, p + 1, page[half..len(page)])
+    truncate(page, half)                     // ascending keys leave every page half empty
+```
+After:
+```text
+function split(pages, p, new_key):
+    page = pages[p]
+    at = floor(len(page) / 2)
+    if p == len(pages) - 1 and new_key > page[len(page) - 1]:
+        at = len(page)                       // ascending: keep this page full
+    insert_at(pages, p + 1, page[at..len(page)])
+    truncate(page, at)
+// if at == len(page), the new page is empty and takes the new key as its first one
+// 100,000 ascending keys: 782 pages instead of 1,562, and 1.26x faster; random keys: no change
 ```
 
 ## postgresql-016 — End and narrow ordered scans using page-level proofs
@@ -396,6 +420,67 @@ function read(table, r, c):
     return table.missing[c]                  // the row is older than the column
 // adding a column to 10,000 rows: 360 us before, 4 ns after
 // reading the new column ran at 0.6-1.4x because of the length test
+```
+
+## postgresql-054 — Do not create auxiliary structures that cannot be used
+
+### Generic form
+Before:
+```text
+function match_all(build, probes):
+    index = map()
+    for i in 0..len(build):
+        put(index, build[i], i)              // keys are unique
+    out = []
+    for p in probes:
+        append(out, get(index, p))
+    return out
+```
+After:
+```text
+function match_all(build, probes):
+    if len(build) * len(probes) <= 20 * (len(build) + len(probes)):  // too little to repay an index
+        out = []
+        for p in probes:
+            append(out, find_linear(build, p))       // position or none
+        return out
+    index = map()
+    for i in 0..len(build):
+        put(index, build[i], i)
+    out = []
+    for p in probes:
+        append(out, get(index, p))
+    return out
+// 20x for 4 rows and 4 probes, 14-17x for 1,000 rows and 4 probes
+// the factor depends on hash and allocator: measure where building starts to pay
+```
+
+## postgresql-055 — Do not optimize or cache work that runs only once
+
+### Generic form
+Before:
+```text
+function execute(text, params):
+    plan = get(plans, text)
+    if plan == none:
+        plan = make_plan(text)
+        put(plans, copy(text), copy_plan(plan))      // also for text that never comes again
+        evict_oldest_if_full(plans)
+    return run(plan, params)
+```
+After:
+```text
+function execute(text, params, one_shot):    // one_shot: the caller says so, or text has literals
+    if one_shot:
+        return run(make_plan(text), params)  // lives until the end of the call
+    plan = get(plans, text)
+    if plan == none:
+        plan = make_plan(text)
+        put(plans, copy(text), copy_plan(plan))
+        evict_oldest_if_full(plans)
+    return run(plan, params)
+// 2.3-2.7x around a cheap plan of 256 bytes; with real planning the gain is small
+// it also keeps useful plans from being pushed out; a wrong one_shot inside a loop costs a plan each time
 ```
 
 ## postgresql-057 — Drop work the consumer will discard, at the source
@@ -904,6 +989,35 @@ function print_column(rows, type_name):
 // only for what is fixed during the statement; the slot dies with it, so nothing needs invalidation
 ```
 
+## postgresql-105 — Memoize expensive pure resolutions in a lookaside cache
+
+### Generic form
+Before:
+```text
+function resolve(op, left, right):
+    for schema in search_path:               // one lookup per schema until something matches
+        f = lookup(schema, op, left, right)
+        if f != none:
+            return f
+    return none
+```
+After:
+```text
+memo = map()                                 // cleared by every catalog or path change
+function resolve(op, left, right):
+    key = make_key(op, left, right)          // must hold every input that decides the answer
+    f = get(memo, key)
+    if f != none:
+        return f
+    for schema in search_path:
+        f = lookup(schema, op, left, right)
+        if f != none:
+            put(memo, key, f)
+            return f
+    return none                              // a miss is not remembered
+// 3.6x when the match is in the 4th schema, about even when it is in the 1st
+```
+
 ## postgresql-109 — Memoize repeated parameterized subcomputations under a memory budget
 
 ### Generic form
@@ -928,6 +1042,35 @@ function join(outer, inner):
     return total
 // 3.0-3.4x for 100 distinct keys in 10,000 rows; 0.43-0.45x for 5,000 keys in 1,024 places, 0.32x for all distinct
 // estimate the distinct keys first, and drop the memo when the measured hit rate is low
+```
+
+## postgresql-111 — Memoize derived values on shared nodes, and intern for pointer equality
+
+### Generic form
+Before:
+```text
+function same_expr(a, b):                    // called for many pairs during a search
+    if a.op != b.op or a.value != b.value or len(a.args) != len(b.args):
+        return false
+    for i in 0..len(a.args):
+        if not same_expr(a.args[i], b.args[i]):
+            return false
+    return true
+```
+After:
+```text
+known = map()                                // lives as long as one search
+function intern(op, value, args):            // args are interned nodes already
+    key = make_key(op, value, ids_of(args))
+    n = get(known, key)
+    if n == none:
+        n = {id: len(known), op: op, value: value, args: args}
+        put(known, key, n)
+    return n
+function same_expr(a, b):
+    return a.id == b.id
+// comparing: 25x for trees of 7 nodes, 200x or more for 63; building costs one lookup per node
+// interned nodes must never be changed; costs and other derived values can be kept on them
 ```
 
 ## postgresql-112 — Pay for LRU bookkeeping only when it earns its keep
@@ -978,6 +1121,32 @@ function lookup_2_ints(cache, a, b):         // one such function per arity and 
         if e.hash == h and e.key[0] == a and e.key[1] == b: return e
     return fill(cache, [a, b], h)            // kept out of line
 // 2.3-2.5x per hit for two integer keys and 1,024 entries; more code to load, so only for proven hot caches
+```
+
+## postgresql-115 — Collapse redundant lookups inside one operation
+
+### Generic form
+Before:
+```text
+function fetch_range(index, lo, count):      // index: {key, value}, sorted, keys are unique
+    out = []
+    for k in lo..lo + count:
+        p = lower_bound(index, k)            // a full descent per key
+        if p < len(index) and index[p].key == k:
+            append(out, index[p].value)
+    return out
+```
+After:
+```text
+function fetch_range(index, lo, count):
+    out = []
+    p = lower_bound(index, lo)               // one descent, then neighbours
+    while p < len(index) and index[p].key < lo + count:
+        append(out, index[p].value)
+        p += 1
+    return out
+// 3-4x for 16 keys, 20x for 200, about even for 2 (index of 1,000,000)
+// only when the wanted keys are close together
 ```
 
 ## postgresql-116 — Precompute at build or plan time what execution keeps asking
@@ -1225,6 +1394,36 @@ invoke(self, a, b, c):
 type of target: (a, b, c, storage)      # small values by value
 ```
 
+## postgresql-149 — Use memory barriers, not locks, when only ordering is needed
+
+### Generic form
+Before:
+```text
+function publish(q, item):                   // one writer
+    lock(q.mutex)
+    q.slots[q.count] = item
+    q.count += 1
+    unlock(q.mutex)
+function read_new(q, seen):
+    lock(q.mutex)
+    n = q.count
+    unlock(q.mutex)
+    return q.slots[seen..n]                  // entries never change once they are counted
+```
+After:
+```text
+function publish(q, item):                   // still one writer; q.count is atomic
+    n = load_relaxed(q.count)
+    q.slots[n] = item
+    store_release(q.count, n + 1)            // the item becomes visible before the count
+function read_new(q, seen):
+    n = load_acquire(q.count)                // pairs with the release above
+    return q.slots[seen..n]
+// 440-600x with 8 threads (228 ns -> 0.5 ns), 19-26x with one (3.1 ns -> 0.15 ns)
+// x86 hides a missing barrier: test on ARM, or with a race detector
+// slots must not move while readers look: fixed size, or publish the new array as well
+```
+
 ## postgresql-152 — Answer from private or cached state before touching shared state
 
 ### Generic form
@@ -1304,6 +1503,30 @@ After:
 delay(n):
     low = 128 us * 2^min(n / 8, 4)                     # 128 us .. 2 ms
     return low + random(0, low)                        # below 4 ms
+```
+
+## postgresql-159 — Skip lock acquisitions already covered by a stronger lock you hold
+
+### Generic form
+Before:
+```text
+function add_row(table, page, row):          // the caller may hold table.lock exclusively
+    lock(page.lock)
+    append(page.rows, row)
+    unlock(page.lock)
+```
+After:
+```text
+function add_row(table, page, row, me):
+    if table.exclusive_owner == me:          // then nobody else can reach any page
+        append(page.rows, row)
+        return
+    lock(page.lock)
+    append(page.rows, row)
+    unlock(page.lock)
+// 2x for one of two uncontended lock pairs (6 ns -> 3 ns); more when a lock is a shared table entry
+// holds only if every path to a page takes table.lock first, at least shared
+// and if the stronger lock is kept until the change is complete
 ```
 
 ## postgresql-163 — Do more work per lock acquisition, sized by observed contention

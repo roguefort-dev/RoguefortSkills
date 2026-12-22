@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (101 cards)
+# Before/after examples for redis cards (111 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -419,6 +419,35 @@ while (i < nnz_a_row && j < nnz_b_col) {
 }
 ```
 
+## redis-021 — Prefer robust worst-case behaviour over average-case heuristics
+
+### Generic form
+Before:
+```text
+function sort(v, lo, hi):                    // sorts v[lo..hi]
+    if hi - lo <= 16:
+        insertion_sort(v, lo, hi)
+        return
+    m = partition(v, lo, hi, v[lo])          // sorted input: every split is 0 against n - 1
+    sort(v, lo, m)
+    sort(v, m, hi)
+```
+After:
+```text
+function sort(v, lo, hi, depth):             // first call: depth = 2 * log2(hi - lo)
+    if hi - lo <= 16:
+        insertion_sort(v, lo, hi)
+        return
+    if depth <= 0:
+        heap_sort(v, lo, hi)                 // never worse than n log n
+        return
+    m = partition(v, lo, hi, v[lo])
+    sort(v, lo, m, depth - 1)
+    sort(v, m, hi, depth - 1)
+// 5-10x for 1,000 values that are already sorted, without limit as n grows; random input: no loss
+// partition must leave at least one value on each side
+```
+
 ## redis-022 — Fenwick tree for weighted pick and positional seek across partitions
 
 ### Generic form
@@ -604,6 +633,33 @@ if(!newptr)
 memcpy(newptr + data->state.tempwritesize, ptr, len);
 data->state.tempwrite = newptr;
 data->state.tempwritesize = newlen;
+```
+
+## redis-026 — Run background maintenance in short, time-budgeted, resumable slices
+
+### Generic form
+Before:
+```text
+function clean_up(table):                    // from a timer
+    for i in 0..len(table):
+        release_if_dead(table, i)            // the whole table in one go
+```
+After:
+```text
+cursor = 0                                   // the next slice goes on from here
+function clean_up(table, budget_us):         // from a timer
+    start = read_clock()
+    while cursor < len(table):
+        stop = min(cursor + 128, len(table)) // one clock read per 128 entries
+        while cursor < stop:
+            release_if_dead(table, cursor)
+            cursor += 1
+        if read_clock() - start >= budget_us:
+            return false                     // not finished
+    cursor = 0
+    return true
+// 1,000,000 entries: the longest pause falls from 9 ms to 0.5 ms, the total work stays the same
+// one huge entry can still break the budget: such an entry needs slices of its own
 ```
 
 ## redis-027 — Resize hash tables incrementally, piggybacking on the buckets you already touch
@@ -894,6 +950,30 @@ function count_equal(key, patterns):
 // nothing to gain when the compiler can see that the helper is pure and the key does not change
 ```
 
+## redis-043 — Make disabled features and instrumentation cost nothing
+
+### Generic form
+Before:
+```text
+function call(cmd):
+    t = read_clock()                         // two clock reads, although nobody asked
+    r = cmd.run()
+    record(cmd, read_clock() - t)
+    return r
+```
+After:
+```text
+function call(cmd):
+    if not timing_on:                        // one load and a branch that is always predicted
+        return cmd.run()
+    t = read_clock()
+    r = cmd.run()
+    record(cmd, read_clock() - t)
+    return r
+// 4-4.5x around a command of 14 ns (62 ns -> 14 ns), about 48 ns saved per call
+// what was skipped must start right when timing is switched on while running
+```
+
 ## redis-044 — Remove steps the semantics do not require
 
 ### Generic form
@@ -955,6 +1035,28 @@ function find_keys(parts, pattern):
             if matches(pattern, k): out.append(k)
     return out
 // 63x with 64 partitions of 256 keys when the pattern pins one, a tie when it does not
+```
+
+## redis-048 — Borrow live data for read-only operations instead of copying
+
+### Generic form
+Before:
+```text
+function reply_range(client, list, from, to):
+    items = []
+    for i in from..to:
+        append(items, copy(list[i]))         // private copies, freed right after
+    for x in items:
+        add_reply(client, x)                 // copies the bytes a second time
+    free_all(items)
+```
+After:
+```text
+function reply_range(client, list, from, to):
+    for i in from..to:
+        add_reply(client, view(list[i]))     // the output buffer makes the only copy
+// 15x for 100 elements of 20 bytes
+// nothing may change or free the list during the loop: no callbacks and no expiry in between
 ```
 
 ## redis-049 — Decode and validate only what you consume
@@ -1385,6 +1487,86 @@ for i in 0..n: set6(result, i, max[i])       // only when the packed form is nee
 // 16,384 registers, without the packing step: 2.2-2.4x for one sketch, 1.7-3.2x for 3, 2.3x for 20
 ```
 
+## redis-077 — Share one refcounted stream buffer among many consumers
+
+### Generic form
+Before:
+```text
+function feed(replicas, bytes):
+    for r in replicas:
+        append_bytes(r.out, bytes)           // one copy per replica, and the memory for it
+```
+After:
+```text
+function feed(stream, bytes):                // stream.blocks: at least one, each {data, start, readers}
+    last = stream.blocks[len(stream.blocks) - 1]
+    if len(last.data) + len(bytes) > BLOCK_SIZE and len(last.data) > 0:
+        last = {data: [], start: last.start + len(last.data), readers: 0}
+        append(stream.blocks, last)
+    append_bytes(last.data, bytes)           // once
+function attach(stream, r):                  // r reads from the newest block on
+    r.block = stream.blocks[len(stream.blocks) - 1]
+    r.block.readers += 1
+    r.pos = len(r.block.data)
+function trim(stream):                       // after a reader has moved to a later block
+    while len(stream.blocks) > 1 and stream.blocks[0].readers == 0:
+        pop_front(stream.blocks)
+// 4.6-5x for 100 bytes to 5 replicas; a slow replica pins the blocks behind it: limit it
+```
+
+## redis-078 — Queue output in fixed-capacity chunks sized by the allocator, filled completely before adding another
+
+### Generic form
+Before:
+```text
+function add_reply(client, bytes):
+    append(client.queue, copy(bytes))        // a node and a block for 40 bytes
+```
+After:
+```text
+function add_reply(client, bytes):
+    from = 0
+    if len(client.queue) > 0:
+        t = client.queue[len(client.queue) - 1]
+        n = min(len(bytes), t.cap - len(t.data))
+        append_bytes(t.data, bytes[0..n])    // fill the last block to the end
+        from = n
+    if from < len(bytes):
+        block = new_block(max(16384, len(bytes) - from))
+        block.cap = usable_size(block)       // the allocator may have given more
+        append_bytes(block.data, bytes[from..len(bytes)])
+        append(client.queue, block)
+// 10x for 1,000 replies of 40 bytes, and one gather entry per 16 KB
+// values above some 10 KB are better referenced than copied
+```
+
+## redis-084 — Keep and reuse per-call scratch objects, buffers and nodes instead of allocating each time
+
+### Generic form
+Before:
+```text
+function call(args):
+    argv = []
+    for x in args:
+        append(argv, new_buffer(x))          // one allocation per argument, plus the list
+    r = execute(argv, len(argv))
+    free_all(argv)
+    return r
+```
+After:
+```text
+argv = []                                    // kept between calls
+function call(args):
+    for i in 0..len(args):
+        if i == len(argv):
+            append(argv, new_buffer(""))
+        set_bytes(argv[i], args[i])          // reuses the capacity, grows only when needed
+    r = execute(argv, len(args))
+    drop_buffers_larger_than(argv, 4096)     // one huge request must not pin memory
+    return r
+// 24x for 3 short arguments; execute must not keep argv, and call must not run inside itself
+```
+
 ## redis-085 — Pre-size hash tables and pick the final representation when the size is known
 
 ### Generic form
@@ -1680,6 +1862,25 @@ log(msg):
     write(cachedPid, tls.threadId, msg)
 afterForkInChild():
     cachedPid = systemProcessId(); tls.threadId = 0
+```
+
+## redis-106 — Read the clock rarely: a cached coarse time, refreshed on a tick or bounded drift
+
+### Generic form
+Before:
+```text
+function is_expired(entry):
+    return read_clock() >= entry.expires     // one clock read per key
+```
+After:
+```text
+now = read_clock()                           // so that the first use is right
+function on_loop_pass():                     // at the start of every pass and after long work
+    now = read_clock()
+function is_expired(entry):
+    return now >= entry.expires              // late by at most one pass
+// 25 ns -> 0.3 ns per read
+// measure durations with a real clock, never with the cached value
 ```
 
 ## redis-108 — Refresh expensive metrics on a timer, or estimate them by sampling
@@ -2233,6 +2434,38 @@ function flush(peer, own):                   // also at the end of every loop ro
 // the peer must look at the queue again after setting the flag, or a wake-up gets lost
 ```
 
+## redis-146 — Spin on per-thread flags for microsecond-scale handoffs
+
+### Generic form
+Before:
+```text
+function hand_over(w, batch):                // coordinator
+    lock(w.mutex)
+    w.batch = batch
+    w.pending = true
+    signal(w.changed)                        // wakes a sleeping thread
+    unlock(w.mutex)
+function wait_done(w):
+    lock(w.mutex)
+    while w.pending:
+        wait(w.changed, w.mutex)
+    unlock(w.mutex)
+```
+After:
+```text
+function hand_over(w, batch):                // w.pending: atomic, on a cache line of its own
+    w.batch = batch
+    store_release(w.pending, 1)              // the worker sees the batch before the flag
+    if load_ordered(w.parked) == 1:          // needs a full barrier after the store above
+        unpark(w)
+function wait_done(w):                       // the worker stores 0 with release when it is done
+    while load_acquire(w.pending) == 1:
+        cpu_pause()
+// worker: spin on pending for a bounded time, then set parked, look at pending ONCE MORE, sleep
+// 6-19x per round trip (510 ns -> 26 ns or more) with a free core for each thread
+// with more threads than cores it is far slower: park early, or keep the condition variable
+```
+
 ## redis-148 — Aggregate at the fan-in point instead of updating shared state from workers
 
 ### Generic form
@@ -2256,6 +2489,40 @@ function join_workers(sums, total):          // on one thread, after all have fi
         total.value += s
 // 5.9-7.1x with 8 threads, 1.4x with one, when processing itself is nearly free
 // the total is out of date until the join
+```
+
+## redis-151 — Optimistic concurrency: expensive work under a shared lock, short version-checked commit
+
+### Generic form
+Before:
+```text
+function update(s, change):
+    lock_exclusive(s.lock)
+    s.data = compute(s.data, change)         // 18 us, and no reader gets in
+    s.version += 1
+    unlock_exclusive(s.lock)
+```
+After:
+```text
+function update(s, change):
+    for attempt in 0..2:
+        lock_shared(s.lock)                  // next to the readers
+        seen = s.version
+        result = compute(s.data, change)     // must not modify s
+        unlock_shared(s.lock)
+        lock_exclusive(s.lock)
+        if s.version == seen:
+            s.data = result
+            s.version += 1
+            unlock_exclusive(s.lock)
+            return
+        unlock_exclusive(s.lock)             // somebody was faster
+    lock_exclusive(s.lock)                   // stop trying: the old way always succeeds
+    s.data = compute(s.data, change)
+    s.version += 1
+    unlock_exclusive(s.lock)
+// 7 readers: 1.1-1.4x more reads with 1 writer, 10-20x with 4, whose own rate fell by 45%
+// 0.9-1.2x where every thread mixes reads and writes and the work is only 0.5 us
 ```
 
 ## redis-153 — Buffer in user space so you make one syscall per block, not per field

@@ -1354,6 +1354,31 @@ for(i=0;i<N4;i++)
 
 ## opus-025 — Store weights derived from a codebook entry in a table next to it
 
+### Generic form
+Before:
+```text
+function weights(codebook, index):           // for each vector, in encoder and decoder
+    c = codebook[index]
+    w = array(len(c))
+    for i in 0..len(c):
+        left = 0
+        if i > 0:
+            left = c[i - 1]
+        right = 256
+        if i + 1 < len(c):
+            right = c[i + 1]
+        w[i] = floor(1024 / max(c[i] - left, 1)) + floor(1024 / max(right - c[i], 1))
+    return w
+```
+After:
+```text
+// WEIGHTS[index] = weights(codebook, index), computed offline and shipped next to the codebook
+function weights(index):
+    return WEIGHTS[index]                    // a row of the constant table, not a copy
+// 35 ns -> 0.4 ns for vectors of 16 values, which need 32 divisions
+// 32 vectors take 1 KB with 16-bit weights; generate the table again when the codebook changes
+```
+
 ### Opus c462ae92 2016-02-21 · `silk/NLSF_encode.c` · `silk_NLSF_encode`
 Signal: a candidate-search loop that recomputes a derived weight vector (with divisions or square roots) from a constant codebook entry each time that entry is evaluated.
 Source: https://github.com/xiph/opus/commit/c462ae92 (BSD-3-Clause)

@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (49 cards)
+# Before/after examples for netty cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -62,6 +62,35 @@ function get_last(h, name):                  // -1: not there; go on at .next fo
     return -1
 // build, 4 lookups, one pass: 3.1-3.3x for 6 fields, 3.7-3.8x for 40
 // limit the number of fields or seed the hash: hostile input can put all of them in one bucket
+```
+
+## netty-004 — Match the queue to the producer/consumer topology, and avoid O(n) queue queries
+
+### Generic form
+Before:
+```text
+function pending(queue):                     // called on every pass of the event loop
+    n = 0
+    node = queue.head
+    while node != none:
+        n += 1                               // one cache miss per waiting task
+        node = node.next
+    return n
+function should_run(queue):
+    return pending(queue) > 0
+```
+After:
+```text
+function should_run(queue):
+    return queue.head != none                // the question was only: is there any?
+function push(queue, node):
+    node.next = queue.head
+    queue.head = node
+    queue.count += 1                         // atomic when several threads push
+function pending(queue):
+    return queue.count                       // for the callers that need the number
+// 15x for 10 waiting tasks, 12 us -> 0.2 ns for 10,000 in random memory
+// under concurrent pushes the count is a snapshot, as the walk was
 ```
 
 ## netty-008 — Sorted arrays with binary search, plus a locality cursor where access is sequential
@@ -411,6 +440,37 @@ function byte_at(body, i):                   // i below the total length
     return body.parts[k][i - (body.ends[k] - len(body.parts[k]))]
 // one pass over 64 chunks, part by part: 4.7-45x at 8 KB each, 1.5-1.6x at 64 bytes
 // byte_at itself is slower than an array access; consumers that need contiguous memory gain nothing
+```
+
+## netty-056 — Reuse callback, task and future objects; offer allocation-free call shapes
+
+### Generic form
+Before:
+```text
+function request_flush(channel):
+    if channel.flush_queued:
+        return
+    channel.flush_queued = true
+    enqueue(make_task(flush_now, channel))   // allocates a task for each request
+function flush_now(channel):
+    channel.flush_queued = false
+    channel.flushes += 1
+```
+After:
+```text
+function open(channel):
+    channel.flush_task = none
+function request_flush(channel):
+    if channel.flush_queued:
+        return                               // the one task must not be queued twice
+    channel.flush_queued = true
+    if channel.flush_task == none:
+        channel.flush_task = make_task(flush_now, channel)
+    enqueue(channel.flush_task)
+function flush_now(channel):
+    channel.flush_queued = false
+    channel.flushes += 1
+// 9x for queue and run, when the task itself does almost nothing
 ```
 
 ## netty-058 — Parse and format without temporary strings
@@ -1058,6 +1118,27 @@ fn find_work(sources, start) {         // may pick a different job, by design
     pause()                            // tell the CPU this is a retry loop
   }
 }
+```
+
+## netty-121 — Embed atomics in the owning object: field updaters or VarHandles instead of Atomic* wrappers
+
+### Generic form
+Before:
+```text
+function new_buffer(data):
+    return {data: data, refs: new_atomic(1)}         // a second object, with a header of its own
+function retain(b):
+    atomic_add(b.refs, 1)                    // b, then the pointer, then the counter
+```
+After:
+```text
+function new_buffer(data):
+    return {data: data, refs: 1}             // a plain field that is only used atomically
+function retain(b):
+    atomic_add_field(b, "refs", 1)           // field updater, VarHandle, or an embedded atomic
+// 1.2x for random access to 1M counters, whose addresses the processor could compute early
+// saves an allocation and some 16-24 bytes per object as well
+// in languages where atomics are plain members already, there is nothing to do
 ```
 
 ## netty-122 — Split reference count: plain increments by the owner, atomic decrements by anyone

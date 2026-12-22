@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (110 cards)
+# Before/after examples for dolphin cards (116 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -234,6 +234,38 @@ error:
   Curl_async_shutdown(data);
   store_negative_resolve(data, hostname, port);
   return CURLE_COULDNT_RESOLVE_HOST;
+```
+
+## dolphin-027 — Decode pixels 16 bytes at a time, with runtime CPU dispatch
+
+### Generic form
+Before:
+```text
+function expand(src, dst):                   // two 4-bit values per byte -> two bytes
+    for i in 0..len(src):
+        hi = src[i] >> 4
+        lo = src[i] & 15
+        dst[2 * i] = (hi << 4) | hi
+        dst[2 * i + 1] = (lo << 4) | lo
+```
+After:
+```text
+function expand(src, dst):
+    i = 0
+    while i + 16 <= len(src):
+        v = load16(src, i)                   // 16 lanes of one byte
+        hi = lanes(v, "x >> 4")              // shift, then mask: there is no shift per byte
+        lo = lanes(v, "x & 15")
+        hi = lanes(hi, "(x << 4) | x")
+        lo = lanes(lo, "(x << 4) | x")
+        store32(dst, 2 * i, interleave(hi, lo))
+        i += 16
+    while i < len(src):                      // the last 0 to 15 bytes
+        dst[2 * i] = (src[i] >> 4) * 17
+        dst[2 * i + 1] = (src[i] & 15) * 17
+        i += 1
+// 21-31x for 64 KB (1 ns -> 0.04 ns per byte); the compiler did not vectorise the simple loop
+// two instructions of the baseline set are enough here: no detection needed
 ```
 
 ## dolphin-028 — Precompute each input byte's vector contribution
@@ -577,6 +609,29 @@ After:
 y = x * x
 ```
 
+## dolphin-053 — Parse a container's index only when someone asks for a file
+
+### Generic form
+Before:
+```text
+function open_archive(data):
+    return {header: parse_header(data), files: parse_index(data)}
+function find_file(ar, name):
+    return get(ar.files, name)
+```
+After:
+```text
+function open_archive(data):
+    return {header: parse_header(data), data: data, files: none}
+function find_file(ar, name):
+    if ar.files == none:                     // every function that needs the index does this
+        ar.files = parse_index(ar.data)
+    return get(ar.files, name)
+// listing an archive with 500 files inside: 5 us -> 1 ns, plus the reads saved on disk
+// a damaged index is found later: report the error from find_file
+// with several threads, guard the first parse
+```
+
 ## dolphin-055 — Hash the key once and switch the ordered map to a hash map
 
 ### Generic form
@@ -621,6 +676,29 @@ on sync():
             transfer(src[b])
 // for cheap in-memory copies the compare costs as much as the copy;
 // use it when the transfer is expensive or writes cannot be intercepted
+```
+
+## dolphin-064 — Shrink lock scope to the work that actually shares data
+
+### Generic form
+Before:
+```text
+function log_line(log, thread, item):
+    lock(log.mutex)
+    s = format_line(thread, item)            // private work inside the lock
+    append(log.lines, s)
+    unlock(log.mutex)
+```
+After:
+```text
+function log_line(log, thread, item):
+    s = format_line(thread, item)            // into a buffer of this thread, used again each time
+    lock(log.mutex)
+    append(log.lines, s)
+    unlock(log.mutex)
+// 1.2-1.6x with 8 threads and with one, for lines that take 60 ns to format
+// the threads still meet at the lock: collect several lines per thread to gain more
+// time stamps taken outside the lock can end up slightly out of order
 ```
 
 ## dolphin-065 — Replace per-call reciprocal math with a constant table
@@ -804,6 +882,31 @@ function f(words, SAMPLES):
     return h
 // reads SAMPLES to 2 * SAMPLES words, whatever the size: 70x at 64 KB, no gain at 512 bytes
 // misses any change that falls between the samples: hash small, critical data in full
+```
+
+## dolphin-083 — Record a command stream once, replay the compiled result
+
+### Generic form
+Before:
+```text
+function call_list(addr, size):
+    for c in decode(memory[addr..addr + size]):      // the same list, frame after frame
+        emit(c)
+```
+After:
+```text
+recorded = map()                             // needs a size limit
+function call_list(addr, size):
+    data = memory[addr..addr + size]
+    h = hash(data)
+    key = make_key(addr, size)
+    r = get(recorded, key)
+    if r == none or r.hash != h:             // new, or the program changed the list
+        r = {hash: h, output: decode(data)}
+        put(recorded, key, r)
+    emit_all(r.output)                       // one bulk copy, nothing is parsed
+// 1.8-1.9x for 300 small vertices, hashing included; more when decoding costs more than hashing
+// lists that depend on registers set outside must include those registers in the key
 ```
 
 ## dolphin-089 — Template-unroll small variable-count loops behind a function table
@@ -1552,6 +1655,33 @@ function on_worker_thread():
 // with several objects of this kind keep the owner's address in the variable, not a flag
 ```
 
+## dolphin-188 — Schedule events instead of polling every time slice
+
+### Generic form
+Before:
+```text
+function run_slice(devices, events, now):
+    for d in devices:                        // asks every device on every slice
+        if d.changed:
+            d.changed = false
+            update(d)
+    run_events(events, now)
+```
+After:
+```text
+function on_change(d, events, now):          // called by the code that changes the device
+    if not d.changed:
+        d.changed = true
+        schedule(events, now, d)
+function on_event(d):                        // run_events calls this
+    d.changed = false
+    update(d)
+function run_slice(events, now):
+    run_events(events, now)
+// 18-23x per slice for 8 idle devices (10 ns -> 0.5 ns)
+// every place that changes the state must call on_change
+```
+
 ## dolphin-190 — Retire hand-tuned routines once the platform library is better
 
 ### Generic form
@@ -2076,6 +2206,38 @@ After:
 function size(flags):
     return popcount(flags & 0x1FF)
 // 1.8x without a population-count instruction, 4.6x with one
+```
+
+## dolphin-277 — Delegate checksums to a SIMD-tuned library
+
+### Generic form
+Before:
+```text
+function adler32(data):
+    a = 1
+    b = 0
+    for x in data:
+        a = (a + x) % 65521                  // two divisions per byte
+        b = (b + a) % 65521
+    return a + b * 65536
+```
+After:
+```text
+function adler32(data):
+    return checksum_library.adler32(1, data)         // already linked for its compression code
+// what such a library does inside:
+function adler32_blocks(data):
+    a = 1
+    b = 0
+    for from in 0..len(data) step 5552:      // the most bytes before 32 bits overflow
+        for x in data[from..min(from + 5552, len(data))]:    // vectorised, 16 bytes at a time
+            a += x
+            b += a
+        a = a % 65521
+        b = b % 65521
+    return a + b * 65536
+// 6.5-7.6x, native build 15-16x, measured with the inner loop done 16 bytes at a time
+// check that the library uses the same start value and byte order
 ```
 
 ## dolphin-278 — Clear coverage bits for fully handled ranges so later calls return early

@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (86 cards)
+# Before/after examples for rocksdb cards (93 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -595,6 +595,33 @@ function read(key, sources):
 // 41-44x when 1 request in 100 needs the state; 0.8x when all do (extra box and test)
 ```
 
+## rocksdb-046 — Defer loading data until it is used, and fetch only the part asked for
+
+### Generic form
+Before:
+```text
+function open_merge(files):
+    heap = []
+    for f in files:
+        b = load_block(f, 0)                 // read and decoded, only to learn the first key
+        heap_push(heap, {key: b[0].key, block: b, pos: 0})
+    return heap
+```
+After:
+```text
+function open_merge(files):                  // f.first_key comes from the index
+    heap = []
+    for f in files:
+        heap_push(heap, {key: f.first_key, file: f, block: none, pos: 0})
+    return heap
+function value_of(entry):                    // called only for the entry at the top
+    if entry.block == none:
+        entry.block = load_block(entry.file, 0)
+    return entry.block[entry.pos].value
+// 50x for the first 10 keys of 16 files with separate ranges, 4,096 entries per block
+// nothing when every block is read in the end; the entry must keep its file open
+```
+
 ## rocksdb-051 — Update long-lived derived state by diff, not by full rebuild
 
 ### Generic form
@@ -819,6 +846,76 @@ for each unit in packet:
     emit(reference(packet.buffer), offset = unit.offset, size = unit.size)
   else:
     buf = allocate(...); rewrite into buf; emit(buf)
+```
+
+## rocksdb-079 — Let many views share one owner, and move cleanups instead of objects
+
+### Generic form
+Before:
+```text
+function get_many(block, keys):
+    out = []
+    for k in keys:
+        add_ref(block)                       // one atomic per result, one more on release
+        append(out, {pos: find(block, k), owner: block})
+    return out
+```
+After:
+```text
+function get_many(block, keys):
+    add_ref(block)                           // one for all of them
+    owner = {block: block, users: len(keys)} // plain counter while one thread holds the results
+    out = []
+    for k in keys:
+        append(out, {pos: find(block, k), owner: owner})
+    return out
+function release(result):
+    result.owner.users -= 1
+    if result.owner.users == 0:
+        drop_ref(result.owner.block)
+// 3-3.6x for 32 results of one block, 1.9x for one; call it with at least one key
+// one result that is kept keeps the whole block
+```
+
+## rocksdb-080 — Produce data directly in its final place, and work on encoded bytes in place
+
+### Generic form
+Before:
+```text
+function load_block(file, handle):
+    raw = read(file, handle.offset, handle.size)     // staging buffer
+    if handle.compressed:
+        return decompress(raw)
+    return copy(raw)                         // the transform is the identity: a wasted copy
+```
+After:
+```text
+function load_block(file, handle):
+    if not handle.compressed:
+        block = buffer(handle.size)          // the buffer that the cache will own
+        read_into(file, handle.offset, block)
+        return block
+    raw = read(file, handle.offset, handle.size)
+    return decompress(raw)                   // straight into a buffer of the final size
+// 1.5x for blocks of 4 KB and 64 KB that are already in memory
+```
+
+## rocksdb-081 — Embed owned helpers by value and borrow shared ones by plain pointer
+
+### Generic form
+Before:
+```text
+function new_txn(options):
+    return {batch: allocate(new_batch()), options: add_ref(options)}
+    // two heap blocks, and an atomic count on something that outlives every transaction
+```
+After:
+```text
+function new_txn(options):
+    return {batch: new_batch(), options: options}
+    // the batch is a member by value; options is a plain pointer
+// 2x for create, use and free; walking 200,000 of them 4x (native build 1.4x)
+// options must outlive the transaction, and a large member makes the parent costly to move
 ```
 
 ## rocksdb-086 — Reserve address space up front and let the OS commit pages lazily
@@ -1104,6 +1201,35 @@ function evict_one():
 // the order now is the order of release. An entry removed while in use is freed by its last user
 ```
 
+## rocksdb-104 — Skip the cache layer for objects that are always resident
+
+### Generic form
+Before:
+```text
+function read_from(file, key):
+    r = table_cache_get(file.number)         // hash, lock, reference count
+    v = r.get(key)
+    table_cache_release(r)
+    return v
+```
+After:
+```text
+function open_db(files, keep_all_open):
+    for f in files:
+        f.reader = none
+        if keep_all_open:
+            f.reader = open_reader(f.number) // stays open as long as the file object lives
+function read_from(file, key):
+    if file.reader != none:
+        return file.reader.get(key)
+    r = table_cache_get(file.number)
+    v = r.get(key)
+    table_cache_release(r)
+    return v
+// 26-29x for reaching the reader (20 ns -> 0.7 ns, one thread), more when threads share the lock
+// descriptors and memory now grow with the number of files
+```
+
 ## rocksdb-105 — Remember misses and recent results, not only hits
 
 ### Generic form
@@ -1120,6 +1246,37 @@ for each packet:
         result = find_option(ctx, "metadata")
         if result.found: apply(result.value)
         ctx.option_absent = (result is NOT_FOUND)
+```
+
+## rocksdb-106 — Load each missing entry once, even under concurrent misses
+
+### Generic form
+Before:
+```text
+function get_block(cache, key):
+    v = cache_get(cache, key)
+    if v == none:
+        v = load(key)                        // 8 threads miss together: 8 loads
+        cache_put(cache, key, v)
+    return v
+```
+After:
+```text
+function get_block(cache, key):              // cache.loading: some 16-256 mutexes
+    v = cache_get(cache, key)
+    if v != none:
+        return v                             // a hit takes no extra lock
+    m = cache.loading[hash(key) & (len(cache.loading) - 1)]
+    lock(m)
+    v = cache_get(cache, key)                // somebody may have loaded it while we waited
+    if v == none:
+        v = load(key)                        // on an exception, unlock before passing it on
+        cache_put(cache, key, v)
+    unlock(m)
+    return v
+// 8 threads, 20 keys: 20 loads instead of 150
+// the elapsed time stayed the same (0.99x), as each thread had a core and only waited
+// the gain is the load itself: less disk, network and processor time for others
 ```
 
 ## rocksdb-107 — Cache final results, and normalize keys so equivalent requests share an entry
@@ -1947,6 +2104,35 @@ push(job):
   unlock
 // sleepers check, register and wait under the same lock,
 // and check again after each wake-up
+```
+
+## rocksdb-177 — Have state changes enqueue themselves instead of polling every object under the lock
+
+### Generic form
+Before:
+```text
+function next_work(db):                      // called with db.mutex held
+    for obj in db.objects:                   // thousands, nearly all idle
+        if obj.has_work:
+            obj.has_work = false
+            return obj
+    return none
+```
+After:
+```text
+function add_work(db, obj):                  // every change that creates work; db.mutex held
+    if not obj.has_work:                     // never twice in the queue
+        obj.has_work = true
+        append(db.ready, obj)
+function next_work(db):
+    if len(db.ready) == 0:
+        return none
+    obj = pop_front(db.ready)
+    obj.has_work = false                     // before working: new work queues it again
+    return obj
+// 420-590x when 3 of 10,000 objects have work (3 us -> 5 ns for all three)
+// differs: oldest first instead of lowest index first
+// remove an object from ready before you destroy it
 ```
 
 ## rocksdb-180 — Pipeline CPU-heavy stages across threads with ordered output, but only when the work is big enough

@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (56 cards)
+# Before/after examples for nginx cards (63 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -21,6 +21,30 @@ lookup(s):
         if table[h].key == s: return table[h].value
         h = (h + 1) mod size
     return none
+```
+
+## nginx-003 — Keep all deadlines ordered and sleep exactly until the earliest one
+
+### Generic form
+Before:
+```text
+function wait_time(conns, now):
+    first = INF
+    for c in conns:                          // looks at every connection on each pass
+        first = min(first, c.deadline)
+    return max(first - now, 0)
+```
+After:
+```text
+function wait_time(heap, now):               // min-heap (or tree) of deadlines
+    if len(heap) == 0:
+        return INF                           // nothing to wait for but input
+    return max(heap[0].deadline - now, 0)
+function expire(heap, now):
+    while len(heap) > 0 and heap[0].deadline <= now:
+        on_timeout(heap_pop(heap))
+// next expiry plus one replacement: 12-37x for 1,000 timers, 670x or more for 100,000
+// nothing for 10; if timers are reset all the time, set the new deadline only when the old one fires
 ```
 
 ## nginx-004 — Order a tree by a machine-word hash and compare the full key only on ties
@@ -899,6 +923,39 @@ for x in merge_distinct(a, b):
     append x to out                 // never grows
 ```
 
+## nginx-065 — Give a third-party library one preallocated block for its internal mallocs
+
+### Generic form
+Before:
+```text
+function compress(data, level):
+    s = lib_init(level, malloc, free)        // five separate allocations inside
+    r = lib_run(s, data)
+    lib_end(s)
+    return r
+```
+After:
+```text
+function compress(data, level):
+    size = lib_memory_needed(level) + 5 * 16 // the formula from its manual, plus rounding
+    arena = {base: malloc(size), size: size, used: 0}
+    alloc = bind(arena_alloc, arena)
+    s = lib_init(level, alloc, arena_free)
+    r = lib_run(s, data)
+    lib_end(s)
+    free(arena.base)
+    return r
+function arena_alloc(arena, n):
+    n = (n + 15) & ~15
+    if arena.used + n > arena.size:
+        return malloc(n)                     // another library version may need more
+    arena.used += n
+    return arena.base + arena.used - n
+function arena_free(p):                      // must free the blocks that came from malloc
+    free_if_outside(p)
+// 4.5x for 5 blocks of 233 KB together, 6x for small ones; the work itself is not included
+```
+
 ## nginx-068 — Read the clock once per tick and keep preformatted time strings
 
 ### Generic form
@@ -1005,6 +1062,30 @@ function get(c, key):
 // clear seen now and then: once most slots are set, everything is admitted (4,096 slots gained 1.05x)
 ```
 
+## nginx-079 — Compile and optimize patterns once, at configuration time
+
+### Generic form
+Before:
+```text
+function route(uri, rules):
+    for r in rules:
+        if run(compile(r.pattern), uri):     // compiled again for each request
+            return r.target
+    return none
+```
+After:
+```text
+function load(rules):                        // at configuration time; errors show up here too
+    for r in rules:
+        r.program = compile(r.pattern)
+function route(uri, rules):
+    for r in rules:
+        if run(r.program, uri):
+            return r.target
+    return none
+// 8x for a glob of 14 characters; a real regular expression costs far more to compile
+```
+
 ## nginx-080 — Constant-fold configuration: take a fast path when a value has no variables
 
 ### Generic form
@@ -1025,6 +1106,76 @@ function value_of(setting, vars):
     return run_ops(setting.ops, vars)        // the general loop, as before
 // 31-46x for a value without variables, where the general path allocates 24 bytes
 // callers must not modify the result: it is shared now
+```
+
+## nginx-082 — Reuse expensive library contexts instead of creating one per operation
+
+### Generic form
+Before:
+```text
+function seal(conn, packet):
+    ctx = cipher_new(conn.key)               // allocates and expands the key each time
+    out = cipher_run(ctx, packet.nonce, packet.data)
+    cipher_free(ctx)
+    return out
+```
+After:
+```text
+function set_key(conn, key):                 // at the start, and at every key change
+    if conn.ctx != none:
+        cipher_free(conn.ctx)
+    conn.ctx = cipher_new(key)
+function seal(conn, packet):
+    return cipher_run(conn.ctx, packet.nonce, packet.data)    // the nonce resets the state
+// 3.4-4x for packets of 16 bytes, 1.8x or more for 64, 1.1-1.9x for 512
+// one context per thread or connection: it is not safe to share while in use
+```
+
+## nginx-083 — Hoist per-connection results out of the per-request path
+
+### Generic form
+Before:
+```text
+function on_request(conn, req):
+    req.server = get(servers_by_address, conn.local_address)
+    handle(req)
+```
+After:
+```text
+function on_connect(conn):
+    conn.default_server = get(servers_by_address, conn.local_address)
+function on_request(conn, req):
+    req.server = conn.default_server         // every kept-alive request reuses it
+    handle(req)
+// 13 ns -> 0.2 ns per request; the choice by Host header still belongs to the request
+// a reload must not free the server while connections point to it
+```
+
+## nginx-084 — Cache a built structure as a relocatable binary snapshot
+
+### Generic form
+Before:
+```text
+function load_ranges(text):
+    list = []
+    for line in split_lines(text):
+        append(list, parse_range(line))
+    return build_sorted(list)
+```
+After:
+```text
+function save_ranges(ranges, text):          // written after a full parse
+    return {magic: MAGIC, version: 3, source: stamp(text), crc: checksum(ranges), body: copy(ranges)}
+function load_ranges(text, image):
+    if image != none and image.magic == MAGIC and image.version == 3:
+        if image.source == stamp(text) and image.crc == checksum(image.body):
+            return relocate(image.body)      // one read; offsets become pointers
+    list = []
+    for line in split_lines(text):
+        append(list, parse_range(line))
+    return build_sorted(list)
+// 33-58x for 20,000 address ranges, checksum included
+// the image depends on word size, byte order and layout: put them into the version check
 ```
 
 ## nginx-085 — Move constants to compile time and read-only memory
@@ -1310,6 +1461,33 @@ critical_section()
 flag.store(0, release)
 // 1.0x on 1 thread, 2.5-2.9x on 4, 1.6-2.9x on 12
 // a kernel sleep needs a waiters flag, so that unlock knows whom to wake
+```
+
+## nginx-111 — Keep readers lock-free: publish snapshots, and synchronise only when state must change
+
+### Generic form
+Before:
+```text
+function read_config(shared):
+    lock_shared(shared.lock)                 // readers write to the lock: its line moves around
+    c = shared.config
+    unlock_shared(shared.lock)
+    return c
+function publish(shared, config):
+    lock_exclusive(shared.lock)
+    shared.config = config
+    unlock_exclusive(shared.lock)
+```
+After:
+```text
+function read_config(shared):
+    return load_acquire(shared.current)      // what it points to is never changed again
+function publish(shared, config):            // one writer; config is complete
+    old = atomic_exchange(shared.current, config)    // with release order
+    if old != none:
+        retire(old)                          // free it only when no reader can still use it
+// 8 readers: 500x (283 ns -> 0.5 ns); one reader: 15x (3.4 ns -> 0.2 ns)
+// retire is the hard part: epochs, hazard pointers, or keep all versions when changes are rare
 ```
 
 ## nginx-136 — Rate-limit requests with a true leaky bucket: delay first, reject without charging

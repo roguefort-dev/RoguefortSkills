@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (43 cards)
+# Before/after examples for kafka cards (47 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -452,6 +452,28 @@ function checkpoint(store, offsets):
 // needs a single writer: another process changing the store makes "last" wrong
 ```
 
+## kafka-035 — One file or store write per batch, not per item; throttle checkpoints by change volume
+
+### Generic form
+Before:
+```text
+function commit(offsets, changes, file):
+    for c in changes:
+        put(offsets, c.key, c.value)
+        write_file(file, serialize(offsets)) // the whole file again for each change
+```
+After:
+```text
+function commit(offsets, changes, file):
+    if len(changes) == 0:
+        return
+    for c in changes:
+        put(offsets, c.key, c.value)
+    write_file(file, serialize(offsets))     // once per batch
+// 20x for 20 changes in a file of 200 entries, without counting the disk
+// differs: a crash inside the batch leaves the old file, not a half-applied one
+```
+
 ## kafka-039 — One lock acquisition and one wake-up per batch
 
 ### Generic form
@@ -560,6 +582,30 @@ function offset_of(batch, i):
     return batch.base + batch.records[i].delta
 // 56x or more for 500 plain records, far more when the block is compressed
 // reading ran at 0.7x (one addition per record)
+```
+
+## kafka-049 — Order composite keys so the dominant operation touches one contiguous range
+
+### Generic form
+Before:
+```text
+// ordered store; key = (time, owner): grouped by time
+function delete_owner(store, owner):
+    for k, v in store:                       // reads everything
+        if k.owner == owner:
+            remove(store, k)
+```
+After:
+```text
+// key = (owner, time): all entries of one owner are neighbours
+function delete_owner(store, owner):
+    k = seek(store, {owner: owner, time: MIN_TIME})
+    while k != none and k.owner == owner:
+        next = next_key(store, k)
+        remove(store, k)
+        k = next
+// 150-160x for reading one of 200 owners in 200,000 entries
+// queries by time alone now read everything; a second index costs a write per change
 ```
 
 ## kafka-055 — Return views of collections instead of materializing unions, translations, sublists or defensive copies
@@ -800,6 +846,35 @@ function total(items):
 // no gain against lazy stages that the compiler merges into one loop: those were just as fast
 ```
 
+## kafka-082 — Serialize through generated or streaming code, not generic trees, combinators or reflection
+
+### Generic form
+Before:
+```text
+function write_record(out, rec, schema):
+    tree = []
+    for f in schema:                         // one generic node per field
+        append(tree, {type: f.type, value: read_field(rec, f.name)})
+    for n in tree:
+        if n.type == "int64":
+            put_int(out, n.value, 8)
+        else if n.type == "int32":
+            put_int(out, n.value, 4)
+        else:
+            put_int(out, n.value, 2)
+```
+After:
+```text
+// generated from the schema at build time
+function write_record(out, rec):
+    put_int(out, rec.offset, 8)
+    put_int(out, rec.partition, 2)
+    put_int(out, rec.size, 4)
+    put_int(out, rec.time, 8)
+// 39x for a record of 4 integers; about half of it is the list that holds the tree
+// generate again whenever the schema changes
+```
+
 ## kafka-084 — Make exceptions cheap and keep them out of control flow
 
 ### Generic form
@@ -902,6 +977,31 @@ function total(costs, kinds):                // one array element per value of t
     for k in kinds: s += costs[k]
     return s
 // 38x for 12 values against a general map with a strong hash
+```
+
+## kafka-108 — Skip cross-thread round trips when a version stamp says nothing changed
+
+### Generic form
+Before:
+```text
+function assignment(client):                 // called for every poll
+    request = new_request("assignment")
+    send(client.background, request)
+    return wait_for(request)                 // two thread switches
+```
+After:
+```text
+// the background thread adds 1 to client.version after every change it makes
+function assignment(client):                 // cached_version starts at -1, version at 0
+    v = load_acquire(client.version)         // before asking: a later change is then seen next time
+    if v != client.cached_version:
+        request = new_request("assignment")
+        send(client.background, request)
+        client.cached = wait_for(request)
+        client.cached_version = v
+    return client.cached
+// 520 ns -> 0.2 ns while nothing changes; the same round trip as before when something did
+// every change must raise the version; forgetting one place serves old state forever
 ```
 
 ## kafka-118 — Immutable metadata images updated by deltas with structural sharing

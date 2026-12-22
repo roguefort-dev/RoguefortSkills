@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (98 cards)
+# Before/after examples for duckdb cards (101 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -1137,6 +1137,31 @@ function get(proxy, i):
 // loses when rows are read again: 0.4x at three reads per row; keep the converted value in that case
 ```
 
+## duckdb-055 — Group many small operations so fixed per-call costs are paid once
+
+### Generic form
+Before:
+```text
+function add_rows(table, rows):              // called by every worker
+    for r in rows:
+        lock(table.mutex)
+        append(table.rows, r)
+        unlock(table.mutex)
+```
+After:
+```text
+function add_rows(table, rows):
+    if len(rows) == 0:
+        return
+    lock(table.mutex)                        // once per batch, not once per row
+    extend(table.rows, rows)
+    unlock(table.mutex)
+// batches of 256: 21-55x with 8 threads (330-415 ns -> 8-16 ns per row), 2.3-3.2x with one
+// rows of one batch now stay together; before, those of several threads could mix
+// sorting by target only pays when the sort is cheaper than the misses it saves:
+// sorting 1M random updates of a 64 MB table first took 1.7 times as long
+```
+
 ## duckdb-056 — Replace many small sorts with one large sort keyed by group
 
 ### Generic form
@@ -1624,6 +1649,28 @@ After:
 ```text
 out = caller_get_buffer(known_size)    # caller may supply its own memory
 encode(input, out)
+```
+
+## duckdb-085 — Eliminate hidden copies and per-row temporaries
+
+### Generic form
+Before:
+```text
+function hash_ignore_case(s):                // s: bytes
+    t = lower(s)                             // a whole copy, only to hash it
+    h = SEED
+    for c in t:
+        h = mix(h, c)
+    return h
+```
+After:
+```text
+function hash_ignore_case(s):
+    h = SEED
+    for c in s:
+        h = mix(h, lower_byte(c))            // folded on the fly, no copy
+    return h
+// 4x for 12 bytes, 2x for 40, 1.35x for 400, where hashing itself dominates
 ```
 
 ## duckdb-087 — Pack many small objects into shared full-size blocks
@@ -2417,6 +2464,32 @@ parallel for k in 0..T:
 total = sum(part)
 // 4 MB: 3.8x on 4 threads, 10x on 12
 // a newline inside quotes breaks this: then find the quotes first, or fall back to one thread
+```
+
+## duckdb-148 — Give each thread its own copy of internally locked or shared objects
+
+### Generic form
+Before:
+```text
+shared = new_generator(seed)                 // locks itself inside every call
+function sample(thread, n):
+    s = 0
+    for i in 0..n:
+        s += next_locked(shared)
+    return s
+```
+After:
+```text
+function start_thread(thread, index):
+    thread.generator = new_generator(mix(seed, index))    // a different stream for each thread
+function sample(thread, n):
+    s = 0
+    for i in 0..n:
+        s += next(thread.generator)          // no lock: nobody else can reach it
+    return s
+// 8 threads: 100-130x (195 ns -> 2 ns); one thread: 2.2-2.4x for the lock alone
+// differs: other random numbers; they no longer depend on how the threads interleave
+// the same for compiled patterns and formatters, but a heavy object times 100 threads is memory
 ```
 
 ## duckdb-153 — Measure at runtime and adapt (explore / exploit)

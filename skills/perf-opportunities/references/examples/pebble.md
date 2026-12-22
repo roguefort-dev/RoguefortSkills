@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (50 cards)
+# Before/after examples for pebble cards (55 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -104,6 +104,32 @@ function overlapping(ranges, a, b):  // a view, nothing is copied
     return ranges[first..lo]
 // 7.6-39x with 2,000 ranges
 // 32 ranges: 1.7-1.9x with SSE2, but 0.65-0.74x against a scan vectorised with AVX-512
+```
+
+## pebble-009 — Pick the hash table design for the real table size; re-measure as designs improve
+
+### Generic form
+Before:
+```text
+function find(t, key):                       // chained: one heap node per entry
+    n = t.buckets[hash(key) & (len(t.buckets) - 1)]
+    while n != none:
+        if n.key == key:
+            return n.value
+        n = n.next
+    return none
+```
+After:
+```text
+function find(t, key):                       // t.slots: {used, key, value}; at least one slot unused
+    i = hash(key) & (len(t.slots) - 1)
+    while t.slots[i].used:
+        if t.slots[i].key == key:
+            return t.slots[i].value
+        i = (i + 1) & (len(t.slots) - 1)
+    return none
+// 1.4x for 500,000 entries (half full); 0.8x for 500 entries, all in cache: measure your size
+// deleting must move later entries back or leave a marker
 ```
 
 ## pebble-011 — Track many thresholds with a min-heap "frontier" instead of checking each one per item
@@ -226,6 +252,38 @@ function has_live_key(entries, i, prefix):
         i += 1
     return false
 // 160x when 1,000 deleted keys of other prefixes follow, same cost when none do
+```
+
+## pebble-016 — Build optional machinery only when the data actually needs it
+
+### Generic form
+Before:
+```text
+function scan(sources, handle):              // each source is sorted by key
+    heap = make_heap(sources)                // also for one source, the usual case
+    while len(heap) > 0:
+        s = heap[0]
+        handle(s.items[s.pos])
+        s.pos += 1
+        heap_fix_first(heap)                 // moves the source down, or removes it at its end
+```
+After:
+```text
+function scan(sources, handle):
+    if len(sources) == 1:
+        s = sources[0]
+        while s.pos < len(s.items):
+            handle(s.items[s.pos])
+            s.pos += 1
+        return
+    heap = make_heap(sources)
+    while len(heap) > 0:
+        s = heap[0]
+        handle(s.items[s.pos])
+        s.pos += 1
+        heap_fix_first(heap)
+// 5.8x for one source of 10,000 keys
+// use file metadata to drop sources that cannot matter, so that this case happens more often
 ```
 
 ## pebble-018 — Return a cheap placeholder and resolve it only if it wins
@@ -412,6 +470,39 @@ function scan(sources, visit):
         heap_advance(heap)
 // 1.3x for one source with an inlined heap; more when each layer costs an indirect call
 // no change with two sources
+```
+
+## pebble-025 — Let callers give an operation a work limit
+
+### Generic form
+Before:
+```text
+function next_visible(it):                   // skips deleted entries, however many there are
+    while it.pos < len(it.entries) and it.entries[it.pos].deleted:
+        it.pos += 1
+    if it.pos == len(it.entries):
+        return none
+    return it.entries[it.pos]
+function has_key_before(it, limit):
+    e = next_visible(it)
+    return e != none and e.key < limit
+```
+After:
+```text
+function next_visible(it, limit):            // returns an entry, AT_LIMIT or none
+    while it.pos < len(it.entries):
+        e = it.entries[it.pos]
+        if e.key >= limit:
+            return AT_LIMIT                  // the position is kept: a later call can go on
+        if not e.deleted:
+            return e
+        it.pos += 1
+    return none
+function has_key_before(it, limit):
+    e = next_visible(it, limit)
+    return e != none and e != AT_LIMIT
+// 110 us -> 0.5 us with 200,000 deleted entries, of which 1,000 are inside the range
+// callers must handle the third answer
 ```
 
 ## pebble-029 — Batch updates per lock acquisition, with a bounded batch size
@@ -741,6 +832,35 @@ function before(a, b):               // prefix is stored in the node
 // loses with keys that share their first 8 bytes: 0.88-0.93x, so strip a common prefix first
 ```
 
+## pebble-050 — Recycle a whole operation's object graph as one pooled bundle
+
+### Generic form
+Before:
+```text
+function open_scan():
+    return {heap: buffer(), key: buffer(), levels: buffer(), pos: buffer()}  // five allocations
+function close_scan(s):
+    free_all(s)
+```
+After:
+```text
+pool = []
+function open_scan():
+    if len(pool) > 0:
+        return pop(pool)
+    return {heap: buffer(), key: buffer(), levels: buffer(), pos: buffer()}
+function close_scan(s):
+    clear(s.heap)                            // also drop every reference to data
+    clear(s.key)
+    clear(s.levels)
+    clear(s.pos)
+    if len(pool) < 16:
+        append(pool, s)
+    else:
+        free_all(s)
+// 22-27x for opening and closing (150 ns -> 7 ns); one pool per thread, or a lock is needed
+```
+
 ## pebble-053 — Allocate many nodes from one pointer-free arena and link them by offsets
 
 ### Generic form
@@ -782,6 +902,21 @@ for id in ids:
     append_key(buf, "user", id, "profile")
     put(buf)                                 // put() must copy what it wants to keep
 // 14-15x for 100 keys of about 18 bytes
+```
+
+## pebble-060 — Transfer ownership or reuse stable copies instead of cloning
+
+### Generic form
+Before:
+```text
+function submit(queue, batch):
+    append(queue, copy(batch))               // the caller throws its batch away afterwards
+```
+After:
+```text
+function submit(queue, batch):               // takes ownership: the caller must not touch it again
+    append(queue, batch)
+// 6.6x for 100 bytes, 9 us -> 6 ns for 100 KB
 ```
 
 ## pebble-061 — Reset pooled objects in place, and clear only the dirty prefix

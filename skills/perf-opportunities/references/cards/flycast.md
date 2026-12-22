@@ -79,7 +79,7 @@ Lens: algorithms · Source: Flycast
 Principle: Execute compiled units back-to-back while subtracting their cost from a budget. Handle interrupts, timers and other system updates only when the budget runs out. The inner loop does nothing except fetch and call, and the slow checks run once per slice.
 Why it is faster: —
 Applies elsewhere: cooperative schedulers that check for preemption every N operations, game loops with fixed-timestep physics, and interpreters that poll for signals every N bytecodes.
-Watch out: —
+Watch out: Measured: 0.98x in a baseline build and 1.26x natively when the checks are five loads.
 Seen in Flycast: `ngen_mainloop` in the new x64 and C++ backends resets `cycle_counter = SH4_TIMESLICE` and loops `do { bm_GetCode(pc)(); } while (cycle_counter > 0);`. Each block starts by subtracting its `guest_cycles`. After the loop it calls `UpdateSystem()` and, if needed, `rdv_DoInterrupts_pc`. A follow-up fixed the reset so it happens every slice, not just once. 3852cf9ac 2015-07 “Minimal x64 jit: Desync'd, but runs” · 8cb6d6578 2015-07 “Count cycles correctly” · cd80850ac 2015-07 “First idea for a fully portable "jit"”
 
 ### flycast-017 — Pre-bind operands into closure arrays when you can't generate code

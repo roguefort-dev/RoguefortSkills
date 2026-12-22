@@ -1,7 +1,41 @@
-# Before/after examples for aeron cards (36 cards)
+# Before/after examples for aeron cards (41 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
+
+## aeron-003 — Pass messages between threads as inline records in a pre-allocated byte ring
+
+### Generic form
+Before:
+```text
+function send(queue, bytes):
+    append(queue, {data: copy(bytes)})       // two allocations, freed by the other thread
+function drain(queue, handle):
+    while len(queue) > 0:
+        m = pop_front(queue)
+        handle(m.data)
+```
+After:
+```text
+function send(r, bytes):                     // r.size: power of two; records start at multiples of 8
+    need = (4 + len(bytes) + 7) & ~7
+    at = r.tail & (r.size - 1)
+    pad = 0
+    if at + need > r.size:
+        pad = r.size - at                    // does not fit before the end: skip to the start
+    if r.tail + pad + need - acquire(r, "head") > r.size:
+        return false                         // full: the caller waits or drops
+    if pad > 0:
+        store32(r.mem, at, SKIP)
+        at = 0
+    store32(r.mem, at, len(bytes))
+    store_bytes(r.mem, at + 4, bytes)
+    release(r, "tail", r.tail + pad + need)  // publishes the record
+    return true
+// 19x for records of 40 bytes on one thread (49 ns -> 2.6 ns)
+// the reader follows the lengths, jumps to the start at SKIP, then moves head once per batch
+// one writer and one reader; records larger than half the ring may never fit
+```
 
 ## aeron-004 — Pad to the end of a buffer instead of splitting a record across the wrap
 
@@ -291,6 +325,30 @@ function find_reply(queue, wanted):
 // differs: the messages behind the reply stay in the queue; the transport must allow that
 ```
 
+## aeron-025 — Make the common outcome the cheap path: optimistic attempts versus pre-checks
+
+### Generic form
+Before:
+```text
+function poll(source):
+    try_run(source)                          // throws when there is no data, which is frequent
+function try_run(source):
+    if source.empty:
+        throw_error("no data")               // unwinds the stack, may record a trace
+    handle(source)
+```
+After:
+```text
+function poll(source, counters):
+    if source.empty:                         // the cheap test comes first
+        counters.no_data += 1                // counted and exported, not thrown
+        return
+    handle(source)
+// success: no difference; failure: 3 us -> 2 ns
+// the other way round for an expensive test, such as "does the file exist": just open it
+// and look for the reason only when that fails
+```
+
 ## aeron-029 — Batch naturally: drain what is available, then publish progress or flush once
 
 ### Generic form
@@ -337,6 +395,32 @@ function iterate():
     return work
 // busy data path of a few ns per item: 14.6x
 // a control message waits up to 16 iterations; anything urgent stays in the fast path
+```
+
+## aeron-032 — Coalesce updates to shared or remote state with hysteresis and publish-once
+
+### Generic form
+Before:
+```text
+function on_consumed(consumer, position):
+    consumer.position = position
+    store_release(consumer.shared_position, position)        // the producer reads this line
+```
+After:
+```text
+function on_consumed(consumer, position):    // published starts at the shared position
+    consumer.position = position
+    if position - consumer.published >= consumer.window / 4:
+        publish(consumer)
+function on_idle(consumer):                  // nothing left to read, or a timeout
+    if consumer.position != consumer.published:
+        publish(consumer)                    // or a small rest would block the producer forever
+function publish(consumer):
+    store_release(consumer.shared_position, consumer.position)
+    consumer.published = consumer.position
+// 0.8-1.1x between two threads with a window of 1,024: the producer looked only when it was full
+// 0.7-0.9x with a threshold of 7/8 of the window, as the producer then waits
+// it is meant for updates that cost a message or a system call
 ```
 
 ## aeron-033 — Spread bulk maintenance across cycles in proportion to throughput
@@ -526,6 +610,48 @@ function add(x):
     unlock(m)
 // 4.3x for 4 items, 2.1x for 64, one thread
 // each change copies the whole array: only for lists that change rarely
+```
+
+## aeron-056 — Keep primitives unboxed
+
+### Generic form
+Before:
+```text
+function total(boxes):                       // list of pointers to heap integers
+    s = 0
+    for b in boxes:
+        s += b.value                         // one cache miss per element once they are scattered
+    return s
+```
+After:
+```text
+function total(values):                      // plain array of integers
+    s = 0
+    for v in values:
+        s += v
+    return s
+// 15-35x for 1,000,000 values in random heap order, 1.2-6x for 1,000 in cache
+```
+
+## aeron-058 — Allocate and copy only on the branch that needs it, and drop references early
+
+### Generic form
+Before:
+```text
+function on_message(m, my_id):               // m: raw message with a sender id and an error text
+    text = decode_text(m)                    // allocates a string for every message
+    if m.id != my_id:
+        return none
+    return text
+```
+After:
+```text
+function on_message(m, my_id):
+    if m.id != my_id:
+        return none
+    return decode_text(m)                    // only for the messages that use it
+// 15x when 1 message in 16 is for this client, nothing when all of them are
+// skipping a copy of 48 bytes without allocation gained 1.3x or nothing
 ```
 
 ## aeron-060 — In C and C++, never construct, copy or relocate what you may not need

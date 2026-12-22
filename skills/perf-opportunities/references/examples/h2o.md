@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (30 cards)
+# Before/after examples for h2o cards (34 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -166,6 +166,32 @@ function add(s, a, b):                       // s.last: the highest range, kept 
 // a tree without the kept last range: 0.35x in order, 0.9-1.0x otherwise. Start with last = [0, 0]
 ```
 
+## h2o-017 — Bypass layers that would pass data through unchanged
+
+### Generic form
+Before:
+```text
+function send(stages, data):
+    for s in stages:
+        data = s.run(data)                   // an idle stage still copies every byte
+    return data
+```
+After:
+```text
+function prepare(stages, request):           // once per request
+    active = []
+    for s in stages:
+        if s.would_change(request):          // in doubt, the answer is yes
+            append(active, s)
+    return active
+function send(active, data):
+    for s in active:
+        data = s.run(data)
+    return data                              // no active stage: the producer's own buffer
+// 100 bytes through 3 idle stages: 13 ns -> 1 ns; 64 KB: 3 us -> 1 ns
+// a wrong "no" silently drops compression or a security header
+```
+
 ## h2o-020 — Do not rediscover what the code already knows
 
 ### Generic form
@@ -296,6 +322,26 @@ function on_acked(sent, packet, on_frame):   // here: acknowledged in the order 
 // 5.6x for 1,000 packets of 3 records; finding a packet in the middle is a linear walk
 ```
 
+## h2o-036 — Size each record to its variant, not to the largest member of the union
+
+### Generic form
+Before:
+```text
+function submit(ring, cmd):                  // cmd: a union as large as its largest member
+    store_bytes(ring, ring.tail, cmd.bytes, 0, 256)
+    ring.tail += 256
+```
+After:
+```text
+SIZE_OF = [16, 24, 256]                      // bytes used by each kind, tag included
+function submit(ring, cmd):
+    n = SIZE_OF[cmd.kind]
+    store_bytes(ring, ring.tail, cmd.bytes, 0, n)
+    ring.tail += (n + 7) & ~7                // the reader finds the next record the same way
+// 3.5-4x for commands of 16 bytes in a union of 256
+// the reader must check the kind before it uses the size; the ring wraps as before
+```
+
 ## h2o-039 — Borrow instead of copying: pass slices and shared references, and copy only when the source is about to change
 
 ### Generic form
@@ -319,6 +365,34 @@ while i < input.length:
 // tokens with quotes or escapes take a separate path that copies
 ```
 
+## h2o-042 — Have producers write straight into the consumer's buffer, at the moment it is needed
+
+### Generic form
+Before:
+```text
+function send_frame(conn, producer):
+    data = producer.read(MAX_FRAME)          // the producer fills a buffer of its own
+    n = min(len(data), conn.window, len(conn.out) - conn.pos - 9)
+    write_header(conn.out, conn.pos, n)
+    copy_bytes(conn.out, conn.pos + 9, data, 0, n)
+    producer.unread(len(data) - n)
+    conn.pos += 9 + n
+    conn.window -= n
+```
+After:
+```text
+function send_frame(conn, producer):
+    room = min(MAX_FRAME, conn.window, len(conn.out) - conn.pos - 9)
+    n = 0
+    if room > 0:
+        n = producer.read_into(conn.out, conn.pos + 9, room)     // decrypts or reads in place
+    write_header(conn.out, conn.pos, n)
+    conn.pos += 9 + n
+    conn.window -= n
+// 1.6-1.9x when producing costs about as much as a copy (16-256 KB), 1.0-1.3x for 1 KB
+// callers make sure there is room for the 9-byte header
+```
+
 ## h2o-043 — Reserve header space and fill in the length after the payload is written
 
 ### Generic form
@@ -335,6 +409,30 @@ n = encode(payload, out + guess)              // encode in place
 if varint_size(n) != guess:
     move the payload to out + varint_size(n)  // rare
 write_varint(out, n)
+```
+
+## h2o-046 — Size buffers from what you already know: per-use defaults, declared lengths, last capacity
+
+### Generic form
+Before:
+```text
+function read_body(conn):
+    buf = buffer(64)                         // doubles again and again, copying each time
+    while conn.has_data():
+        append_bytes(buf, conn.next())
+    return buf
+```
+After:
+```text
+function read_body(conn):
+    want = 64
+    if conn.declared_length != none:
+        want = max(64, min(conn.declared_length, 1 << 20))   // the peer sent it: clamp
+    buf = buffer(want)
+    while conn.has_data():
+        append_bytes(buf, conn.next())       // still grows if the declaration was wrong
+    return buf
+// 3x for 2 KB, about even for 60 KB, 4.5x for 1 MB
 ```
 
 ## h2o-047 — Recycle growable buffers through power-of-two size-class bins

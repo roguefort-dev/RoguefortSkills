@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (46 cards)
+# Before/after examples for envoy cards (53 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -299,6 +299,34 @@ function sampled(rng, percent):
 // loses a little (0.9-0.95x) in between; the generator now advances only when drawn from
 ```
 
+## envoy-031 — Coalesce cross-thread posts: one scheduled publish per batch, only when something changed
+
+### Generic form
+Before:
+```text
+function on_change(worker, item):
+    post(worker, make_task(apply, item))     // one task and one wake-up per change
+```
+After:
+```text
+pending = []                                 // guarded by pending_lock
+function on_change(worker, item):
+    lock(pending_lock)
+    append(pending, item)
+    first = len(pending) == 1
+    unlock(pending_lock)
+    if first:                                // empty before: nobody has scheduled the task yet
+        post(worker, apply_pending)
+function apply_pending():
+    lock(pending_lock)
+    items = pending
+    pending = []
+    unlock(pending_lock)
+    for x in items:
+        apply(x)
+// 8-12x for 50 changes in one pass, wake-ups not included
+```
+
 ## envoy-033 — Update aggregates at coarse points, not on every mutation or event
 
 ### Generic form
@@ -368,6 +396,38 @@ function get(o, i):                  // o.vals holds only the values that are se
 // loses when most options are set: reads 0.36-0.76x, building 0.45-0.99x
 ```
 
+## envoy-040 — Use a variant of small, type-specific classes instead of one class with fields for every kind
+
+### Generic form
+Before:
+```text
+function new_matcher(config):                // 200 bytes, whatever the kind
+    return {kind: config.kind, port: config.port, addr: config.addr, mask: config.mask,
+        name: config.name, regex: config.regex}
+function matches(m, req):
+    if m.kind == PORT:
+        return req.port == m.port
+    if m.kind == PREFIX:
+        return (req.addr & m.mask) == (m.addr & m.mask)
+    return req.name == m.name
+```
+After:
+```text
+function new_matcher(config):                // a tag plus the largest variant: 24 bytes
+    if config.kind == PORT:
+        return {kind: PORT, port: config.port}
+    if config.kind == PREFIX:
+        return {kind: PREFIX, addr: config.addr & config.mask, mask: config.mask}
+    return {kind: NAME, name: config.name}   // a pointer; a regex would hide behind one too
+function matches(m, req):
+    if m.kind == PORT:
+        return req.port == m.port
+    if m.kind == PREFIX:
+        return (req.addr & m.mask) == m.addr
+    return req.name == m.name
+// 3.4-6.7x for walking 200,000 matchers, 0.9-1.0x for 200, which fit in the cache either way
+```
+
 ## envoy-043 — Store elements by value and flatten class hierarchies
 
 ### Generic form
@@ -410,6 +470,34 @@ create(size):
   header.count = 1
   return base + 64                    // still 64-byte aligned
 header_of(data): return data - 64
+```
+
+## envoy-045 — A compact tagged string: inline, borrowed or heap in one fixed-size layout
+
+### Generic form
+Before:
+```text
+function make(bytes):
+    return {data: copy_to_heap(bytes), size: len(bytes)}
+function bytes_of(s):
+    return view(s.data, s.size)
+```
+After:
+```text
+function make(bytes, is_static = false):     // 24 bytes: a mode, a size, then a pointer or 22 bytes
+    if is_static:
+        return {mode: BORROWED, data: bytes, size: len(bytes)}
+    if len(bytes) <= 22:
+        return {mode: INLINE, chars: copy(bytes), size: len(bytes)}
+    return {mode: HEAP, data: copy_to_heap(bytes), size: len(bytes)}
+function bytes_of(s):
+    if s.mode == INLINE:
+        return view(s.chars, s.size)         // valid only until s itself moves
+    return view(s.data, s.size)
+function destroy(s):
+    if s.mode == HEAP:
+        free(s.data)
+// 3.8x for making a string of 10 bytes (23 ns -> 6 ns); every access has one more branch
 ```
 
 ## envoy-046 — Dictionary-encode repetitive hierarchical names as variable-length token IDs
@@ -520,6 +608,31 @@ function add_address(headers, address):
 // a step that can fail must be checked before the first change
 ```
 
+## envoy-061 — Skip intermediate representations: no DOM, no text round trip, no second container
+
+### Generic form
+Before:
+```text
+function to_json(rows):
+    tree = []                                // one object, one list and several strings per row
+    for r in rows:
+        append(tree, make_object("id", r.id, "name", r.name))
+    return serialize(tree)
+```
+After:
+```text
+function to_json(rows):
+    out = []
+    append(out, "[")
+    for i in 0..len(rows):
+        if i > 0:
+            append(out, ",")
+        append(out, "{'id':", rows[i].id, ",'name':'", escape(rows[i].name), "'}")
+    append(out, "]")
+    return join(out)                         // out stands for the output buffer: no pieces are kept
+// 4x for 200 rows with two fields; the text cannot be corrected once it is sent
+```
+
 ## envoy-062 — Read through views: linearize in place and parse a view instead of copying out
 
 ### Generic form
@@ -546,6 +659,47 @@ function peek_header(slices):
     return none
 // 246-266x for 24 bytes in front of 32 KB; grows with the payload
 // the view dies with the buffer
+```
+
+## envoy-063 — Reference immutable memory instead of copying it in, and tell libraries not to copy
+
+### Generic form
+Before:
+```text
+function add(out, bytes):
+    append(out.pieces, {data: copy(bytes), done: none})
+```
+After:
+```text
+function add(out, bytes, is_static, on_done):
+    if is_static:
+        append(out.pieces, {data: bytes, done: on_done})     // on_done may be none for constants
+    else:
+        append(out.pieces, {data: copy(bytes), done: none})
+function drain(out):
+    for p in out.pieces:
+        if p.done != none:
+            p.done()                         // tells the owner that the bytes are free again
+    clear(out.pieces)
+// 11x for a 24-byte constant (a copy costs one allocation), 14x for 2 KB, thousands for 64 KB
+// the bytes must stay unchanged until drain has run
+```
+
+## envoy-064 — Accessors return borrowed views, not owned copies or new references
+
+### Generic form
+Before:
+```text
+function name_of(cluster):
+    return copy(cluster.name)                // every caller pays for a string of its own
+```
+After:
+```text
+function name_of(cluster):
+    return view(cluster.name)                // valid as long as the cluster is not changed
+function owned_name_of(cluster):
+    return copy(cluster.name)                // for callers that keep it, such as async work
+// 20x per call for a name of 19 bytes
 ```
 
 ## envoy-072 — Recycle instead of reallocating: scratch buffers, free lists and bounded pools
@@ -694,6 +848,26 @@ else if(!proxy &&
   proxy = curl_getenv("http_proxy");
 }
 /* ... all_proxy / ALL_PROXY ... */
+```
+
+## envoy-079 — Intern names once up front and use handles on the hot path
+
+### Generic form
+Before:
+```text
+function count(stats, name):
+    stats[find(stats.index, name)] += 1      // hashes and compares the name for every request
+```
+After:
+```text
+function make_filter(stats, names):          // names: every value the library can produce
+    f = {ids: []}
+    for n in names:
+        append(f.ids, find(stats.index, n))  // once, at construction
+    return f
+function count(stats, f, which):             // which: position in names
+    stats[f.ids[which]] += 1
+// 24-37x for 16 names of 27 bytes, 45x for 2,000; other names still need the lookup
 ```
 
 ## envoy-083 — Compile output templates: pre-render static parts and fold constant templates

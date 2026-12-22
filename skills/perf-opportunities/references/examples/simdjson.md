@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (50 cards)
+# Before/after examples for simdjson cards (51 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -495,6 +495,33 @@ function emit(out, at, src, from, n):          // both buffers have 16 spare byt
     return at + n                    // the next write covers the excess
 // 7.4-7.7x for pieces of 0 to 15 bytes; 2.6-2.9x for 0 to 40 bytes with a loop of 16-byte copies
 // only for output written front to back: bytes after the piece are overwritten
+```
+
+## simdjson-027 — Satisfy padding without copying: check for existing slack, map zero pages, or copy only the tail
+
+### Generic form
+Before:
+```text
+function parse(input):
+    buf = buffer(len(input) + 64)            // the scanner reads up to 64 bytes too far
+    copy_bytes(buf, input)
+    fill_zero(buf, len(input), 64)
+    return scan(buf, 0, len(input))
+```
+After:
+```text
+function parse(input):
+    n = len(input)
+    if capacity(input) >= n + 64:
+        fill_zero(input, n, 64)              // the slack is there and belongs to us
+        return scan(input, 0, n)
+    cut = max(n - 64, 0) & ~63               // blocks that can be read safely in place
+    tail = array(192, 0)                     // on the stack
+    copy_bytes(tail, input[cut..n])
+    a = scan(input, 0, cut)
+    return join_scans(a, scan(tail, 0, n - cut))
+// 2.5-5x for 1,000 bytes, 9-18x for 1 MB, with a scan that touches 8 bytes in 64
+// the scanner must be able to stop at a block boundary and go on in another buffer
 ```
 
 ## simdjson-028 — Reserve a header slot and back-fill it once when the enclosed content is done

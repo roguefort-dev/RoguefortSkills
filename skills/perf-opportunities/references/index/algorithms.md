@@ -1,4 +1,4 @@
-# Lens: algorithms (769 techniques)
+# Lens: algorithms (768 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -19,7 +19,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-017 | Link runs of equivalent waiters so a scan can jump over them | In a queue whose entries have a condition and a priority, neighbours are often equal.
 - abseil-018 | Sample from a weighted list in constant time | Split total probability into n equal buckets, so that each holds at most two outcomes: its own and one alias.
 - abseil-019 | Accept most samples with one compare by covering the shape with boxes | Slice the area under a density into strips of equal area.
-- aeron-003 | Pass messages between threads as inline records in a pre-allocated byte ring | Serialize each command into a fixed byte ring buffer as a length-prefixed record instead of queueing pointers to heap objects.
+- aeron-003 | Pass messages between threads as inline records in a pre-allocated byte ring | Serialize each command into a fixed byte ring buffer as a length-prefixed record instead of queueing pointers to heap objects. (also: mGBA)
 - aeron-004 | Pad to the end of a buffer instead of splitting a record across the wrap | When a record does not fit before the end of a circular or segmented buffer, write a padding record over the remainder and start the record at the beginning (or in the next segment).
 - aeron-005 | Encode stream positions as one wrap-safe 64-bit number derived by shifts | Fold a segment number and an offset into one monotonic 64-bit position, `(segmentCount << log2(segmentSize)) + offset`, computed relative to an initial segment id so 32-bit ids can wrap.
 - aeron-006 | Remove from unordered arrays by swapping in the last element; compact after the pass | When element order does not matter, delete by moving the last element into the hole and shrinking (O(1)) rather than shifting the tail (O(n)). (also: Varnish, Jolt Physics)
@@ -407,7 +407,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-011 | Count bits with SWAR arithmetic and check what intrinsics compile to | Bit-parallel arithmetic counts set bits in about 12 ALU ops with no branches.
 - mgba-014 | Work at the data's natural block size and skip empty blocks | Load a whole word or block and peel its sub-elements off with shifts in an unrolled body.
 - mgba-019 | Step linear functions by their delta (strength reduction) | A linear function evaluated at evenly spaced points can be updated by adding a constant each step instead of recomputing products, so additions replace multiplications in the inner loop. (also: Mesen2, Snes9x, PPSSPP)
-- mgba-036 | Single-producer/single-consumer ring buffer with contiguous records | With exactly one writer and one reader, a ring buffer needs only atomic head and tail pointers and no mutex.
 - mgba-077 | One absolute-time priority queue instead of polling every component | If every subsystem is polled for its next deadline, each one gets touched on every event. (also: DuckStation, Flycast)
 - mgba-078 | Store deadlines as absolute timestamps, not countdowns | Countdowns have to be decremented on every tick or event. (also: DuckStation, melonDS)
 - mgba-085 | Solve for the valid interval analytically instead of testing every point | When an iteration walks along a linear parametrization, compute where it enters the valid region and jump there.

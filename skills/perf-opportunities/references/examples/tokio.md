@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (26 cards)
+# Before/after examples for tokio cards (31 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -211,6 +211,66 @@ fn next_job() {
 }
 ```
 
+## tokio-027 — Re-run work only when it was signalled, and drop signals that cannot matter
+
+### Generic form
+Before:
+```text
+function loop_pass(task):
+    if task.done:
+        return
+    task.done = poll(task)                   // runs even if nothing changed since the last pass
+```
+After:
+```text
+function new_task():
+    return {done: false, woken: true}        // true: the first pass must always poll
+function wake(task):                         // from any thread, after the data is ready
+    atomic_store(task, "woken", true)
+function loop_pass(task):
+    if task.done:
+        return
+    if not atomic_swap(task, "woken", false):        // cleared before polling: no wake is lost
+        return
+    task.done = poll(task)
+// 8.6x for a poll of 12 ns that has nothing to do; the swap costs more than a load under contention
+// everything that poll waits for must call wake
+```
+
+## tokio-028 — Cheap preflight checks before maintenance, and skip it if another thread is already on it
+
+### Generic form
+Before:
+```text
+function maintain(q):
+    lock(q)                                  // on every pass, although the queue is mostly empty
+    items = q.items
+    q.items = []
+    unlock(q)
+    for x in items:
+        process(x)
+```
+After:
+```text
+function push(q, x):
+    lock(q)
+    append(q.items, x)
+    atomic_store(q, "count", len(q.items))
+    unlock(q)
+function maintain(q):
+    while atomic_load(q, "count") > 0:       // one load when there is nothing to do
+        if not try_lock(q):
+            return                           // the holder checks the count again when it is done
+        items = q.items
+        q.items = []
+        atomic_store(q, "count", 0)
+        unlock(q)
+        for x in items:
+            process(x)
+// 6-9x for an empty queue and a free lock (3.6 ns -> 0.6 ns), more under contention
+// if a push may hold the lock at that moment, the next pass must run soon
+```
+
 ## tokio-039 — Read into uninitialized memory and track an "initialized" watermark
 
 ### Generic form
@@ -229,6 +289,22 @@ function read_some(conn, buf):
     buf.len = read_into(conn, buf.data, len(buf.data))
 // 22x for 100-byte reads, 1.3-2.1x when the buffer is filled
 // use only data[0..len]: older bytes remain after it
+```
+
+## tokio-042 — Start small and don't inherit a grown capacity
+
+### Generic form
+Before:
+```text
+function next_buffer(old):
+    return zeroed_buffer(capacity(old))      // one big message made it big for ever
+```
+After:
+```text
+function next_buffer(old, need):             // need: bytes that must fit now
+    return zeroed_buffer(max(need, 1024))
+// 18x after a message of 64 KB, 400x after 4 MB, when 200 bytes are needed
+// if every message is large, starting small costs growth copies: measure the usual size
 ```
 
 ## tokio-043 — Pre-size from exact knowledge, and trust size hints only when they are reliable
@@ -321,6 +397,26 @@ function poll_read(s):
     return s.take()
 // 32x when 3 of 4 polls are not ready
 // the caller knows which source it polled, so the name can be added where the error is reported
+```
+
+## tokio-052 — Resolve bindings once at construction, not on every use
+
+### Generic form
+Before:
+```text
+function start_timer(t, when):
+    if t.driver == none:
+        t.driver = current_context().driver  // thread-local lookup and a counted reference
+    t.driver.arm(t, when)
+```
+After:
+```text
+function new_timer():
+    return {driver: current_context().driver}        // fails here when there is no context
+function start_timer(t, when):
+    t.driver.arm(t, when)
+// 5x against a context lookup per use (3.7 ns -> 0.7 ns); against the test above only a branch is saved
+// not for objects that are often created and never used
 ```
 
 ## tokio-057 — Tell the optimizer invariants it cannot prove
@@ -440,6 +536,31 @@ function count():                            // exact only while nobody writes
     return n
 // insert and remove: 4-7x with 4 threads, 8x with 12, 0.93x with one
 // a table owned by one thread, no lock at all: 13-14x and 20-22x, where each key has a natural owner
+```
+
+## tokio-083 — Detach the waiter set in O(1) before waking it
+
+### Generic form
+Before:
+```text
+function notify_all(event):
+    lock(event.mutex)
+    while len(event.waiters) > 0:
+        wake(pop_front(event.waiters))       // 15 ns or more each, with the lock held
+    unlock(event.mutex)
+```
+After:
+```text
+function notify_all(event):
+    lock(event.mutex)
+    batch = event.waiters                    // take the whole list: one pointer
+    event.waiters = []
+    unlock(event.mutex)
+    for w in batch:
+        wake(w)                              // a woken task can take the lock at once
+// 100 waiters: the lock is held for less than 100 ns instead of 1.5 us
+// whoever starts to wait during the wake-ups is in the new list and waits for the next event
+// if waiters can give up, their nodes must stay valid: cancel under a lock, or count references
 ```
 
 ## tokio-084 — Epoch counter instead of pre-registration for "notify all"

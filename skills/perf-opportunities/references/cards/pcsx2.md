@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (229)
+# PCSX2 — technique cards (227)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -1290,14 +1290,6 @@ Applies elsewhere: `stat`/`readdir` wrappers, checksum passes over large files, 
 Watch out: —
 Seen in PCSX2: The memory-card RAW conversion in `MemoryCardFile.cpp` did `malloc(size)` for the whole card. It now loops over 512-byte pages in `u8 buffer[512]`. In `IopBios.cpp`, HostFS `dread`/`getstat` replaced `new char[sizeof(fio_dirent_t)]` with stack arrays. 3a054b9f9 2020-11 “Avoid malloc when converting to RAW” · 1606a50bb 2021-04 “HostFS: Improving buffers allocation”
 
-### pcsx2-216 — Allocate per-object side tables only when a feature uses them
-Lens: laziness · Source: PCSX2
-Principle: A large inline array in every instance costs memory, and time to zero it, even when the path that reads it is disabled. Store it behind a pointer that is allocated on first use, and test the pointer before using it.
-Why it is faster: —
-Applies elsewhere: per-node metadata maps in compilers, optional dirty bitmaps on image tiles, lazily created listener lists.
-Watch out: —
-Seen in PCSX2: `GSTextureCache::Source::m_valid` was `u32 m_valid[MAX_PAGES]`, memset on every construction. It is now `std::unique_ptr<u32[]>`, created in the non-preload update path. `InvalidateVideoMem` checks `if (valid && !s->CanPreload())`. b389c6e10 2022-01 “GS: Only allocate valid page array when needed”
-
 ### pcsx2-217 — Put JIT constants in a static array next to the code
 Lens: memory-layout · Source: PCSX2
 Principle: Generated code can reach data within ±2 GB through 32-bit RIP-relative displacements. A heap buffer may be placed out of that range, which forces 64-bit address loads. A static array in the binary's data section stays close to the code, and also removes the allocation and failure path.
@@ -1305,14 +1297,6 @@ Why it is faster: —
 Applies elsewhere: constant pools in JIT compilers, PC-relative literal pools on ARM, small lookup tables in embedded code kept in internal SRAM.
 Watch out: —
 Seen in PCSX2: In `iR5900-32.cpp`, `recConstBuf` was `_aligned_malloc`ed in `recAlloc`. It became `alignas(16) static u32 recConstBuf[RECCONSTBUF_SIZE]`. f3b17cf02 2021-06 “iR5900: Move recConstBuf memory near recompiler memory”
-
-### pcsx2-219 — Hash the compact source and cache the expensive result
-Lens: laziness · Source: PCSX2
-Principle: To find out whether an expensive conversion or upload can be reused, hash its compact input, not the expanded output. Keep converted results in a hash-keyed cache so identical content is never converted twice, and cap the cache by memory, falling back to the old behaviour when the cap is exceeded.
-Why it is faster: —
-Applies elsewhere: build caches keyed by source hash, image-thumbnail caches, GPU resource deduplication in game engines.
-Watch out: —
-Seen in PCSX2: `GSTextureCache` now hashes GS local-memory blocks (paletted textures hashed with their CLUT) rather than expanded RGBA. The new `TexturePreloadingLevel::Full` keeps a hash cache of uploaded textures, tracks `GetHashCacheMemoryUsage()`, and when usage passes 1 GB calls `RemoveAll()` and drops back to `Partial`. 364199916 2022-01 “GS: Hash local memory blocks instead of expanded textures” · 5d33af13c 2022-01 “GS: Add full (hash cache) texture preloading option” · ee82c7834 2022-01 “GS: Auto-disable hash cache when it's too large”
 
 ### pcsx2-220 — Read from the original instead of copying when nothing differs
 Lens: gpu-rendering · Source: PCSX2

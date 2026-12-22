@@ -255,7 +255,7 @@ Lens: memory-layout · Source: Snes9x
 Principle: A pipeline that renders into a staging buffer and then copies into a queue touches each sample twice and needs logic for partial copies and overflow. Give the producer a handle to the final ring buffer and push one element at a time. The intermediate buffers and their copy and drop logic disappear.
 Why it is faster: —
 Applies elsewhere: audio synths writing directly into the device ring buffer, log appenders writing into a lock-free ring instead of a temporary string, network decoders filling the application buffer in place.
-Watch out: —
+Watch out: Measured: 1.03x for 2,048 samples; writing single samples with a wrap test was 0.3-0.4x.
 Seen in Snes9x: The S-DSP wrote into `spc::dsp_buffer` and MSU-1 into `msu::mixing_buffer`. `S9xFinalizeSamples` then `push()`ed both into resamplers, with clear and retry logic. After a consolidated `Resampler` class and a single-sample `push(int16_t l, int16_t r)` were added, `SNES::dsp.spc_dsp.set_output(spc::resampler)` and `S9xMSU1SetOutput(msu::resampler)` send output straight into the resampler, and the extra buffers were deleted. 36406a66 2019-02 “Add a consolidated resampler.” · ac03faca 2019-02 “Add single sample push.” · e938225c 2019-02 “APU: Remove extra buffers.”
 
 ### snes9x-047 — Render the final pass directly to the output surface

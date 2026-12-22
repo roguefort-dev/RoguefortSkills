@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (25 cards)
+# Before/after examples for memcached cards (26 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -326,6 +326,36 @@ function take_slot(now):
     return e
 // 0.97-0.99x, and only 0.2% fewer misses with half of the entries short-lived: the oldest one is mostly dead anyway
 // may help when expired entries sit behind live ones at the old end. lru must not be empty
+```
+
+## memcached-060 — Bound the victim search and skip anything busy
+
+### Generic form
+Before:
+```text
+function find_victim(list):
+    it = list.tail
+    while it != none:
+        if it.refs == 0:
+            return it
+        it = it.prev                         // passes every pinned item, with the lock held
+    return none
+```
+After:
+```text
+function find_victim(list):
+    it = list.tail
+    tries = 5
+    while it != none and tries > 0:
+        if it.refs == 0:
+            return it
+        next = it.prev
+        move_to_head(list, it)               // pinned: out of the way for the next search
+        it = next
+        tries -= 1
+    return none                              // the caller fails or goes over its limit a little
+// 200x or more per search with 1,000 pinned items at the tail in random memory, nothing without them
+// differs: may return none although a free item exists further up
 ```
 
 ## memcached-073 — Put wide fields on their natural alignment

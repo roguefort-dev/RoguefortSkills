@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (47 cards)
+# Before/after examples for jemalloc cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -414,6 +414,30 @@ release(buffer):
 onThreadExit(): return the remaining items
 ```
 
+## jemalloc-022 — Give every layer a batch interface, and verify the batch path is actually wired up
+
+### Generic form
+Before:
+```text
+function refill(cache, arena, n):
+    for i in 0..n:
+        lock(arena)
+        append(cache, take_one(arena))
+        arena.live += 1
+        unlock(arena)
+```
+After:
+```text
+function refill(cache, arena, n):
+    lock(arena)
+    got = take_many(arena, cache, n)         // appends to cache, may return fewer than n
+    arena.live += got
+    unlock(arena)
+    return got
+// 20x for 32 items without contention, more with it
+// keep n small enough that others do not wait long; per-item rules such as sampling still apply
+```
+
 ## jemalloc-023 — Process several items per lock hold and per container visit, keeping invariants in registers
 
 ### Generic form
@@ -514,6 +538,41 @@ function draw(t):                            // also for the first value; u is u
 // intervals vary at random and the +1 lengthens the mean a little: not for exact schedules
 ```
 
+## jemalloc-027 — Buffer many small writes into few large ones
+
+### Generic form
+Before:
+```text
+function print_stats(write):                 // write may be a raw system call
+    for s in stats:
+        write(s.name)
+        write(": ")
+        write(s.value)
+        write("\n")
+```
+After:
+```text
+function print_stats(write):
+    out = {buf: allocate(65536), used: 0, write: write}      // buf may be none
+    for s in stats:
+        put(out, s.name)
+        put(out, ": ")
+        put(out, s.value)
+        put(out, "\n")
+    flush(out)                               // on error paths too
+function put(out, bytes):
+    if out.buf == none or len(bytes) > len(out.buf):
+        flush(out)
+        out.write(bytes)
+        return
+    if out.used + len(bytes) > len(out.buf):
+        flush(out)
+    copy_to(out.buf, out.used, bytes)
+    out.used += len(bytes)
+// 105x for pieces of 30 bytes (209 ns -> 2 ns each); a crash loses what was not flushed
+// flush writes buf[0..used] if used > 0 and sets used = 0
+```
+
 ## jemalloc-028 — Store the value the hot path needs where its first lookup lands
 
 ### Generic form
@@ -547,6 +606,30 @@ descriptor_of(p):
   area  = p & ~(AREA_SIZE - 1)
   index = (p & (AREA_SIZE - 1)) / REGION_SIZE    # a shift
   return area + index * DESCRIPTOR_SIZE
+```
+
+## jemalloc-034 — Encode a rare property in an object's alignment
+
+### Generic form
+Before:
+```text
+function free_object(p):
+    m = page_info[p >> 12]                   // a cache miss for each object in a large heap
+    if m.sampled:
+        record_free(p)
+    give_back(p)
+```
+After:
+```text
+function allocate_sampled(size):             // 1 in 10,000 or fewer: the padding does not matter
+    return allocate_aligned(size, 4096)
+function free_object(p):                     // give_back looks up the page only when it must
+    if (p & 4095) == 0:                      // ordinary objects never start on a page boundary
+        if page_info[p >> 12].sampled:       // large ones may: ask
+            record_free(p)
+    give_back(p)
+// 2.3-4x for the test in a heap of 1 GB with 64 bytes of metadata per page
+// 0.5x when the metadata is a dense array of one byte per page that fits in the cache
 ```
 
 ## jemalloc-037 — Align shared structures to cache lines and colocate fields written together
@@ -815,6 +898,31 @@ function pop(cache):
 // needs a hit flag that is available before the load (a counter, a tag compare)
 ```
 
+## jemalloc-074 — Keep all hot per-thread state one offset from a single thread pointer
+
+### Generic form
+Before:
+```text
+// four separate thread-local variables: tls_count, tls_bytes, tls_cache, tls_seed
+function on_alloc(n):
+    tls_set(tls_count, tls_get(tls_count) + 1)       // each access finds its address again
+    tls_set(tls_bytes, tls_get(tls_bytes) + n)
+    tls_set(tls_seed, step(tls_get(tls_seed)))
+    return pop_cache(tls_get(tls_cache), n)
+```
+After:
+```text
+// one thread-local struct {count, bytes, seed, cache}; the cache is embedded, not a pointer
+function on_alloc(n):
+    t = tls_get(tls_state)                   // one address, then fixed offsets
+    t.count += 1
+    t.bytes += n
+    t.seed = step(t.seed)
+    return pop_cache(t.cache, n)
+// 3.6-4x for four fields on Windows (8.7 ns -> 2.4 ns)
+// compilers that keep the thread pointer in a register gain less
+```
+
 ## jemalloc-078 — Use hardware bit instructions and keep bit-loop dependency chains short
 
 ### Generic form
@@ -946,6 +1054,38 @@ objects[i].count += 1
 unlock(pool[hash(address of objects[i]) & 255])
 // 100,000 objects: 1.0x on 1 thread, 34x on 4, 32x on 12
 // two objects can share a lock: never hold one while taking another without ordering by pool index
+```
+
+## jemalloc-110 — Replace a mutex around a shared boundary with optimistic CAS and rollback
+
+### Generic form
+Before:
+```text
+function reserve(space, n):
+    lock(space.mutex)
+    start = none
+    if n <= space.limit - space.used:
+        if commit_memory(space.used, n):
+            start = space.used
+            space.used += n
+    unlock(space.mutex)
+    return start
+```
+After:
+```text
+function reserve(space, n):                  // space.used is atomic
+    loop:
+        old = load_relaxed(space.used)
+        if n > space.limit - old:
+            return none
+        if compare_exchange(space.used, old, old + n):
+            break                            // old .. old + n belongs to this thread
+    if commit_memory(old, n):
+        return old
+    compare_exchange(space.used, old + n, old)       // give it back if it is still the last piece
+    return none                              // otherwise the range stays unused
+// 1.3-1.9x with 8 threads (270-300 ns -> 155 ns) and 1.6-1.7x with one, without the commit
+// still one contended word: give each thread a chunk to divide if that is not enough
 ```
 
 ## jemalloc-112 — Hand off work through a lock-free MPSC queue with one CAS per batch

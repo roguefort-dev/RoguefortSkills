@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (92 cards)
+# Before/after examples for pcsx2 cards (98 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -69,6 +69,37 @@ align(64) const HOT = {
     align(64) powers: [...],         // large table starts on its own line
 }
 base = address_of(HOT)               // one base for all accesses
+```
+
+## pcsx2-013 — Remove arbitrary capacity caps that force full flushes
+
+### Generic form
+Before:
+```text
+index = map()
+function block(pc):
+    b = get(index, pc)
+    if b == none:
+        if len(index) >= MAX_BLOCKS:
+            clear(index)                     // everything is compiled again
+            reset_code_buffer()
+        b = compile(pc)
+        put(index, pc, b)
+    return b
+```
+After:
+```text
+index = map()                                // grows as needed
+function block(pc):
+    b = get(index, pc)
+    if b == none:
+        if code_buffer_left() < MAX_BLOCK_SIZE:      // the resource that really runs out
+            clear(index)
+            reset_code_buffer()
+        b = compile(pc)
+        put(index, pc, b)
+    return b
+// 30x with 6,000 live blocks and a limit of 4,096; nothing gained when the limit is never reached
 ```
 
 ## pcsx2-014 — Store entries by value in a sorted array and binary-search it
@@ -206,6 +237,25 @@ function slot_for(x):
     return len(pool) - 1
 // 4,000 requests for 60 constants: 60 slots instead of 4,000; for 1,000 constants 3,076 slots
 // slower than appending (0.4-0.5x), but 2.2-2.4x over a scan of the pool with 10 constants, 8-9x with 60
+```
+
+## pcsx2-023 — On reset, clear only what is actually stale
+
+### Generic form
+Before:
+```text
+function reset(cache):
+    fill(cache.data, 0)                      // 1 MB that is never read before it is written
+    fill(cache.valid, 0)
+```
+After:
+```text
+function reset(cache):
+    fill(cache.valid, 0)                     // an entry without this flag is never read
+    if DEBUG_BUILD:
+        fill(cache.data, 0xCD)               // makes a wrong read visible
+// 7 us -> 3 ns for 1 MB of data with 256 flags
+// not for data that must not leak, such as keys
 ```
 
 ## pcsx2-030 — Specialize the dominant format pair in a generic copy loop
@@ -631,6 +681,25 @@ tag.special = number of 4-bit fields in header equal to 14
 for each packet: use(tag.count, tag.special)
 ```
 
+## pcsx2-090 — Drop redundant masking when the address width already bounds it
+
+### Generic form
+Before:
+```text
+function read_tag(cache, addr, big):
+    mask = 0x3fff
+    if big:
+        mask = 0xffff
+    return cache.tags[((addr & mask) >> 6) & (len(cache.tags) - 1)]
+```
+After:
+```text
+function read_tag(cache, addr):              // len(cache.tags): power of two, at most 256
+    return cache.tags[(addr >> 6) & (len(cache.tags) - 1)]
+// 256 tags of 64 bytes cover 14 bits: both masks keep those bits, so they change nothing
+// 2-2.2x per load (0.9 ns -> 0.5 ns); state the bound in an assertion where the table is made
+```
+
 ## pcsx2-094 — Per-site cache for indirect jump targets
 
 ### Generic form
@@ -979,6 +1048,27 @@ copy(data, previous)                         // always
 // keep the test when a difference triggers more than the copy, such as an upload
 ```
 
+## pcsx2-138 — Shrink records to the fields actually consumed
+
+### Generic form
+Before:
+```text
+function write_vertices(out, src):           // 32 bytes each
+    for i in 0..len(src):
+        v = src[i]
+        out[i] = {x: v.x, y: v.y, z: v.z, w: 1.0, color: v.color, u: 0.0, v: 0.0, q: 1.0}
+```
+After:
+```text
+function write_vertices(out, src):           // 16 bytes each: what this drawing mode really reads
+    for i in 0..len(src):
+        v = src[i]
+        out[i] = {x: v.x, y: v.y, z: v.z, color: v.color}
+// w = 1, u = v = 0 and q = 1 are constants on the receiving side
+// 2.4x for writing 65,536 vertices, and half the traffic for the reader
+// check the size of the struct: padding can take back what a removed field saved
+```
+
 ## pcsx2-145 — Reset and reuse codec state instead of rebuilding it
 
 ### Generic form
@@ -1237,6 +1327,27 @@ function shade(edges):
     return n
 // 1.4-1.8x with 64 distinct keys and a general hash map; 0.38-0.42x when most keys are new
 // the computation takes only 17 ns here: a slower one gains more. Bound the map if the key space is large
+```
+
+## pcsx2-182 — Give proxy objects a lightweight constructor
+
+### Generic form
+Before:
+```text
+function new_source(texture):
+    return {texture: texture, palette: array(256), valid: array(512)}
+function new_alias(source):                  // only forwards to source.texture
+    return new_source(source.texture)        // allocates and clears 3 KB that nobody reads
+```
+After:
+```text
+function new_source(texture, is_alias = false):
+    if is_alias:
+        return {texture: texture, palette: none, valid: none}
+    return {texture: texture, palette: array(256), valid: array(512)}
+function new_alias(source):
+    return new_source(source.texture, true)
+// 85 ns -> 2 ns per alias; an alias must never reach code that uses the buffers
 ```
 
 ## pcsx2-186 — Share one constant table across threads, allocated low in memory
@@ -1817,6 +1928,39 @@ function handle(item):
     if once(): step_c(item)
 // 2.6-2.7x when the answer is asked for three times, a tie when once
 // reset it for each item, and whenever a step changes what the test reads
+```
+
+## pcsx2-267 — Memoize the result of a brute-force geometric search
+
+### Generic form
+Before:
+```text
+function find_offset(surface, target):       // where inside surface does target start?
+    for y in 0..surface.h:
+        for x in 0..surface.w:               // up to 286,720 address computations
+            if address(surface, x, y) == target.base:
+                return {x: x, y: y}
+    return none
+```
+After:
+```text
+offsets = map()                              // cap its size, or clear it with the surfaces
+function find_offset(surface, target):
+    key = make_key(surface.base, surface.w, surface.h, surface.format, target.base)
+    if has(offsets, key):
+        return get(offsets, key)             // may be none: a failed search is worth keeping
+    found = none
+    y = 0
+    while y < surface.h and found == none:
+        x = 0
+        while x < surface.w and found == none:
+            if address(surface, x, y) == target.base:
+                found = {x: x, y: y}
+            x += 1
+        y += 1
+    put(offsets, key, found)
+    return found
+// 14 us -> 7 ns for a repeated pair on a grid of 640 x 448; a new pair costs the same as before
 ```
 
 ## pcsx2-268 — Carry a computed result over to the next loop iteration

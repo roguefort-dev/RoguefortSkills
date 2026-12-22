@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (33 cards)
+# Before/after examples for flycast cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -52,6 +52,32 @@ function divide32(cpu, x):
     cpu[x.r] = cpu[x.q] - q * cpu[x.d]
     cpu[x.q] = q
 // 6.3-8.2x for the whole division in an interpreter
+```
+
+## flycast-016 — Run work in fixed time slices and do bookkeeping between slices
+
+### Generic form
+Before:
+```text
+function run(cpu, end):
+    while cpu.now < end:
+        cpu.now += run_block(cpu)            // returns the cycles that the block took
+        check_timers(cpu)                    // after every block
+        check_interrupts(cpu)
+```
+After:
+```text
+function run(cpu, end):
+    while cpu.now < end:
+        budget = SLICE                       // 448 cycles
+        while budget > 0:
+            used = run_block(cpu)
+            budget -= used
+            cpu.now += used
+        check_timers(cpu)
+        check_interrupts(cpu)
+// 0.98-1.26x when the checks are five loads and compares; it pays when they are calls or locks
+// differs: events are seen up to one slice late, and the run may pass end by one slice
 ```
 
 ## flycast-017 — Pre-bind operands into closure arrays when you can't generate code
@@ -435,6 +461,36 @@ function present(m):                         // m.dirty starts true
 // a tie with 64 writes and 0.83-0.86x with 4,096 when every frame has a write inside: the test is on each write
 ```
 
+## flycast-085 — Fast-path no-op instructions and decode fields only where used
+
+### Generic form
+Before:
+```text
+function step(cpu, w):
+    op = w & 7
+    d = (w >> 3) & 31
+    a = (w >> 8) & 31
+    b = (w >> 13) & 31
+    imm = w >>> 16                           // every field, for every instruction
+    if op == 1:
+        cpu.r[d] = cpu.r[a] + cpu.r[b]
+    else if op == 2:
+        cpu.r[d] = imm
+```
+After:
+```text
+function step(cpu, w):
+    if w == 0:                               // no operation: frequent in sparse programs
+        return
+    op = w & 7
+    if op == 1:
+        cpu.r[(w >> 3) & 31] = cpu.r[(w >> 8) & 31] + cpu.r[(w >> 13) & 31]
+    else if op == 2:
+        cpu.r[(w >> 3) & 31] = w >>> 16      // only what this case needs
+// 2.2-2.8x with 30% zero instructions, when the unused fields are really computed
+// an optimising compiler often removes unused decoding by itself: look at the code
+```
+
 ## flycast-092 — Don't maintain data for a feature that is switched off
 
 ### Generic form
@@ -555,6 +611,33 @@ release(pool, b):
   lock(pool); push(pool.free_list, b); unlock(pool)
 ```
 
+## flycast-139 — Don't zero buffers you'll overwrite, and swap instead of copy
+
+### Generic form
+Before:
+```text
+function take_packet(queue, src):
+    p = {data: array(4096, 0)}               // cleared, only to be written over
+    copy_bytes(p.data, src, 4096)
+    append(queue, p)
+function drain(queue):
+    items = copy_all(queue)                  // copies every packet
+    clear(queue)
+    return items
+```
+After:
+```text
+function take_packet(queue, src):            // src holds 4,096 bytes
+    p = {data: uninitialized(4096)}
+    copy_bytes(p.data, src, 4096)            // all of it, or stale memory would leak out
+    append(queue, p)
+function drain(queue, spare):                // spare: an empty list
+    swap(queue, spare)                       // exchanges the pointers of the two lists
+    return spare
+// without clearing: 2-2.5x for 4 KB in cache, 1.5x for 1 MB
+// swap costs the same for any number of packets
+```
+
 ## flycast-146 — Do shared work once in the producer, not in every consumer
 
 ### Generic form
@@ -646,6 +729,37 @@ function read(f, addr):                      // the size is a multiple of the 16
     return f.image[addr]
 // 1 MB image: 9-13x when 1% of it is touched, 3.4-4x at 10%
 // loses when all of it is touched (0.5-0.56x with 2,000 reads); then load eagerly or in the background
+```
+
+## flycast-193 — Allocation-free ring buffer for diagnostics
+
+### Generic form
+Before:
+```text
+lines = []                                   // at most 100 strings, oldest first
+function log(time, msg):
+    if len(lines) == 100:
+        pop_front(lines)                     // frees a string
+    append(lines, format_line(time, msg))    // allocates one or more
+function history():
+    return lines
+```
+After:
+```text
+slots = array(100, "")                       // fixed text slots of 128 bytes
+next = 0
+count = 0
+function log(time, msg):
+    slots[next] = cut(format_line(time, msg), 128)       // formatted straight into the slot
+    next = (next + 1) % 100
+    count = min(count + 1, 100)
+function history():
+    out = []
+    for i in 0..count:
+        append(out, slots[(next + 100 - count + i) % 100])
+    return out
+// 3.7x per message and no malloc, so it also works while a crash in malloc is logged
+// differs: longer lines are cut at 128 bytes
 ```
 
 ## flycast-203 — Move heavy implementations out of widely included headers

@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (91 cards)
+# Before/after examples for haproxy cards (94 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -589,6 +589,27 @@ function count_lines(text):                  // own loop for the "count only" mo
 // the full parser stays for every other mode
 ```
 
+## haproxy-041 — Carry resolved references and built objects forward instead of recomputing them
+
+### Generic form
+Before:
+```text
+function on_request(req):
+    check_limits(find_server(req.server_name))
+    connect(find_server(req.server_name))
+    log_start(find_server(req.server_name))
+```
+After:
+```text
+function on_request(req):
+    s = find_server(req.server_name)         // looked up once, handed to every phase
+    check_limits(s)
+    connect(s)
+    log_start(s)
+// 2.6x for three phases and a hash lookup of 18 ns
+// if s can be deleted while the request waits, hold a reference or compare a generation number
+```
+
 ## haproxy-042 — Pay once at ingest: index, canonicalize and parse a single time
 
 ### Generic form
@@ -701,6 +722,33 @@ function access(cache, key):
     return cache.get(key)
 // 1,000 accesses with a list of 64: 2.6-6.1x, the clock read included
 // expired entries can stay for one tick: check the time of the entry itself where that matters
+```
+
+## haproxy-048 — Coalesce small pieces whenever you copy them anyway
+
+### Generic form
+Before:
+```text
+function duplicate(blocks):
+    out = []
+    for b in blocks:                         // 200 blocks of 12 bytes stay 200 blocks
+        append(out, copy(b))
+    return out
+```
+After:
+```text
+function duplicate(blocks):
+    out = []
+    room = 0
+    for b in blocks:
+        if len(out) == 0 or len(b) > room:   // start a new block
+            append(out, new_block(max(4096, len(b))))
+            room = max(4096, len(b))
+        append_bytes(out[len(out) - 1], b)
+        room -= len(b)
+    return out
+// 5-11x for the copy and three later passes over 200 blocks of 8 to 16 bytes
+// start a new block at every boundary that a reader relies on, such as the end of a message
 ```
 
 ## haproxy-049 — Put the fields used together on the hot path in the same cache line
@@ -991,6 +1039,29 @@ function put(x):
     cache.push(x)
 // taking and returning 200 at a time: 3.3-3.8x on 1 thread, 16-20x on 4, 7-9.5x on 12
 // no gain while the cache never runs empty or full
+```
+
+## haproxy-064 — Allocate optional parts lazily, only for the objects and phases that use them
+
+### Generic form
+Before:
+```text
+function new_server(name):
+    return {name: name, check_buf: array(256)}       // also for servers without health checks
+function run_check(s):
+    s.check_buf[0] += 1
+    return s.check_buf[0]
+```
+After:
+```text
+function new_server(name):
+    return {name: name, check_buf: none}
+function run_check(s):
+    if s.check_buf == none:
+        s.check_buf = array(256)             // can fail under load: handle that here
+    s.check_buf[0] += 1
+    return s.check_buf[0]
+// 2x per object and the memory saved when few use it; no loss measured when all of them do
 ```
 
 ## haproxy-066 — Do not zero or poison memory that is about to be overwritten
@@ -1290,6 +1361,31 @@ function append(s, x):
 ```
 
 ## haproxy-078 — Resolve static decisions once at load time, not per event
+
+### Generic form
+Before:
+```text
+function may_reuse(srv):                     // for every request
+    if not (srv.always or srv.mode == SAFE):
+        return false
+    if srv.private and srv.mode == NEVER:
+        return false
+    return srv.max - srv.min > 8
+```
+After:
+```text
+function finish_config(srv):                 // after parsing, and after every runtime change
+    srv.may_reuse = compute_may_reuse(srv)
+function compute_may_reuse(srv):
+    if not (srv.always or srv.mode == SAFE):
+        return false
+    if srv.private and srv.mode == NEVER:
+        return false
+    return srv.max - srv.min > 8
+function may_reuse(srv):
+    return srv.may_reuse
+// 3.5-4x for four option checks (1.8 ns -> 0.5 ns); more when the check follows pointers
+```
 
 ### Opus 4ce9205f 2008-04-23 · `libcelt/quant_bands.c` · `quant_energy_mono`
 Signal: A per-frame loop over bands that calls a helper which divides by an expression of the loop index and constant parameters, giving the same result every frame.

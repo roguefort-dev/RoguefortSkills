@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (43 cards)
+# Before/after examples for nats cards (50 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -453,6 +453,138 @@ function deliver(r, message):
 // 65-71x per message for 32 plain subscribers and 4 groups of 8
 ```
 
+## nats-053 — Prefer a simple fast encoding over a clever compact one
+
+### Generic form
+Before:
+```text
+function encode(ids):                        // sorted; differences in 7-bit groups
+    out = []
+    prev = 0
+    for x in ids:
+        d = x - prev
+        prev = x
+        while d > 127:
+            append(out, (d & 127) | 128)
+            d = d >>> 7
+        append(out, d)
+    return out
+```
+After:
+```text
+function encode(ids):                        // four bytes each, lowest first
+    out = array(4 * len(ids))
+    i = 0
+    for x in ids:
+        store32(out, i, x)
+        i += 4
+    return out
+function id_at(bytes, i):                    // any entry, without decoding the ones before it
+    return load32(bytes, 4 * i)
+// 3.2-3.7x for encoding and decoding 10,000 ids, but 40 KB instead of 16 KB
+// for slow links and cold archives the compact form can still be the better one
+```
+
+## nats-055 — Hand out views instead of copies, cap their capacity, and copy only what escapes
+
+### Generic form
+Before:
+```text
+function header(msg, key):
+    from, to = find_value(msg, key)          // (-1, -1) when the key is absent
+    if from < 0:
+        return none
+    return copy(msg[from..to])
+```
+After:
+```text
+function header(msg, key):
+    from, to = find_value(msg, key)
+    if from < 0:
+        return none
+    return {bytes: msg, start: from, len: to - from, cap: to - from}
+    // cap == len: an append by the caller must copy instead of writing into msg
+// 1.8x for a header of 90 bytes, where the search is half of the time
+// callers that keep the value longer than msg must copy it
+```
+
+## nats-057 — Remove copies whose only purpose is to be copied again
+
+### Generic form
+Before:
+```text
+function frame(payload):
+    p = copy(payload)                        // a private copy, to add the line end
+    append_bytes(p, "\r\n")                  // may allocate and copy again
+    out = buffer()
+    append_bytes(out, "PUB x\r\n")
+    append_bytes(out, p)                     // and copied once more
+    return out
+```
+After:
+```text
+function frame(payload):
+    out = buffer(len(payload) + 9)
+    append_bytes(out, "PUB x\r\n")
+    append_bytes(out, payload)
+    append_bytes(out, "\r\n")
+    return out
+// 3x for 100 bytes, 4-5x for 10 KB
+```
+
+## nats-062 — Size-classed buffer pools with exact-class discipline
+
+### Generic form
+Before:
+```text
+function get_block(size):
+    return allocate(size)
+function put_block(b):
+    free(b)
+```
+After:
+```text
+CLASSES = [65536, 2097152, 8388608]
+pools = [[], [], []]                         // at most 8 blocks each
+function get_block(size):
+    for c in 0..3:
+        if size <= CLASSES[c]:
+            if len(pools[c]) > 0:
+                return pop(pools[c])
+            return allocate(CLASSES[c])      // always the full class size
+    return allocate(size)
+function put_block(b):                       // nobody may still hold a view into b
+    for c in 0..3:
+        if capacity(b) == CLASSES[c] and len(pools[c]) < 8:
+            append(pools[c], b)
+            return
+    free(b)                                  // odd sizes never enter a pool
+// 3-4x for 64 KB blocks filled to 10%, 16x for 2 MB blocks (page faults)
+```
+
+## nats-063 — Recycle the buffer you just finished with
+
+### Generic form
+Before:
+```text
+function flush(conn):
+    write(conn.socket, conn.pending)
+    conn.pending = []                        // grows from nothing again before the next flush
+```
+After:
+```text
+function flush(conn):                        // conn.spare: starts as an empty buffer
+    full = conn.pending
+    conn.pending = conn.spare                // new data goes here while the write runs
+    write(conn.socket, full)
+    if capacity(full) <= MAX_KEPT:
+        clear(full)
+        conn.spare = full
+    else:
+        conn.spare = []                      // do not pin the memory of a burst
+// 7x for 1 KB per flush, 1.6x for 100 KB; write must be finished with the bytes when it returns
+```
+
 ## nats-065 — Allocate only on the path that needs it
 
 ### Generic form
@@ -727,6 +859,36 @@ function order_id(subject):                  // the third part must be there and
 // 22x. Without the promise about the input the loop needs checks for its end, for non-digits and for overflow
 ```
 
+## nats-089 — Choose hash functions by key shape and purpose; use a fast keyed hash for integrity
+
+### Generic form
+Before:
+```text
+function hash(key):                          // FNV-1a: one multiplication per byte
+    h = OFFSET
+    for c in key:
+        h = (h ^ c) * PRIME
+    return h
+```
+After:
+```text
+function hash(key):
+    n = len(key)
+    if n <= 8:                               // short keys: no setup, no tail to copy
+        h = OFFSET
+        for c in key:
+            h = (h ^ c) * PRIME
+        return h
+    h = n
+    i = 0
+    while i + 8 <= n:
+        h = fold((h ^ load64(key, i)) * K)   // fold(x) = x ^ (x >> 32)
+        i += 8
+    return fold((h ^ load_last_bytes(key, i)) * K)
+// eight bytes at a time: 1.4x for 20 bytes, 5.4x for 1,000, but only 0.5-0.6x for 4 to 8 bytes
+// differs: other hash values, so not for hashes that are stored; keys from attackers need a secret seed
+```
+
 ## nats-092 — Optimistic accounting: add first, check after, undo on the rare overflow
 
 ### Generic form
@@ -841,6 +1003,39 @@ for x in batch: handle(x)
 batch.clear()
 // one producer, one consumer: notifying less 1.2-1.8x for the producer, swapping 1.7-2.8x in all
 // needs a consumer that always takes everything; with several consumers one can sleep on
+```
+
+## nats-108 — Long-lived bounded worker pools over a queue instead of a goroutine per request
+
+### Generic form
+Before:
+```text
+function on_request(server, request):
+    if server.running >= MAX_RUNNING:
+        drop(request)
+        return
+    server.running += 1
+    start_thread(handle, request)            // lowers server.running when it ends
+```
+After:
+```text
+function start(server):
+    for i in 0..WORKERS:
+        start_thread(worker, server)
+function on_request(server, request):
+    if len(server.queue) >= MAX_QUEUED:      // still a limit, but it absorbs bursts
+        drop(request)
+        return
+    append(server.queue, request)
+    wake_one(server)
+function worker(server):
+    loop:
+        request = wait_pop_front(server.queue)       // sleeps while the queue is empty
+        if request == none:                  // the server closes
+            return
+        handle(request)
+// 68 us -> 0.6 us per request with operating system threads; lightweight threads start in under 1 us
+// WORKERS: number of cores, more if the requests block; lock the queue as usual
 ```
 
 ## nats-110 — Run small work inline; hand off past a size, count or time budget

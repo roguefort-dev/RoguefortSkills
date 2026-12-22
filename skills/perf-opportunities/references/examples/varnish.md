@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (36 cards)
+# Before/after examples for varnish cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -312,6 +312,70 @@ function flush(ring, mine):               // at the end, before a long wait, on 
 // readers see records late, and a crash loses the buffer
 ```
 
+## varnish-034 — Move from item-at-a-time push to batched, non-blocking pull
+
+### Generic form
+Before:
+```text
+function send_body(store, obj, socket):
+    for part in obj.parts:                   // one lock and one indirect call per part
+        lock(store)
+        e = part
+        unlock(store)
+        if socket.write(e) != 0:             // may block with the part in use
+            return
+```
+After:
+```text
+function send_body(store, obj, socket):
+    at = 0
+    loop:
+        lock(store)
+        batch = parts_from(obj, at, 16)      // up to 16 parts, each one leased
+        unlock(store)
+        if len(batch) == 0:
+            return
+        failed = socket.write_many(batch) != 0
+        return_leases(store, batch)          // together, and soon
+        if failed:
+            return
+        at += len(batch)
+// 4-5x for walking 64 parts, without the cost of the writes
+// when parts are still missing, return "try again" and notify instead of blocking
+```
+
+## varnish-037 — Drain the backlog before re-checking expensive status
+
+### Generic form
+Before:
+```text
+function worker(queue):
+    while is_healthy():                      // a clock read or a system call before every item
+        x = take(queue)
+        if x == none:
+            wait(queue)
+        else:
+            run(x)
+```
+After:
+```text
+function worker(queue):
+    while is_healthy():
+        done = 0
+        x = take(queue)
+        while x != none and not interrupted():       // interrupted: one load of a flag
+            run(x)
+            done += 1
+            x = none
+            if done < 1000:                  // even an endless backlog lets the check run
+                x = take(queue)
+        if x != none:
+            put_back(queue, x)               // interrupted: work is left, so do not sleep
+        else if done == 0:
+            wait(queue)
+// 19x for 64 tiny items when the check is one clock read (24 ns)
+```
+
 ## varnish-038 — Split hot bookkeeping fields away from the bulky object
 
 ### Generic form
@@ -426,6 +490,37 @@ copy(out, o, sep, 0, m)
 o = o + m
 ```
 
+## varnish-052 — Don't write statistics into read-mostly cached data
+
+### Generic form
+Before:
+```text
+function lookup(cache, key):
+    obj = find(cache, key)
+    if obj != none:
+        atomic_add(obj.hits, 1)              // writes to a cache line that every thread reads
+    return obj
+```
+After:
+```text
+// each thread has its own: pending = map(), lookups = 0
+function lookup(cache, key, thread):
+    obj = find(cache, key)
+    if obj != none:                          // obj must stay alive until the flush
+        put(thread.pending, obj, get_or(thread.pending, obj, 0) + 1)
+        thread.lookups += 1
+        if thread.lookups == 4096:
+            flush_hits(thread)
+    return obj
+function flush_hits(thread):                 // also when a thread goes idle or ends
+    for obj, n in thread.pending:
+        atomic_add(obj.hits, n)
+    clear(thread.pending)
+    thread.lookups = 0
+// 8 threads on 64 objects: 30x (154 ns -> 5 ns); one thread: 2-2.7x, with an array for pending
+// the counts lag by up to 4,096 lookups per thread; without a use for them, drop them
+```
+
 ## varnish-054 — Reserve the rest of the arena, write in place, commit the actual length
 
 ### Generic form
@@ -536,6 +631,27 @@ function receive(source):
     return chunks
 // 1.5-1.9x for 20,000 bytes, 1.1-2.5x for 1,000,000; the result is a list of chunks
 // 0.57x for 500 bytes: the first chunk is too large and gets trimmed
+```
+
+## varnish-068 — Small bounded scratch goes on the stack; large buffers do not
+
+### Generic form
+Before:
+```text
+function log_line(fields):
+    buf = allocate(256)
+    n = format_line(buf, fields)
+    write_log(buf, n)
+    free(buf)
+```
+After:
+```text
+function log_line(fields):
+    buf = stack_bytes(256)                   // fixed and small: no call, already in cache
+    n = format_line(buf, fields)
+    write_log(buf, n)
+// 4.5-8x for the buffer alone (26 ns -> 3-6 ns)
+// only for sizes fixed at build time and small: every thread reserves the deepest stack
 ```
 
 ## varnish-071 — Bucket free extents by size and coalesce neighbours
@@ -721,6 +837,35 @@ function count_expired(deadlines, now):      // one 64-bit count of nanoseconds 
 // use an integer: a double at today's epoch resolves only about 0.2 microseconds
 ```
 
+## varnish-103 — Split one hot lock into many: stripes, shards and per-purpose locks
+
+### Generic form
+Before:
+```text
+function increment(table, key):
+    lock(table.mutex)                        // every key waits for every other key
+    put(table.items, key, get_or(table.items, key, 0) + 1)
+    unlock(table.mutex)
+```
+After:
+```text
+// table.stripes: 64 of {mutex, items}, each on cache lines of its own
+function increment(table, key):
+    s = table.stripes[hash(key) & 63]
+    lock(s.mutex)
+    put(s.items, key, get_or(s.items, key, 0) + 1)
+    unlock(s.mutex)
+function total(table):                       // whole-table work visits the stripes in order
+    n = 0
+    for s in table.stripes:
+        lock(s.mutex)
+        n += len(s.items)
+        unlock(s.mutex)
+    return n                                 // not a snapshot: other stripes may have changed
+// 8 threads: 12-14x (1.6 us -> 0.12 us); one thread: 1.0-1.06x
+// one hot key still queues on one stripe; use other hash bits than the map inside does
+```
+
 ## varnish-108 — Accept approximate answers to stay off the lock: trylock-or-skip, rate-limited updates
 
 ### Generic form
@@ -799,6 +944,40 @@ for item in items:
 parallel for item in items:
   masks[item] = build_masks(records[item])
   render(records[item], masks[item])
+```
+
+## varnish-117 — Reference counts instead of global tracking lists, with cheap add-ref and an opt-out for immortal objects
+
+### Generic form
+Before:
+```text
+function acquire(world, obj):
+    lock(world.mutex)                        // one lock for all objects
+    put(world.active, obj, get_or(world.active, obj, 0) + 1)
+    unlock(world.mutex)
+function release(world, obj):
+    lock(world.mutex)
+    n = get(world.active, obj) - 1
+    put(world.active, obj, n)
+    if n == 0:
+        remove(world.active, obj)
+    unlock(world.mutex)
+    if n == 0:
+        destroy(obj)
+```
+After:
+```text
+function acquire(obj):                       // the caller already holds a reference
+    if not obj.immortal:
+        atomic_add(obj.refs, 1)
+function release(obj):
+    if obj.immortal:                         // lives as long as the program
+        return
+    if atomic_add(obj.refs, -1) == 1:        // returns the old value: this was the last one
+        destroy(obj)
+// 17-22x with 8 threads on 64 objects (1.2 us -> 0.07 us), 6-7x with one
+// a new object starts with refs = 1; to find one in a table, the table must hold a reference
+// thousands of threads on one object still fight for its counter
 ```
 
 ## varnish-140 — Reserve file blocks up front with the filesystem's preallocation call

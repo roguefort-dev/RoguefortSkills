@@ -759,7 +759,7 @@ Lens: concurrency · Source: PPSSPP
 Principle: Splitting a 2-D job only by rows gives too few or too unbalanced slices for wide, short shapes. Pick the axis with more work units so every thread gets a useful share.
 Why it is faster: —
 Applies elsewhere: tiling image filters, partitioning matrix multiplications by the larger dimension, and sharding by whichever key has more cardinality.
-Watch out: —
+Watch out: Measured: 0.5x for a 0.2 ms job when threads are started for each job.
 Seen in PPSSPP: The software rasterizer's `DrawTriangle` computes `rangeX` and `rangeY`. If `rangeY >= 12 && rangeX >= rangeY * 4`, it calls `GlobalThreadPool::Loop` over X slices, with `DrawTriangleSlice(…, byY=false, a, b)`, instead of Y slices. 176283c3f1 2017-11 “SoftGPU: Thread by width for wide polygons.”
 
 ### ppsspp-123 — Early-out in a shader when the effect would not be visible

@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (113 cards)
+# Before/after examples for sqlite cards (116 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -316,6 +316,30 @@ for x in a (sorted):
     while b[j] < x and steps < LIMIT: j += 1; steps += 1
     if steps == LIMIT: j = lower_bound(b[j..], x)      // give up, seek
     if b[j] == x: emit x
+```
+
+## sqlite-016 — Prove a step unnecessary, then delete it; drop clever algorithms that buy little
+
+### Generic form
+Before:
+```text
+function merge_runs(runs):
+    out = []
+    for r in runs:                           // each run is sorted and starts after the last one
+        extend(out, r)
+    sort(out)                                // changes nothing, ever
+    return out
+```
+After:
+```text
+function merge_runs(runs):
+    out = []
+    for r in runs:
+        extend(out, r)
+    assert(is_sorted(out))                   // debug builds only
+    return out
+// 1.8-2.2x for 20,000 values, with a sort that notices sorted input; far more with one that does not
+// if damaged input can break the order, check it once where it enters
 ```
 
 ## sqlite-017 — Make backtracking matchers skip ahead and abort early
@@ -794,6 +818,31 @@ function pass_row(row, callee): callee.receive(row)        // borrowed until rec
 function receive(c, row): c.process(row)
 // 18-21x with 4 integer columns, 42-72x with 32, when processing is one pass over the values
 // a callee that keeps the row must copy it
+```
+
+## sqlite-046 — Defer work until it is certainly needed, and skip work a later step redoes
+
+### Generic form
+Before:
+```text
+function select_rows(rows, limit):
+    out = []
+    for r in rows:
+        d = decode(r.payload)                // costly, for every row
+        if r.kind < limit:
+            append(out, d)
+    return out
+```
+After:
+```text
+function select_rows(rows, limit):
+    out = []
+    for r in rows:
+        if r.kind < limit:                   // the cheap test first
+            append(out, decode(r.payload))
+    return out
+// 10x when the test keeps 5% of the rows and decoding costs 12 ns; nothing when it keeps all
+// decode must have no effect that others rely on, such as reporting damaged rows
 ```
 
 ## sqlite-047 — Validate once, at the boundary or on the slow path
@@ -1392,6 +1441,34 @@ store(slot, value)
 ```
 
 ## sqlite-073 — Size allocations from actual need, and use all of what the allocator returns
+
+### Generic form
+Before:
+```text
+function balance(pages):
+    cells = array(MAX_CELLS * len(pages))    // the theoretical maximum
+    n = 0
+    for p in pages:
+        for c in p.cells:
+            cells[n] = c
+            n += 1
+    return cells[0..n]
+```
+After:
+```text
+function balance(pages):
+    total = 0
+    for p in pages:
+        total += len(p.cells)                // known already, one addition per page
+    cells = array(total)
+    n = 0
+    for p in pages:
+        for c in p.cells:
+            cells[n] = c
+            n += 1
+    return cells
+// 45x for 200 cells against a maximum of 65,536; 8x for 4,000
+```
 
 ### Opus b76888dc 2014-01-07 · `src/opus_decoder.c` · `opus_decode_float`
 Signal: a wrapper that allocates a temporary buffer sized from the caller-supplied maximum length even though the input determines a much smaller real length.
@@ -2890,6 +2967,34 @@ After:
 cc -O3 -DFEATURES="a,b" -c library.c
 # or generate a single file with just those parts
 make-single-file --with-a --with-b
+```
+
+## sqlite-173 — Skip synchronization entirely when the configuration rules out sharing
+
+### Generic form
+Before:
+```text
+function step(db, x):
+    lock(db.mutex)                           // even when only one thread ever uses db
+    db.total += x
+    unlock(db.mutex)
+```
+After:
+```text
+function open(options):
+    db = {total: 0, mutex: none}
+    if options.shared:                       // the caller promises: one thread, or say so here
+        db.mutex = new_mutex()
+    return db
+function step(db, x):
+    if db.mutex != none:
+        lock(db.mutex)
+    db.total += x
+    if db.mutex != none:
+        unlock(db.mutex)
+// 4.3x for three lock pairs (9 ns -> 2 ns)
+// the mode is fixed at open: switching with calls under way would unlock what was never locked
+// a wrong promise is a data race; check the thread id in debug builds
 ```
 
 ## sqlite-176 — One lock per independent object, not one global lock

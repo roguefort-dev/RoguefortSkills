@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (62 cards)
+# Before/after examples for melonds cards (63 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -1316,6 +1316,41 @@ while b < blocks:
     upload(texture, first * 512, source + first * 512, end - first * 512)
 clear dirty
 // when every block is dirty this costs slightly more than one upload
+```
+
+## melonds-147 — Resample by recording deltas only when the signal changes
+
+### Generic form
+Before:
+```text
+function resample(input, k):                 // k input samples per output sample (box filter)
+    out = []
+    for i in 0..floor(len(input) / k):
+        s = 0
+        for j in i * k..i * k + k:           // reads every sample, also of a steady signal
+            s += input[j]
+        append(out, s / k)
+    return out
+```
+After:
+```text
+function resample(changes, n, k):            // changes: {time, delta}; before the first the level is 0
+    m = floor(n / k)
+    d = array(m + 1)
+    for c in changes:
+        i = floor(c.time / k)
+        if i < m:
+            f = c.time % k                   // the step is split between two outputs
+            d[i] += c.delta * (k - f)
+            d[i + 1] += c.delta * f
+    out = []
+    level = 0
+    for i in 0..m:
+        level += d[i]
+        append(out, level / k)
+    return out
+// 2.7-3.4x with a change every 200 samples, 0.06-0.08x with one every 2: only for square-like signals
+// a band-limited step kernel in place of the two-way split removes most of the aliasing
 ```
 
 ## melonds-148 — One power-of-two ring buffer instead of back buffer plus copy

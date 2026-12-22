@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (116 cards)
+# Before/after examples for ppsspp cards (125 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -1335,6 +1335,56 @@ function find_host(line):
 // compares ASCII letters only; a lowercase() that knows Unicode also changes other characters
 ```
 
+## ppsspp-111 — Load tree nodes on demand
+
+### Generic form
+Before:
+```text
+function open_tree(ref):
+    node = {ref: ref, children: []}
+    for r in read_children(ref):
+        append(node.children, open_tree(r))  // reads the whole hierarchy
+    return node
+```
+After:
+```text
+function open_tree(ref):
+    return {ref: ref, children: none}        // none: not read yet; []: read, and empty
+function children_of(node):                  // the only way to the children
+    if node.children == none:
+        node.children = []
+        for r in read_children(node.ref):
+            append(node.children, open_tree(r))
+    return node.children
+// 200x or more for 3 paths in a tree of 4,096 leaves in memory; every saved disk read adds to that
+// a full walk costs the same as before
+```
+
+## ppsspp-112 — Amortize cache eviction: run it rarely and only under pressure
+
+### Generic form
+Before:
+```text
+function end_frame(cache, frame):
+    for k, e in cache:                       // every entry, every frame
+        if e.last_used + 200 < frame:
+            drop(cache, k)
+```
+After:
+```text
+function end_frame(cache, frame):
+    if frame % 32 != 0:
+        return                               // entries live up to 31 frames longer
+    max_age = 200
+    if cache.bytes > HIGH_WATER:
+        max_age = 30                         // memory is short: be strict
+    for k, e in cache:
+        if e.last_used + max_age < frame:
+            drop(cache, k)
+// 31x for 5,000 entries; the scan costs the same as before, once in 32 frames
+// a tick that costs 90 us instead of 3 us can still be seen: spread it if that matters
+```
+
 ## ppsspp-114 — Limit work to the region actually used
 
 ### Generic form
@@ -1371,6 +1421,34 @@ function prepare(src, w, h):
         if (p >>> 24) != 255: opaque = false
     return upscale(src, w, h, 4), opaque
 // the test itself: 16-28x for a 64 by 64 picture enlarged four times
+```
+
+## ppsspp-121 — Split parallel work along the longer axis
+
+### Generic form
+Before:
+```text
+function process_image(pool, w, h, body):    // body(x0, x1, y0, y1); x1 and y1 are left out
+    slices = min(pool.workers, h)            // 3 rows: 3 slices, whatever their length
+    for s in 0..slices:
+        submit(pool, body, 0, w, floor(h * s / slices), floor(h * (s + 1) / slices))
+    wait_all(pool)
+```
+After:
+```text
+function process_image(pool, w, h, body):
+    if h >= pool.workers or h >= w:          // enough rows: whole rows are best for the cache
+        slices = min(pool.workers, h)
+        for s in 0..slices:
+            submit(pool, body, 0, w, floor(h * s / slices), floor(h * (s + 1) / slices))
+    else:
+        slices = min(pool.workers, w)
+        for s in 0..slices:
+            submit(pool, body, floor(w * s / slices), floor(w * (s + 1) / slices), 0, h)
+    wait_all(pool)
+// 3 long rows on 8 workers: 2.3x (5.7 ms -> 2.4 ms)
+// 0.5x when the job took only 0.2 ms and threads were started for it: 8 starts cost more than 3
+// columns of neighbouring slices share cache lines: cut x at multiples of 64 bytes
 ```
 
 ## ppsspp-126 — Fuse adjacent operations that share work
@@ -1931,6 +2009,41 @@ function split(list, n, at):         // n.start < at < end of n
 // merging must redirect the slices that pointed to the removed range
 ```
 
+## ppsspp-182 — Hand workers batches, not single items
+
+### Generic form
+Before:
+```text
+function worker(pool):
+    loop:
+        lock(pool.mutex)
+        if len(pool.items) == 0:
+            unlock(pool.mutex)
+            return
+        item = pop(pool.items)
+        unlock(pool.mutex)
+        process(item)                        // may be shorter than the lock
+```
+After:
+```text
+function worker(pool):
+    batch = []
+    loop:
+        lock(pool.mutex)
+        n = min(16, len(pool.items))
+        for i in 0..n:
+            append(batch, pop(pool.items))
+        unlock(pool.mutex)
+        if n == 0:
+            return
+        for item in batch:
+            process(item)
+        clear(batch)
+// 8 workers: 6-7.5x for items of 5 ns (37 ns -> 6 ns), 1.02x for items of 1.8 us
+// a long item delays the rest of its batch: use small batches when lengths vary
+// items in one batch must not depend on items another worker may hold
+```
+
 ## ppsspp-183 — Derive state once per state change, not once per item
 
 ### Generic form
@@ -1958,6 +2071,32 @@ function shade(v, s):
     return out
 // 3-4x for batches of 16 to 1,024 vertices (1.7-1.8x with AVX-512); about a tie (0.86-1.2x) for one vertex
 // a register write in the middle of a batch must start a new batch
+```
+
+## ppsspp-184 — Reject or short-circuit the common trivial case first
+
+### Generic form
+Before:
+```text
+function draw_sprite(screen, s):
+    row = array(1024)                        // set up before anything is known
+    load_palette(row, s)
+    for y in max(s.y, 0)..min(s.y + s.h, screen.h):
+        for x in max(s.x, 0)..min(s.x + s.w, screen.w):
+            put_pixel(screen, x, y, row)
+```
+After:
+```text
+function draw_sprite(screen, s):
+    if s.x >= screen.w or s.y >= screen.h or s.x + s.w <= 0 or s.y + s.h <= 0:
+        return                               // nothing of it can be seen
+    row = array(1024)
+    load_palette(row, s)
+    for y in max(s.y, 0)..min(s.y + s.h, screen.h):
+        for x in max(s.x, 0)..min(s.x + s.w, screen.w):
+            put_pixel(screen, x, y, row)
+// 20 ns -> 0.4 ns per rejected sprite, more with a costly set-up
+// only 1.1x overall when 1 sprite in 10 is visible and drawing it takes 1 us
 ```
 
 ## ppsspp-186 — Bit-deposit and extract instructions for format conversion, gated by vendor
@@ -2039,6 +2178,32 @@ begin_pass(color, depth,
            load = { color: CLEAR, depth: CLEAR })
 draw_scene()
 end_pass(store = { color: KEEP, depth: DISCARD })
+```
+
+## ppsspp-202 — Canonicalize state from the actual data to reach a cheaper path
+
+### Generic form
+Before:
+```text
+function draw(dst, src):                     // the program has switched blending on
+    for i in 0..len(src):
+        a = src[i].alpha
+        dst[i].color = floor((src[i].color * a + dst[i].color * (255 - a)) / 255)
+```
+After:
+```text
+function draw(dst, src):
+    lowest = 255
+    for s in src:                            // or keep this from when the pixels were decoded
+        lowest = min(lowest, s.alpha)
+    if lowest == 255:                        // blending with 255 is a plain copy
+        for i in 0..len(src):
+            dst[i].color = src[i].color
+        return
+    for i in 0..len(src):
+        a = src[i].alpha
+        dst[i].color = floor((src[i].color * a + dst[i].color * (255 - a)) / 255)
+// 10x (native build 3.2x) for 65,536 opaque pixels, scan included; one wasted scan otherwise
 ```
 
 ## ppsspp-205 — Cheap pre-check before the expensive path
@@ -2286,6 +2451,38 @@ function flagged(flags):             // one byte per record, 0 or 1, in an array
     return out
 // 1.9-5x with few flags set
 // with 1 in 8 set: 2-2.7x with SSE2 but 0.69-0.95x with AVX-512
+```
+
+## ppsspp-226 — Tighten an interpreter's dispatch loop
+
+### Generic form
+Before:
+```text
+function run_block(cpu, block):
+    cpu.left = len(block.code)
+    i = 0
+    while cpu.left > 0:                      // a counter in memory, loaded and stored each time
+        op = block.code[i]
+        execute(cpu.regs, op)                // reaches the registers through cpu every time
+        i += 1
+        cpu.left -= 1
+```
+After:
+```text
+function finish_block(block):                // when the block is decoded
+    append(block.code, {kind: END})
+function run_block(cpu, block):
+    code = block.code                        // locals stay in machine registers
+    regs = cpu.regs
+    i = 0
+    loop:
+        op = code[i]
+        if op.kind == END:                   // one more case of the switch, not an extra test
+            return
+        execute(regs, op)
+        i += 1
+// 1.35x for blocks of 40 cheap instructions
+// every block must end with END, or the loop runs past it
 ```
 
 ## ppsspp-228 — Extend the current batch on a fast path instead of starting a new one
@@ -2569,6 +2766,38 @@ function to_screen(points, all):             // all = off * scale * proj, rebuil
     return out
 // 2.05-2.4x for 1,024 points, even with the product rebuilt for that batch
 // about 1x for 4 points per rebuild and 0.5x for one: cache the product across batches
+```
+
+## ppsspp-242 — Make the parallel-for as thin as the work allows
+
+### Generic form
+Before:
+```text
+function parallel_for(pool, count, body):
+    for i in 0..count:
+        lock(pool.mutex)
+        append(pool.tasks, make_closure(body, i))    // an allocation per slice
+        unlock(pool.mutex)
+    wake_all(pool)
+    help_until_done(pool)                    // locks once more for each task
+```
+After:
+```text
+function parallel_for(pool, count, body):
+    if count <= 1:
+        for i in 0..count:
+            body(i)                          // nothing to share: no wake-up
+        return
+    job = {next: new_atomic(0), count: count, body: body}
+    run_on_workers(pool, take_slices, job)   // the same function on each; returns when all are done
+function take_slices(job):
+    loop:
+        i = atomic_add(job.next, 1)          // returns the old value
+        if i >= job.count:
+            return
+        job.body(i)
+// 8 workers: 2.5-3.3x for slices of 15 ns; slices above some 10 us hide the difference
+// job may live on the caller's stack only because the call waits for every worker
 ```
 
 ## ppsspp-243 — Use the narrowest multiply that fits the operand range
@@ -2973,6 +3202,36 @@ function find_block(slot, pc):       // one entry per 4-byte instruction of a 2^
 // 1.9-4x
 // pc must be aligned and inside the region, or the mask silently aliases another address
 // memory grows with the address range: reserve it lazily when the range is large
+```
+
+## ppsspp-287 — Generate the decoder as nested switches from the opcode tables
+
+### Generic form
+Before:
+```text
+function decode(table, word):                // entry: {next, shift, mask, handler}
+    e = table[word >>> 26]
+    while e.next != none:                    // one load per level, then an indirect call
+        e = e.next[(word >>> e.shift) & e.mask]
+    return e.handler(word)
+```
+After:
+```text
+// generated from the same tables; run the generator again when they change
+function decode(word):
+    major = word >>> 26
+    if major == 0:                           // a switch in the real output, not a chain of tests
+        minor = word & 63
+        if minor == 32:
+            return op_add(word)
+        if minor == 38:
+            return op_xor(word)
+        return op_unknown(word)
+    if major == 9:
+        return op_addi(word)
+    return op_unknown(word)
+// 2.3-2.8x for two levels and tiny handlers, which the compiler can now inline
+// large handlers hide the difference
 ```
 
 ## ppsspp-288 — Hand-specialized decoders for the most common formats

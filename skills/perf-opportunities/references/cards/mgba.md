@@ -1,4 +1,4 @@
-# mGBA — technique cards (174)
+# mGBA — technique cards (173)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mgba-NNN " mgba.md
 
@@ -175,7 +175,7 @@ Lens: memory-layout · Source: mGBA
 Principle: If the final consumer only needs N bits, buffer at N bits. Memory use, copy bandwidth and cache footprint shrink without any loss.
 Why it is faster: —
 Applies elsewhere: float16 or int8 embeddings, 16-bit PCM ring buffers, RGB565 framebuffers.
-Watch out: —
+Watch out: Measured: 1.1-1.2x for 262,144 pixels in vectorised loops.
 Seen in mGBA: The audio circle buffers changed from `int32_t` to `int16_t` samples, with `CircleBufferWrite16`/`Read16` added. 660ac6a6b 2014-12 “GBA Audio: Change internal audio sample buffer from 32-bit to 16-bit samples”
 
 ### mgba-027 — Gate periodic updates on liveness and use infinite-deadline sentinels
@@ -241,14 +241,6 @@ Why it is faster: —
 Applies elsewhere: posting canvas command lists to an OffscreenCanvas worker; render-thread command buffers in game engines.
 Watch out: —
 Seen in mGBA: `GBAVideoThreadProxyRenderer` implements the renderer vtable. It serialises register, palette, OAM and VRAM writes plus `DRAW_SCANLINE` commands, and a second thread replays them into the software renderer. The first draft blocked on every scanline. Later versions wait only at `finishFrame`, then replaced a mutex-protected, malloc-and-copy Vector with a ring FIFO. The renderer now lives in `src/feature/thread-proxy.c`. 43ec351d4 2015-07 “GBA Video: Threaded proxy renderer first draft” · 0cfff9965 2015-07 “GBA Video: Less blocking” · e1ffc6858 2015-08 “GBA Video: Better threaded renderer using a new RingFIFO”
-
-### mgba-036 — Single-producer/single-consumer ring buffer with contiguous records
-Lens: algorithms · Source: mGBA
-Principle: With exactly one writer and one reader, a ring buffer needs only atomic head and tail pointers and no mutex. If a record won't fit before the end, wrap early so every record stays contiguous and each read or write is a single `memcpy`.
-Why it is faster: —
-Applies elsewhere: a decoder thread feeding an audio callback; a SharedArrayBuffer ring between a worker and an AudioWorklet.
-Watch out: —
-Seen in mGBA: `RingFIFOWrite`/`RingFIFORead` run over a 2 MB buffer with a `maxalloc` wrap guard, and 4 KB VRAM payloads follow their headers inline. HEAD uses `ATOMIC_LOAD_PTR`/`ATOMIC_STORE_PTR` on `readPtr`/`writePtr`. e1ffc6858 2015-08 “GBA Video: Better threaded renderer using a new RingFIFO” · c14da05d8 2015-09 “Util: Use anonymousMemoryMap for RingFIFO memory”
 
 ### mgba-037 — Coalesce writes with a coarse dirty bitmap
 Lens: laziness · Source: mGBA

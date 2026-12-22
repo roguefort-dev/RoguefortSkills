@@ -2784,6 +2784,29 @@ if(fp) {
 
 ## curl-070 — Choose initial capacity from measured distributions
 
+### Generic form
+Before:
+```text
+function new_list():
+    return {items: array(1), n: 0}
+function add(l, x):
+    if l.n == len(l.items):
+        l.items = resized(l.items, l.n * 2)  // 1, 2, 4, 8: three moves for five items
+    l.items[l.n] = x
+    l.n += 1
+```
+After:
+```text
+function new_list():
+    return {items: array(8), n: 0}           // measured: 99% of the lists hold at most 8
+function add(l, x):
+    if l.n == len(l.items):
+        l.items = resized(l.items, l.n + floor(l.n / 2))     // rare, so grow gently
+    l.items[l.n] = x
+    l.n += 1
+// 3.7x for 3 items, 3-4.6x for 8; measure the distribution again when the use changes
+```
+
 ### curl 2f1dda9691 2026-08-21 · `lib/uint-hashset.h`
 Signal: a small growable set starts with an initial capacity below what the common workload fills, so it reallocates early in nearly every run.
 Source: https://github.com/curl/curl/commit/2f1dda9691 (curl)

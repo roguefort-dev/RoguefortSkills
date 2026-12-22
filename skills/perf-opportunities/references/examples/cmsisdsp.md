@@ -3111,6 +3111,27 @@ while (rowCnt > 0U)
 
 ## cmsisdsp-040 — Call vectorized library kernels instead of hand-written scalar loops
 
+### Generic form
+Before:
+```text
+function process(src, offset, dst, gain):    // offset may be none
+    for i in 0..len(src):
+        v = src[i] * gain
+        if offset != none:                   // tested again for every element
+            v += offset[i]
+        dst[i] = min(max(v, -1), 1)
+```
+After:
+```text
+function process(src, offset, dst, gain):
+    if offset == none:
+        scale_clamp(dst, src, gain, -1, 1)   // library kernels, vectorised
+        return
+    scale_add_clamp(dst, src, gain, offset, -1, 1)
+// one fused kernel; three separate library passes over memory can be slower than the plain loop
+// 10-13x for 4,096 values, 4-5x for 8, where a call through a library boundary costs more
+```
+
 ### CMSIS-DSP 43f79ca9 2020-12-07 · `Source/TransformFunctions/arm_rfft_q31.c` · `arm_rfft_q31`
 Signal: a plain scalar loop applying the same shift or scale to every element of an output buffer right after a vectorized transform, while a vectorized library helper for that operation exists.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/43f79ca9 (Apache-2.0)

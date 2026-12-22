@@ -1,0 +1,36 @@
+[
+ {
+  "dup": "mgba-036",
+  "canonical": "aeron-003",
+  "why": "Both write inline records into a single-producer, single-consumer byte ring",
+  "note": "A record that does not fit before the end wraps early, so every record stays contiguous."
+ },
+ {
+  "dup": "melonds-128",
+  "canonical": "rocksdb-082",
+  "why": "Both pass and iterate by reference to avoid hidden copies"
+ },
+ {
+  "dup": "mesen2-110",
+  "canonical": "redis-084",
+  "why": "Both keep per-call buffers and refill them",
+  "note": "A refresh thread and a display thread each need their own buffer, copied under a lock."
+ },
+ {
+  "dup": "pcsx2-219",
+  "canonical": "duckstation-201",
+  "why": "Both key converted textures by a hash of their source",
+  "note": "Hash the compact input, not the expanded output, and cap the cache by memory."
+ },
+ {
+  "dup": "pcsx2-216",
+  "canonical": "haproxy-064",
+  "why": "Both allocate a side table only when it is used"
+ },
+ {
+  "dup": "mesen2-057",
+  "canonical": "dolphin-213",
+  "why": "Both build an expensive object on first use",
+  "note": "Inside a loop, fetch the context at the first match and keep it for the remaining rounds."
+ }
+]

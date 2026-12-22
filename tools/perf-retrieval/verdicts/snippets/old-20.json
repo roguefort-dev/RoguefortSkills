@@ -1,0 +1,638 @@
+{
+ "aeron-058": {
+  "before": "function on_message(m, my_id):               // m: raw message with a sender id and an error text\n    text = decode_text(m)                    // allocates a string for every message\n    if m.id != my_id:\n        return none\n    return text",
+  "after": "function on_message(m, my_id):\n    if m.id != my_id:\n        return none\n    return decode_text(m)                    // only for the messages that use it\n// 15x when 1 message in 16 is for this client, nothing when all of them are\n// skipping a copy of 48 bytes without allocation gained 1.3x or nothing"
+ },
+ "duckdb-085": {
+  "before": "function hash_ignore_case(s):                // s: bytes\n    t = lower(s)                             // a whole copy, only to hash it\n    h = SEED\n    for c in t:\n        h = mix(h, c)\n    return h",
+  "after": "function hash_ignore_case(s):\n    h = SEED\n    for c in s:\n        h = mix(h, lower_byte(c))            // folded on the fly, no copy\n    return h\n// 4x for 12 bytes, 2x for 40, 1.35x for 400, where hashing itself dominates"
+ },
+ "duckstation-042": {
+  "before": "function literal(text):                      // runs each time the line with the literal runs\n    s = {refs: 1, bytes: copy(text)}         // heap block\n    return s\nfunction share(s):\n    s.refs += 1\n    return s\nfunction release(s):\n    s.refs -= 1\n    if s.refs == 0:\n        free(s)",
+  "after": "function literal(text):                      // text: static data\n    return {static: true, bytes: text}       // two words by value, or a constant made at build time\nfunction share(s):\n    if not s.static:\n        s.refs += 1\n    return s\nfunction release(s):\n    if s.static:\n        return\n    s.refs -= 1\n    if s.refs == 0:\n        free(s)\n// 20x for creating a literal and sharing it twice; other strings pay one extra branch"
+ },
+ "duckstation-347": {
+  "before": "function draw_counter(fps, ms):\n    s = format(\"FPS {} / {} ms\", fps, ms)    // a heap string for 20 characters\n    draw(s)",
+  "after": "function draw_counter(fps, ms):\n    buf = stack_bytes(64)                    // lives in the frame of this function\n    n = format_into(buf, \"FPS {} / {} ms\", fps, ms)     // returns the full length needed\n    if n <= 64:\n        draw(view(buf, 0, n))\n    else:\n        draw(format(\"FPS {} / {} ms\", fps, ms))         // rare: too long, use the heap\n// 1.5x when the text is formatted, 4x or more when bytes are only copied; draw must not keep the view"
+ },
+ "envoy-061": {
+  "before": "function to_json(rows):\n    tree = []                                // one object, one list and several strings per row\n    for r in rows:\n        append(tree, make_object(\"id\", r.id, \"name\", r.name))\n    return serialize(tree)",
+  "after": "function to_json(rows):\n    out = []\n    append(out, \"[\")\n    for i in 0..len(rows):\n        if i > 0:\n            append(out, \",\")\n        append(out, \"{'id':\", rows[i].id, \",'name':'\", escape(rows[i].name), \"'}\")\n    append(out, \"]\")\n    return join(out)                         // out stands for the output buffer: no pieces are kept\n// 4x for 200 rows with two fields; the text cannot be corrected once it is sent"
+ },
+ "envoy-063": {
+  "before": "function add(out, bytes):\n    append(out.pieces, {data: copy(bytes), done: none})",
+  "after": "function add(out, bytes, is_static, on_done):\n    if is_static:\n        append(out.pieces, {data: bytes, done: on_done})     // on_done may be none for constants\n    else:\n        append(out.pieces, {data: copy(bytes), done: none})\nfunction drain(out):\n    for p in out.pieces:\n        if p.done != none:\n            p.done()                         // tells the owner that the bytes are free again\n    clear(out.pieces)\n// 11x for a 24-byte constant (a copy costs one allocation), 14x for 2 KB, thousands for 64 KB\n// the bytes must stay unchanged until drain has run"
+ },
+ "envoy-064": {
+  "before": "function name_of(cluster):\n    return copy(cluster.name)                // every caller pays for a string of its own",
+  "after": "function name_of(cluster):\n    return view(cluster.name)                // valid as long as the cluster is not changed\nfunction owned_name_of(cluster):\n    return copy(cluster.name)                // for callers that keep it, such as async work\n// 20x per call for a name of 19 bytes"
+ },
+ "flycast-193": {
+  "before": "lines = []                                   // at most 100 strings, oldest first\nfunction log(time, msg):\n    if len(lines) == 100:\n        pop_front(lines)                     // frees a string\n    append(lines, format_line(time, msg))    // allocates one or more\nfunction history():\n    return lines",
+  "after": "slots = array(100, \"\")                       // fixed text slots of 128 bytes\nnext = 0\ncount = 0\nfunction log(time, msg):\n    slots[next] = cut(format_line(time, msg), 128)       // formatted straight into the slot\n    next = (next + 1) % 100\n    count = min(count + 1, 100)\nfunction history():\n    out = []\n    for i in 0..count:\n        append(out, slots[(next + 100 - count + i) % 100])\n    return out\n// 3.7x per message and no malloc, so it also works while a crash in malloc is logged\n// differs: longer lines are cut at 128 bytes"
+ },
+ "h2o-042": {
+  "before": "function send_frame(conn, producer):\n    data = producer.read(MAX_FRAME)          // the producer fills a buffer of its own\n    n = min(len(data), conn.window, len(conn.out) - conn.pos - 9)\n    write_header(conn.out, conn.pos, n)\n    copy_bytes(conn.out, conn.pos + 9, data, 0, n)\n    producer.unread(len(data) - n)\n    conn.pos += 9 + n\n    conn.window -= n",
+  "after": "function send_frame(conn, producer):\n    room = min(MAX_FRAME, conn.window, len(conn.out) - conn.pos - 9)\n    n = 0\n    if room > 0:\n        n = producer.read_into(conn.out, conn.pos + 9, room)     // decrypts or reads in place\n    write_header(conn.out, conn.pos, n)\n    conn.pos += 9 + n\n    conn.window -= n\n// 1.6-1.9x when producing costs about as much as a copy (16-256 KB), 1.0-1.3x for 1 KB\n// callers make sure there is room for the 9-byte header"
+ },
+ "h2o-046": {
+  "before": "function read_body(conn):\n    buf = buffer(64)                         // doubles again and again, copying each time\n    while conn.has_data():\n        append_bytes(buf, conn.next())\n    return buf",
+  "after": "function read_body(conn):\n    want = 64\n    if conn.declared_length != none:\n        want = max(64, min(conn.declared_length, 1 << 20))   // the peer sent it: clamp\n    buf = buffer(want)\n    while conn.has_data():\n        append_bytes(buf, conn.next())       // still grows if the declaration was wrong\n    return buf\n// 3x for 2 KB, about even for 60 KB, 4.5x for 1 MB"
+ },
+ "haproxy-064": {
+  "before": "function new_server(name):\n    return {name: name, check_buf: array(256)}       // also for servers without health checks\nfunction run_check(s):\n    s.check_buf[0] += 1\n    return s.check_buf[0]",
+  "after": "function new_server(name):\n    return {name: name, check_buf: none}\nfunction run_check(s):\n    if s.check_buf == none:\n        s.check_buf = array(256)             // can fail under load: handle that here\n    s.check_buf[0] += 1\n    return s.check_buf[0]\n// 2x per object and the memory saved when few use it; no loss measured when all of them do"
+ },
+ "mgba-059": {
+  "before": "queue = []\nfunction produce(frame):\n    if len(queue) == 2:\n        pop_front(queue)                     // frees the oldest frame\n    append(queue, copy(frame))               // allocates 150 KB per frame\nfunction consume():\n    if len(queue) == 0:\n        return none\n    return pop_front(queue)",
+  "after": "queue = []\nunused = [array(FRAME), array(FRAME), array(FRAME)]  // two queued, one shown\nfunction produce(frame):\n    if len(queue) == 2:\n        append(unused, pop_front(queue))     // late frames are overwritten, never waited for\n    b = pop(unused)\n    copy_into(b, frame)\n    append(queue, b)\nfunction consume(shown):                     // shown: the buffer returned last time, or none\n    if len(queue) == 0:\n        return shown                         // nothing new: keep showing the old one\n    if shown != none:\n        append(unused, shown)\n    return pop_front(queue)\n// 1.5x (native build 2.6x) for frames of 150 KB; differs: with nothing new, the old frame is returned"
+ },
+ "mgba-116": {
+  "before": "function reset(machine):\n    unmap(machine.ram)                       // or free\n    machine.ram = map_zeroed(RAM_SIZE)       // every page faults in again on first use",
+  "after": "function reset(machine):                     // ram was allocated once, when the machine was created\n    fill(machine.ram, 0)                     // pointers to it stay valid\n// 1.5x for 32 KB, 2x for 288 KB, 4.6x for 8 MB when all pages are used afterwards\n// for a big region that stays mostly untouched, fresh zero pages are cheaper"
+ },
+ "mgba-208": {
+  "before": "function make_event(address, value, width):\n    e = map()\n    put(e, new_string(\"address\"), box(address))      // a heap string and a heap value per field\n    put(e, new_string(\"value\"), box(value))\n    put(e, new_string(\"width\"), box(width))\n    return e",
+  "after": "KEYS = [\"address\", \"value\", \"width\"]         // static, made once\nfunction make_event(address, value, width):\n    return {keys: KEYS, values: [address, value, width]}     // the record lives on the stack\n// 30x for a record of 4 fields; the receiver must copy what it keeps after the call"
+ },
+ "nats-055": {
+  "before": "function header(msg, key):\n    from, to = find_value(msg, key)          // (-1, -1) when the key is absent\n    if from < 0:\n        return none\n    return copy(msg[from..to])",
+  "after": "function header(msg, key):\n    from, to = find_value(msg, key)\n    if from < 0:\n        return none\n    return {bytes: msg, start: from, len: to - from, cap: to - from}\n    // cap == len: an append by the caller must copy instead of writing into msg\n// 1.8x for a header of 90 bytes, where the search is half of the time\n// callers that keep the value longer than msg must copy it"
+ },
+ "nats-057": {
+  "before": "function frame(payload):\n    p = copy(payload)                        // a private copy, to add the line end\n    append_bytes(p, \"\\r\\n\")                  // may allocate and copy again\n    out = buffer()\n    append_bytes(out, \"PUB x\\r\\n\")\n    append_bytes(out, p)                     // and copied once more\n    return out",
+  "after": "function frame(payload):\n    out = buffer(len(payload) + 9)\n    append_bytes(out, \"PUB x\\r\\n\")\n    append_bytes(out, payload)\n    append_bytes(out, \"\\r\\n\")\n    return out\n// 3x for 100 bytes, 4-5x for 10 KB"
+ },
+ "aeron-056": {
+  "before": "function total(boxes):                       // list of pointers to heap integers\n    s = 0\n    for b in boxes:\n        s += b.value                         // one cache miss per element once they are scattered\n    return s",
+  "after": "function total(values):                      // plain array of integers\n    s = 0\n    for v in values:\n        s += v\n    return s\n// 15-35x for 1,000,000 values in random heap order, 1.2-6x for 1,000 in cache"
+ },
+ "netty-056": {
+  "before": "function request_flush(channel):\n    if channel.flush_queued:\n        return\n    channel.flush_queued = true\n    enqueue(make_task(flush_now, channel))   // allocates a task for each request\nfunction flush_now(channel):\n    channel.flush_queued = false\n    channel.flushes += 1",
+  "after": "function open(channel):\n    channel.flush_task = none\nfunction request_flush(channel):\n    if channel.flush_queued:\n        return                               // the one task must not be queued twice\n    channel.flush_queued = true\n    if channel.flush_task == none:\n        channel.flush_task = make_task(flush_now, channel)\n    enqueue(channel.flush_task)\nfunction flush_now(channel):\n    channel.flush_queued = false\n    channel.flushes += 1\n// 9x for queue and run, when the task itself does almost nothing"
+ },
+ "pcsx2-013": {
+  "before": "index = map()\nfunction block(pc):\n    b = get(index, pc)\n    if b == none:\n        if len(index) >= MAX_BLOCKS:\n            clear(index)                     // everything is compiled again\n            reset_code_buffer()\n        b = compile(pc)\n        put(index, pc, b)\n    return b",
+  "after": "index = map()                                // grows as needed\nfunction block(pc):\n    b = get(index, pc)\n    if b == none:\n        if code_buffer_left() < MAX_BLOCK_SIZE:      // the resource that really runs out\n            clear(index)\n            reset_code_buffer()\n        b = compile(pc)\n        put(index, pc, b)\n    return b\n// 30x with 6,000 live blocks and a limit of 4,096; nothing gained when the limit is never reached"
+ },
+ "pcsx2-182": {
+  "before": "function new_source(texture):\n    return {texture: texture, palette: array(256), valid: array(512)}\nfunction new_alias(source):                  // only forwards to source.texture\n    return new_source(source.texture)        // allocates and clears 3 KB that nobody reads",
+  "after": "function new_source(texture, is_alias = false):\n    if is_alias:\n        return {texture: texture, palette: none, valid: none}\n    return {texture: texture, palette: array(256), valid: array(512)}\nfunction new_alias(source):\n    return new_source(source.texture, true)\n// 85 ns -> 2 ns per alias; an alias must never reach code that uses the buffers"
+ },
+ "pebble-050": {
+  "before": "function open_scan():\n    return {heap: buffer(), key: buffer(), levels: buffer(), pos: buffer()}  // five allocations\nfunction close_scan(s):\n    free_all(s)",
+  "after": "pool = []\nfunction open_scan():\n    if len(pool) > 0:\n        return pop(pool)\n    return {heap: buffer(), key: buffer(), levels: buffer(), pos: buffer()}\nfunction close_scan(s):\n    clear(s.heap)                            // also drop every reference to data\n    clear(s.key)\n    clear(s.levels)\n    clear(s.pos)\n    if len(pool) < 16:\n        append(pool, s)\n    else:\n        free_all(s)\n// 22-27x for opening and closing (150 ns -> 7 ns); one pool per thread, or a lock is needed"
+ },
+ "pebble-060": {
+  "before": "function submit(queue, batch):\n    append(queue, copy(batch))               // the caller throws its batch away afterwards",
+  "after": "function submit(queue, batch):               // takes ownership: the caller must not touch it again\n    append(queue, batch)\n// 6.6x for 100 bytes, 9 us -> 6 ns for 100 KB"
+ },
+ "redis-084": {
+  "before": "function call(args):\n    argv = []\n    for x in args:\n        append(argv, new_buffer(x))          // one allocation per argument, plus the list\n    r = execute(argv, len(argv))\n    free_all(argv)\n    return r",
+  "after": "argv = []                                    // kept between calls\nfunction call(args):\n    for i in 0..len(args):\n        if i == len(argv):\n            append(argv, new_buffer(\"\"))\n        set_bytes(argv[i], args[i])          // reuses the capacity, grows only when needed\n    r = execute(argv, len(args))\n    drop_buffers_larger_than(argv, 4096)     // one huge request must not pin memory\n    return r\n// 24x for 3 short arguments; execute must not keep argv, and call must not run inside itself"
+ },
+ "rocksdb-079": {
+  "before": "function get_many(block, keys):\n    out = []\n    for k in keys:\n        add_ref(block)                       // one atomic per result, one more on release\n        append(out, {pos: find(block, k), owner: block})\n    return out",
+  "after": "function get_many(block, keys):\n    add_ref(block)                           // one for all of them\n    owner = {block: block, users: len(keys)} // plain counter while one thread holds the results\n    out = []\n    for k in keys:\n        append(out, {pos: find(block, k), owner: owner})\n    return out\nfunction release(result):\n    result.owner.users -= 1\n    if result.owner.users == 0:\n        drop_ref(result.owner.block)\n// 3-3.6x for 32 results of one block, 1.9x for one; call it with at least one key\n// one result that is kept keeps the whole block"
+ },
+ "rocksdb-080": {
+  "before": "function load_block(file, handle):\n    raw = read(file, handle.offset, handle.size)     // staging buffer\n    if handle.compressed:\n        return decompress(raw)\n    return copy(raw)                         // the transform is the identity: a wasted copy",
+  "after": "function load_block(file, handle):\n    if not handle.compressed:\n        block = buffer(handle.size)          // the buffer that the cache will own\n        read_into(file, handle.offset, block)\n        return block\n    raw = read(file, handle.offset, handle.size)\n    return decompress(raw)                   // straight into a buffer of the final size\n// 1.5x for blocks of 4 KB and 64 KB that are already in memory"
+ },
+ "rocksdb-081": {
+  "before": "function new_txn(options):\n    return {batch: allocate(new_batch()), options: add_ref(options)}\n    // two heap blocks, and an atomic count on something that outlives every transaction",
+  "after": "function new_txn(options):\n    return {batch: new_batch(), options: options}\n    // the batch is a member by value; options is a plain pointer\n// 2x for create, use and free; walking 200,000 of them 4x (native build 1.4x)\n// options must outlive the transaction, and a large member makes the parent costly to move"
+ },
+ "seastar-049": {
+  "before": "function is_sampled(p):\n    return header_of(p).sampled              // eight bytes in front of every object",
+  "after": "function is_sampled(p):                      // sampled objects come from pages of their own\n    return page_tag[p >> 12]                 // one byte per 4 KB page\n// 2.3-3.3x when the objects take 80 MB, nothing when they fit in the cache\n// and no header per object; each tag needs its own pools, so keep the tags few"
+ },
+ "seastar-051": {
+  "before": "function reply(items):\n    out = buffer()\n    for x in items:\n        append_bytes(out, header(x))\n        append_bytes(out, x.value)           // copies every payload\n        append_bytes(out, \"\\r\\n\")\n    return [out]",
+  "after": "function reply(items):\n    out = []                                 // pieces for one gather write\n    small = buffer()                         // headers and separators, copied together\n    for x in items:\n        append_bytes(small, header(x))\n        if len(x.value) < 200:\n            append_bytes(small, x.value)     // cheaper to copy than to describe\n        else:\n            append(out, small)\n            append(out, x.value)             // referenced: must not change until it is sent\n            small = buffer()\n        append_bytes(small, \"\\r\\n\")\n    append(out, small)\n    return out\n// 4-5x for values of 1 KB, 40x or more for 20 KB; 0.85-1.4x for 100 bytes, hence the limit"
+ },
+ "snes9x-068": {
+  "before": "function read_all(stream):\n    buf = zeroed_buffer(8 << 20)             // a guess; larger input is refused\n    n = 0\n    while not stream.at_end():\n        n += stream.read_into(buf, n, len(buf) - n)\n    return buf[0..n]",
+  "after": "function read_all(stream):\n    out = []                                 // grows by doubling\n    chunk = array(4096)                      // on the stack\n    while not stream.at_end():\n        n = stream.read_into(chunk, 0, 4096)\n        extend(out, chunk[0..n])\n    return out\n// 57x for 5 KB, 4x for 400 KB; the big buffer is 2x faster when 8 MB really arrive\n// if the size is known, allocate exactly that"
+ },
+ "tokio-042": {
+  "before": "function next_buffer(old):\n    return zeroed_buffer(capacity(old))      // one big message made it big for ever",
+  "after": "function next_buffer(old, need):             // need: bytes that must fit now\n    return zeroed_buffer(max(need, 1024))\n// 18x after a message of 64 KB, 400x after 4 MB, when 200 bytes are needed\n// if every message is large, starting small costs growth copies: measure the usual size"
+ },
+ "varnish-068": {
+  "before": "function log_line(fields):\n    buf = allocate(256)\n    n = format_line(buf, fields)\n    write_log(buf, n)\n    free(buf)",
+  "after": "function log_line(fields):\n    buf = stack_bytes(256)                   // fixed and small: no call, already in cache\n    n = format_line(buf, fields)\n    write_log(buf, n)\n// 4.5-8x for the buffer alone (26 ns -> 3-6 ns)\n// only for sizes fixed at build time and small: every thread reserves the deepest stack"
+ },
+ "tigerbeetle-051": {
+  "before": "function broadcast(msg, peers):\n    for p in peers:\n        append(p.queue, copy(msg))           // one buffer per destination",
+  "after": "function broadcast(msg, peers):              // the sender holds one reference itself\n    msg.refs += len(peers)\n    for p in peers:\n        append(p.queue, msg)\nfunction sent(msg):\n    msg.refs -= 1\n    if msg.refs == 0:\n        append(free_buffers, msg)\n// 6x for 128 bytes to 5 peers, 14x for 8 KB; msg must not change while anyone refers to it"
+ },
+ "libuv-030": {
+  "before": "function open_file(req, path, callback):\n    req.path = copy(path)                    // needed only if the work runs later\n    if callback == none:\n        r = do_open(req.path)\n        free(req.path)\n        return r\n    submit(req, callback)\n    return 0",
+  "after": "function open_file(req, path, callback):\n    if callback == none:\n        return do_open(path)                 // borrowed: the caller is waiting anyway\n    req.path = copy(path)                    // freed after the callback\n    submit(req, callback)\n    return 0\n// 23 ns saved per synchronous call; small next to a real open, larger for cheap operations\n// the synchronous path must not change the borrowed bytes"
+ },
+ "libuv-038": {
+  "before": "function create_thread(entry, arg):\n    box = allocate({entry: entry, arg: arg})\n    return os_create_thread(trampoline, box)\nfunction trampoline(box):\n    entry = box.entry\n    arg = box.arg\n    free(box)\n    entry(arg)",
+  "after": "function create_thread(entry, arg):\n    return os_create_thread(entry, arg)      // the system passes the argument through itself\n// 38 ns -> 3 ns around the call, invisible next to starting a thread\n// also applies to timers and callbacks; the two function types must have the same calling convention"
+ },
+ "curl-070": {
+  "before": "function new_list():\n    return {items: array(1), n: 0}\nfunction add(l, x):\n    if l.n == len(l.items):\n        l.items = resized(l.items, l.n * 2)  // 1, 2, 4, 8: three moves for five items\n    l.items[l.n] = x\n    l.n += 1",
+  "after": "function new_list():\n    return {items: array(8), n: 0}           // measured: 99% of the lists hold at most 8\nfunction add(l, x):\n    if l.n == len(l.items):\n        l.items = resized(l.items, l.n + floor(l.n / 2))     // rare, so grow gently\n    l.items[l.n] = x\n    l.n += 1\n// 3.7x for 3 items, 3-4.6x for 8; measure the distribution again when the use changes"
+ },
+ "nginx-065": {
+  "before": "function compress(data, level):\n    s = lib_init(level, malloc, free)        // five separate allocations inside\n    r = lib_run(s, data)\n    lib_end(s)\n    return r",
+  "after": "function compress(data, level):\n    size = lib_memory_needed(level) + 5 * 16 // the formula from its manual, plus rounding\n    arena = {base: malloc(size), size: size, used: 0}\n    alloc = bind(arena_alloc, arena)\n    s = lib_init(level, alloc, arena_free)\n    r = lib_run(s, data)\n    lib_end(s)\n    free(arena.base)\n    return r\nfunction arena_alloc(arena, n):\n    n = (n + 15) & ~15\n    if arena.used + n > arena.size:\n        return malloc(n)                     // another library version may need more\n    arena.used += n\n    return arena.base + arena.used - n\nfunction arena_free(p):                      // must free the blocks that came from malloc\n    free_if_outside(p)\n// 4.5x for 5 blocks of 233 KB together, 6x for small ones; the work itself is not included"
+ },
+ "nats-062": {
+  "before": "function get_block(size):\n    return allocate(size)\nfunction put_block(b):\n    free(b)",
+  "after": "CLASSES = [65536, 2097152, 8388608]\npools = [[], [], []]                         // at most 8 blocks each\nfunction get_block(size):\n    for c in 0..3:\n        if size <= CLASSES[c]:\n            if len(pools[c]) > 0:\n                return pop(pools[c])\n            return allocate(CLASSES[c])      // always the full class size\n    return allocate(size)\nfunction put_block(b):                       // nobody may still hold a view into b\n    for c in 0..3:\n        if capacity(b) == CLASSES[c] and len(pools[c]) < 8:\n            append(pools[c], b)\n            return\n    free(b)                                  // odd sizes never enter a pool\n// 3-4x for 64 KB blocks filled to 10%, 16x for 2 MB blocks (page faults)"
+ },
+ "nats-063": {
+  "before": "function flush(conn):\n    write(conn.socket, conn.pending)\n    conn.pending = []                        // grows from nothing again before the next flush",
+  "after": "function flush(conn):                        // conn.spare: starts as an empty buffer\n    full = conn.pending\n    conn.pending = conn.spare                // new data goes here while the write runs\n    write(conn.socket, full)\n    if capacity(full) <= MAX_KEPT:\n        clear(full)\n        conn.spare = full\n    else:\n        conn.spare = []                      // do not pin the memory of a burst\n// 7x for 1 KB per flush, 1.6x for 100 KB; write must be finished with the bytes when it returns"
+ },
+ "sqlite-073": {
+  "before": "function balance(pages):\n    cells = array(MAX_CELLS * len(pages))    // the theoretical maximum\n    n = 0\n    for p in pages:\n        for c in p.cells:\n            cells[n] = c\n            n += 1\n    return cells[0..n]",
+  "after": "function balance(pages):\n    total = 0\n    for p in pages:\n        total += len(p.cells)                // known already, one addition per page\n    cells = array(total)\n    n = 0\n    for p in pages:\n        for c in p.cells:\n            cells[n] = c\n            n += 1\n    return cells\n// 45x for 200 cells against a maximum of 65,536; 8x for 4,000"
+ },
+ "envoy-079": {
+  "before": "function count(stats, name):\n    stats[find(stats.index, name)] += 1      // hashes and compares the name for every request",
+  "after": "function make_filter(stats, names):          // names: every value the library can produce\n    f = {ids: []}\n    for n in names:\n        append(f.ids, find(stats.index, n))  // once, at construction\n    return f\nfunction count(stats, f, which):             // which: position in names\n    stats[f.ids[which]] += 1\n// 24-37x for 16 names of 27 bytes, 45x for 2,000; other names still need the lookup"
+ },
+ "haproxy-078": {
+  "before": "function may_reuse(srv):                     // for every request\n    if not (srv.always or srv.mode == SAFE):\n        return false\n    if srv.private and srv.mode == NEVER:\n        return false\n    return srv.max - srv.min > 8",
+  "after": "function finish_config(srv):                 // after parsing, and after every runtime change\n    srv.may_reuse = compute_may_reuse(srv)\nfunction compute_may_reuse(srv):\n    if not (srv.always or srv.mode == SAFE):\n        return false\n    if srv.private and srv.mode == NEVER:\n        return false\n    return srv.max - srv.min > 8\nfunction may_reuse(srv):\n    return srv.may_reuse\n// 3.5-4x for four option checks (1.8 ns -> 0.5 ns); more when the check follows pointers"
+ },
+ "nginx-079": {
+  "before": "function route(uri, rules):\n    for r in rules:\n        if run(compile(r.pattern), uri):     // compiled again for each request\n            return r.target\n    return none",
+  "after": "function load(rules):                        // at configuration time; errors show up here too\n    for r in rules:\n        r.program = compile(r.pattern)\nfunction route(uri, rules):\n    for r in rules:\n        if run(r.program, uri):\n            return r.target\n    return none\n// 8x for a glob of 14 characters; a real regular expression costs far more to compile"
+ },
+ "nginx-082": {
+  "before": "function seal(conn, packet):\n    ctx = cipher_new(conn.key)               // allocates and expands the key each time\n    out = cipher_run(ctx, packet.nonce, packet.data)\n    cipher_free(ctx)\n    return out",
+  "after": "function set_key(conn, key):                 // at the start, and at every key change\n    if conn.ctx != none:\n        cipher_free(conn.ctx)\n    conn.ctx = cipher_new(key)\nfunction seal(conn, packet):\n    return cipher_run(conn.ctx, packet.nonce, packet.data)    // the nonce resets the state\n// 3.4-4x for packets of 16 bytes, 1.8x or more for 64, 1.1-1.9x for 512\n// one context per thread or connection: it is not safe to share while in use"
+ },
+ "nginx-083": {
+  "before": "function on_request(conn, req):\n    req.server = get(servers_by_address, conn.local_address)\n    handle(req)",
+  "after": "function on_connect(conn):\n    conn.default_server = get(servers_by_address, conn.local_address)\nfunction on_request(conn, req):\n    req.server = conn.default_server         // every kept-alive request reuses it\n    handle(req)\n// 13 ns -> 0.2 ns per request; the choice by Host header still belongs to the request\n// a reload must not free the server while connections point to it"
+ },
+ "nginx-084": {
+  "before": "function load_ranges(text):\n    list = []\n    for line in split_lines(text):\n        append(list, parse_range(line))\n    return build_sorted(list)",
+  "after": "function save_ranges(ranges, text):          // written after a full parse\n    return {magic: MAGIC, version: 3, source: stamp(text), crc: checksum(ranges), body: copy(ranges)}\nfunction load_ranges(text, image):\n    if image != none and image.magic == MAGIC and image.version == 3:\n        if image.source == stamp(text) and image.crc == checksum(image.body):\n            return relocate(image.body)      // one read; offsets become pointers\n    list = []\n    for line in split_lines(text):\n        append(list, parse_range(line))\n    return build_sorted(list)\n// 33-58x for 20,000 address ranges, checksum included\n// the image depends on word size, byte order and layout: put them into the version check"
+ },
+ "postgresql-105": {
+  "before": "function resolve(op, left, right):\n    for schema in search_path:               // one lookup per schema until something matches\n        f = lookup(schema, op, left, right)\n        if f != none:\n            return f\n    return none",
+  "after": "memo = map()                                 // cleared by every catalog or path change\nfunction resolve(op, left, right):\n    key = make_key(op, left, right)          // must hold every input that decides the answer\n    f = get(memo, key)\n    if f != none:\n        return f\n    for schema in search_path:\n        f = lookup(schema, op, left, right)\n        if f != none:\n            put(memo, key, f)\n            return f\n    return none                              // a miss is not remembered\n// 3.6x when the match is in the 4th schema, about even when it is in the 1st"
+ },
+ "postgresql-111": {
+  "before": "function same_expr(a, b):                    // called for many pairs during a search\n    if a.op != b.op or a.value != b.value or len(a.args) != len(b.args):\n        return false\n    for i in 0..len(a.args):\n        if not same_expr(a.args[i], b.args[i]):\n            return false\n    return true",
+  "after": "known = map()                                // lives as long as one search\nfunction intern(op, value, args):            // args are interned nodes already\n    key = make_key(op, value, ids_of(args))\n    n = get(known, key)\n    if n == none:\n        n = {id: len(known), op: op, value: value, args: args}\n        put(known, key, n)\n    return n\nfunction same_expr(a, b):\n    return a.id == b.id\n// comparing: 25x for trees of 7 nodes, 200x or more for 63; building costs one lookup per node\n// interned nodes must never be changed; costs and other derived values can be kept on them"
+ },
+ "postgresql-115": {
+  "before": "function fetch_range(index, lo, count):      // index: {key, value}, sorted, keys are unique\n    out = []\n    for k in lo..lo + count:\n        p = lower_bound(index, k)            // a full descent per key\n        if p < len(index) and index[p].key == k:\n            append(out, index[p].value)\n    return out",
+  "after": "function fetch_range(index, lo, count):\n    out = []\n    p = lower_bound(index, lo)               // one descent, then neighbours\n    while p < len(index) and index[p].key < lo + count:\n        append(out, index[p].value)\n        p += 1\n    return out\n// 3-4x for 16 keys, 20x for 200, about even for 2 (index of 1,000,000)\n// only when the wanted keys are close together"
+ },
+ "redis-106": {
+  "before": "function is_expired(entry):\n    return read_clock() >= entry.expires     // one clock read per key",
+  "after": "now = read_clock()                           // so that the first use is right\nfunction on_loop_pass():                     // at the start of every pass and after long work\n    now = read_clock()\nfunction is_expired(entry):\n    return now >= entry.expires              // late by at most one pass\n// 25 ns -> 0.3 ns per read\n// measure durations with a real clock, never with the cached value"
+ },
+ "rocksdb-104": {
+  "before": "function read_from(file, key):\n    r = table_cache_get(file.number)         // hash, lock, reference count\n    v = r.get(key)\n    table_cache_release(r)\n    return v",
+  "after": "function open_db(files, keep_all_open):\n    for f in files:\n        f.reader = none\n        if keep_all_open:\n            f.reader = open_reader(f.number) // stays open as long as the file object lives\nfunction read_from(file, key):\n    if file.reader != none:\n        return file.reader.get(key)\n    r = table_cache_get(file.number)\n    v = r.get(key)\n    table_cache_release(r)\n    return v\n// 26-29x for reaching the reader (20 ns -> 0.7 ns, one thread), more when threads share the lock\n// descriptors and memory now grow with the number of files"
+ },
+ "tokio-052": {
+  "before": "function start_timer(t, when):\n    if t.driver == none:\n        t.driver = current_context().driver  // thread-local lookup and a counted reference\n    t.driver.arm(t, when)",
+  "after": "function new_timer():\n    return {driver: current_context().driver}        // fails here when there is no context\nfunction start_timer(t, when):\n    t.driver.arm(t, when)\n// 5x against a context lookup per use (3.7 ns -> 0.7 ns); against the test above only a branch is saved\n// not for objects that are often created and never used"
+ },
+ "jemalloc-074": {
+  "before": "// four separate thread-local variables: tls_count, tls_bytes, tls_cache, tls_seed\nfunction on_alloc(n):\n    tls_set(tls_count, tls_get(tls_count) + 1)       // each access finds its address again\n    tls_set(tls_bytes, tls_get(tls_bytes) + n)\n    tls_set(tls_seed, step(tls_get(tls_seed)))\n    return pop_cache(tls_get(tls_cache), n)",
+  "after": "// one thread-local struct {count, bytes, seed, cache}; the cache is embedded, not a pointer\nfunction on_alloc(n):\n    t = tls_get(tls_state)                   // one address, then fixed offsets\n    t.count += 1\n    t.bytes += n\n    t.seed = step(t.seed)\n    return pop_cache(t.cache, n)\n// 3.6-4x for four fields on Windows (8.7 ns -> 2.4 ns)\n// compilers that keep the thread pointer in a register gain less"
+ },
+ "memcached-060": {
+  "before": "function find_victim(list):\n    it = list.tail\n    while it != none:\n        if it.refs == 0:\n            return it\n        it = it.prev                         // passes every pinned item, with the lock held\n    return none",
+  "after": "function find_victim(list):\n    it = list.tail\n    tries = 5\n    while it != none and tries > 0:\n        if it.refs == 0:\n            return it\n        next = it.prev\n        move_to_head(list, it)               // pinned: out of the way for the next search\n        it = next\n        tries -= 1\n    return none                              // the caller fails or goes over its limit a little\n// 200x or more per search with 1,000 pinned items at the tail in random memory, nothing without them\n// differs: may return none although a free item exists further up"
+ },
+ "dolphin-083": {
+  "before": "function call_list(addr, size):\n    for c in decode(memory[addr..addr + size]):      // the same list, frame after frame\n        emit(c)",
+  "after": "recorded = map()                             // needs a size limit\nfunction call_list(addr, size):\n    data = memory[addr..addr + size]\n    h = hash(data)\n    key = make_key(addr, size)\n    r = get(recorded, key)\n    if r == none or r.hash != h:             // new, or the program changed the list\n        r = {hash: h, output: decode(data)}\n        put(recorded, key, r)\n    emit_all(r.output)                       // one bulk copy, nothing is parsed\n// 1.8-1.9x for 300 small vertices, hashing included; more when decoding costs more than hashing\n// lists that depend on registers set outside must include those registers in the key"
+ },
+ "kafka-082": {
+  "before": "function write_record(out, rec, schema):\n    tree = []\n    for f in schema:                         // one generic node per field\n        append(tree, {type: f.type, value: read_field(rec, f.name)})\n    for n in tree:\n        if n.type == \"int64\":\n            put_int(out, n.value, 8)\n        else if n.type == \"int32\":\n            put_int(out, n.value, 4)\n        else:\n            put_int(out, n.value, 2)",
+  "after": "// generated from the schema at build time\nfunction write_record(out, rec):\n    put_int(out, rec.offset, 8)\n    put_int(out, rec.partition, 2)\n    put_int(out, rec.size, 4)\n    put_int(out, rec.time, 8)\n// 39x for a record of 4 integers; about half of it is the list that holds the tree\n// generate again whenever the schema changes"
+ },
+ "nats-089": {
+  "before": "function hash(key):                          // FNV-1a: one multiplication per byte\n    h = OFFSET\n    for c in key:\n        h = (h ^ c) * PRIME\n    return h",
+  "after": "function hash(key):\n    n = len(key)\n    if n <= 8:                               // short keys: no setup, no tail to copy\n        h = OFFSET\n        for c in key:\n            h = (h ^ c) * PRIME\n        return h\n    h = n\n    i = 0\n    while i + 8 <= n:\n        h = fold((h ^ load64(key, i)) * K)   // fold(x) = x ^ (x >> 32)\n        i += 8\n    return fold((h ^ load_last_bytes(key, i)) * K)\n// eight bytes at a time: 1.4x for 20 bytes, 5.4x for 1,000, but only 0.5-0.6x for 4 to 8 bytes\n// differs: other hash values, so not for hashes that are stored; keys from attackers need a secret seed"
+ },
+ "aeron-003": {
+  "before": "function send(queue, bytes):\n    append(queue, {data: copy(bytes)})       // two allocations, freed by the other thread\nfunction drain(queue, handle):\n    while len(queue) > 0:\n        m = pop_front(queue)\n        handle(m.data)",
+  "after": "function send(r, bytes):                     // r.size: power of two; records start at multiples of 8\n    need = (4 + len(bytes) + 7) & ~7\n    at = r.tail & (r.size - 1)\n    pad = 0\n    if at + need > r.size:\n        pad = r.size - at                    // does not fit before the end: skip to the start\n    if r.tail + pad + need - acquire(r, \"head\") > r.size:\n        return false                         // full: the caller waits or drops\n    if pad > 0:\n        store32(r.mem, at, SKIP)\n        at = 0\n    store32(r.mem, at, len(bytes))\n    store_bytes(r.mem, at + 4, bytes)\n    release(r, \"tail\", r.tail + pad + need)  // publishes the record\n    return true\n// 19x for records of 40 bytes on one thread (49 ns -> 2.6 ns)\n// the reader follows the lengths, jumps to the start at SKIP, then moves head once per batch\n// one writer and one reader; records larger than half the ring may never fit"
+ },
+ "duckstation-157": {
+  "before": "function fade(dst, src, amount, step):\n    for i in 0..len(src):\n        dst[i] = max(src[i] - amount, 0)\nfunction column(x, width):                   // width: a power of two, known only at run time\n    return floor(x / width)",
+  "after": "function fade(dst, src, amount):\n    if amount == 0:\n        copy_bytes(dst, src)                 // the identity\n        return\n    for i in 0..len(src):\n        dst[i] = max(src[i] - amount, 0)\nfunction column(x, width_shift):             // width_shift = log2(width), stored next to width\n    return x >> width_shift                  // x must not be negative, or rounding differs\n// the shift: 14x (native build 34x) over a division by a variable in a loop\n// the copy: no gain for bytes, where the compiler vectorises the loop; more for costly arithmetic"
+ },
+ "duckstation-062": {
+  "before": "function next_event(timer):\n    return 512                               // \"ask again soon\": 99 of 100 wake-ups do nothing\nfunction run_until(timer, end):\n    now = 0\n    while now < end:\n        d = min(next_event(timer), end - now)\n        now += d\n        advance(timer, d)",
+  "after": "function next_event(timer):                  // cycles until the next interrupt can happen\n    left = timer.target - timer.count\n    if left <= 0:                            // past the target: it must wrap first\n        left += timer.period\n    return left\nfunction run_until(timer, end):\n    now = 0\n    while now < end:\n        d = min(next_event(timer), end - now)\n        now += d\n        advance(timer, d)\n// 70-80x less scheduler time with one interrupt in 100 polls\n// a write to count, target or mode must compute the event again"
+ },
+ "flycast-085": {
+  "before": "function step(cpu, w):\n    op = w & 7\n    d = (w >> 3) & 31\n    a = (w >> 8) & 31\n    b = (w >> 13) & 31\n    imm = w >>> 16                           // every field, for every instruction\n    if op == 1:\n        cpu.r[d] = cpu.r[a] + cpu.r[b]\n    else if op == 2:\n        cpu.r[d] = imm",
+  "after": "function step(cpu, w):\n    if w == 0:                               // no operation: frequent in sparse programs\n        return\n    op = w & 7\n    if op == 1:\n        cpu.r[(w >> 3) & 31] = cpu.r[(w >> 8) & 31] + cpu.r[(w >> 13) & 31]\n    else if op == 2:\n        cpu.r[(w >> 3) & 31] = w >>> 16      // only what this case needs\n// 2.2-2.8x with 30% zero instructions, when the unused fields are really computed\n// an optimising compiler often removes unused decoding by itself: look at the code"
+ },
+ "flycast-016": {
+  "before": "function run(cpu, end):\n    while cpu.now < end:\n        cpu.now += run_block(cpu)            // returns the cycles that the block took\n        check_timers(cpu)                    // after every block\n        check_interrupts(cpu)",
+  "after": "function run(cpu, end):\n    while cpu.now < end:\n        budget = SLICE                       // 448 cycles\n        while budget > 0:\n            used = run_block(cpu)\n            budget -= used\n            cpu.now += used\n        check_timers(cpu)\n        check_interrupts(cpu)\n// 0.98-1.26x when the checks are five loads and compares; it pays when they are calls or locks\n// differs: events are seen up to one slice late, and the run may pass end by one slice"
+ },
+ "liquiddsp-008": {
+  "before": "function decode(soft):                       // soft[i] > 0 means that bit i is probably 1\n    best = none\n    best_score = -INF\n    for w in 0..4096:                        // all codewords of a (24, 12) code\n        s = score(CODE[w], soft)             // sum of soft[i] over ones, minus the zeros\n        if s > best_score:\n            best = CODE[w]\n            best_score = s\n    return best",
+  "after": "function decode(soft):\n    c0 = CODE[hard_bits(soft)]               // the codeword of the 12 data bits as received\n    best = c0\n    best_score = score(c0, soft)\n    for d in NEAREST:                        // the 759 codewords of weight 8 (linear code)\n        s = score(c0 ^ d, soft)\n        if s > best_score:\n            best = c0 ^ d\n            best_score = s\n    return best\n// 5x; differs: an approximation, wrong when the sent word is no neighbour of c0\n// the same results at light noise; measure the error rate at the noise you expect"
+ },
+ "melonds-147": {
+  "before": "function resample(input, k):                 // k input samples per output sample (box filter)\n    out = []\n    for i in 0..floor(len(input) / k):\n        s = 0\n        for j in i * k..i * k + k:           // reads every sample, also of a steady signal\n            s += input[j]\n        append(out, s / k)\n    return out",
+  "after": "function resample(changes, n, k):            // changes: {time, delta}; before the first the level is 0\n    m = floor(n / k)\n    d = array(m + 1)\n    for c in changes:\n        i = floor(c.time / k)\n        if i < m:\n            f = c.time % k                   // the step is split between two outputs\n            d[i] += c.delta * (k - f)\n            d[i + 1] += c.delta * f\n    out = []\n    level = 0\n    for i in 0..m:\n        level += d[i]\n        append(out, level / k)\n    return out\n// 2.7-3.4x with a change every 200 samples, 0.06-0.08x with one every 2: only for square-like signals\n// a band-limited step kernel in place of the two-way split removes most of the aliasing"
+ },
+ "netty-004": {
+  "before": "function pending(queue):                     // called on every pass of the event loop\n    n = 0\n    node = queue.head\n    while node != none:\n        n += 1                               // one cache miss per waiting task\n        node = node.next\n    return n\nfunction should_run(queue):\n    return pending(queue) > 0",
+  "after": "function should_run(queue):\n    return queue.head != none                // the question was only: is there any?\nfunction push(queue, node):\n    node.next = queue.head\n    queue.head = node\n    queue.count += 1                         // atomic when several threads push\nfunction pending(queue):\n    return queue.count                       // for the callers that need the number\n// 15x for 10 waiting tasks, 12 us -> 0.2 ns for 10,000 in random memory\n// under concurrent pushes the count is a snapshot, as the walk was"
+ },
+ "nginx-003": {
+  "before": "function wait_time(conns, now):\n    first = INF\n    for c in conns:                          // looks at every connection on each pass\n        first = min(first, c.deadline)\n    return max(first - now, 0)",
+  "after": "function wait_time(heap, now):               // min-heap (or tree) of deadlines\n    if len(heap) == 0:\n        return INF                           // nothing to wait for but input\n    return max(heap[0].deadline - now, 0)\nfunction expire(heap, now):\n    while len(heap) > 0 and heap[0].deadline <= now:\n        on_timeout(heap_pop(heap))\n// next expiry plus one replacement: 12-37x for 1,000 timers, 670x or more for 100,000\n// nothing for 10; if timers are reset all the time, set the new deadline only when the old one fires"
+ },
+ "pebble-009": {
+  "before": "function find(t, key):                       // chained: one heap node per entry\n    n = t.buckets[hash(key) & (len(t.buckets) - 1)]\n    while n != none:\n        if n.key == key:\n            return n.value\n        n = n.next\n    return none",
+  "after": "function find(t, key):                       // t.slots: {used, key, value}; at least one slot unused\n    i = hash(key) & (len(t.slots) - 1)\n    while t.slots[i].used:\n        if t.slots[i].key == key:\n            return t.slots[i].value\n        i = (i + 1) & (len(t.slots) - 1)\n    return none\n// 1.4x for 500,000 entries (half full); 0.8x for 500 entries, all in cache: measure your size\n// deleting must move later entries back or leave a marker"
+ },
+ "postgresql-015": {
+  "before": "function split(pages, p):                    // page p is full\n    page = pages[p]\n    half = floor(len(page) / 2)\n    insert_at(pages, p + 1, page[half..len(page)])\n    truncate(page, half)                     // ascending keys leave every page half empty",
+  "after": "function split(pages, p, new_key):\n    page = pages[p]\n    at = floor(len(page) / 2)\n    if p == len(pages) - 1 and new_key > page[len(page) - 1]:\n        at = len(page)                       // ascending: keep this page full\n    insert_at(pages, p + 1, page[at..len(page)])\n    truncate(page, at)\n// if at == len(page), the new page is empty and takes the new key as its first one\n// 100,000 ascending keys: 782 pages instead of 1,562, and 1.26x faster; random keys: no change"
+ },
+ "ppsspp-112": {
+  "before": "function end_frame(cache, frame):\n    for k, e in cache:                       // every entry, every frame\n        if e.last_used + 200 < frame:\n            drop(cache, k)",
+  "after": "function end_frame(cache, frame):\n    if frame % 32 != 0:\n        return                               // entries live up to 31 frames longer\n    max_age = 200\n    if cache.bytes > HIGH_WATER:\n        max_age = 30                         // memory is short: be strict\n    for k, e in cache:\n        if e.last_used + max_age < frame:\n            drop(cache, k)\n// 31x for 5,000 entries; the scan costs the same as before, once in 32 frames\n// a tick that costs 90 us instead of 3 us can still be seen: spread it if that matters"
+ },
+ "redis-021": {
+  "before": "function sort(v, lo, hi):                    // sorts v[lo..hi]\n    if hi - lo <= 16:\n        insertion_sort(v, lo, hi)\n        return\n    m = partition(v, lo, hi, v[lo])          // sorted input: every split is 0 against n - 1\n    sort(v, lo, m)\n    sort(v, m, hi)",
+  "after": "function sort(v, lo, hi, depth):             // first call: depth = 2 * log2(hi - lo)\n    if hi - lo <= 16:\n        insertion_sort(v, lo, hi)\n        return\n    if depth <= 0:\n        heap_sort(v, lo, hi)                 // never worse than n log n\n        return\n    m = partition(v, lo, hi, v[lo])\n    sort(v, lo, m, depth - 1)\n    sort(v, m, hi, depth - 1)\n// 5-10x for 1,000 values that are already sorted, without limit as n grows; random input: no loss\n// partition must leave at least one value on each side"
+ },
+ "sqlite-016": {
+  "before": "function merge_runs(runs):\n    out = []\n    for r in runs:                           // each run is sorted and starts after the last one\n        extend(out, r)\n    sort(out)                                // changes nothing, ever\n    return out",
+  "after": "function merge_runs(runs):\n    out = []\n    for r in runs:\n        extend(out, r)\n    assert(is_sorted(out))                   // debug builds only\n    return out\n// 1.8-2.2x for 20,000 values, with a sort that notices sorted input; far more with one that does not\n// if damaged input can break the order, check it once where it enters"
+ },
+ "snes9x-024": {
+  "before": "function filter_line(src):                   // full width, halved by a later stage\n    full = []\n    prev = 0\n    for x in src:\n        append(full, (prev + x) >> 1)        // carries state from pixel to pixel\n        prev = x\n    out = []\n    for i in 0..floor(len(src) / 2):\n        append(out, full[2 * i + 1])\n    return out",
+  "after": "function filter_line(src):\n    out = []\n    for i in 0..floor(len(src) / 2):\n        append(out, (src[2 * i] + src[2 * i + 1]) >> 1)      // pairs are independent\n    return out\n// 3.2x for 100,000 samples, and every later stage has half the data\n// only when nobody shows the full width"
+ },
+ "duckstation-201": {
+  "before": "function get_texture(addr, size, format):\n    e = get(by_address, make_key(addr, size, format))\n    if e == none or e.stale:                 // a write came near, or the data moved\n        e = {stale: false, image: decode(memory[addr..addr + size], format)}\n        put(by_address, make_key(addr, size, format), e)\n    return e.image",
+  "after": "function get_texture(addr, size, format):\n    key = make_key(addr, size, format)\n    e = get(by_address, key)\n    if e != none and not e.stale:            // no page of it was written: no hash needed\n        return e.image\n    data = memory[addr..addr + size]\n    h = make_key(hash128(data), size, format)\n    image = get(by_content, h)               // the same bytes, perhaps from another address\n    if image == none:\n        image = decode(data, format)\n        put(by_content, h, image)            // needs a memory limit\n    put(by_address, key, {stale: false, image: image})\n    return image\n// 22-27x for 16 KB of source seen before (14 us -> 0.5 us)\n// data that changes every frame pays the hash on top of the decoding"
+ },
+ "ares-007": {
+  "before": "function advance(threads, i, ticks):\n    threads[i].ticks += ticks\nfunction is_ahead(a, b):                     // compares ticks / frequency without dividing\n    return a.ticks * b.frequency > b.ticks * a.frequency     // needs 128 bits",
+  "after": "function set_frequency(t, hz):               // at the start and at every speed change\n    t.scale = floor(SECOND / hz)             // SECOND = 2^62 / (seconds between two rebases)\nfunction advance(threads, i, ticks):\n    threads[i].clock += ticks * threads[i].scale\nfunction is_ahead(a, b):\n    return a.clock > b.clock\nfunction rebase(threads):                    // every so often, before a clock can overflow\n    low = threads[0].clock\n    for t in threads:\n        low = min(low, t.clock)\n    for t in threads:\n        t.clock -= low\n// 1.5x per step with a compare, and a speed change keeps the elapsed time right\n// scale is rounded down: the drift is below one part in SECOND / hz"
+ },
+ "jemalloc-022": {
+  "before": "function refill(cache, arena, n):\n    for i in 0..n:\n        lock(arena)\n        append(cache, take_one(arena))\n        arena.live += 1\n        unlock(arena)",
+  "after": "function refill(cache, arena, n):\n    lock(arena)\n    got = take_many(arena, cache, n)         // appends to cache, may return fewer than n\n    arena.live += got\n    unlock(arena)\n    return got\n// 20x for 32 items without contention, more with it\n// keep n small enough that others do not wait long; per-item rules such as sampling still apply"
+ },
+ "jemalloc-027": {
+  "before": "function print_stats(write):                 // write may be a raw system call\n    for s in stats:\n        write(s.name)\n        write(\": \")\n        write(s.value)\n        write(\"\\n\")",
+  "after": "function print_stats(write):\n    out = {buf: allocate(65536), used: 0, write: write}      // buf may be none\n    for s in stats:\n        put(out, s.name)\n        put(out, \": \")\n        put(out, s.value)\n        put(out, \"\\n\")\n    flush(out)                               // on error paths too\nfunction put(out, bytes):\n    if out.buf == none or len(bytes) > len(out.buf):\n        flush(out)\n        out.write(bytes)\n        return\n    if out.used + len(bytes) > len(out.buf):\n        flush(out)\n    copy_to(out.buf, out.used, bytes)\n    out.used += len(bytes)\n// 105x for pieces of 30 bytes (209 ns -> 2 ns each); a crash loses what was not flushed\n// flush writes buf[0..used] if used > 0 and sets used = 0"
+ },
+ "redis-026": {
+  "before": "function clean_up(table):                    // from a timer\n    for i in 0..len(table):\n        release_if_dead(table, i)            // the whole table in one go",
+  "after": "cursor = 0                                   // the next slice goes on from here\nfunction clean_up(table, budget_us):         // from a timer\n    start = read_clock()\n    while cursor < len(table):\n        stop = min(cursor + 128, len(table)) // one clock read per 128 entries\n        while cursor < stop:\n            release_if_dead(table, cursor)\n            cursor += 1\n        if read_clock() - start >= budget_us:\n            return false                     // not finished\n    cursor = 0\n    return true\n// 1,000,000 entries: the longest pause falls from 9 ms to 0.5 ms, the total work stays the same\n// one huge entry can still break the budget: such an entry needs slices of its own"
+ },
+ "varnish-034": {
+  "before": "function send_body(store, obj, socket):\n    for part in obj.parts:                   // one lock and one indirect call per part\n        lock(store)\n        e = part\n        unlock(store)\n        if socket.write(e) != 0:             // may block with the part in use\n            return",
+  "after": "function send_body(store, obj, socket):\n    at = 0\n    loop:\n        lock(store)\n        batch = parts_from(obj, at, 16)      // up to 16 parts, each one leased\n        unlock(store)\n        if len(batch) == 0:\n            return\n        failed = socket.write_many(batch) != 0\n        return_leases(store, batch)          // together, and soon\n        if failed:\n            return\n        at += len(batch)\n// 4-5x for walking 64 parts, without the cost of the writes\n// when parts are still missing, return \"try again\" and notify instead of blocking"
+ },
+ "envoy-031": {
+  "before": "function on_change(worker, item):\n    post(worker, make_task(apply, item))     // one task and one wake-up per change",
+  "after": "pending = []                                 // guarded by pending_lock\nfunction on_change(worker, item):\n    lock(pending_lock)\n    append(pending, item)\n    first = len(pending) == 1\n    unlock(pending_lock)\n    if first:                                // empty before: nobody has scheduled the task yet\n        post(worker, apply_pending)\nfunction apply_pending():\n    lock(pending_lock)\n    items = pending\n    pending = []\n    unlock(pending_lock)\n    for x in items:\n        apply(x)\n// 8-12x for 50 changes in one pass, wake-ups not included"
+ },
+ "kafka-035": {
+  "before": "function commit(offsets, changes, file):\n    for c in changes:\n        put(offsets, c.key, c.value)\n        write_file(file, serialize(offsets)) // the whole file again for each change",
+  "after": "function commit(offsets, changes, file):\n    if len(changes) == 0:\n        return\n    for c in changes:\n        put(offsets, c.key, c.value)\n    write_file(file, serialize(offsets))     // once per batch\n// 20x for 20 changes in a file of 200 entries, without counting the disk\n// differs: a crash inside the batch leaves the old file, not a half-applied one"
+ },
+ "varnish-037": {
+  "before": "function worker(queue):\n    while is_healthy():                      // a clock read or a system call before every item\n        x = take(queue)\n        if x == none:\n            wait(queue)\n        else:\n            run(x)",
+  "after": "function worker(queue):\n    while is_healthy():\n        done = 0\n        x = take(queue)\n        while x != none and not interrupted():       // interrupted: one load of a flag\n            run(x)\n            done += 1\n            x = none\n            if done < 1000:                  // even an endless backlog lets the check run\n                x = take(queue)\n        if x != none:\n            put_back(queue, x)               // interrupted: work is left, so do not sleep\n        else if done == 0:\n            wait(queue)\n// 19x for 64 tiny items when the check is one clock read (24 ns)"
+ },
+ "haproxy-048": {
+  "before": "function duplicate(blocks):\n    out = []\n    for b in blocks:                         // 200 blocks of 12 bytes stay 200 blocks\n        append(out, copy(b))\n    return out",
+  "after": "function duplicate(blocks):\n    out = []\n    room = 0\n    for b in blocks:\n        if len(out) == 0 or len(b) > room:   // start a new block\n            append(out, new_block(max(4096, len(b))))\n            room = max(4096, len(b))\n        append_bytes(out[len(out) - 1], b)\n        room -= len(b)\n    return out\n// 5-11x for the copy and three later passes over 200 blocks of 8 to 16 bytes\n// start a new block at every boundary that a reader relies on, such as the end of a message"
+ },
+ "aeron-025": {
+  "before": "function poll(source):\n    try_run(source)                          // throws when there is no data, which is frequent\nfunction try_run(source):\n    if source.empty:\n        throw_error(\"no data\")               // unwinds the stack, may record a trace\n    handle(source)",
+  "after": "function poll(source, counters):\n    if source.empty:                         // the cheap test comes first\n        counters.no_data += 1                // counted and exported, not thrown\n        return\n    handle(source)\n// success: no difference; failure: 3 us -> 2 ns\n// the other way round for an expensive test, such as \"does the file exist\": just open it\n// and look for the reason only when that fails"
+ },
+ "dolphin-053": {
+  "before": "function open_archive(data):\n    return {header: parse_header(data), files: parse_index(data)}\nfunction find_file(ar, name):\n    return get(ar.files, name)",
+  "after": "function open_archive(data):\n    return {header: parse_header(data), data: data, files: none}\nfunction find_file(ar, name):\n    if ar.files == none:                     // every function that needs the index does this\n        ar.files = parse_index(ar.data)\n    return get(ar.files, name)\n// listing an archive with 500 files inside: 5 us -> 1 ns, plus the reads saved on disk\n// a damaged index is found later: report the error from find_file\n// with several threads, guard the first parse"
+ },
+ "dolphin-188": {
+  "before": "function run_slice(devices, events, now):\n    for d in devices:                        // asks every device on every slice\n        if d.changed:\n            d.changed = false\n            update(d)\n    run_events(events, now)",
+  "after": "function on_change(d, events, now):          // called by the code that changes the device\n    if not d.changed:\n        d.changed = true\n        schedule(events, now, d)\nfunction on_event(d):                        // run_events calls this\n    d.changed = false\n    update(d)\nfunction run_slice(events, now):\n    run_events(events, now)\n// 18-23x per slice for 8 idle devices (10 ns -> 0.5 ns)\n// every place that changes the state must call on_change"
+ },
+ "haproxy-041": {
+  "before": "function on_request(req):\n    check_limits(find_server(req.server_name))\n    connect(find_server(req.server_name))\n    log_start(find_server(req.server_name))",
+  "after": "function on_request(req):\n    s = find_server(req.server_name)         // looked up once, handed to every phase\n    check_limits(s)\n    connect(s)\n    log_start(s)\n// 2.6x for three phases and a hash lookup of 18 ns\n// if s can be deleted while the request waits, hold a reference or compare a generation number"
+ },
+ "h2o-017": {
+  "before": "function send(stages, data):\n    for s in stages:\n        data = s.run(data)                   // an idle stage still copies every byte\n    return data",
+  "after": "function prepare(stages, request):           // once per request\n    active = []\n    for s in stages:\n        if s.would_change(request):          // in doubt, the answer is yes\n            append(active, s)\n    return active\nfunction send(active, data):\n    for s in active:\n        data = s.run(data)\n    return data                              // no active stage: the producer's own buffer\n// 100 bytes through 3 idle stages: 13 ns -> 1 ns; 64 KB: 3 us -> 1 ns\n// a wrong \"no\" silently drops compression or a security header"
+ },
+ "mesen2-085": {
+  "before": "function draw_line(line, shown):             // shown is false for frames that are dropped\n    for x in 0..320:\n        b = background_pixel(line, x)\n        s = sprite_pixel(line, x)\n        if b != 0 and s != 0:\n            set_hit(line, x)                 // the program can read this later\n        frame[line * 320 + x] = blend(b, s)",
+  "after": "function draw_line(line, shown):\n    if shown:\n        for x in 0..320:\n            b = background_pixel(line, x)\n            s = sprite_pixel(line, x)\n            if b != 0 and s != 0:\n                set_hit(line, x)\n            frame[line * 320 + x] = blend(b, s)\n        return\n    for x in 0..320:                         // only what the program can observe\n        if background_pixel(line, x) != 0 and sprite_pixel(line, x) != 0:\n            set_hit(line, x)                 // set_hit keeps the first x of a line\n            return\n// 15-17x per dropped line of 320 pixels with an early hit, less when nothing overlaps"
+ },
+ "pebble-016": {
+  "before": "function scan(sources, handle):              // each source is sorted by key\n    heap = make_heap(sources)                // also for one source, the usual case\n    while len(heap) > 0:\n        s = heap[0]\n        handle(s.items[s.pos])\n        s.pos += 1\n        heap_fix_first(heap)                 // moves the source down, or removes it at its end",
+  "after": "function scan(sources, handle):\n    if len(sources) == 1:\n        s = sources[0]\n        while s.pos < len(s.items):\n            handle(s.items[s.pos])\n            s.pos += 1\n        return\n    heap = make_heap(sources)\n    while len(heap) > 0:\n        s = heap[0]\n        handle(s.items[s.pos])\n        s.pos += 1\n        heap_fix_first(heap)\n// 5.8x for one source of 10,000 keys\n// use file metadata to drop sources that cannot matter, so that this case happens more often"
+ },
+ "pebble-025": {
+  "before": "function next_visible(it):                   // skips deleted entries, however many there are\n    while it.pos < len(it.entries) and it.entries[it.pos].deleted:\n        it.pos += 1\n    if it.pos == len(it.entries):\n        return none\n    return it.entries[it.pos]\nfunction has_key_before(it, limit):\n    e = next_visible(it)\n    return e != none and e.key < limit",
+  "after": "function next_visible(it, limit):            // returns an entry, AT_LIMIT or none\n    while it.pos < len(it.entries):\n        e = it.entries[it.pos]\n        if e.key >= limit:\n            return AT_LIMIT                  // the position is kept: a later call can go on\n        if not e.deleted:\n            return e\n        it.pos += 1\n    return none\nfunction has_key_before(it, limit):\n    e = next_visible(it, limit)\n    return e != none and e != AT_LIMIT\n// 110 us -> 0.5 us with 200,000 deleted entries, of which 1,000 are inside the range\n// callers must handle the third answer"
+ },
+ "postgresql-054": {
+  "before": "function match_all(build, probes):\n    index = map()\n    for i in 0..len(build):\n        put(index, build[i], i)              // keys are unique\n    out = []\n    for p in probes:\n        append(out, get(index, p))\n    return out",
+  "after": "function match_all(build, probes):\n    if len(build) * len(probes) <= 20 * (len(build) + len(probes)):  // too little to repay an index\n        out = []\n        for p in probes:\n            append(out, find_linear(build, p))       // position or none\n        return out\n    index = map()\n    for i in 0..len(build):\n        put(index, build[i], i)\n    out = []\n    for p in probes:\n        append(out, get(index, p))\n    return out\n// 20x for 4 rows and 4 probes, 14-17x for 1,000 rows and 4 probes\n// the factor depends on hash and allocator: measure where building starts to pay"
+ },
+ "postgresql-055": {
+  "before": "function execute(text, params):\n    plan = get(plans, text)\n    if plan == none:\n        plan = make_plan(text)\n        put(plans, copy(text), copy_plan(plan))      // also for text that never comes again\n        evict_oldest_if_full(plans)\n    return run(plan, params)",
+  "after": "function execute(text, params, one_shot):    // one_shot: the caller says so, or text has literals\n    if one_shot:\n        return run(make_plan(text), params)  // lives until the end of the call\n    plan = get(plans, text)\n    if plan == none:\n        plan = make_plan(text)\n        put(plans, copy(text), copy_plan(plan))\n        evict_oldest_if_full(plans)\n    return run(plan, params)\n// 2.3-2.7x around a cheap plan of 256 bytes; with real planning the gain is small\n// it also keeps useful plans from being pushed out; a wrong one_shot inside a loop costs a plan each time"
+ },
+ "ppsspp-111": {
+  "before": "function open_tree(ref):\n    node = {ref: ref, children: []}\n    for r in read_children(ref):\n        append(node.children, open_tree(r))  // reads the whole hierarchy\n    return node",
+  "after": "function open_tree(ref):\n    return {ref: ref, children: none}        // none: not read yet; []: read, and empty\nfunction children_of(node):                  // the only way to the children\n    if node.children == none:\n        node.children = []\n        for r in read_children(node.ref):\n            append(node.children, open_tree(r))\n    return node.children\n// 200x or more for 3 paths in a tree of 4,096 leaves in memory; every saved disk read adds to that\n// a full walk costs the same as before"
+ },
+ "redis-043": {
+  "before": "function call(cmd):\n    t = read_clock()                         // two clock reads, although nobody asked\n    r = cmd.run()\n    record(cmd, read_clock() - t)\n    return r",
+  "after": "function call(cmd):\n    if not timing_on:                        // one load and a branch that is always predicted\n        return cmd.run()\n    t = read_clock()\n    r = cmd.run()\n    record(cmd, read_clock() - t)\n    return r\n// 4-4.5x around a command of 14 ns (62 ns -> 14 ns), about 48 ns saved per call\n// what was skipped must start right when timing is switched on while running"
+ },
+ "redis-048": {
+  "before": "function reply_range(client, list, from, to):\n    items = []\n    for i in from..to:\n        append(items, copy(list[i]))         // private copies, freed right after\n    for x in items:\n        add_reply(client, x)                 // copies the bytes a second time\n    free_all(items)",
+  "after": "function reply_range(client, list, from, to):\n    for i in from..to:\n        add_reply(client, view(list[i]))     // the output buffer makes the only copy\n// 15x for 100 elements of 20 bytes\n// nothing may change or free the list during the loop: no callbacks and no expiry in between"
+ },
+ "seastar-031": {
+  "before": "function export_metrics(histograms, out):\n    for h in histograms:\n        for i in 0..len(h.buckets):\n            write_line(out, h.name, i, h.buckets[i])     // hundreds of lines of zeros",
+  "after": "function export_metrics(histograms, out):\n    for h in histograms:\n        if h.count == 0:                     // never filled\n            continue\n        for i in 0..len(h.buckets):\n            write_line(out, h.name, i, h.buckets[i])\n// 9.5x when 90 of 100 histograms of 24 buckets are empty\n// differs: an empty series is absent instead of zero, so alerts must accept missing data"
+ },
+ "sqlite-046": {
+  "before": "function select_rows(rows, limit):\n    out = []\n    for r in rows:\n        d = decode(r.payload)                // costly, for every row\n        if r.kind < limit:\n            append(out, d)\n    return out",
+  "after": "function select_rows(rows, limit):\n    out = []\n    for r in rows:\n        if r.kind < limit:                   // the cheap test first\n            append(out, decode(r.payload))\n    return out\n// 10x when the test keeps 5% of the rows and decoding costs 12 ns; nothing when it keeps all\n// decode must have no effect that others rely on, such as reporting damaged rows"
+ },
+ "tokio-027": {
+  "before": "function loop_pass(task):\n    if task.done:\n        return\n    task.done = poll(task)                   // runs even if nothing changed since the last pass",
+  "after": "function new_task():\n    return {done: false, woken: true}        // true: the first pass must always poll\nfunction wake(task):                         // from any thread, after the data is ready\n    atomic_store(task, \"woken\", true)\nfunction loop_pass(task):\n    if task.done:\n        return\n    if not atomic_swap(task, \"woken\", false):        // cleared before polling: no wake is lost\n        return\n    task.done = poll(task)\n// 8.6x for a poll of 12 ns that has nothing to do; the swap costs more than a load under contention\n// everything that poll waits for must call wake"
+ },
+ "tokio-028": {
+  "before": "function maintain(q):\n    lock(q)                                  // on every pass, although the queue is mostly empty\n    items = q.items\n    q.items = []\n    unlock(q)\n    for x in items:\n        process(x)",
+  "after": "function push(q, x):\n    lock(q)\n    append(q.items, x)\n    atomic_store(q, \"count\", len(q.items))\n    unlock(q)\nfunction maintain(q):\n    while atomic_load(q, \"count\") > 0:       // one load when there is nothing to do\n        if not try_lock(q):\n            return                           // the holder checks the count again when it is done\n        items = q.items\n        q.items = []\n        atomic_store(q, \"count\", 0)\n        unlock(q)\n        for x in items:\n            process(x)\n// 6-9x for an empty queue and a free lock (3.6 ns -> 0.6 ns), more under contention\n// if a push may hold the lock at that moment, the next pass must run soon"
+ },
+ "mgba-089": {
+  "before": "function copy_to_palette(src, count):\n    for i in 0..count:\n        store32(0x05000000 + 4 * i, src[i])  // decodes the address each time\nfunction store32(addr, value):\n    region = addr >>> 24\n    if region == 2:\n        ram[(addr & 0x3ffff) >> 2] = value\n    else if region == 5:\n        palette[(addr & 0x3ff) >> 2] = value\n    else if region == 6:\n        video[(addr & 0x1ffff) >> 2] = value",
+  "after": "function copy_to_palette(src, count):        // the target is known: write to it directly\n    for i in 0..count:\n        palette[i & 255] = src[i]\n// 3-3.4x per word (1.2 ns -> 0.4 ns)\n// keep every side effect of the general path, such as marking the palette as changed"
+ },
+ "mgba-123": {
+  "before": "function present(ram):\n    upload(ram, 0, len(ram))                 // 1 MB per frame, for a few changed bytes",
+  "after": "function on_write(ram, addr, value):\n    ram[addr] = value\n    dirty[addr >> 12] = true                 // blocks of 4 KB; all true at the start\nfunction present(ram):\n    b = 0\n    while b < len(dirty):\n        if not dirty[b]:\n            b += 1\n            continue\n        first = b\n        while b < len(dirty) and dirty[b]:   // adjacent blocks go in one transfer\n            dirty[b] = false\n            b += 1\n        upload(ram, first << 12, min(b << 12, len(ram)))\n// 45-78x with 4 of 256 blocks changed; about even when most blocks change every frame"
+ },
+ "mgba-132": {
+  "before": "function on_sample(us):                      // thousands per second\n    send(window, us)                         // one message each; the window shows an average\nfunction on_message(us):\n    shown.sum += us\n    shown.count += 1",
+  "after": "acc = {sum: 0, count: 0}                     // owned by the producer\nfunction on_sample(us):\n    acc.sum += us\n    acc.count += 1\nfunction on_tick():                          // as often as the display changes\n    if acc.count > 0:\n        send(window, {sum: acc.sum, count: acc.count})\n        acc.sum = 0\n        acc.count = 0\nfunction on_message(m):\n    shown.sum += m.sum\n    shown.count += m.count\n// 5-7x for 1,000 samples per message; keep minimum and maximum too if the peaks matter"
+ },
+ "mgba-134": {
+  "before": "function on_frame(frame):\n    upload(frame)                            // also for frames that the next one replaces",
+  "after": "pending = none\nfunction on_frame(frame):\n    pending = frame                          // the older one was never shown: drop it\nfunction draw():\n    if pending != none:\n        upload(pending)\n        pending = none\n    draw_texture()\n// 4x with four frames made per frame shown, nothing at one to one\n// the producer must not reuse a buffer while it is pending"
+ },
+ "rocksdb-046": {
+  "before": "function open_merge(files):\n    heap = []\n    for f in files:\n        b = load_block(f, 0)                 // read and decoded, only to learn the first key\n        heap_push(heap, {key: b[0].key, block: b, pos: 0})\n    return heap",
+  "after": "function open_merge(files):                  // f.first_key comes from the index\n    heap = []\n    for f in files:\n        heap_push(heap, {key: f.first_key, file: f, block: none, pos: 0})\n    return heap\nfunction value_of(entry):                    // called only for the entry at the top\n    if entry.block == none:\n        entry.block = load_block(entry.file, 0)\n    return entry.block[entry.pos].value\n// 50x for the first 10 keys of 16 files with separate ranges, 4,096 entries per block\n// nothing when every block is read in the end; the entry must keep its file open"
+ },
+ "pcsx2-023": {
+  "before": "function reset(cache):\n    fill(cache.data, 0)                      // 1 MB that is never read before it is written\n    fill(cache.valid, 0)",
+  "after": "function reset(cache):\n    fill(cache.valid, 0)                     // an entry without this flag is never read\n    if DEBUG_BUILD:\n        fill(cache.data, 0xCD)               // makes a wrong read visible\n// 7 us -> 3 ns for 1 MB of data with 256 flags\n// not for data that must not leak, such as keys"
+ },
+ "envoy-040": {
+  "before": "function new_matcher(config):                // 200 bytes, whatever the kind\n    return {kind: config.kind, port: config.port, addr: config.addr, mask: config.mask,\n        name: config.name, regex: config.regex}\nfunction matches(m, req):\n    if m.kind == PORT:\n        return req.port == m.port\n    if m.kind == PREFIX:\n        return (req.addr & m.mask) == (m.addr & m.mask)\n    return req.name == m.name",
+  "after": "function new_matcher(config):                // a tag plus the largest variant: 24 bytes\n    if config.kind == PORT:\n        return {kind: PORT, port: config.port}\n    if config.kind == PREFIX:\n        return {kind: PREFIX, addr: config.addr & config.mask, mask: config.mask}\n    return {kind: NAME, name: config.name}   // a pointer; a regex would hide behind one too\nfunction matches(m, req):\n    if m.kind == PORT:\n        return req.port == m.port\n    if m.kind == PREFIX:\n        return (req.addr & m.mask) == m.addr\n    return req.name == m.name\n// 3.4-6.7x for walking 200,000 matchers, 0.9-1.0x for 200, which fit in the cache either way"
+ },
+ "envoy-045": {
+  "before": "function make(bytes):\n    return {data: copy_to_heap(bytes), size: len(bytes)}\nfunction bytes_of(s):\n    return view(s.data, s.size)",
+  "after": "function make(bytes, is_static = false):     // 24 bytes: a mode, a size, then a pointer or 22 bytes\n    if is_static:\n        return {mode: BORROWED, data: bytes, size: len(bytes)}\n    if len(bytes) <= 22:\n        return {mode: INLINE, chars: copy(bytes), size: len(bytes)}\n    return {mode: HEAP, data: copy_to_heap(bytes), size: len(bytes)}\nfunction bytes_of(s):\n    if s.mode == INLINE:\n        return view(s.chars, s.size)         // valid only until s itself moves\n    return view(s.data, s.size)\nfunction destroy(s):\n    if s.mode == HEAP:\n        free(s.data)\n// 3.8x for making a string of 10 bytes (23 ns -> 6 ns); every access has one more branch"
+ },
+ "h2o-036": {
+  "before": "function submit(ring, cmd):                  // cmd: a union as large as its largest member\n    store_bytes(ring, ring.tail, cmd.bytes, 0, 256)\n    ring.tail += 256",
+  "after": "SIZE_OF = [16, 24, 256]                      // bytes used by each kind, tag included\nfunction submit(ring, cmd):\n    n = SIZE_OF[cmd.kind]\n    store_bytes(ring, ring.tail, cmd.bytes, 0, n)\n    ring.tail += (n + 7) & ~7                // the reader finds the next record the same way\n// 3.5-4x for commands of 16 bytes in a union of 256\n// the reader must check the kind before it uses the size; the ring wraps as before"
+ },
+ "jemalloc-034": {
+  "before": "function free_object(p):\n    m = page_info[p >> 12]                   // a cache miss for each object in a large heap\n    if m.sampled:\n        record_free(p)\n    give_back(p)",
+  "after": "function allocate_sampled(size):             // 1 in 10,000 or fewer: the padding does not matter\n    return allocate_aligned(size, 4096)\nfunction free_object(p):                     // give_back looks up the page only when it must\n    if (p & 4095) == 0:                      // ordinary objects never start on a page boundary\n        if page_info[p >> 12].sampled:       // large ones may: ask\n            record_free(p)\n    give_back(p)\n// 2.3-4x for the test in a heap of 1 GB with 64 bytes of metadata per page\n// 0.5x when the metadata is a dense array of one byte per page that fits in the cache"
+ },
+ "kafka-049": {
+  "before": "// ordered store; key = (time, owner): grouped by time\nfunction delete_owner(store, owner):\n    for k, v in store:                       // reads everything\n        if k.owner == owner:\n            remove(store, k)",
+  "after": "// key = (owner, time): all entries of one owner are neighbours\nfunction delete_owner(store, owner):\n    k = seek(store, {owner: owner, time: MIN_TIME})\n    while k != none and k.owner == owner:\n        next = next_key(store, k)\n        remove(store, k)\n        k = next\n// 150-160x for reading one of 200 owners in 200,000 entries\n// queries by time alone now read everything; a second index costs a write per change"
+ },
+ "mesen2-019": {
+  "before": "function draw_line(ppu, src, out):\n    for x in 0..len(src):\n        if ppu.console.get_config().invert:  // two pointers and a call per pixel\n            out[x] = src[x] ^ 3\n        else:\n            out[x] = src[x]",
+  "after": "function on_config_changed(ppu, config):     // also at start; same thread, or between frames\n    ppu.invert = config.invert\nfunction draw_line(ppu, src, out):\n    invert = ppu.invert                      // a local: the compiler may split or vectorise the loop\n    for x in 0..len(src):\n        if invert:\n            out[x] = src[x] ^ 3\n        else:\n            out[x] = src[x]\n// 40-100x for 320 pixels of one byte (1.1 ns -> 0.01-0.03 ns), mostly because the loop vectorises\n// expect 2x or less where the rest of the pixel costs more than the call"
+ },
+ "mesen2-058": {
+  "before": "function on_read(info, addr, clock):         // 40 bytes for each byte of the address space\n    e = info[addr]\n    e.read_stamp = clock\n    e.read_count += 1                        // shown nowhere\n    if e.write_stamp == 0:\n        e.uninitialized = true",
+  "after": "function on_read(info, addr, clock):         // {read_stamp, write_stamp}, 8 bytes\n    info[addr].read_stamp = clock\nfunction is_uninitialized(e):                // derived when somebody looks\n    return e.read_stamp != 0 and e.write_stamp == 0\n// 2.6-5.4x for random reads over 1 MB of addresses; 8 MB of side data instead of 40 MB\n// differs: a byte that was read first and written later no longer counts as uninitialized\n// clock must start at 1; a 32-bit stamp wraps, so rebase or widen it if that matters"
+ },
+ "mesen2-130": {
+  "before": "// decoder.table points to a heap block; get lives in another source file\nfunction get(decoder, i):\n    return decoder.table[i & 63]\nfunction sum_lengths(decoder, codes):\n    s = 0\n    for c in codes:\n        s += get(decoder, c)                 // a call, a pointer load, then the lookup\n    return s",
+  "after": "// the 64 bytes are a member of decoder; get is visible to the caller and inlined\nfunction sum_lengths(decoder, codes):\n    s = 0\n    for c in codes:\n        s += decoder.table[c & 63]           // one load at a fixed offset\n    return s\n// 7x (1.1 ns -> 0.2 ns per lookup)\n// a table of several KB makes the object heavy to copy: keep that one static"
+ },
+ "mgba-026": {
+  "before": "function render(src, line):                  // line: 32 bits per pixel\n    for x in 0..len(src):\n        line[x] = to_rgb888(src[x])\nfunction show(line, out):                    // the screen has 16 bits per pixel\n    for x in 0..len(line):\n        out[x] = rgb888_to_565(line[x])",
+  "after": "function render(src, line):                  // line: 16 bits per pixel, as the screen wants it\n    for x in 0..len(src):\n        line[x] = to_rgb565(src[x])\nfunction show(line, out):\n    copy_words(out, line)\n// 1.1-1.2x for 262,144 pixels in vectorised loops, with a buffer 4 times smaller; more when memory is slow\n// not when blending in between needs the extra bits: rounding would add up"
+ },
+ "nats-053": {
+  "before": "function encode(ids):                        // sorted; differences in 7-bit groups\n    out = []\n    prev = 0\n    for x in ids:\n        d = x - prev\n        prev = x\n        while d > 127:\n            append(out, (d & 127) | 128)\n            d = d >>> 7\n        append(out, d)\n    return out",
+  "after": "function encode(ids):                        // four bytes each, lowest first\n    out = array(4 * len(ids))\n    i = 0\n    for x in ids:\n        store32(out, i, x)\n        i += 4\n    return out\nfunction id_at(bytes, i):                    // any entry, without decoding the ones before it\n    return load32(bytes, 4 * i)\n// 3.2-3.7x for encoding and decoding 10,000 ids, but 40 KB instead of 16 KB\n// for slow links and cold archives the compact form can still be the better one"
+ },
+ "pcsx2-138": {
+  "before": "function write_vertices(out, src):           // 32 bytes each\n    for i in 0..len(src):\n        v = src[i]\n        out[i] = {x: v.x, y: v.y, z: v.z, w: 1.0, color: v.color, u: 0.0, v: 0.0, q: 1.0}",
+  "after": "function write_vertices(out, src):           // 16 bytes each: what this drawing mode really reads\n    for i in 0..len(src):\n        v = src[i]\n        out[i] = {x: v.x, y: v.y, z: v.z, color: v.color}\n// w = 1, u = v = 0 and q = 1 are constants on the receiving side\n// 2.4x for writing 65,536 vertices, and half the traffic for the reader\n// check the size of the struct: padding can take back what a removed field saved"
+ },
+ "redis-077": {
+  "before": "function feed(replicas, bytes):\n    for r in replicas:\n        append_bytes(r.out, bytes)           // one copy per replica, and the memory for it",
+  "after": "function feed(stream, bytes):                // stream.blocks: at least one, each {data, start, readers}\n    last = stream.blocks[len(stream.blocks) - 1]\n    if len(last.data) + len(bytes) > BLOCK_SIZE and len(last.data) > 0:\n        last = {data: [], start: last.start + len(last.data), readers: 0}\n        append(stream.blocks, last)\n    append_bytes(last.data, bytes)           // once\nfunction attach(stream, r):                  // r reads from the newest block on\n    r.block = stream.blocks[len(stream.blocks) - 1]\n    r.block.readers += 1\n    r.pos = len(r.block.data)\nfunction trim(stream):                       // after a reader has moved to a later block\n    while len(stream.blocks) > 1 and stream.blocks[0].readers == 0:\n        pop_front(stream.blocks)\n// 4.6-5x for 100 bytes to 5 replicas; a slow replica pins the blocks behind it: limit it"
+ },
+ "redis-078": {
+  "before": "function add_reply(client, bytes):\n    append(client.queue, copy(bytes))        // a node and a block for 40 bytes",
+  "after": "function add_reply(client, bytes):\n    from = 0\n    if len(client.queue) > 0:\n        t = client.queue[len(client.queue) - 1]\n        n = min(len(bytes), t.cap - len(t.data))\n        append_bytes(t.data, bytes[0..n])    // fill the last block to the end\n        from = n\n    if from < len(bytes):\n        block = new_block(max(16384, len(bytes) - from))\n        block.cap = usable_size(block)       // the allocator may have given more\n        append_bytes(block.data, bytes[from..len(bytes)])\n        append(client.queue, block)\n// 10x for 1,000 replies of 40 bytes, and one gather entry per 16 KB\n// values above some 10 KB are better referenced than copied"
+ },
+ "snes9x-045": {
+  "before": "function mix(ring, n):                       // ring.size: power of two, n <= free space\n    generate(staging, 0, n)\n    for i in 0..n:\n        ring.data[(ring.tail + i) & (ring.size - 1)] = staging[i]\n    ring.tail += n",
+  "after": "function mix(ring, n):\n    at = ring.tail & (ring.size - 1)\n    first = min(n, ring.size - at)\n    generate(ring.data, at, first)           // up to the end of the ring\n    if n > first:\n        generate(ring.data, 0, n - first)    // the rest from its start\n    ring.tail += n\n// 1.03x for 2,048 samples: a staging buffer in the first cache level costs almost nothing\n// the gain is the buffer that disappears, with its rules for partial copies\n// do not push one sample at a time with a wrap test: 0.3-0.4x, the loop no longer vectorises"
+ },
+ "flycast-139": {
+  "before": "function take_packet(queue, src):\n    p = {data: array(4096, 0)}               // cleared, only to be written over\n    copy_bytes(p.data, src, 4096)\n    append(queue, p)\nfunction drain(queue):\n    items = copy_all(queue)                  // copies every packet\n    clear(queue)\n    return items",
+  "after": "function take_packet(queue, src):            // src holds 4,096 bytes\n    p = {data: uninitialized(4096)}\n    copy_bytes(p.data, src, 4096)            // all of it, or stale memory would leak out\n    append(queue, p)\nfunction drain(queue, spare):                // spare: an empty list\n    swap(queue, spare)                       // exchanges the pointers of the two lists\n    return spare\n// without clearing: 2-2.5x for 4 KB in cache, 1.5x for 1 MB\n// swap costs the same for any number of packets"
+ },
+ "simdjson-027": {
+  "before": "function parse(input):\n    buf = buffer(len(input) + 64)            // the scanner reads up to 64 bytes too far\n    copy_bytes(buf, input)\n    fill_zero(buf, len(input), 64)\n    return scan(buf, 0, len(input))",
+  "after": "function parse(input):\n    n = len(input)\n    if capacity(input) >= n + 64:\n        fill_zero(input, n, 64)              // the slack is there and belongs to us\n        return scan(input, 0, n)\n    cut = max(n - 64, 0) & ~63               // blocks that can be read safely in place\n    tail = array(192, 0)                     // on the stack\n    copy_bytes(tail, input[cut..n])\n    a = scan(input, 0, cut)\n    return join_scans(a, scan(tail, 0, n - cut))\n// 2.5-5x for 1,000 bytes, 9-18x for 1 MB, with a scan that touches 8 bytes in 64\n// the scanner must be able to stop at a block boundary and go on in another buffer"
+ },
+ "mgba-002": {
+  "before": "function draw_line(gpu, out):\n    for x in 0..240:\n        out[x] = gpu.fetch_pixel(gpu, x)     // indirect call; the mode decides the function",
+  "after": "function draw_line(gpu, out):\n    if gpu.mode == 3:                        // nearly every line: a loop of its own\n        row = gpu.row\n        for x in 0..240:\n            out[x] = expand_colour(row[x])\n        return\n    for x in 0..240:\n        out[x] = gpu.fetch_pixel(gpu, x)\n// 2.3-2.5x per pixel in the usual mode\n// check which mode dominates with real programs; the special loop must stay in step with the general one"
+ },
+ "mgba-039": {
+  "before": "function on_timer(t, queue, now):            // now can be many periods after t.due\n    t.fired += 1\n    t.due += t.period\n    schedule(queue, t.due, t)                // already late: comes back through the queue at once",
+  "after": "function on_timer(t, queue, now):\n    loop:\n        t.fired += 1\n        t.due += t.period                    // period > 0\n        if t.due > now:\n            break\n    schedule(queue, t.due, t)\n// 26x when 50 periods are due and 16 other events wait in the queue, one compare more when on time\n// if other events may fall between two periods, stop at the first of them: min(now, next event)"
+ },
+ "pcsx2-090": {
+  "before": "function read_tag(cache, addr, big):\n    mask = 0x3fff\n    if big:\n        mask = 0xffff\n    return cache.tags[((addr & mask) >> 6) & (len(cache.tags) - 1)]",
+  "after": "function read_tag(cache, addr):              // len(cache.tags): power of two, at most 256\n    return cache.tags[(addr >> 6) & (len(cache.tags) - 1)]\n// 256 tags of 64 bytes cover 14 bits: both masks keep those bits, so they change nothing\n// 2-2.2x per load (0.9 ns -> 0.5 ns); state the bound in an assertion where the table is made"
+ },
+ "ppsspp-184": {
+  "before": "function draw_sprite(screen, s):\n    row = array(1024)                        // set up before anything is known\n    load_palette(row, s)\n    for y in max(s.y, 0)..min(s.y + s.h, screen.h):\n        for x in max(s.x, 0)..min(s.x + s.w, screen.w):\n            put_pixel(screen, x, y, row)",
+  "after": "function draw_sprite(screen, s):\n    if s.x >= screen.w or s.y >= screen.h or s.x + s.w <= 0 or s.y + s.h <= 0:\n        return                               // nothing of it can be seen\n    row = array(1024)\n    load_palette(row, s)\n    for y in max(s.y, 0)..min(s.y + s.h, screen.h):\n        for x in max(s.x, 0)..min(s.x + s.w, screen.w):\n            put_pixel(screen, x, y, row)\n// 20 ns -> 0.4 ns per rejected sprite, more with a costly set-up\n// only 1.1x overall when 1 sprite in 10 is visible and drawing it takes 1 us"
+ },
+ "ppsspp-202": {
+  "before": "function draw(dst, src):                     // the program has switched blending on\n    for i in 0..len(src):\n        a = src[i].alpha\n        dst[i].color = floor((src[i].color * a + dst[i].color * (255 - a)) / 255)",
+  "after": "function draw(dst, src):\n    lowest = 255\n    for s in src:                            // or keep this from when the pixels were decoded\n        lowest = min(lowest, s.alpha)\n    if lowest == 255:                        // blending with 255 is a plain copy\n        for i in 0..len(src):\n            dst[i].color = src[i].color\n        return\n    for i in 0..len(src):\n        a = src[i].alpha\n        dst[i].color = floor((src[i].color * a + dst[i].color * (255 - a)) / 255)\n// 10x (native build 3.2x) for 65,536 opaque pixels, scan included; one wasted scan otherwise"
+ },
+ "ppsspp-226": {
+  "before": "function run_block(cpu, block):\n    cpu.left = len(block.code)\n    i = 0\n    while cpu.left > 0:                      // a counter in memory, loaded and stored each time\n        op = block.code[i]\n        execute(cpu.regs, op)                // reaches the registers through cpu every time\n        i += 1\n        cpu.left -= 1",
+  "after": "function finish_block(block):                // when the block is decoded\n    append(block.code, {kind: END})\nfunction run_block(cpu, block):\n    code = block.code                        // locals stay in machine registers\n    regs = cpu.regs\n    i = 0\n    loop:\n        op = code[i]\n        if op.kind == END:                   // one more case of the switch, not an extra test\n            return\n        execute(regs, op)\n        i += 1\n// 1.35x for blocks of 40 cheap instructions\n// every block must end with END, or the loop runs past it"
+ },
+ "ppsspp-287": {
+  "before": "function decode(table, word):                // entry: {next, shift, mask, handler}\n    e = table[word >>> 26]\n    while e.next != none:                    // one load per level, then an indirect call\n        e = e.next[(word >>> e.shift) & e.mask]\n    return e.handler(word)",
+  "after": "// generated from the same tables; run the generator again when they change\nfunction decode(word):\n    major = word >>> 26\n    if major == 0:                           // a switch in the real output, not a chain of tests\n        minor = word & 63\n        if minor == 32:\n            return op_add(word)\n        if minor == 38:\n            return op_xor(word)\n        return op_unknown(word)\n    if major == 9:\n        return op_addi(word)\n    return op_unknown(word)\n// 2.3-2.8x for two levels and tiny handlers, which the compiler can now inline\n// large handlers hide the difference"
+ },
+ "snes9x-059": {
+  "before": "function push(cpu, value):\n    write(cpu, 0x100 + cpu.sp, value)\n    cpu.sp = (cpu.sp - 1) & 255\nfunction write(cpu, addr, value):\n    if page_kind[addr >> 8] != RAM:          // devices, mirrors, cartridge\n        write_special(cpu, addr, value)\n        return\n    cpu.ram[addr] = value",
+  "after": "function push(cpu, value):\n    cpu.ram[0x100 + cpu.sp] = value          // 0x100..0x200 is always plain memory\n    cpu.sp = (cpu.sp - 1) & 255\n// 2x for a push of two bytes (1.8 ns -> 0.9 ns)\n// only where the address range is certain; watchpoints must hook this path as well"
+ },
+ "mesen2-119": {
+  "before": "function build_palette(base, contrast, gamma):\n    out = []\n    for c in base:                           // c: 0..=255\n        v = power(c / 255, gamma) * contrast\n        append(out, clamp(round(v * 255), 0, 255))\n    return out",
+  "after": "function build_palette(base, contrast, gamma):\n    if contrast == 1 and gamma == 1:         // the default settings\n        return copy(base)                    // exact: no rounding on the way\n    out = []\n    for c in base:\n        v = power(c / 255, gamma) * contrast\n        append(out, clamp(round(v * 255), 0, 255))\n    return out\n// 90-140x for 512 colours (5 us -> 40 ns), but it runs only when settings change\n// the exact result is the better reason"
+ },
+ "opus-025": {
+  "before": "function weights(codebook, index):           // for each vector, in encoder and decoder\n    c = codebook[index]\n    w = array(len(c))\n    for i in 0..len(c):\n        left = 0\n        if i > 0:\n            left = c[i - 1]\n        right = 256\n        if i + 1 < len(c):\n            right = c[i + 1]\n        w[i] = floor(1024 / max(c[i] - left, 1)) + floor(1024 / max(right - c[i], 1))\n    return w",
+  "after": "// WEIGHTS[index] = weights(codebook, index), computed offline and shipped next to the codebook\nfunction weights(index):\n    return WEIGHTS[index]                    // a row of the constant table, not a copy\n// 35 ns -> 0.4 ns for vectors of 16 values, which need 32 divisions\n// 32 vectors take 1 KB with 16-bit weights; generate the table again when the codebook changes"
+ },
+ "pcsx2-267": {
+  "before": "function find_offset(surface, target):       // where inside surface does target start?\n    for y in 0..surface.h:\n        for x in 0..surface.w:               // up to 286,720 address computations\n            if address(surface, x, y) == target.base:\n                return {x: x, y: y}\n    return none",
+  "after": "offsets = map()                              // cap its size, or clear it with the surfaces\nfunction find_offset(surface, target):\n    key = make_key(surface.base, surface.w, surface.h, surface.format, target.base)\n    if has(offsets, key):\n        return get(offsets, key)             // may be none: a failed search is worth keeping\n    found = none\n    y = 0\n    while y < surface.h and found == none:\n        x = 0\n        while x < surface.w and found == none:\n            if address(surface, x, y) == target.base:\n                found = {x: x, y: y}\n            x += 1\n        y += 1\n    put(offsets, key, found)\n    return found\n// 14 us -> 7 ns for a repeated pair on a grid of 640 x 448; a new pair costs the same as before"
+ },
+ "dolphin-027": {
+  "before": "function expand(src, dst):                   // two 4-bit values per byte -> two bytes\n    for i in 0..len(src):\n        hi = src[i] >> 4\n        lo = src[i] & 15\n        dst[2 * i] = (hi << 4) | hi\n        dst[2 * i + 1] = (lo << 4) | lo",
+  "after": "function expand(src, dst):\n    i = 0\n    while i + 16 <= len(src):\n        v = load16(src, i)                   // 16 lanes of one byte\n        hi = lanes(v, \"x >> 4\")              // shift, then mask: there is no shift per byte\n        lo = lanes(v, \"x & 15\")\n        hi = lanes(hi, \"(x << 4) | x\")\n        lo = lanes(lo, \"(x << 4) | x\")\n        store32(dst, 2 * i, interleave(hi, lo))\n        i += 16\n    while i < len(src):                      // the last 0 to 15 bytes\n        dst[2 * i] = (src[i] >> 4) * 17\n        dst[2 * i + 1] = (src[i] & 15) * 17\n        i += 1\n// 21-31x for 64 KB (1 ns -> 0.04 ns per byte); the compiler did not vectorise the simple loop\n// two instructions of the baseline set are enough here: no detection needed"
+ },
+ "dolphin-277": {
+  "before": "function adler32(data):\n    a = 1\n    b = 0\n    for x in data:\n        a = (a + x) % 65521                  // two divisions per byte\n        b = (b + a) % 65521\n    return a + b * 65536",
+  "after": "function adler32(data):\n    return checksum_library.adler32(1, data)         // already linked for its compression code\n// what such a library does inside:\nfunction adler32_blocks(data):\n    a = 1\n    b = 0\n    for from in 0..len(data) step 5552:      // the most bytes before 32 bits overflow\n        for x in data[from..min(from + 5552, len(data))]:    // vectorised, 16 bytes at a time\n            a += x\n            b += a\n        a = a % 65521\n        b = b % 65521\n    return a + b * 65536\n// 6.5-7.6x, native build 15-16x, measured with the inner loop done 16 bytes at a time\n// check that the library uses the same start value and byte order"
+ },
+ "duckstation-079": {
+  "before": "function present(src, stride):               // 15-bit pixels, red in the low bits\n    for i in 0..len(src):\n        staging[i] = swap_red_blue(src[i])   // one pixel at a time\n    mapped = map_texture()\n    copy_words(mapped, staging, len(src))\n    unmap_texture()",
+  "after": "function present(src):\n    out = map_texture()                      // write only: never read from it\n    i = 0\n    while i + 8 <= len(src):\n        v = load8(src, i)                    // 8 lanes of 16 bits\n        store8(out, i, lanes(v, \"((x & 31) << 11) | ((x & 992) << 1) | ((x >> 10) & 31)\"))\n        i += 8\n    while i < len(src):\n        out[i] = swap_red_blue(src[i])\n        i += 1\n    unmap_texture()\n// 2.4x, native build 28x, for 65,536 pixels in normal memory\n// the texture row must have the same width as src here; otherwise convert row by row"
+ },
+ "cmsisdsp-040": {
+  "before": "function process(src, offset, dst, gain):    // offset may be none\n    for i in 0..len(src):\n        v = src[i] * gain\n        if offset != none:                   // tested again for every element\n            v += offset[i]\n        dst[i] = min(max(v, -1), 1)",
+  "after": "function process(src, offset, dst, gain):\n    if offset == none:\n        scale_clamp(dst, src, gain, -1, 1)   // library kernels, vectorised\n        return\n    scale_add_clamp(dst, src, gain, offset, -1, 1)\n// one fused kernel; three separate library passes over memory can be slower than the plain loop\n// 10-13x for 4,096 values, 4-5x for 8, where a call through a library boundary costs more"
+ },
+ "varnish-052": {
+  "before": "function lookup(cache, key):\n    obj = find(cache, key)\n    if obj != none:\n        atomic_add(obj.hits, 1)              // writes to a cache line that every thread reads\n    return obj",
+  "after": "// each thread has its own: pending = map(), lookups = 0\nfunction lookup(cache, key, thread):\n    obj = find(cache, key)\n    if obj != none:                          // obj must stay alive until the flush\n        put(thread.pending, obj, get_or(thread.pending, obj, 0) + 1)\n        thread.lookups += 1\n        if thread.lookups == 4096:\n            flush_hits(thread)\n    return obj\nfunction flush_hits(thread):                 // also when a thread goes idle or ends\n    for obj, n in thread.pending:\n        atomic_add(obj.hits, n)\n    clear(thread.pending)\n    thread.lookups = 0\n// 8 threads on 64 objects: 30x (154 ns -> 5 ns); one thread: 2-2.7x, with an array for pending\n// the counts lag by up to 4,096 lookups per thread; without a use for them, drop them"
+ },
+ "duckdb-055": {
+  "before": "function add_rows(table, rows):              // called by every worker\n    for r in rows:\n        lock(table.mutex)\n        append(table.rows, r)\n        unlock(table.mutex)",
+  "after": "function add_rows(table, rows):\n    if len(rows) == 0:\n        return\n    lock(table.mutex)                        // once per batch, not once per row\n    extend(table.rows, rows)\n    unlock(table.mutex)\n// batches of 256: 21-55x with 8 threads (330-415 ns -> 8-16 ns per row), 2.3-3.2x with one\n// rows of one batch now stay together; before, those of several threads could mix\n// sorting by target only pays when the sort is cheaper than the misses it saves:\n// sorting 1M random updates of a 64 MB table first took 1.7 times as long"
+ },
+ "duckdb-148": {
+  "before": "shared = new_generator(seed)                 // locks itself inside every call\nfunction sample(thread, n):\n    s = 0\n    for i in 0..n:\n        s += next_locked(shared)\n    return s",
+  "after": "function start_thread(thread, index):\n    thread.generator = new_generator(mix(seed, index))    // a different stream for each thread\nfunction sample(thread, n):\n    s = 0\n    for i in 0..n:\n        s += next(thread.generator)          // no lock: nobody else can reach it\n    return s\n// 8 threads: 100-130x (195 ns -> 2 ns); one thread: 2.2-2.4x for the lock alone\n// differs: other random numbers; they no longer depend on how the threads interleave\n// the same for compiled patterns and formatters, but a heavy object times 100 threads is memory"
+ },
+ "ppsspp-182": {
+  "before": "function worker(pool):\n    loop:\n        lock(pool.mutex)\n        if len(pool.items) == 0:\n            unlock(pool.mutex)\n            return\n        item = pop(pool.items)\n        unlock(pool.mutex)\n        process(item)                        // may be shorter than the lock",
+  "after": "function worker(pool):\n    batch = []\n    loop:\n        lock(pool.mutex)\n        n = min(16, len(pool.items))\n        for i in 0..n:\n            append(batch, pop(pool.items))\n        unlock(pool.mutex)\n        if n == 0:\n            return\n        for item in batch:\n            process(item)\n        clear(batch)\n// 8 workers: 6-7.5x for items of 5 ns (37 ns -> 6 ns), 1.02x for items of 1.8 us\n// a long item delays the rest of its batch: use small batches when lengths vary\n// items in one batch must not depend on items another worker may hold"
+ },
+ "varnish-103": {
+  "before": "function increment(table, key):\n    lock(table.mutex)                        // every key waits for every other key\n    put(table.items, key, get_or(table.items, key, 0) + 1)\n    unlock(table.mutex)",
+  "after": "// table.stripes: 64 of {mutex, items}, each on cache lines of its own\nfunction increment(table, key):\n    s = table.stripes[hash(key) & 63]\n    lock(s.mutex)\n    put(s.items, key, get_or(s.items, key, 0) + 1)\n    unlock(s.mutex)\nfunction total(table):                       // whole-table work visits the stripes in order\n    n = 0\n    for s in table.stripes:\n        lock(s.mutex)\n        n += len(s.items)\n        unlock(s.mutex)\n    return n                                 // not a snapshot: other stripes may have changed\n// 8 threads: 12-14x (1.6 us -> 0.12 us); one thread: 1.0-1.06x\n// one hot key still queues on one stripe; use other hash bits than the map inside does"
+ },
+ "tokio-083": {
+  "before": "function notify_all(event):\n    lock(event.mutex)\n    while len(event.waiters) > 0:\n        wake(pop_front(event.waiters))       // 15 ns or more each, with the lock held\n    unlock(event.mutex)",
+  "after": "function notify_all(event):\n    lock(event.mutex)\n    batch = event.waiters                    // take the whole list: one pointer\n    event.waiters = []\n    unlock(event.mutex)\n    for w in batch:\n        wake(w)                              // a woken task can take the lock at once\n// 100 waiters: the lock is held for less than 100 ns instead of 1.5 us\n// whoever starts to wait during the wake-ups is in the new list and waits for the next event\n// if waiters can give up, their nodes must stay valid: cancel under a lock, or count references"
+ },
+ "redis-151": {
+  "before": "function update(s, change):\n    lock_exclusive(s.lock)\n    s.data = compute(s.data, change)         // 18 us, and no reader gets in\n    s.version += 1\n    unlock_exclusive(s.lock)",
+  "after": "function update(s, change):\n    for attempt in 0..2:\n        lock_shared(s.lock)                  // next to the readers\n        seen = s.version\n        result = compute(s.data, change)     // must not modify s\n        unlock_shared(s.lock)\n        lock_exclusive(s.lock)\n        if s.version == seen:\n            s.data = result\n            s.version += 1\n            unlock_exclusive(s.lock)\n            return\n        unlock_exclusive(s.lock)             // somebody was faster\n    lock_exclusive(s.lock)                   // stop trying: the old way always succeeds\n    s.data = compute(s.data, change)\n    s.version += 1\n    unlock_exclusive(s.lock)\n// 7 readers: 1.1-1.4x more reads with 1 writer, 10-20x with 4, whose own rate fell by 45%\n// 0.9-1.2x where every thread mixes reads and writes and the work is only 0.5 us"
+ },
+ "nginx-111": {
+  "before": "function read_config(shared):\n    lock_shared(shared.lock)                 // readers write to the lock: its line moves around\n    c = shared.config\n    unlock_shared(shared.lock)\n    return c\nfunction publish(shared, config):\n    lock_exclusive(shared.lock)\n    shared.config = config\n    unlock_exclusive(shared.lock)",
+  "after": "function read_config(shared):\n    return load_acquire(shared.current)      // what it points to is never changed again\nfunction publish(shared, config):            // one writer; config is complete\n    old = atomic_exchange(shared.current, config)    // with release order\n    if old != none:\n        retire(old)                          // free it only when no reader can still use it\n// 8 readers: 500x (283 ns -> 0.5 ns); one reader: 15x (3.4 ns -> 0.2 ns)\n// retire is the hard part: epochs, hazard pointers, or keep all versions when changes are rare"
+ },
+ "dolphin-064": {
+  "before": "function log_line(log, thread, item):\n    lock(log.mutex)\n    s = format_line(thread, item)            // private work inside the lock\n    append(log.lines, s)\n    unlock(log.mutex)",
+  "after": "function log_line(log, thread, item):\n    s = format_line(thread, item)            // into a buffer of this thread, used again each time\n    lock(log.mutex)\n    append(log.lines, s)\n    unlock(log.mutex)\n// 1.2-1.6x with 8 threads and with one, for lines that take 60 ns to format\n// the threads still meet at the lock: collect several lines per thread to gain more\n// time stamps taken outside the lock can end up slightly out of order"
+ },
+ "postgresql-149": {
+  "before": "function publish(q, item):                   // one writer\n    lock(q.mutex)\n    q.slots[q.count] = item\n    q.count += 1\n    unlock(q.mutex)\nfunction read_new(q, seen):\n    lock(q.mutex)\n    n = q.count\n    unlock(q.mutex)\n    return q.slots[seen..n]                  // entries never change once they are counted",
+  "after": "function publish(q, item):                   // still one writer; q.count is atomic\n    n = load_relaxed(q.count)\n    q.slots[n] = item\n    store_release(q.count, n + 1)            // the item becomes visible before the count\nfunction read_new(q, seen):\n    n = load_acquire(q.count)                // pairs with the release above\n    return q.slots[seen..n]\n// 440-600x with 8 threads (228 ns -> 0.5 ns), 19-26x with one (3.1 ns -> 0.15 ns)\n// x86 hides a missing barrier: test on ARM, or with a race detector\n// slots must not move while readers look: fixed size, or publish the new array as well"
+ },
+ "postgresql-159": {
+  "before": "function add_row(table, page, row):          // the caller may hold table.lock exclusively\n    lock(page.lock)\n    append(page.rows, row)\n    unlock(page.lock)",
+  "after": "function add_row(table, page, row, me):\n    if table.exclusive_owner == me:          // then nobody else can reach any page\n        append(page.rows, row)\n        return\n    lock(page.lock)\n    append(page.rows, row)\n    unlock(page.lock)\n// 2x for one of two uncontended lock pairs (6 ns -> 3 ns); more when a lock is a shared table entry\n// holds only if every path to a page takes table.lock first, at least shared\n// and if the stronger lock is kept until the change is complete"
+ },
+ "sqlite-173": {
+  "before": "function step(db, x):\n    lock(db.mutex)                           // even when only one thread ever uses db\n    db.total += x\n    unlock(db.mutex)",
+  "after": "function open(options):\n    db = {total: 0, mutex: none}\n    if options.shared:                       // the caller promises: one thread, or say so here\n        db.mutex = new_mutex()\n    return db\nfunction step(db, x):\n    if db.mutex != none:\n        lock(db.mutex)\n    db.total += x\n    if db.mutex != none:\n        unlock(db.mutex)\n// 4.3x for three lock pairs (9 ns -> 2 ns)\n// the mode is fixed at open: switching with calls under way would unlock what was never locked\n// a wrong promise is a data race; check the thread id in debug builds"
+ },
+ "duckstation-322": {
+  "before": "function push(q, item):\n    lock(q.mutex)\n    append(q.items, item)\n    unlock(q.mutex)\n    update_state(q)\nfunction update_state(q):\n    lock(q.mutex)                            // the second time in one call\n    q.busy = len(q.items) > 0\n    unlock(q.mutex)",
+  "after": "function push(q, item):\n    lock(q.mutex)\n    append(q.items, item)\n    update_state_locked(q)\n    unlock(q.mutex)\nfunction update_state_locked(q):             // the caller holds q.mutex; the name says so\n    q.busy = len(q.items) > 0\n// 2x without contention (6 ns -> 3 ns); under contention the thread also queues once, not twice\n// better too: nobody sees the item with the old state\n// a helper that waits or calls back must not run with the lock held"
+ },
+ "jemalloc-110": {
+  "before": "function reserve(space, n):\n    lock(space.mutex)\n    start = none\n    if n <= space.limit - space.used:\n        if commit_memory(space.used, n):\n            start = space.used\n            space.used += n\n    unlock(space.mutex)\n    return start",
+  "after": "function reserve(space, n):                  // space.used is atomic\n    loop:\n        old = load_relaxed(space.used)\n        if n > space.limit - old:\n            return none\n        if compare_exchange(space.used, old, old + n):\n            break                            // old .. old + n belongs to this thread\n    if commit_memory(old, n):\n        return old\n    compare_exchange(space.used, old + n, old)       // give it back if it is still the last piece\n    return none                              // otherwise the range stays unused\n// 1.3-1.9x with 8 threads (270-300 ns -> 155 ns) and 1.6-1.7x with one, without the commit\n// still one contended word: give each thread a chunk to divide if that is not enough"
+ },
+ "ppsspp-242": {
+  "before": "function parallel_for(pool, count, body):\n    for i in 0..count:\n        lock(pool.mutex)\n        append(pool.tasks, make_closure(body, i))    // an allocation per slice\n        unlock(pool.mutex)\n    wake_all(pool)\n    help_until_done(pool)                    // locks once more for each task",
+  "after": "function parallel_for(pool, count, body):\n    if count <= 1:\n        for i in 0..count:\n            body(i)                          // nothing to share: no wake-up\n        return\n    job = {next: new_atomic(0), count: count, body: body}\n    run_on_workers(pool, take_slices, job)   // the same function on each; returns when all are done\nfunction take_slices(job):\n    loop:\n        i = atomic_add(job.next, 1)          // returns the old value\n        if i >= job.count:\n            return\n        job.body(i)\n// 8 workers: 2.5-3.3x for slices of 15 ns; slices above some 10 us hide the difference\n// job may live on the caller's stack only because the call waits for every worker"
+ },
+ "kafka-108": {
+  "before": "function assignment(client):                 // called for every poll\n    request = new_request(\"assignment\")\n    send(client.background, request)\n    return wait_for(request)                 // two thread switches",
+  "after": "// the background thread adds 1 to client.version after every change it makes\nfunction assignment(client):                 // cached_version starts at -1, version at 0\n    v = load_acquire(client.version)         // before asking: a later change is then seen next time\n    if v != client.cached_version:\n        request = new_request(\"assignment\")\n        send(client.background, request)\n        client.cached = wait_for(request)\n        client.cached_version = v\n    return client.cached\n// 520 ns -> 0.2 ns while nothing changes; the same round trip as before when something did\n// every change must raise the version; forgetting one place serves old state forever"
+ },
+ "netty-121": {
+  "before": "function new_buffer(data):\n    return {data: data, refs: new_atomic(1)}         // a second object, with a header of its own\nfunction retain(b):\n    atomic_add(b.refs, 1)                    // b, then the pointer, then the counter",
+  "after": "function new_buffer(data):\n    return {data: data, refs: 1}             // a plain field that is only used atomically\nfunction retain(b):\n    atomic_add_field(b, \"refs\", 1)           // field updater, VarHandle, or an embedded atomic\n// 1.2x for random access to 1M counters, whose addresses the processor could compute early\n// saves an allocation and some 16-24 bytes per object as well\n// in languages where atomics are plain members already, there is nothing to do"
+ },
+ "varnish-117": {
+  "before": "function acquire(world, obj):\n    lock(world.mutex)                        // one lock for all objects\n    put(world.active, obj, get_or(world.active, obj, 0) + 1)\n    unlock(world.mutex)\nfunction release(world, obj):\n    lock(world.mutex)\n    n = get(world.active, obj) - 1\n    put(world.active, obj, n)\n    if n == 0:\n        remove(world.active, obj)\n    unlock(world.mutex)\n    if n == 0:\n        destroy(obj)",
+  "after": "function acquire(obj):                       // the caller already holds a reference\n    if not obj.immortal:\n        atomic_add(obj.refs, 1)\nfunction release(obj):\n    if obj.immortal:                         // lives as long as the program\n        return\n    if atomic_add(obj.refs, -1) == 1:        // returns the old value: this was the last one\n        destroy(obj)\n// 17-22x with 8 threads on 64 objects (1.2 us -> 0.07 us), 6-7x with one\n// a new object starts with refs = 1; to find one in a table, the table must hold a reference\n// thousands of threads on one object still fight for its counter"
+ },
+ "nats-108": {
+  "before": "function on_request(server, request):\n    if server.running >= MAX_RUNNING:\n        drop(request)\n        return\n    server.running += 1\n    start_thread(handle, request)            // lowers server.running when it ends",
+  "after": "function start(server):\n    for i in 0..WORKERS:\n        start_thread(worker, server)\nfunction on_request(server, request):\n    if len(server.queue) >= MAX_QUEUED:      // still a limit, but it absorbs bursts\n        drop(request)\n        return\n    append(server.queue, request)\n    wake_one(server)\nfunction worker(server):\n    loop:\n        request = wait_pop_front(server.queue)       // sleeps while the queue is empty\n        if request == none:                  // the server closes\n            return\n        handle(request)\n// 68 us -> 0.6 us per request with operating system threads; lightweight threads start in under 1 us\n// WORKERS: number of cores, more if the requests block; lock the queue as usual"
+ },
+ "ppsspp-121": {
+  "before": "function process_image(pool, w, h, body):    // body(x0, x1, y0, y1); x1 and y1 are left out\n    slices = min(pool.workers, h)            // 3 rows: 3 slices, whatever their length\n    for s in 0..slices:\n        submit(pool, body, 0, w, floor(h * s / slices), floor(h * (s + 1) / slices))\n    wait_all(pool)",
+  "after": "function process_image(pool, w, h, body):\n    if h >= pool.workers or h >= w:          // enough rows: whole rows are best for the cache\n        slices = min(pool.workers, h)\n        for s in 0..slices:\n            submit(pool, body, 0, w, floor(h * s / slices), floor(h * (s + 1) / slices))\n    else:\n        slices = min(pool.workers, w)\n        for s in 0..slices:\n            submit(pool, body, floor(w * s / slices), floor(w * (s + 1) / slices), 0, h)\n    wait_all(pool)\n// 3 long rows on 8 workers: 2.3x (5.7 ms -> 2.4 ms)\n// 0.5x when the job took only 0.2 ms and threads were started for it: 8 starts cost more than 3\n// columns of neighbouring slices share cache lines: cut x at multiples of 64 bytes"
+ },
+ "redis-146": {
+  "before": "function hand_over(w, batch):                // coordinator\n    lock(w.mutex)\n    w.batch = batch\n    w.pending = true\n    signal(w.changed)                        // wakes a sleeping thread\n    unlock(w.mutex)\nfunction wait_done(w):\n    lock(w.mutex)\n    while w.pending:\n        wait(w.changed, w.mutex)\n    unlock(w.mutex)",
+  "after": "function hand_over(w, batch):                // w.pending: atomic, on a cache line of its own\n    w.batch = batch\n    store_release(w.pending, 1)              // the worker sees the batch before the flag\n    if load_ordered(w.parked) == 1:          // needs a full barrier after the store above\n        unpark(w)\nfunction wait_done(w):                       // the worker stores 0 with release when it is done\n    while load_acquire(w.pending) == 1:\n        cpu_pause()\n// worker: spin on pending for a bounded time, then set parked, look at pending ONCE MORE, sleep\n// 6-19x per round trip (510 ns -> 26 ns or more) with a free core for each thread\n// with more threads than cores it is far slower: park early, or keep the condition variable"
+ },
+ "rocksdb-177": {
+  "before": "function next_work(db):                      // called with db.mutex held\n    for obj in db.objects:                   // thousands, nearly all idle\n        if obj.has_work:\n            obj.has_work = false\n            return obj\n    return none",
+  "after": "function add_work(db, obj):                  // every change that creates work; db.mutex held\n    if not obj.has_work:                     // never twice in the queue\n        obj.has_work = true\n        append(db.ready, obj)\nfunction next_work(db):\n    if len(db.ready) == 0:\n        return none\n    obj = pop_front(db.ready)\n    obj.has_work = false                     // before working: new work queues it again\n    return obj\n// 420-590x when 3 of 10,000 objects have work (3 us -> 5 ns for all three)\n// differs: oldest first instead of lowest index first\n// remove an object from ready before you destroy it"
+ },
+ "rocksdb-106": {
+  "before": "function get_block(cache, key):\n    v = cache_get(cache, key)\n    if v == none:\n        v = load(key)                        // 8 threads miss together: 8 loads\n        cache_put(cache, key, v)\n    return v",
+  "after": "function get_block(cache, key):              // cache.loading: some 16-256 mutexes\n    v = cache_get(cache, key)\n    if v != none:\n        return v                             // a hit takes no extra lock\n    m = cache.loading[hash(key) & (len(cache.loading) - 1)]\n    lock(m)\n    v = cache_get(cache, key)                // somebody may have loaded it while we waited\n    if v == none:\n        v = load(key)                        // on an exception, unlock before passing it on\n        cache_put(cache, key, v)\n    unlock(m)\n    return v\n// 8 threads, 20 keys: 20 loads instead of 150\n// the elapsed time stayed the same (0.99x), as each thread had a core and only waited\n// the gain is the load itself: less disk, network and processor time for others"
+ },
+ "aeron-032": {
+  "before": "function on_consumed(consumer, position):\n    consumer.position = position\n    store_release(consumer.shared_position, position)        // the producer reads this line",
+  "after": "function on_consumed(consumer, position):    // published starts at the shared position\n    consumer.position = position\n    if position - consumer.published >= consumer.window / 4:\n        publish(consumer)\nfunction on_idle(consumer):                  // nothing left to read, or a timeout\n    if consumer.position != consumer.published:\n        publish(consumer)                    // or a small rest would block the producer forever\nfunction publish(consumer):\n    store_release(consumer.shared_position, consumer.position)\n    consumer.published = consumer.position\n// 0.8-1.1x between two threads with a window of 1,024: the producer looked only when it was full\n// 0.7-0.9x with a threshold of 7/8 of the window, as the producer then waits\n// it is meant for updates that cost a message or a system call"
+ }
+}

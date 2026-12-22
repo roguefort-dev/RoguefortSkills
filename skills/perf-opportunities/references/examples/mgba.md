@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (86 cards)
+# Before/after examples for mgba cards (96 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -24,6 +24,29 @@ function execute(table, cpu, op):
     table[op >> 8](cpu, op)                  // 16-bit instructions: the top 8 bits decide
 // 1.27-1.39x for random instructions, against 1.09-1.19x for a table over all 65,536 values
 // 0.77-0.91x for a short loop of 7 instructions, whose branches the CPU has learned
+```
+
+## mgba-002 — Hard-code the dominant case and check it first
+
+### Generic form
+Before:
+```text
+function draw_line(gpu, out):
+    for x in 0..240:
+        out[x] = gpu.fetch_pixel(gpu, x)     // indirect call; the mode decides the function
+```
+After:
+```text
+function draw_line(gpu, out):
+    if gpu.mode == 3:                        // nearly every line: a loop of its own
+        row = gpu.row
+        for x in 0..240:
+            out[x] = expand_colour(row[x])
+        return
+    for x in 0..240:
+        out[x] = gpu.fetch_pixel(gpu, x)
+// 2.3-2.5x per pixel in the usual mode
+// check which mode dominates with real programs; the special loop must stay in step with the general one
 ```
 
 ## mgba-003 — Cache a direct pointer to the current partition
@@ -399,6 +422,29 @@ function is_flipped(map):
 // 1.0x (baseline) to 3.9x (native vectors) for 4,096 bulk records whose 12 small fields took 1 byte each, not 4
 ```
 
+## mgba-026 — Store intermediates at the consumer's precision
+
+### Generic form
+Before:
+```text
+function render(src, line):                  // line: 32 bits per pixel
+    for x in 0..len(src):
+        line[x] = to_rgb888(src[x])
+function show(line, out):                    // the screen has 16 bits per pixel
+    for x in 0..len(line):
+        out[x] = rgb888_to_565(line[x])
+```
+After:
+```text
+function render(src, line):                  // line: 16 bits per pixel, as the screen wants it
+    for x in 0..len(src):
+        line[x] = to_rgb565(src[x])
+function show(line, out):
+    copy_words(out, line)
+// 1.1-1.2x for 262,144 pixels in vectorised loops, with a buffer 4 times smaller; more when memory is slow
+// not when blending in between needs the extra bits: rounding would add up
+```
+
 ## mgba-027 — Gate periodic updates on liveness and use infinite-deadline sentinels
 
 ### Generic form
@@ -476,6 +522,29 @@ for i in 0..n:
     if i mod 16 == 15 or i == n-1:   // always signal after the last one
         signal(consumer)
 // the consumer drains everything published on each wake-up
+```
+
+## mgba-039 — Handlers should catch up on everything that is due
+
+### Generic form
+Before:
+```text
+function on_timer(t, queue, now):            // now can be many periods after t.due
+    t.fired += 1
+    t.due += t.period
+    schedule(queue, t.due, t)                // already late: comes back through the queue at once
+```
+After:
+```text
+function on_timer(t, queue, now):
+    loop:
+        t.fired += 1
+        t.due += t.period                    // period > 0
+        if t.due > now:
+            break
+    schedule(queue, t.due, t)
+// 26x when 50 periods are due and 16 other events wait in the queue, one compare more when on time
+// if other events may fall between two periods, stop at the first of them: min(now, next event)
 ```
 
 ## mgba-041 — Take the instrumented path only when instrumentation is on, and use arrays, not lists
@@ -594,6 +663,40 @@ while i < n:
     i += 1
 // 4.6-5.5x over a loop that stays scalar; without a splitting load it needs two shuffles per register
 // a compiler that vectorises the plain loop matches it with 128-bit vectors and is 2.4x faster with wide ones
+```
+
+## mgba-059 — Bounded buffer pool with a free list; overwrite the oldest when full
+
+### Generic form
+Before:
+```text
+queue = []
+function produce(frame):
+    if len(queue) == 2:
+        pop_front(queue)                     // frees the oldest frame
+    append(queue, copy(frame))               // allocates 150 KB per frame
+function consume():
+    if len(queue) == 0:
+        return none
+    return pop_front(queue)
+```
+After:
+```text
+queue = []
+unused = [array(FRAME), array(FRAME), array(FRAME)]  // two queued, one shown
+function produce(frame):
+    if len(queue) == 2:
+        append(unused, pop_front(queue))     // late frames are overwritten, never waited for
+    b = pop(unused)
+    copy_into(b, frame)
+    append(queue, b)
+function consume(shown):                     // shown: the buffer returned last time, or none
+    if len(queue) == 0:
+        return shown                         // nothing new: keep showing the old one
+    if shown != none:
+        append(unused, shown)
+    return pop_front(queue)
+// 1.5x (native build 2.6x) for frames of 150 KB; differs: with nothing new, the old frame is returned
 ```
 
 ## mgba-074 — Unroll to the natural group size; handle the ragged edges separately
@@ -859,6 +962,32 @@ function draw_line(back, front, width):      // front.width <= width
 // the saving is the cost of shade: small here because the compiler vectorises it
 ```
 
+## mgba-089 — Bypass generic dispatch when the target is known
+
+### Generic form
+Before:
+```text
+function copy_to_palette(src, count):
+    for i in 0..count:
+        store32(0x05000000 + 4 * i, src[i])  // decodes the address each time
+function store32(addr, value):
+    region = addr >>> 24
+    if region == 2:
+        ram[(addr & 0x3ffff) >> 2] = value
+    else if region == 5:
+        palette[(addr & 0x3ff) >> 2] = value
+    else if region == 6:
+        video[(addr & 0x1ffff) >> 2] = value
+```
+After:
+```text
+function copy_to_palette(src, count):        // the target is known: write to it directly
+    for i in 0..count:
+        palette[i & 255] = src[i]
+// 3-3.4x per word (1.2 ns -> 0.4 ns)
+// keep every side effect of the general path, such as marking the palette as changed
+```
+
 ## mgba-090 — Write overflow checks in a form the compiler maps to the carry flag
 
 ### Generic form
@@ -1106,6 +1235,23 @@ function narrow(px, out, n):                 // px and out are declared not to o
 // 4.9-11x over the same loop when something keeps it scalar: check the machine code after each change
 ```
 
+## mgba-116 — Allocate once at init, clear on reset, and combine allocations with the same lifetime
+
+### Generic form
+Before:
+```text
+function reset(machine):
+    unmap(machine.ram)                       // or free
+    machine.ram = map_zeroed(RAM_SIZE)       // every page faults in again on first use
+```
+After:
+```text
+function reset(machine):                     // ram was allocated once, when the machine was created
+    fill(machine.ram, 0)                     // pointers to it stay valid
+// 1.5x for 32 KB, 2x for 288 KB, 4.6x for 8 MB when all pages are used afterwards
+// for a big region that stays mostly untouched, fresh zero pages are cheaper
+```
+
 ## mgba-121 — Record changes in a shadow copy plus dirty bits, then flush in batches
 
 ### Generic form
@@ -1128,6 +1274,33 @@ for d in draws:
   draw(d)
 ```
 
+## mgba-123 — Upload only dirty blocks, merge adjacent ones, and ignore what nobody reads
+
+### Generic form
+Before:
+```text
+function present(ram):
+    upload(ram, 0, len(ram))                 // 1 MB per frame, for a few changed bytes
+```
+After:
+```text
+function on_write(ram, addr, value):
+    ram[addr] = value
+    dirty[addr >> 12] = true                 // blocks of 4 KB; all true at the start
+function present(ram):
+    b = 0
+    while b < len(dirty):
+        if not dirty[b]:
+            b += 1
+            continue
+        first = b
+        while b < len(dirty) and dirty[b]:   // adjacent blocks go in one transfer
+            dirty[b] = false
+            b += 1
+        upload(ram, first << 12, min(b << 12, len(ram)))
+// 45-78x with 4 of 256 blocks changed; about even when most blocks change every frame
+```
+
 ## mgba-128 — Size buffers to the actual data and copy only the live region
 
 ### Generic form
@@ -1145,6 +1318,56 @@ if pos < filled:
     move buf[pos .. filled] to buf[0]
 filled = filled - pos
 pos = 0
+```
+
+## mgba-132 — Reduce high-rate events to a statistic at the consumer's rate
+
+### Generic form
+Before:
+```text
+function on_sample(us):                      // thousands per second
+    send(window, us)                         // one message each; the window shows an average
+function on_message(us):
+    shown.sum += us
+    shown.count += 1
+```
+After:
+```text
+acc = {sum: 0, count: 0}                     // owned by the producer
+function on_sample(us):
+    acc.sum += us
+    acc.count += 1
+function on_tick():                          // as often as the display changes
+    if acc.count > 0:
+        send(window, {sum: acc.sum, count: acc.count})
+        acc.sum = 0
+        acc.count = 0
+function on_message(m):
+    shown.sum += m.sum
+    shown.count += m.count
+// 5-7x for 1,000 samples per message; keep minimum and maximum too if the peaks matter
+```
+
+## mgba-134 — Delay expensive transfers until the data is consumed
+
+### Generic form
+Before:
+```text
+function on_frame(frame):
+    upload(frame)                            // also for frames that the next one replaces
+```
+After:
+```text
+pending = none
+function on_frame(frame):
+    pending = frame                          // the older one was never shown: drop it
+function draw():
+    if pending != none:
+        upload(pending)
+        pending = none
+    draw_texture()
+// 4x with four frames made per frame shown, nothing at one to one
+// the producer must not reuse a buffer while it is pending
 ```
 
 ## mgba-138 — Truth-table bitmask instead of a switch
@@ -1859,6 +2082,26 @@ init(width)                                   // once per thread
     scratch = aligned_alloc(64, max(filter_bytes(width), measure_bytes(width)))
 filter_row(width):  run_filter(scratch)
 measure_row(width): run_measure(scratch)
+```
+
+## mgba-208 — Intern constant keys and build short-lived records on the stack
+
+### Generic form
+Before:
+```text
+function make_event(address, value, width):
+    e = map()
+    put(e, new_string("address"), box(address))      // a heap string and a heap value per field
+    put(e, new_string("value"), box(value))
+    put(e, new_string("width"), box(width))
+    return e
+```
+After:
+```text
+KEYS = ["address", "value", "width"]         // static, made once
+function make_event(address, value, width):
+    return {keys: KEYS, values: [address, value, width]}     // the record lives on the stack
+// 30x for a record of 4 fields; the receiver must copy what it keeps after the call
 ```
 
 ## mgba-227 — Track dirty output units and snapshot their inputs

@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (32 cards)
+# Before/after examples for seastar cards (35 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -225,6 +225,28 @@ produce(item):
 // items may finish in a different order
 ```
 
+## seastar-031 — Pay nothing for features that are off or data that is empty
+
+### Generic form
+Before:
+```text
+function export_metrics(histograms, out):
+    for h in histograms:
+        for i in 0..len(h.buckets):
+            write_line(out, h.name, i, h.buckets[i])     // hundreds of lines of zeros
+```
+After:
+```text
+function export_metrics(histograms, out):
+    for h in histograms:
+        if h.count == 0:                     // never filled
+            continue
+        for i in 0..len(h.buckets):
+            write_line(out, h.name, i, h.buckets[i])
+// 9.5x when 90 of 100 histograms of 24 buckets are empty
+// differs: an empty series is absent instead of zero, so alerts must accept missing data
+```
+
 ## seastar-033 — Drop work that has already expired before doing it
 
 ### Generic form
@@ -353,6 +375,54 @@ function class_size(n):                      // 16 < n; four classes per doublin
 // sizes 17 to 8,016: 8.5% waste inside blocks against 35%
 // computing it took 0.25-1.6 ns, a search through the list of sizes 8.7-9.3 ns
 // differs by design: other sizes. More classes also mean more partly used pools
+```
+
+## seastar-049 — Tag the pool, not each object
+
+### Generic form
+Before:
+```text
+function is_sampled(p):
+    return header_of(p).sampled              // eight bytes in front of every object
+```
+After:
+```text
+function is_sampled(p):                      // sampled objects come from pages of their own
+    return page_tag[p >> 12]                 // one byte per 4 KB page
+// 2.3-3.3x when the objects take 80 MB, nothing when they fit in the cache
+// and no header per object; each tag needs its own pools, so keep the tags few
+```
+
+## seastar-051 — Build output as a list of fragments that reference the data, but batch them
+
+### Generic form
+Before:
+```text
+function reply(items):
+    out = buffer()
+    for x in items:
+        append_bytes(out, header(x))
+        append_bytes(out, x.value)           // copies every payload
+        append_bytes(out, "\r\n")
+    return [out]
+```
+After:
+```text
+function reply(items):
+    out = []                                 // pieces for one gather write
+    small = buffer()                         // headers and separators, copied together
+    for x in items:
+        append_bytes(small, header(x))
+        if len(x.value) < 200:
+            append_bytes(small, x.value)     // cheaper to copy than to describe
+        else:
+            append(out, small)
+            append(out, x.value)             // referenced: must not change until it is sent
+            small = buffer()
+        append_bytes(small, "\r\n")
+    append(out, small)
+    return out
+// 4-5x for values of 1 KB, 40x or more for 20 KB; 0.85-1.4x for 100 bytes, hence the limit
 ```
 
 ## seastar-052 — Put variable-length tails and header headroom inside the object

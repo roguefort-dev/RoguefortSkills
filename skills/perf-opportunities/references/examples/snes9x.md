@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (60 cards)
+# Before/after examples for snes9x cards (64 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -148,6 +148,33 @@ else:
     search(build_filter(pattern), then verify with engine)
 ```
 
+## snes9x-024 — Downsample early, when the extra resolution isn't needed
+
+### Generic form
+Before:
+```text
+function filter_line(src):                   // full width, halved by a later stage
+    full = []
+    prev = 0
+    for x in src:
+        append(full, (prev + x) >> 1)        // carries state from pixel to pixel
+        prev = x
+    out = []
+    for i in 0..floor(len(src) / 2):
+        append(out, full[2 * i + 1])
+    return out
+```
+After:
+```text
+function filter_line(src):
+    out = []
+    for i in 0..floor(len(src) / 2):
+        append(out, (src[2 * i] + src[2 * i + 1]) >> 1)      // pairs are independent
+    return out
+// 3.2x for 100,000 samples, and every later stage has half the data
+// only when nobody shows the full width
+```
+
 ## snes9x-027 — Store snapshots as XOR deltas in a power-of-two ring buffer
 
 ### Generic form
@@ -267,6 +294,31 @@ set_colour_details(ctx, new):
   rebuild_all_tables(ctx)
 ```
 
+## snes9x-045 — Have the producer write straight into the consumer's ring buffer
+
+### Generic form
+Before:
+```text
+function mix(ring, n):                       // ring.size: power of two, n <= free space
+    generate(staging, 0, n)
+    for i in 0..n:
+        ring.data[(ring.tail + i) & (ring.size - 1)] = staging[i]
+    ring.tail += n
+```
+After:
+```text
+function mix(ring, n):
+    at = ring.tail & (ring.size - 1)
+    first = min(n, ring.size - at)
+    generate(ring.data, at, first)           // up to the end of the ring
+    if n > first:
+        generate(ring.data, 0, n - first)    // the rest from its start
+    ring.tail += n
+// 1.03x for 2,048 samples: a staging buffer in the first cache level costs almost nothing
+// the gain is the buffer that disappears, with its rules for partial copies
+// do not push one sample at a time with a wrap test: 0.3-0.4x, the loop no longer vectorises
+```
+
 ## snes9x-047 — Render the final pass directly to the output surface
 
 ### Generic form
@@ -331,6 +383,29 @@ function parse(lines):
         out.append(parse_entry(l))
     return out
 // 1.2-1.3x for 50 lines, 8.8-11.6x for 5,000: removing lines from the middle of a list is quadratic
+```
+
+## snes9x-059 — Give hot, narrow access paths their own accessor
+
+### Generic form
+Before:
+```text
+function push(cpu, value):
+    write(cpu, 0x100 + cpu.sp, value)
+    cpu.sp = (cpu.sp - 1) & 255
+function write(cpu, addr, value):
+    if page_kind[addr >> 8] != RAM:          // devices, mirrors, cartridge
+        write_special(cpu, addr, value)
+        return
+    cpu.ram[addr] = value
+```
+After:
+```text
+function push(cpu, value):
+    cpu.ram[0x100 + cpu.sp] = value          // 0x100..0x200 is always plain memory
+    cpu.sp = (cpu.sp - 1) & 255
+// 2x for a push of two bytes (1.8 ns -> 0.9 ns)
+// only where the address range is certain; watchpoints must hook this path as well
 ```
 
 ## snes9x-060 — Swap an overlay into memory on toggle instead of checking it on every read
@@ -439,6 +514,31 @@ function read_block(file, wanted):
     return none
 // 4x for the last 57 KB of a 320 KB file in memory; more if blocks are unpacked or read from disk
 // check size against the end of the file; tags are unique
+```
+
+## snes9x-068 — Grow buffers to the actual size, not a worst-case guess
+
+### Generic form
+Before:
+```text
+function read_all(stream):
+    buf = zeroed_buffer(8 << 20)             // a guess; larger input is refused
+    n = 0
+    while not stream.at_end():
+        n += stream.read_into(buf, n, len(buf) - n)
+    return buf[0..n]
+```
+After:
+```text
+function read_all(stream):
+    out = []                                 // grows by doubling
+    chunk = array(4096)                      // on the stack
+    while not stream.at_end():
+        n = stream.read_into(chunk, 0, 4096)
+        extend(out, chunk[0..n])
+    return out
+// 57x for 5 KB, 4x for 400 KB; the big buffer is 2x faster when 8 MB really arrive
+// if the size is known, allocate exactly that
 ```
 
 ## snes9x-070 — Load independent assets in parallel

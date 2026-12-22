@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (11 cards)
+# Before/after examples for libuv cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -172,6 +172,54 @@ s = 0
 for i in 0..n: s += items[i]
 // 3-4x, 7-9x with wide vectors: the loop can be vectorised once the indirection is gone
 // prove that nothing reorders the table first
+```
+
+## libuv-030 — Borrow the caller's memory for synchronous calls; copy only when the operation outlives the call
+
+### Generic form
+Before:
+```text
+function open_file(req, path, callback):
+    req.path = copy(path)                    // needed only if the work runs later
+    if callback == none:
+        r = do_open(req.path)
+        free(req.path)
+        return r
+    submit(req, callback)
+    return 0
+```
+After:
+```text
+function open_file(req, path, callback):
+    if callback == none:
+        return do_open(path)                 // borrowed: the caller is waiting anyway
+    req.path = copy(path)                    // freed after the callback
+    submit(req, callback)
+    return 0
+// 23 ns saved per synchronous call; small next to a real open, larger for cheap operations
+// the synchronous path must not change the borrowed bytes
+```
+
+## libuv-038 — Pass the user's entry point and argument straight through instead of boxing them
+
+### Generic form
+Before:
+```text
+function create_thread(entry, arg):
+    box = allocate({entry: entry, arg: arg})
+    return os_create_thread(trampoline, box)
+function trampoline(box):
+    entry = box.entry
+    arg = box.arg
+    free(box)
+    entry(arg)
+```
+After:
+```text
+function create_thread(entry, arg):
+    return os_create_thread(entry, arg)      // the system passes the argument through itself
+// 38 ns -> 3 ns around the call, invisible next to starting a thread
+// also applies to timers and callbacks; the two function types must have the same calling convention
 ```
 
 ## libuv-044 — Read before you write atomically, and use exchange when there is no retry loop

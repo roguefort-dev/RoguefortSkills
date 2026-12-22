@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (88 cards)
+# Before/after examples for duckstation cards (95 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -235,6 +235,39 @@ else:
 # invalid patterns are no longer reported in list mode
 ```
 
+## duckstation-042 — Make string literals free: no copy, no refcount
+
+### Generic form
+Before:
+```text
+function literal(text):                      // runs each time the line with the literal runs
+    s = {refs: 1, bytes: copy(text)}         // heap block
+    return s
+function share(s):
+    s.refs += 1
+    return s
+function release(s):
+    s.refs -= 1
+    if s.refs == 0:
+        free(s)
+```
+After:
+```text
+function literal(text):                      // text: static data
+    return {static: true, bytes: text}       // two words by value, or a constant made at build time
+function share(s):
+    if not s.static:
+        s.refs += 1
+    return s
+function release(s):
+    if s.static:
+        return
+    s.refs -= 1
+    if s.refs == 0:
+        free(s)
+// 20x for creating a literal and sharing it twice; other strings pay one extra branch
+```
+
 ## duckstation-050 — Use a software page table where you can't remap memory
 
 ### Generic form
@@ -284,6 +317,37 @@ handler.fn(handler.context, x)               // one indirect call, no allocation
 // about 1.2x per call; still far slower than a call the compiler can inline
 ```
 
+## duckstation-062 — Compute the exact next wake-up instead of polling on a short interval
+
+### Generic form
+Before:
+```text
+function next_event(timer):
+    return 512                               // "ask again soon": 99 of 100 wake-ups do nothing
+function run_until(timer, end):
+    now = 0
+    while now < end:
+        d = min(next_event(timer), end - now)
+        now += d
+        advance(timer, d)
+```
+After:
+```text
+function next_event(timer):                  // cycles until the next interrupt can happen
+    left = timer.target - timer.count
+    if left <= 0:                            // past the target: it must wrap first
+        left += timer.period
+    return left
+function run_until(timer, end):
+    now = 0
+    while now < end:
+        d = min(next_event(timer), end - now)
+        now += d
+        advance(timer, d)
+// 70-80x less scheduler time with one interrupt in 100 polls
+// a write to count, target or mode must compute the event again
+```
+
 ## duckstation-066 — Pad buffers with history so boundary checks disappear
 
 ### Generic form
@@ -324,6 +388,35 @@ After:
 if blocks > 0: out[0] = combine(special(0), 0)
 for k in 1..blocks:
     out[k] = combine(load(k), k)
+```
+
+## duckstation-079 — Convert pixel formats with SIMD directly into mapped memory
+
+### Generic form
+Before:
+```text
+function present(src, stride):               // 15-bit pixels, red in the low bits
+    for i in 0..len(src):
+        staging[i] = swap_red_blue(src[i])   // one pixel at a time
+    mapped = map_texture()
+    copy_words(mapped, staging, len(src))
+    unmap_texture()
+```
+After:
+```text
+function present(src):
+    out = map_texture()                      // write only: never read from it
+    i = 0
+    while i + 8 <= len(src):
+        v = load8(src, i)                    // 8 lanes of 16 bits
+        store8(out, i, lanes(v, "((x & 31) << 11) | ((x & 992) << 1) | ((x >> 10) & 31)"))
+        i += 8
+    while i < len(src):
+        out[i] = swap_red_blue(src[i])
+        i += 1
+    unmap_texture()
+// 2.4x, native build 28x, for 65,536 pixels in normal memory
+// the texture row must have the same width as src here; otherwise convert row by row
 ```
 
 ## duckstation-099 — Two-level sparse table with pre-biased pointers
@@ -779,6 +872,31 @@ void celt_pitch_xcorr_avx2(const float *_x, const float *_y, float *xcorr, int l
 #endif
 ```
 
+## duckstation-157 — Strength-reduce and short-circuit identity operations
+
+### Generic form
+Before:
+```text
+function fade(dst, src, amount, step):
+    for i in 0..len(src):
+        dst[i] = max(src[i] - amount, 0)
+function column(x, width):                   // width: a power of two, known only at run time
+    return floor(x / width)
+```
+After:
+```text
+function fade(dst, src, amount):
+    if amount == 0:
+        copy_bytes(dst, src)                 // the identity
+        return
+    for i in 0..len(src):
+        dst[i] = max(src[i] - amount, 0)
+function column(x, width_shift):             // width_shift = log2(width), stored next to width
+    return x >> width_shift                  // x must not be negative, or rounding differs
+// the shift: 14x (native build 34x) over a division by a variable in a loop
+// the copy: no gain for bytes, where the compiler vectorises the loop; more for costly arithmetic
+```
+
 ## duckstation-160 — Size lookup tables to the reachable domain and drop the bounds check
 
 ### Generic form
@@ -1055,6 +1173,37 @@ After:
 struct Buffer:
     inline: byte[500]
     no_storage_if_empty allocator: DefaultAllocator
+```
+
+## duckstation-201 — Cache derived resources by a hash of their source content
+
+### Generic form
+Before:
+```text
+function get_texture(addr, size, format):
+    e = get(by_address, make_key(addr, size, format))
+    if e == none or e.stale:                 // a write came near, or the data moved
+        e = {stale: false, image: decode(memory[addr..addr + size], format)}
+        put(by_address, make_key(addr, size, format), e)
+    return e.image
+```
+After:
+```text
+function get_texture(addr, size, format):
+    key = make_key(addr, size, format)
+    e = get(by_address, key)
+    if e != none and not e.stale:            // no page of it was written: no hash needed
+        return e.image
+    data = memory[addr..addr + size]
+    h = make_key(hash128(data), size, format)
+    image = get(by_content, h)               // the same bytes, perhaps from another address
+    if image == none:
+        image = decode(data, format)
+        put(by_content, h, image)            // needs a memory limit
+    put(by_address, key, {stale: false, image: image})
+    return image
+// 22-27x for 16 KB of source seen before (14 us -> 0.5 us)
+// data that changes every frame pays the hash on top of the decoding
 ```
 
 ## duckstation-202 — Bound a cache by count and bytes, and evict by age with one sort
@@ -2147,6 +2296,35 @@ function run(c, end):
 // loses (0.7x) with an event every 4 steps: the division costs more than the steps it saves
 ```
 
+## duckstation-322 — Don't take or retake locks you don't need
+
+### Generic form
+Before:
+```text
+function push(q, item):
+    lock(q.mutex)
+    append(q.items, item)
+    unlock(q.mutex)
+    update_state(q)
+function update_state(q):
+    lock(q.mutex)                            // the second time in one call
+    q.busy = len(q.items) > 0
+    unlock(q.mutex)
+```
+After:
+```text
+function push(q, item):
+    lock(q.mutex)
+    append(q.items, item)
+    update_state_locked(q)
+    unlock(q.mutex)
+function update_state_locked(q):             // the caller holds q.mutex; the name says so
+    q.busy = len(q.items) > 0
+// 2x without contention (6 ns -> 3 ns); under contention the thread also queues once, not twice
+// better too: nobody sees the item with the old state
+// a helper that waits or calls back must not run with the lock held
+```
+
 ## duckstation-324 — Keep a persistent worker thread instead of starting and stopping it
 
 ### Generic form
@@ -2247,4 +2425,25 @@ After:
 TABLE = [ draw<bit0, bit1, bit2> for each value 0..8 ]     // all copies, built at compile time
 key = mosaic | (shade << 1) | (blend << 2)
 TABLE[key](dst, src, n)                                    // one indirect call per batch
+```
+
+## duckstation-347 — Stack-buffered strings and fixed-capacity containers for hot temporaries
+
+### Generic form
+Before:
+```text
+function draw_counter(fps, ms):
+    s = format("FPS {} / {} ms", fps, ms)    // a heap string for 20 characters
+    draw(s)
+```
+After:
+```text
+function draw_counter(fps, ms):
+    buf = stack_bytes(64)                    // lives in the frame of this function
+    n = format_into(buf, "FPS {} / {} ms", fps, ms)     // returns the full length needed
+    if n <= 64:
+        draw(view(buf, 0, n))
+    else:
+        draw(format("FPS {} / {} ms", fps, ms))         // rare: too long, use the heap
+// 1.5x when the text is formatted, 4x or more when bytes are only copied; draw must not keep the view
 ```

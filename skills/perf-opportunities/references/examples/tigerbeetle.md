@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (52 cards)
+# Before/after examples for tigerbeetle cards (53 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -685,6 +685,28 @@ for k in keys:
     slot.value += 1
 // both with room reserved: 2.7x for 1,000 new keys, 2.1-2.3x for 50 repeated ones, 1.7-1.8x for 100,000 keys
 // the slot pointer is valid only until the next insertion
+```
+
+## tigerbeetle-051 — Share buffers by reference count instead of copying them
+
+### Generic form
+Before:
+```text
+function broadcast(msg, peers):
+    for p in peers:
+        append(p.queue, copy(msg))           // one buffer per destination
+```
+After:
+```text
+function broadcast(msg, peers):              // the sender holds one reference itself
+    msg.refs += len(peers)
+    for p in peers:
+        append(p.queue, msg)
+function sent(msg):
+    msg.refs -= 1
+    if msg.refs == 0:
+        append(free_buffers, msg)
+// 6x for 128 bytes to 5 peers, 14x for 8 KB; msg must not change while anyone refers to it
 ```
 
 ## tigerbeetle-054 — Touch only the bytes that matter: zero, copy and read the minimum

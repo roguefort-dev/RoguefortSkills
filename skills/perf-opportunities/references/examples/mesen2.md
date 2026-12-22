@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (60 cards)
+# Before/after examples for mesen2 cards (65 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -255,6 +255,33 @@ for(i=0;i<N4;i++)
    yp[2*rev] = yi;
    xp1+=2*stride; xp2-=2*stride;
 }
+```
+
+## mesen2-019 — Cache configuration lookups in member fields
+
+### Generic form
+Before:
+```text
+function draw_line(ppu, src, out):
+    for x in 0..len(src):
+        if ppu.console.get_config().invert:  // two pointers and a call per pixel
+            out[x] = src[x] ^ 3
+        else:
+            out[x] = src[x]
+```
+After:
+```text
+function on_config_changed(ppu, config):     // also at start; same thread, or between frames
+    ppu.invert = config.invert
+function draw_line(ppu, src, out):
+    invert = ppu.invert                      // a local: the compiler may split or vectorise the loop
+    for x in 0..len(src):
+        if invert:
+            out[x] = src[x] ^ 3
+        else:
+            out[x] = src[x]
+// 40-100x for 320 pixels of one byte (1.1 ns -> 0.01-0.03 ns), mostly because the loop vectorises
+// expect 2x or less where the rest of the pixel costs more than the call
 ```
 
 ## mesen2-020 — Profile-guided optimization from representative workloads
@@ -628,6 +655,29 @@ function any_pending(active, disabled):
 // 4-55x with 8 sources
 ```
 
+## mesen2-058 — Trim per-element bookkeeping to what consumers read
+
+### Generic form
+Before:
+```text
+function on_read(info, addr, clock):         // 40 bytes for each byte of the address space
+    e = info[addr]
+    e.read_stamp = clock
+    e.read_count += 1                        // shown nowhere
+    if e.write_stamp == 0:
+        e.uninitialized = true
+```
+After:
+```text
+function on_read(info, addr, clock):         // {read_stamp, write_stamp}, 8 bytes
+    info[addr].read_stamp = clock
+function is_uninitialized(e):                // derived when somebody looks
+    return e.read_stamp != 0 and e.write_stamp == 0
+// 2.6-5.4x for random reads over 1 MB of addresses; 8 MB of side data instead of 40 MB
+// differs: a byte that was read first and written later no longer counts as uninitialized
+// clock must start at 1; a 32-bit stamp wraps, so rebase or widen it if that matters
+```
+
 ## mesen2-062 — Bulk-copy arrays of plain values instead of per-element encoding
 
 ### Generic form
@@ -852,6 +902,37 @@ function render(out, pixels, dim):
 // 0.76-1.13x with it on: a second pass over the line
 ```
 
+## mesen2-085 — Skip producing output nobody will see while keeping its side effects
+
+### Generic form
+Before:
+```text
+function draw_line(line, shown):             // shown is false for frames that are dropped
+    for x in 0..320:
+        b = background_pixel(line, x)
+        s = sprite_pixel(line, x)
+        if b != 0 and s != 0:
+            set_hit(line, x)                 // the program can read this later
+        frame[line * 320 + x] = blend(b, s)
+```
+After:
+```text
+function draw_line(line, shown):
+    if shown:
+        for x in 0..320:
+            b = background_pixel(line, x)
+            s = sprite_pixel(line, x)
+            if b != 0 and s != 0:
+                set_hit(line, x)
+            frame[line * 320 + x] = blend(b, s)
+        return
+    for x in 0..320:                         // only what the program can observe
+        if background_pixel(line, x) != 0 and sprite_pixel(line, x) != 0:
+            set_hit(line, x)                 // set_hit keeps the first x of a line
+            return
+// 15-17x per dropped line of 320 pixels with an early hit, less when nothing overlaps
+```
+
 ## mesen2-091 — Turn a runtime constant into a template parameter and pick the instance once
 
 ### Generic form
@@ -1019,6 +1100,32 @@ function on_access(by_kind, kind, addr):
 // no reliable gain when all rules are of that kind (0.8-1.7x for 64 rules, 0.8-0.9x for 4)
 ```
 
+## mesen2-119 — Skip identity transforms when building lookup tables
+
+### Generic form
+Before:
+```text
+function build_palette(base, contrast, gamma):
+    out = []
+    for c in base:                           // c: 0..=255
+        v = power(c / 255, gamma) * contrast
+        append(out, clamp(round(v * 255), 0, 255))
+    return out
+```
+After:
+```text
+function build_palette(base, contrast, gamma):
+    if contrast == 1 and gamma == 1:         // the default settings
+        return copy(base)                    // exact: no rounding on the way
+    out = []
+    for c in base:
+        v = power(c / 255, gamma) * contrast
+        append(out, clamp(round(v * 255), 0, 255))
+    return out
+// 90-140x for 512 colours (5 us -> 40 ns), but it runs only when settings change
+// the exact result is the better reason
+```
+
 ## mesen2-123 — Cache "is this hook overridden?" as a plain flag
 
 ### Generic form
@@ -1041,6 +1148,32 @@ function run(accesses, chip):                // chip.has_hook: declared once at 
     return s
 // 2.5-3.0x when the hook is empty
 // no loss measured (1.0-1.8x) when the hook is used, since the flag never changes
+```
+
+## mesen2-130 — Embed a small lookup table by value in an inline-able helper
+
+### Generic form
+Before:
+```text
+// decoder.table points to a heap block; get lives in another source file
+function get(decoder, i):
+    return decoder.table[i & 63]
+function sum_lengths(decoder, codes):
+    s = 0
+    for c in codes:
+        s += get(decoder, c)                 // a call, a pointer load, then the lookup
+    return s
+```
+After:
+```text
+// the 64 bytes are a member of decoder; get is visible to the caller and inlined
+function sum_lengths(decoder, codes):
+    s = 0
+    for c in codes:
+        s += decoder.table[c & 63]           // one load at a fixed offset
+    return s
+// 7x (1.1 ns -> 0.2 ns per lookup)
+// a table of several KB makes the object heavy to copy: keep that one static
 ```
 
 ## mesen2-132 — Build immutable dispatch tables once per process

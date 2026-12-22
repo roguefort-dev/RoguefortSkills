@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (35 cards)
+# Before/after examples for ares cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -36,6 +36,34 @@ After:
 while not interrupt_pending(now): now += 16  // wakes up to 15 units late
 // 16-32x fewer nanoseconds spent waiting, for waits of 1,000 and 100,000 units
 // if the wake-up time is known, jump: now = max(now, next_event)
+```
+
+## ares-007 — Absolute timestamps with a precomputed per-thread step scale
+
+### Generic form
+Before:
+```text
+function advance(threads, i, ticks):
+    threads[i].ticks += ticks
+function is_ahead(a, b):                     // compares ticks / frequency without dividing
+    return a.ticks * b.frequency > b.ticks * a.frequency     // needs 128 bits
+```
+After:
+```text
+function set_frequency(t, hz):               // at the start and at every speed change
+    t.scale = floor(SECOND / hz)             // SECOND = 2^62 / (seconds between two rebases)
+function advance(threads, i, ticks):
+    threads[i].clock += ticks * threads[i].scale
+function is_ahead(a, b):
+    return a.clock > b.clock
+function rebase(threads):                    // every so often, before a clock can overflow
+    low = threads[0].clock
+    for t in threads:
+        low = min(low, t.clock)
+    for t in threads:
+        t.clock -= low
+// 1.5x per step with a compare, and a speed change keeps the elapsed time right
+// scale is rounded down: the drift is below one part in SECOND / hz
 ```
 
 ## ares-016 — Build each line's working set once before the per-pixel pass
