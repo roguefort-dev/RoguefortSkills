@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (241 techniques)
+# Lens: branching-fast-paths (242 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -222,6 +222,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-049 | Search a small fixed block by counting comparisons | In a sorted block of fixed size, compare the target with several evenly spaced pivots at once and count how many are smaller.
 - tantivy-052 | Find a bucket by counting the boundaries that are not larger | With at most a handful of buckets, precompute the first raw value of every bucket and compute the bucket as the number of boundaries that are less than or equal to the value.
 - tantivy-053 | Assign all ids up front when the table is small | Creating per-group state at first sight puts a test in front of every update.
+- uws-012 | Count the terminator into the remaining length instead of giving it states | When every block ends in a terminator of fixed length, add that length to the number of bytes to skip.
 - volk-005 | Turn sign-threshold slicing into compare masks narrowed to bytes | When a loop writes 1 or 0 depending on a comparison, store the comparison result directly instead of branching between two stores.
 - volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant. (also: PCSX2, DuckStation)
 - wgn-004 | Rank a few values by counting pairwise comparisons instead of sorting them | For a handful of items, item k's rank is the number of others it exceeds. (also: FastNoiseLite)

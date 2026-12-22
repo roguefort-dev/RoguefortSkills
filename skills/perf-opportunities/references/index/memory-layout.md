@@ -1,4 +1,4 @@
-# Lens: memory-layout (559 techniques)
+# Lens: memory-layout (562 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -246,7 +246,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-024 | Lay out your public buffer type to be binary-identical to the OS structure | Define the library's buffer or descriptor type with exactly the field order and types of the native scatter/gather struct on each platform, so arrays can be handed to the kernel without conversion.
 - libuv-025 | Remove an index table whose mapping is always the identity | If an indirection array maps slot i to entry i, fill it once at setup or eliminate it entirely, instead of rewriting or reading through it on every operation.
 - liquiddsp-069 | Order matrix multiply loops so the innermost loop is unit-stride | For row-major matrices, use the i-k-j loop order: broadcast one element of the left matrix and accumulate it times a contiguous row of the right matrix into a contiguous output row, instead of a dot product… (also: CMSIS-DSP)
-- lmdb-029 | Write a length-prefixed slice from the middle of an array without copying | A record format wants a count followed by values, and the values already lie in a larger array.
+- lmdb-029 | Write a length-prefixed slice from the middle of an array without copying | A record format wants a count followed by values, and the values already lie in a larger array. (also: uWebSockets)
 - lmdb-032 | Keep small offsets in key order and let the items lie in any order | Divide a page into an array of offsets that grows from the front and items that are added from the back.
 - lmdb-033 | Drop offsets and headers when all entries have the same size | If every key in a table has the same size and there is no separate value, store the keys as a plain array and keep the size once per table.
 - luajit-094 | Count events in a small table indexed by a hash of the address | To find hot spots, hash the address of the site into a small fixed array of narrow counters instead of storing one counter per site.
@@ -343,7 +343,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-034 | Shrink the objects you allocate per request or connection | Any object that exists once per unit of concurrency should be as small as possible. (also: Netty, Seastar, Pebble)
 - nginx-036 | Embed owned sub-objects and co-locate parts in one block sized to the allocator's classes | If an object always owns exactly one sub-object, embed it instead of pointing to a separate allocation.
 - nginx-038 | Key on compact binary forms, not text, and store only what the index does not already hold | Use the native binary form of a key (a 4-byte IPv4 address, a 16-byte digest) instead of its text form.
-- nginx-039 | Use the free low bits of aligned pointers as tags | Aligned pointers always have zero low bits. (also: jemalloc, Redis, Highway, Folly, LuaJIT)
+- nginx-039 | Use the free low bits of aligned pointers as tags | Aligned pointers always have zero low bits. (also: jemalloc, Redis, Highway, Folly, LuaJIT, uWebSockets)
 - nginx-040 | Use length-counted string slices and end-pointer-returning writers | Represent strings as `{len, ptr}` views into existing buffers, not NUL-terminated copies.
 - nginx-041 | Align exactly as much as the data needs | Pay for alignment only where the type requires it. (also: H2O)
 - nginx-042 | Store append-only collections as chunked arrays (an unrolled list) | For collections that mostly grow and are iterated in order, use a chain of fixed-size arrays rather than a single array that must be reallocated, or a list with one node per element. (also: Folly)
@@ -537,6 +537,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-034 | Shrink the handle users embed; keep data in the shared node | Handles that users store in their own structs or futures are multiplied by every instance.
 - tokio-037 | Keep big values off the stack: heap-allocate early and construct in place | Large values passed by value through several call frames multiply stack use and memcpy cost.
 - tokio-038 | Coalesce per-thread state into one constant-initialized context | Group all per-thread runtime state into one struct in one thread-local slot, and give it (and other globals) a compile-time constant initializer instead of lazy init.
+- uws-018 | Parse in the receive buffer and copy only a head that was cut in two | Let the parser return references into the receive buffer.
+- uws-021 | Share one codec state between all connections when messages stand alone | Agree with the other side that each message is compressed without reference to earlier ones.
+- uws-023 | Let one shared adapter point at the received data instead of copying it into a pipe per connection | A library that reads through a callback or stream object can be given one object for the whole loop.
 - varnish-038 | Split hot bookkeeping fields away from the bulky object | Fields read or written by housekeeping on many objects (index positions, LRU links, timestamps, owner pointers) belong in a small, always-resident handle.
 - varnish-041 | Keep phase-specific state out of long-lived structs | State used during one phase of an object's life (hashing, idling in the event loop, a backend connection) should live on the stack, be passed in a context argument, or be reserved from the object's arena only…
 - varnish-043 | Pack booleans into bit-fields, and partition flag words by the lock that guards them | Store many independent booleans as one-bit fields generated from a single table.

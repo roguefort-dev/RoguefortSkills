@@ -1,4 +1,4 @@
-# Lens: amortization (173 techniques)
+# Lens: amortization (175 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -48,11 +48,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-023 | Hold samples for the common divisor of all bucket widths | A multi-resolution time series only has to place a sample in the right bucket.
 - folly-025 | Return queue capacity in batches | In a bounded queue, let producers count what they add and consumers count what they remove.
 - folly-028 | Skip the restore step between tasks with the same context | When consecutive tasks need the same ambient state, change it only when the next task differs. (also: oneTBB)
-- h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS, Netty, Envoy, memcached, FFmpeg, Seastar, Cap'n Proto)
+- h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS, Netty, Envoy, memcached, FFmpeg, Seastar, Cap'n Proto, uWebSockets)
 - h2o-023 | Accumulate control-plane changes and reconcile them once | Do not issue a kernel call for every interest change or submission.
 - h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL, Varnish, HAProxy, Snes9x)
 - h2o-025 | Switch strategies at a measured break-even size | A technique with a fixed setup cost (compression framing, creating a pipe, zero-copy bookkeeping) pays off only above some payload size. (also: Abseil)
-- h2o-027 | Group a received batch by destination before dispatching | After pulling many items in one go, hand consecutive items for the same destination (connection, partition, tenant) to it in one call, so lookup and state setup are paid once per run rather than once per item.
+- h2o-027 | Group a received batch by destination before dispatching | After pulling many items in one go, hand consecutive items for the same destination (connection, partition, tenant) to it in one call, so lookup and state setup are paid once per run rather than once per item. (also: uWebSockets)
 - haproxy-042 | Pay once at ingest: index, canonicalize and parse a single time | Do the work every later consumer would otherwise repeat (locate fields, lowercase names, validate) once, when the data enters the system, and store the result so later operations are cheap byte compares or… (also: liquid-dsp)
 - haproxy-043 | Size batches for the cache, not for the maximum | Batching amortizes overhead, but past the point where a batch's working set leaves the cache, each item is revisited cold and the batch gets slower; measure and pick the size that keeps the batch hot.
 - haproxy-044 | Do more per wakeup: receive and demux several rounds before notifying consumers | While downstream buffers are free, keep receiving and parsing a bounded number of extra rounds, and make one upward call per pass instead of one per frame. (also: curl, memcached, Kafka)
@@ -132,7 +132,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-025 | Grow capacity geometrically, never by a constant step | A buffer, array or queue that grows by a constant amount (or reallocs on every append) costs O(N²) copying in total. (also: Aeron, memcached, FFmpeg, curl, mGBA, libuv, Abseil, fmt)
 - redis-026 | Run background maintenance in short, time-budgeted, resumable slices | Housekeeping (rehashing, defragmentation, compaction) runs on a timer with a strict time budget per slice.
 - redis-027 | Resize hash tables incrementally, piggybacking on the buckets you already touch | Do not double a huge table in one stop-the-world O(N) pass. (also: memcached)
-- redis-028 | Advance a cursor; compact the buffer once per batch | After consuming the front of a buffer (a partial write, a forwarded chunk), do not memmove the remainder to offset 0 each time. (also: Dolphin, SoundTouch)
+- redis-028 | Advance a cursor; compact the buffer once per batch | After consuming the front of a buffer (a partial write, a forwarded chunk), do not memmove the remainder to offset 0 each time. (also: Dolphin, SoundTouch, uWebSockets)
 - redis-029 | Cap the work per incremental step, not just the useful work | Incremental algorithms (rehash, cursor scan, sampling) count useful items, but pathological data makes them visit huge numbers of useless slots.
 - redis-030 | Resize with hysteresis, and pause auto-resize during bulk mutations | Grow and shrink thresholds should be far apart (grow at 100% fill, shrink at 1/8) so a structure near a boundary does not thrash. (also: crossbeam)
 - redis-031 | Chunk long operations and service the event loop between chunks | When one operation cannot be avoided (loading a giant key, emptying a huge table), split it into bounded chunks and process events, progress callbacks or keep-alives between them.
@@ -161,6 +161,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-033 | Make the batch the unit of the API, and fill it to the limit | Design every operation to take many items.
 - tigerbeetle-035 | Process whole blocks in tight loops, and emit only full blocks | Do not pull one value at a time through an iterator that can block on I/O mid-merge.
 - tigerbeetle-036 | Apply bulk changes as one structural edit, and coalesce adjacent ranges | Provide bulk operations that rebalance or update metadata once for many elements: batch insert and remove, word-wide range set, and one system call per contiguous range instead of one per item. (also: EnTT)
+- uws-005 | Try a decoder that needs the whole input first, and fall back to the streaming one | If each message is complete and stands alone, a decoder for whole buffers can be used, which is simpler and faster inside.
+- uws-007 | Store each broadcast once and give the subscribers only its number | Publishing adds the message to one shared list and appends its number to each subscriber.
 - varnish-031 | Buffer records per thread or transaction, flush to the shared ring in one batch | Each worker or transaction appends records to a private buffer and copies the whole batch into the shared ring with one locked reservation, at the end of the transaction or when full.
 - varnish-034 | Move from item-at-a-time push to batched, non-blocking pull | Instead of a callback iterator that delivers one buffer per call and may block, let the consumer pull a batch: storage fills a caller-provided scatter array with many extents, returns "try again" plus a…
 - varnish-036 | Process large sets in bounded batches with a resumable bookmark | When collecting work into fixed scratch space, loop in rounds instead of failing when it fills; release the lock between rounds and resume from a referenced bookmark element rather than from per-element…

@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (64 cards)
+# Before/after examples for seastar cards (65 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -1154,6 +1154,34 @@ function when_all(list):
     return when_all_slow(list)
 // counted, 95% of the operations are ready at once, lists of 3: 7.2x fewer objects
 // both ways must give errors in the same order: test them against each other
+```
+
+## seastar-093 — Embed the wake-up record in memory that already exists
+
+### Generic form
+Before:
+```text
+function start_wait(object, kind):
+    record = allocate({object: object, kind: kind})  // one for every wait
+    register(record)
+function on_wake(record):
+    object, kind = record.object, record.kind
+    release(record)
+    handle(object, kind)
+```
+After:
+```text
+// at most one wait of each kind is open per object
+// the object must live until all its waits have ended
+function create():
+    object = allocate(Object)
+    for kind in 0..KINDS:                // the records are a part of the object
+        object.records[kind] = {object: object, kind: kind}
+    return object
+function start_wait(object, kind):
+    register(address_of(object.records[kind]))
+function on_wake(record):
+    handle(record.object, record.kind)
 ```
 
 ## seastar-095 — Wait for N operations with one continuation, starting from the last

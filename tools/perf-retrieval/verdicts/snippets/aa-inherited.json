@@ -1806,5 +1806,17 @@
  "haproxy-154": {
   "before": "fn main() {\n    start_threads()\n    open_many_files()            // 64 -> 128 -> 256 ...: each step waits\n}",
   "after": "fn main() {\n    let want = min(4096, open_file_limit())\n    let fd = open(\"/dev/null\")\n    duplicate_to(fd, want - 1)   // forces the table to `want` entries\n    close(want - 1)              // the table keeps its size\n    close(fd)\n    start_threads()\n    open_many_files()\n}"
+ },
+ "kafka-106": {
+  "before": "function on_accept(main, fd):\n    open_connection(main, fd)            // one thread serves everybody",
+  "after": "function on_accept(main, fd):            // each child runs its own loop in its own thread\n    child = main.children[main.next]\n    main.next += 1\n    if main.next == len(main.children):\n        main.next = 0\n    defer(child, fd)                     // its loop opens the connection and owns it"
+ },
+ "envoy-138": {
+  "before": "function turn(ring):\n    for r in ring.requests:\n        submit(ring, [r])                // a system call for each request\n    ring.requests = []\n    repeat:\n        c = wait_one(ring)               // and one for each completion\n        if c == none:\n            return\n        handle(c)",
+  "after": "function turn(ring):\n    done = submit_and_wait(ring, ring.requests)  // one call; returns all that is ready\n    ring.requests = []\n    for c in done:\n        handle(c)                        // new requests wait for the next turn\n    advance(ring, len(done))             // one shared write for the whole batch"
+ },
+ "netty-132": {
+  "before": "function give_back(ring, id):\n    submit(ring, {kind: PROVIDE, id: id})    // a request and a completion for each buffer",
+  "after": "// free.slots: COUNT entries, a power of two, never more buffers than that; one writer\nfunction give_back(free, id):\n    free.slots[free.tail & (COUNT - 1)] = id\n    free.tail += 1                       // seen only by this side\nfunction publish(free):                  // once after each batch\n    store_release(free, free.tail)       // the other side takes entries up to here"
  }
 }

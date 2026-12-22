@@ -1,4 +1,4 @@
-# Lens: allocation (409 techniques)
+# Lens: allocation (410 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -6,7 +6,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 
 - abseil-105 | Double small arrays, grow large ones by a quarter | Doubling keeps reallocation rare, but the last doubling leaves up to half of a big array unused. (also: Faiss)
 - abseil-107 | Take worst-case scratch space from the stack in size steps | If scratch memory has a known maximum but usually needs little, round the request up to one of a few constant sizes and call a non-inlined function for that size, which holds the array in its own frame and…
-- aeron-047 | Reserve space in the destination and encode in place (claim, write, commit) | Instead of building a message in a scratch buffer and copying it into a log or queue, reserve a slot in the destination, encode directly into it, and publish it with a single commit store. (also: SoundTouch, LMDB)
+- aeron-047 | Reserve space in the destination and encode in place (claim, write, commit) | Instead of building a message in a scratch buffer and copying it into a log or queue, reserve a slot in the destination, encode directly into it, and publish it with a single commit store. (also: SoundTouch, LMDB, uWebSockets)
 - aeron-048 | Gather multi-part messages straight into the destination | When a message is a header plus a body (or several pieces), accept the pieces as a vector and copy each directly into its final position, instead of concatenating them into a temporary buffer first.
 - aeron-051 | Iterate plain arrays by index; replace them copy-on-write when membership changes | On hot paths, hold collections as plain arrays iterated with indexed loops.
 - aeron-056 | Keep primitives unboxed | Compare enums by identity instead of boxed integers by `equals`. (also: Flycast)
@@ -29,7 +29,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-064 | Stage small writes in a fixed buffer and emit them in runs | When output is produced a byte or a field at a time, collect it in a small fixed buffer and hand whole runs to the growable buffer, file or socket.
 - curl-065 | Hold streaming data in a chunked queue with a spare-chunk pool, consumed by cursor | Keep in-flight data in a queue of fixed-size chunks instead of one contiguous growable buffer, consume by advancing offsets rather than moving bytes, cap the queue, and recycle freed chunks through a small…
 - curl-066 | Validate first, allocate later | Run every accept/reject check and every early return before allocating storage for the item.
-- curl-068 | Borrow an idle or loop-owned scratch buffer instead of dedicating one | If a large buffer exists but sits idle during a phase, or a single-threaded loop runs one handler at a time, let handlers borrow it explicitly rather than embedding private buffers or using small stack arrays.
+- curl-068 | Borrow an idle or loop-owned scratch buffer instead of dedicating one | If a large buffer exists but sits idle during a phase, or a single-threaded loop runs one handler at a time, let handlers borrow it explicitly rather than embedding private buffers or using small stack arrays. (also: uWebSockets)
 - curl-070 | Choose initial capacity from measured distributions | Set the initial capacity of inline arrays and tables so the measured common case never grows, and bound how later growth proceeds. (also: libuv)
 - dav1d-070 | Free and allocate instead of reallocating when the old contents are dead | A resize that preserves data is only right if the data is still needed.
 - dolphin-040 | Store values contiguously and skip temporary strings | A vector of pointers to small structs costs one heap allocation per element plus a pointer chase on every access. (also: Mesen2)
@@ -83,7 +83,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - esbuild-050 | Release per-job state when a job ends, including on cancellation | A long-lived process must drop everything tied to a job on success, failure and cancel.
 - faiss-075 | Free the source while the target grows | When converting one large structure into another, avoid holding both completely. (also: Polars)
 - ffmpeg-199 | Allocate once from a known or bounded size; grow geometrically and without copying when unknown | If the final element count is in a header, size the array up front and fill it directly. (also: EnTT)
-- ffmpeg-205 | Embed the private part of an object in the same allocation as the public part | Instead of a public struct holding a pointer to a separately allocated "internal" struct, make the public struct the first member of a larger private struct and allocate once.
+- ffmpeg-205 | Embed the private part of an object in the same allocation as the public part | Instead of a public struct holding a pointer to a separately allocated "internal" struct, make the public struct the first member of a larger private struct and allocate once. (also: uWebSockets)
 - ffmpeg-206 | Pool reference-counted objects so taking and sharing a reference never allocates | Put the reference count in a hidden header in front of the object and recycle whole objects through a pool with a reset callback.
 - ffmpeg-207 | Carve many small per-item records out of pooled pages instead of one pool call each | When a parser creates thousands of small tree nodes per unit of work and frees them all together, take fixed-size pages of nodes from the pool and hand out slots by bumping an index.
 - ffx-030 | Mark intermediates that need not survive so that other work can share their memory | Separate resources that must persist between runs from those used only within one run.
@@ -101,7 +101,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-041 | Keep payload bytes out of userspace (sendfile, splice, MSG_ZEROCOPY), but only above a measured size threshold | Model response bodies so that the I/O layer can ask the producer to move bytes kernel-to-kernel (file or pipe to socket), or have the kernel transmit from pinned user pages.
 - h2o-042 | Have producers write straight into the consumer's buffer, at the moment it is needed | Instead of producers filling their own buffers for a later copy, let the consumer hand them a destination slice sized to what it can accept (flow window, buffer space) and call them as late as possible.
 - h2o-043 | Reserve header space and fill in the length after the payload is written | When a prefix (frame header, varint length) depends on the payload, reserve room for it first, encode the payload in place, then write the prefix into the reserved space. (also: Redis)
-- h2o-046 | Size buffers from what you already know: per-use defaults, declared lengths, last capacity | Pick a buffer's initial capacity from information at hand (its purpose, a Content-Length, how large it was last time) and clamp it between a floor and a ceiling.
+- h2o-046 | Size buffers from what you already know: per-use defaults, declared lengths, last capacity | Pick a buffer's initial capacity from information at hand (its purpose, a Content-Length, how large it was last time) and clamp it between a floor and a ceiling. (also: uWebSockets)
 - h2o-047 | Recycle growable buffers through power-of-two size-class bins | Round buffer allocations up to a power of two (with a minimum) and keep a per-thread free list for each class, found with count-leading-zeros. (also: Pebble)
 - h2o-049 | Pool kernel-backed resources per thread, and prefill the pool at startup | Treat kernel objects that are expensive or contended to create (pipes, timer handles) like memory: keep spare ones on a per-thread free list, reset them before reuse, and create a few at initialization so the…
 - h2o-050 | Represent unallocated buffers by a shared prototype and allocate on first use | An empty buffer points to a static, immutable prototype that records its intended initial size and allocator. (also: CRoaring, crossbeam, Cap'n Proto)
@@ -246,7 +246,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-055 | Match the arena to the data's lifetime; use throwaway scratch pools for transient work | Allocate each piece of data from the arena whose lifetime matches it.
 - nginx-056 | Cap how long a long-lived arena can live | If a connection-scoped arena is freed only at close, bound the connection's life by request count or time, so whatever leaks into it is periodically reclaimed.
 - nginx-057 | Reuse freed bookkeeping slots with a bounded scan | When large objects are freed individually but their tracking descriptors live in an arena, reuse an empty descriptor before appending a new one.
-- nginx-058 | Exploit the bump pointer: reset instead of rebuild, grow in place when you are last | To reuse an arena for a repeating lifetime, rewind its pointers instead of destroying and recreating it.
+- nginx-058 | Exploit the bump pointer: reset instead of rebuild, grow in place when you are last | To reuse an arena for a repeating lifetime, rewind its pointers instead of destroying and recreating it. (also: uWebSockets)
 - nginx-059 | Describe data with descriptors and copy only when a consumer requires it | Pass small descriptors that point at bytes in memory or at a byte range of a file, with flags for mutability and ownership.
 - nginx-060 | Split and refcount buffers instead of giving every small write a fresh buffer | When data must stay pinned until it is acknowledged, do not give each small write its own large buffer.
 - nginx-061 | Extend the previous buffer or descriptor instead of adding a new one | When new data is contiguous with the last piece, or small enough to fit in its spare room, grow or fill the existing descriptor rather than allocating another descriptor and buffer.
@@ -387,6 +387,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-047 | Keep allocations out of frequent "status" paths | Results that happen constantly (would-block, not-ready, already on the right thread) must not allocate.
 - tokio-049 | Release references as soon as they are dead, not at final deallocation | When a stored reference (a callback, a waker, a buffer) can no longer be used, drop it at that moment, even if the object holding it lives on. (also: Kafka, crossbeam, Netty)
 - tokio-050 | Clamp memory that grows with a configuration knob | If a user-facing parameter (precision, error bound, ratio) determines allocation size, especially exponentially, enforce a hard maximum.
+- uws-029 | Put closed objects on a list and free them after all events of the turn | A callback may close any object, also one that has more events in the current batch.
 - varnish-054 | Reserve the rest of the arena, write in place, commit the actual length | When an output's size is unknown but bounded, reserve all remaining arena space, format or receive directly into it, then release everything past the bytes actually written. (also: Pebble, Cap'n Proto)
 - varnish-055 | Snapshot and roll back the arena around bounded scopes | Record the arena pointer before a scoped operation (a script call, an include, a protocol frame, a failed attempt) and reset to it afterwards.
 - varnish-056 | Draw from the right arena, and never reserve the same thing twice | Take scratch that is per-thread and transient from the thread arena, not the request arena.

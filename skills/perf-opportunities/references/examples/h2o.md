@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (54 cards)
+# Before/after examples for h2o cards (55 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -50,6 +50,35 @@ function level(size, max_level):
     return min(bit_length(size) - 1, max_level)     // one instruction, no loop
 // 19x, and 119x where the compiler turned the bit scan into vector code
 // integer threshold in place of a floating-point probability test: 1.2-1.4x
+```
+
+## h2o-006 — Pick the timer structure from the timeout distribution
+
+### Generic form
+Before:
+```text
+function set_timeout(l, c):              // every connection waits the same DURATION
+    c.due = l.now + DURATION
+function expire_due(l):                  // once per tick
+    for c in l.connections:              // looks at all of them
+        if c.due <= l.now:
+            c.due = NEVER
+            expire(c)
+```
+After:
+```text
+// one DURATION >= 1 for all; other durations need a list of their own or a timer wheel
+// l.waiting is linked through the connections, so remove takes constant time
+function set_timeout(l, c):
+    if c.linked: remove(l.waiting, c)
+    c.due = l.now + DURATION
+    append(l.waiting, c)                 // the latest is last: always sorted
+    c.linked = true
+function expire_due(l):                  // the order of expiry may differ within a tick
+    while l.waiting is not empty and first(l.waiting).due <= l.now:
+        c = remove_first(l.waiting)      // detached before the callback
+        c.linked = false
+        expire(c)
 ```
 
 ## h2o-008 — Dictionary-code repetitive keys, with a bounded table and selective admission

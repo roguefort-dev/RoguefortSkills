@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (69 cards)
+# Before/after examples for netty cards (70 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -1434,6 +1434,24 @@ function send_all(t, parts):             // t.vector: one for each thread, IOV_M
     return sent
 // counted: 0 allocations instead of 1 for each call, and lists longer than IOV_MAX work
 // not across a point where another task of this thread can run: it would use the same array
+```
+
+## netty-132 — Let the kernel pick buffers: multishot requests with provided buffer rings
+
+### Generic form
+Before:
+```text
+function give_back(ring, id):
+    submit(ring, {kind: PROVIDE, id: id})    // a request and a completion for each buffer
+```
+After:
+```text
+// free.slots: COUNT entries, a power of two, never more buffers than that; one writer
+function give_back(free, id):
+    free.slots[free.tail & (COUNT - 1)] = id
+    free.tail += 1                       // seen only by this side
+function publish(free):                  // once after each batch
+    store_release(free, free.tail)       // the other side takes entries up to here
 ```
 
 ## netty-138 — Mirror kernel state in user space and skip syscalls that change nothing

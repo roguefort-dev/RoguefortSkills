@@ -1,4 +1,4 @@
-# Lens: laziness (426 techniques)
+# Lens: laziness (427 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -397,6 +397,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-032 | Respond as soon as the essential work is durable; fan out side effects later | Acknowledge the caller right after the work it depends on completes, and do non-essential follow-ups (notifications, webhooks) asynchronously.
 - tokio-027 | Re-run work only when it was signalled, and drop signals that cannot matter | Guard expensive re-polls with a "woken/dirty" flag that the notifier sets and the consumer swaps back.
 - tokio-028 | Cheap preflight checks before maintenance, and skip it if another thread is already on it | Before draining a queue or running housekeeping, check an atomic indicator that it is needed.
+- uws-003 | Remember how far you got in the source instead of queueing the unsent rest | If the source can be read again, such as a file or a cached body, offer it to the socket and note how many bytes were taken.
 - varnish-021 | Decide relevance at the first record; don't collect what you'll discard | In a stream consumer, make the keep/drop decision as early as possible (on the first record of a group) and stop tracking dropped groups, instead of buffering everything and filtering at output.
 - varnish-023 | Skip writes that don't change state; track change coarsely | Before unsetting and re-setting a value, rewriting a file, or tearing down and recreating a resource, check whether it is already in the desired state; keep "changed" flags at a coarse level (per segment) so… (also: PCSX2)
 - varnish-025 | Lazy invalidation: append a rule with a generation, test on access | Make invalidation O(1) when issued: append the rule to a list with an increasing generation number.

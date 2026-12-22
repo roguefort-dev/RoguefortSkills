@@ -1,0 +1,83 @@
+# uWebSockets — technique cards (10)
+
+Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### uws-NNN " uws.md
+
+### uws-003 — Remember how far you got in the source instead of queueing the unsent rest
+Lens: laziness · Source: uWebSockets
+Principle: If the source can be read again, such as a file or a cached body, offer it to the socket and note how many bytes were taken. Continue from this offset when the socket is writable again.
+Why it is faster: A slow receiver costs one number instead of a copy of everything that was not sent. Bytes are read when they can go out, and not at all when the connection closes early.
+Applies elsewhere: Web / backend: Downloads, video, large cached responses. • Native / systems: Backups to a slow target. • Audio / DSP / graphics: Stream long sounds from disk by position. • Embedded: Send a firmware image from flash without a RAM copy.
+Watch out: The source must stay unchanged and alive until the end. Headers still have to be queued when the socket does not take them. The snippet assumes a source in memory; a file adds a read with its own waiting.
+Seen in uWebSockets: 5a1de2039c 2018-09-29 Reworks writes that may refuse data: when something is still queued, they only try to send that and take nothing new. The example streams a file by its write offset and continues from there when the socket is writable.
+
+### uws-005 — Try a decoder that needs the whole input first, and fall back to the streaming one
+Lens: amortization · Source: uWebSockets
+Principle: If each message is complete and stands alone, a decoder for whole buffers can be used, which is simpler and faster inside. Adjust the input so that it looks like a finished stream. If it turns out not to be one, undo the change and use the streaming decoder.
+Why it is faster: A one-shot decoder keeps no state between calls, can write straight to the final buffer and may match against the output instead of a window. The fallback wastes one attempt, so the common case must be the one that succeeds.
+Applies elsewhere: Web / backend: Compressed request bodies and messages. • Native / systems: Decoding small archive members, cache entries or pages. • Audio / DSP / graphics: Presets or textures that fit in memory. • Embedded: Firmware blocks that are small enough to decode at once.
+Watch out: Accept the fast result only if all input was used: with several blocks the decoder stops after the first and would return a part. The snippet accepts one zero byte behind the end, as the project does. The size of the output must be limited in both decoders.
+Seen in uWebSockets: 85e94c7f06 2025-02-20 Uses libdeflate for messages of independent compression: it sets the bit "last block" in the first byte in place. • 08934825e3 2025-02-20 When the fast decoder fails, clears the bit and decodes with zlib. • c445faa381 2025-02-21 Restricts the fast way to connections whose window is reset for each message.
+
+### uws-007 — Store each broadcast once and give the subscribers only its number
+Lens: amortization · Source: uWebSockets
+Principle: Publishing adds the message to one shared list and appends its number to each subscriber. At the end of the loop turn, every subscriber with pending numbers gets all its messages in one write.
+Why it is faster: The message exists once however many subscribers there are, and a pending entry has a few bytes. Several messages for the same subscriber are joined, so the number of system calls follows the subscribers and not subscribers times messages. The delay is at most one turn of the loop.
+Applies elsewhere: Web / backend: Chat rooms, live scores, collaborative editing. • Native / systems: Change notifications for many observers. • Audio / DSP / graphics: Parameter changes for many voices, applied at the next block. • Embedded: Bus events for several tasks in one RAM pool.
+Watch out: A direct send to a subscriber must first write its pending messages, or the order changes. Limit both lists: the project uses 32 numbers per subscriber and 16-bit numbers. Large messages are better written at once. Measured for this catalogue on a Ryzen 9 7900X: with one message per turn it ran at 0.96-0.98x of writing at once; gathering the bytes for equal sets of numbers only once was up to 4.2x faster
+Seen in uWebSockets: 4243874967 2021-09-25 "Rewritten pub/sub, v20": subscribers hold numbers of messages in one common list, and only subscribers with pending numbers are visited. • 0ede7e5d8e 2021-09-28 Large messages skip the list, messages without a receiver are not stored, and the first and last message of a subscriber open and close one gathered write. • 814a7ee53e 2021-09-28 Empties the common list as soon as the last waiting subscriber has been served.
+
+### uws-012 — Count the terminator into the remaining length instead of giving it states
+Lens: branching-fast-paths · Source: uWebSockets
+Principle: When every block ends in a terminator of fixed length, add that length to the number of bytes to skip. What is payload follows from the count alone. Flags can share the same word when the size leaves its upper bits free.
+Why it is faster: Two states with their transitions and checks disappear, and a block that is cut anywhere is resumed from one number. State that fits in a word which the connection already has costs no extra memory.
+Applies elsewhere: Web / backend: Chunked bodies, netstrings, bulk replies that end in CR LF. • Native / systems: Records with padding to an alignment: count the padding in. • Audio / DSP / graphics: RIFF chunks with a pad byte for odd sizes. • Embedded: Frames that end in a checksum of fixed length, if the checksum is verified elsewhere.
+Watch out: The terminator is skipped, not verified. If a wrong terminator matters for security or for finding errors, compare its bytes when the count passes them. Check the size for overflow before you add to it or share its bits with flags. Measured for this catalogue on a Ryzen 9 7900X: if nearly all blocks arrive whole, a short way for whole blocks before the states was 1.05-1.10x faster; comparing the end bytes too left only 0.74-1.20x
+Seen in uWebSockets: a21446176d 2022-10-07 New parser for chunked bodies: the state is one 32-bit word, two flags in the upper bits and the size below; the size includes the 2 bytes of the line end. • e4e04940c5 2022-10-08 The parser hands out the next slice of the received data on each call, without copying. • 9428c55053 2022-10-08 The HTTP parser keeps this state in the same field that counts the remaining bytes of ordinary bodies; the comment notes that 30 bits are left for that count. • 7e53ae983d 2026-08-29 Uses more of the upper bits, for the extension and trailer parts of the format; the word has 64 bits by now.
+
+### uws-013 — Lay out the constant part of a fixed-size hash input at compile time
+Lens: cpu-microopt · Source: uWebSockets
+Principle: If a message always has the same length and a constant part, its padding, its length field and the constant words are known in advance. Keep the finished block as a template and fill in only the variable words.
+Why it is faster: General code for updates, buffering and padding falls away, and with it the branches on the length. A block that is constant as a whole needs no preparation at all. The compression function itself stays the same.
+Applies elsewhere: Web / backend: WebSocket handshakes, tokens with a fixed prefix. • Native / systems: Key derivation where one block is a constant; its state after a constant first block can be stored too. • Audio / DSP / graphics: Hashes over fixed-size parameter blocks as a cache key. • Embedded: Challenge and response with short fixed messages.
+Watch out: Check the length before you use this path: a key of another size would give a wrong hash without an error. Mind the byte order of the prepared words. Measured for this catalogue on a Ryzen 9 7900X: with rounds in plain code it ran at only 1.06-1.18x of a usual hash object; keeping the message schedule of the constant block as a table too was 1.3-1.9x faster
+Seen in uWebSockets: 6edb189d0d 2018-08-28 Imports the handshake code: the key is 6 words, the 36 constant bytes and the padding are written as finished words, and the second block is constant. The rounds are unrolled by templates.
+
+### uws-016 — Write the output a little to the left so that whole words cannot hurt the next record
+Lens: simd · Source: uWebSockets
+Principle: A loop over whole words writes up to one word past the end of a record. If the record starts with a header that is no longer needed, write the result over the header. The overrun then lands inside the same record, and the tail needs no loop of its own.
+Why it is faster: There is one simple loop with a count that depends only on the length, and no branch for the last 1 to 3 or 7 bytes. No second buffer is needed. The step must not be wider than the header that is given up.
+Applies elsewhere: Web / backend: WebSocket frames, or any records in one buffer that are decoded in place. • Native / systems: In-place decoding of length-prefixed strings. • Audio / DSP / graphics: Unpack samples over the packet header that came before them. • Embedded: Descramble radio frames in the receive buffer.
+Watch out: Reading also runs past the end, so the buffer needs readable bytes behind the last record. The new position must be passed on, because the payload has moved. The explanation of the shift is taken from the code; the commits do not state a reason. Measured for this catalogue on a Ryzen 9 7900X: frames of 125 bytes in a baseline build ran at 0.62-0.65x of words followed by steps of 4, 2, 1; from 1000 bytes on it gained at most 1.2x
+Seen in uWebSockets: ffdfc8274f 2018-08-30 Imports the frame parser: it removes the mask in words, one word more than needed, and writes each result further to the front by the length of the header. Words of 4 bytes are used for the 6-byte header and words of 8 bytes for longer ones. • 7ea680e187 2019-04-15 Reads and writes the words with copies of fixed size, so that any alignment is allowed.
+
+### uws-018 — Parse in the receive buffer and copy only a head that was cut in two
+Lens: memory-layout · Source: uWebSockets
+Principle: Let the parser return references into the receive buffer. Only when the data ends in the middle of a head, copy that rest to the connection. On the next read complete just this one head in the saved copy, then go on in the receive buffer.
+Why it is faster: Most reads hold whole requests, so nothing is copied and nothing is allocated for them. After a cut only one head is joined, not the rest of the read. Connections that wait hold no buffer.
+Applies elsewhere: Web / backend: Any protocol with small heads: HTTP, Redis commands, message brokers. • Native / systems: Reading records from blocks of a file: save only the record that spans two blocks. • Audio / DSP / graphics: Demultiplexing audio or video packets from fixed-size reads. • Embedded: Frame parsing over DMA buffers.
+Watch out: References die with the next read, so a handler that wants to keep data must copy it. Limit the size of a saved head, or a client can fill memory with a head that never ends. Measured for this catalogue on a Ryzen 9 7900X: with reads of up to 1400 bytes and whole messages for the handler it ran at only 1.02-1.19x of collecting everything in one buffer
+Seen in uWebSockets: 06381565d7 2018-07-02 The parser gets a mode that consumes only one request; it is used on the saved head, after which parsing continues in the received data. • d4bf6346df 2019-04-03 Reserves the saved head with a size that cannot live inside the string object itself, so that moving the string does not invalidate references into it. • 5dd1932f5f 2019-04-03 Moves the saved head out of the connection while the handler runs, which keeps the parsed references valid when the connection changes its protocol.
+
+### uws-021 — Share one codec state between all connections when messages stand alone
+Lens: memory-layout · Source: uWebSockets
+Principle: Agree with the other side that each message is compressed without reference to earlier ones. One state per thread, reset before each message, then serves all connections. Offer a private state of limited size only where history is worth its memory.
+Why it is faster: A compression state takes tens to hundreds of kilobytes, which with many connections exceeds everything else and never stays in the cache. A shared state is always warm. The ratio suffers, because small similar messages cannot refer to each other.
+Applies elsewhere: Web / backend: WebSocket or RPC compression with many idle clients. • Native / systems: Codecs in thread-local storage for independent blocks. • Audio / DSP / graphics: One decoder per audio thread for independent packets. • Embedded: A single codec state for all channels when memory is short.
+Watch out: If the sender does use its history, a reset state produces garbage, so both sides must agree on this. The document misc/READMORE.md of the project names a price of compression in general: "only 20-30% remaining I/O performance if you use compression". Measured for this catalogue on a Ryzen 9 7900X: with one connection or messages of 10 KB it gained 1.00-1.13x; for messages of 100 bytes, moving the base instead of clearing the shared table was 3-4x faster
+Seen in uWebSockets: 6c9ac88f50 2018-11-29 One decompressor in the loop, reset after each message, together with one shared output buffer. • 038111fb98 2018-12-22 Lets the application choose between a shared and a dedicated compressor. • 3a856b610b 2020-02-29 Offers dedicated compressors in several sizes, which set the window and the memory level. • 415fec3830 2021-09-28 Adds the same choice for decompressors.
+
+### uws-023 — Let one shared adapter point at the received data instead of copying it into a pipe per connection
+Lens: memory-layout · Source: uWebSockets
+Principle: A library that reads through a callback or stream object can be given one object for the whole loop. Before each call, point it at the data of the current connection. Output goes from the callback directly to the socket.
+Why it is faster: The usual memory pipe copies all data and allocates two buffers for each connection. A shared adapter copies nothing before the library reads, and idle connections cost nothing for it.
+Applies elsewhere: Web / backend: TLS or decompression libraries inside an event loop. • Native / systems: Parsers with a reader interface: one reader object per thread. • Audio / DSP / graphics: Codec libraries with read callbacks. • Embedded: Protocol stacks that take a transport structure.
+Watch out: All input must be consumed before the adapter moves on to the next connection. Calls that nest, such as a write to another connection from a callback, have to save and restore the adapter. Measured for this catalogue on a Ryzen 9 7900X: for reads of 200 bytes it gained 1.01-1.18x; with 1400 bytes and 20,000 connections one copying pipe shared by the loop was equally fast
+Seen in uWebSockets: 8e4cd7639d 2018-06-03 (uSockets) "Implement custom BIO, performs 6x Node.js for HTTPS a 512 bytes": OpenSSL reads and writes through own functions; the figure is from the commit subject. • 3de997f4f4 2018-08-04 (uSockets) "Share one BIO for all SSL sockets": the pair belongs to the loop and is pointed at the current socket.
+
+### uws-029 — Put closed objects on a list and free them after all events of the turn
+Lens: allocation · Source: uWebSockets
+Principle: A callback may close any object, also one that has more events in the current batch. Mark it as closed, put it on a list and free the list when the batch is finished.
+Why it is faster: Memory stays valid during the whole batch, so no reference counts and no search through the remaining events are needed. A check of one flag is enough. Memory is held slightly longer.
+Applies elsewhere: Web / backend: Event loops, observers that unsubscribe during a notification. • Native / systems: Entity removal in simulations. • Audio / DSP / graphics: Voices or nodes that end during a block. • Embedded: Drivers whose callbacks may close the device.
+Watch out: Closing twice must not add the object twice. Pointers that live longer than one turn need another mechanism. The "before" side of the snippet is the usual reference count, not an earlier state of the project. Measured for this catalogue on a Ryzen 9 7900X: if all objects have one size, reusing them with a changing bit in the address of the event was up to 1.9x faster; with 1% closing it gained 0.99-1.17x
+Seen in uWebSockets: 6c77dd5cba 2018-08-04 (uSockets) Links closed sockets in a list of the loop and frees them at the end of the iteration.

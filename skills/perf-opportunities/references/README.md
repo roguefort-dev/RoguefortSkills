@@ -1,22 +1,22 @@
 # Technique library
 
-6697 distinct optimization techniques mined from the commit histories of 85 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3886 cross-project duplicates folded).
+6707 distinct optimization techniques mined from the commit histories of 86 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3914 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
 | algorithms | 862 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 426 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
-| amortization | 173 | Batching, bulk operations, incremental work spread over time, growth policies. |
+| laziness | 427 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| amortization | 175 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 269 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 146 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 241 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 667 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| branching-fast-paths | 242 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 668 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 272 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 314 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 559 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 409 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| simd | 315 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 562 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 410 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 485 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 182 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 303 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
@@ -113,6 +113,7 @@
 | Tantivy | tantivy | 40 |
 | TigerBeetle | tigerbeetle | 123 |
 | Tokio | tokio | 81 |
+| uWebSockets | uws | 10 |
 | Varnish | varnish | 106 |
 | VOLK | volk | 44 |
 | webgl-noise | wgn | 13 |

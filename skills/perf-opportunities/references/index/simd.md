@@ -1,4 +1,4 @@
-# Lens: simd (314 techniques)
+# Lens: simd (315 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -276,6 +276,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - soundtouch-012 | Accumulate in the same width as the data in vector loops | If a loop reads 32-bit values but sums them in a 64-bit variable, every element must be widened before the add.
 - speexdsp-038 | Group sliding offsets by alignment and load each group once | A correlation over many lags reads the same data at every offset.
 - speexdsp-039 | Round a free length up to the vector width | If you choose the length of a kernel, such as a filter or a feature vector, round it up to a multiple of the vector width when you create it.
+- uws-016 | Write the output a little to the left so that whole words cannot hurt the next record | A loop over whole words writes up to one word past the end of a record.
 - volk-017 | Reach new architectures through a portable SIMD layer, then go native for hot kernels | Get vector code onto additional targets quickly by expressing kernels in a portable SIMD code generator or compiling existing intrinsics through a translation header.
 - volk-018 | Map elementwise array operations onto full-width vector instructions with a scalar tail | Loops that apply one simple operation per element (add, subtract, multiply, divide, sqrt, min, max, bitwise and/or, scale and convert) map one-to-one onto vector instructions. (also: liquid-dsp)
 - volk-020 | Accumulate sum and sum of squares in one vector pass | Compute mean and variance (or energy) in a single pass that keeps a vector sum accumulator and a vector sum-of-squares accumulator.

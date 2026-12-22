@@ -667,12 +667,12 @@ Watch out: lossy logging is unsuitable for audit trails. Expose the drop count.
 Seen in memcached: 916fff3609 2015-11-18 "Logs are written to per-thread buffers. A new background thread aggregates the logs". `bipbuf_request`, binary `logentry`, dropped records counted. • 60e98600ca 2016-06-28 Global log sequence via 64-bit atomics where available, mutex fallback otherwise. • d63db64889 2021-08-09 The logger thread "would wake up once per second looking for watchers… Now sleeps on a condition."
 
 ### memcached-147 — Fan out by rendering once and copying into a buffer per consumer
-Lens: observability · Source: memcached
+Lens: observability · Source: memcached · Also: uWebSockets
 Principle: For several filtered consumers, render each record once into scratch space and memcpy it into a private buffer for each matching consumer. Don't track shared iovecs and partial writes across readers.
 Why it is faster: The extra copy is cheaper than loops managing per-reader offsets into shared buffers. The drain side becomes a trivial write. A slow consumer only loses its own data (reported as skipped) and never blocks others.
 Applies elsewhere: Web / backend: WebSocket broadcast with per-client queues; log shippers with per-sink buffers. • Native / systems: pub/sub with a queue per subscriber.
-Watch out: with many consumers of large records, copies dominate, and shared immutable buffers with refcounts win.
-Seen in memcached: d5f7f89ad5 2016-06-11 tried shared iovecs. a4f8b982fa 2016-06-12 "use one bipbuffer per watcher. remove iovec code…" because it removes "all of the loops and management of iovecs". • 1b03a9c6a4 2016-06-12 A full watcher prints `[skipped: n]` rather than blocking.
+Watch out: with many consumers of large records, copies dominate, and shared immutable buffers with refcounts win. Compress only when the first receiver wants it, keep the original for the others, and use no history of a single receiver.
+Seen in memcached: d5f7f89ad5 2016-06-11 tried shared iovecs. a4f8b982fa 2016-06-12 "use one bipbuffer per watcher. remove iovec code…" because it removes "all of the loops and management of iovecs". • 1b03a9c6a4 2016-06-12 A full watcher prints `[skipped: n]` rather than blocking. • Also seen in uWebSockets (uws-009): 8f7d642f3f 2020-05-28 A message for a topic is compressed once and kept in two forms; if the compressed one is not shorter, the plain one takes its place. • f1cc38e54e 2025-01-27 Prepared messages: compressed once before sending, and the compressed form is used only if it is shorter. • 70ad816e5c 2025-01-28 Lets the application publish such a prepared message.
 
 ### memcached-148 — Maintain statistics incrementally instead of scanning on demand
 Lens: observability · Source: memcached

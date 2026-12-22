@@ -173,7 +173,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - entt-011 | Save the list head with the data instead of rebuilding the list on load | When a structure is embedded in the data itself, its few entry points are all that is missing after a bulk copy.
 - entt-012 | Walk tables in lockstep while their ids agree, then fall back | Tables that are filled together often share a common leading run in the same order.
 - envoy-001 | Prefer contiguous and open-addressed containers to node-based ones | When you don't need pointer stability or mid-sequence insertion, store elements in arrays, open-addressing hash tables or B-trees, not linked lists, red-black trees or chained hash maps. (also: RocksDB, H2O, Kafka)
-- envoy-004 | Give well-known keys fixed integer slots; keep a map only for the rest | If most accesses to a keyed collection use a small set of keys known before the collection exists, give those keys dense indexes once at startup.
+- envoy-004 | Give well-known keys fixed integer slots; keep a map only for the rest | If most accesses to a keyed collection use a small set of keys known before the collection exists, give those keys dense indexes once at startup. (also: uWebSockets)
 - envoy-005 | Recognize keys from a fixed vocabulary with a precompiled decision structure | To decide whether an input string is one of a fixed set of keys (headers, commands, directives), build a dedicated matcher at startup, such as a byte trie, a length-then-discriminating-character map, or a… (also: H2O, memcached)
 - envoy-006 | Use a linear-time automaton regex engine, never a backtracking one, on configured or untrusted patterns | Backtracking engines (ECMAScript `std::regex`, PCRE without limits) are slow and have exponential worst cases.
 - envoy-011 | Compact in one pass instead of erasing inside the loop | To remove many elements from an array, partition the survivors to the front (`remove_if`) and truncate once. (also: zstd)
@@ -479,7 +479,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-014 | Work at the data's natural block size and skip empty blocks | Load a whole word or block and peel its sub-elements off with shifts in an unrolled body.
 - mgba-019 | Step linear functions by their delta (strength reduction) | A linear function evaluated at evenly spaced points can be updated by adding a constant each step instead of recomputing products, so additions replace multiplications in the inner loop. (also: Mesen2, Snes9x, PPSSPP)
 - mgba-077 | One absolute-time priority queue instead of polling every component | If every subsystem is polled for its next deadline, each one gets touched on every event. (also: DuckStation, Flycast)
-- mgba-078 | Store deadlines as absolute timestamps, not countdowns | Countdowns have to be decremented on every tick or event. (also: DuckStation, melonDS)
+- mgba-078 | Store deadlines as absolute timestamps, not countdowns | Countdowns have to be decremented on every tick or event. (also: DuckStation, melonDS, uWebSockets)
 - mgba-085 | Solve for the valid interval analytically instead of testing every point | When an iteration walks along a linear parametrization, compute where it enters the valid region and jump there.
 - mgba-102 | Diff in machine words and tune the block size to your change density | Compare XORed words several at a time to find changed runs cheaply.
 - mgba-112 | Prove a term redundant and delete it | In very hot code, look for boolean or algebraic identities that make some sub-terms redundant.
@@ -487,7 +487,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-146 | Accumulate raw counts in the loop and scale once at the end | Keep the inner loop to the minimum state change plus counting. (also: PPSSPP)
 - mgba-168 | Grow hash tables geometrically; move keys during rehash | A fixed-size hash table degrades to O(n) chains.
 - mgba-186 | Producer writes native-rate data into a ring; consumer resamples on pull with a precomputed kernel | Doing rate conversion on the producer's hot thread charges it for every sample, including ones nobody plays.
-- mgba-197 | Put a tiny bloom-style bitset in front of a membership scan | If a hot path asks "is X in this set?" and the answer is almost always no, a few fixed-size words, each hashed from a different slice of the key, reject most queries with some shifts and ANDs. (also: LuaJIT)
+- mgba-197 | Put a tiny bloom-style bitset in front of a membership scan | If a hot path asks "is X in this set?" and the answer is almost always no, a few fixed-size words, each hashed from a different slice of the key, reject most queries with some shifts and ANDs. (also: LuaJIT, uWebSockets)
 - mgba-216 | Add an index together with every new lookup key | A new query predicate without an index turns each lookup into a full table scan.
 - mgba-232 | Store history as reversible XOR deltas, diffed word-wide | Keeping a full snapshot for every history entry wastes memory.
 - mgba-235 | Store the full hash with each entry; grow geometrically with a fresh seed | Comparing the cached full hash before comparing keys skips most string compares.

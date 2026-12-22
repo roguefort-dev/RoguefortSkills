@@ -1,0 +1,32 @@
+[
+ {
+  "drop": "uws-002",
+  "winner": "envoy-013",
+  "start": "find the handler for a path in a list of patterns",
+  "result": "3.9-297x vs 1.8-85x over naive (even when split on demand); 5/50/1000 patterns, found or half unknown, both builds"
+ },
+ {
+  "drop": "uws-011",
+  "winner": "postgresql-125",
+  "start": "find the end of a header name and make it lower case",
+  "result": "usual names, all small, all capitals: 3.0-4.6x vs 1.1-2.0x over the full test; digits and rare signs 1.4-1.6x vs 1.1x in 16 KB, tie in 4 MB (0.94-0.98x vs 0.99-1.04x); portable 8-byte words (haproxy-086) also win or tie; both builds"
+ },
+ {
+  "drop": "uws-014",
+  "winner": "ffmpeg-130",
+  "start": "remove a repeated 4-byte mask from a payload",
+  "result": "full length of 16 KB: 9.9-18x vs 7.9-14x over bytes, other lengths up to 12.6x vs 0.9-1.1x; for a mask of 0 the zero test in front of the words (tigerbeetle-025) skips the work as well; both builds"
+ },
+ {
+  "drop": "uws-019",
+  "winner": "uws-018",
+  "start": "messages or heads are cut by the end of a read",
+  "result": "0.84-1.05x of its time with text passed on in parts, heads of 2-10 or 4 bytes; whole messages above 5 KB in small reads: 0.28-0.36x vs 1.02-1.14x of the naive speed; both builds"
+ },
+ {
+  "drop": "uws-027",
+  "winner": "duckdb-078",
+  "start": "decode a message of unknown length without a new list each time",
+  "result": "list kept and decoded into its free end: 2.9-3.1x vs 2.9-3.1x at 50-200 bytes, tie to 15 KB, 1.2-1.35x vs 1.01x at 20-40 KB, 2.6-2.7x vs 0.95-1.00x at 1 MB, both builds"
+ }
+]

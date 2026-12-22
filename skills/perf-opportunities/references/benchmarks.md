@@ -1,4 +1,4 @@
-# Head-to-head results (9)
+# Head-to-head results (14)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -11,3 +11,8 @@ When two techniques optimise the same starting point, both were implemented agai
 - dolphin-097 beat dolphin-088 | expand 8-bit intensity bytes to 32-bit RGBA pixels | unpack 2.0-2.3x faster than broadcast+mask, n=64..1M px, SSE2
 - snes9x-159 beat melonds-029 | blend two packed RGB565 pixels with integer weights | R|B+G two multiplies 1.24-1.38x faster than three masked multiplies, n=64..1M, SSE2 and AVX-512 builds
 - folly-130 beat onetbb-048 | queue with many producers and many consumers | eight ticketed lanes ran at 0.42x to 0.84x of one ring with tickets and a turn number per slot, 2 to 8 threads
+- envoy-013 beat uws-002 | find the handler for a path in a list of patterns | 3.9-297x vs 1.8-85x over naive (even when split on demand); 5/50/1000 patterns, found or half unknown, both builds
+- postgresql-125 beat uws-011 | find the end of a header name and make it lower case | usual names, all small, all capitals: 3.0-4.6x vs 1.1-2.0x over the full test; digits and rare signs 1.4-1.6x vs 1.1x in 16 KB, tie in 4 MB (0.94-0.98x vs 0.99-1.04x); portable 8-byte words (haproxy-086) also win or tie; both builds
+- ffmpeg-130 beat uws-014 | remove a repeated 4-byte mask from a payload | full length of 16 KB: 9.9-18x vs 7.9-14x over bytes, other lengths up to 12.6x vs 0.9-1.1x; for a mask of 0 the zero test in front of the words (tigerbeetle-025) skips the work as well; both builds
+- uws-018 beat uws-019 | messages or heads are cut by the end of a read | 0.84-1.05x of its time with text passed on in parts, heads of 2-10 or 4 bytes; whole messages above 5 KB in small reads: 0.28-0.36x vs 1.02-1.14x of the naive speed; both builds
+- duckdb-078 beat uws-027 | decode a message of unknown length without a new list each time | list kept and decoded into its free end: 2.9-3.1x vs 2.9-3.1x at 50-200 bytes, tie to 15 KB, 1.2-1.35x vs 1.01x at 20-40 KB, 2.6-2.7x vs 0.95-1.00x at 1 MB, both builds

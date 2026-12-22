@@ -86,7 +86,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-086 | Let tests switch CPU features off to reach every variant | In test builds, read a list of features to disable and apply it to the detected set.
 - luajit-125 | Profile with a timer that only sets a flag | Let a timer increment a counter and request a hook.
 - memcached-145 | Log by writing compact binary records into per-thread buffers drained by a background formatter | Workers append small fixed-shape binary records to their own ring buffer.
-- memcached-147 | Fan out by rendering once and copying into a buffer per consumer | For several filtered consumers, render each record once into scratch space and memcpy it into a private buffer for each matching consumer.
+- memcached-147 | Fan out by rendering once and copying into a buffer per consumer | For several filtered consumers, render each record once into scratch space and memcpy it into a private buffer for each matching consumer. (also: uWebSockets)
 - memcached-148 | Maintain statistics incrementally instead of scanning on demand | Update a histogram on insert and remove while tracking is enabled, so queries cost O(buckets) rather than a full scan under locks.
 - memcached-149 | Make bulk introspection non-blocking, bounded and lean | Dumps of internal state must never hold fine-grained data locks across network I/O. (also: jemalloc)
 - memcached-151 | Shrink limits in debug builds so rare performance paths get exercised | Lower batching caps, pool-trim thresholds and wait times in debug builds so tests and benchmarks hit the overflow and recycle paths constantly.

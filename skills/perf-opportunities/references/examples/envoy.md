@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (85 cards)
+# Before/after examples for envoy cards (86 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -1838,6 +1838,31 @@ function detect(c, sniffers):            // called for each "readable"; c.size s
         c.size = c.size * 4              // the peek was full: look at more
 // counted: 4.7x fewer bytes copied for 2 sniffers
 // differs: whoever is sure first wins, not the first in the list
+```
+
+## envoy-138 — Use completion-based kernel interfaces to amortize submissions
+
+### Generic form
+Before:
+```text
+function turn(ring):
+    for r in ring.requests:
+        submit(ring, [r])                // a system call for each request
+    ring.requests = []
+    repeat:
+        c = wait_one(ring)               // and one for each completion
+        if c == none:
+            return
+        handle(c)
+```
+After:
+```text
+function turn(ring):
+    done = submit_and_wait(ring, ring.requests)  // one call; returns all that is ready
+    ring.requests = []
+    for c in done:
+        handle(c)                        // new requests wait for the next turn
+    advance(ring, len(done))             // one shared write for the whole batch
 ```
 
 ## envoy-140 — Take cached timestamps at the right point in the loop

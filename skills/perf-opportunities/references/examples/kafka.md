@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (100 cards)
+# Before/after examples for kafka cards (101 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -1381,6 +1381,24 @@ function put(t, key, value):
 // timed, a table of 4,096 entries, every second step a write: 0.016 instead of 1.2 us, with 8
 // threads 0.19 instead of 2.4 us. The copy wins with 8 threads and 1 write in 10,000: 4 instead
 // of 97 ns; at 1 in 100 it wins with 256 entries, not with 4,096
+```
+
+## kafka-106 — Reactor threading: acceptor, N selector threads and a separate handler pool
+
+### Generic form
+Before:
+```text
+function on_accept(main, fd):
+    open_connection(main, fd)            // one thread serves everybody
+```
+After:
+```text
+function on_accept(main, fd):            // each child runs its own loop in its own thread
+    child = main.children[main.next]
+    main.next += 1
+    if main.next == len(main.children):
+        main.next = 0
+    defer(child, fd)                     // its loop opens the connection and owns it
 ```
 
 ## kafka-108 — Skip cross-thread round trips when a version stamp says nothing changed

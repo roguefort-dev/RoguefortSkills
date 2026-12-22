@@ -131,12 +131,12 @@ Watch out: Named sections can clash with other settings of the linker or platfor
 Seen in LMDB: 7d996d7 2014-07-05 Marks the infrequently used environment functions with a section attribute to keep them away from the main code.
 
 ### lmdb-029 — Write a length-prefixed slice from the middle of an array without copying
-Lens: memory-layout · Source: LMDB
+Lens: memory-layout · Source: LMDB · Also: uWebSockets
 Principle: A record format wants a count followed by values, and the values already lie in a larger array. Put the count in the word just before the slice, write from there, and restore the word if it is still needed.
 Why it is faster: The alternative is a scratch buffer and a copy for each chunk, or two separate writes. Overwriting one word makes the slice a finished record at once.
 Applies elsewhere: Web / backend: Leave room before a payload so that a protocol header can be put in front without a copy. • Native / systems: Keep headroom in packet and string buffers for later prefixes. • Audio / DSP / graphics: Write chunk headers directly in front of sample data in one buffer. • Embedded: Reserve the bytes for address and length before the data in a DMA buffer.
-Watch out: It breaks if somebody else reads the array at the same time, or if the store is asynchronous. The first slice needs a real word in front of it.
-Seen in LMDB: 5e59695 2013-02-14 Advances a pointer through the list and writes each count over the last value already consumed, instead of moving the remaining values down. • 99427aa 2013-06-12 Saves the word before the slice, writes the count there, stores the record and puts the word back.
+Watch out: It breaks if somebody else reads the array at the same time, or if the store is asynchronous. The first slice needs a real word in front of it. It works behind the slice too: save the bytes there, write the end marker that a library wants, call it, then restore them.
+Seen in LMDB: 5e59695 2013-02-14 Advances a pointer through the list and writes each count over the last value already consumed, instead of moving the remaining values down. • 99427aa 2013-06-12 Saves the word before the slice, writes the count there, stores the record and puts the word back. • Also seen in uWebSockets (uws-020): f1b10ed221 2023-09-04 Saves the 4 bytes behind the compressed message before it writes the end marker of deflate there, and restores them afterwards, so that the next message in the buffer stays intact.
 
 ### lmdb-032 — Keep small offsets in key order and let the items lie in any order
 Lens: memory-layout · Source: LMDB
