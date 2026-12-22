@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (195 techniques)
+# Lens: branching-fast-paths (202 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -67,6 +67,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-178 | Stop the per-tick pipeline as soon as the unit goes idle | If an early stage of a per-sample pipeline can switch the unit off, skip the remaining stages for that tick.
 - fnl-005 | Branch once on the region and evaluate only the neighbours that region needs | When the region a sample falls in decides which neighbours matter, test the region first and write each case with its own constant offsets.
 - fnl-010 | Turn a sign test into a +1/-1 factor and a mask with integer conversion | For a fraction with a known small range, truncating a shifted value to an integer gives 0 or -1.
+- folly-042 | Compare directly when a container holds at most one element | If a hash table has zero or one entries, answer a lookup by comparing with that entry and never compute the hash.
+- folly-043 | Let the find-first-set result double as the emptiness test | Counting trailing zeros of an empty mask can be defined to give the word width.
+- folly-044 | Choose branching or branch-free search by predictability and cache state | A branch-free binary search avoids mispredictions but makes each load wait for the previous comparison.
+- folly-045 | Merge several validity checks into one compare | If a fast path has to verify initialisation, presence and bounds, keep one cached value whose default fails every check.
+- folly-047 | Check and copy short strings in one pass into stack space | For short inputs that nearly always need no change, copy while collecting a "found something special" flag.
+- folly-048 | Try a simple strict parser first and fall back to the general one | Handle the usual syntax with a small, direct parser.
+- folly-051 | Encode states as single bits to test for groups of states | Give each state its own bit instead of a running number.
 - highway-025 | Pick a specialised small-size kernel through a table indexed by the rounded-up log2 of the size | When small inputs have several fixed-size kernels, compute the size class as ceil(log2(n)) and call through a table.
 - highway-026 | Swap exceptional values for an ordinary sentinel, count them, and restore them at the end | If a few special values, such as NaN, would need extra checks in the hot loop, replace them in a pre-pass with a normal value that ends up in a known place, and remember only how many there were.
 - highway-027 | Issue two independent lookups unconditionally when skipping the second would create a dependency | If the second of two lookups can be computed without the result of the first, do both and OR the results.
@@ -92,7 +99,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-031 | Check several coordinates against power-of-two bounds with one OR and mask | With a power-of-two size, a coordinate is out of range exactly when it has bits set above the size bits. (also: mGBA)
 - melonds-042 | Overlay several exit flags on one word and test them together | If the hot loop has to stop for any of N rare reasons, store the reasons as bytes in a union with a single integer.
 - melonds-055 | Store power-of-two scale factors as shift counts | If a scale factor is always 1, 2, 4 and so on, store log2 of it.
-- melonds-069 | Count budgets down so the sign flag is your exit test | If a budget counts up toward a limit, you need a compare against the limit. (also: jemalloc)
+- melonds-069 | Count budgets down so the sign flag is your exit test | If a budget counts up toward a limit, you need a compare against the limit. (also: jemalloc, Folly)
 - melonds-107 | Early-out for units that can't produce output | In a loop over many components, check cheaply whether each one can affect the result this tick, because it is disabled, powered down or degenerate, and skip it before any per-tick work.
 - melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. (also: Mesen2)
 - memchr-011 | Combine hit masks first, then extract a single position | To find the first position where any of several conditions holds, OR their bitmasks and count trailing zeros once.

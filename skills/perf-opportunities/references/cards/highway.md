@@ -475,12 +475,12 @@ Watch out: Results depend on the number of lanes, so output differs between mach
 Seen in Highway: ad40598c00 2024-02-07 Adds the vector generator with one jump per lane and one long jump per thread. • dde1367bd3 2024-02-07 Adds a cached version that produces blocks and hands them out one by one. • 846e02283d 2026-06-29 Correction: whole-vector stores had written past the end if the count was not a multiple of the lane count.
 
 ### highway-081 — Turn a comparison result into a 64-bit integer with four bits per byte
-Lens: simd · Source: Highway
+Lens: simd · Source: Highway · Also: Folly
 Principle: If there is no instruction to collect one bit per lane, view the 16 mask bytes as eight 16-bit units, shift each right by four and keep the low byte. That gives 64 bits with one nibble per original byte. Count trailing zeros and divide by four to get the index.
 Why it is faster: Building an exact one-bit mask takes a constant load, an AND and several horizontal adds. The nibble form is a single narrowing shift and one move to a general register. For "any", "all", "first" and "count" the redundancy does not matter.
 Applies elsewhere: Web / backend: memchr, delimiter and quote search on Arm servers. • Native / systems: Group probing in hash tables. • Audio / DSP / graphics: Early-out tests in alpha or silence detection. • Embedded: Word-at-a-time byte scans on 32-bit cores: divide the bit index by 8.
-Watch out: To visit all matches, clear the entire nibble and not just one bit. For less than a full vector, mask off the unused upper nibbles.
-Seen in Highway: 3866d57b61 2021-03-18 Earlier step for the "none set" test: one horizontal maximum. • b61761af89 2022-06-03 Uses nibbles for find-first and for the all-false and all-true tests on NEON; the comment calls it more efficient than exact bits. • 5186a8d3ff 2023-07-24 Uses an instruction that counts leading zero bytes directly where available.
+Watch out: To visit all matches, clear the entire nibble and not just one bit. For less than a full vector, mask off the unused upper nibbles. To visit all matches, reverse the mask once and count leading zeros for each match.
+Seen in Highway: 3866d57b61 2021-03-18 Earlier step for the "none set" test: one horizontal maximum. • b61761af89 2022-06-03 Uses nibbles for find-first and for the all-false and all-true tests on NEON; the comment calls it more efficient than exact bits. • 5186a8d3ff 2023-07-24 Uses an instruction that counts leading zero bytes directly where available. • Also seen in Folly (folly-158): 505140c14e 2026-02-22 Used the scalable-vector match instruction with an early "none" branch, for about 10% faster finds. • 87e9753a97 2026-02-24 Reversed the mask once and counted leading zeros per match on ARM, instead of reversing for each match. • b26baa25d5 2026-02-24 Told the compiler that indices are multiples of four, which removed an AND and saved one cycle. • cfa4798717 2026-09-29 Kept the first-empty search in predicate registers instead of moving to a general register.
 
 ### highway-082 — Reduce with cheap lane-wise operations until one special horizontal instruction finishes the job
 Lens: simd · Source: Highway

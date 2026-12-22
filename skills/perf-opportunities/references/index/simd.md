@@ -1,10 +1,10 @@
-# Lens: simd (281 techniques)
+# Lens: simd (282 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash.
+- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. (also: Folly)
 - abseil-082 | Choose sentinel byte values so every state test is one instruction | When a byte array encodes several states, pick the bit patterns from the tests you will run on it, not from an enum counter.
 - abseil-083 | Search eight bytes with integer arithmetic and accept rare false hits | Finding the bytes equal to a value inside a word needs only XOR, subtract and AND.
 - abseil-084 | Change letter case with one range check and an XOR so compilers can vectorize it | Upper and lower case differ in one bit. Subtract an offset that moves the 26 letters to the bottom of the signed byte range, do a single signed compare, and XOR the case bit where it is true.
@@ -111,6 +111,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-028 | Shade four pixels per instruction with lane masks | Evaluate interpolants as plane equations for four pixels at once (`x*ddx + y*ddy + c` in SSE registers).
 - flycast-050 | Map 4-wide math onto SIMD lanes | A 4-element dot product or a 4×4 matrix-vector multiply written as scalar code takes 16 multiplies and a chain of dependent adds.
 - flycast-157 | Use fused multiply-add when the CPU has it | One FMA instruction replaces a multiply and an add: half the instructions, one fewer register move, and one rounding step instead of two. (also: FFmpeg, PFFFT)
+- folly-077 | Split text by turning each vector compare into a bitmask | Compare a whole register of characters with the delimiter, convert the result to a bitmask and emit one field for each set bit.
 - highway-068 | Partition in place with vectors by parking the ends in registers and always reading the fuller side | To partition an array in place with whole-vector stores, first hold a few blocks from both ends in registers.
 - highway-069 | Split a vector into both output sides with one permute and two overlapping full-width stores | A partition usually packs the accepted lanes for one output and the rejected lanes for the other.
 - highway-070 | Sort small arrays as a matrix: sort the columns with a network, then merge the rows | Treat a short array as rows of vector width.
@@ -122,7 +123,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-077 | Find a slot in a sorted node by counting smaller keys instead of binary searching | In a sorted block of bounded size, the lower bound of x equals the number of keys below x. (also: Abseil)
 - highway-078 | Rewrite a comparison into the form your instruction set has natively | Comparisons can be restated: a <= b is max(a, b) == b, count(a <= b) is n - count(a > b), and for integers a < x is a <= x - 1 if x > 0.
 - highway-080 | Give each lane and thread its own non-overlapping random stream through jump-ahead | A generator with a linear state update can be advanced by a huge number of steps at once.
-- highway-081 | Turn a comparison result into a 64-bit integer with four bits per byte | If there is no instruction to collect one bit per lane, view the 16 mask bytes as eight 16-bit units, shift each right by four and keep the low byte.
+- highway-081 | Turn a comparison result into a 64-bit integer with four bits per byte | If there is no instruction to collect one bit per lane, view the 16 mask bytes as eight 16-bit units, shift each right by four and keep the low byte. (also: Folly)
 - highway-082 | Reduce with cheap lane-wise operations until one special horizontal instruction finishes the job | For a minimum, maximum or sum over a vector, first combine the upper with the lower half lane by lane.
 - highway-083 | Serve signed, reversed and other variants with one kernel by flipping bits before and after | XOR with the sign bit maps signed order to unsigned order.
 - highway-084 | Emulate a missing narrow operation with a wider one and a mask | If shifts exist only for 16-bit lanes, shift those and clear the bits that crossed from the neighbouring byte.
@@ -283,5 +284,5 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zlibng-051 | Count into a small histogram by adding one-hot vectors | If the number of bins is at most the number of lanes in a vector, load for each item a vector that is 1 in the lane of its bin and 0 elsewhere, and add it to a counter vector.
 - zstd-098 | Vectorize array-of-struct narrowing with a vector overflow check and a scalar fallback | Converting wide structs (say 4×u32) into packed narrow ones (u32+u16+u16) is a pure data-parallel transform.
 - zstd-100 | Count histograms in narrow vector lanes, widen periodically, and process the dense value range first | Accumulate counts in the narrowest lanes that cannot overflow for a bounded number of iterations, then widen into larger accumulators, and size the chunks so those cannot overflow either.
-- zstd-102 | Block auto-vectorization where it makes the loop slower | If a loop usually runs only once or twice, or is bound by a serial dependency, the compiler's vectorized version (alignment and overlap prologues, lane shuffles) can cost more than the scalar loop. (also: xxHash, LZ4)
+- zstd-102 | Block auto-vectorization where it makes the loop slower | If a loop usually runs only once or twice, or is bound by a serial dependency, the compiler's vectorized version (alignment and overlap prologues, lane shuffles) can cost more than the scalar loop. (also: xxHash, LZ4, Folly)
 - zstd-103 | Fixed-size copies: explicit vector moves where memcpy lowers badly, scalar moves where a register is wide enough | For 8- and 16-byte copies in hot loops, use exactly one register-wide move.

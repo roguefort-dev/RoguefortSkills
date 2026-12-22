@@ -1,4 +1,4 @@
-# Lens: scheduling (153 techniques)
+# Lens: scheduling (156 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -11,7 +11,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-025 | Match timer precision to what the loop can act on | Round waits up, never report 0 ms for a deadline that is still in the future, return 0 at once when the deadline has passed, keep only the slack the OS clock really needs, and clamp the caller's wait to the…
 - curl-026 | Report only changes in socket interest, combined per socket | Instead of rebuilding a full descriptor set every iteration, keep the last interest per socket, compare, and tell the event loop only about differences.
 - curl-027 | Consume data buffered above the socket before waiting on the socket | When a lower layer (TLS library, SSH library, your own read cache) has already pulled bytes off the socket, the socket will not become readable for them.
-- curl-028 | When there is nothing to wait on, sleep sensibly instead of spinning | A wait call with no descriptors returns immediately, so naive loops spin.
+- curl-028 | When there is nothing to wait on, sleep sensibly instead of spinning | A wait call with no descriptors returns immediately, so naive loops spin. (also: Folly)
 - curl-029 | Replace completion polling and sleeps with an event the loop can wait on | When a worker thread or another input source finishes, have it write to a descriptor the event loop already watches, rather than having the loop poll on a timer or sleep for a fixed time.
 - curl-030 | Mark tasks dirty instead of faking timers or events | When one component needs another to run as soon as possible, set its bit in a dirty set.
 - curl-031 | When capacity frees up, wake one waiter, not all | On an event that frees one slot, move one pending task to runnable.
@@ -43,7 +43,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-072 | Provide enough in-flight slots that the producer never waits for the oldest | A ring of reusable command buffers stalls when all are still in use by the device.
 - filament-073 | Spend a fixed time budget per frame on background jobs | Without a worker thread, long queues must run on the main thread.
 - flycast-131 | Measure throughput and shed optional work when behind | Track real speed over a short sliding window.
-- h2o-101 | Give every event-loop turn a work budget per source | Cap how much one readiness event may consume (accepts, bytes read, datagrams, bytes written, packets sent) before yielding back to the loop, so one busy source cannot monopolize the thread. (also: libuv)
+- folly-140 | Wake one worker at a time during bursts of tiny tasks | Do not wake a thread for each submitted task.
+- folly-141 | Start the batching timer at the first event | Wait without limit for the first event, and then wait a short, bounded time for more.
+- folly-146 | Run I/O threads on the memory node of their device | On machines with several memory nodes, bind the threads that process packets to the node where the network card delivers them.
+- h2o-101 | Give every event-loop turn a work budget per source | Cap how much one readiness event may consume (accepts, bytes read, datagrams, bytes written, packets sent) before yielding back to the loop, so one busy source cannot monopolize the thread. (also: libuv, Folly)
 - h2o-103 | Make timer bookkeeping O(1) and minimal per object | Exploit structure in timeouts. Timers sharing one duration form an append-only list sorted by expiry. An object waiting on one thing at a time needs one timer slot, not one per phase. Allocate backend timer…
 - h2o-104 | Act immediately when deferral buys nothing | Deferral exists to batch work. If nothing else is queued, or the action is already safe in the current callback, do it now instead of hopping through a zero-delay timer.
 - h2o-105 | Order event dispatch so control information and upstream completions go first | Within one loop iteration, handle input before output on the same socket, and handle backend (client-side) sockets before newly accepted downstream work.
@@ -92,14 +95,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-108 | Spread periodic scans over time and sleep until the earliest deadline | Walk a large table in slices with sleeps between them, rather than in one burst.
 - memcached-109 | Give background retries a total time budget with a per-item cap | Bound how long a background phase waits overall, then cap the wait for each item, so it neither gives up too early (losing work) nor falls hopelessly behind.
 - mimalloc-060 | Reclaim shared work only when it fits the thread that found it | When a thread touches an orphaned resource it could adopt it.
-- netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached)
+- netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached, Folly)
 - netty-014 | Submit effect-free tasks without waking the loop | Some tasks only need to run in order before the next task that has a visible effect.
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.
 - netty-016 | Indexed heaps and eager removal for cancellable scheduled tasks | If scheduled tasks can be cancelled, store each element's heap index inside the element so removal is O(log n), remove cancelled tasks promptly, and skip cancelled entries before they reach the run queue.
 - netty-018 | Order work inside an iteration so it frees resources first | Within one loop turn, run the step that releases memory or unblocks others before the step that creates more work: I/O before queued tasks, draining writes before reading new input.
 - netty-019 | Spin (busy-poll) before blocking, as an opt-in latency mode | When pending work is likely to appear within microseconds, poll without blocking (with a CPU pause hint) instead of sleeping in the kernel and paying for a wakeup. (also: HAProxy)
-- netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv)
-- netty-021 | Schedule a per-key serial runner only on the empty-to-non-empty transition | For ordered execution per key (per connection, per entity), give each key a queue.
+- netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv, Folly)
+- netty-021 | Schedule a per-key serial runner only on the empty-to-non-empty transition | For ordered execution per key (per connection, per entity), give each key a queue. (also: Folly)
 - netty-022 | Size and choose event-loop threads from measurement, and let them scale | Pick the number of I/O threads by measuring, not by assumption.
 - netty-023 | Detect a spinning poller and rebuild it | If the blocking wait keeps returning immediately with nothing to do, the poller is broken (a JDK epoll bug, or an error storm).
 - pcsx2-061 | Tune the time-slice and event granularity of cooperative units | When several simulated or cooperative components share one thread, the slice length sets the trade-off.
@@ -131,7 +134,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-013 | Check the shared queue first every N ticks, with N tuned from measured task cost | Prefer cheap local work, but every Nth scheduling tick look at the shared queue first.
 - tokio-014 | Poll the event source with a zero timeout while busy; never block-park with work pending | A busy executor must still look at I/O and timers periodically, without blocking. (also: libuv)
 - tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more. (also: dav1d)
-- tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament)
+- tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament, Folly)
 - tokio-017 | Make the event poller the thread parker, and let one idle worker at a time own it | Implement "sleep until there is work" as "block in the I/O poller with a timeout for the next timer".
 - tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup.
 - tokio-019 | When a task must block, hand off the worker's queues, not the task | If code on a scheduler thread is about to block, give that thread's scheduling state (run queue, driver role) to another thread and block in place.

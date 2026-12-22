@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (22 cards)
+# Before/after examples for envoy cards (23 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -177,6 +177,19 @@ function sampled(rng, percent):
     return rng.next() % 100 < percent
 // 4-8x at 0% or 100% with a three-shift generator, more with a costlier one
 // loses a little (0.9-0.95x) in between; the generator now advances only when drawn from
+```
+
+## envoy-036 — Keep rarely-set sub-objects out of line and share one immutable default
+
+### Generic form
+Before:
+```text
+struct Task: function; context; deadline; onExpire callback
+```
+After:
+```text
+struct Task: function; context; extra: pointer or null
+struct Extra: deadline; onExpire callback      # only when used
 ```
 
 ## envoy-038 — Pack many mostly-unset optional scalars into a sparse struct with presence bits

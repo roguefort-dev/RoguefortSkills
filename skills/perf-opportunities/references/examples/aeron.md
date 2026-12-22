@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (12 cards)
+# Before/after examples for aeron cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -218,6 +218,34 @@ start = length(queue)
 reserve(queue, max_out(n))        # grow once if needed
 made = process(queue, start, input, n)   # write in place
 commit(queue, start + made)       # publish the real count
+```
+
+## aeron-066 — Check against a local snapshot of another thread's value, and refresh it only when exhausted
+
+### Generic form
+Before:
+```text
+// one producer, one consumer; CAP is a power of two
+push(x):
+    w = loadRelaxed(writePos)
+    if w - loadAcquire(readPos) == CAP: return false   // remote line
+    ring[w & (CAP - 1)] = x
+    storeRelease(writePos, w + 1)
+    return true
+```
+After:
+```text
+// seenRead belongs to the producer and starts at 0
+// positions only grow; they wrap only when indexing
+push(x):
+    w = loadRelaxed(writePos)
+    if w - seenRead == CAP:                // looks full
+        seenRead = loadAcquire(readPos)    // remote line, rare
+        if w - seenRead == CAP: return false
+    ring[w & (CAP - 1)] = x
+    storeRelease(writePos, w + 1)
+    return true
+// the consumer keeps its own copy of writePos in the same way
 ```
 
 ## aeron-070 — Replace loops and maths with a small precomputed table indexed by a bit intrinsic

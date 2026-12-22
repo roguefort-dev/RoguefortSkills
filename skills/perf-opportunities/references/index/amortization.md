@@ -1,4 +1,4 @@
-# Lens: amortization (138 techniques)
+# Lens: amortization (144 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -26,6 +26,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffx-012 | Convert input formats before a multi-tap filter, not inside its loader | If a filter reads each pixel from several neighbours, a conversion in the loader runs taps x channels times per output.
 - filament-013 | Restore a good memory order in small steps | Hierarchies stay fast to walk if parents precede children in memory.
 - fnl-004 | Apply linear coordinate transforms once, before the loop that rescales the input | A skew or rotation is linear, so transforming and then scaling equals scaling and then transforming.
+- folly-019 | Honour exact reserve requests only when they are far from the current size | Give a one-time reserve the exact capacity it asked for, but keep geometric growth when the request is just above the present capacity.
+- folly-021 | Sweep dead entries only when a fixed fraction may be dead | When members of a list expire independently, do not scan the list at each expiry.
+- folly-022 | Buffer samples per thread or core and digest them in batches | When folding one sample into a summary is expensive, append raw samples to a small local buffer.
+- folly-023 | Hold samples for the common divisor of all bucket widths | A multi-resolution time series only has to place a sample in the right bucket.
+- folly-025 | Return queue capacity in batches | In a bounded queue, let producers count what they add and consumers count what they remove.
+- folly-028 | Skip the restore step between tasks with the same context | When consecutive tasks need the same ambient state, change it only when the next task differs.
 - h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS, Netty, Envoy, memcached, FFmpeg, Seastar)
 - h2o-023 | Accumulate control-plane changes and reconcile them once | Do not issue a kernel call for every interest change or submission.
 - h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL)
@@ -35,11 +41,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-042 | Pay once at ingest: index, canonicalize and parse a single time | Do the work every later consumer would otherwise repeat (locate fields, lowercase names, validate) once, when the data enters the system, and store the result so later operations are cheap byte compares or… (also: liquid-dsp)
 - haproxy-043 | Size batches for the cache, not for the maximum | Batching amortizes overhead, but past the point where a batch's working set leaves the cache, each item is revisited cold and the batch gets slower; measure and pick the size that keeps the batch hot.
 - haproxy-044 | Do more per wakeup: receive and demux several rounds before notifying consumers | While downstream buffers are free, keep receiving and parsing a bounded number of extra rounds, and make one upward call per pass instead of one per frame. (also: curl, memcached, Kafka)
-- haproxy-045 | Defer contended updates and let one owner apply them in batches | When many threads must update a shared ordered structure, try the lock once; on failure, or always, push the update to a cheap list and let a single task apply all pending updates under one lock acquisition. (also: Tokio)
+- haproxy-045 | Defer contended updates and let one owner apply them in batches | When many threads must update a shared ordered structure, try the lock once; on failure, or always, push the update to a cheap list and let a single task apply all pending updates under one lock acquisition. (also: Tokio, Folly)
 - haproxy-046 | Do expensive bookkeeping once per interval or per batch | Throttle housekeeping that would run on every access to at most once per time interval, and share one expensive measurement (a timestamp) across all the work in a scheduling pass. (also: curl, PostgreSQL, H2O)
 - haproxy-047 | Process a batch in one context and flush only at the end | When a stateful transformation (compression, encoding) has a per-flush cost, feed it everything available and flush once per batch instead of once per chunk.
 - haproxy-048 | Coalesce small pieces whenever you copy them anyway | If a message made of many tiny blocks is being copied or defragmented anyway, merge adjacent blocks during that copy so every later pass pays per-block overhead fewer times.
-- jemalloc-021 | Move items between private and shared pools in batches, one lock per batch | Keep a private per-thread stash; on a miss take many items from the shared pool under one lock, on overflow return many at once, and organize the returned batch (by owner) before taking any lock.
+- jemalloc-021 | Move items between private and shared pools in batches, one lock per batch | Keep a private per-thread stash; on a miss take many items from the shared pool under one lock, on overflow return many at once, and organize the returned batch (by owner) before taking any lock. (also: Folly)
 - jemalloc-022 | Give every layer a batch interface, and verify the batch path is actually wired up | When an upper layer moves many items through a lower one, add `alloc_batch`/`dalloc_batch` at each interface so the lower layer locks once per batch and does per-batch bookkeeping once; public batch APIs let…
 - jemalloc-023 | Process several items per lock hold and per container visit, keeping invariants in registers | Once you hold a lock and have a container's metadata in cache, take as many items as are cheap (at least min, up to max), keep loop-invariant inputs in locals, and write shared counters once at the end.
 - jemalloc-024 | Size batches adaptively from observed demand, and accept a range instead of an exact count | Grow a refill when the cache keeps running dry, shrink it when refilled items go unused, and let a refill take anywhere in [min, max] so it can use what is already at hand.
@@ -118,7 +124,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-017 | Apply a costly correction to one part per step, in rotation | If each of M parts drifts slowly out of a constraint, you do not have to correct all of them on every step.
 - sqlite-048 | Write immutable batches and merge them, instead of updating large structures in place | Collect new entries into small sorted segments and merge segments into larger ones over time, rather than rewriting a big structure on every insert.
 - sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later.
-- sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x)
+- sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x, Folly)
 - sqlite-051 | Check rare conditions periodically, not on every step | Poll for interrupts, progress callbacks and rare error flags only at loop back-edges or every N units of work.
 - sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg)
 - sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy, Abseil)
@@ -134,7 +140,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-021 | Build all box sums with a running sum and let the integers wrap | The sum of every W-wide window follows from its neighbour by adding one sample and removing one.
 - x264-023 | Produce overlapping results as one slightly larger block | Two results that are shifted by one row or column share almost all of their samples.
 - x264-024 | Compute several related metrics from one shared transform | Larger Hadamard-type transforms are built from smaller ones.
-- zlibng-010 | Combine partial results with precomputed power operators | To join the checksums of two pieces, the first must be advanced over the length of the second. (also: Abseil)
+- zlibng-010 | Combine partial results with precomputed power operators | To join the checksums of two pieces, the first must be advanced over the length of the second. (also: Abseil, Folly)
 - zlibng-011 | Give a sliding buffer extra room so that it has to be shifted rarely | When a buffer must keep the last W items, a capacity of 2W means a shift after every W new items.
 - zstd-038 | Turn short-period overlapping copies into wide copies with a fix-up table | A copy whose source is only a few bytes behind its destination replicates a short pattern and can't use plain wide copies. (also: LZ4)
 - zstd-039 | Spend heavily on one-time builds of structures reused many times | When a structure is built once and searched by many later operations, make the build expensive if that makes lookups cheaper: index more densely, sort fully, or lay data out for lookup alone.

@@ -107,12 +107,12 @@ Watch out: Negative values need a sign fix, and NaN lands in the last bin. Do no
 Seen in meshoptimizer: d9ca4edbe7 2018-04-20 Sorted clusters by an 11-bit quantised key instead of a comparison sort; about 100 ms down to about 4 ms. • 1e1b43aa8a 2018-05-08 Took 11 top bits of the float error as the key; simplification of one model went from 6.5 s to 3.6 s. • 9dddd2f866 2024-09-17 Moved to 12 bits for a better order and clamped the exponent range so that the histogram stays small; sometimes also needs fewer passes.
 
 ### meshopt-015 — Radix sort floats by flipping bits, and drop low bits to save a pass
-Lens: algorithms · Source: meshoptimizer
+Lens: algorithms · Source: meshoptimizer · Also: Folly
 Principle: Map a float to an unsigned integer that sorts the same way: flip the sign bit of positive numbers and all bits of negative ones. If the consumer is approximate, ignore a few low mantissa bits so that the key divides into fewer or narrower digits.
 Why it is faster: Radix passes do linear work without data-dependent branches. Dropping 2 of 32 bits allows three 10-bit passes with 1,024 counters each, which stay in the first-level cache, where 11-bit digits would need twice as many.
 Applies elsewhere: Web / backend: Sorting large Float32Array columns by index. • Native / systems: Sorting numeric columns, building sorted runs. • Audio / DSP / graphics: Back-to-front transparency, sweep-and-prune broad phase. • Embedded: Bounded time, needs a second index buffer.
-Watch out: NaN sorts to the ends, and -0 sorts before +0. For small arrays a comparison sort is faster, because the histograms have a fixed cost. Measured for this catalogue on a Ryzen 9 7900X: from 50000 items, radix sorting key and index together was 1.4x to 1.6x faster than reading keys through the index.
-Seen in meshoptimizer: d30b20bd13 2025-04-14 Replaced comparison sorts of box centres on each axis by a 3-pass 10-bit radix sort on 30 bits; about 40% faster clustering together with a smaller box record.
+Watch out: NaN sorts to the ends, and -0 sorts before +0. For small arrays a comparison sort is faster, because the histograms have a fixed cost. Measured for this catalogue on a Ryzen 9 7900X: from 50000 items, radix sorting key and index together was 1.4x to 1.6x faster than reading keys through the index. Signed integers need only their sign bit flipped before the same passes.
+Seen in meshoptimizer: d30b20bd13 2025-04-14 Replaced comparison sorts of box centres on each axis by a 3-pass 10-bit radix sort on 30 bits; about 40% faster clustering together with a smaller box record. • Also seen in Folly (folly-005): e7e9aa788f 2025-05-29 Avoided its roughly 18 kB buffer for small arrays. • 46afdbec8f 2026-02-23 Added a stable radix sort for floating-point keys with alternating buffers and insertion sort below 16 elements.
 
 ### meshopt-016 — Sort once per axis and split the sorted lists by a side flag
 Lens: algorithms · Source: meshoptimizer

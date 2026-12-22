@@ -1,4 +1,4 @@
-# Lens: memory-layout (483 techniques)
+# Lens: memory-layout (488 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -7,14 +7,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-088 | Clone the first bytes of a circular array after its end so block loads never wrap | A block load that starts near the end of a circular array would have to be split.
 - abseil-089 | Let tiny tables fill completely and cap only large ones | The load-factor limit exists to keep probe sequences short.
 - abseil-090 | Keep the low part of a counter inline and visit the rest once every 128 steps | A hot counter does not need all its bits in the hot word.
-- abseil-092 | Move whole elements with a block copy when the type allows it | Moving an element to new memory is usually "construct a copy, destroy the original".
+- abseil-092 | Move whole elements with a block copy when the type allows it | Moving an element to new memory is usually "construct a copy, destroy the original". (also: Folly)
 - abseil-095 | Size the inline buffer to fill the bytes that exist anyway | A small-buffer container shares its storage between inline elements and a pointer with a capacity.
 - abseil-096 | Build a queue from linked blocks whose size grows to a limit | For first-in first-out use, link blocks and let each new block be larger than the last up to a cap.
 - abseil-097 | Compute the checksum in the same pass that copies the data | Copying a buffer and checksumming it reads the same bytes twice.
 - abseil-099 | Split a wide field to get rid of tail padding | A struct of one 8-byte and one 4-byte field takes 16 bytes because of alignment.
 - abseil-101 | Store the common result inside the pointer word | A result type that is usually "OK" or a bare code fits into one word: set the lowest bit for an inline code and leave it clear for a pointer to a heap object with details.
 - abseil-103 | Replace a pointer to common metadata by a small index | If most objects refer to one of a few dozen strings, store an index of some bits into a shared table.
-- aeron-037 | Lay out fields by which thread uses them and how often | Order the fields of a structure so that the fields one code path uses together sit on the same line, fields written by different threads sit in different blocks, and cold configuration and references go to… (also: mimalloc)
+- aeron-037 | Lay out fields by which thread uses them and how often | Order the fields of a structure so that the fields one code path uses together sit on the same line, fields written by different threads sit in different blocks, and cold configuration and references go to… (also: mimalloc, Folly)
 - aeron-038 | Write shared cache lines only when something actually changed | A store to a line that other cores read invalidates their copies even when the stored value is identical.
 - aeron-039 | Design shared-memory control blocks line by line | In a memory-mapped or shared metadata block, give each independently written counter its own line or line pair, co-locate the fields a reader always needs together on one line, and align every atomically…
 - aeron-040 | Flatten pointer chains on hot paths | Each pointer hop (object → wrapper → buffer → field) is a dependent load that cannot start until the previous one finishes.
@@ -60,7 +60,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes.
 - duckdb-061 | Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid" | Track missing values in a side bitmap, not inside the values, and don't allocate the bitmap until the first NULL appears.
 - duckdb-062 | Use row-major layout for data accessed by key; give each row one contiguous heap area | Scans favour columns, but hash tables, sort payloads and spill buffers are accessed one key at a time.
-- duckdb-063 | Store variable-length values as one byte blob plus an offsets array; derive what you can | Lay variable-length items out back to back in a single buffer, with a separate array of end offsets. (also: NATS)
+- duckdb-063 | Store variable-length values as one byte blob plus an offsets array; derive what you can | Lay variable-length items out back to back in a single buffer, with a separate array of end offsets. (also: NATS, Folly)
 - duckdb-064 | Inline small payloads into pointer slots and use spare pointer bits as tags | When most payloads are tiny (a short prefix, a single row id), store them inside the 8-byte word that would otherwise point to them, and use bits the pointer never needs to say which case applies. (also: Abseil)
 - duckdb-065 | Align and pad record fields, but only when something needs alignment | Pad fixed-width records so fields that need natural alignment (aggregate states, SIMD-loaded values) start on aligned addresses, and leave the padding out when nothing in the record needs it.
 - duckdb-066 | Co-locate on disk what is read together | If storage blocks mix columns, reading one column drags in the others.
@@ -88,7 +88,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-283 | Store a fixed-capacity container inline instead of behind a heap pointer | A container whose capacity is a small compile-time constant can live inside its owning struct.
 - duckstation-285 | Keep optional-value flags in a shared bitmask | `std::optional<T>` adds a bool that usually rounds up to `alignof(T)`, so a struct with many optional fields doubles in size.
 - duckstation-315 | Place co-accessed fields adjacently and load them as a pair | If two fields are always read together, put them next to each other and enforce it with `static_assert(offsetof(...))`.
-- envoy-036 | Keep rarely-set sub-objects out of line and share one immutable default | When most instances leave a large optional part unset, store a null pointer instead of an inline member, and have the accessor return a reference to one process-wide default object when it is null.
+- envoy-036 | Keep rarely-set sub-objects out of line and share one immutable default | When most instances leave a large optional part unset, store a null pointer instead of an inline member, and have the accessor return a reference to one process-wide default object when it is null. (also: Folly)
 - envoy-037 | Encode absence in the representation you already have | Use a nullable pointer, not an optional-of-pointer or optional-of-reference, and use an optional rather than a container when the relationship is zero-or-one.
 - envoy-038 | Pack many mostly-unset optional scalars into a sparse struct with presence bits | Replace N separate optional fields of the same type with presence bits plus a compact array that holds only the values that are set, and allocate the group only when any of them is set.
 - envoy-039 | Keep only the fields you read, not the whole parsed source | At construction, extract the handful of scalars an object needs from its config message and drop the message itself.
@@ -145,6 +145,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-208 | Tag the page table's pointer bits with a handler id or mirror shift | Base pointers aligned to 256 bytes leave their low bits free.
 - flycast-217 | Invalidate cached conversions by page write faults, and evict by age | Re-hashing every texture each frame is too slow.
 - fnl-015 | Store small vector tables as flat number arrays indexed by a masked hash | Keep a table of 2- or 3-component vectors as one flat array with the row size rounded up to a power of two.
+- folly-080 | Keep values in a dense array and hash only small indices to them | Put entries in a contiguous array and let the hash slots hold 32-bit positions in it.
+- folly-082 | Copy the whole fixed block instead of each live element | If elements can be copied as raw bytes and the storage is small or has the same capacity, copy the complete block.
+- folly-085 | Use blocks of slots with a free list for stable addresses | If elements need fixed addresses under insertion and erasure, allocate them in blocks, reuse erased slots through a free list, and skip holes when scanning.
+- folly-088 | Embed a lock in two spare bits of an existing word | When millions of objects each need rare locking, use two bits, one for held and one for waiters, inside a byte that also stores data.
+- folly-091 | Store short strings inside the string object | Reuse the bytes of pointer, length and capacity as character storage for short strings.
 - h2o-035 | Track in-flight items in an append-only chain of fixed-size blocks of tagged records | Store an ordered stream of heterogeneous records (a packet header followed by its frames, each with a callback) contiguously in chained fixed-size blocks.
 - h2o-036 | Size each record to its variant, not to the largest member of the union | When records of different kinds share one tagged-union struct, copy or submit only the bytes the given variant uses.
 - haproxy-049 | Put the fields used together on the hot path in the same cache line | Order a record's fields by how often and how close together they are accessed. (also: Mesen2, PCSX2)
@@ -163,7 +168,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-092 | Collect a full cache line of results locally and write it past the cache | If outputs are produced slowly, one scalar at a time, gather one line in a small aligned buffer.
 - highway-093 | Place all synchronisation state in one aligned block with a fixed maximum size | Set an upper bound for the number of workers and embed their state as an array in the pool object.
 - highway-094 | Pad every row of a multi-dimensional array to a multiple of the vector size | Store shape and stride separately. Round up the length of the innermost dimension so that each row begins at an aligned address and may be read to the end of the last vector. (also: libjpeg-turbo)
-- jemalloc-028 | Store the value the hot path needs where its first lookup lands | If a fast path follows a chain such as key → index entry → object → descriptor just to read one small attribute, copy that attribute into the first record it touches.
+- jemalloc-028 | Store the value the hot path needs where its first lookup lands | If a fast path follows a chain such as key → index entry → object → descriptor just to read one small attribute, copy that attribute into the first record it touches. (also: Folly)
 - jemalloc-030 | Pack small fields into one machine word and size structs to cache lines | Fold flags, small enums, counters and indices into the bitfields of a single word, then shrink the struct until it fits a whole number of cache lines, with all hot fields in the first one.
 - jemalloc-033 | Eliminate per-object headers: find metadata from the address | Do not prepend a header to every object. (also: mimalloc)
 - jemalloc-034 | Encode a rare property in an object's alignment | Force rare, special objects to a distinctive alignment, such as page-aligned.
@@ -282,10 +287,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-036 | Embed owned sub-objects and co-locate parts in one block sized to the allocator's classes | If an object always owns exactly one sub-object, embed it instead of pointing to a separate allocation.
 - nginx-037 | Put payload into alignment padding | Alignment leaves holes in structs. Small fields placed in those holes cost nothing, and a field can be widened for free if the extra bytes were padding anyway.
 - nginx-038 | Key on compact binary forms, not text, and store only what the index does not already hold | Use the native binary form of a key (a 4-byte IPv4 address, a 16-byte digest) instead of its text form.
-- nginx-039 | Use the free low bits of aligned pointers as tags | Aligned pointers always have zero low bits. (also: jemalloc, Redis, Highway)
+- nginx-039 | Use the free low bits of aligned pointers as tags | Aligned pointers always have zero low bits. (also: jemalloc, Redis, Highway, Folly)
 - nginx-040 | Use length-counted string slices and end-pointer-returning writers | Represent strings as `{len, ptr}` views into existing buffers, not NUL-terminated copies.
 - nginx-041 | Align exactly as much as the data needs | Pay for alignment only where the type requires it. (also: H2O)
-- nginx-042 | Store append-only collections as chunked arrays (an unrolled list) | For collections that mostly grow and are iterated in order, use a chain of fixed-size arrays rather than a single array that must be reallocated, or a list with one node per element.
+- nginx-042 | Store append-only collections as chunked arrays (an unrolled list) | For collections that mostly grow and are iterated in order, use a chain of fixed-size arrays rather than a single array that must be reallocated, or a list with one node per element. (also: Folly)
 - nginx-043 | Make direct-indexed tables sparse: null for empty buckets, sentinel-terminated rows | In a large first-level index array, store only a pointer per slot and leave it NULL when the bucket is empty.
 - nginx-044 | Intern identical values: keep one copy and share the pointer | When many entries carry the same value, or many config entries refer to the same resource, deduplicate at build time and let them all point to a single instance. (also: Kafka, NATS, Seastar)
 - nginx-045 | Audit the per-connection memory of library defaults | Libraries can quietly allocate large state for each session for features you never use.
@@ -322,7 +327,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-043 | Precompute expensive read-time facts at write time and store them as per-row bits | The writer already compares neighbours and knows things readers would pay to rediscover, such as "this row is shadowed" or "this value is stored out of line".
 - pebble-044 | Encode "same prefix as previous" bits so readers find the next distinct key without comparing | Store a bit per entry (or a "prefix changed" bitmap) saying whether its key prefix differs from the previous entry.
 - pebble-045 | Put small block-wide summaries in the header to unlock fast paths | Record facts about the whole block when writing it, such as the maximum key length or "all suffixes are of type X".
-- pebble-047 | Keep the field each comparison needs inline in the node, already decoded | Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links.
+- pebble-047 | Keep the field each comparison needs inline in the node, already decoded | Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links. (also: Folly)
 - pebble-048 | Shrink objects that exist in large numbers | For structs held by the hundreds of thousands (cache entries, file metadata, per-block metadata, decoded entries), remove dead fields, narrow types and replace slices with 32-bit offsets.
 - pffft-026 | Buffer each output stream until a whole cache line can be written | When a loop scatters small vectors to several output streams, collect enough results per stream to fill a full cache line and store them back to back.
 - pffft-027 | Handle the edge cases of a row while the row is still in cache | Kernels often do the first element, the middle and the last element of every row in three separate loops over all rows.
@@ -369,7 +374,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-068 | Keep the list of holes to patch inside the holes themselves | While building linked code, fields whose target is not yet known are unused memory.
 - re2-069 | Repeat an immutable subtree by reference, not by copy | If nodes never change after construction, the same child can appear in several places.
 - redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL)
-- redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2)
+- redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2, Folly)
 - redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others.
 - redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers.
 - redis-064 | Store numbers as machine integers, tagged with an encoding | When a value parses as an integer, store the integer itself (even inside the pointer field) and record the representation in a small per-object encoding tag.

@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (41 cards)
+# Before/after examples for melonds cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -526,6 +526,29 @@ if page_class[address >> PAGE_BITS] == site.region:      // region is a constant
 else:
     v = load_helper(address)
 // helps when a site keeps hitting one region; mixed sites mispredict the guard
+```
+
+## melonds-069 — Count budgets down so the sign flag is your exit test
+
+### Generic form
+Before:
+```text
+tries = 0
+while (tries >> shift) == 0:          # shift = log2(chunkCount)
+    if probe(index): return FOUND
+    index = index + step
+    tries = tries + 1
+return NOT_FOUND
+```
+After:
+```text
+remaining = 1 << shift                # chunkCount
+do:
+    if probe(index): return FOUND
+    index = index + step
+    remaining = remaining - 1
+while remaining != 0
+return NOT_FOUND
 ```
 
 ## melonds-076 — Specialize hot functions on a small compile-time parameter

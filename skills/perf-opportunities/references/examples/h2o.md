@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (16 cards)
+# Before/after examples for h2o cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -461,6 +461,23 @@ if v == EMPTY:
     store_release(slot[k], v)
   unlock(m)
 return v
+```
+
+## h2o-101 — Give every event-loop turn a work budget per source
+
+### Generic form
+Before:
+```text
+onReadable(s):
+    while read(s, buffer) == FULL: handle(buffer)
+```
+After:
+```text
+onReadable(s):                       # level-triggered readiness
+    for i in 0..MAX_READS:
+        if read(s, buffer) != FULL: handle(buffer); return
+        handle(buffer)
+# the rest is read in the next round
 ```
 
 ## h2o-103 — Make timer bookkeeping O(1) and minimal per object

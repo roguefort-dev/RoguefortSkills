@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (60 cards)
+# Before/after examples for redis cards (62 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -1011,6 +1011,22 @@ pool_inner = Pool(chunk_bytes = 4 KiB)        // few of these per tree
 objects_per_chunk = max(1, chunk_bytes / size_of(object))
 ```
 
+## redis-094 — Claim the allocator's slack as capacity, and skip reallocs that would not change the size class
+
+### Generic form
+Before:
+```text
+newCapacity = max(needed, capacity * 2)
+data = reallocate(newCapacity * SIZE)
+```
+After:
+```text
+want  = max(needed, capacity * 1.5)
+bytes = allocatorSizeClass(want * SIZE)      # usable size
+data  = reallocate(bytes)
+capacity = bytes / SIZE
+```
+
 ## redis-099 — Accumulate unbounded data in a list of fixed blocks, not one huge realloc'd buffer
 
 ### Generic form
@@ -1109,6 +1125,22 @@ static inline void decode_comb32(int _n,int _m,int *_x,int *_s,ec_dec *_dec){
   ALLOC(u,_n,celt_uint32_t);
   cwrsi32(_n,_m,ec_dec_uint(_dec,ncwrs_u32(_n,_m,u)),_x,_s,u);
 }
+```
+
+## redis-105 — Memoize results that cannot change for the life of the process or entity
+
+### Generic form
+Before:
+```text
+log(msg): write(systemProcessId(), systemThreadId(), msg)
+```
+After:
+```text
+log(msg):
+    if tls.threadId == 0: tls.threadId = systemThreadId()
+    write(cachedPid, tls.threadId, msg)
+afterForkInChild():
+    cachedPid = systemProcessId(); tls.threadId = 0
 ```
 
 ## redis-111 — Replace a pure function over a small domain with a precomputed table

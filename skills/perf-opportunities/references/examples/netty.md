@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (25 cards)
+# Before/after examples for netty cards (30 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -107,6 +107,23 @@ loop:
     slow = next(slow)
 ```
 
+## netty-012 — Run inline when already on the owning thread; enqueue (fused) only when crossing threads
+
+### Generic form
+Before:
+```text
+complete(v):
+    executor.add(function: callback(v))
+```
+After:
+```text
+complete(v):
+    if callback.allowsInline and currentExecutor() == executor:
+        callback(v)
+    else:
+        executor.add(function: callback(v))
+```
+
 ## netty-015 — Hashed timing wheels for huge numbers of mostly-cancelled timeouts
 
 ### Generic form
@@ -158,6 +175,26 @@ now = read_clock()
 for item in batch:
     handle(item, now)
 // read again after a slow step or every few dozen items
+```
+
+## netty-021 — Schedule a per-key serial runner only on the empty-to-non-empty transition
+
+### Generic form
+Before:
+```text
+add(task):
+    queue.push(task)
+    pool.submit(tryDrain)             # most find the lock taken
+```
+After:
+```text
+add(task):
+    queue.push(task)
+    if fetchAdd(pending, 1) == 0: pool.submit(drain)
+drain():
+    loop:
+        run(queue.pop())
+        if fetchSub(pending, 1) == 1: return
 ```
 
 ## netty-026 — Return the input unchanged when no transformation is needed
@@ -581,6 +618,67 @@ clear(p, n):
   while i + 8 <= n: store8(p + i, 0);  i = i + 8
   while i < n: store1(p + i, 0);  i = i + 1
 # check the output: some compilers turn the loops back into the call
+```
+
+## netty-138 — Mirror kernel state in user space and skip syscalls that change nothing
+
+### Generic form
+Before:
+```text
+poll():
+    if completions not empty: return take()
+    enterKernel(GET_EVENTS)              # usually finds nothing
+    return takeOrNone()
+```
+After:
+```text
+poll():
+    if completions not empty: return take()
+    if (load(ring.flags) & (WORK_PENDING | OVERFLOW)) == 0:
+        return NONE
+    enterKernel(GET_EVENTS)
+    return takeOrNone()
+```
+
+## netty-141 — Copy small payloads, pass large ones by reference
+
+### Generic form
+Before:
+```text
+append(chain, buffer):
+    chain.link(newReference(buffer))
+```
+After:
+```text
+append(chain, buffer):
+    if buffer.length <= COPY_LIMIT and chain.tailRoom >= buffer.length:
+        copyBytes(chain.tail, buffer.data, buffer.length)
+        chain.tail += buffer.length
+    else:
+        chain.link(newReference(buffer))
+# same bytes, fewer segments
+```
+
+## netty-145 — Program the kernel timer only when the earliest deadline moves
+
+### Generic form
+Before:
+```text
+add(t):
+    heap.push(t); armKernelTimer(heap.top)
+remove(t):
+    heap.remove(t); armKernelTimer(heap.top)
+```
+After:
+```text
+add(t):
+    heap.push(t)
+    if armed == NONE or heap.top < armed:
+        armed = heap.top; armKernelTimer(armed)
+remove(t): heap.remove(t)                 # may wake once too early
+onTimer():
+    armed = NONE; run due items
+    if heap not empty: armed = heap.top; armKernelTimer(armed)
 ```
 
 ## netty-152 — Parse wire formats with index scans, not regexes, splits or temporary strings

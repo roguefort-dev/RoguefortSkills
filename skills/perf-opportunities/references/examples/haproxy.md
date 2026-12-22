@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (47 cards)
+# Before/after examples for haproxy cards (51 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -253,6 +253,22 @@ function on_frame():
         upload(image); running = false
 ```
 
+## haproxy-034 — Test for "nothing to do" before calling the expensive routine
+
+### Generic form
+Before:
+```text
+crc = slowBytes(crc, head, headLength)
+crc = fastBlocks(crc, middle)
+crc = slowBytes(crc, tail, tailLength)      # set-up even for 0
+```
+After:
+```text
+if headLength > 0: crc = slowBytes(crc, head, headLength)
+crc = fastBlocks(crc, middle)
+if tailLength > 0: crc = slowBytes(crc, tail, tailLength)
+```
+
 ## haproxy-036 — Derive values when read instead of maintaining them on every write
 
 ### Generic form
@@ -363,6 +379,25 @@ function process(items):
         for t in tmp: emit(t)
 // 1.2-1.3x with batches of 16 or 64, 1.0-1.2x with 1,024
 // batches of 1 ran at 0.94x to 5.9x depending on what the compiler merged: measure the whole range
+```
+
+## haproxy-045 — Defer contended updates and let one owner apply them in batches
+
+### Generic form
+Before:
+```text
+update(x):
+    lock(m); apply(set, x); unlock(m)          # waits for long scans
+```
+After:
+```text
+update(x):
+    if tryLock(m):
+        drain(pending, set); apply(set, x); unlock(m)
+    else:
+        pending.push(x)
+scan():
+    lock(m); drain(pending, set); visit(set); unlock(m)
 ```
 
 ## haproxy-049 — Put the fields used together on the hot path in the same cache line
@@ -817,6 +852,22 @@ on remove(key): if key == last_key: last_key = none
 // pays off for runs of equal keys; no gain when keys alternate
 ```
 
+## haproxy-081 — Resolve derived positions and pointers once per context and carry them
+
+### Generic form
+Before:
+```text
+w = tls.wrapper
+if w != null: return addressOf(w.object)      # extra add or load
+return slowPath()
+```
+After:
+```text
+p = tls.object                                # final address
+if p != null: return p
+return slowPath()                             # sets tls.object
+```
+
 ## haproxy-085 — Lay out branches for the common case, and verify hints by measurement
 
 ### Generic form
@@ -1003,6 +1054,22 @@ function is_info_marker(m):
     return m < BASE ? false : MARKER_TABLE[m & 255]
 function hex_value(c):
     return HEX_TABLE[c]                  # 255 means "not a hex digit"
+```
+
+## haproxy-098 — Carry string lengths, compare lengths first, normalise once
+
+### Generic form
+Before:
+```text
+equal(a, b):
+    return compareOrder(a, b) == 0         # scans the common prefix
+```
+After:
+```text
+equal(a, b):
+    if a.length != b.length: return false
+    if a.data == b.data: return true
+    return sameBytes(a.data, b.data, a.length)
 ```
 
 ## haproxy-099 — Format hot output without printf, and parse numbers without per-digit multiplies

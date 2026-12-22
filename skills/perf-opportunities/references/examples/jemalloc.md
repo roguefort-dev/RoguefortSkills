@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (30 cards)
+# Before/after examples for jemalloc cards (31 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -300,6 +300,24 @@ function consume(s, visit):                  // sweeps while it walks
     s.list.truncate(kept)
 // 1,024 members: 14x with 512 leaves between two walks and 95% of them rejoining, 1.9x with 8 leaves
 // 1.4-6x even when none rejoins, but it loses (0.7-0.8x) with a walk after every leave
+```
+
+## jemalloc-021 — Move items between private and shared pools in batches, one lock per batch
+
+### Generic form
+Before:
+```text
+release(buffer):
+    lock(pool); pool.ring.push(buffer); unlock(pool)
+```
+After:
+```text
+release(buffer):
+    tls.items[tls.count] = buffer; tls.count += 1
+    if tls.count == BATCH:
+        lock(pool); pool.ring.pushAll(tls.items); unlock(pool)
+        tls.count = 0
+onThreadExit(): return the remaining items
 ```
 
 ## jemalloc-026 — Replace many per-target counters with one randomized trigger

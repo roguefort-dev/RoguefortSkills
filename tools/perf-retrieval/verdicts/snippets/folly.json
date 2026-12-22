@@ -1,0 +1,14 @@
+{
+ "sqlite-102": {
+  "before": "# states numbered in order of invention, 0..6\nin_group(s):                 # the group is {1, 3, 5}\n    switch s:\n        case 1: return true\n        case 3: return true\n        case 5: return true\n        default: return false",
+  "after": "# renumbered once: old 0, 2, 4 -> 0, 1, 2 and old 1, 3, 5 -> 3, 4, 5\nFIRST_IN_GROUP = 3\nin_group(s):\n    return s >= FIRST_IN_GROUP\n# assert the numbering at build time; stored old numbers need a mapping"
+ },
+ "aeron-066": {
+  "before": "// one producer, one consumer; CAP is a power of two\npush(x):\n    w = loadRelaxed(writePos)\n    if w - loadAcquire(readPos) == CAP: return false   // remote line\n    ring[w & (CAP - 1)] = x\n    storeRelease(writePos, w + 1)\n    return true",
+  "after": "// seenRead belongs to the producer and starts at 0\n// positions only grow; they wrap only when indexing\npush(x):\n    w = loadRelaxed(writePos)\n    if w - seenRead == CAP:                // looks full\n        seenRead = loadAcquire(readPos)    // remote line, rare\n        if w - seenRead == CAP: return false\n    ring[w & (CAP - 1)] = x\n    storeRelease(writePos, w + 1)\n    return true\n// the consumer keeps its own copy of writePos in the same way"
+ },
+ "libuv-044": {
+  "before": "poll():                              // called far more often than set\n    if compareAndSwap(pending, true, false):\n        doWork()",
+  "after": "poll():\n    if not loadRelaxed(pending): return      // line stays shared\n    if exchange(pending, false):             // acquire and release\n        doWork()                             // one thread wins\n// a flag set a moment ago may be seen only by the next poll"
+ }
+}

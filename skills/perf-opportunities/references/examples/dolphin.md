@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (55 cards)
+# Before/after examples for dolphin cards (56 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -980,6 +980,20 @@ searcher = build_searcher(pattern)
 for line in lines:
   if searcher.find(line) != none:
     report(line)
+```
+
+## dolphin-244 — Match the container's exact element type when iterating by reference
+
+### Generic form
+Before:
+```text
+for (key, value) entry in map:          # type differs: copy per element
+    write(entry.key, entry.value)
+```
+After:
+```text
+for reference to (constant key, value) entry in map:   # no copy
+    write(entry.key, entry.value)
 ```
 
 ## dolphin-249 — Choose code paths by measured speed, not only by whether a feature exists

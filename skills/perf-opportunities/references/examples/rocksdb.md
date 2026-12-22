@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (43 cards)
+# Before/after examples for rocksdb cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -526,6 +526,21 @@ key = (flags, items)
 s = cache.get_or_build(key)
 ```
 
+## rocksdb-111 — Let the compiler see the concrete type: devirtualize and monomorphize hot calls
+
+### Generic form
+Before:
+```text
+interface BufferPool: take(); give(b)
+pool: BufferPool                       # always RingPool
+b = pool.take()                        # indirect call
+```
+After:
+```text
+pool: RingPool
+b = pool.take()                        # direct, can be inlined
+```
+
 ## rocksdb-118 — Remove unpredictable branches and needless control dependencies
 
 ### Generic form
@@ -563,6 +578,22 @@ while remaining >= 3 * S:                    # S = segment size
     crc = shift_crc(a, 2 * S) xor shift_crc(b, S) xor c
     p += 3 * S; remaining -= 3 * S
 finish the rest with one stream
+```
+
+## rocksdb-123 — Remove hidden atomic operations: borrow instead of sharing ownership, use the weakest memory order
+
+### Generic form
+Before:
+```text
+start(ref token):                      # borrowed parameter
+    task.token = copy(token)           # count up
+# the caller drops its own token later: count down
+```
+After:
+```text
+start(token by value):
+    task.token = move(token)           # count unchanged
+# the caller writes start(move(token)) for its last use
 ```
 
 ## rocksdb-125 — Skip resetting state that was never touched
@@ -752,6 +783,27 @@ result = combine(result, v)
 unlock(m)
 ```
 
+## rocksdb-159 — Defer frees, destruction and logging until after unlock, or hand them to a background thread
+
+### Generic form
+Before:
+```text
+lock(m)
+item = queue.pop()
+wake(waiter)                    # it runs and blocks on m
+destroy(item)
+unlock(m)
+```
+After:
+```text
+lock(m)
+item = queue.pop()
+w = waiter
+unlock(m)
+wake(w)
+destroy(item)
+```
+
 ## rocksdb-161 — Shard contended state, and choose the shard without creating new contention
 
 ### Generic form
@@ -799,6 +851,23 @@ After:
 # "found" publishes no other data; threads are joined before exit
 store(found, true, ordering = relaxed)
 if load(found, ordering = relaxed): ...
+```
+
+## rocksdb-167 — Cut shared refcount traffic: borrow, share one owner, or replicate per core
+
+### Generic form
+Before:
+```text
+get(): return copy(sharedPtr)               # one hot counter
+```
+After:
+```text
+set(p):
+    for c in 0..CORES:
+        holder = newSharedPtr(owning a copy of p)
+        slot[c] = aliasPointer(holder, p.object)
+get(): return copy(slot[currentCore()])     # counter of this core
+# each slot is an atomic shared pointer: set() may run at the same time
 ```
 
 ## rocksdb-169 — Let writers insert into a shared structure in parallel, or buffer privately and merge once
@@ -908,6 +977,23 @@ while head < total:
   else:                                   # full, or no input left
     write(wait(slot[head mod SLOTS]))     # oldest first
     head = head + 1
+```
+
+## rocksdb-185 — Make instrumentation cost nothing when nobody is listening
+
+### Generic form
+Before:
+```text
+onEvent():
+    logVerbose("event", loop)
+    if firstInLoop(): startTime = clockNow()
+    handle()
+```
+After:
+```text
+onEvent():                                   # inlined
+    if measuring and loop != measuredLoop: recordStart()  # outlined
+    handle()
 ```
 
 ## rocksdb-187 — Keep counters per thread or per core and sum them on read

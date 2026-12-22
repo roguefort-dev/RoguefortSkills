@@ -1,4 +1,4 @@
-# Lens: io (332 techniques)
+# Lens: io (335 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -103,6 +103,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-194 | Point existing file code at a memory stream | When a serialiser already writes to a `FILE*`, the fastest way to keep a snapshot in RAM is to give it a memory-backed `FILE*`.
 - flycast-196 | Load previews asynchronously and cap their resolution | Thumbnails only need to be thumbnail-sized.
 - flycast-201 | Send as soon as data arrives, and replace timer polling with posted work | Holding output until a frame delimiter appears, or draining a queue on a timer, adds latency equal to the wait.
+- folly-150 | Cache the writable range instead of walking to it | A writer that appends small values should hold the current position and end of the writable tail itself.
+- folly-151 | Read from chained buffers through a flat current-segment window | A cursor over chained buffers should hold only the current segment's position and end.
+- folly-152 | Give decoders the size they need and stop when it is exceeded | If the output size is known, decode in one call into a buffer of that size.
 - h2o-123 | Hand symmetric TLS record encryption to the kernel (kTLS) | Do the TLS handshake in user space, then install the traffic keys in the kernel so it encrypts records itself.
 - h2o-124 | Send large buffers with MSG_ZEROCOPY and reclaim them on completion | For large writes, ask the kernel to pin user pages instead of copying them, and return each buffer to its pool only when the error queue reports that the transmission is complete.
 - h2o-130 | Size kernel socket buffers for the traffic and avoid IP fragmentation | Let operators set `SO_SNDBUF`/`SO_RCVBUF` per listener, apply them to every per-thread socket, set the Don't Fragment bit on UDP, and shrink the advertised payload by any encapsulation the packet will carry.
@@ -181,11 +184,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-196 | Wait on event sources with a timeout instead of blocking | A loop that serves several sources should never park indefinitely in one blocking read.
 - mgba-233 | Memory-map large files and use anonymous mappings for big zeroed arenas | Mapping a file avoids copying it through read().
 - netty-137 | Do as much I/O as possible per readiness event | When the OS says a socket is ready, keep reading (or accepting) until it is empty or a fairness budget runs out, and stop as soon as a short read proves it is drained. (also: memcached)
-- netty-138 | Mirror kernel state in user space and skip syscalls that change nothing | Keep a cheap user-space copy of state the kernel also tracks (interest mask, connection state, pending submissions) and make the syscall only when the desired state actually differs. (also: H2O)
+- netty-138 | Mirror kernel state in user space and skip syscalls that change nothing | Keep a cheap user-space copy of state the kernel also tracks (interest mask, connection state, pending submissions) and make the syscall only when the desired state actually differs. (also: H2O, Folly)
 - netty-140 | Bound queued output with water marks and stop reading when behind | Track bytes queued but not yet written; above a high water mark tell producers to pause (and stop reading input that would create more output), and resume below a lower mark. (also: H2O, libuv, HAProxy)
-- netty-141 | Copy small payloads, pass large ones by reference | Zero-copy paths (gathering writes, zero-copy send) have fixed per-segment costs; below a size threshold, copy into one contiguous buffer and send that, and use the zero-copy path only for large payloads. (also: H2O, Varnish, Seastar, Envoy)
+- netty-141 | Copy small payloads, pass large ones by reference | Zero-copy paths (gathering writes, zero-copy send) have fixed per-segment costs; below a size threshold, copy into one contiguous buffer and send that, and use the zero-copy path only for large payloads. (also: H2O, Varnish, Seastar, Envoy, Folly)
 - netty-143 | Move many datagrams per syscall | Use multi-message syscalls (`sendmmsg`/`recvmmsg`) and segmentation offload (GSO/GRO) so one kernel crossing carries many UDP packets, and shape callers so batches actually form. (also: Aeron, Envoy, H2O, libuv, curl)
-- netty-145 | Program the kernel timer only when the earliest deadline moves | Remember which deadline the kernel timer is armed for and re-arm it only when a new task is due sooner; prefer a wait call that takes a precise timeout so no separate timer syscall is needed.
+- netty-145 | Program the kernel timer only when the earliest deadline moves | Remember which deadline the kernel timer is armed for and re-arm it only when a new task is due sooner; prefer a wait call that takes a precise timeout so no separate timer syscall is needed. (also: Folly)
 - netty-149 | Keep the accept path lean and spread it across threads | Accept connections in a non-blocking loop, defer per-socket setup to the thread that will own the socket, and let the kernel balance new connections across several listening sockets. (also: Varnish, libuv)
 - netty-151 | Schedule submissions around completions | In a submit/complete queue model, submit immediately when a producer is blocked on queued work, and submit again right after processing completions, looping until both queues are quiet.
 - nginx-115 | Move bytes kernel-to-kernel, and gather adjacent pieces into one call | Never read data into user space only to write it out again. (also: H2O, Netty)

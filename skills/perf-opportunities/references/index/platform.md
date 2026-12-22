@@ -1,4 +1,4 @@
-# Lens: platform (118 techniques)
+# Lens: platform (119 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -39,6 +39,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-035 | Put the FPU in fast mode and reprogram it only when the mode changes | On many CPUs, denormal operands send floating-point instructions down a slow microcode path.
 - flycast-153 | Ask the OS for the fast GPU explicitly | On hybrid-graphics laptops, the default adapter is often the integrated GPU.
 - flycast-191 | Test feature macros by value, not by existence | SDK headers often define platform macros on every target, set to 0 or 1.
+- folly-159 | Remove shortcuts whose success rate has dropped | A trick that first tries a cheap way must be measured for how often it succeeds.
 - highway-109 | Wait for a cache-line write with a monitor instruction rather than spinning | Recent CPUs let user code arm a monitor on an address and sleep lightly until the line is written.
 - highway-111 | Do the work in a register and store it plainly when the memory form of an instruction is slow | An instruction that combines computation with a partial or irregular store may be implemented in microcode on some CPUs. (also: simdutf)
 - highway-112 | Choose the variant with the weaker guarantee if your data does not need the stronger one | Library and portable instruction sets define strict results for NaN, negative zero or out-of-range input.
@@ -93,7 +94,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-162 | Ask the driver for less validation and more threading | Graphics drivers spend CPU time on error checks and on serial command processing.
 - pcsx2-206 | A minimal setjmp/longjmp that saves only callee-saved registers | The C library's `setjmp`/`longjmp` may save signal masks, shadow stacks or SEH state, and on some platforms it unwinds frames.
 - pcsx2-240 | Pass and return wide values in registers | Returning a 64-bit or 128-bit value through a hidden pointer, or passing it by reference, forces a store to memory and a reload.
-- pffft-033 | Pick thresholds from a per-CPU table at setup | Cutoffs for prefetching, blocking or wide registers differ by core.
+- pffft-033 | Pick thresholds from a per-CPU table at setup | Cutoffs for prefetching, blocking or wide registers differ by core. (also: Folly)
 - ppsspp-045 | Suspend redraw and preallocate during bulk UI inserts | UI widgets that repaint and grow storage on every insert become quadratic when filled with thousands of rows.
 - ppsspp-075 | Sidestep target-specific pipeline penalties | Some cores punish particular patterns: unaligned loads that trap or are slow, or moving data between register files such as ARM VFP and NEON.
 - ppsspp-082 | Bind SIMD variants at compile time where you can, at runtime where you must | When the instruction set is known at build time (SSE2 on x86-64), call the optimized routine directly through a macro so it can be inlined, with no indirect call. (also: simdjson, VOLK, memchr)

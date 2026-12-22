@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (26 cards)
+# Before/after examples for postgresql cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -576,6 +576,22 @@ function f(xs, d):                   // test d once, outside the loop
 // unsigned 32-bit: 2.8-14x for 1000, 8-34x for 1024; no gain for a divisor not listed
 ```
 
+## postgresql-138 — Shape thin wrappers so they compile to tail (sibling) calls
+
+### Generic form
+Before:
+```text
+invoke(self, a, b, c):
+    return self.target(self.storage, a, b, c)
+type of target: (storage, reference a, reference b, reference c)
+```
+After:
+```text
+invoke(self, a, b, c):
+    return self.target(a, b, c, self.storage)
+type of target: (a, b, c, storage)      # small values by value
+```
+
 ## postgresql-153 — Use change counters: lock-free readers and reuse of unchanged results
 
 ### Generic form
@@ -597,6 +613,26 @@ read:
         acquire_fence()
     until load(seq) == s
     use copy
+```
+
+## postgresql-155 — Fast-path weak locks in per-thread slots; go global only when a strong lock appears
+
+### Generic form
+Before:
+```text
+lockShared(): fetchAdd(lock.readers, 1)       # one hot line
+unlockShared(): fetchSub(lock.readers, 1)
+```
+After:
+```text
+lockShared():
+    # tryClaim backs out by itself if a writer is active
+    if contended(lock) and tryClaim(slot[mine], lock): return mine
+    fetchAdd(lock.readers, 1)
+unlockShared(token):
+    if token is a slot and release(slot[token], lock): return
+    fetchSub(lock.readers, 1)
+lockExclusive(): set writer bit, move matching slots into lock.readers
 ```
 
 ## postgresql-156 — Spin briefly, then sleep with randomized backoff; let the releaser barge

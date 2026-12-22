@@ -1385,6 +1385,19 @@ static ssize_t cf_socket_recv(/* ... */ char *buf, size_t len, CURLcode *err)
 
 ## curl-028 — When there is nothing to wait on, sleep sensibly instead of spinning
 
+### Generic form
+Before:
+```text
+while not done(): sleep(100 ms)
+```
+After:
+```text
+delay = 2 ms
+while not done():
+    sleep(delay)
+    delay = min(delay * 2, 100 ms)
+```
+
 ### curl 0feeab7802 2013-06-13 · `lib/easy.c` · `curl_easy_perform`
 Signal: an event loop that calls a wait-for-descriptors function which returns instantly when there is nothing to wait on, and immediately loops again, spinning the CPU.
 Source: https://github.com/curl/curl/commit/0feeab7802 (curl)
@@ -4472,6 +4485,18 @@ else if(res == PARAM_MANUAL_REQUESTED) {
 ```
 
 ## curl-117 — NULL function pointers instead of do-nothing stub implementations
+
+### Generic form
+Before:
+```text
+f.cleanup = doNothing
+destroy(f): f.cleanup(f.storage)
+```
+After:
+```text
+f.cleanup = null
+destroy(f): if f.cleanup != null: f.cleanup(f.storage)
+```
 
 ### curl 2bf48b48b3 2024-12-18 · `lib/vtls/vtls.c` · `Curl_ssl_set_engine`
 Signal: a function-pointer operations table where backends that lack an operation are filled with shared do-nothing stub functions that only return a constant, each called unconditionally through the pointer

@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (19 cards)
+# Before/after examples for varnish cards (20 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -399,6 +399,23 @@ on hit(e):
 on evict():
     return pop_back(list)
 // the gain is avoided lock traffic; single-threaded it is no faster
+```
+
+## varnish-111 — Thread pool: reuse the hottest idle thread, grow from observed demand, back off at the limit
+
+### Generic form
+Before:
+```text
+idle = queue
+sleep():  idle.pushBack(me); block()
+submit(): w = idle.popFront(); wake(w)     # coldest thread
+```
+After:
+```text
+idle = stack
+sleep():  idle.push(me); block()
+submit(): w = idle.pop(); wake(w)          # warmest thread
+# which worker runs a task differs, the results do not
 ```
 
 ## varnish-115 — Keep serial threads thin: push every movable step to the parallel workers

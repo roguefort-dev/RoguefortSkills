@@ -1,4 +1,4 @@
-# Lens: laziness (410 techniques)
+# Lens: laziness (414 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -107,16 +107,20 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-186 | Fault in content by segment, tracked with a bitmap | Loading and decrypting a whole image up front makes startup proportional to image size.
 - flycast-190 | Turn on the expensive mode only when the guest actually needs it | Full address translation slows every memory access.
 - flycast-200 | Schedule polling only when the device exists, and poll less often | A periodic poll event on the emulated timeline costs time even when nothing listens.
+- folly-014 | Do not maintain state that is about to be destroyed | In destructors and overwriting paths, leave out flushes, resets and bookkeeping whose result nobody will read.
+- folly-015 | Do not read data in the constructor | Constructing a reader should set pointers only.
+- folly-017 | Return an input unchanged when a merge has nothing to add | When combining several handles, drop empty and repeated ones first.
+- folly-018 | Do per-item system set-up at first use | When a pool reserves many items at once, delay costly set-up for each one until it is first handed out.
 - h2o-016 | Generate output only when the consumer can take it | Do not serialize, encrypt or read the next chunk until the sink is ready for it.
 - h2o-017 | Bypass layers that would pass data through unchanged | When a pipeline stage (scripting layer, output filter, transform) would forward data unmodified, detect it and wire producer to consumer directly.
 - h2o-020 | Do not rediscover what the code already knows | Pass lengths instead of rescanning for NUL.
 - h2o-021 | Make repeatable actions idempotent with a cheap membership check | Before performing an action that may be requested repeatedly (pushing a resource, appending a token, renewing a credential), check a small set or condition that says whether it has already been done or would…
 - haproxy-032 | Make unused features cost nothing: one cheap test at the call site | When an optional subsystem (filters, tracing, quotas, reuse, TLS options) is not configured, skip every call, argument evaluation and counter update for it behind a single predictable flag test. (also: Envoy, jemalloc)
 - haproxy-033 | Re-run only what changed: gate re-evaluation on change flags | On each wakeup, check cheaply what actually changed (event cause, buffer flags, relevant inputs) and re-run only the stages whose inputs changed; keep built results until something invalidates them.
-- haproxy-034 | Test for "nothing to do" before calling the expensive routine | Before calling cleanup, send, GC, formatting or encoding code, test cheaply whether there is anything for it to do (empty list, nothing queued, nothing freed, no room for output) and return early. (also: Aeron, Varnish, libuv, PostgreSQL)
+- haproxy-034 | Test for "nothing to do" before calling the expensive routine | Before calling cleanup, send, GC, formatting or encoding code, test cheaply whether there is anything for it to do (empty list, nothing queued, nothing freed, no room for output) and return early. (also: Aeron, Varnish, libuv, PostgreSQL, Folly)
 - haproxy-035 | Compute only what the consumer will use, when it uses it | Do not fetch, convert or decode data on the critical path that only some outputs, debug modes or rare fallbacks need; obtain it at the moment of first use.
 - haproxy-036 | Derive values when read instead of maintaining them on every write | If a value is written constantly but read rarely, or can be computed from state that exists anyway, store the raw inputs and compute the value on read. (also: memcached, PostgreSQL, jemalloc)
-- haproxy-037 | Order checks by cost: cheap rejection before expensive work | Run the inexpensive test that usually decides the outcome (length, a precomputed bound, a literal parse, a collision check) before the costly operation (string compare, copy, DNS, object construction). (also: Varnish, ripgrep)
+- haproxy-037 | Order checks by cost: cheap rejection before expensive work | Run the inexpensive test that usually decides the outcome (length, a precomputed bound, a literal parse, a collision check) before the costly operation (string compare, copy, DNS, object construction). (also: Varnish, ripgrep, Folly)
 - haproxy-038 | Skip the search when state already proves the answer | If existing state guarantees the result of a search (all candidates saturated, a scan just failed and nothing changed), return that result directly or back off instead of searching again.
 - haproxy-039 | Give the common or trivial case its own minimal path | Detect inputs that need much less than the general algorithm (count only, full and contiguous, never-emitted variants) and run a tight specialized loop, falling back to the generic code for the rest.
 - haproxy-040 | Abandon doomed work early and skip preparation for objects about to die | Check for cancellation or errors before starting a costly operation, and when an object is taken over only to be destroyed, skip the steps that would make it reusable. (also: Varnish)
@@ -378,7 +382,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-024 | Do not maintain derived data nobody reads | Every secondary index on a hot field costs a remove plus an insert per update.
 - tigerbeetle-025 | Short-circuit trivial, degenerate and already-optimal cases | Test for empty input, a candidate that is already optimal, a feature with nothing to do, or a resource that cannot be used, and exit before the expensive path.
 - tigerbeetle-027 | Drop lookups and dedup that the caller or upstream already guarantees | If the caller already holds the old value, make the API take it instead of looking it up again.
-- tigerbeetle-028 | Hash a key once and carry the fingerprint through every stage | When several stages (prefetch enqueue, cache probe, filter probes at each level, disk lookup) need the same key's hash, compute it at the first stage and pass it along.
+- tigerbeetle-028 | Hash a key once and carry the fingerprint through every stage | When several stages (prefetch enqueue, cache probe, filter probes at each level, disk lookup) need the same key's hash, compute it at the first stage and pass it along. (also: Folly)
 - tigerbeetle-031 | Keep the common path O(1); compute rarely needed facts on demand | When a fact is needed only on a rare path (reclaiming a connection slot), store a cheap per-item stamp and compute the fact when needed, instead of maintaining a structure that must be updated on every…
 - tigerbeetle-032 | Respond as soon as the essential work is durable; fan out side effects later | Acknowledge the caller right after the work it depends on completes, and do non-essential follow-ups (notifications, webhooks) asynchronously.
 - tokio-027 | Re-run work only when it was signalled, and drop signals that cannot matter | Guard expensive re-polls with a "woken/dirty" flag that the notifier sets and the consumer swaps back.
@@ -389,7 +393,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-027 | Short-circuit once the outcome is decided | Once an error or terminal decision is reached, latch it and make every later step return immediately, instead of running the rest of a chain or method.
 - varnish-029 | Set up eagerly for the overwhelmingly likely next step | When the next step is almost certain, prepare for it unconditionally at the start and remove the check-and-setup branch from the common path.
 - varnish-030 | Delete checks, features and optimizations that no longer pay | Re-measure hot-path checks, counters, fast paths and speculative features; remove those whose cost (parsing, locking, struct size, code complexity) exceeds their benefit, especially after the platform changes. (also: jemalloc)
-- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf)
+- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf, Folly)
 - x264-013 | Carry the best score from one candidate set into the next and quit early | When the same problem is solved against several references, a cheap first stage predicts how good each one can become.
 - x264-014 | Filter equal, zero and out-of-range candidates before scoring | Predicted candidates often coincide with each other or with a position that was scored already.
 - x264-015 | Subtract the cost shared by a row from the threshold, and skip the row if nothing is left | When all candidates in a group share one cost term, take that term off the running threshold before scanning the group.

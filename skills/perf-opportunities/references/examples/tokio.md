@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (11 cards)
+# Before/after examples for tokio cards (14 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -52,6 +52,22 @@ find():
     return NONE
 # push into an empty queue sets the bit
 # the pop that empties a queue clears it
+```
+
+## tokio-005 — Index-plus-generation handles (slabs, stacks, tokens), and know when a pointer is cheaper
+
+### Generic form
+Before:
+```text
+node = allocate(Node)
+head = pointer                        # 64 bits, no room for a version
+free(node)                            # late reader may crash
+```
+After:
+```text
+i = pool.allocateIndex()              # 32 bits
+head = pack(i, version + 1)           # one 64-bit atomic
+pool.recycle(i)                       # memory stays readable
 ```
 
 ## tokio-006 — Validate only the newly appended suffix
@@ -237,6 +253,24 @@ end = find(data, 0) or length(data)
 part = data[0 .. end]              // check proven redundant
 ```
 
+## tokio-059 — Hoist type-independent logic out of generic code
+
+### Generic form
+Before:
+```text
+generic wait<Clock>(lock, deadline):
+    scan slots for readers               # same code for each Clock
+    sleepUntil<Clock>(deadline)
+```
+After:
+```text
+scanSlots(lock):                         # one copy, not inlined
+    scan slots for readers
+generic wait<Clock>(lock, deadline):
+    scanSlots(lock)
+    sleepUntil<Clock>(deadline)
+```
+
 ## tokio-070 — Put a single-atomic fast path in front of every lock
 
 ### Generic form
@@ -257,4 +291,23 @@ await(row):
 report(row):
   if atomic_load(progress) >= row: return
   lock(m); atomic_store(progress, row); broadcast(cond); unlock(m)
+```
+
+## tokio-085 — Block-linked MPSC queue: claim slots with one fetch_add, recycle blocks
+
+### Generic form
+Before:
+```text
+enqueue(x):
+    node = allocate(x)                  # per element
+    tail.next = node; tail = node
+```
+After:
+```text
+enqueue(x):
+    if tail.used == SEG:
+        next = allocateSegment(); tail.next = next; tail = next
+    tail.items[tail.used] = x
+    tail.used += 1                      # published with release order
+# initial tail is a segment stored inside the queue object
 ```

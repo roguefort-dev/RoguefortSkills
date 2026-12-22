@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (67 cards)
+# Before/after examples for duckdb cards (68 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -933,6 +933,24 @@ run-length data:
 dictionary data:
     pass[c] = test(dictionary[c]) for each entry c
     for each row: if pass[code[row]]: emit row
+```
+
+## duckdb-078 — Allocate once, reset and reuse per batch
+
+### Generic form
+Before:
+```text
+while hasMore():
+    line = readLine()                # new string each time
+    handle(line)
+```
+After:
+```text
+line = new string
+while hasMore():
+    line.length = 0                  # capacity stays
+    readLineInto(line)
+    handle(line)
 ```
 
 ## duckdb-079 — Bump-allocate same-lifetime objects from an arena and free them all at once

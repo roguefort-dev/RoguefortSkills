@@ -1158,5 +1158,157 @@
  "rocksdb-131": {
   "before": "count = 0\nfor i in 0..n:\n    if in[i] >= 0x80: count += 1",
   "after": "count = 0; i = 0\nwhile i + 8 <= n:\n    w = load_word64(in, i)\n    ones = (w >> 7) & 0x0101010101010101\n    count += (ones * 0x0101010101010101 mod 2^64) >> 56\n    i += 8\nwhile i < n:\n    count += in[i] >> 7\n    i += 1"
+ },
+ "seastar-097": {
+  "before": "onStepDone(inner, outer):\n    inner.setCallback(function(v): outer.complete(v))    # chain grows",
+  "after": "onStepDone(inner, outer):\n    if outer.hasCallback:\n        inner.setCallback(outer.takeCallback())\n    else:\n        outer.forwardTo = inner       # later callbacks go to inner\n# the state change must be atomic"
+ },
+ "seastar-090": {
+  "before": "next():\n    saveContext(); prepareSuspend()\n    if channel.hasItem(): cancelSuspend(); restoreContext()\n    else: suspend()\n    return channel.take()",
+  "after": "next():\n    if channel.hasItem(): return channel.take()\n    saveContext(); prepareSuspend()\n    if channel.hasItem(): cancelSuspend(); restoreContext()   # raced\n    else: suspend()\n    return channel.take()"
+ },
+ "jemalloc-021": {
+  "before": "release(buffer):\n    lock(pool); pool.ring.push(buffer); unlock(pool)",
+  "after": "release(buffer):\n    tls.items[tls.count] = buffer; tls.count += 1\n    if tls.count == BATCH:\n        lock(pool); pool.ring.pushAll(tls.items); unlock(pool)\n        tls.count = 0\nonThreadExit(): return the remaining items"
+ },
+ "haproxy-081": {
+  "before": "w = tls.wrapper\nif w != null: return addressOf(w.object)      # extra add or load\nreturn slowPath()",
+  "after": "p = tls.object                                # final address\nif p != null: return p\nreturn slowPath()                             # sets tls.object"
+ },
+ "redis-105": {
+  "before": "log(msg): write(systemProcessId(), systemThreadId(), msg)",
+  "after": "log(msg):\n    if tls.threadId == 0: tls.threadId = systemThreadId()\n    write(cachedPid, tls.threadId, msg)\nafterForkInChild():\n    cachedPid = systemProcessId(); tls.threadId = 0"
+ },
+ "haproxy-098": {
+  "before": "equal(a, b):\n    return compareOrder(a, b) == 0         # scans the common prefix",
+  "after": "equal(a, b):\n    if a.length != b.length: return false\n    if a.data == b.data: return true\n    return sameBytes(a.data, b.data, a.length)"
+ },
+ "haproxy-034": {
+  "before": "crc = slowBytes(crc, head, headLength)\ncrc = fastBlocks(crc, middle)\ncrc = slowBytes(crc, tail, tailLength)      # set-up even for 0",
+  "after": "if headLength > 0: crc = slowBytes(crc, head, headLength)\ncrc = fastBlocks(crc, middle)\nif tailLength > 0: crc = slowBytes(crc, tail, tailLength)"
+ },
+ "sqlite-104": {
+  "before": "skipTo(target):\n    if target <= current: return current     # test on every call\n    return advance(target)",
+  "after": "skipToAhead(target):                         # needs target > current\n    debugAssert(target > current)\n    return advance(target)"
+ },
+ "curl-117": {
+  "before": "f.cleanup = doNothing\ndestroy(f): f.cleanup(f.storage)",
+  "after": "f.cleanup = null\ndestroy(f): if f.cleanup != null: f.cleanup(f.storage)"
+ },
+ "melonds-069": {
+  "before": "tries = 0\nwhile (tries >> shift) == 0:          # shift = log2(chunkCount)\n    if probe(index): return FOUND\n    index = index + step\n    tries = tries + 1\nreturn NOT_FOUND",
+  "after": "remaining = 1 << shift                # chunkCount\ndo:\n    if probe(index): return FOUND\n    index = index + step\n    remaining = remaining - 1\nwhile remaining != 0\nreturn NOT_FOUND"
+ },
+ "postgresql-138": {
+  "before": "invoke(self, a, b, c):\n    return self.target(self.storage, a, b, c)\ntype of target: (storage, reference a, reference b, reference c)",
+  "after": "invoke(self, a, b, c):\n    return self.target(a, b, c, self.storage)\ntype of target: (a, b, c, storage)      # small values by value"
+ },
+ "tokio-059": {
+  "before": "generic wait<Clock>(lock, deadline):\n    scan slots for readers               # same code for each Clock\n    sleepUntil<Clock>(deadline)",
+  "after": "scanSlots(lock):                         # one copy, not inlined\n    scan slots for readers\ngeneric wait<Clock>(lock, deadline):\n    scanSlots(lock)\n    sleepUntil<Clock>(deadline)"
+ },
+ "rocksdb-111": {
+  "before": "interface BufferPool: take(); give(b)\npool: BufferPool                       # always RingPool\nb = pool.take()                        # indirect call",
+  "after": "pool: RingPool\nb = pool.take()                        # direct, can be inlined"
+ },
+ "envoy-036": {
+  "before": "struct Task: function; context; deadline; onExpire callback",
+  "after": "struct Task: function; context; extra: pointer or null\nstruct Extra: deadline; onExpire callback      # only when used"
+ },
+ "duckstation-244": {
+  "before": "find(map, bytes, len):\n    key = newString(bytes, len)          # allocate and copy\n    r = map.find(key)\n    free(key)\n    return r",
+  "after": "find(map, bytes, len):\n    view = (bytes, len)\n    return map.find(view)                # hash(view) == hash(string)"
+ },
+ "tokio-085": {
+  "before": "enqueue(x):\n    node = allocate(x)                  # per element\n    tail.next = node; tail = node",
+  "after": "enqueue(x):\n    if tail.used == SEG:\n        next = allocateSegment(); tail.next = next; tail = next\n    tail.items[tail.used] = x\n    tail.used += 1                      # published with release order\n# initial tail is a segment stored inside the queue object"
+ },
+ "tokio-005": {
+  "before": "node = allocate(Node)\nhead = pointer                        # 64 bits, no room for a version\nfree(node)                            # late reader may crash",
+  "after": "i = pool.allocateIndex()              # 32 bits\nhead = pack(i, version + 1)           # one 64-bit atomic\npool.recycle(i)                       # memory stays readable"
+ },
+ "netty-141": {
+  "before": "append(chain, buffer):\n    chain.link(newReference(buffer))",
+  "after": "append(chain, buffer):\n    if buffer.length <= COPY_LIMIT and chain.tailRoom >= buffer.length:\n        copyBytes(chain.tail, buffer.data, buffer.length)\n        chain.tail += buffer.length\n    else:\n        chain.link(newReference(buffer))\n# same bytes, fewer segments"
+ },
+ "redis-094": {
+  "before": "newCapacity = max(needed, capacity * 2)\ndata = reallocate(newCapacity * SIZE)",
+  "after": "want  = max(needed, capacity * 1.5)\nbytes = allocatorSizeClass(want * SIZE)      # usable size\ndata  = reallocate(bytes)\ncapacity = bytes / SIZE"
+ },
+ "duckdb-078": {
+  "before": "while hasMore():\n    line = readLine()                # new string each time\n    handle(line)",
+  "after": "line = new string\nwhile hasMore():\n    line.length = 0                  # capacity stays\n    readLineInto(line)\n    handle(line)"
+ },
+ "dolphin-244": {
+  "before": "for (key, value) entry in map:          # type differs: copy per element\n    write(entry.key, entry.value)",
+  "after": "for reference to (constant key, value) entry in map:   # no copy\n    write(entry.key, entry.value)"
+ },
+ "seastar-077": {
+  "before": "struct Task: result; callback pointer\nsetCallback(f): task.callback = allocateAndConstruct(f)",
+  "after": "struct Task: result; area[64]; invoke function\nsetCallback(f):\n    if sizeOf(f) <= 64: target = constructAt(task.area, f)\n    else: target = allocateAndConstruct(f)\n    task.invoke = callerFor(f, target)"
+ },
+ "seastar-112": {
+  "before": "reader():                       rare():\n    slot = p                        retired = unlink()\n    fullFence()                     fullFence()\n    if shared == p: use(p)          if no slot == retired: free(retired)",
+  "after": "reader():                       rare():\n    slot = p                        retired = unlink()\n    compilerBarrier()               barrierOnAllThreads()\n    if shared == p: use(p)          if no slot == retired: free(retired)"
+ },
+ "rocksdb-159": {
+  "before": "lock(m)\nitem = queue.pop()\nwake(waiter)                    # it runs and blocks on m\ndestroy(item)\nunlock(m)",
+  "after": "lock(m)\nitem = queue.pop()\nw = waiter\nunlock(m)\nwake(w)\ndestroy(item)"
+ },
+ "postgresql-155": {
+  "before": "lockShared(): fetchAdd(lock.readers, 1)       # one hot line\nunlockShared(): fetchSub(lock.readers, 1)",
+  "after": "lockShared():\n    # tryClaim backs out by itself if a writer is active\n    if contended(lock) and tryClaim(slot[mine], lock): return mine\n    fetchAdd(lock.readers, 1)\nunlockShared(token):\n    if token is a slot and release(slot[token], lock): return\n    fetchSub(lock.readers, 1)\nlockExclusive(): set writer bit, move matching slots into lock.readers"
+ },
+ "libuv-044": {
+  "before": "poll():\n    if exchange(pending, false): doWork()",
+  "after": "poll():\n    if loadRelaxed(pending) and exchange(pending, false):\n        doWork()"
+ },
+ "aeron-066": {
+  "before": "write(x):\n    w = loadRelaxed(writePos)\n    if w - loadAcquire(readPos) == CAP: return false    # remote line\n    ring[w mod CAP] = x\n    storeRelease(writePos, w + 1); return true",
+  "after": "write(x):\n    w = loadRelaxed(writePos)\n    if w - cachedRead >= CAP:\n        cachedRead = loadAcquire(readPos)               # rare\n        if w - cachedRead >= CAP: return false\n    ring[w mod CAP] = x\n    storeRelease(writePos, w + 1); return true"
+ },
+ "rocksdb-167": {
+  "before": "get(): return copy(sharedPtr)               # one hot counter",
+  "after": "set(p):\n    for c in 0..CORES:\n        holder = newSharedPtr(owning a copy of p)\n        slot[c] = aliasPointer(holder, p.object)\nget(): return copy(slot[currentCore()])     # counter of this core\n# each slot is an atomic shared pointer: set() may run at the same time"
+ },
+ "rocksdb-123": {
+  "before": "start(ref token):                      # borrowed parameter\n    task.token = copy(token)           # count up\n# the caller drops its own token later: count down",
+  "after": "start(token by value):\n    task.token = move(token)           # count unchanged\n# the caller writes start(move(token)) for its last use"
+ },
+ "haproxy-045": {
+  "before": "update(x):\n    lock(m); apply(set, x); unlock(m)          # waits for long scans",
+  "after": "update(x):\n    if tryLock(m):\n        drain(pending, set); apply(set, x); unlock(m)\n    else:\n        pending.push(x)\nscan():\n    lock(m); drain(pending, set); visit(set); unlock(m)"
+ },
+ "varnish-111": {
+  "before": "idle = queue\nsleep():  idle.pushBack(me); block()\nsubmit(): w = idle.popFront(); wake(w)     # coldest thread",
+  "after": "idle = stack\nsleep():  idle.push(me); block()\nsubmit(): w = idle.pop(); wake(w)          # warmest thread\n# which worker runs a task differs, the results do not"
+ },
+ "h2o-101": {
+  "before": "onReadable(s):\n    while read(s, buffer) == FULL: handle(buffer)",
+  "after": "onReadable(s):                       # level-triggered readiness\n    for i in 0..MAX_READS:\n        if read(s, buffer) != FULL: handle(buffer); return\n        handle(buffer)\n# the rest is read in the next round"
+ },
+ "netty-021": {
+  "before": "add(task):\n    queue.push(task)\n    pool.submit(tryDrain)             # most find the lock taken",
+  "after": "add(task):\n    queue.push(task)\n    if fetchAdd(pending, 1) == 0: pool.submit(drain)\ndrain():\n    loop:\n        run(queue.pop())\n        if fetchSub(pending, 1) == 1: return"
+ },
+ "curl-028": {
+  "before": "while not done(): sleep(100 ms)",
+  "after": "delay = 2 ms\nwhile not done():\n    sleep(delay)\n    delay = min(delay * 2, 100 ms)"
+ },
+ "netty-012": {
+  "before": "complete(v):\n    executor.add(function: callback(v))",
+  "after": "complete(v):\n    if callback.allowsInline and currentExecutor() == executor:\n        callback(v)\n    else:\n        executor.add(function: callback(v))"
+ },
+ "netty-145": {
+  "before": "add(t):\n    heap.push(t); armKernelTimer(heap.top)\nremove(t):\n    heap.remove(t); armKernelTimer(heap.top)",
+  "after": "add(t):\n    heap.push(t)\n    if armed == NONE or heap.top < armed:\n        armed = heap.top; armKernelTimer(armed)\nremove(t): heap.remove(t)                 # may wake once too early\nonTimer():\n    armed = NONE; run due items\n    if heap not empty: armed = heap.top; armKernelTimer(armed)"
+ },
+ "netty-138": {
+  "before": "poll():\n    if completions not empty: return take()\n    enterKernel(GET_EVENTS)              # usually finds nothing\n    return takeOrNone()",
+  "after": "poll():\n    if completions not empty: return take()\n    if (load(ring.flags) & (WORK_PENDING | OVERFLOW)) == 0:\n        return NONE\n    enterKernel(GET_EVENTS)\n    return takeOrNone()"
+ },
+ "rocksdb-185": {
+  "before": "onEvent():\n    logVerbose(\"event\", loop)\n    if firstInLoop(): startTime = clockNow()\n    handle()",
+  "after": "onEvent():                                   # inlined\n    if measuring and loop != measuredLoop: recordStart()  # outlined\n    handle()"
  }
 }

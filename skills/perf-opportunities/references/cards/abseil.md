@@ -307,12 +307,12 @@ Watch out: The shift must be arithmetic for negative inputs, rounding toward min
 Seen in Abseil: 535f22b4a0 2022-10-03 Drops a 1,302-byte table of binary exponents for powers of ten; the message contains the exhaustive check and notes that changing the constant makes tests fail.
 
 ### abseil-059 — Emit long decimal numbers nine digits at a time from a word array
-Lens: cpu-microopt · Source: Abseil
+Lens: cpu-microopt · Source: Abseil · Also: Folly
 Principle: A big binary value can be printed by dividing an array of 32-bit words by one billion again and again, or for fractions by multiplying by ten and taking the integer overflow. Working with the largest power of ten that fits a word gives nine digits per pass.
 Why it is faster: One pass over the array per nine digits instead of per digit is nine times less long division. The array lives on the stack and loses words as the value shrinks.
 Applies elsewhere: Web / backend: Printing big integers and high-precision decimals. • Native / systems: Radix conversion in database numeric types. • Audio / DSP / graphics: Exact sample positions as text for very long sessions. • Embedded: On 8- or 16-bit cores use base 100 or 10000.
-Watch out: Inner chunks need zero padding, the first one must not have it, and the value zero needs its own case.
-Seen in Abseil: 044da8a29c 2019-04-08 The large-value path of `%f` stores the binary value in 32-bit words and produces decimal blocks of nine digits.
+Watch out: Inner chunks need zero padding, the first one must not have it, and the value zero needs its own case. For 128-bit values, one or two divisions by 10^19 leave parts that 64-bit arithmetic can format.
+Seen in Abseil: 044da8a29c 2019-04-08 The large-value path of `%f` stores the binary value in 32-bit words and produces decimal blocks of nine digits. • Also seen in Folly (folly-064): 89d0bba052 2022-10-27 Used base 10^19 chunks with at most two wide divisions. A first version (a2c9b6bd8) had been reverted.
 
 ### abseil-061 — Mix with one wide multiply and fold the halves together
 Lens: cpu-microopt · Source: Abseil
@@ -427,12 +427,12 @@ Watch out: Separately loaded libraries can each contain a copy of the byte, givi
 Seen in Abseil: 7c5528251a 2025-04-02 Makes this internal helper available as a public function, recommended as a map key.
 
 ### abseil-081 — Filter hash table candidates with a dense array of 7-bit tags, a group at a time
-Lens: simd · Source: Abseil
+Lens: simd · Source: Abseil · Also: Folly
 Principle: Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. A lookup compares a whole group of tags with the wanted tag in one step and touches the real slots only where a tag matches, and it stops at the first group that contains an empty tag.
 Why it is faster: Sixteen tags fit in one vector register and 64 in a cache line, so one load answers "which of these slots can hold my key" and "can I stop". A wrong element passes the filter with chance 1/128, so nearly every key comparison is the right one. The price is one extra byte per slot and one extra cache line on the way to the slot.
 Applies elsewhere: Web / backend: In-memory session, route or symbol maps with string keys, where a false key comparison costs a pointer chase. • Native / systems: Set-associative page caches, interning tables and flow tables: compare tags for a whole set at once. • Audio / DSP / graphics: Glyph, shader-variant or voice caches keyed by a wide descriptor; compare the short tag before the descriptor. • Embedded: On a core without vectors, compare 4 or 8 tags inside one machine word.
-Watch out: The tag and the start position must come from different hash bits, otherwise every element in a crowded group has the same tag and the filter stops filtering. A weak hash that leaves 7 bits constant has the same effect. Measured for this catalogue on a Ryzen 9 7900X: at 85% load with only missing keys and tables that fit in cache, buckets of four with two choices were 2.8x to 5.2x faster.
-Seen in Abseil: 48cd2c3f35 2018-09-27 First release of the Swiss table in `raw_hash_set.h`: control bytes apart from slots, `H1` for the position, 7-bit `H2` for the tag, groups of 16 with SSE2 and 8 with plain integers. Its header comment works out that fewer than 1/8 false comparisons happen per find. • 81770e1890 2026-12-14 Takes the tag from the low 7 hash bits and the position from the high bits through a multiply, so both parts stay independent when capacities stop being powers of two.
+Watch out: The tag and the start position must come from different hash bits, otherwise every element in a crowded group has the same tag and the filter stops filtering. A weak hash that leaves 7 bits constant has the same effect. Measured for this catalogue on a Ryzen 9 7900X: at 85% load with only missing keys and tables that fit in cache, buckets of four with two choices were 2.8x to 5.2x faster. For tiny tables a linear scan may win, so measure them apart.
+Seen in Abseil: 48cd2c3f35 2018-09-27 First release of the Swiss table in `raw_hash_set.h`: control bytes apart from slots, `H1` for the position, 7-bit `H2` for the tag, groups of 16 with SSE2 and 8 with plain integers. Its header comment works out that fewer than 1/8 false comparisons happen per find. • 81770e1890 2026-12-14 Takes the tag from the low 7 hash bits and the position from the high bits through a multiply, so both parts stay independent when capacities stop being powers of two. • Also seen in Folly (folly-076): 93d49bcf9a 2018-03-13 Introduced F14: 14-way chunks filtered with SIMD, 12 of 14 slots as the maximum load. `F14.md` gives an expected probe length of 1.04 for hits and 1.275 for misses, with a P99 of 4 for misses. • 19c316ae5a 2018-05-01 Ported the same tag filter to 64-bit ARM vectors.
 
 ### abseil-082 — Choose sentinel byte values so every state test is one instruction
 Lens: simd · Source: Abseil
@@ -507,12 +507,12 @@ Watch out: Anyone who reads the full value must combine both parts, so exact rea
 Seen in Abseil: c321b9b7a2 2026-06-05 Keeps one byte of growth information for tables up to 127 slots and treats it as a cache of a larger counter otherwise, so the hot path always touches one byte and falls into the slow path once in 128 inserts. • 09eef80522 2026-12-10 Splits the size into an inline low part and a 32-bit high part in the backing array, with one overlapping bit as hysteresis and `empty()` decided inline. • c1a7cf5ee6 2026-12-16 Widens the inline part to 8 bits so tables up to 255 slots have no overflow word.
 
 ### abseil-092 — Move whole elements with a block copy when the type allows it
-Lens: memory-layout · Source: Abseil
+Lens: memory-layout · Source: Abseil · Also: Folly
 Principle: Moving an element to new memory is usually "construct a copy, destroy the original". For most types this equals copying the bytes and forgetting the source. Detect such types at compile time, and use fixed-size copies for the common widths.
 Why it is faster: A move plus a destructor per element becomes one or two register moves, or a single block copy for a range. Representing "bytewise movable" as a null callback removes the indirect call too. A copy with a compile-time size avoids the general copy routine.
 Applies elsewhere: Web / backend: Structured-clone or buffer transfer instead of field-by-field copies. • Native / systems: Growing vectors of strings or smart pointers; `realloc` for types that allow it. • Audio / DSP / graphics: Compacting voice or particle arrays. • Embedded: DMA can move the elements.
 Watch out: Types that store their own address or are registered elsewhere by address must not be moved this way. Rely on a compiler trait or an explicit opt-in, never on a guess.
-Seen in Abseil: f8e0ff7f33 2022-10-03 Uses trivial relocation for transfers in hash tables and B-trees. • 5ae23ed130 2023-09-12 Declares node-based tables bytewise movable as well, since their slots are pointers. • 3e8ae7e8ca 2026-12-11 Marks relocatable slots by a null transfer function and instantiates the rehash loop for 4, 8, 16, 24 and 32 bytes, so each slot moves with a fixed-size copy. • 7bd9ff910d 2024-03-03 Applies relocation to erase in the inline vector.
+Seen in Abseil: f8e0ff7f33 2022-10-03 Uses trivial relocation for transfers in hash tables and B-trees. • 5ae23ed130 2023-09-12 Declares node-based tables bytewise movable as well, since their slots are pointers. • 3e8ae7e8ca 2026-12-11 Marks relocatable slots by a null transfer function and instantiates the rehash loop for 4, 8, 16, 24 and 32 bytes, so each slot moves with a fixed-size copy. • 7bd9ff910d 2024-03-03 Applies relocation to erase in the inline vector. • Also seen in Folly (folly-092): 27494a2039 2012-06-02 `FBVector.h` in the initial import relocated types that carry an `IsRelocatable` mark. • 8dd82d48dd 2012-12-07 Rewrote `fbvector` to be standard-conforming while keeping its optimisations. • 8063649a1a 2016-03-29 Removed internal checks that had made `insert` slower than in the standard vector.
 
 ### abseil-095 — Size the inline buffer to fill the bytes that exist anyway
 Lens: memory-layout · Source: Abseil
@@ -579,20 +579,20 @@ Watch out: Keep the per-size functions out of line. If they are inlined together
 Seen in Abseil: 044da8a29c 2019-04-08 Formats `%f` for every input itself; it evaluates the need at run time, takes stack space to match, and removes the fallback to the C library along with all allocations on that path. • 9391635247 2026-01-06 Extends the approach to scientific notation. • 354d4d9d13 2026-04-09 And to `%g`.
 
 ### abseil-112 — Skip the atomic decrement when you are the only owner
-Lens: concurrency · Source: Abseil
+Lens: concurrency · Source: Abseil · Also: Folly
 Principle: If a reference count reads one, no other thread can hold a reference, so nobody can change it. The owner may free the object after a plain load and does not need an atomic read-modify-write.
 Why it is faster: A load with acquire ordering is an ordinary load on common CPUs, while the atomic subtract takes around twenty cycles and needs the cache line exclusively. Where shared nodes are the norm the check is a wasted branch, so offer both variants and choose at the call site.
 Applies elsewhere: Web / backend: Copy-on-write containers: a count of one means write in place. • Native / systems: Smart pointers, file handles, packet buffers. • Audio / DSP / graphics: Pass a buffer on in place if the next node is the only consumer. • Embedded: On cores that emulate atomics by masking interrupts, the saved operation counts double.
-Watch out: The shortcut needs acquire ordering on the load so that writes made by former owners are visible before destruction.
-Seen in Abseil: 189d55a57f 2021-08-18 Turns the count into count plus flag bits: the extra mask adds no branch, and further flags are free. • 1feab4fff9 2023-06-09 Chooses the mask in the "expected shared" variant so that one test instruction replaces AND plus compare: one instruction and one cycle less. • b57fd328c4 2026-12-17 Makes the shared empty checksum record immortal, so reference updates are skipped and nothing is allocated until the first change.
+Watch out: The shortcut needs acquire ordering on the load so that writes made by former owners are visible before destruction. The shortcut is invalid if weak references can revive the object while the count is one.
+Seen in Abseil: 189d55a57f 2021-08-18 Turns the count into count plus flag bits: the extra mask adds no branch, and further flags are free. • 1feab4fff9 2023-06-09 Chooses the mask in the "expected shared" variant so that one test instruction replaces AND plus compare: one instruction and one cycle less. • b57fd328c4 2026-12-17 Makes the shared empty checksum record immortal, so reference updates are skipped and nothing is allocated until the first change. • Also seen in Folly (folly-127): e8751deaa8 2019-04-03 IOBuf skips the decrement from one to zero. • 7145a5e0a4 2024-06-14 Deleting an unshared IOBuf went from two compare-and-swap operations to none.
 
 ### abseil-114 — Spin for a target time, not for a fixed number of rounds
-Lens: concurrency · Source: Abseil
+Lens: concurrency · Source: Abseil · Also: Folly
 Principle: Before sleeping on a lock it pays to spin about as long as a sleep and wake-up would cost. Measure once how long the spin loop takes on this machine and convert the target time into a count.
 Why it is faster: The same count takes two to three times longer on slow CPUs than on fast ones, so a fixed number is too short on one and wasteful on the other. Calibrating at the first contention keeps start-up and the uncontended path free of cost.
 Applies elsewhere: Web / backend: Backoff in shared-memory workers: calibrate `Atomics.pause` rounds. • Native / systems: Locks, queues, polling before blocking I/O. • Audio / DSP / graphics: Busy-wait for a render deadline only for the last microseconds. • Embedded: Calibrate delay loops against a hardware timer at boot.
-Watch out: Take the fastest of several readings so that preemption does not distort the result, and clamp it in case the clock frequency is wrong.
-Seen in Abseil: 96ca700c74 2026-11-24 Introduces it for the spin lock with a 500 ns target. • 4e4d8fb511 2026-11-25 Applies it to the mutex with 800 ns, and keeps the lock function free of a stack frame. • d86c1829c1 2026-12-17 Raises the targets to 700 and 1300 ns, because idle test machines run at turbo clock and busy servers do not.
+Watch out: Take the fastest of several readings so that preemption does not distort the result, and clamp it in case the clock frequency is wrong. Alternatively read the cycle counter in each round and stop when the budget is used up.
+Seen in Abseil: 96ca700c74 2026-11-24 Introduces it for the spin lock with a 500 ns target. • 4e4d8fb511 2026-11-25 Applies it to the mutex with 800 ns, and keeps the lock function free of a stack frame. • d86c1829c1 2026-12-17 Raises the targets to 700 and 1300 ns, because idle test machines run at turbo clock and busy servers do not. • Also seen in Folly (folly-119): c9d712c388 2019-10-21 Switched spin loops to cycle counts on x64, because pause latency varies widely between CPUs. • c17ed20519 2021-07-26 Lowered `SharedMutex` defaults from 1000 spins and 1000 yields to 2 and 1. • 76b88db5a6 2024-01-15 Replaced those counts by about 4000 cycles, noting that pause went from about 10 to over 140 cycles on Skylake.
 
 ### abseil-116 — Retry the atomic while the only competition is harmless
 Lens: concurrency · Source: Abseil

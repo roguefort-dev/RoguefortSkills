@@ -1,4 +1,4 @@
-# Lens: compression (75 techniques)
+# Lens: compression (79 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -36,6 +36,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-134 | Store generated text as indices into a shared dictionary of lines | Generated programs repeat most lines across variants.
 - filament-136 | Split short codes and their extension bytes into two streams | Sort symbols by frequency so that common ones get one byte.
 - filament-137 | Cut text at generated names so that the rest deduplicates | Dictionary compression fails when almost equal lines differ in an auto-generated identifier.
+- folly-154 | Encode variable-length integers without a loop | Spread the value into 7-bit groups with a bit-deposit instruction, compute the length from the bit width, set the continuation bits by mask and store eight bytes at once.
+- folly-155 | Find the k-th set bit with bit deposit | To locate the k-th one in a word, deposit a single bit at position k through the word as mask, and count trailing zeros.
+- folly-156 | Put the lengths of four integers in one control byte | Encode four 32-bit integers with a control byte of four 2-bit lengths, followed by their bytes.
+- folly-157 | Store sorted integers as fixed low bits and unary high bits | For a sorted list, store the low bits of each value in a packed array.
 - highway-107 | Split an entropy-coded stream into interleaved lanes so that decoding can run in parallel | An entropy decoder is serial, because the next symbol depends on the updated state.
 - highway-108 | Pack bits vertically: combine whole vectors with shifts so that no field crosses a lane | Instead of appending values to one bit stream, let each lane form its own stream.
 - jpegturbo-076 | Accumulate variable-length codes in the widest register and drain several bytes at once | Collect output bits in the largest integer the machine holds in one register, and only move data to memory when a good part of that register is full.

@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (68 cards)
+# Before/after examples for sqlite cards (70 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -1084,6 +1084,28 @@ function class_of(T, c): return T[c]           // c unsigned: a signed byte woul
 // 1.7-7.5x on random bytes; 0.86-0.97x on plain text, where the compares predict well
 ```
 
+## sqlite-102 — Choose constant values so tests become one comparison and switches become dense
+
+### Generic form
+Before:
+```text
+# states numbered in order of invention, 0..6
+in_group(s):                 # the group is {1, 3, 5}
+    switch s:
+        case 1: return true
+        case 3: return true
+        case 5: return true
+        default: return false
+```
+After:
+```text
+# renumbered once: old 0, 2, 4 -> 0, 1, 2 and old 1, 3, 5 -> 3, 4, 5
+FIRST_IN_GROUP = 3
+in_group(s):
+    return s >= FIRST_IN_GROUP
+# assert the numbering at build time; stored old numbers need a mapping
+```
+
 ## sqlite-103 — Use sentinels and always-valid objects so loops and fast paths need no extra tests
 
 ### Generic form
@@ -1142,6 +1164,22 @@ for (i=0;i<entries;i++) {
    } while (++j<len>>1);
    if (dist<min_dist) { min_dist=dist; best_index=i; }
 }
+```
+
+## sqlite-104 — Offer unchecked internal variants: non-NULL, pre-validated, internal API
+
+### Generic form
+Before:
+```text
+skipTo(target):
+    if target <= current: return current     # test on every call
+    return advance(target)
+```
+After:
+```text
+skipToAhead(target):                         # needs target > current
+    debugAssert(target > current)
+    return advance(target)
 ```
 
 ## sqlite-105 — Turn checks that can no longer fire into debug-only assertions

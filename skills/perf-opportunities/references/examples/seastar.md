@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (11 cards)
+# Before/after examples for seastar cards (15 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -147,6 +147,23 @@ function copy(dst, src):             // plain bytes only, 32 in all
 // only for types with no owner or destructor; also copies stale bytes of unused fields
 ```
 
+## seastar-077 — Use cheap callable wrappers: inline storage, move-only, shared thunks, or no erasure
+
+### Generic form
+Before:
+```text
+struct Task: result; callback pointer
+setCallback(f): task.callback = allocateAndConstruct(f)
+```
+After:
+```text
+struct Task: result; area[64]; invoke function
+setCallback(f):
+    if sizeOf(f) <= 64: target = constructAt(task.area, f)
+    else: target = allocateAndConstruct(f)
+    task.invoke = callerFor(f, target)
+```
+
 ## seastar-082 — Software-prefetch a batch of pointers ahead of processing
 
 ### Generic form
@@ -204,6 +221,45 @@ u = a - b
 level = 95
 ```
 
+## seastar-090 — Run continuations of ready values inline; yield only at loop and await boundaries
+
+### Generic form
+Before:
+```text
+next():
+    saveContext(); prepareSuspend()
+    if channel.hasItem(): cancelSuspend(); restoreContext()
+    else: suspend()
+    return channel.take()
+```
+After:
+```text
+next():
+    if channel.hasItem(): return channel.take()
+    saveContext(); prepareSuspend()
+    if channel.hasItem(): cancelSuspend(); restoreContext()   # raced
+    else: suspend()
+    return channel.take()
+```
+
+## seastar-097 — Hand results along a chain by relinking, and run the successor next
+
+### Generic form
+Before:
+```text
+onStepDone(inner, outer):
+    inner.setCallback(function(v): outer.complete(v))    # chain grows
+```
+After:
+```text
+onStepDone(inner, outer):
+    if outer.hasCallback:
+        inner.setCallback(outer.takeCallback())
+    else:
+        outer.forwardTo = inner       # later callbacks go to inner
+# the state change must be atomic
+```
+
 ## seastar-106 — Batch cross-core messages so one index write publishes many items
 
 ### Generic form
@@ -224,6 +280,24 @@ consumer:
     n = load_acquire(tail) - head
     copy n items out;  store_release(head, head + n)
     process the n copies
+```
+
+## seastar-112 — Asymmetric memory barriers: keep the frequent side fence-free
+
+### Generic form
+Before:
+```text
+reader():                       rare():
+    slot = p                        retired = unlink()
+    fullFence()                     fullFence()
+    if shared == p: use(p)          if no slot == retired: free(retired)
+```
+After:
+```text
+reader():                       rare():
+    slot = p                        retired = unlink()
+    compilerBarrier()               barrierOnAllThreads()
+    if shared == p: use(p)          if no slot == retired: free(retired)
 ```
 
 ## seastar-154 — Sample allocations instead of tracking each one

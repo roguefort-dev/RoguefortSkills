@@ -291,12 +291,12 @@ Watch out: header fields are part of the format forever. Keep them few and versi
 Seen in Pebble: bb3b71dba3 2024-08-15 uint32 maximum materialized key length in the columnar data block header. • 5e687eb6d9 2024-10-21 KeySchema header byte giving the block's suffix types. • efa54018da 2024-10-24 An all-MVCC fast path in the CockroachDB key seeker, chosen from `suffixTypes`: SeekGELatest up to -2.96%.
 
 ### pebble-047 — Keep the field each comparison needs inline in the node, already decoded
-Lens: memory-layout · Source: Pebble
+Lens: memory-layout · Source: Pebble · Also: Folly
 Principle: Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links.
 Why it is faster: Most comparisons are decided by two uint64 compares on the same cache line, which avoids a miss to fetch the full key. A stored native field removes slicing, bounds checks and endian decoding on every step.
 Applies elsewhere: Data / databases: 8-byte normalized-key prefixes in sort operators and index entries. • Web / backend: sort objects in JS by a precomputed numeric key instead of comparing strings each time. • Native / systems: keep a hash next to the string in hash-table entries.
-Watch out: the abbreviation must preserve order under the real comparator. Each inline field makes every node larger. Measured: keys that share their first 12 bytes ran at 0.88-0.93x; the inline prefix then never decides.
-Seen in Pebble: 32c1e970e1 2018-06-15 batchskl `node.inlineKey`: "removes a cache miss for accessing keys during seeks". • 7212f94c39 2018-06-28 Made the prefix extraction a `Comparer` hook, renamed `AbbreviatedKey` in `33822f4225` (2019-02-16). • 7fae04db11 2023-06-27 arenaskl node stores `keyTrailer uint64`: ReadWrite 8-13% faster, IterNext 7.8%, SeekPrefixGE 11%.
+Watch out: the abbreviation must preserve order under the real comparator. Each inline field makes every node larger. Measured: keys that share their first 12 bytes ran at 0.88-0.93x; the inline prefix then never decides. In a heap of cursors, refresh the inline key whenever a cursor advances.
+Seen in Pebble: 32c1e970e1 2018-06-15 batchskl `node.inlineKey`: "removes a cache miss for accessing keys during seeks". • 7212f94c39 2018-06-28 Made the prefix extraction a `Comparer` hook, renamed `AbbreviatedKey` in `33822f4225` (2019-02-16). • 7fae04db11 2023-06-27 arenaskl node stores `keyTrailer uint64`: ReadWrite 8-13% faster, IterNext 7.8%, SeekPrefixGE 11%. • Also seen in Folly (folly-032): b848133e8b 2026-06-11 The digest merge caches each stream's current key in its heap cursor.
 
 ### pebble-048 — Shrink objects that exist in large numbers
 Lens: memory-layout · Source: Pebble

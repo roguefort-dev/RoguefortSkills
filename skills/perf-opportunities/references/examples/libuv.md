@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (3 cards)
+# Before/after examples for libuv cards (4 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -48,6 +48,24 @@ function set_reading(h, on):
     if on != 0: h.flags = h.flags | READING
 // testing three states: 3.3-14x over arrays of handles
 // setting one flag becomes a read-modify-write, unsafe if another thread writes a different flag
+```
+
+## libuv-044 — Read before you write atomically, and use exchange when there is no retry loop
+
+### Generic form
+Before:
+```text
+poll():                              // called far more often than set
+    if compareAndSwap(pending, true, false):
+        doWork()
+```
+After:
+```text
+poll():
+    if not loadRelaxed(pending): return      // line stays shared
+    if exchange(pending, false):             // acquire and release
+        doWork()                             // one thread wins
+// a flag set a moment ago may be seen only by the next poll
 ```
 
 ## libuv-064 — Create helper threads lazily, with explicit stacks reserved rather than committed
