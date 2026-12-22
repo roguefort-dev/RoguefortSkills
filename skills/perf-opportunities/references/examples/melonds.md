@@ -1,7 +1,41 @@
-# Before/after examples for melonds cards (4 cards)
+# Before/after examples for melonds cards (7 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
+
+## melonds-004 — Fixed-slot event table with an occupancy bitmask
+
+### Generic form
+Before:
+```text
+each step:
+    for every component: if component.due(now): run it
+```
+After:
+```text
+deadline[KINDS], active bitmask
+schedule(k, t): deadline[k] = t; active |= 1 << k
+next(): best = END; m = active
+    while m != 0:
+        k = lowest_set_bit(m); m = m & (m-1)
+        if deadline[k] < best: best = deadline[k]; who = k
+// for a few dozen kinds at most
+```
+
+## melonds-016 — Multiply by a precomputed reciprocal instead of dividing
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[i] = x[i] / d            // d fixed for the loop, known at run time
+```
+After:
+```text
+r = floor((2^64 - 1) / d) + 1     // once per divisor, d >= 2
+for i in 0..n:
+    out[i] = high_64_bits(x[i] * r)   // exact for 32-bit unsigned x
+```
 
 ## melonds-017 — Split a loop by region so classification happens once per region
 
@@ -56,6 +90,24 @@ if(_k>_n){
   else for(;p>_i;p=row[_k])_k--;
 }
 for(;p>_i;p=CELT_PVQ_U_ROW[_k][_n])_k--;
+```
+
+## melonds-032 — Replace per-element modulo with a wrapping counter
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    phase = i % N
+    use(phase)
+```
+After:
+```text
+phase = 0
+for i in 0..n:
+    use(phase)
+    phase += 1
+    if phase == N: phase = 0
 ```
 
 ## melonds-050 — Swap buffer pointers instead of copying buffers

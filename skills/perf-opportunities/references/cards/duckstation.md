@@ -1,4 +1,4 @@
-# DuckStation — technique cards (341)
+# DuckStation — technique cards (334)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### duckstation-NNN " duckstation.md
 
@@ -193,14 +193,6 @@ Why it is faster: —
 Applies elsewhere: `xor reg,reg` to zero a register, `lea` for small multiplies, compiler peephole passes, hand-tuned SIMD kernels.
 Watch out: —
 Seen in DuckStation: The x64 `EmitBranchIfBitClear` emitted `bt reg, bit; jnc`. For bits below 8 it now emits `test reg, 1<<bit; jz`, which is the same size and fuses on modern cores. b00f50c92 2020-06 “CPU/Recompiler: Emit test/jz instead of bt/jnc for bits < 8”
-
-### duckstation-025 — Replace lock-step polling with an event scheduler
-Lens: algorithms · Source: DuckStation
-Principle: Updating every component after every time slice wastes work on components that have nothing to do. Instead, each component schedules its next deadline in a queue sorted by time. The main loop runs until the earliest deadline and services only the events that are due.
-Why it is faster: —
-Applies elsewhere: discrete-event simulation, OS timer wheels, the Node.js/libuv timer heap, game-engine coroutine schedulers.
-Watch out: —
-Seen in DuckStation: `System::Synchronize()` called `Execute(pending_ticks)` on GPU, timers, CD-ROM, pad, SPU, MDEC and DMA after every CPU slice. It was replaced by `TimingEvent` objects in a heap (`std::push_heap` with `CompareEvents`). The CPU downcount is set to the nearest event (`UpdateCPUDowncount()`). Today the active events live in an intrusive doubly linked list kept sorted by `m_next_run_time` (`SortEvent()`), which suits the handful of events that reschedule themselves. 1b9609ef6 2020-01 “Implement event-based scheduler instead of lock-step components”
 
 ### duckstation-026 — Count up toward a deadline instead of updating two counters
 Lens: branching-fast-paths · Source: DuckStation
@@ -1146,14 +1138,6 @@ Applies elsewhere: intrusive linked lists, small-object inlining in Rust (`Box` 
 Watch out: —
 Seen in DuckStation: Every subsystem's timing events changed from `std::unique_ptr<TimingEvent>` created by `TimingEvents::CreateTimingEvent()` to static objects such as `static TimingEvent s_command_event{"CDROM Command Event", 1, 1, &CDROM::ExecuteCommand, nullptr};`. All `->` calls became `.` calls. The scheduler walks these events constantly. 4f7ddfaae 2024-07 “TimingEvents: Remove pointer indirection”
 
-### duckstation-146 — Schedule by absolute deadline, not by decrementing every timer
-Lens: algorithms · Source: DuckStation
-Principle: Storing “ticks remaining” in each event means time can only advance by subtracting from every active event, which is O(n) per step. Store an absolute 64-bit deadline instead and keep the list sorted. Advancing time is then a single counter update, and only events that are actually due get touched.
-Why it is faster: —
-Applies elsewhere: OS timer wheels and hrtimers, game-loop schedulers, `setTimeout` queues in JS runtimes, priority-queue event simulation.
-Watch out: —
-Seen in DuckStation: `TimingEvent::m_downcount` became `m_next_run_time` (64-bit `GlobalTicks`). The loop `for (event = head; event; event = event->next) event->m_downcount -= time;` is gone, and `CommitGlobalTicks()` just runs events while `global_tick_counter >= event->m_next_run_time`. Related changes: interrupt dispatch moved to the end of the loop (“Saves another iteration”), the CPU downcount is refreshed whenever the head is re-sorted, and the deferred frame-done flag was replaced by a direct call. 86d4d9275 2024-08 “TimingEvents: Switch to 64-bit counters” · 9b77a9aff 2024-07 “TimingEvents: Move interrupt dispatch to end of loop” · f82d08e22 2023-10 “TimingEvents: Reset downcount when head is resorted” · 41c860778 2024-08 “TimingEvents: Don't defer frame done callback”
-
 ### duckstation-147 — Turn a runtime selector into a template parameter
 Lens: compiler-build · Source: DuckStation
 Principle: When a function branches on an enum argument throughout its body, instantiate it once per enum value. Then dispatch once through a table of the instantiations. Every inner `switch(channel)` becomes a compile-time constant and folds away, and each copy is a straight line.
@@ -1587,12 +1571,12 @@ Watch out: —
 Seen in DuckStation: The texture-cache hash cache was allowed to use `RGB5A1` instead of RGBA8, which the commit puts at 50% less bandwidth and storage. Later the device format `A1BGR5`, the PS1's native 1:5:5:5 bit order, was added and preferred for both the hash cache and the software renderer's display texture. That removed a family of per-format `VRAM16ToOutput` converters from `gpu_sw.cpp`, so VRAM rows are copied out with no swizzle. 53008eb34 2024-11 “GPU/HW: Allow use of RGB5A1 for texture cache” · 5725a0360 2024-12 “GPU: Use A1BGR5 format for SW/HashCache if available”
 
 ### duckstation-201 — Cache derived resources by a hash of their source content
-Lens: algorithms · Source: DuckStation
+Lens: algorithms · Source: DuckStation · Also: PCSX2
 Principle: If an expensive derived object (decoded texture, compiled artifact) depends only on some input bytes, key it by a fast hash of those bytes. Track writes at page granularity so you rehash only pages that may have changed. When the same content comes back, even at a different address, the lookup hits and the rebuild is skipped.
 Why it is faster: —
 Applies elsewhere: ccache and Bazel's content-addressed action cache; browser HTTP caches keyed by ETag; webpack's content-hashed chunks; Git's object store.
 Watch out: —
-Seen in DuckStation: The hardware texture cache decodes PS1 VRAM pages (4/8/16-bit with CLUT) into host textures. Each 64×256 page has a `PageEntry` with an intrusive list of `Source`s and up to four dirty `draw_rects`. `LookupSource()` walks the page list and moves hits to the front. On a miss, `HashPage()` runs XXH3 over the page rows and the palette, and the result is looked up in an `unordered_map<HashCacheKey{texture_hash, palette_hash, mode}, HashCacheEntry>`. A VRAM write or copy invalidates only the sources on the pages it touches (`LoopRectPages`). The same structure also drives texture replacement. e06f1f100 2023-12 “GPU: Add hardware texture cache”
+Seen in DuckStation: The hardware texture cache decodes PS1 VRAM pages (4/8/16-bit with CLUT) into host textures. Each 64×256 page has a `PageEntry` with an intrusive list of `Source`s and up to four dirty `draw_rects`. `LookupSource()` walks the page list and moves hits to the front. On a miss, `HashPage()` runs XXH3 over the page rows and the palette, and the result is looked up in an `unordered_map<HashCacheKey{texture_hash, palette_hash, mode}, HashCacheEntry>`. A VRAM write or copy invalidates only the sources on the pages it touches (`LoopRectPages`). The same structure also drives texture replacement. e06f1f100 2023-12 “GPU: Add hardware texture cache” • Also seen in PCSX2 (pcsx2-297): `HashCacheKey::Create(TEX0, TEXA, clut, lod, region)` is looked up in `m_hash_cache`. If that misses, the lookup is retried with `WithRemovedCLUTHash()` so palette variants can share a decoded texture. Texture data is hashed block by block with `GSXXH3_64bits_update(&st, bp, GS_BLOCK_SIZE)`, and the CLUT hash covers 16 or 256 entries. current code: pcsx2/GS/Renderers/HW/GSTextureCache.cpp
 
 ### duckstation-202 — Bound a cache by count and bytes, and evict by age with one sort
 Lens: allocation · Source: DuckStation
@@ -1816,7 +1800,7 @@ Principle: When a check is already enforced before data enters a pipeline, repea
 Why it is faster: —
 Applies elsewhere: API gateways validating requests so internal services trust them; parsing into typed values once ("parse, don't validate"); bounds checks hoisted out of loops.
 Watch out: —
-Seen in DuckStation: `DrawTriangle` in the software rasterizer repeated six `abs()` comparisons against `MAX_PRIMITIVE_WIDTH/HEIGHT`. The front end already culls oversized primitives before handing them off, so only the degenerate `v0->y == v2->y` check remains. 3c5db39ee 2024-12 “GPU/SW: Remove polygon size checks from backend”
+Seen in DuckStation: `DrawTriangle` in the software rasterizer repeated six `abs()` comparisons against `MAX_PRIMITIVE_WIDTH/HEIGHT`. The front end already culls oversized primitives before handing them off, so only the degenerate `v0->y == v2->y` check remains. 3c5db39ee 2024-12 “GPU/SW: Remove polygon size checks from backend” • Also seen in DuckStation (duckstation-307): `DrawSpan` masked each vector against `clip_left`/`clip_right` and skipped all-masked vectors. Spans are already clipped to the drawing area and never empty, so only the span-width mask remains. 4–17% faster triangles. 84dcb202d 2026-10 “GPU/SW: Remove redundant clip test for triangle spans”
 
 ### duckstation-230 — Encode hex by arithmetic into a presized buffer
 Lens: algorithms · Source: DuckStation
@@ -2090,14 +2074,6 @@ Applies elsewhere: caching `Intl.DateTimeFormat` instances, caching DOM measurem
 Watch out: —
 Seen in DuckStation: Qt previously called `QLocale::system()` for every date and number it formatted. It now uses `s_app_locale`, which is updated only when the language changes. `DisplayWidget` caches `m_window_info` rather than calling `winId()` on every resize, and the commit notes this is also faster. Achievements stores `user_badge_path` at login instead of rebuilding it each time the badge is drawn. ef320c62a 2025-07 “Qt: Cache app locale object” · fa23d16c3 2025-12 “Qt: Cache window handle for size updates” · ba28a3fb3 2025-10 “Achievements: Cache user badge path”
 
-### duckstation-265 — Reuse the slot from your lookup instead of searching twice
-Lens: algorithms · Source: DuckStation
-Principle: The pattern "if not found, insert" probes the map twice. Keep the pointer or iterator the first lookup returned and write through it, or use `try_emplace`, so one hash and probe does both jobs.
-Why it is faster: —
-Applies elsewhere: Python's `dict.setdefault`, Rust's `entry()` API, `Map.get` followed by `Map.set` collapsed into one call.
-Watch out: —
-Seen in DuckStation: In the Qt game-list cover loader, `!m_cover_pixmap_cache.Lookup(path)` followed by `Insert(path, ...)` became `QPixmap* pm; ... !(pm = Lookup(path))` followed by `*pm = QPixmap::fromImage(image)`. 393724abd 2025-09 “Qt: Save one lookup when loading covers”
-
 ### duckstation-266 — Give the renderer data in its native format
 Lens: other · Source: DuckStation
 Principle: 2D rasterizers have fast paths for particular pixel formats, such as opaque `RGB32` instead of `ARGB32`. Convert images once when you load them so they don't go through a slow blend or convert step on every paint. Hand the library the source (a path) and let it decode lazily rather than eagerly converting between types.
@@ -2274,14 +2250,6 @@ Applies elsewhere: audio ring buffers, network receive rings (copying a packet t
 Watch out: —
 Seen in DuckStation: `StateWrapper` now saves a trivially copyable FIFO by doing a `memcpy` of `GetContiguousSize()` elements and then handling the remainder. DMA's forward-wrapping transfers to and from RAM went from a per-word `(address + increment) & mask` loop to two bulk copies: `[address, end)` and `[0, rest)`. 865fd9e57 2026-08 “StateWrapper: Save contiguous FIFOQueue bytes in one memcpy()” · c37f3901e 2026-10 “DMA: Copy forward wrapping transfers in contiguous spans”
 
-### duckstation-288 — Hand a consumer the whole buffer instead of calling it once per word
-Lens: algorithms · Source: DuckStation
-Principle: If a producer loops over N items and makes a cross-module call for each, the per-call overhead and lost optimization dominate. Normalize the input into one contiguous span, using a temp buffer only in the rare wrap case, and pass it in a single call. The consumer can then run a tight loop.
-Why it is faster: —
-Applies elsewhere: `writev` instead of many `write`s, batched inserts into a database, and bulk `postMessage` of a typed array instead of per-element messages.
-Watch out: —
-Seen in DuckStation: For the GPU channel, DMA used to loop `GPU::DMAWrite(address, value)` once per word, with separate GPU-dump handling inline. Now the GPU channel shares the generic wrap-to-temp-buffer path, and the DMA code makes one call: `GPU::DMAWrite(src_pointer, address, increment, word_count)`. 4e0374ef8 2026-05 “GPU: Slightly faster path for DMA writes”
-
 ### duckstation-290 — Guard expensive calls with the cheapest condition that makes them pointless
 Lens: branching-fast-paths · Source: DuckStation
 Principle: Before calling an eligibility check or bookkeeping hook, test the trivial condition under which its result can't matter. Examples: the request is being cleared, the destination is a write-ignored register, or the feature is off. One compare saves a call on the common path.
@@ -2313,14 +2281,6 @@ Why it is faster: —
 Applies elsewhere: iterating set bits in bitboards, mixers that walk channel structs, and interrupt-pending scanning in firmware.
 Watch out: —
 Seen in DuckStation: The SPU voice loop now walks `Voice*` directly and consumes the noise, pitch-modulation and reverb masks one bit at a time. It passes the previous voice's volume into `SampleVoice` explicitly, which avoids the per-voice `* 148` address multiply. The commit reports about 2% when SPU-bound. 2781502e0 2026-09 “SPU: Streamline per-voice flag processing”
-
-### duckstation-294 — Hoist invariant loads and flag checks out of short loops
-Lens: algorithms · Source: DuckStation · Also: Flycast
-Principle: If a loop re-reads the same state, or re-tests the same enable flag, on every iteration, the compiler often can't hoist it because of possible aliasing. Load it into locals once, or move the whole loop under the flag test. Fewer memory ops and branches per iteration, and nothing runs when the work is disabled.
-Why it is faster: —
-Applies elsewhere: render loops that check `if (debugEnabled)` per pixel, and any loop body that calls through `this->config.x`.
-Watch out: —
-Seen in DuckStation: The four SPU capture-buffer writes now go through one helper that loads the position, IRQ address and "IRQ triggerable" once. The reverb downsampling FIR, which used to run every sample before `if (SPUCNT.reverb_master_enable)` was checked per channel, now runs only inside that check. 5a7a301a7 2026-09 “SPU: Consolidate capture buffer writes” · 5a5bb3db4 2026-10 “SPU: Extract reverb-master-enable out of loop” • Also seen in Flycast (flycast-068): `glHint(GL_GENERATE_MIPMAP_HINT, ...)` moved from each texture upload in `gltex.cpp` to `gles_init`, and from NICEST to FASTEST. `ReadRTTBuffer` reads `FB_W_CTRL.fb_packmode`, `(fb_kval & 0x80) << 8` and `fb_alpha_threshold` into locals once per frame, not once per pixel. In `tryfit`, the fog curve fit computes `log(x[i])` once instead of four times. e73d11d0a 2018-05 “glHint nicest->fastest, and just once” · 43c125c20 2018-05 “Better texture cache: avoid duplicate...” · 35d3bd98d 2018-04 “Disable fog table logging. Small optimization”
 
 ### duckstation-295 — Process packed sub-word items in pairs to halve loop overhead
 Lens: algorithms · Source: DuckStation
@@ -2401,14 +2361,6 @@ Why it is faster: —
 Applies elsewhere: sprite blitters, texture sampling in software renderers for axis-aligned quads, and database scans that switch from index lookups to sequential reads.
 Watch out: —
 Seen in DuckStation: For sprites, texture coordinates increase by 1 per pixel. Unless the texture window rearranges them, a 16-bit texture becomes one load and a 4-bit texture becomes one load plus the palette shuffle. 8-bit textures still gather. Sampling was split out of `ShadePixel()` so it can be bypassed. Reported as 25% faster 16-bit sprites, 20–45% faster 4-bit sprites, and up to 10% slower small 8-bit sprites. 96ecf13a0 2026-10 “GPU/SW: Load sequential texels for sprites”
-
-### duckstation-307 — Drop per-iteration tests that a pre-pass already guarantees
-Lens: algorithms · Source: DuckStation
-Principle: If inputs are clipped or validated before a loop, re-testing the same condition per element can never change the result. Remove it, and leave a comment saying why it's safe.
-Why it is faster: —
-Applies elsewhere: bounds checks after an explicit length check (which compilers can't always prove), and re-validating already-sanitized request fields deep in a handler.
-Watch out: —
-Seen in DuckStation: `DrawSpan` masked each vector against `clip_left`/`clip_right` and skipped all-masked vectors. Spans are already clipped to the drawing area and never empty, so only the span-width mask remains. 4–17% faster triangles. 84dcb202d 2026-10 “GPU/SW: Remove redundant clip test for triangle spans”
 
 ### duckstation-308 — Take the slow overlap-safe path only when the regions really overlap
 Lens: algorithms · Source: DuckStation
@@ -2681,14 +2633,6 @@ Why it is faster: —
 Applies elsewhere: shader permutations, blitter variants in pixman and Skia, and codec kernels specialized per bit depth.
 Watch out: —
 Seen in DuckStation: `DrawTriangleFunctionTable` is `const DrawTriangleFunction[2][4][2]`, indexed by shading, modulation mode and transparency. `DrawLineFunctionTable` is `[2][2]`. `GetDrawTriangleFunction()` indexes it. Each ISA namespace (Scalar, SIMD, AVX2) provides a full table, and `SelectImplementation()` swaps the table pointers once. The interpreter is instantiated in the same spirit as `ExecuteImpl<PGXPMode, bool debug>`, so PGXP and debug hooks compile out entirely. current code: src/core/gpu_sw_rasterizer.h, src/core/gpu_sw_rasterizer.inl, src/core/cpu_core.cpp • Also seen in Flycast (flycast-029): `Rendtriangle`/`PixelFlush` take `TPL_DECL_triangle` parameters: `alpha_mode, pp_UseAlpha, pp_Texture, pp_IgnoreTexA, pp_ShadInstr, pp_Offset`. `RenderParamList` looks up `RendtriangleFns[alpha][UseAlpha][Texture][IgnoreTexA][ShadInstr][Offset]` once for each poly param. e6a9d3e66 2015-08 “softrend: Resembling a pixel pipeline, textures, sort, cull” · 3e9431b2b 2015-08 “softrend: billinear filtering, perspective uv, alpha test, ARGB1555”
-
-### duckstation-342 — A sorted event list feeding a single downcount
-Lens: algorithms · Source: DuckStation · Also: Flycast
-Principle: Instead of polling every subsystem each cycle, keep scheduled events in a list sorted by due time and expose only "cycles until the head event" to the CPU loop. The hot loop compares one counter. Re-sorting moves an event locally (forward or back) from its current position instead of re-inserting it from the head.
-Why it is faster: —
-Applies elsewhere: timer queues in event loops (libuv, Node), discrete-event simulators, and kernel hrtimers.
-Watch out: —
-Seen in DuckStation: In `TimingEvents`, a doubly linked list (`active_events_head`/`tail`) is ordered by `m_next_run_time`. `SortEvent()` walks backward or forward from the event's current position. `UpdateCPUDowncount()` sets `CPU::g_state.downcount = head->m_next_run_time - global_tick_counter`, or 0 when an interrupt is pending. Recompiled blocks test `pending_ticks >= downcount`. current code: src/core/timing_event.cpp • Also seen in Flycast (flycast-223): `sh4_sched_ffts()` scans `sch_list` for the minimum `end - now`, using `u32` wraparound with `-1` meaning "never". It writes `Sh4cntx.sh4_sched_next` and adjusts `sh4_sched_ffb`, so `sh4_sched_now()` is `sh4_sched_ffb - Sh4cntx.sh4_sched_next`. The scheduler file was already present in the 2013 import (1c16baeb0). current code: core/hw/sh4/sh4_sched.cpp
 
 ### duckstation-343 — Accumulate draws into persistently mapped buffers and flush only on state change
 Lens: gpu-rendering · Source: DuckStation

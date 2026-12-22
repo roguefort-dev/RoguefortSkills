@@ -1,9 +1,63 @@
-# Before/after examples for redis cards (2 cards)
+# Before/after examples for redis cards (5 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
 
+## redis-009 — Accumulate unordered, then order once
+
+### Generic form
+Before:
+```text
+s = ordered_tree()
+for x in input: s.insert(x)       // O(log n) scattered nodes per element
+return s in order
+```
+After:
+```text
+seen = hash_set(); v = []
+for x in input:
+    if seen.add(x): v.append(x)
+sort(v)                            // sorts only the distinct values
+return v
+// pays when the input is heavily duplicated
+```
+
+## redis-012 — Sort only the window you return (partial sort / top-K)
+
+### Generic form
+Before:
+```text
+copy = a[0..n]
+sort(copy)
+return copy[0..k]
+```
+After:
+```text
+copy = a[0..n]
+partition copy so the k smallest are in copy[0..k]   // quickselect, O(n)
+sort(copy[0..k])
+return copy[0..k]
+// better than a heap when k is a sizeable fraction of n
+```
+
 ## redis-018 — Merge-join two sorted sequences instead of seeking per element
+
+### Generic form
+Before:
+```text
+for x in a:
+    i = lower_bound(b, x)            // full search per element
+    if b[i] == x: emit x
+```
+After:
+```text
+i = j = 0
+while i < len(a) and j < len(b):
+    if a[i] == b[j]: emit a[i]; i += 1; j += 1
+    elif a[i] < b[j]: i += 1
+    else: j += 1
+// for inputs of similar size
+```
 
 ### liquid-dsp 33a0e8e5f 2012-07-18 · `src/matrix/src/smatrix.c` · `SMATRIX(_mul)`
 Signal: two nested loops that compare every element of one sorted index list against every element of another to find matches.
@@ -40,6 +94,28 @@ while (i < nnz_a_row && j < nnz_b_col) {
     else
         j++;
 }
+```
+
+## redis-022 — Fenwick tree for weighted pick and positional seek across partitions
+
+### Generic form
+Before:
+```text
+t = random(0 .. total)
+s = 0
+for i in 0..n:
+    s += weight[i]
+    if s > t: return i
+```
+After:
+```text
+update(i, d): j = i+1; while j <= n: tree[j] += d; j += j & -j
+pick(): t = random(0 .. total); p = 0
+    for step in powers of two from the largest <= n down to 1:
+        if p + step <= n and tree[p+step] <= t:
+            p += step; t -= tree[p]
+    return p
+// pays when weights change between picks
 ```
 
 ## redis-104 — Compute derived values once per request and pass them along

@@ -1,7 +1,26 @@
-# Before/after examples for sqlite cards (7 cards)
+# Before/after examples for sqlite cards (8 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
+
+## sqlite-015 — Step forward a bounded number of times, then fall back to a seek
+
+### Generic form
+Before:
+```text
+for x in a:
+    i = lower_bound(b, x)            // full search per element
+    if b[i] == x: emit x
+```
+After:
+```text
+j = 0
+for x in a (sorted):
+    steps = 0
+    while b[j] < x and steps < LIMIT: j += 1; steps += 1
+    if steps == LIMIT: j = lower_bound(b[j..], x)      // give up, seek
+    if b[j] == x: emit x
+```
 
 ## sqlite-069 — Make one allocation for an object and its variable-size parts
 

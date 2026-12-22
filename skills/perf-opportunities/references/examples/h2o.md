@@ -1,7 +1,27 @@
-# Before/after examples for h2o cards (2 cards)
+# Before/after examples for h2o cards (3 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
+
+## h2o-004 — Recognize a small fixed key set with a generated decision tree
+
+### Generic form
+Before:
+```text
+for i in 0..K:
+    if s == key[i]: return i
+return none
+```
+After:
+```text
+switch len(s):
+    case 4: switch s[0]:
+        case "h": return HOST if s == "host" else none
+        case "d": return DATE if s == "date" else none
+    case 12: return CONTENT_TYPE if s == "content-type" else none
+    ...                            // one case per length, generated
+    default: return none
+```
 
 ## h2o-054 — Touch each byte once: fuse copy with transform and pass large structs by reference
 

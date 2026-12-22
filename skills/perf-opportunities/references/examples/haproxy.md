@@ -1,7 +1,40 @@
-# Before/after examples for haproxy cards (7 cards)
+# Before/after examples for haproxy cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
+
+## haproxy-009 — Look up fixed key sets with a perfect hash or a length-bucketed table
+
+### Generic form
+Before:
+```text
+for i in 0..K:
+    if s == key[i]: return i
+return none
+```
+After:
+```text
+// offline: search for M so that slot(key[i]) is unique for all i
+slot(s) = top_bits((s[0] | s[last]<<8 | len(s)<<16 | s[mid]<<24) * M)
+lookup(s):
+    i = table[slot(s)]
+    return i if i != none and s == key[i] else none   // at most one compare
+```
+
+## haproxy-012 — Iterate only the items that need work: keep explicit active lists and dense survivors
+
+### Generic form
+Before:
+```text
+for i in 0..n:                     // every slot, every pass
+    if dirty[i]: dirty[i] = false; process(i)
+```
+After:
+```text
+mark(i): if not dirty[i]: dirty[i] = true; list.append(i)
+for i in list: dirty[i] = false; process(i)
+list.clear()                       // cost follows active items only
+```
 
 ## haproxy-042 — Pay once at ingest: index, canonicalize and parse a single time
 

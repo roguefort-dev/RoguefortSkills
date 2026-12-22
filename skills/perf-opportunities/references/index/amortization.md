@@ -1,4 +1,4 @@
-# Lens: amortization (123 techniques)
+# Lens: amortization (119 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -21,9 +21,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-034 | Expire many entries with one timer armed for the oldest | Keep entries in access order (an LRU list) and arm a single timer for the oldest entry's expiry.
 - h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS)
 - h2o-023 | Accumulate control-plane changes and reconcile them once | Do not issue a kernel call for every interest change or submission.
-- h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of…
+- h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL)
 - h2o-025 | Switch strategies at a measured break-even size | A technique with a fixed setup cost (compression framing, creating a pipe, zero-copy bookkeeping) pays off only above some payload size.
-- h2o-026 | Hoist invariant work out of the per-item path | If a check or query gives the same answer for every element of an operation (buffer space for a fixed-width field, the current time, the thread ID), do it once per operation and reuse the result.
 - h2o-027 | Group a received batch by destination before dispatching | After pulling many items in one go, hand consecutive items for the same destination (connection, partition, tenant) to it in one call, so lookup and state setup are paid once per run rather than once per item.
 - h2o-028 | Pipeline many requests over one channel | Instead of one in-flight request per connection, keep a write queue and a read queue on a single non-blocking channel.
 - h2o-029 | Acknowledge in batches sized to the flow | Do not acknowledge every packet. Let the sender ask for an ACK every N packets, with N derived from a fraction of the congestion window, and tolerate small reordering before sending an immediate ACK.
@@ -65,12 +64,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-038 | Write many records into the buffer, then flush once | When an operation writes many records (tombstones during compaction or purge), append them all without flushing or signalling the flusher, then issue one flush.
 - nats-039 | Offer bulk read APIs and compute shared values once per batch | Let callers fetch N items in one request or one locked pass.
 - nats-040 | Sort work by destination so each unit is visited once | Group many point operations by the storage unit or receiver they touch, sort them, and process each unit once in order.
-- nats-041 | Fuse several passes over the same data into one | If several derived structures must be rebuilt, or several conditions checked, over the same log range, compute the combined range and do one linear pass that serves all of them.
 - nats-042 | Multiplex many tiny entities into one container to amortize fixed overhead | When each entity gets its own heavyweight container (files, a consensus group, consumers), the fixed cost per container dominates.
 - netty-034 | Pay synchronisation once per batch: drain, swap or reserve in chunks | Instead of a lock or CAS per element, move a whole batch at once: swap the producer's buffer for an empty one, drain everything into a private list, or reserve shared capacity in fixed-size chunks. (also: Tokio)
 - nginx-018 | Accumulate small work into batches, bounded by a size threshold and a deadline | Do not pay a fixed per-call cost for every small piece. (also: PostgreSQL, Kafka)
 - nginx-019 | Defer handlers to the end of the loop iteration so many triggers become one call | Instead of running a handler synchronously each time something small happens, mark the object and post one event; the loop runs it once after all of this iteration's input has been read.
-- nginx-020 | Carry progress across calls instead of restarting from the beginning | Remember where the last call stopped (scan offset, tail pointer, insertion position, already-built key) on the object itself, so repeated or re-entered operations continue in O(new work) rather than O(total). (also: PostgreSQL)
+- nginx-020 | Carry progress across calls instead of restarting from the beginning | Remember where the last call stopped (scan offset, tail pointer, insertion position, already-built key) on the object itself, so repeated or re-entered operations continue in O(new work) rather than O(total). (also: PostgreSQL, memcached, Varnish)
 - nginx-021 | Detach the whole pending list under the lock, then process it unlocked | The consumer holds the lock only long enough to take the list head and reset it to empty; producers append in O(1) through a tail pointer-to-pointer.
 - nginx-022 | Amortize cleanup: expire a few entries per operation, and only when space is needed | Instead of sweeping a table, remove one or two expired entries each time an entry is released or inserted, and run that cleanup only on the path that actually needs room.
 - opus-016 | Advance a combinatorial count row by its recurrence instead of recomputing each value | When a loop needs a family of counts f(n,k) whose parameters change by one per step, keep one row of values and step it forward or backward with the recurrence.
@@ -84,7 +82,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-063 | Pay setup once per batch, plan or command, not per item | Expensive per-operation setup (opening a table's indexes, building a deparse context, creating helper objects, constructing invariant output prefixes) should be done once for the whole batch and reused for…
 - redis-025 | Grow capacity geometrically, never by a constant step | A buffer, array or queue that grows by a constant amount (or reallocs on every append) costs O(N²) copying in total. (also: Aeron, memcached)
 - redis-026 | Run background maintenance in short, time-budgeted, resumable slices | Housekeeping (rehashing, defragmentation, compaction) runs on a timer with a strict time budget per slice.
-- redis-027 | Resize hash tables incrementally, piggybacking on the buckets you already touch | Do not double a huge table in one stop-the-world O(N) pass.
+- redis-027 | Resize hash tables incrementally, piggybacking on the buckets you already touch | Do not double a huge table in one stop-the-world O(N) pass. (also: memcached)
 - redis-028 | Advance a cursor; compact the buffer once per batch | After consuming the front of a buffer (a partial write, a forwarded chunk), do not memmove the remainder to offset 0 each time.
 - redis-029 | Cap the work per incremental step, not just the useful work | Incremental algorithms (rehash, cursor scan, sampling) count useful items, but pathological data makes them visit huge numbers of useless slots.
 - redis-030 | Resize with hysteresis, and pause auto-resize during bulk mutations | Grow and shrink thresholds should be far apart (grow at 100% fill, shrink at 1/8) so a structure near a boundary does not thrash.
@@ -96,19 +94,17 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-036 | Tune the tick rate: more frequent, smaller slices vs idle CPU | The frequency of periodic housekeeping is a latency/CPU dial.
 - redis-037 | Stream accumulated deltas to the background worker continuously | While a background job builds a snapshot, the foreground keeps producing changes.
 - rocksdb-051 | Update long-lived derived state by diff, not by full rebuild | When the inputs to a long-lived structure change slightly (a few files added or removed), add and remove only the affected parts instead of rebuilding the whole structure.
-- rocksdb-052 | Keep running aggregates instead of recomputing per query | If a value is queried on every insert (an estimated size, a bucket count), maintain it incrementally as items are added, with one cheap update per step, rather than recomputing or dividing on each query.
-- rocksdb-053 | Recompute derived state once per batch of mutations | When applying many mutations, recompute expensive derived state (scores, layouts, indexes) once at the end rather than after each one. (also: Envoy)
+- rocksdb-053 | Recompute derived state once per batch of mutations | When applying many mutations, recompute expensive derived state (scores, layouts, indexes) once at the end rather than after each one. (also: Envoy, PPSSPP)
 - seastar-036 | Accumulate updates locally and publish them once per cycle | Instead of charging every completion or event to a shared or expensive structure one at a time, sum them in a local accumulator and report once per poll pass. (also: memcached, Varnish)
 - simdjson-016 | Process input in fixed-size blocks and carry only a few bits between them | Turn per-byte decisions into per-block word operations: consume a fixed block (64 bytes here) per iteration, make whole-block decisions with one test, and pass the minimum state (a carry bit, the last vector)…
 - simdjson-017 | Process record streams in fixed batches, cut at the last complete record | For streams of many records, parse fixed-size batches; find each batch's safe cut point by walking the token index backwards from the batch end, never by rescanning bytes.
 - simdjson-018 | Build the expensive index once and rewind it for every further pass | When the same input is queried more than once, keep the derived index and reset only the cursors; do not re-run the indexing pass.
-- simdjson-019 | Parse invariant query inputs once, not once per node | When every node visited by a recursive query sees the same pattern or path suffix, split it into segments with precomputed flags up front and recurse on (segments, index).
 - simdjson-020 | Coalesce many small appends into one checked write | Each append carries a fixed cost (capacity check, call, small copy).
 - sqlite-048 | Write immutable batches and merge them, instead of updating large structures in place | Collect new entries into small sorted segments and merge segments into larger ones over time, rather than rewriting a big structure on every insert.
 - sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later.
-- sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl)
+- sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB)
 - sqlite-051 | Check rare conditions periodically, not on every step | Poll for interrupts, progress callbacks and rare error flags only at loop back-edges or every N units of work.
-- sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set.
+- sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis)
 - sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy)
 - tigerbeetle-033 | Make the batch the unit of the API, and fill it to the limit | Design every operation to take many items.
 - tigerbeetle-034 | Pay for durability once per batch or checkpoint, not per write | Data that can be rebuilt from a durable log, or that only needs to be durable at a checkpoint, can be written buffered and synced with one fsync at the durability boundary.

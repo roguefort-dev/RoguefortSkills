@@ -1,7 +1,24 @@
-# Before/after examples for ppsspp cards (7 cards)
+# Before/after examples for ppsspp cards (10 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
+
+## ppsspp-021 — For small collections, a linear vector beats a tree map
+
+### Generic form
+Before:
+```text
+m = hash_map or tree with one node per entry
+lookup(k): follow node pointers until key == k
+```
+After:
+```text
+e = contiguous array of (key, value)
+lookup(k):
+    for i in 0..n: if e[i].key == k: return e[i].value
+    return none
+// only for a few dozen entries
+```
 
 ## ppsspp-046 — Make sure the optimizer and fast paths are actually on
 
@@ -443,6 +460,43 @@ t_s32x4          = vqdmulhq_s32( in_s32x4, B_Q28_s32x4 );
 /* main loop: two sample pairs per iteration, then */
 out_s16x4 = vqshrn_n_s32( vaddq_s32( out32_Q14_s32x4, offset_s32x4 ), 14 );
 vst1_s16( &out[ 2 * k ], out_s16x4 );
+```
+
+## ppsspp-251 — Use open addressing for hot integer-keyed maps
+
+### Generic form
+Before:
+```text
+m = hash_map or tree with one node per entry
+lookup(k): follow node pointers until key == k
+```
+After:
+```text
+keys and values in one flat array of 2^b slots, at most half full
+lookup(k):
+    i = mix(k) & mask
+    while slot[i].key != EMPTY:
+        if slot[i].key == k: return slot[i].value
+        i = (i + 1) & mask
+    return none
+```
+
+## ppsspp-256 — Track the few items that need work instead of scanning all of them
+
+### Generic form
+Before:
+```text
+for i in 0..n:                     // every slot, every pass
+    if dirty[i]: dirty[i] = false; process(i)
+```
+After:
+```text
+mark(i): bits[i/64] |= 1 << (i mod 64)
+for w in 0..n/64:
+    x = bits[w]; bits[w] = 0
+    while x != 0:
+        process(w*64 + lowest_set_bit(x))    // slot order preserved
+        x = x & (x-1)
 ```
 
 ## ppsspp-293 — Pack color channels with multiply-add instead of shifts

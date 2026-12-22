@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (7 cards)
+# Before/after examples for dolphin cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -210,4 +210,36 @@ for i in 0..n step 4:
 r = h0 + h1 + h2 + h3
 for each leftover word x: r = crc32_instruction(r, x)
 return r
+```
+
+## dolphin-210 — Answer "which interval contains x" with an ordered map
+
+### Generic form
+Before:
+```text
+for each interval v:
+    if v.start <= x < v.end: return v
+```
+After:
+```text
+m = ordered_map keyed by interval end
+v = first entry of m with end > x      // O(log n)
+return v if v.start <= x else none
+```
+
+## dolphin-325 — Binary-heap event queue on a plain vector, with a countdown "slice" until the next event
+
+### Generic form
+Before:
+```text
+each step:
+    for every component: if component.due(now): run it
+```
+After:
+```text
+h = binary min-heap of (deadline, event)
+loop:
+    run until h.top.deadline           // hot loop tests one number
+    (t, e) = h.top; fire(e)
+    h.top = (t + period(e), e); sift_down(h)
 ```

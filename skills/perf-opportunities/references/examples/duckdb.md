@@ -1,7 +1,41 @@
-# Before/after examples for duckdb cards (4 cards)
+# Before/after examples for duckdb cards (7 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
+
+## duckdb-001 — Replace hashing with direct addressing when the key domain is small and dense
+
+### Generic form
+Before:
+```text
+m = hash_map or tree with one node per entry
+lookup(k): follow node pointers until key == k
+```
+After:
+```text
+t = array of size (max - min + 1), filled with EMPTY
+insert(k, v): t[k - min] = v
+lookup(k): return t[k - min]        // no hash, no key compare
+```
+
+## duckdb-006 — Keep only the best K with a bounded heap and a shared cutoff
+
+### Generic form
+Before:
+```text
+copy = a[0..n]
+sort(copy)
+return copy[0..k]
+```
+After:
+```text
+h = max_heap(a[0..k])
+for i in k..n:
+    if a[i] < h.top:          // one compare rejects most rows
+        h.top = a[i]; sift_down(h)
+return sorted(h)
+// best for small k; input arriving worst-first makes every row enter the heap
+```
 
 ## duckdb-014 — Update state incrementally as a window slides instead of recomputing it
 
@@ -118,6 +152,26 @@ for (k=2;k<=15;k++)
    yy = yy_lookup[T1] + yy_lookup[T1b];
    /* ... */
 }
+```
+
+## duckdb-018 — Drive substring search with memchr and recognize pattern shapes
+
+### Generic form
+Before:
+```text
+for i in 0..=len(h)-len(p):
+    j = 0
+    while j < len(p) and h[i+j] == p[j]: j += 1
+    if j == len(p): return i
+```
+After:
+```text
+i = 0
+loop:
+    i = find_byte(h, p[0], from i)      // compares 16+ bytes at a time
+    if i is none or i > len(h)-len(p): return none
+    if h[i .. i+len(p)] == p: return i
+    i += 1
 ```
 
 ## duckdb-096 — Hoist invariant work and checks out of the hot loop

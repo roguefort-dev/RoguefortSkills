@@ -1,4 +1,4 @@
-# Mesen2 — technique cards (159)
+# Mesen2 — technique cards (154)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
 
@@ -17,14 +17,6 @@ Why it is faster: —
 Applies elsewhere: collapse a 64K-entry Unicode table to a two-level table, use a 256-entry table indexed by a hashed key, right-size per-connection ring buffers in a server.
 Watch out: —
 Seen in Mesen2: The master-clock table was `_masterClockTable[2][0x10000]` (128 KB, indexed by the full bank+page plus a FastROM flag). It became a single 2 KB `_masterClockTable[0x800]` keyed only by the two bank bits that matter, the page, and the speed flag. The SPC sample buffer was also cut from `0x100000` to `0x20000` entries. 884aa1ab 2020-06 “Minor performance improvements (5-15%)” · b82b087b 2020-02 “SPC: Reduced buffer to a more reasonable size”
-
-### mesen2-003 — Schedule the next event by timestamp instead of polling every tick
-Lens: algorithms · Source: Mesen2
-Principle: If a simulation loop checks "is something due now?" on every tick, the check runs millions of times. Keep only the time of the next pending event and compare against that one value. The event handler then works out the event after it. The common path becomes a single integer compare.
-Why it is faster: —
-Applies elsewhere: timer wheels and min-heaps in event loops (libuv, game engines), RTOS tickless idle that programs the hardware timer for the next deadline only.
-Watch out: —
-Seen in Mesen2: `MemoryManager::Exec` first compared `_hClock` against several hard-coded positions on every step. It then moved to a `bool _hasEvent[]` table indexed by `_hClock`. Later it moved again to `if(_hClock == _nextEventClock) ProcessEvent();`, where `ProcessEvent` switches on `_nextEvent` (HdmaInit, DramRefresh, HdmaStart, …) and sets the next one. 7bc96a86 2019-04 “Performance improvements and refactoring for timing changes” · 884aa1ab 2020-06 “Minor performance improvements (5-15%)”
 
 ### mesen2-004 — Stop processing once the output is fully covered
 Lens: branching-fast-paths · Source: Mesen2
@@ -66,14 +58,6 @@ Applies elsewhere: hand-unrolled CRC or hash rounds, an explicit 4-wide accumula
 Watch out: —
 Seen in Mesen2: The tile-decoding loop `for(plane = 0; plane < bpp; plane++)` was replaced with explicit 2/4/8-plane branches that read `_vram[pixelStart + 0/1/16/17/…]` directly. The master clock's generic `while(cyclesToRun >= 2)` template became dedicated `IncMasterClock4/6/8/40()` functions that call `Exec()` a fixed number of times. 596d6b9c 2019-02 “PPU: Optimizations (runs ~20% faster)” · d46c8c3f 2019-07 “Refactored master clock code to improve performance” • Also seen in ares (ares-034): GBA `CPU::step` replaced `for(auto& dma : this->dma)` and `for(auto& timer : timer)` with explicit `dma[0..3]` / `timer[0..3].run()`, and turned the DMA loop into `while(dma[0].run() | dma[1].run() | dma[2].run() | dma[3].run());`. The changelog calls it "optimized … as much as I could for a slight speedup". ba384a7c4 2017-08 “Update to v104 release.”
 
-### mesen2-009 — Fuse parallel passes over the same data into one loop
-Lens: algorithms · Source: Mesen2
-Principle: If two passes walk the same input and write to two separate outputs, merge them into one loop. Shared work like address computation, tile decode and palette lookup then happens once, and the input is read while it is still in cache.
-Why it is faster: —
-Applies elsewhere: compute min, max and sum in one scan instead of three, render a shadow map and a depth pre-pass in one sweep, fuse map/filter stages in stream libraries.
-Watch out: —
-Seen in Mesen2: Each SNES BG mode was rendered twice, as `RenderMode1<true>()` and then `RenderMode1<false>()`, once for the main screen and once for the sub screen. Now `RenderTilemap`/`RenderSprites` decode each pixel once and write to both `_mainScreenBuffer` and `_subScreenBuffer`, each with its own window mask (`mainWindowCount`/`subWindowCount`). 667aed6f 2019-07 “PPU: Refactoring and optimizations”
-
 ### mesen2-010 — Unswitch loops: move invariant branches outside
 Lens: branching-fast-paths · Source: Mesen2 · Also: Pebble, Flycast, Opus, mGBA, ares, Snes9x
 Principle: If a condition is fixed for the whole loop, write two loops and test the condition once. Each loop body gets smaller and branch-free, and the simple case no longer pays for the complex one's bookkeeping.
@@ -81,22 +65,6 @@ Why it is faster: —
 Applies elsewhere: separate fast paths for contiguous vs strided arrays, distinct loops for grayscale vs RGB images, a separate loop when no filter is active in a query engine.
 Watch out: —
 Seen in Mesen2: `Ppu::ApplyColorMath` tested `if(hiResMode)` per pixel and carried `prevMainPixel`/`prevX` through every iteration. It is now split into a hi-res loop and a plain loop. The plain loop only calls `ApplyColorMathToPixel(_mainScreenBuffer[x], _subScreenBuffer[x], …)`. a15b22a0 2020-07 “PPU: Fixed color math logic for high res mode … + Minor refactoring for performance” • Also seen in Pebble (pebble-101): 4419cc6fcc 2021-02-01 The compaction loop skips `pacer.maybeThrottle` (dynamic dispatch) when the pacer is `nilPacer`. • 91c52f6052 2021-06-04 The `pacer != nilPacer` interface comparison itself took 7.4% of CPU on a busy node, so it was hoisted into an `isNilPacer` boolean computed before the loop. • Also seen in Flycast (flycast-069): In `ReadRTTBuffer` (`core/rend/gles/gltex.cpp`), the per-pixel `switch(fb_packmode)` inside `for (c < w)` became a switch outside four separate inner loops, one each for 0555 KRGB, 565, 4444 and 1555. 846d02d9d 2018-06 “Optimize RTT to VRAM.” • Also seen in Opus (opus-028): 44c63350 2008-03-25 In `alg_quant` in `libcelt/vq.c` the `if (pulsesLeft>1)` test moved outside the `for (j...)` loop, scores go to a `scores[]` array, and the best is picked with new `find_max32` in `libcelt/mathops.h`; commit says "remove unnecessary copying and some conditional branches", no measurement given. • 4be7fe79 2012-10-23 In `deemphasis` in `celt/celt.c`, the `count==downsample` branch moved to a separate down-sampling loop over `scratch`, and a `coef[1] == 0` shortcut loop does only one multiply per sample. Commit message: "should speed up deemphasis() quite a bit"; no measurement given. • Also seen in mGBA (mgba-042): The Mode 2 background renderer used to test objwin, blend mode, overflow and mosaic on every pixel. `MODE_2_LOOP(MOSAIC, COORD, BLEND, OBJWIN)` now expands one loop per combination, and the choice is made once per scanline. This is unchanged in HEAD `software-bg.c`. 320033e72 2015-09 “GBA Video: Mode 2 optimizations” · 642ed65ee 2015-10 “GBA Video: Minor mode 2 optimization” • Also seen in ares (ares-062): In the Mega Drive VDP, `tick()`, `DAC::pixel()` and `output()` became `template<bool h40, bool draw>`. `mainH32` calls `dac.pixels ? blocks<false,true>() : blocks<false,false>()`, which moved 32X Doom to 80–90 fps on the author's machine. The RSP vector ops became `template<u8 e>`, and the recompiler's `callvu(name)` switches over `E` to call `name<0x0>…name<0xf>` instead of passing `e` in a register. b442ef462 2022-12 “md: use templating to reduce if statements in tight inner loops” · 5e2a8f08b 2021-12 “n64: templatize rsp vpu” • Also seen in Snes9x (snes9x-125): `DrawTile16::Draw` has four copies of the row loop, for no flip, H-flip, V-flip and both. Each indexes `bp[x]` or `bp[7 - x]` and steps `bp` up or down. `DrawTileNormal` (Mode 7) tests `PPU.Mode7Repeat` once per line and runs either a masked `& 0x3ff` loop or an out-of-bounds-aware loop. current code: tileimpl.h (DrawTile16, DrawClippedTile16, DrawTileNormal) • Also seen in mGBA (mgba-015): One `_composite` was split into four inline variants (Blend/NoBlend × Objwin/NoObjwin), selected through `COMPOSITE_16_##BLEND` macros. Duplicated NORMAL/VARIANT macros were replaced by a palette pointer. The mosaic slow path runs only when `mosaic.bgH` is set, and blend flags are cleared when the blend weights are identity. cff77a3a8 2013-10 “Remove extraneous macros by adding a palette variable”; 408d39a29 2014-01 “Move mode 0 into macro-land so that much of the logic can be inlined”; b762ce41a 2014-07 “Only take slow mosaic path when mosiac is actually in play”; 4ecdcf25f 2014-10 “Disable blending in backgrounds when unnecessary”
-
-### mesen2-011 — Strength-reduce affine math to running accumulators
-Lens: algorithms · Source: Mesen2
-Principle: When a per-element value is `base + step*i`, keep a running sum and add `step` each iteration. This replaces multiplies, or a precomputed temporary array, with one add per element.
-Why it is faster: —
-Applies elsewhere: DDA line drawing, texture-coordinate interpolation in software rasterizers, address generation in DSP loops.
-Watch out: —
-Seen in Mesen2: `RenderTilemapMode7` filled two 256-entry stack arrays `lutX[]`/`lutY[]` on every scanline. It now starts `xValue`/`yValue` at `_drawStartX` and adds `Matrix[0]`/`Matrix[2]` per pixel. That removes 2 KB of stack writes and only touches the range actually drawn. ae20428b 2019-07 “PPU: Minor mode 7 optimization”
-
-### mesen2-012 — Replace modulo with a decrementing counter
-Lens: algorithms · Source: Mesen2
-Principle: A repeating period checked with `(i - start) % n` costs an integer division on every check. Keep a countdown instead: decrement it, and reload `n` when it hits zero. That is one decrement and one compare.
-Why it is faster: —
-Applies elsewhere: "every Nth item" logging, downsampling loops, PWM generation and periodic tasks in firmware.
-Watch out: —
-Seen in Mesen2: Mosaic handling in `GetTilemapData`/`GetChrData` computed `(scanline - _mosaicStartScanline) % _mosaicSize`. It now maintains `_mosaicScanlineCounter`, which is decremented once per scanline in `ProcessEndOfScanline`, and a per-pixel `mosaicCounter` in `RenderTilemap`. 6ba622df 2019-07 “PPU: Minor refactoring/optimizations”
 
 ### mesen2-013 — Store data at the width it is accessed
 Lens: memory-layout · Source: Mesen2 · Also: ares
@@ -738,21 +706,13 @@ Applies elsewhere: games that stream level assets while showing a menu; IDEs tha
 Watch out: —
 Seen in Mesen2: `NesConsole::LoadHdPack` starts a detached thread that runs `HdPackData::LoadAsync()`, calling `Init()` on every background and image bitmap and checking `_cancelLoad` between items. `HdPackBitmapInfo::Init()` now takes a `SimpleLock` and re-checks `_initDone` after acquiring it. The console destructor calls `CancelLoad()`, and `_hdData` became a `safe_ptr` so the worker can't outlive the data it uses. e9a94065 2023-03 “NES: HD Packs - Load PNG files in a separate thread to prevent stuttering in some packs that use huge PNG files”
 
-### mesen2-096 — Replace linear find-by-name with a hash map
-Lens: algorithms · Source: Mesen2 · Also: Envoy
-Principle: Checking each new entry against a list of existing ones is O(n²) over a whole load. Keep a side `unordered_map` from key to entry while loading, which makes the duplicate check O(1).
-Why it is faster: —
-Applies elsewhere: import scripts that dedupe rows by email; build tools that resolve module names; asset pipelines that share textures by path.
-Watch out: —
-Seen in Mesen2: `HdPackLoader::ProcessBackgroundTag` looped over all of `_data->BackgroundFileData` comparing `PngName` for every `<background>` line. It now looks the name up in `unordered_map<string, HdPackBitmapInfo*> _backgroundsByName`. ccc2bbbc 2023-03 “NES: HD Packs - Decode backgrounds on first use Makes loading HD packs faster” • Also seen in Envoy (envoy-002): 724df08c32 2020-09-02 The `single_host_per_subset` option replaced the general subset tree with a flat metadata-value-to-host map when every subset has exactly one host. Updating 50 of 1,500 endpoints took about 4 ms instead of about 500 ms. • 7d489280a3 2021-01-19 xDS resource-name sets changed from `std::set<std::string>` to `absl::flat_hash_set`, with set difference done by hash lookups. Sorting happens only for deterministic wire order. • 18453fa6e5 2021-03-08 (re-land of b5e47bf87b 2021-03-03) Cluster-manager init lists changed from a `std::list` with `remove_if` on every insert to a `flat_hash_map` with `insert_or_assign`. • 67c2b7204a 2022-01-25 The connection handler's `std::list` of listeners became hash maps keyed by tag and by address, "to avoid config load performance issues with large numbers of listeners". • bfa926c36c 2022-02-17 The TLS context manager used to keep a `list<weak_ptr>` that it swept with `remove_if(expired)` and searched linearly on every update. It now keeps a hash set of strong references with explicit removal, which the changelog says "greatly improved the performance on secret update".
-
 ### mesen2-097 — Bucket records by the key you filter on
-Lens: algorithms · Source: Mesen2
+Lens: algorithms · Source: Mesen2 · Also: PPSSPP, curl
 Principle: If every frame scans a big list and skips most entries because a field doesn't match, store the entries in one array per value of that field. Empty buckets then cost nothing, and a non-empty bucket holds only candidates.
 Why it is faster: —
 Applies elsewhere: event dispatchers keyed by event type; render queues split per layer or material; schedulers with one run queue per priority.
 Watch out: —
-Seen in Mesen2: `HdPackData::Backgrounds`, a single vector, became `BackgroundsByPriority[BgLayerCount]`. Previously `GetLayerIndex(priority)` walked all backgrounds and did `continue` on a priority mismatch, once per priority level per frame. With thousands of background entries this cost a lot even for layers that had no backgrounds. `HdBgConfig` now stores `BgPriority` next to the index. 11dbb907 2023-03 “NES: HD Packs - Performance tweaks Keep BGs in separate arrays based on their priority…”
+Seen in Mesen2: `HdPackData::Backgrounds`, a single vector, became `BackgroundsByPriority[BgLayerCount]`. Previously `GetLayerIndex(priority)` walked all backgrounds and did `continue` on a priority mismatch, once per priority level per frame. With thousands of background entries this cost a lot even for layers that had no backgrounds. `HdBgConfig` now stores `BgPriority` next to the index. 11dbb907 2023-03 “NES: HD Packs - Performance tweaks Keep BGs in separate arrays based on their priority…” • Also seen in PPSSPP (ppsspp-020): `HLE.cpp` kept `unresolvedSyscalls` and `exportedCalls` as flat `std::vector<Syscall>`, checked with `strncmp(moduleName) && nid == nib`. They are now `std::map<std::string, SyscallVector>`. Export resolution does one `find(moduleName)`, then compares NIDs only; the commit says the old code was noticeably slow in one game. b9c2e21105 2013-07 “Improve performance of syscall resolving.” • Also seen in curl (curl-003): 23f5d145ec 2007-09-29 Bundled c-ares: outstanding queries indexed by `queries_by_qid[2048]`, `queries_by_timeout[1024]` and per-server lists. Timeout batches had been O(n²) and response dispatch O(n); "most important operations are now O(1)", at about 100 kB of memory. • d021f2e8a0 2012-12-06 Connection cache becomes a hash of per-host "bundles": "Faster search for connections to reuse, since the hash lookup only finds connections to the host in question." • 77f1029ecd 2015-04-28 HTTP/2 streams indexed by stream ID; 2c238ea1fc 2015-04-29 moves per-stream state into the stream object and routes incoming frames through the hash. • c990eadd12 2018-03-30 Cookies stored in buckets hashed by the top two domain labels, making libcurl "handle thousands of cookies much better and speedier". 82dfdac5f7 simplified label extraction to one `memrchr` pass.
 
 ### mesen2-098 — Memoize per-key match results, and skip empty ranges in bulk
 Lens: caching · Source: Mesen2

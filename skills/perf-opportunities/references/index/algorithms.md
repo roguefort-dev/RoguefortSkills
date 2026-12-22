@@ -1,4 +1,4 @@
-# Lens: algorithms (537 techniques)
+# Lens: algorithms (484 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -22,7 +22,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-142 | Reject invisible items before doing per-item work | A cheap bounds test at the start of the pipeline avoids fetching and rendering items that cannot contribute any output.
 - ares-143 | Initialize state directly instead of simulating up to it | If a state machine can be set directly to its target state, don't step it there one increment at a time.
 - ares-145 | Sort once at construction rather than at every use | If a collection does not change after it is built, sort it once when it is created.
-- ares-149 | Express all clocks in one fixed-point timebase | Give each component a 64-bit clock and a per-component scalar (`Second / frequency`).
 - ares-152 | Fixed-capacity binary heap with wraparound-safe compares | Keep timed events in a min-heap stored in a fixed-size array.
 - curl-001 | Size hash tables to the population they will actually hold | The bucket count should follow the expected number of entries in each context.
 - curl-002 | Specialize the hash function and key comparison to the key type | A generic byte-string hash with function-pointer callbacks is the slowest way to hash an integer.
@@ -34,41 +33,32 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-017 | Lean hash layouts: singly linked chains, then open addressing | A chained hash whose chains are only walked forward does not need doubly linked nodes; for small integer keys, open addressing in one structure-of-arrays block removes per-entry nodes entirely.
 - curl-018 | Sliding-window rates from a ring of timestamped samples | Compute a "current rate" from a small circular array of (amount, time) samples, using the real elapsed time between the oldest and newest sample.
 - curl-019 | Turn recursive state machines into loops | A state machine that calls itself to advance to the next state should loop instead, so stack use is bounded regardless of input.
-- dolphin-013 | Recognize busy-wait loops and fast-forward time | A simulated program that spins waiting for an event burns host CPU while doing nothing. (also: Flycast)
-- dolphin-032 | Detect changes with a sparse sampling hash | To decide whether a large buffer changed, hashing every byte costs as much as reprocessing it.
 - dolphin-055 | Hash the key once and switch the ordered map to a hash map | If a lookup table never needs ordered iteration, a hash map answers in O(1) where a tree takes O(log n) multi-word comparisons.
-- dolphin-056 | Hoist repeated lookups out of loop conditions and expressions | A function call in a loop condition, or the same call written twice in one expression, runs every time unless the compiler can prove it has no side effects, and it rarely can.
 - dolphin-081 | Detect changes with a sampled, cheap hash | To decide whether a large buffer changed, you don't always need to hash every byte.
 - dolphin-082 | Skip regenerating output whose content hash is already cached | Before decoding or uploading something expensive, hash the source and check whether the cache already holds an entry with that hash at that key.
 - dolphin-116 | Put a bitset in front of an ordered-map range query | If most queries ask "is anything here?" and the answer is usually no, a dense bitset with one bit per fixed-size chunk answers in a single memory access.
 - dolphin-125 | Pack composite keys into one integer and use a hash map | A `std::map<std::pair<u32,u32>,V>` pays for tree pointer-chasing and two-field comparisons. (also: Aeron)
-- dolphin-135 | Process a bigger chunk per call, or use the batched API | Calling a per-chunk routine three times on 1 ms each pays call overhead, setup and pointer bookkeeping three times. (also: PostgreSQL)
 - dolphin-151 | Strength-reduce arithmetic on known constants | When one operand is a compile-time constant, replace the general operation with a cheaper special case: shift or LEA for powers of two and small multipliers, XOR/NEG for 0 and −1, zero-extending moves for…
-- dolphin-167 | Use a fast non-cryptographic hash for content keys | To identify blobs for caching, use a hash designed for throughput, such as a 64-bit xxHash, rather than a homemade or cryptographic one. (also: ares, Flycast)
+- dolphin-167 | Use a fast non-cryptographic hash for content keys | To identify blobs for caching, use a hash designed for throughput, such as a 64-bit xxHash, rather than a homemade or cryptographic one. (also: ares, Flycast, PPSSPP)
 - dolphin-168 | Replace linear scans and ordered maps with hash lookups | If you only need lookup by key and never order, a hash map is O(1) and iterates faster than a red-black tree.
 - dolphin-171 | Set-associative indexing instead of scanning a history | A lookup cache that scans the last N entries costs O(N) on a miss.
 - dolphin-172 | Transform the search key once, not every element | If the data is stored in a foreign encoding (byte-swapped, shifted, packed), convert the search key into that encoding once and compare raw words, rather than decoding each element.
 - dolphin-173 | Bitsets with popcount and count-trailing-zeros iteration | Represent small sets as an integer bitmask. (also: PostgreSQL)
-- dolphin-209 | Bucketed range index for overlap invalidation | To find every item overlapping an address range without scanning all items, register each item in coarse fixed-size buckets covering its span, keyed in an ordered map.
 - dolphin-210 | Answer "which interval contains x" with an ordered map | Key a sorted map by interval end (or start) and use `upper_bound`/`lower_bound` to find the single candidate, then check one boundary.
 - dolphin-211 | Walk a hierarchy by path components instead of flattening it | Looking up "a/b/c" by building the full path of every node and comparing strings is O(n) string work.
 - dolphin-218 | Compare POD keys with memcmp | A member-wise `operator<` built with `std::tie` compiles into a long, branchy chain, and it runs on every map lookup.
-- dolphin-242 | Detect spin-wait loops statically and fast-forward time | A loop that only polls a value nothing else in the loop changes does no useful work until an external event fires.
-- dolphin-243 | Parse the query once, then scan with a prebuilt predicate | If a search re-parses its input for every element it tests, most of the work is redundant parsing.
+- dolphin-243 | Parse the query once, then scan with a prebuilt predicate | If a search re-parses its input for every element it tests, most of the work is redundant parsing. (also: simdjson)
 - dolphin-245 | Simplify operations whose operands are the same | When both inputs of a binary operation are the same value, many operations reduce to a constant or to a copy: `x ^ x = 0`, `x & x = x`, `~(x | x) = ~x`.
 - dolphin-248 | Replace division by a constant with multiply and shift | Integer division takes tens of cycles. Dividing by a known constant d equals multiplying by a precomputed "magic" reciprocal and then shifting, with a small sign fix-up. Powers of two need only a bias,…
 - dolphin-252 | Look a key up once instead of find-then-get, and never insert on a read | "Find which layer has the key" followed by "get the key from that layer" runs the same search twice.
 - dolphin-261 | Use a hash map of sets for a reverse index with frequent deletes | A `multimap` (a red-black tree) makes "remove this one value under key K" an O(n) scan over K's range, plus tree rebalancing.
 - dolphin-286 | Replace hash sets of addresses with a flat bitmap and word-wide range ops | For integer keys from a dense, bounded domain, a bitmap indexed by key makes membership a shift and an AND, with no hashing, no node allocation and no pointer chasing.
 - dolphin-288 | After a local change, re-check locally instead of rescanning from the start | If swapping two adjacent elements can only create a new opportunity involving one of them, step back one position after each swap rather than starting another full pass.
-- dolphin-291 | Iterate over set bits, not over all bit positions | If a bitmask is usually sparse, walk it with count-trailing-zeros and clear-lowest-bit.
-- dolphin-301 | One lookup, not two: use the result of find or insert | The patterns `contains()` then `at()`, or `contains()` then `insert()`, hash or walk the tree twice.
 - dolphin-302 | Iterate the small collection and probe the large one | To remove N keys from a container of M entries, where N is much smaller than M, look up each of the N keys in the large container. (also: NATS)
 - dolphin-303 | Store contiguous runs as intervals, not individual elements | If a set mostly consists of contiguous runs, store it as a sorted map of [from, to) intervals.
 - dolphin-323 | Classify by decoded fields, not by comparing names | If a classification can be made from integer fields, test those fields directly instead of comparing strings such as mnemonics or type names, which costs a call and a byte loop per check.
 - dolphin-325 | Binary-heap event queue on a plain vector, with a countdown "slice" until the next event | Keep scheduled events in a vector managed as a min-heap: insertion and pop-min are O(log n), and the vector can still be serialised or edited arbitrarily. (also: ares)
 - duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached)
-- duckdb-002 | Turn repeated linear searches into indexed lookups | If the same collection is searched over and over, build the index once: a hash set, an inverse map, or binary search over data that is already sorted. (also: Aeron, Kafka)
 - duckdb-003 | Hunt down hidden quadratic and exponential behavior | Backtracking matchers, repeated insert-in-the-middle, recursive rewriters and pairwise graph scans are fine on small inputs and catastrophic on large ones.
 - duckdb-004 | Choose the sort algorithm by key shape, size and presortedness | No single sort wins everywhere. Radix sort is best for short fixed-width keys, insertion sort for tiny buckets, branchless pdqsort for tie-heavy or long keys, and run detection for presorted input. A k-way… (also: PostgreSQL)
 - duckdb-005 | Encode composite keys into one byte-comparable string | Transform each ordering column (null flag, sign-flipped big-endian integers, string prefixes, direction) so that comparing the concatenated bytes with `memcmp` gives the correct multi-column order.
@@ -82,38 +72,29 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-013 | Join on inequalities by sorting and sweeping, not by nested loops | For range or inequality predicates, sort both sides and sweep with pointers (piecewise merge join, IEJoin), using monotonicity so that earlier matches carry forward.
 - duckdb-014 | Update state incrementally as a window slides instead of recomputing it | For moving or running aggregates, add the entering values to the previous frame's state and remove the leaving ones. (also: liquid-dsp, Opus)
 - duckdb-015 | Answer arbitrary range queries with precomputed trees | Pre-aggregate the input into a segment tree (aggregates), a merge-sort tree (order statistics, distinct counts) or a skip list (ordered insert and delete).
-- duckdb-016 | Detect degenerate cases and use the trivial algorithm | When the problem collapses (one group, one thread, one key per partition, the same frame for every row), skip the general machinery and do the obvious thing.
 - duckdb-017 | Use small probabilistic sketches for counts and heavy hitters | When an estimate is good enough, a fixed-size sketch replaces exact state: HyperLogLog for distinct counts, Space-Saving with a counting filter for top-k.
 - duckdb-018 | Drive substring search with memchr and recognize pattern shapes | Jump to candidate positions of the needle's first byte with the platform's vectorized `memchr`, then verify with a word-sized compare and a `memcmp` tail.
 - duckdb-019 | Build indexes bulk-wise from (approximately) sorted input | Instead of inserting rows one by one into a shared tree, sort locally, bulk-construct sub-trees bottom-up per thread, and merge them. (also: PostgreSQL)
-- duckdb-020 | Append to a vector and normalize once instead of maintaining an ordered set | When you only need the sorted, de-duplicated result at the end, append values to a flat array and sort plus unique once (or use a bitmap if the values are dense).
 - duckdb-021 | Partition a batch with counting sort into one selection array | To scatter rows into P partitions, count per partition, prefix-sum into offsets, fill one index array in a single pass, and then append each partition's contiguous slice.
 - duckdb-022 | Compute a position directly instead of walking to it | If an offset can be derived arithmetically (bit-packed skips, fixed-width units, cumulative segment counts), compute it in closed form or seek with metadata. (also: TigerBeetle)
 - duckdb-023 | Use known-better algorithms for big-number arithmetic and conversion | Replace digit-by-digit or byte-at-a-time big-number code with the textbook algorithms and full machine words. (also: PostgreSQL)
-- duckstation-025 | Replace lock-step polling with an event scheduler | Updating every component after every time slice wastes work on components that have nothing to do.
 - duckstation-060 | Keep a sorted linked list when reschedules move items only a little | A binary heap pays O(log n) and a re-heapify on every change.
 - duckstation-062 | Compute the exact next wake-up instead of polling on a short interval | An event scheduler is only as cheap as its estimate of when something will next happen. (also: Flycast)
 - duckstation-124 | Replace a bundled reference implementation with an optimized library | Single-header libraries often ship a minimal but slow implementation of standard algorithms (deflate, float parsing).
-- duckstation-146 | Schedule by absolute deadline, not by decrementing every timer | Storing “ticks remaining” in each event means time can only advance by subtracting from every active event, which is O(n) per step.
 - duckstation-157 | Strength-reduce and short-circuit identity operations | Replace division by a power of two with a shift where the rounding difference doesn't matter.
-- duckstation-201 | Cache derived resources by a hash of their source content | If an expensive derived object (decoded texture, compiled artifact) depends only on some input bytes, key it by a fast hash of those bytes.
+- duckstation-201 | Cache derived resources by a hash of their source content | If an expensive derived object (decoded texture, compiled artifact) depends only on some input bytes, key it by a fast hash of those bytes. (also: PCSX2)
 - duckstation-229 | Validate once at the boundary, not again in every consumer | When a check is already enforced before data enters a pipeline, repeating it downstream adds branches and arithmetic per item for no benefit.
 - duckstation-230 | Encode hex by arithmetic into a presized buffer | Stream or format machinery (locale, width and fill state, virtual calls) costs orders of magnitude more than the actual work of converting a nibble.
 - duckstation-243 | Use a sorted flat array instead of a node-based hash map for read-mostly indexes | A node-based hash map allocates once per entry and scatters the entries across the heap.
-- duckstation-265 | Reuse the slot from your lookup instead of searching twice | The pattern "if not found, insert" probes the map twice.
 - duckstation-273 | Format numbers with locale-free primitives, not streams | `std::ostringstream` with an imbued locale allocates, takes locale locks and dispatches through virtual facets.
-- duckstation-288 | Hand a consumer the whole buffer instead of calling it once per word | If a producer loops over N items and makes a cross-module call for each, the per-call overhead and lost optimization dominate.
 - duckstation-293 | Walk arrays by pointer and consume bitmasks by shifting | Indexing `array[i]` into large structs needs a multiply by the stride, and testing `(mask >> i) & 1` needs a variable shift every iteration.
-- duckstation-294 | Hoist invariant loads and flag checks out of short loops | If a loop re-reads the same state, or re-tests the same enable flag, on every iteration, the compiler often can't hoist it because of possible aliasing. (also: Flycast)
 - duckstation-295 | Process packed sub-word items in pairs to halve loop overhead | When each input byte holds two 4-bit items, decode both per iteration.
 - duckstation-296 | Special-case inputs where most of the work collapses to zero | Real data is often skewed toward degenerate cases: zero filter coefficients, or only the low-frequency corner of a transform being non-zero.
 - duckstation-299 | Factor algebra to cut multiplies | Expressions like the 2D cross product `x0*y1 + x1*y2 + x2*y0 - x0*y2 - x1*y0 - x2*y1` regroup into `x0*(y1-y2) + x1*(y2-y0) + x2*(y0-y1)`.
 - duckstation-303 | Compute shared terms once per larger unit | When several outputs share an input at lower resolution, as with chroma subsampled 2:1 under four luma blocks, process the whole unit together and compute the shared terms once.
-- duckstation-307 | Drop per-iteration tests that a pre-pass already guarantees | If inputs are clipped or validated before a loop, re-testing the same condition per element can never change the result.
 - duckstation-308 | Take the slow overlap-safe path only when the regions really overlap | Like `memmove` versus `memcpy`, the reverse-copy path is only needed when source and destination overlap in the direction of travel.
 - duckstation-310 | Don't reorder a priority queue for an update that ends where it started | Some "run now" operations move an event to the front of a sorted queue and then reschedule it back to roughly the same spot, which costs two linked-list walks for nothing.
 - duckstation-331 | Coalesce many small scattered writes into a few block writes at load time | If a script or patch list applies many individual writes to nearby addresses every frame, merge runs of them into masked block writes when it is parsed.
-- duckstation-342 | A sorted event list feeding a single downcount | Instead of polling every subsystem each cycle, keep scheduled events in a list sorted by due time and expose only "cycles until the head event" to the CPU loop. (also: Flycast)
 - envoy-001 | Prefer contiguous and open-addressed containers to node-based ones | When you don't need pointer stability or mid-sequence insertion, store elements in arrays, open-addressing hash tables or B-trees, not linked lists, red-black trees or chained hash maps.
 - envoy-004 | Give well-known keys fixed integer slots; keep a map only for the rest | If most accesses to a keyed collection use a small set of keys known before the collection exists, give those keys dense indexes once at startup.
 - envoy-005 | Recognize keys from a fixed vocabulary with a precompiled decision structure | To decide whether an input string is one of a fixed set of keys (headers, commands, directives), build a dedicated matcher at startup, such as a byte trie, a length-then-discriminating-character map, or a…
@@ -143,8 +124,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-011 | Summarize a large set as a compact probabilistic digest | To tell a peer "which items I already have" cheaply, send a Golomb-coded set (or Bloom filter) of truncated hashes.
 - h2o-012 | Track in-flight items in an append-only log of fixed-size blocks | Record outstanding packets, and the frames inside them, as tagged entries appended to chained fixed-size blocks.
 - h2o-013 | Keep interval sets in a B+-tree with an inline first leaf and an append fast path | Store received byte ranges in a B+-tree so heavy reordering stays O(log n).
-- haproxy-001 | Replace repeated linear scans with an index (tree or hash) | Anything that is looked up repeatedly by key (names, IDs, patterns, records) belongs in an ordered tree or hash index, not in a list that is walked from the start every time. (also: Varnish)
-- haproxy-002 | Hunt down hidden O(n²) work before it meets real scale | Nested loops over "all items × all items" (checks, reference counting, per-thread × per-thread allocation, prepend-then-reverse) are fine in tests and fatal at production scale; accumulate during a single… (also: curl, Netty, Seastar, NATS)
 - haproxy-003 | Don't restart a search from the beginning: seek once, then iterate or resume from a hint | Positioning in an ordered structure is expensive and moving to the next element is cheap, so seek once per batch and iterate; when repeatedly searching for "the first free X", remember where the last search…
 - haproxy-004 | Augment tree nodes with a subtree summary so filtered lookups prune whole branches | When each lookup only wants entries matching an attribute, store in every internal node the OR (or min/max) of that attribute over its subtree and descend only into branches that can contain a match. (also: Pebble)
 - haproxy-005 | Pick by sampling two candidates (power of two choices), not by scanning all of them | To place work on the least-loaded of N servers or threads, draw two candidates (one from a rotating index is fine) and take the less loaded; this gets most of the benefit of a full scan at O(1) cost and with…
@@ -172,7 +151,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-011 | Use a cheap LCG for non-cryptographic randomness: take high bits, reject to stay unbiased | For jitter, offsets and sampling, an LCG is enough if you take its top bits (low bits are weak) and get an unbiased value in [0, range) by retrying when a power-of-two draw exceeds the range.
 - jemalloc-012 | Order pointer writes so an existing field serves as the temporary | In linked-structure splices, reorder the writes so a field you are about to overwrite holds the intermediate value, removing temporaries and type parameters.
 - kafka-002 | Know the real cost of each collection operation | Library calls that look O(1) or O(n) can be O(n·m) or O(n²) depending on the argument types.
-- kafka-003 | Maintain aggregates incrementally instead of recomputing them by scan | If a count, sum or "do all items satisfy P?" is queried often, update it on every insert, update and remove. (also: Pebble)
 - kafka-006 | Check, register on all keys, check again (not once per key) | For an operation that waits on K keys, try to complete it once, register it on all K keys, then try once more.
 - kafka-007 | Scan for expired items only when the earliest deadline could have passed | Track the minimum expiry time (or keep items in expiry order) and look at candidates only once that minimum is due.
 - kafka-008 | Least-loaded selection: sort once for a single pass, use a heap for repeated picks | Pick the structure by access pattern. If bins are filled in one pass, sort them once and walk the array. If the minimum must be re-picked after each load change, use a heap (pop, update, push) instead of a…
@@ -215,14 +193,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-022 | Give reduced-requirement variants their own stripped-down path | When one kind of input needs only part of the full pipeline's outputs, route it through a dedicated function that computes only those.
 - melonds-027 | Partition at production time and pass pointer arrays | If a consumer needs items grouped by category, count each category as items are produced.
 - melonds-028 | Pack a multi-field ordering into one integer key | Ordering by (group, primary, secondary) can be encoded as a single integer by shifting each field into its own bit range, most significant field highest.
-- melonds-032 | Replace per-element modulo with a wrapping counter | For "repeat every N" logic inside a sequential loop, keep a counter that resets when it reaches N rather than computing `i % N` or `i / N` for every element.
+- melonds-032 | Replace per-element modulo with a wrapping counter | For "repeat every N" logic inside a sequential loop, keep a counter that resets when it reaches N rather than computing `i % N` or `i / N` for every element. (also: Mesen2)
 - melonds-033 | Render once into a tagged line buffer, composite in a separate pass | If many sources contribute to an output and ordering depends on attributes such as priority, render each source once into an intermediate buffer, with its attributes packed into each entry.
-- melonds-039 | Schedule events by absolute deadline, not by countdown | If every pending event stores "cycles remaining", each tick has to decrement all of them.
 - melonds-043 | Skip a pass when its input is provably empty | If an earlier stage can report "I produced nothing" cheaply, use that to skip the later stages that would only scan empty buffers.
-- melonds-048 | Hoist per-frame work out of per-layer loops | If a transform depends only on the outer loop's state, compute it before the inner loop starts.
 - melonds-049 | Update derived tables incrementally | When a big lookup table is derived from N small settings, changing one setting should rewrite only the entries that setting covers.
 - melonds-081 | Fuse adjacent operations into one at decode time | Some logical operations are split across two encoded units only because the encoding is too narrow, for example a long branch built from two half-instructions.
-- melonds-084 | Detect busy-wait loops and skip ahead to the next event | A loop that only polls state it doesn't modify (it writes no memory, and no iteration depends on another) can't make progress until something external changes.
+- melonds-084 | Detect busy-wait loops and skip ahead to the next event | A loop that only polls state it doesn't modify (it writes no memory, and no iteration depends on another) can't make progress until something external changes. (also: Dolphin, Flycast)
 - melonds-106 | Drop batch machinery when the batch size is always one | Code written for N items per call (temporary arrays, inner loops, clearing buffers) costs real overhead when N is effectively always 1.
 - melonds-114 | Let a time slice stretch slightly to absorb a nearby event | A scheduler that caps each run slice at a fixed maximum will, when an event falls just past the cap, run a full slice and then a tiny one.
 - melonds-124 | Pre-scale operands so a division fits a narrower type | On many CPUs a 64-bit divide is several times slower than a 32-bit one, and on 32-bit targets it becomes a library call.
@@ -231,31 +207,24 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-166 | Bitmask-guarded event scheduler with a coalescing margin | For a small, fixed set of event types, an array of timestamps plus a bitmask of active entries is faster than a priority queue.
 - melonds-169 | Incremental fixed-point edge stepping and a linear fast path for perspective interpolation | Rasterisers walk polygon edges by adding a precomputed fixed-point slope per scanline instead of dividing per row.
 - memcached-001 | Replace a general-purpose map with a purpose-built hash table on your own memory | For the one structure on the hottest path, a simple chained hash table with a power-of-two bucket array, links stored inside the objects, and nodes living in your own allocator beats a general library map on…
-- memcached-002 | Grow a hash table incrementally, one bucket at a time | When a table must double, allocate the new array and migrate old buckets a few at a time.
 - memcached-003 | Pre-size structures when the final size is known, and switch growth off | If you can predict how many entries a structure will hold, allocate that capacity once at startup instead of growing through repeated doublings.
 - memcached-005 | Represent small option sets as a bitmask built during the scan | Design options so each maps to one bit (single-character flags in a range under 64).
-- memcached-006 | Keep head, tail and "next" cursors so you never re-walk what you have processed | When a buffer or queue is consumed or appended step by step, keep a pointer to where work resumes (read cursor, tail, next-to-send).
-- mesen2-003 | Schedule the next event by timestamp instead of polling every tick | If a simulation loop checks "is something due now?" on every tick, the check runs millions of times.
-- mesen2-009 | Fuse parallel passes over the same data into one loop | If two passes walk the same input and write to two separate outputs, merge them into one loop.
-- mesen2-011 | Strength-reduce affine math to running accumulators | When a per-element value is `base + step*i`, keep a running sum and add `step` each iteration.
-- mesen2-012 | Replace modulo with a decrementing counter | A repeating period checked with `(i - start) % n` costs an integer division on every check.
 - mesen2-025 | Hash map lookup behind a coarse bitmap filter | A linear scan of a rule list on every memory access grows with the number of rules.
 - mesen2-026 | Mark consumed items instead of sorting | If items are later matched by key rather than taken in order, sorting them up front is wasted work.
 - mesen2-040 | Cache a failed prefix in incremental search | In search-as-you-type, if the query "abc" had no match, then no extension of "abc" can match either.
 - mesen2-082 | Hand-written span tokenizer instead of backtracking regexes | For a simple `key=value,key=value` format, regexes full of optional `.*` groups backtrack and allocate a `Match` and a string for every group. (also: curl, Envoy)
 - mesen2-083 | Comparator dispatch table and ordinal string comparison | A multi-column sort comparator that loops over every possible column with local closures allocates and branches on every comparison.
-- mesen2-096 | Replace linear find-by-name with a hash map | Checking each new entry against a list of existing ones is O(n²) over a whole load. (also: Envoy)
-- mesen2-097 | Bucket records by the key you filter on | If every frame scans a big list and skips most entries because a field doesn't match, store the entries in one array per value of that field.
+- mesen2-097 | Bucket records by the key you filter on | If every frame scans a big list and skips most entries because a field doesn't match, store the entries in one array per value of that field. (also: PPSSPP, curl)
 - mesen2-147 | Prune rules that can never match, once at load time | If some rules in a set can never apply in the current context, remove them once when the set is loaded.
 - mesen2-160 | Mix audio only at timestamps where the output changes | Channels typically change output at sparse moments.
-- mgba-005 | Schedule by next deadline instead of ticking everything | Keep a single "time of the next interesting event" and service components only when it is reached, as in discrete-event simulation. (also: ares)
+- mgba-005 | Schedule by next deadline instead of ticking everything | Keep a single "time of the next interesting event" and service components only when it is reached, as in discrete-event simulation. (also: ares, Mesen2, Snes9x)
 - mgba-010 | Batch operations that share a dispatch decision | Classify once per batch, then run a loop specialized for that class.
 - mgba-011 | Count bits with SWAR arithmetic and check what intrinsics compile to | Bit-parallel arithmetic counts set bits in about 12 ALU ops with no branches.
 - mgba-014 | Work at the data's natural block size and skip empty blocks | Load a whole word or block and peel its sub-elements off with shifts in an unrolled body.
-- mgba-019 | Step linear functions by their delta (strength reduction) | A linear function evaluated at evenly spaced points can be updated by adding a constant each step instead of recomputing products, so additions replace multiplications in the inner loop.
+- mgba-019 | Step linear functions by their delta (strength reduction) | A linear function evaluated at evenly spaced points can be updated by adding a constant each step instead of recomputing products, so additions replace multiplications in the inner loop. (also: Mesen2, Snes9x, PPSSPP)
 - mgba-036 | Single-producer/single-consumer ring buffer with contiguous records | With exactly one writer and one reader, a ring buffer needs only atomic head and tail pointers and no mutex.
-- mgba-077 | One absolute-time priority queue instead of polling every component | If every subsystem is polled for its next deadline, each one gets touched on every event.
-- mgba-078 | Store deadlines as absolute timestamps, not countdowns | Countdowns have to be decremented on every tick or event.
+- mgba-077 | One absolute-time priority queue instead of polling every component | If every subsystem is polled for its next deadline, each one gets touched on every event. (also: DuckStation, Flycast)
+- mgba-078 | Store deadlines as absolute timestamps, not countdowns | Countdowns have to be decremented on every tick or event. (also: DuckStation, melonDS)
 - mgba-085 | Solve for the valid interval analytically instead of testing every point | When an iteration walks along a linear parametrization, compute where it enters the valid region and jump there.
 - mgba-102 | Diff in machine words and tune the block size to your change density | Compare XORed words several at a time to find changed runs cheaply.
 - mgba-112 | Prove a term redundant and delete it | In very hot code, look for boolean or algebraic identities that make some sub-terms redundant.
@@ -265,7 +234,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-186 | Producer writes native-rate data into a ring; consumer resamples on pull with a precomputed kernel | Doing rate conversion on the producer's hot thread charges it for every sample, including ones nobody plays.
 - mgba-197 | Put a tiny bloom-style bitset in front of a membership scan | If a hot path asks "is X in this set?" and the answer is almost always no, a few fixed-size words, each hashed from a different slice of the key, reject most queries with some shifts and ANDs.
 - mgba-216 | Add an index together with every new lookup key | A new query predicate without an index turns each lookup into a full table scan.
-- mgba-222 | Run until the next deadline from a sorted event queue | Drive a simulation from a time-ordered event queue.
 - mgba-232 | Store history as reversible XOR deltas, diffed word-wide | Keeping a full snapshot for every history entry wastes memory.
 - mgba-235 | Store the full hash with each entry; grow geometrically with a fresh seed | Comparing the cached full hash before comparing keys skips most string compares.
 - nats-002 | Route events through an index of interested parties instead of scanning all of them | When an event must reach the few interested listeners among many registered ones, register the listeners in an index keyed by what they want (exact key or pattern) and look the event up.
@@ -284,7 +252,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-011 | Detect cycles with O(1) memory instead of a visited set | To detect a loop in a chain of lookups (aliases, redirects, linked nodes), advance a second pointer at half speed and check whether the two meet (Floyd's tortoise and hare), instead of recording every visited…
 - nginx-001 | Freeze known key sets into a read-only hash built once at startup | When the set of keys is fixed before traffic starts (header names, MIME types, server names, variables, filter type lists), build a lookup table once, tuned for lookups only, and never mutate it afterwards.
 - nginx-002 | One intrusive balanced tree with a shared sentinel and a per-tree insert callback | Implement a single balanced search tree whose nodes are embedded in the user's objects, whose empty children all point to one sentinel node, and whose ordering is supplied by a small insert callback per tree.
-- nginx-003 | Keep all deadlines ordered and sleep exactly until the earliest one | Store every timeout in a min-ordered structure; the event loop's wait timeout is "earliest deadline minus now", and expiry pops from the minimum end. (also: NATS)
+- nginx-003 | Keep all deadlines ordered and sleep exactly until the earliest one | Store every timeout in a min-ordered structure; the event loop's wait timeout is "earliest deadline minus now", and expiry pops from the minimum end. (also: NATS, Redis)
 - nginx-004 | Order a tree by a machine-word hash and compare the full key only on ties | When keys are long strings or digests, put a fixed-width hash (or the first word of a cryptographic digest) in the node as the integer key, and fall back to comparing the full key only when two hashes are…
 - nginx-005 | Embed list links in the object so one node can sit in several structures | Put the link fields inside the object, recover the object with offset arithmetic, and let a single node be in a search tree and an LRU queue at the same time. (also: Netty, Seastar, Tokio, H2O, Varnish)
 - nginx-006 | Parse with an explicit state machine over the receive buffer, recording tokens as pointers | Write protocol parsers as a byte-driven `switch(state)` whose state is saved between calls, record token boundaries as pointers into the input instead of copying, and hand the parser whole buffers rather than… (also: Seastar)
@@ -314,10 +282,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-044 | Skip a whole run of no-op iterations arithmetically | When a loop's iterations only advance pointers and counters unless some rare item is present, check up front that the item is absent and the data is all there.
 - pcsx2-057 | Search outward from the most likely position, and cache the answer | When a brute-force search target usually sits near a known point, start there and move outward in both directions, instead of sweeping from one end.
 - pcsx2-065 | Bucket a cache by its lookup key and keep a last-hit shortcut | One global pool of cached entries means every lookup scans unrelated candidates.
-- pcsx2-066 | Canonicalize don't-care fields before hashing or comparing keys | If a cache key contains fields that don't matter in some configurations, or uninitialized padding, logically equal keys hash and compare as different.
+- pcsx2-066 | Canonicalize don't-care fields before hashing or comparing keys | If a cache key contains fields that don't matter in some configurations, or uninitialized padding, logically equal keys hash and compare as different. (also: PPSSPP)
 - pcsx2-085 | Power-of-two sizes turn modulo into a mask | Integer division and modulo by a value only known at runtime take tens of cycles.
 - pcsx2-086 | Derive repeated outputs by copying, not recomputing | If several outputs share most of their values with ones already computed, such as corners of a quad or shared vertices of a strip, copy the finished results and patch the few fields that differ.
-- pcsx2-100 | Power-of-two ring sizes | If a circular buffer's capacity is a compile-time power of two, `% N` on an unsigned index compiles to an AND, and indices can wrap without branches.
 - pcsx2-101 | One reciprocal instead of many divides | Several divisions by the same denominator can become one reciprocal and several multiplies.
 - pcsx2-131 | Replace a counting loop with arithmetic | A loop that just decrements a counter once per fixed-size chunk can be replaced by one division.
 - pcsx2-147 | Build a reverse index instead of walking chains on each lookup | If finding the owner of a block means walking every file's cluster chain, each lookup costs O(total clusters).
@@ -325,7 +292,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-153 | Detect degenerate parameters that make an operation trivial | General operations often reduce to something cheaper for particular parameter values: a subtraction of equal terms is zero, and multiplying by the identity does nothing.
 - pcsx2-154 | Use value-range analysis to narrow the slow path | A slow exact path is often needed only when values can leave a safe range.
 - pcsx2-174 | End chains with a sentinel instead of storing their length | If lookups almost always hit, storing and checking a length on every probe is wasted work.
-- pcsx2-179 | Store the container position so removal needs no search | Removing an object from a list by scanning for it costs O(n) per removal.
 - pcsx2-191 | Look up once and use the iterator; reserve before filling | A `find` followed by `at` hashes and probes twice, so keep the iterator from `find`.
 - pcsx2-198 | Pack several divisions into one vector divide | Division has long latency and low throughput.
 - pcsx2-199 | Compute addresses incrementally, not through cached offset tables | A cache of per-configuration lookup tables costs a hash lookup, pointer chasing and cache pollution on every use.
@@ -335,7 +301,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-255 | Let the hardware's saturation value handle half the edge cases | Before writing fix-up code, check what the instruction already returns for out-of-range input.
 - pcsx2-268 | Carry a computed result over to the next loop iteration | A scanning loop sometimes finds a candidate it can't use in the current iteration and drops it, only to compute the same thing again on the next pass.
 - pcsx2-288 | Look up compiled variants by a packed key, falling back to a move-to-front list | When most lookups match on a few key fields, pack those fields into one 64-bit word and scan a vector comparing single integers.
-- pcsx2-297 | Deduplicate texture uploads by content hash | The same guest texture often comes back at a different address or after an invalidation.
 - pebble-003 | Share unchanged structure between versions (copy-on-write, persistent trees) | When you build a new version of a large collection from a small edit, reuse the parts that did not change and copy only the modified path.
 - pebble-006 | Normalize overlapping intervals into a sorted, disjoint array | Turn a set of overlapping ranges into non-overlapping fragments sorted by start, computed once.
 - pebble-007 | Pack overlapping items into non-overlapping layers (interval layering), built by line sweep | When many sorted runs overlap, assign them to the fewest possible "layers" in which runs do not overlap.
@@ -358,29 +323,22 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-005 | Hoist batch-invariant math out of the per-item loop | Terms that depend only on per-batch parameters (material colors, scale factors, a volume setting, a light direction) should be computed once per batch and reused by every item.
 - ppsspp-011 | Pick the fastest hash that is good enough, and vectorize it | When a hash only detects changes, throughput matters more than cryptographic strength.
 - ppsspp-018 | Put the range field in the high bits of an ordered key | In an ordered map, a composite key with the address in the most significant bits keeps entries sorted by address.
-- ppsspp-019 | Binary-search an array that is already sorted | If items are appended in increasing order of some field, the array is already sorted on it. (also: NATS)
-- ppsspp-020 | Bucket by the first key so lookups skip unrelated entries | A flat list searched with a compound predicate (name AND id) does string compares across every entry. (also: curl)
 - ppsspp-021 | For small collections, a linear vector beats a tree map | For a few dozen entries, a contiguous vector with a linear scan beats a node-based map: no pointer chasing, no allocation per node, and branch-predictable compares. (also: Netty)
 - ppsspp-023 | Per-priority ready queues instead of scanning every task | A scheduler that loops over all tasks to find the best ready one costs O(tasks) per switch.
-- ppsspp-043 | Update edge functions incrementally while rasterizing | Evaluating a linear function from scratch at every grid point repeats multiplies.
 - ppsspp-053 | Strength-reduce division | Division takes tens of cycles. With a known power-of-two divisor, the quotient is a right shift and the remainder is an AND with `d-1`, and a known non-zero divisor removes the zero guard. For a repeated but…
 - ppsspp-058 | Fuse neighbouring operations that share an expensive subresult | When two consecutive operations both compute the same costly function of the same input, handle them together and compute it once.
-- ppsspp-060 | Index the lookups you do repeatedly | A linear scan is fine while the collection is small, but it becomes the bottleneck as the collection grows.
 - ppsspp-077 | Detect change with sampled hashes and staggered rechecks | Fully hashing large buffers on every use to detect changes is costly.
 - ppsspp-084 | Extract bit fields a word at a time | Reading an N-bit field one bit per iteration costs N loop trips.
 - ppsspp-087 | Fold a summary into the append instead of a second pass | If you build a list and then compute a hash or summary over all of it, update the summary as each item is added.
-- ppsspp-088 | Rebuild derived indexes once after a bulk load | If every insert triggers a rebuild of a derived structure, a bulk load costs O(n²).
-- ppsspp-099 | Canonicalize cache keys to exclude don't-care bits | A cache key should contain only the inputs that change the output.
 - ppsspp-100 | Hoist inner-loop invariants into a precomputed row | In a nested loop, any sub-expression that depends only on the outer or inner index can be computed once per index value and stored in a small array.
 - ppsspp-105 | Hash index beside an ordered list | If you need both a meaningful order (for enumeration) and fast lookup by key, keep the vector for order and add a hash map for lookup. (also: NATS)
 - ppsspp-112 | Amortize cache eviction: run it rarely and only under pressure | Scanning a whole cache for stale entries every frame is wasted work when little has aged out.
 - ppsspp-114 | Limit work to the region actually used | Hashing, copying or scanning a whole buffer when only part of it matters wastes bandwidth in proportion to the unused part.
 - ppsspp-117 | Analyze data before it is expanded | If a property survives a transformation, such as upscaling or decompression, compute it on the small input instead of the large output.
-- ppsspp-135 | Page-bucket index for range invalidation | Answering "which items overlap [addr, addr+len)?" by scanning all items is O(n) per query, which hurts when queries are frequent and small.
+- ppsspp-135 | Page-bucket index for range invalidation | Answering "which items overlap [addr, addr+len)?" by scanning all items is O(n) per query, which hurts when queries are frequent and small. (also: Dolphin)
 - ppsspp-137 | Loop fission: count first, then fetch in one batch | A loop that interleaves "decide how much" with "fetch one item" calls the fetch function per element and can't use its bulk path.
 - ppsspp-150 | Process only the delta, not the whole accumulated set | If each incremental step re-walks everything collected so far, total cost grows quadratically. (also: Envoy)
 - ppsspp-154 | Turn divisions into multiplies and shifts | Division is one of the slowest scalar operations.
-- ppsspp-167 | Switch to a modern non-cryptographic hash | Older hand-tuned hashes are often slower than current SIMD-friendly designs such as XXH3, especially on short keys and on 64-bit CPUs.
 - ppsspp-178 | A coarse index into a sorted linked structure | Finding an address in a linked list of ranges is O(n).
 - ppsspp-189 | Sequence counters instead of a side tracking table | To find the most recent object for a key, stamp each object with a global, monotonically increasing sequence number when it is used, and pick the maximum among the candidates.
 - ppsspp-227 | Look a value up once and pass it down | If several functions on one path each look up the same derived object, perform the lookup once at the top and pass the result as a parameter.
@@ -390,22 +348,19 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-241 | Pre-compose a chain of transforms into one cached matrix | If every point goes through a projection, then a viewport scale, then an offset, fold all of them into one matrix once.
 - ppsspp-250 | Compact finished entries so a scan stays linear | If every step of a pass walks a list of pending checks, and dead entries stay in that list, the pass becomes quadratic.
 - ppsspp-251 | Use open addressing for hot integer-keyed maps | Node-based hash maps allocate per entry and chase a pointer on every probe. (also: Netty, Aeron)
-- ppsspp-254 | Hash small integer keys with an inline mixer | A general-purpose hash function called on a 4-byte key spends most of its time on call and setup overhead.
 - ppsspp-256 | Track the few items that need work instead of scanning all of them | If a flush or commit loop visits every slot but only a few are dirty, keep a bitset of candidates, filled where they become dirty, and iterate only that set in the original order. (also: PostgreSQL)
 - ppsspp-259 | Index intervals in a sorted array, with outliers kept apart | An overlap query over intervals sorted by start must look back by the longest interval's length.
 - ppsspp-263 | Hoist constant scale factors out of accumulations | If every term of a weighted sum is multiplied by the same constant, accumulate the unscaled terms and multiply once at the end.
-- ppsspp-264 | Re-benchmark homegrown hashes against modern libraries | A custom "quick" hash that once beat the libraries may now be both slower and weaker than a current general-purpose one.
 - ppsspp-275 | Work in machine words, and defer expensive inversions | Big-number code that works byte by byte wastes most of the ALU.
 - ppsspp-278 | Limit incremental work to what actually changed | When new input arrives, redo analysis only for the affected range instead of rebuilding global indexes.
 - ppsspp-288 | Hand-specialized decoders for the most common formats | A generic decoder built from per-attribute step functions pays an indirect call per attribute per element.
-- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish)
-- redis-002 | Keep a handle to your container node for O(1) removal | When an object belongs to a linked structure, store a pointer to its node in the object at insert time (or embed the links in the object itself). (also: curl, Envoy)
-- redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL)
+- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation)
+- redis-002 | Keep a handle to your container node for O(1) removal | When an object belongs to a linked structure, store a pointer to its node in the object at insert time (or embed the links in the object itself). (also: curl, Envoy, PCSX2)
+- redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy)
 - redis-004 | Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool | Exact LRU needs a linked list that every access updates.
 - redis-005 | Augment ordered indexes with counts for O(log N) rank, count and offset | Store at each link or inner node how many elements it skips (span or subtree count).
 - redis-006 | Pick the algorithm per call from cheap metadata (cost model, input ratio) | When competing algorithms win in different regions of the input space, estimate the cost of each from cardinalities you already know and dispatch per call. (also: NATS)
 - redis-007 | Partition the index along the dimension you query by | If a workload constantly asks "all items in partition P" (count, iterate, drop), give each partition its own structure instead of keeping one global index plus a secondary index by partition.
-- redis-008 | Index deadlines in time order and pop only the expired prefix | Instead of checking every waiter's timeout on each tick (O(N) per tick, limited to tick resolution), keep waiters in a structure ordered by deadline and remove entries from the front until the first one that…
 - redis-009 | Accumulate unordered, then order once | When merging many keyed inputs into an ordered result, aggregate into a hash map first and build the ordered structure once at the end, pre-sized.
 - redis-010 | Walk the big space once and group by key so expensive work runs once per key | "For each owner, scan every slot" or "for each subscriber, match its pattern" repeats work. (also: PostgreSQL)
 - redis-011 | Turn per-element edits of packed arrays into one batched pass | In a contiguous packed array every insert or resize moves the tail. (also: PostgreSQL)
@@ -416,23 +371,20 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-016 | Exploit the ordering in your real access pattern | Workloads are rarely uniform. Appends usually go to "now", inserts arrive in sorted order, and the newest waiter is most likely to be satisfied. Pick structures and iteration orders that make the common order…
 - redis-017 | Seek from whichever end is closer | For a doubly linked sequence with a known length, walk from the head or the tail depending on which is closer to the target index.
 - redis-018 | Merge-join two sorted sequences instead of seeking per element | If both inputs are sorted, advance one iterator over each in a single forward pass. (also: liquid-dsp)
-- redis-019 | Epoch stamps for O(1) "already seen this round?" checks | Instead of clearing a visited set each round or scanning the output for duplicates, store on each object the round number when it was last touched and bump a global counter per round.
 - redis-020 | Encode integers big-endian so byte order equals numeric order | Serialize fixed-width integer key parts big-endian.
 - redis-021 | Prefer robust worst-case behaviour over average-case heuristics | A heuristic that helps typical input can be catastrophic on crafted or unlucky input.
 - redis-022 | Fenwick tree for weighted pick and positional seek across partitions | Keep a binary indexed tree over partition sizes.
 - redis-023 | Reuse a 1-D ordered index for 2-D queries via a space-filling curve | Map 2-D points to 1-D geohash (Z-order) scores, store them in an existing sorted structure, and answer radius queries as a handful of range scans (the center cell plus 8 neighbours) followed by an exact…
 - redis-024 | Shrink a power-of-two hash table by masking the old index | When both tables are powers of two and the target is smaller, an entry's new bucket is just its old bucket index masked to the smaller size.
-- rocksdb-001 | Exploit sorted order: binary search, and carry the position forward between levels | If a collection is already sorted, never scan it linearly.
-- rocksdb-002 | Start the next search where the last one ended (fingers, hints, cursors) | Successive operations usually touch nearby keys.
+- rocksdb-001 | Exploit sorted order: binary search, and carry the position forward between levels | If a collection is already sorted, never scan it linearly. (also: PPSSPP, NATS)
+- rocksdb-002 | Start the next search where the last one ended (fingers, hints, cursors) | Successive operations usually touch nearby keys. (also: SQLite)
 - rocksdb-003 | Give the common operation its own direct path instead of reusing generic machinery | A general abstraction (build a full iterator stack, then seek; a merge over N inputs) does far more work than the special case needs.
-- rocksdb-004 | Append to a contiguous array and sort once instead of maintaining an ordered tree | When all inserts happen before the reads, or the set is small and rarely changes, collect items in a contiguous vector and sort (and deduplicate) once. (also: Pebble)
+- rocksdb-004 | Append to a contiguous array and sort once instead of maintaining an ordered tree | When all inserts happen before the reads, or the set is small and rarely changes, collect items in a contiguous vector and sort (and deduplicate) once. (also: Pebble, DuckDB)
 - rocksdb-005 | Pick the container for the access pattern you actually have | Re-check container choices when access patterns change: a priority queue fed in order is just a FIFO, a list searched by key should be a hash map, and a node-based hash map can be replaced by a flat, probed…
 - rocksdb-006 | Merge many sorted streams with a purpose-built heap: lazy build, replace-top, cached child comparison, one K-way pass | Merge N sorted inputs with a binary heap rather than a linear min-scan, build the heap only when it is first needed, and update the top in place. (also: Pebble)
 - rocksdb-007 | Skip comparisons the search, or the data's metadata, already settled | Each comparison in a search either learns something new or repeats what is already known.
 - rocksdb-008 | Push query bounds down and check them per container, not per item | If the caller gave a range limit, test it against coarse summaries (a block's index key, a file's key range or properties) and stop or skip whole containers.
-- rocksdb-009 | Step linearly for a bounded number of items, then jump with one seek | When a scan must skip a run of irrelevant entries (obsolete versions, deleted items), step one by one only up to a threshold, then issue one targeted seek past the run.
 - rocksdb-010 | Check only the candidates, not the whole universe | To decide whether K candidates are garbage, check each one against the live set directly.
-- rocksdb-011 | Sort only the top K you will use | If only the first few results of an ordering are consumed, use a partial sort or heap selection instead of a full sort.
 - rocksdb-012 | Approximate when exactness isn't needed, using the structure's own shape | For estimates (sizes, counts), sum cheap coarse units first and skip refinement when the possible error is negligible.
 - rocksdb-013 | Choose the in-memory index by workload: hash buckets that adapt, or hash with a lazily sorted view | An ordered structure is not always required for the hot path.
 - rocksdb-014 | Interpolation search, chosen per block from statistics gathered at write time | For roughly uniform keys, guess the target position from key values rather than always halving, falling back to binary search when the guess stops shrinking the range.
@@ -459,42 +411,38 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-013 | Match rates exactly to skip the resampling stage | If a producer runs at a rate the consumer can accept directly, report that exact rate so the interpolation stage disappears.
 - snes9x-023 | Skip a processing pass that a later stage already performs | In a pipeline of optional stages, two stages can do equivalent work.
 - snes9x-024 | Downsample early, when the extra resolution isn't needed | A filter that writes as many pixels as it reads, carrying state from pixel to pixel, does more work than one that combines independent pairs and halves the output.
-- snes9x-044 | Identity fast path: copy when the transform is a no-op | If a general transform (resampling, scaling, format conversion) is called with parameters that make it the identity, skip the arithmetic and copy the data straight through.
 - snes9x-054 | Fuse a follow-up pass into the producing loop | If a second pass over an image only derives extra output from values the first pass just computed (darkened scanlines, a doubled row), emit both outputs from the first loop while the value is still in a…
 - snes9x-057 | Parse in a single pass instead of a chain of filter passes | Running several separate passes over the same line list (expand includes, strip pragmas, parse names, parse formats) costs repeated scans and, with `vector::erase`, quadratic shifting.
 - snes9x-077 | Pace with an accumulating deadline, not "now + period" | If each wait is computed from the current time, the error of every wait adds up.
 - snes9x-094 | Loop over source blocks and reuse separable partial results | When upscaling by an integer factor, iterate over source texels rather than destination pixels.
-- snes9x-113 | One "next event" timestamp instead of polling every source | Keep a single `next_event` time for the earliest pending event.
 - snes9x-115 | Exact rational clock conversion with a carried remainder | To convert between two clocks with an awkward ratio, multiply by the integer numerator, divide by the denominator, and carry the remainder into the next conversion.
 - snes9x-116 | Interleave co-processors in bounded bursts | Run a second processor in batches sized by a time budget derived from the primary clock, instead of alternating one instruction each.
 - snes9x-126 | Resolve layer priority with a depth buffer | Instead of sorting layers or testing priorities per pixel in a fixed order, give each draw a depth value and keep a per-pixel depth buffer.
 - snes9x-127 | Coalesce adjacent rows with identical parameters | When per-row parameters usually repeat, scan ahead to find how many consecutive rows share them and process that run as one block.
 - snes9x-128 | Represent masks as span lists, then choose a kernel per span | Turn a per-pixel mask into a short list of [left, right) spans with a mode each.
-- snes9x-134 | Incremental fixed-point stepping for affine transforms | For an affine mapping across a row, compute the start coordinate once per row in fixed point, then add a constant delta per pixel.
 - snes9x-149 | Advance timers by N ticks in one call | When several idle ticks happen back-to-back, advance every clocked counter by the whole count in one call instead of calling the single-tick routine N times. (also: ares)
 - snes9x-152 | Derive many periodic counters from one global counter | Instead of decrementing a separate counter per rate, run one shared counter and work out whether a given rate fires as `(counter + offset[rate]) % period[rate] == 0`.
 - snes9x-161 | Exploit symmetry: one kernel, permuted inputs | If outputs in different quadrants or orientations are mirror images of one rule, write the rule once and call it with the neighbourhood indices permuted (or rotate a packed state).
 - snes9x-163 | Fixed scale factor → constant weights, separable passes | With an integer scale factor, the interpolation weights repeat, so precompute them as fixed-point constants.
-- sqlite-001 | Hunt down hidden quadratic work | Look for per-item work whose cost grows with the total size: rescans from the start, nested searches, re-validating the whole batch on every append. (also: H2O, TigerBeetle)
+- sqlite-001 | Hunt down hidden quadratic work | Look for per-item work whose cost grows with the total size: rescans from the start, nested searches, re-validating the whole batch on every append. (also: H2O, TigerBeetle, HAProxy, curl, Netty, Seastar, NATS)
 - sqlite-002 | Choose the container by size, density and key type | No single container is best at every size. (also: Aeron)
 - sqlite-003 | Make key lookups cheap: compare a hash or identity before the key, and order by frequency | Store a hash with each entry and compare it before the expensive key comparison. (also: Varnish)
-- sqlite-004 | Start searches from where you already are (finger search) | Successive operations usually target keys near the previous one.
 - sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery.
 - sqlite-006 | Return what you already computed; never recompute it downstream | If a callee already knows a value the caller needs next (a length, a size, a classification, a seek result, an end-of-data state), return it. (also: curl)
 - sqlite-007 | Sort with buffered runs and a k-way merge, not by inserting into a tree | Buffer records in memory, sort them in bulk, spill sorted runs sequentially when memory fills, and merge the runs with a tournament tree. (also: PostgreSQL)
-- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL)
+- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB)
 - sqlite-009 | Drive recursive and best-first evaluation from a work queue | Evaluate fixpoints breadth-first from one FIFO queue instead of copying "current" and "next" tables each round.
 - sqlite-010 | Edit in place with the minimum movement | When a structure changes a little, change only that part.
 - sqlite-011 | Shape linked structures for the dominant operations | Keep data only on leaves so interior nodes have high fanout.
-- sqlite-012 | Shortcut trivial, degenerate and no-op inputs before the general algorithm | Test for the empty, the unchanged and the most common simple argument first, and answer those directly. (also: simdjson)
+- sqlite-012 | Shortcut trivial, degenerate and no-op inputs before the general algorithm | Test for the empty, the unchanged and the most common simple argument first, and answer those directly. (also: simdjson, DuckDB)
 - sqlite-013 | Prune tree walks that cannot find anything | Mark nodes that cannot contain what a walker looks for (leaves, node kinds that cannot yield the property), and return "prune" as soon as a subtree's answer is known.
-- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O)
-- sqlite-015 | Step forward a bounded number of times, then fall back to a seek | When the next target is probably only a few entries ahead, step forward linearly.
+- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2)
+- sqlite-015 | Step forward a bounded number of times, then fall back to a seek | When the next target is probably only a few entries ahead, step forward linearly. (also: RocksDB)
 - sqlite-016 | Prove a step unnecessary, then delete it; drop clever algorithms that buy little | Once data is provably always in some form (already sorted, never shorter than N, always adjacent), assert it and remove the code that handles the general case.
 - sqlite-017 | Make backtracking matchers skip ahead and abort early | After a wildcard, jump to the next position where the following literal can match instead of recursing at every position.
 - sqlite-018 | Use logarithmic and exact-integer numeric algorithms | Compute powers by squaring, not by repeated multiplication.
 - tigerbeetle-001 | Use one hash probe per check-and-insert, and pick the map shape for how it is iterated | Do "does it exist, otherwise insert" as a single get-or-put.
-- tigerbeetle-002 | Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange | When a key is a known-size integer, hash it with a few inlined multiply-xor steps instead of a general byte-stream hasher.
+- tigerbeetle-002 | Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange | When a key is a known-size integer, hash it with a few inlined multiply-xor steps instead of a general byte-stream hasher. (also: PPSSPP)
 - tigerbeetle-003 | K-way merge: from a binary heap to a cache-aligned struct-of-arrays loser tree | Merge k sorted streams with a tournament (loser) tree: one leaf-to-root path of log2(k) compares per output, with nodes in an implicit flat array, keys and ids in separate cache-aligned arrays, and the winner…
 - tigerbeetle-004 | Exploit existing order: track sortedness, sort small suffixes into runs, and merge | Append to a flat buffer and keep a running "still sorted" flag, sorting only if it is false.
 - tigerbeetle-005 | Sort fixed-width integer keys with an LSD radix sort that skips trivial passes | For unsigned fixed-width keys, use a stable out-of-place LSD radix sort.
@@ -518,7 +466,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-012 | Normalize large rule sets, then match by binary search over a sorted table | Before compiling a rule list, drop rules contained in broader ones and merge adjacent ones; for very large sets, emit non-overlapping entries as a sorted table searched by binary search instead of generating…
 - varnish-013 | Build a temporary index only for a bulk phase | If a structure is ideal for steady state but terrible for a bulk pattern (many keyed lookups into an ordered list), overlay an auxiliary index that exists only during the bulk phase and only supplies a…
 - varnish-014 | Two indexes for two access patterns | One structure keyed by a mutable value (a count) cannot also find entries by identity.
-- varnish-015 | Resume from a remembered position instead of rescanning from the start | When a sequence only grows at the end, keep a cursor (last consumed element and cumulative offset, or an open file descriptor) and continue from it; compare old and new versions of an ordered list side by…
 - varnish-017 | Keep scanned arrays dense: swap-remove and a high-water mark | When an array is scanned in full (a poll set), remove entries by moving the last one into the hole and keep the scan bounded by the highest live index.
 - varnish-018 | Order linear lists so scans hit usable entries first | If a list must be scanned linearly, arrange it so likely matches are near the head: move active entries to the front, park in-progress entries at the tail, and keep it sorted so a search can stop early.
 - volk-001 | Reverse bits with log-step mask-and-shift swaps | Reverse the bits of a word in log2(width) steps that swap progressively smaller groups (halves, bytes, nibbles, pairs, single bits) with masks and shifts, or with a byte lookup table.

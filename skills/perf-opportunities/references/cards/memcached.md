@@ -1,4 +1,4 @@
-# memcached — technique cards (95)
+# memcached — technique cards (93)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### memcached-NNN " memcached.md
 
@@ -9,14 +9,6 @@ Why it is faster: General ordered maps allocate internally, fragment the heap an
 Applies elsewhere: Web / backend: for a high-cardinality aggregator, a typed-array open-addressing table in JS can beat `Map` on GC pressure and memory. • Native / systems: replace `std::map` in a hot path with a flat or intrusive hash table. Linux kernel `hlist` embeds links in the object. • Data / databases: lock tables and buffer-pool page tables usually embed chain links in the entry.
 Watch out: an intrusive link ties an object to one table at a time. A power-of-two mask needs a hash whose low bits are well mixed, or clustering wipes out the gain.
 Seen in memcached: 825db0f941 2003-06-20 Dropped the Judy array ("judy caused memory fragmentation") for a chained hash with Jenkins one-at-a-time mixing and a power-of-two table, masking instead of mod ("mod is sooo slow!"). Chain nodes were still separately allocated `hashitem {next, item}` structs. • f6d334e03c 2003-06-20 One commit later the chain link moved into the item itself (`item->h_next`, `static item** hashtable`). Insert and delete became pointer splices with no allocation.
-
-### memcached-002 — Grow a hash table incrementally, one bucket at a time
-Lens: algorithms · Source: memcached
-Principle: When a table must double, allocate the new array and migrate old buckets a few at a time. Lookups check whether their old bucket has moved yet and read whichever table is current, so no single operation ever pays O(n).
-Why it is faster: A stop-the-world rehash of millions of entries stalls every request for the whole copy. Spreading migration over many small steps bounds the worst-case latency of each step and keeps the load factor (and collision chains) low as the data set grows. During migration lookups do an extra comparison, and the table briefly holds both arrays.
-Applies elsewhere: Web / backend: a large in-process cache or `Map` replacement can rehash during idle callbacks instead of inside a request. • Data / databases: Redis-style incremental rehash and linear hashing in DB indexes both split one bucket at a time. • Embedded: a real-time task that can't afford an O(n) pause can migrate a fixed number of buckets per tick.
-Watch out: every reader and writer must know which table a key currently lives in, and a burst of inserts can outrun the migration. If the final size is known, pre-sizing (next entry) avoids the whole mechanism.
-Seen in memcached: 217dcce072 2006-11-26 Added `primary_hashtable`, `old_hashtable` and `expand_bucket`. The table starts at `hashpower=16` and doubles when items exceed 1.5x buckets. `assoc_find` reads `old_hashtable[oldbucket]` if `oldbucket >= expand_bucket`, and one bucket moves per connection state transition ("conserve memory on small caches", fewer collisions on large ones). • f1351f9bba 2008-04-02 The migration step moved to the `conn_new_cmd` transition, so it ran once per command. • 7f09e20ba5 2009-01-27 Migration left the request path for a maintenance thread that moves `hash_bulk_move` buckets per lock hold, because the per-command step added "extra contention on an already hot mutex".
 
 ### memcached-003 — Pre-size structures when the final size is known, and switch growth off
 Lens: algorithms · Source: memcached
@@ -33,14 +25,6 @@ Why it is faster: Without a mask, each feature check re-scans the token list or 
 Applies elsewhere: Web / backend: parse feature or permission headers once into an integer mask carried on the request object. • Embedded: option letters in shells or config frames as a `uint32_t` bitset. • Data / databases: query hints and column-presence sets as bitmaps tested with AND.
 Watch out: the protocol has to be designed for it (bounded flag alphabet). Adding a 65th option means widening the mask everywhere.
 Seen in memcached: 6a4e8e1f20 2016-06-10 Logger event flags switched "from bit fields to bit manipulation" so they can be compared all at once. • 04613a4736 2019-11-14 `_meta_flag_preparse()` uses a `uint8_t seen[127]` table and a switch on the first byte; flags are single characters, space-delimited. • d22b66483b 2020-06-10 Proxy: `pr->t.meta.flags |= 1 << (*cur - 65)`; "the range of possible flags is deliberately < 64". • 3ef3b768e6 2024-08-06 The response inspector precomputes a `uint64_t bit` per configured flag at load time, so matching is a mask test. • 778cfd6e56 2025-02-18 mcmc's tokenizer sets `t->metaflags |= (uint64_t)1 << (*s - 65)` during the scan; `mcmc_token_has_flag_bit` is the test.
-
-### memcached-006 — Keep head, tail and "next" cursors so you never re-walk what you have processed
-Lens: algorithms · Source: memcached
-Principle: When a buffer or queue is consumed or appended step by step, keep a pointer to where work resumes (read cursor, tail, next-to-send). Each step is then O(1), not O(length of what came before).
-Why it is faster: Re-walking a prefix on every step turns a linear workload quadratic: memmoving the unconsumed tail after each pipelined command, walking a singly linked list to append, or rescanning already-flushed entries before each write. One extra pointer removes the rescan. When a lock is held during the walk, the saving also shortens the critical section.
-Applies elsewhere: Web / backend: stream parsers that track a `readerIndex` (Netty) or offset instead of slicing and concatenating buffers per message. • Native / systems: MPSC queues with tail pointers; TCP's `snd_nxt` versus `snd_una`. • Data / databases: pipelined clients and brokers tracking "sent" versus "acknowledged" offsets separately.
-Watch out: every extra cursor must be kept consistent on removal, reset and error paths (memcached resets `io_next` when a backend goes bad). Stale cursors cause skipped or duplicated work.
-Seen in memcached: c9607c6ddb 2006-09-03 Added `c->rcurr`: each parsed command advances the cursor, and the remaining bytes are memmoved to the buffer front only once, just before the next socket read. The founding code memmoved after every command. • 9917c79850 2021-11-15 `extstore_submit()` keeps a `queue_tail` and finds the incoming batch's depth and tail before taking the lock, replacing a `/* FIXME: Optimize by tracking tail. */` walk. With one IO thread and 10k+ depth, "each worker thread submission walks the entire queue". • 146c6489fc 2022-12-05 Proxy backends got an `io_next` cursor into the in-flight queue, so flushes start after already-written requests instead of "looping past already flushed IO objects".
 
 ### memcached-008 — Replace timers with on-access evaluation of time-based state
 Lens: laziness · Source: memcached

@@ -1,4 +1,4 @@
-# Dolphin — technique cards (334)
+# Dolphin — technique cards (326)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dolphin-NNN " dolphin.md
 
@@ -97,14 +97,6 @@ Why it is faster: —
 Applies elsewhere: raising a regex or prepared-statement cache limit, increasing the JVM `ReservedCodeCacheSize`, sizing a CDN cache above the daily working set.
 Watch out: —
 Seen in Dolphin: `JitCache.cpp`: `CODE_SIZE` went from 8 MB to 16 MB and `MAX_NUM_BLOCKS` from 65536 to 131072. 7dfbc574ae 2008-11 “Increase default JIT cache size to 16MB.” • Also seen in Flycast (flycast-058): `CODE_SIZE` in `core/hw/sh4/dyna/ngen.h` went from 6 MB to 10 MB. The commit message says frequent invalidation for lack of space “kills performance (Extreme Sports)”. 0df91770d 2018-07 “Increase dynarec code cache size to 10 MB”
-
-### dolphin-013 — Recognize busy-wait loops and fast-forward time
-Lens: algorithms · Source: Dolphin · Also: Flycast
-Principle: A simulated program that spins waiting for an event burns host CPU while doing nothing. Detect the spin, either by matching the loop's instruction pattern or with a per-address hint, and jump the simulated clock straight to the next scheduled event. The emulated result is the same, and the host does no work.
-Why it is faster: —
-Applies elsewhere: discrete-event simulators that advance to the next event timestamp, test frameworks with fake timers that skip sleeps, VM hypervisors that trap the guest's HLT/PAUSE instead of letting it spin.
-Watch out: —
-Seen in Dolphin: The JIT's `lwz` matched the exact OS idle loop: `lwz rX, d(r13)`, `cmplwi rX,0`, `beq -8`. It now calls `PowerPC::OnIdle`, which calls `CoreTiming::Idle()` if the next-thread pointer is 0, and this was extended to dual-core mode. A per-game `[Speedhacks]` INI section (`0x80375c68=200`) makes the block at that address cost extra cycles, for games with unusual idle loops. For the DSP, `DSPAnalyzer` scans microcode for mailbox-poll signatures and marks them `CODE_IDLE_SKIP`. `gdsp_run_cycles` then returns its time slice early when it reaches one. e6a12b553b 2008-09 “Idle skipping in DC added (speedup).” · f87c709aa9 2008-11 “Added speed hack engine (way to make block take more cycles).” · 541832e4f0 2009-04 “Add preliminary DSPAnalyzer, which looks for idle skip opportunities.” · 8c3bb3796b 2009-04 “DSP: New non-threaded mode for the LLE plugin, with some idle skipping enabled.” • Also seen in Flycast (flycast-005): When `settings.dynarec.idleskip` is on, `dec_DecodeBlock` checks two things. A block whose hash is in a known `idle_hash` list gets `guest_cycles = max_cycles*100`. A short block (<6 ops) that has memory reads but no writes or FPU and branches backwards gets `guest_cycles*=3`, or `*=10` if it branches to itself. The Android frontend made idle skip the default. 90db7054a 2014-02 “idleskip should default to true”
 
 ### dolphin-014 — Run the work on the calling thread instead of handing it off
 Lens: concurrency · Source: Dolphin
@@ -249,14 +241,6 @@ Why it is faster: —
 Applies elsewhere: RGB565→RGB888 in display drivers, PNG bit-depth scaling, integer blend weights (3/8, 5/8) in DXT/BCn decoders.
 Watch out: —
 Seen in Dolphin: `LookUpTables.cpp` was deleted (`lut3to8`, `lut4to8`, `lut5to8`, `lut6to8`). Inline `Convert3To8` through `Convert6To8` replace them, for example `(v << 2) | (v >> 4)` for 6→8. `decodeDXTBlock` now computes interpolants as `((c2-c1)>>1) - ((c2-c1)>>3)` (3/8) instead of `/3`, and averages with `(a+b+1)/2` instead of `ceil((float)(a+b)/2)`. The commit notes this is "slightly more accurate and faster". 8ab4814d73 2009-07 “Don't use lookup tables. It's better to use CPU registers and reduce memory accesses.” · 97af2f1126 2009-09 “GL/D3D: slightly more accurate and faster DXT decoding”
-
-### dolphin-032 — Detect changes with a sparse sampling hash
-Lens: algorithms · Source: Dolphin
-Principle: To decide whether a large buffer changed, hashing every byte costs as much as reprocessing it. Hash a fixed number of evenly spaced words instead, about 13 regardless of size, and fully hash only small inputs. You trade a small chance of missing an edit for a constant-time check.
-Why it is faster: —
-Applies elsewhere: rsync weak checksums, perceptual or sampled hashes for media dedup, sampling a large file's head, middle and tail before a full compare.
-Watch out: —
-Seen in Dolphin: `TexDecoder_GetSafeTextureHash`: below 2048 bytes it XOR-rotates every 13th word. Above that it uses `step = sz / 13 / 4`, so it reads a constant number of words. The "safe texture cache" compares this hash to decide whether a cached decoded texture is stale. A matching `TexDecoder_GetTlutHash` covers palettes. d0a48f654a 2008-11 “Improve safe texture cache - now using sparse CRC to identify textures.” · bc3a7bdce3 2008-12 “Better tlut hash for fixing MPs font. Didn't notice any slowdown for now.”
 
 ### dolphin-033 — Generate a straight-line routine per data format
 Lens: jit-interpreters · Source: Dolphin
@@ -441,14 +425,6 @@ Why it is faster: —
 Applies elsewhere: interned strings that carry a precomputed hash (Java `String.hash`, CPython), and caches of compiled query plans keyed by a fingerprint.
 Watch out: —
 Seen in Dolphin: `VertexLoaderManager` kept compiled vertex loaders in `std::map<VertexLoaderUID, VertexLoader*>`, compared with `std::lexicographical_compare` over five words. `VertexLoaderUID::InitFromCurrentState` now stores `hashValue = h*137 + vid[i]`, the map is a `hash_map`, and `operator<` is a hand-unrolled compare that exits early. d69478e539 2010-03 “rewrote map to hash_map”
-
-### dolphin-056 — Hoist repeated lookups out of loop conditions and expressions
-Lens: algorithms · Source: Dolphin
-Principle: A function call in a loop condition, or the same call written twice in one expression, runs every time unless the compiler can prove it has no side effects, and it rarely can. Evaluate it once into a local. That also applies to resolving an object through a manager or singleton on a hot path: fetch the pointer once and keep it.
-Why it is faster: —
-Applies elsewhere: `for (i = 0; i < strlen(s); i++)`, DOM `querySelector` inside a loop, repeated `map.find()` for the same key.
-Watch out: —
-Seen in Dolphin: `WII_IPC_HLE::UpdateDevices` called `g_DeviceMap.lower_bound(IPC_FIRST_FILEIO_ID)` on every iteration; that one routine was taking more than 4% of a thread. `GPFifo::CheckGatherPipe` went through `CPluginManager::GetInstance().GetVideo()->Video_GatherPipeBursted` on each burst and now calls a pointer cached in `m_GatherPipeBursted`. In the JitIL allocator, `regLocForInst()`/`fregLocForInst()` results are now held in locals. cff39f5382 2010-02 “Omitted extra lower_bound() calls” · c1ca3ae96c 2010-06 “Optimized FIFO gather a tiny bit.” · 9c98d0ab85 2010-08 “JitIL: Extracted local variables to prevent calling regLocForInst()/fregLocForInst() many times”
 
 ### dolphin-057 — Test for the dominant case first in a generic slow path
 Lens: branching-fast-paths · Source: Dolphin · Also: PCSX2
@@ -648,7 +624,7 @@ Principle: To decide whether a large buffer changed, you don't always need to ha
 Why it is faster: —
 Applies elsewhere: rsync's rolling checks, file-dedupe tools that hash the first, middle and last blocks before a full hash, and video encoders' sampled scene-change detectors.
 Watch out: —
-Seen in Dolphin: The safe texture cache adopted a MurmurHash64A-style `TexDecoder_GetFullHash` and fully hashed TLUT palettes. A test commit then dropped some of the multiplies in the mix to make it cheaper. Configuration was reduced to `SafeTextureCacheColorSamples` (e.g. 37 samples, or 0 meaning all) plus a TLUT size cap. `GetHash64(src, len, samples)` in `Hash.cpp` sets `Step = (len/8)/samples` and skips words in between. e93e777ffb 2010-02 “implemented full hashing of tlut textures” · 6200c99dd4 2010-02 “please test if this improve the performance with the safe texture cache” · 02189ec5e0 2010-02 “Simplify the params for the safe texture cache” · 9b0357b5e2 2010-08 “use plain vertex arrays instead of VBOs”
+Seen in Dolphin: The safe texture cache adopted a MurmurHash64A-style `TexDecoder_GetFullHash` and fully hashed TLUT palettes. A test commit then dropped some of the multiplies in the mix to make it cheaper. Configuration was reduced to `SafeTextureCacheColorSamples` (e.g. 37 samples, or 0 meaning all) plus a TLUT size cap. `GetHash64(src, len, samples)` in `Hash.cpp` sets `Step = (len/8)/samples` and skips words in between. e93e777ffb 2010-02 “implemented full hashing of tlut textures” · 6200c99dd4 2010-02 “please test if this improve the performance with the safe texture cache” · 02189ec5e0 2010-02 “Simplify the params for the safe texture cache” · 9b0357b5e2 2010-08 “use plain vertex arrays instead of VBOs” • Also seen in Dolphin (dolphin-032): `TexDecoder_GetSafeTextureHash`: below 2048 bytes it XOR-rotates every 13th word. Above that it uses `step = sz / 13 / 4`, so it reads a constant number of words. The "safe texture cache" compares this hash to decide whether a cached decoded texture is stale. A matching `TexDecoder_GetTlutHash` covers palettes. d0a48f654a 2008-11 “Improve safe texture cache - now using sparse CRC to identify textures.” · bc3a7bdce3 2008-12 “Better tlut hash for fixing MPs font. Didn't notice any slowdown for now.”
 
 ### dolphin-082 — Skip regenerating output whose content hash is already cached
 Lens: algorithms · Source: Dolphin
@@ -1058,14 +1034,6 @@ Applies elsewhere: audio plugin hosts working in 32-bit float, image pipelines w
 Watch out: —
 Seen in Dolphin: SoundTouch was rebuilt with `SOUNDTOUCH_FLOAT_SAMPLES` instead of integer samples (`STTypes.h`). `OpenALStream.cpp` converts the 16-bit mix to float once before `putSamples`. The DPL2 decoder now consumes the float buffer directly, and output uses `AL_FORMAT_STEREO_FLOAT32` where available. 6d4a566bc4 2013-01 “Changed SoundTouch to use float samples, allowing SSE to be used”
 
-### dolphin-135 — Process a bigger chunk per call, or use the batched API
-Lens: algorithms · Source: Dolphin · Also: PostgreSQL
-Principle: Calling a per-chunk routine three times on 1 ms each pays call overhead, setup and pointer bookkeeping three times. Make the chunk size a parameter and process 3 ms in one call, so per-call costs are amortized and the inner loops run longer. The same applies to driver calls: when an API has a plural form, gather the elements into one contiguous buffer and make one call instead of N.
-Why it is faster: —
-Applies elsewhere: larger audio callback buffers, SQL multi-row INSERT, `writev`, Redis `MSET`, `glUniform4fv` with count > 1.
-Watch out: —
-Seen in Dolphin: `CUCode_AXWii` called `Process1ms` three times and advanced the buffer pointers by 32 samples in between. `UCode_AX_Voice.h` now defines `SAMPLES_PER_FRAME` (32 for GC, 96 for Wii), and a single `ProcessVoice` call handles the whole 3 ms frame. In the OpenGL `VertexShaderCache.cpp`, `SetMultiVSConstant4fv`/`3fv` looped over `glProgramEnvParameter4fvARB`. When `GLEW_EXT_gpu_program_parameters` is present they now make a single `glProgramEnvParameters4fvEXT(…, count, f)` call, padding 3-component values into a buffer first. 35249a8576 2013-01 “Handle 3ms at a time in AXWii instead of 3x1ms” · d4ced9e995 2011-01 “Tweaked SetMultiVSConstant functions to prefer glProgramEnvParameters4fvEXT” • Also seen in PostgreSQL (postgresql-062): 9b29f9f3f86 2005-08-06 COPY FROM parses all attributes of a line in one call instead of a function call per character. • 0a5fdb0d914 2006-05-25 COPY OUT sends literal runs between special characters with one call; 011b51cb7e9 combined it with specialized loops after the routine was found at 66% of a COPY OUT profile. • 4d63e267742 2006-05-26 psql writes each row with one `fwrite`, because "fwrite()'s per-call overhead is quite significant". • 0a0727ccfc5 2020-07-25 Binary COPY FROM reads 64 KB at a time and hands out bytes itself, about 30% faster for narrow columns on Linux; a84c95634e2 raised the scanner's read-buffer cap. • 3838fa269c1 2022-07-01 The JSON lexer looks ahead to the next special character and appends the run in one call instead of per byte; JSON parsing had taken about half the time of COPY BINARY with large JSONB values.
-
 ### dolphin-136 — Regenerate instead of reading back from write-only memory
 Lens: memory-layout · Source: Dolphin
 Principle: Memory mapped from a GPU (write-combined or write-only) is extremely slow to read, and some mapping modes forbid reads entirely. If you need to repeat recently written data, recompute it from the source instead of copying it back out of the mapped buffer. The extra CPU work happens rarely, while every frame keeps the faster write-only mapping.
@@ -1307,12 +1275,12 @@ Watch out: —
 Seen in Dolphin: `GetCRC32` in `Hash.cpp` went from a single `h = _mm_crc32_u64(h, data[0])` chain to `h[4]`, consuming four words per iteration and combining with `_mm_crc32_u64(h[0]+h[1]+h[2]+h[3], tail)`. The commit reports “20-30% faster texture cache hashing.” 15a4bccb73 2014-10 “Hash: unroll CRC loop, since CRC32 typically has nontrivial latency” • Also seen in Opus (opus-083): e50e8084 2013-06-06 `xcorr_kernel` in `celt/x86/pitch_sse.h` was rewritten with `xsum1`/`xsum2`, loading `y+j` and `y+j+3` and building middle windows with `_mm_shuffle_ps(y0,y3,0x49)` and `0x9e`, summing at the end; message: "The loop no longer reads past its buffer and is slightly faster." • 88c8b307 2023-10-20 `cgemv8x4()` in `dnn/vec_neon.h` adds `acc2`/`acc3` and a loop stepping `j` by 8 with four `vdotprod` calls, then `vaddq_s32` merges them before the original 4-step loop. No measurement given.
 
 ### dolphin-167 — Use a fast non-cryptographic hash for content keys
-Lens: algorithms · Source: Dolphin · Also: ares, Flycast
+Lens: algorithms · Source: Dolphin · Also: ares, Flycast, PPSSPP
 Principle: To identify blobs for caching, use a hash designed for throughput, such as a 64-bit xxHash, rather than a homemade or cryptographic one. Collision resistance against attackers isn't needed, and these hashes run near memory bandwidth.
 Why it is faster: —
 Applies elsewhere: build-system content hashing, deduplication in backup tools, asset caches, and the hashing in Zstandard and LZ4 frames.
 Watch out: —
-Seen in Dolphin: Custom texture lookup in `HiresTextures.cpp` replaced `GetHashHiresTexture` with `XXH64(texture, size, 0)` for both texture and TLUT, after xxhash was vendored into Externals. 1d0557a5e6 2015-01 “CustomTexture: use xxhash” • Also seen in ares (ares-050): The RSP replaced a `for(offset : range(256)) crc.input(imem.read<Byte>(...))` loop with `XXH3_64bits(self.imem.data + address, 256)`, using `#define XXH_INLINE_ALL` in `n64.hpp`. The commit calls it "significantly faster and stronger" than CRC32. 9985c693b 2022-08 “n64: use xxh3 instead of crc32 for rsp cache” • Also seen in Flycast (flycast-098): The idle-loop block detector compared a SHA-1 of the block's code (the `idle_hash` strings) against known BIOS and game loops. It now uses xxhash, and the signature strings got shorter. Earlier, the hash was skipped altogether when the MMU is on (`if (!mmu_enabled() && strstr(idle_hash, blk->hash(...)))`). 0595bae85 2019-09 “dyna: use xxhash instead of sha1 to hash code blocks” · 2434d0183 2019-05 “wince: better sh4 instr cycle counting. Don't hash blocks if mmu on” • Also seen in Flycast (flycast-192): The bundled xxHash was updated to 0.8.3, and the achievements image-cache key went from `XXH64(url, strlen(url), 13)` to `XXH3_64bits(url, strlen(url))`. ea6d5f873 2025-03 “Update xxHash to 0.8.3 + Use faster algorithm”
+Seen in Dolphin: Custom texture lookup in `HiresTextures.cpp` replaced `GetHashHiresTexture` with `XXH64(texture, size, 0)` for both texture and TLUT, after xxhash was vendored into Externals. 1d0557a5e6 2015-01 “CustomTexture: use xxhash” • Also seen in ares (ares-050): The RSP replaced a `for(offset : range(256)) crc.input(imem.read<Byte>(...))` loop with `XXH3_64bits(self.imem.data + address, 256)`, using `#define XXH_INLINE_ALL` in `n64.hpp`. The commit calls it "significantly faster and stronger" than CRC32. 9985c693b 2022-08 “n64: use xxh3 instead of crc32 for rsp cache” • Also seen in Flycast (flycast-098): The idle-loop block detector compared a SHA-1 of the block's code (the `idle_hash` strings) against known BIOS and game loops. It now uses xxhash, and the signature strings got shorter. Earlier, the hash was skipped altogether when the MMU is on (`if (!mmu_enabled() && strstr(idle_hash, blk->hash(...)))`). 0595bae85 2019-09 “dyna: use xxhash instead of sha1 to hash code blocks” · 2434d0183 2019-05 “wince: better sh4 instr cycle counting. Don't hash blocks if mmu on” • Also seen in Flycast (flycast-192): The bundled xxHash was updated to 0.8.3, and the achievements image-cache key went from `XXH64(url, strlen(url), 13)` to `XXH3_64bits(url, strlen(url))`. ea6d5f873 2025-03 “Update xxHash to 0.8.3 + Use faster algorithm” • Also seen in PPSSPP (ppsspp-167): Vertex-cache hashes (`DrawEngineCommon::ComputeHash`), lookup hashes and hash-map hashing moved from `DoReliableHash`/`XXH32` to `XXH3_64bits`, which the commit calls "faster pretty much everywhere". The CLUT hash moved to XXH3 too, and the custom NEON xxhash was removed. The JIT block cache now stores an XXH3 `compiledHash` of each block's source so that "invalidate all" re-checks blocks cheaply. 15c25be42b 2020-08 “GPU: Switch vertex/lookup hashes to XXH3.” · 7f812a5d9a 2020-08 “GPU: Hash CLUT using XXH3 with replacements off.” · 00f9707399 2021-12 “jit: Use a hash for invalidate/clear all.” • Also seen in PPSSPP (ppsspp-264): Texture-data hashing switched from `StableQuickTexHash` to `(u32)XXH3_64bits(checkp, sizeInRAM)`: about 37 vs 24 GB/s on a Snapdragon X, about as fast on the scalar RISC-V path, and without the old hash's collisions. Texture replacement keeps its own hash setting, so texture packs are not affected. 7de7b2d76b 2026-09 “TextureCache: Use XXH3 instead of the quick hash for texture data”
 
 ### dolphin-168 — Replace linear scans and ordered maps with hash lookups
 Lens: algorithms · Source: Dolphin
@@ -1360,7 +1328,7 @@ Principle: Represent small sets as an integer bitmask. Count members with `popco
 Why it is faster: —
 Applies elsewhere: chess bitboards, entity-component signatures in game engines, free-slot maps in allocators, and the fd sets in event loops.
 Watch out: —
-Seen in Dolphin: `Common/BitSet.h` added `BitSet32/64` with `Count()` (`__builtin_popcount`, or a bit-hack on MSVC) and a range-for iterator over set bits (`__builtin_ctz`/`_BitScanForward`). It replaced bool arrays in `PPCAnalyst` and the register-cache masks. `ABI_PushRegistersAndAdjustStack` now iterates `for (int r : mask & ABI_ALL_GPRS)` rather than testing all 16 bits twice. b6a7438053 2014-10 “Add BitSet and, as a test, convert some JitRegCache stuff to it.” · eb7f4dac50 2014-10 “Convert registersInUse to BitSet.” • Also seen in PostgreSQL (postgresql-009): c15a4c2aef3 2003-02-08 Planner relation sets moved from integer Lists to Bitmapsets, "faster as well as less error-prone"; 145014f8115 did the same for executor param lists and bb34970f918 for duplicate-column checks, avoiding O(N²). • be86e3dd5b4 2012-07-19 The checkpointer's fsync-request table keeps one entry per relation with a bitmap of segments instead of one entry per segment, so forgetting a relation is O(1); this fixed O(N²) under many TRUNCATE/DROP operations. • 3373c715535 2019-07-21 `RelOptInfo.eclass_indexes` stores which EquivalenceClasses mention each relation, so planning no longer scans every EC per relation; fa86238f1ea added an `ec_relids` prefilter that saved about 40% of planner runtime on a real query. • 475dbd0b718 2021-08-03 A Bitmapset of live partitions lets planning skip pruned ones. • e9e26b5e716 2022-11-16 "Multibitmapsets" (a list of Bitmapsets, effectively a 2-D bit array) replace `list_intersect` over Var lists in outer-join reduction. • a8c09daa8bb 2023-07-04 `bms_is_subset` and `bms_equal` fast-path on word count because sets never carry trailing zero words; significant planner speedups at about 100 or more partitions. 00b41463c21 made the empty set canonically NULL. • 0f4c170cf3b 2026-03-30 PlannedStmt carries bitmapsets of result-relation and row-mark indexes so "is this relation modified?" is a bit test.
+Seen in Dolphin: `Common/BitSet.h` added `BitSet32/64` with `Count()` (`__builtin_popcount`, or a bit-hack on MSVC) and a range-for iterator over set bits (`__builtin_ctz`/`_BitScanForward`). It replaced bool arrays in `PPCAnalyst` and the register-cache masks. `ABI_PushRegistersAndAdjustStack` now iterates `for (int r : mask & ABI_ALL_GPRS)` rather than testing all 16 bits twice. b6a7438053 2014-10 “Add BitSet and, as a test, convert some JitRegCache stuff to it.” · eb7f4dac50 2014-10 “Convert registersInUse to BitSet.” • Also seen in PostgreSQL (postgresql-009): c15a4c2aef3 2003-02-08 Planner relation sets moved from integer Lists to Bitmapsets, "faster as well as less error-prone"; 145014f8115 did the same for executor param lists and bb34970f918 for duplicate-column checks, avoiding O(N²). • be86e3dd5b4 2012-07-19 The checkpointer's fsync-request table keeps one entry per relation with a bitmap of segments instead of one entry per segment, so forgetting a relation is O(1); this fixed O(N²) under many TRUNCATE/DROP operations. • 3373c715535 2019-07-21 `RelOptInfo.eclass_indexes` stores which EquivalenceClasses mention each relation, so planning no longer scans every EC per relation; fa86238f1ea added an `ec_relids` prefilter that saved about 40% of planner runtime on a real query. • 475dbd0b718 2021-08-03 A Bitmapset of live partitions lets planning skip pruned ones. • e9e26b5e716 2022-11-16 "Multibitmapsets" (a list of Bitmapsets, effectively a 2-D bit array) replace `list_intersect` over Var lists in outer-join reduction. • a8c09daa8bb 2023-07-04 `bms_is_subset` and `bms_equal` fast-path on word count because sets never carry trailing zero words; significant planner speedups at about 100 or more partitions. 00b41463c21 made the empty set canonically NULL. • 0f4c170cf3b 2026-03-30 PlannedStmt carries bitmapsets of result-relation and row-mark indexes so "is this relation modified?" is a bit test. • Also seen in Dolphin (dolphin-291): `Arm64GPRCache::FlushRegisters` went from `for (i = 0; i < GUEST_GPR_COUNT; ++i) if (regs[i])` to `for (int i : regs)`. `BitSet`'s iterator uses `std::countr_zero`. 6a9f565ac4 2023-11 “JitArm64: Optimize Arm64GPRCache::FlushRegisters/FlushCRRegisters”
 
 ### dolphin-174 — Upload shader constants as one buffer, only when dirty
 Lens: gpu-rendering · Source: Dolphin
@@ -1634,14 +1602,6 @@ Applies elsewhere: trace-based JITs (LuaJIT, TraceMonkey), and function inlining
 Watch out: —
 Seen in Dolphin: `PPCAnalyst` enabled `OPTION_BRANCH_FOLLOW` for Jit64. Inlined `bl` uses `FakeBLCall`, which pushes the return address and emits a `CALL` so the BLR-stack optimization still works. The commit calls this "a big overhead, but still better than calling the dispatcher". f31b25fe39 2017-01 “Jit64: Enable branch following.”
 
-### dolphin-209 — Bucketed range index for overlap invalidation
-Lens: algorithms · Source: Dolphin
-Principle: To find every item overlapping an address range without scanning all items, register each item in coarse fixed-size buckets covering its span, keyed in an ordered map. An invalidation then visits only the buckets that intersect the range.
-Why it is faster: —
-Applies elsewhere: spatial hashing in game engines, page-granular dirty tracking, and the cache-invalidation index of a CDN purge-by-prefix.
-Watch out: —
-Seen in Dolphin: `JitBaseBlockCache::InvalidateICache` used to iterate the whole `block_map` checking `Overlap`. It now uses `block_range_map`, a map from a `BLOCK_RANGE_MAP_ELEMENTS`-aligned address to the set of blocks touching it, searched with `lower_bound`. This also removed the restriction that made block inlining impossible. f3ed993747 2017-01 “JitCache: Use a map with macro blocks for the occupied memory regions.”
-
 ### dolphin-210 — Answer "which interval contains x" with an ordered map
 Lens: algorithms · Source: Dolphin
 Principle: Key a sorted map by interval end (or start) and use `upper_bound`/`lower_bound` to find the single candidate, then check one boundary. That is O(log n) instead of a linear scan over all intervals.
@@ -1898,21 +1858,13 @@ Applies elsewhere: caching a resolved file descriptor or socket instead of reope
 Watch out: —
 Seen in Dolphin: On every update, the DInput `GetMousePos` called `WindowFromPoint` and `GetWindowThreadProcessId` and compared the result with the current process ID. `KeyboardMouse` now receives the render `HWND` in its constructor, and `UpdateCursorInput()` calls only `ScreenToClient(m_hwnd)` and `GetClientRect(m_hwnd)`. 8c1310d1d1 2019-04 “ControllerInterface/DInput: Optimize cursor position updating.”
 
-### dolphin-242 — Detect spin-wait loops statically and fast-forward time
-Lens: algorithms · Source: Dolphin
-Principle: A loop that only polls a value nothing else in the loop changes does no useful work until an external event fires. If static analysis can prove the loop is side-effect-free, replace each pass with a jump straight to the next event. Hours of spinning collapse into one scheduler call.
-Why it is faster: —
-Applies elsewhere: virtual machines trapping x86 `PAUSE`/`HLT` loops; discrete-event simulators jumping to the next scheduled event instead of ticking.
-Watch out: —
-Seen in Dolphin: Idle-skip detection used to be a hard-coded opcode pattern inside `Jit64::lXXx` and the ARM64 equivalent. `PPCAnalyst` now analyses blocks generically and sets `branchIsIdleLoop` on a branch. `bx`, `bcx` and `DoMergedBranch` then emit `ABI_CallFunction(CoreTiming::Idle)` followed by an exception exit, for any loop shape that qualifies. 55db7c7a05 2018-07 “Jit64: Optimized idle skipping detection.”
-
 ### dolphin-243 — Parse the query once, then scan with a prebuilt predicate
-Lens: algorithms · Source: Dolphin
+Lens: algorithms · Source: Dolphin · Also: simdjson
 Principle: If a search re-parses its input for every element it tests, most of the work is redundant parsing. Convert the input once, capture the parsed value and operator in a closure, and run that closure over the data.
 Why it is faster: —
 Applies elsewhere: compiling a regex or filter expression once before a scan; building a SQL prepared statement; turning a user filter into a JS function before filtering a big array.
 Watch out: —
-Seen in Dolphin: `CheatsManager::MatchesSearch(addr)` called `text.toUShort()`/`toFloat()` once per memory address. `CreateMatchFunction()` now converts the text once, validates it, and returns a `std::function<bool(u32)>` lambda holding `comparison_value` and `op`. 4ce7079098 2018-10 “CheatsManager: Improve performance of searching & add input validation”
+Seen in Dolphin: `CheatsManager::MatchesSearch(addr)` called `text.toUShort()`/`toFloat()` once per memory address. `CreateMatchFunction()` now converts the text once, validates it, and returns a `std::function<bool(u32)>` lambda holding `comparison_value` and `op`. 4ce7079098 2018-10 “CheatsManager: Improve performance of searching & add input validation” • Also seen in simdjson (simdjson-019): 35b9eaba28 2026-10-11 DOM `at_path_with_wildcard` parses the JSONPath once via `parse_wildcard_json_path` and drops per-node `json_path_to_pointer_conversion` allocations; fixed OSS-Fuzz timeouts. • 895255f774 2026-10-16 On-Demand `split_json_path` does the same for `for_each_at_path_with_wildcard`.
 
 ### dolphin-244 — Match the container's exact element type when iterating by reference
 Lens: compiler-build · Source: Dolphin
@@ -2290,14 +2242,6 @@ Applies elsewhere: `__builtin_expect`/`[[unlikely]]`, `__attribute__((cold))` er
 Watch out: —
 Seen in Dolphin: JitArm64 stopped emitting `SwitchToFarCode()` around conditional-branch exits, because taking a branch is common. Separately, the rarely executed "downcount exhausted, go to `do_timing`" tail of block links moved into farcode, which brought the nearcode link back to three instructions. 2f407fc854 2023-11 “JitArm64: Don't use farcode for conditional branch instructions” · d2c5d79614 2022-10 “JitArm64: Use farcode in WriteLinkBlock”
 
-### dolphin-291 — Iterate over set bits, not over all bit positions
-Lens: algorithms · Source: Dolphin
-Principle: If a bitmask is usually sparse, walk it with count-trailing-zeros and clear-lowest-bit. The loop then runs once per member instead of once per possible member.
-Why it is faster: —
-Applies elsewhere: event-mask dispatch in poll loops, interrupt-pending registers in firmware, and chess bitboards.
-Watch out: —
-Seen in Dolphin: `Arm64GPRCache::FlushRegisters` went from `for (i = 0; i < GUEST_GPR_COUNT; ++i) if (regs[i])` to `for (int i : regs)`. `BitSet`'s iterator uses `std::countr_zero`. 6a9f565ac4 2023-11 “JitArm64: Optimize Arm64GPRCache::FlushRegisters/FlushCRRegisters”
-
 ### dolphin-292 — Merge adjacent narrow stores into one wider store
 Lens: memory-layout · Source: Dolphin
 Principle: If two values go to neighbouring memory locations, write them with one wider or paired store. That halves the store instructions and store-buffer entries. Use a `static_assert` to pin the field layout this depends on.
@@ -2369,14 +2313,6 @@ Why it is faster: —
 Applies elsewhere: merging adjacent I/O requests (scatter/gather), batching syscalls, and coalescing GPU buffer uploads.
 Watch out: —
 Seen in Dolphin: `UpdateLogicalMemory` used to create one 128 KiB view per BAT entry. It now keeps extending `logical_size` while the next entry's translated address is contiguous. The commit reports Windows boot times about 200 ms faster on GameCube and 60 ms faster on Wii, and faster savestate loads. ac84ea17a6 2025-06 “Memmap: Optimize UpdateLogicalMemory by merging mappings”
-
-### dolphin-301 — One lookup, not two: use the result of find or insert
-Lens: algorithms · Source: Dolphin
-Principle: The patterns `contains()` then `at()`, or `contains()` then `insert()`, hash or walk the tree twice. Dereference the iterator that `find` returns, or call `insert`/`try_emplace` and check its `.second`.
-Why it is faster: —
-Applies elsewhere: `dict.setdefault` or `get` in Python, `Map.get` then a null check in JS, and Rust's `entry()` API.
-Watch out: —
-Seen in Dolphin: Code across the tree was rewritten, for example `if (const bool inserted = m_symset.insert(name_str).second; !inserted)` and `while (!m_ios_ids.emplace(new_id, id).second)`. f2392e4048 2025-07 “Avoid map/set double lookups”
 
 ### dolphin-302 — Iterate the small collection and probe the large one
 Lens: algorithms · Source: Dolphin · Also: NATS

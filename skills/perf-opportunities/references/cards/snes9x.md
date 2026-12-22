@@ -1,4 +1,4 @@
-# Snes9x — technique cards (159)
+# Snes9x — technique cards (156)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -337,14 +337,6 @@ Why it is faster: —
 Applies elsewhere: React `setState` bailing out on equal values, GPU state caches that skip redundant `glEnable`/bind calls, setters that suppress change notifications when the value is unchanged.
 Watch out: —
 Seen in Snes9x: `S9xSetCPU` handling `$4200` (NMI and IRQ enable) recomputes V/H timer state and IRQ positions. It now begins with `if (Byte == Memory.FillRAM[0x4200]) break;`. db1d5249 2018-06 “Don't do anything when write to $4200 is the same.”
-
-### snes9x-044 — Identity fast path: copy when the transform is a no-op
-Lens: algorithms · Source: Snes9x
-Principle: If a general transform (resampling, scaling, format conversion) is called with parameters that make it the identity, skip the arithmetic and copy the data straight through. Any helper that reports output size must use the same shortcut so the two stay consistent.
-Why it is faster: —
-Applies elsewhere: image resizers returning the input when the scale is 1:1, audio mixers bypassing sample-rate conversion when the device rate matches, text transcoders that `memcpy` when source and destination encodings match.
-Watch out: —
-Seen in Snes9x: `HermiteResampler::read` interpolated every sample even when `r_step == 1.0`. It now does `ring_buffer::pull((unsigned char*)data, num_samples * sizeof(short))` in that case, and `avail()` returns `space_filled()` directly instead of the fractional-step formula. 412c6554 2018-06 “Backport Hermite Resampler bypass code from Libretro version”
 
 ### snes9x-045 — Have the producer write straight into the consumer's ring buffer
 Lens: memory-layout · Source: Snes9x
@@ -874,14 +866,6 @@ Applies elsewhere: reading a little-endian `u32` straight from a packet buffer w
 Watch out: —
 Seen in Snes9x: `S9xGetWord` computes a wrap-dependent `mask`. When `(Address & mask) != mask` it skips the two-byte route and does `word = READ_WORD(GetAddress + (Address & 0xffff))`. On LSB-first hosts `READ_WORD` is `*(uint16 *)(s)`. current code: getset.h (S9xGetWord/S9xSetWord), port.h (READ_WORD)
 
-### snes9x-113 — One "next event" timestamp instead of polling every source
-Lens: algorithms · Source: Snes9x
-Principle: Keep a single `next_event` time for the earliest pending event. The hot loop compares one counter against it. Only when it passes does the code work out which event fired and schedule the next. A fixed cyclic event order lets rescheduling be a constant-time switch.
-Why it is faster: —
-Applies elsewhere: game loops and RTOS tick handlers with a "next deadline" variable; timer wheels; an event loop that sleeps until the earliest timer.
-Watch out: —
-Seen in Snes9x: `AddCycles(n)` is `CPU.Cycles += n; while (CPU.Cycles >= CPU.NextEvent) S9xDoHEventProcessing();`. `S9xReschedule()` walks a fixed ring: HBLANK_START → HDMA_START → HCOUNTER_MAX → HDMA_INIT → RENDER → WRAM_REFRESH, setting `CPU.NextEvent` from precomputed `Timings.*`. IRQ timing is likewise precomputed into `Timings.NextIRQTimer` and compared once per instruction. current code: cpuops.cpp (AddCycles), cpuexec.cpp (S9xReschedule, S9xDoHEventProcessing, S9xMainLoop)
-
 ### snes9x-114 — Run a dependent subsystem only when its state is observed
 Lens: laziness · Source: Snes9x
 Principle: Let a secondary component lag behind and bring it up to date only when someone reads or writes its shared state, or at a coarse checkpoint. The two components never step in lockstep, and each runs in long uninterrupted bursts.
@@ -1025,14 +1009,6 @@ Why it is faster: —
 Applies elsewhere: embedded display drivers built for RGB565 or RGB888; serialization code generated per endianness.
 Watch out: —
 Seen in Snes9x: `pixform.h` defines `BUILD_PIXEL_RGB565`, `BUILD_PIXEL_RGB555`, … and selects them with `BUILD_PIXEL(R, G, B)` → `CONCAT(BUILD_PIXEL_, PIXEL_FORMAT)`. `COLOR_ADD` uses `#if GREEN_SHIFT_BITS == 6` to add the 565 green fix-up only when needed. current code: pixform.h, gfx.h
-
-### snes9x-134 — Incremental fixed-point stepping for affine transforms
-Lens: algorithms · Source: Snes9x
-Principle: For an affine mapping across a row, compute the start coordinate once per row in fixed point, then add a constant delta per pixel. A per-pixel matrix multiply becomes two integer adds.
-Why it is faster: —
-Applies elsewhere: software texture mapping and rotozoomers; DDA line drawing; resampling with a fixed-point phase accumulator.
-Watch out: —
-Seen in Snes9x: Per line, `DrawTileNormal::Draw` computes `BB`/`DD` and `AA = l->MatrixA * startx + ...` in 8.8 fixed point. The inner loop is `for (x = Left; x < Right; x++, AA += aa, CC += cc) { int X = ((AA + BB) >> 8) & 0x3ff; ... }`. Horizontal flip is handled by negating `aa`/`cc`, not by a per-pixel test. current code: tileimpl.h (DrawTileNormal, DrawTileMosaic)
 
 ### snes9x-135 — Rebuild derived lists only when their source is dirty
 Lens: laziness · Source: Snes9x

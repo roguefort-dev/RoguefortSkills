@@ -1,7 +1,52 @@
-# Before/after examples for tigerbeetle cards (1 cards)
+# Before/after examples for tigerbeetle cards (3 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
+
+## tigerbeetle-003 — K-way merge: from a binary heap to a cache-aligned struct-of-arrays loser tree
+
+### Generic form
+Before:
+```text
+while any stream has data:
+    best = none
+    for s in 0..k:                 // k compares per output
+        if head(s) < head(best): best = s
+    emit head(best); advance(best)
+```
+After:
+```text
+build tournament: loser_key[1..K], loser_id[1..K]; keep (key, id) of the winner
+while key != END:
+    emit key
+    key = next(id); n = (K + id) / 2     // K = leaf count, power of two
+    while n > 0:                         // log2(K) compares, always
+        if loser_key[n] < key: swap (key, id) with (loser_key[n], loser_id[n])   // branch-free
+        n = n / 2
+```
+
+## tigerbeetle-011 — Eytzinger (BFS-order) search layouts, and deleting them when a simpler scan catches up
+
+### Generic form
+Before:
+```text
+lo, hi = 0, n
+while lo < hi:
+    mid = (lo + hi) / 2
+    if a[mid] < x: lo = mid + 1 else: hi = mid
+return lo
+```
+After:
+```text
+// e[1..n+1] holds the sorted keys in breadth-first tree order
+k = 1
+while k <= n:
+    prefetch e[16*k]                  // cache line four levels down
+    k = 2*k + (1 if e[k] < x else 0)
+k = k >> (count_trailing_ones(k) + 1)
+return e[k]                           // k == 0 means no key >= x
+// pays once the array outgrows the fast caches; a separate rank array loses the gain
+```
 
 ## tigerbeetle-078 — Compare and zero-check whole words with OR/XOR reductions
 

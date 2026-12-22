@@ -1,7 +1,46 @@
-# Before/after examples for postgresql cards (1 cards)
+# Before/after examples for postgresql cards (3 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
+
+## postgresql-017 — Seek instead of scan: skip scan and skip-ahead intersection
+
+### Generic form
+Before:
+```text
+advance two cursors one element at a time until both inputs end
+```
+After:
+```text
+j = 0
+for x in the sparse input a:
+    step = 1
+    while b[j + step - 1] < x: j += step; step *= 2     // bounds checked
+    j = lower_bound(b[j .. j+step], x)
+    if b[j] == x: emit x
+```
+
+## postgresql-021 — Use sublinear, byte-wise and backtrack-free text algorithms
+
+### Generic form
+Before:
+```text
+for i in 0..=len(h)-len(p):
+    j = 0
+    while j < len(p) and h[i+j] == p[j]: j += 1
+    if j == len(p): return i
+```
+After:
+```text
+m = len(p); shift[all bytes] = m
+for j in 0..m-1: shift[p[j]] = m-1-j
+i = 0
+while i + m <= len(h):
+    c = h[i+m-1]
+    if c == p[m-1] and h[i .. i+m] == p: return i
+    i += shift[c]                      // skips up to m bytes
+// pays for long needles, or a common first byte
+```
 
 ## postgresql-086 — Shrink static lookup tables: narrower element types, sparse storage
 

@@ -1,4 +1,4 @@
-# Varnish — technique cards (123)
+# Varnish — technique cards (122)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### varnish-NNN " varnish.md
 
@@ -57,14 +57,6 @@ Why it is faster: Each query uses the index that makes it O(log n) instead of a 
 Applies elsewhere: Web / backend: leaderboards and top-K endpoints (Redis sorted set plus hash). • Data / databases: LFU caches and heavy-hitter tracking with a map plus heap or ordered set. • Native / systems: schedulers with a lookup table plus a priority structure.
 Watch out: every update must touch both indexes atomically with respect to readers.
 Seen in Varnish: 1161711e1 2014-09-15 varnishtop keeps `h_key` (hash, tag, length, memcmp) and `h_order` (count descending, then key) trees.
-
-### varnish-015 — Resume from a remembered position instead of rescanning from the start
-Lens: algorithms · Source: Varnish
-Principle: When a sequence only grows at the end, keep a cursor (last consumed element and cumulative offset, or an open file descriptor) and continue from it; compare old and new versions of an ordered list side by side instead of rebuilding.
-Why it is faster: Re-walking from the head after every append makes total work O(n²); a checkpoint makes each resume O(1) and the whole stream O(n). For files that are only appended, keeping the fd open and parsing only the new tail avoids re-reading; dropping checks that falsely force a full re-read keeps the incremental path in use.
-Applies elsewhere: Web / backend: tailing readers and `tail -F`-style log shippers; chunked-upload assembly. • Data / databases: WAL replay from an offset; keyset pagination instead of OFFSET. • Native / systems: "wait for more data" loops over growing linked buffers; incremental config reload.
-Watch out: the cursor is only valid while elements before it are not removed or reordered; detect truncation or recreation and fall back to a full scan.
-Seen in Varnish: 77fec1b05 2015-11-26 A client streaming an object that is still being fetched resumed by walking the chunk list from the head after every new chunk; the iterator now keeps `checkpoint` and `checkpoint_len`. • cbdfa1aad 2017-11-06 VSM index refresh diffs the old and new segment lists side by side (inserts are always at the tail) and updates only changed segments, instead of remapping everything. • 4c381b27df 2019-07-31 Parses the VSM `_.index` file with an incremental line parser; 666d8427d2 2019-08-13 keeps the fd open and continues reading until the file is recreated. • e264e7ea80 2019-09-09 Removed an `st_mtime` check that marked the index as new and forced "a reread of the entire index"; ec19cc19ec 2019-09-09 keeps a resume cursor so segment search doesn't restart from the head.
 
 ### varnish-017 — Keep scanned arrays dense: swap-remove and a high-water mark
 Lens: algorithms · Source: Varnish

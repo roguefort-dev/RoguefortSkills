@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (8 cards)
+# Before/after examples for duckstation cards (10 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -41,6 +41,24 @@ static inline opus_int32 silk_CLZ32(opus_int32 in32)
 {
     return in32 ? 32 - EC_ILOG(in32) : 0;
 }
+```
+
+## duckstation-060 — Keep a sorted linked list when reschedules move items only a little
+
+### Generic form
+Before:
+```text
+each step:
+    for every component: if component.due(now): run it
+```
+After:
+```text
+events = linked list sorted by deadline
+loop:
+    e = head; run until e.deadline; fire(e)
+    e.deadline = new_deadline
+    walk from e's old position to its new one; relink
+// pays for few events that move only a place or two
 ```
 
 ## duckstation-128 — Convert sample formats in fixed-size SIMD chunks
@@ -508,6 +526,22 @@ while (blkCnt > 0U)
     blkCnt--;
 }
 *result = sum;
+```
+
+## duckstation-243 — Use a sorted flat array instead of a node-based hash map for read-mostly indexes
+
+### Generic form
+Before:
+```text
+m = hash_map or tree with one node per entry
+lookup(k): follow node pointers until key == k
+```
+After:
+```text
+build: e = array of (key, value); sort(e by key)
+lookup(k):
+    i = lower_bound(e, k)
+    return e[i].value if i < n and e[i].key == k else none
 ```
 
 ## duckstation-301 — Go branchless where the outcome is data-dependent and unpredictable

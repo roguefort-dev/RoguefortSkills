@@ -1,4 +1,4 @@
-# melonDS — technique cards (168)
+# melonDS — technique cards (166)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### melonds-NNN " melonds.md
 
@@ -227,12 +227,12 @@ Watch out: —
 Seen in melonDS: For rotscale/extended BGs, `overflowmask = (bgcnt & 0x2000) ? 0 : ~(coordmask | 0x7FF)`, and each pixel does `if (!((rotX|rotY) & overflowmask))` followed by `(rotX & coordmask)` for indexing. Four comparisons become one AND, and wrapping needs no separate code path. 4b3f635c 2017-02 “fixes to tiled extended BGs. support for 256color/direct bitmap BGs.” • Also seen in mGBA (mgba-012): `x<0||y<0||x>=size||y>=size` became `(x|y) & ~(size-1)`. The 16-bit rotate dropped its mask and became `(v>>r)|(v<<(16-r))`. 9253eeba2 2013-11 “Optimize range check in mode 2 rendering”; 72ef1643c 2013-10 “Rotate 16-bit without using AND”
 
 ### melonds-032 — Replace per-element modulo with a wrapping counter
-Lens: algorithms · Source: melonDS
+Lens: algorithms · Source: melonDS · Also: Mesen2
 Principle: For "repeat every N" logic inside a sequential loop, keep a counter that resets when it reaches N rather than computing `i % N` or `i / N` for every element. If N comes from a small fixed set, a precomputed table is the next step.
 Why it is faster: —
 Applies elsewhere: pixelation and downsampling filters, round-robin assignment, emitting a separator every N items.
 Watch out: —
-Seen in melonDS: Mosaic tracks `BGMosaicY`/`BGMosaicYMax` and the OBJ equivalents with increment-and-reset per scanline, and an `xmos` counter per pixel. A new tile is fetched only `if (xmos == 0)`. Today's `GPU2D_Soft.h` goes further with a `constexpr` `MosaicTable[16][256]` and a `CurBGXMosaicTable` pointer. 82e42c5b 2017-07 “2D: mosaic”
+Seen in melonDS: Mosaic tracks `BGMosaicY`/`BGMosaicYMax` and the OBJ equivalents with increment-and-reset per scanline, and an `xmos` counter per pixel. A new tile is fetched only `if (xmos == 0)`. Today's `GPU2D_Soft.h` goes further with a `constexpr` `MosaicTable[16][256]` and a `CurBGXMosaicTable` pointer. 82e42c5b 2017-07 “2D: mosaic” • Also seen in Mesen2 (mesen2-012): Mosaic handling in `GetTilemapData`/`GetChrData` computed `(scanline - _mosaicStartScanline) % _mosaicSize`. It now maintains `_mosaicScanlineCounter`, which is decremented once per scanline in `ProcessEndOfScanline`, and a per-pixel `mosaicCounter` in `RenderTilemap`. 6ba622df 2019-07 “PPU: Minor refactoring/optimizations”
 
 ### melonds-033 — Render once into a tagged line buffer, composite in a separate pass
 Lens: algorithms · Source: melonDS
@@ -281,14 +281,6 @@ Why it is faster: —
 Applies elsewhere: `__attribute__((cold))` error handlers, slow-path fallbacks in allocators, rarely used HTTP methods routed to a separate handler.
 Watch out: —
 Seen in melonDS: `ARM9Read8/16/32` and the matching write functions in `NDS.cpp` had large inline `switch (addr)` blocks for I/O registers inside the per-region switch. These moved to `ARM9IORead8/16/32`, `ARM7IORead*` and the write equivalents. The main functions now hold only the per-region memory cases, such as `Palette[addr & 0x7FF]`. The commit message gives code organisation as the reason, so treat any speed gain as a side effect. 8ea2aaad 2017-01 “separate IO read/write handlers from the rest before it's too late…”
-
-### melonds-039 — Schedule events by absolute deadline, not by countdown
-Lens: algorithms · Source: melonDS
-Principle: If every pending event stores "cycles remaining", each tick has to decrement all of them. Store an absolute timestamp instead. Advancing time is then one store, and checking an event is one compare against "now". Walk the active set as a bitmask and stop once no bits remain, so the scan never visits empty slots.
-Why it is faster: —
-Applies elsewhere: timer wheels and `setTimeout` queues that store expiry times, not TTLs. Game loops that compare against `nextSpawnAt`. RTOS tick-less schedulers that program the next hardware deadline.
-Watch out: —
-Seen in melonDS: Before, `NDS::RunSystem(cycles)` subtracted `cycles` from every `SchedList[i].WaitCycles`, and each CPU kept its own `CyclesToRun`/`ARM7Offset` bookkeeping. The redesign gives each CPU a 64-bit `ARM9Timestamp`/`ARM7Timestamp` and a target. `NextTarget()` takes the minimum event `Timestamp`, and `RunSystem(timestamp)` fires an event when `Timestamp <= SysTimestamp`. Both loops use `if (!mask) break; ... mask >>= 1;`, so they end at the last pending event. 669247e8 2019-01 “redesign main emu loop to use timestamps instead of being a trainwreck”
 
 ### melonds-040 — Synchronize coarse-grained when you can
 Lens: concurrency · Source: melonDS · Also: ares
@@ -353,14 +345,6 @@ Why it is faster: —
 Applies elsewhere: deferred shading, which stores material IDs and shades only visible pixels. Late materialization in column stores. Interning IDs that are only turned back into strings at render time.
 Watch out: —
 Seen in melonDS: Sprite rasterization wrote `pal[color] | prio` into `OBJLine` for every covered pixel, overdraw included. Now it writes the raw color index plus attribute bits (`0x1000` = standard palette, `0x8000` = direct color). `InterleaveSprites` does the lookup only for pixels that pass the priority and window tests. It has a separate loop for the common no-extended-palette case, and the 16 extended palettes are cached once as a block, not slot by slot. 0010e296 2019-09 “GPU2D: delay palette lookup for sprites”
-
-### melonds-048 — Hoist per-frame work out of per-layer loops
-Lens: algorithms · Source: melonDS
-Principle: If a transform depends only on the outer loop's state, compute it before the inner loop starts. Otherwise it runs once for every inner iteration, and the result stays the same.
-Why it is faster: —
-Applies elsewhere: computing a view matrix once per frame rather than per object. Normalizing a query once rather than per row compared. Compiling a regex outside the loop that uses it.
-Watch out: —
-Seen in melonDS: Horizontal sprite mosaic was applied inside `InterleaveSprites(prio)`, which runs up to four times per scanline, once per BG priority. It moved to `ApplySpriteMosaicX()`, which runs once in `DrawScanline_BGOBJ`. 58c2790e 2019-09 “uuuh we should only do it once per scanline”
 
 ### melonds-049 — Update derived tables incrementally
 Lens: algorithms · Source: melonDS
@@ -643,12 +627,12 @@ Watch out: —
 Seen in melonDS: In `40b88ab0`, `CompileBlock` decodes each branch with `DecodeBranch`. If the branch is static and was taken during the compile-time pre-execution, it continues fetching at the target and tags `branch_FollowCondTaken`. If it was not taken, it tags `branch_FollowCondNotTaken`. `Comp_SpecialBranchBehaviour` emits the side exit, and flag liveness treats those branches as reading all flags. `441869a1` also follows simple returns. SVC was excluded later because of its bank switch. 40b88ab0 2019-10 “...blocks aren't stopped at any branch, but are being followed if possible...” · 441869a1 2019-10 “...jit blocks follow simple returns...” · b28a9e4d 2021-08 “JIT: don't lengthen blocks on a skipped SVC”
 
 ### melonds-084 — Detect busy-wait loops and skip ahead to the next event
-Lens: algorithms · Source: melonDS
+Lens: algorithms · Source: melonDS · Also: Dolphin, Flycast
 Principle: A loop that only polls state it doesn't modify (it writes no memory, and no iteration depends on another) can't make progress until something external changes. Prove that with a dataflow check on the loop body, then replace the spinning with a jump straight to the next scheduled event. The time is skipped in one step instead of being simulated.
 Why it is faster: —
 Applies elsewhere: the OS turning spin-waits into futex sleeps, `PAUSE`/`WFE` hints, event loops that sleep until the next timer instead of polling, hypervisors detecting guest HLT/PAUSE loops (PLE), and test frameworks with virtual clocks that fast-forward idle time.
 Watch out: —
-Seen in melonDS: `IsIdleLoop(instrs, count)` (after Dolphin's PPCAnalyst) rejects any memory write or inner branch. It tracks `regsWrittenTo` and `regsDisallowedToWrite` and fails if an instruction writes a register that an earlier instruction read before it was written. A backward conditional branch over such a body gets `branch_IdleBranch`, and the emitted code sets `cpu->IdleLoop`. `ExecuteJIT` sees `StopExecution` and sets `ARM9Timestamp = ARM9Target`, jumping straight to the next scheduler event. `441869a1` unified Halted/IRQ/IdleLoop behind one `StopExecution` check. 40b88ab0 2019-10 “...idle loop recognition...” · 441869a1 2019-10 “...unify Halted and IRQ... fix idle loop detection”
+Seen in melonDS: `IsIdleLoop(instrs, count)` (after Dolphin's PPCAnalyst) rejects any memory write or inner branch. It tracks `regsWrittenTo` and `regsDisallowedToWrite` and fails if an instruction writes a register that an earlier instruction read before it was written. A backward conditional branch over such a body gets `branch_IdleBranch`, and the emitted code sets `cpu->IdleLoop`. `ExecuteJIT` sees `StopExecution` and sets `ARM9Timestamp = ARM9Target`, jumping straight to the next scheduler event. `441869a1` unified Halted/IRQ/IdleLoop behind one `StopExecution` check. 40b88ab0 2019-10 “...idle loop recognition...” · 441869a1 2019-10 “...unify Halted and IRQ... fix idle loop detection” • Also seen in Dolphin (dolphin-242): Idle-skip detection used to be a hard-coded opcode pattern inside `Jit64::lXXx` and the ARM64 equivalent. `PPCAnalyst` now analyses blocks generically and sets `branchIsIdleLoop` on a branch. `bx`, `bcx` and `DoMergedBranch` then emit `ABI_CallFunction(CoreTiming::Idle)` followed by an exception exit, for any loop shape that qualifies. 55db7c7a05 2018-07 “Jit64: Optimized idle skipping detection.” • Also seen in Dolphin (dolphin-013): The JIT's `lwz` matched the exact OS idle loop: `lwz rX, d(r13)`, `cmplwi rX,0`, `beq -8`. It now calls `PowerPC::OnIdle`, which calls `CoreTiming::Idle()` if the next-thread pointer is 0, and this was extended to dual-core mode. A per-game `[Speedhacks]` INI section (`0x80375c68=200`) makes the block at that address cost extra cycles, for games with unusual idle loops. For the DSP, `DSPAnalyzer` scans microcode for mailbox-poll signatures and marks them `CODE_IDLE_SKIP`. `gdsp_run_cycles` then returns its time slice early when it reaches one. e6a12b553b 2008-09 “Idle skipping in DC added (speedup).” · f87c709aa9 2008-11 “Added speed hack engine (way to make block take more cycles).” · 541832e4f0 2009-04 “Add preliminary DSPAnalyzer, which looks for idle skip opportunities.” · 8c3bb3796b 2009-04 “DSP: New non-threaded mode for the LLE plugin, with some idle skipping enabled.” • Also seen in Flycast (flycast-005): When `settings.dynarec.idleskip` is on, `dec_DecodeBlock` checks two things. A block whose hash is in a known `idle_hash` list gets `guest_cycles = max_cycles*100`. A short block (<6 ops) that has memory reads but no writes or FPU and branches backwards gets `guest_cycles*=3`, or `*=10` if it branches to itself. The Android frontend made idle skip the default. 90db7054a 2014-02 “idleskip should default to true”
 
 ### melonds-085 — Bake read-only data into generated code as immediates, with invalidation
 Lens: jit-interpreters · Source: melonDS

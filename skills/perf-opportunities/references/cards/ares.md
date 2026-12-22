@@ -1,4 +1,4 @@
-# ares — technique cards (96)
+# ares — technique cards (95)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ares-NNN " ares.md
 
@@ -40,7 +40,7 @@ Principle: Give each clock domain an absolute time in a common fine unit, and pr
 Why it is faster: —
 Applies elsewhere: multi-rate audio graphs, simulation with mixed sample rates, distributed tracing timestamps in ns.
 Watch out: —
-Seen in ares: `Thread::setFrequency` stores `_scalar = 1.0L / frequency * Attosecond + 0.5L`. `step(clocks)` is `_clock += _scalar * clocks`, `synchronize(t)` is `if(_clock > t._clock) co_switch(...)`, and the scheduler subtracts the minimum clock on exit. This replaced pairwise `clock -= clocks * other.frequency` bookkeeping and gave an 8–12% speedup in most cores. An earlier step in the same direction hard-coded the DMG frequency so the core did `clock++` instead of `clock += 1 * cpu.frequency`. ca277cd5e 2016-07 “Update to v100r14 release.” · abe639ea9 2012-04 “Update to v088r01 release.”
+Seen in ares: `Thread::setFrequency` stores `_scalar = 1.0L / frequency * Attosecond + 0.5L`. `step(clocks)` is `_clock += _scalar * clocks`, `synchronize(t)` is `if(_clock > t._clock) co_switch(...)`, and the scheduler subtracts the minimum clock on exit. This replaced pairwise `clock -= clocks * other.frequency` bookkeeping and gave an 8–12% speedup in most cores. An earlier step in the same direction hard-coded the DMG frequency so the core did `clock++` instead of `clock += 1 * cpu.frequency`. ca277cd5e 2016-07 “Update to v100r14 release.” · abe639ea9 2012-04 “Update to v088r01 release.” • Also seen in ares (ares-149): `Thread::step(clocks)` is `_clock += _scalar * clocks;`, with `Second = (u64)-1 >> 1`. `Scheduler::exit` subtracts `minimum()` from every thread. A per-thread `_uniqueID` offset breaks ties deterministically. current code: ares/ares/scheduler/thread.cpp, ares/ares/scheduler/scheduler.cpp
 
 ### ares-008 — Synchronize at the coarsest grain that preserves correctness
 Lens: laziness · Source: ares
@@ -697,14 +697,6 @@ Why it is faster: —
 Applies elsewhere: jitter buffers in VoIP; double-buffered DMA with a deep software ring.
 Watch out: —
 Seen in ares: The SDL3 driver first quadrupled `bytesToWait`. It then switched to `desired_samples = _frequency / 100` (a 10 ms device buffer) with `_bufferSize = desired_samples * _bytesPerFrame * (_latency / 10)`. 8c41639a7 2026-06 “Increase bytes to wait in SDL audio to help performance” · 6dc3f3306 2026-06 “ruby: improve SDL3 audio performance”
-
-### ares-149 — Express all clocks in one fixed-point timebase
-Lens: algorithms · Source: ares
-Principle: Give each component a 64-bit clock and a per-component scalar (`Second / frequency`). Advancing time is then a single multiply-add, and comparing components running at different frequencies is a plain integer compare with no division. Subtracting the global minimum from every clock at frame exit keeps them from overflowing.
-Why it is faster: —
-Applies elsewhere: discrete-event simulators with a common tick unit; media pipelines that use a 90 kHz timebase.
-Watch out: —
-Seen in ares: `Thread::step(clocks)` is `_clock += _scalar * clocks;`, with `Second = (u64)-1 >> 1`. `Scheduler::exit` subtracts `minimum()` from every thread. A per-thread `_uniqueID` offset breaks ties deterministically. current code: ares/ares/scheduler/thread.cpp, ares/ares/scheduler/scheduler.cpp
 
 ### ares-150 — Cooperative coroutines with a hand-written register swap
 Lens: concurrency · Source: ares

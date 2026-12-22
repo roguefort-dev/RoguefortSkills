@@ -1,7 +1,23 @@
-# Before/after examples for mgba cards (5 cards)
+# Before/after examples for mgba cards (7 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
+
+## mgba-019 — Step linear functions by their delta (strength reduction)
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[i] = (base + step*i) >> 16
+```
+After:
+```text
+acc = base
+for i in 0..n:
+    out[i] = acc >> 16
+    acc += step
+```
 
 ## mgba-021 — SWAR: one multiply blends several packed fields
 
@@ -19,6 +35,24 @@ sa = (a & 0xF81F) | ((a & 0x07E0) << 16)   // move green up, leaving guard bits
 sb = (b & 0xF81F) | ((b & 0x07E0) << 16)
 m  = ((sa*wa + sb*wb) >> 4) & 0x07E0F81F    // one multiply-add blends all channels
 out = low16(m | (m >> 16))
+```
+
+## mgba-078 — Store deadlines as absolute timestamps, not countdowns
+
+### Generic form
+Before:
+```text
+each step:
+    m = min(remaining[0..n])
+    for i in 0..n: remaining[i] -= m      // touches every event
+    fire event with remaining == 0
+```
+After:
+```text
+each step:
+    i = event with the smallest deadline
+    now = deadline[i]                      // advancing time is one store
+    fire(i); deadline[i] = now + period(i)
 ```
 
 ## mgba-106 — Reset state without reallocating resources that are still valid

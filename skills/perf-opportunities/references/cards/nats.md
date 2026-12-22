@@ -1,4 +1,4 @@
-# NATS — technique cards (131)
+# NATS — technique cards (130)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### nats-NNN " nats.md
 
@@ -185,14 +185,6 @@ Why it is faster: Random-order lookups reacquire locks and reload caches for the
 Applies elsewhere: Web / backend: group a fan-out batch by destination shard or connection. • Native / systems: sort disk reads by LBA; batch GPU draws by material. • Data / databases: multi-get sorted by page; dataloader requests grouped by shard.
 Watch out: sorting costs O(n log n); it pays only when per-unit setup (lock, load) dominates.
 Seen in NATS: 8502fb1edc 2018-06-04 Cached match results sorted by connection id to "help on high fanout and high subs per connection scenarios". • d029d88a9c 2026-08-20 `multiLastSeqsByLastBlockLocked` sorts subjects by their last block, takes each block lock once, and falls back for stale hints.
-
-### nats-041 — Fuse several passes over the same data into one
-Lens: amortization · Source: NATS
-Principle: If several derived structures must be rebuilt, or several conditions checked, over the same log range, compute the combined range and do one linear pass that serves all of them.
-Why it is faster: Each pass over a large store costs block loads and decoding. Fusing them shares that cost, and computing the minimum start avoids rescanning parts that are not stale.
-Applies elsewhere: Web / backend: one-pass ETL computing several aggregates. • Native / systems: single-pass GC mark over the union of root ranges; compiler pass fusion. • Data / databases: crash recovery rebuilding several indexes in one WAL replay.
-Watch out: fused passes couple unrelated features; keep each consumer's logic separable so one can be disabled.
-Seen in NATS: d52ccc3a34 2024-01-09 Starting sequences for all of a stream's sources found in one backwards scan instead of one scan per source. • 98f95cc80b 2025-12-16 Interest check walks once to `max(ackFloor, delivered)`, removing a second state call and a `needAck` walk. • bcfe88adad 2026-08-20 TTLs and schedules recovered in a single scan; 47eecbd83e 2026-08-25 scans only sources needing recovery and drops the stream-level scan.
 
 ### nats-042 — Multiplex many tiny entities into one container to amortize fixed overhead
 Lens: amortization · Source: NATS

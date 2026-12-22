@@ -1,0 +1,130 @@
+{
+  "duckdb-006": {
+    "before": "copy = a[0..n]\nsort(copy)\nreturn copy[0..k]",
+    "after": "h = max_heap(a[0..k])\nfor i in k..n:\n    if a[i] < h.top:          // one compare rejects most rows\n        h.top = a[i]; sift_down(h)\nreturn sorted(h)\n// best for small k; input arriving worst-first makes every row enter the heap"
+  },
+  "redis-012": {
+    "before": "copy = a[0..n]\nsort(copy)\nreturn copy[0..k]",
+    "after": "copy = a[0..n]\npartition copy so the k smallest are in copy[0..k]   // quickselect, O(n)\nsort(copy[0..k])\nreturn copy[0..k]\n// better than a heap when k is a sizeable fraction of n"
+  },
+  "rocksdb-006": {
+    "before": "while any stream has data:\n    best = none\n    for s in 0..k:                 // k compares per output\n        if head(s) < head(best): best = s\n    emit head(best); advance(best)",
+    "after": "h = min_heap of (head(s), s) for each stream\nwhile h.top is not END:\n    (key, s) = h.top; emit key\n    h.top = (next(s), s)          // replace in place, no pop + push\n    sift_down(h)                  // stops at once if s still holds the minimum"
+  },
+  "tigerbeetle-003": {
+    "before": "while any stream has data:\n    best = none\n    for s in 0..k:                 // k compares per output\n        if head(s) < head(best): best = s\n    emit head(best); advance(best)",
+    "after": "build tournament: loser_key[1..K], loser_id[1..K]; keep (key, id) of the winner\nwhile key != END:\n    emit key\n    key = next(id); n = (K + id) / 2     // K = leaf count, power of two\n    while n > 0:                         // log2(K) compares, always\n        if loser_key[n] < key: swap (key, id) with (loser_key[n], loser_id[n])   // branch-free\n        n = n / 2"
+  },
+  "duckdb-018": {
+    "before": "for i in 0..=len(h)-len(p):\n    j = 0\n    while j < len(p) and h[i+j] == p[j]: j += 1\n    if j == len(p): return i",
+    "after": "i = 0\nloop:\n    i = find_byte(h, p[0], from i)      // compares 16+ bytes at a time\n    if i is none or i > len(h)-len(p): return none\n    if h[i .. i+len(p)] == p: return i\n    i += 1"
+  },
+  "postgresql-021": {
+    "before": "for i in 0..=len(h)-len(p):\n    j = 0\n    while j < len(p) and h[i+j] == p[j]: j += 1\n    if j == len(p): return i",
+    "after": "m = len(p); shift[all bytes] = m\nfor j in 0..m-1: shift[p[j]] = m-1-j\ni = 0\nwhile i + m <= len(h):\n    c = h[i+m-1]\n    if c == p[m-1] and h[i .. i+m] == p: return i\n    i += shift[c]                      // skips up to m bytes\n// pays for long needles, or a common first byte"
+  },
+  "rocksdb-004": {
+    "before": "s = ordered_tree()\nfor x in input: s.insert(x)       // O(log n) scattered nodes per element\nreturn s in order",
+    "after": "v = []\nfor x in input: v.append(x)\nsort(v); remove adjacent duplicates\nreturn v"
+  },
+  "redis-009": {
+    "before": "s = ordered_tree()\nfor x in input: s.insert(x)       // O(log n) scattered nodes per element\nreturn s in order",
+    "after": "seen = hash_set(); v = []\nfor x in input:\n    if seen.add(x): v.append(x)\nsort(v)                            // sorts only the distinct values\nreturn v\n// pays when the input is heavily duplicated"
+  },
+  "mgba-019": {
+    "before": "for i in 0..n:\n    out[i] = (base + step*i) >> 16",
+    "after": "acc = base\nfor i in 0..n:\n    out[i] = acc >> 16\n    acc += step"
+  },
+  "melonds-032": {
+    "before": "for i in 0..n:\n    phase = i % N\n    use(phase)",
+    "after": "phase = 0\nfor i in 0..n:\n    use(phase)\n    phase += 1\n    if phase == N: phase = 0"
+  },
+  "melonds-016": {
+    "before": "for i in 0..n:\n    out[i] = x[i] / d            // d fixed for the loop, known at run time",
+    "after": "r = floor((2^64 - 1) / d) + 1     // once per divisor, d >= 2\nfor i in 0..n:\n    out[i] = high_64_bits(x[i] * r)   // exact for 32-bit unsigned x"
+  },
+  "duckstation-243": {
+    "before": "m = hash_map or tree with one node per entry\nlookup(k): follow node pointers until key == k",
+    "after": "build: e = array of (key, value); sort(e by key)\nlookup(k):\n    i = lower_bound(e, k)\n    return e[i].value if i < n and e[i].key == k else none"
+  },
+  "dolphin-210": {
+    "before": "for each interval v:\n    if v.start <= x < v.end: return v",
+    "after": "m = ordered_map keyed by interval end\nv = first entry of m with end > x      // O(log n)\nreturn v if v.start <= x else none"
+  },
+  "rocksdb-014": {
+    "before": "lo, hi = 0, n\nwhile lo < hi:\n    mid = (lo + hi) / 2\n    if a[mid] < x: lo = mid + 1 else: hi = mid\nreturn lo",
+    "after": "while hi - lo > 8 and guesses are at least halving the range:\n    if x <= a[lo]: return lo\n    if x > a[hi-1]: return hi\n    mid = lo + (x - a[lo]) * (hi-1-lo) / (a[hi-1] - a[lo])\n    if a[mid] < x: lo = mid + 1 else: hi = mid\nfinish with binary search on [lo, hi)\n// fewer probes, more work per probe: pays only if a probe is expensive"
+  },
+  "tigerbeetle-011": {
+    "before": "lo, hi = 0, n\nwhile lo < hi:\n    mid = (lo + hi) / 2\n    if a[mid] < x: lo = mid + 1 else: hi = mid\nreturn lo",
+    "after": "// e[1..n+1] holds the sorted keys in breadth-first tree order\nk = 1\nwhile k <= n:\n    prefetch e[16*k]                  // cache line four levels down\n    k = 2*k + (1 if e[k] < x else 0)\nk = k >> (count_trailing_ones(k) + 1)\nreturn e[k]                           // k == 0 means no key >= x\n// pays once the array outgrows the fast caches; a separate rank array loses the gain"
+  },
+  "haproxy-009": {
+    "before": "for i in 0..K:\n    if s == key[i]: return i\nreturn none",
+    "after": "// offline: search for M so that slot(key[i]) is unique for all i\nslot(s) = top_bits((s[0] | s[last]<<8 | len(s)<<16 | s[mid]<<24) * M)\nlookup(s):\n    i = table[slot(s)]\n    return i if i != none and s == key[i] else none   // at most one compare"
+  },
+  "h2o-004": {
+    "before": "for i in 0..K:\n    if s == key[i]: return i\nreturn none",
+    "after": "switch len(s):\n    case 4: switch s[0]:\n        case \"h\": return HOST if s == \"host\" else none\n        case \"d\": return DATE if s == \"date\" else none\n    case 12: return CONTENT_TYPE if s == \"content-type\" else none\n    ...                            // one case per length, generated\n    default: return none"
+  },
+  "nginx-001": {
+    "before": "for i in 0..K:\n    if s == key[i]: return i\nreturn none",
+    "after": "// at startup: fill a fixed table from the known keys, never modified later\nlookup(s):\n    h = hash(s) mod size\n    while table[h] is not empty:\n        if table[h].key == s: return table[h].value\n        h = (h + 1) mod size\n    return none"
+  },
+  "mgba-078": {
+    "before": "each step:\n    m = min(remaining[0..n])\n    for i in 0..n: remaining[i] -= m      // touches every event\n    fire event with remaining == 0",
+    "after": "each step:\n    i = event with the smallest deadline\n    now = deadline[i]                      // advancing time is one store\n    fire(i); deadline[i] = now + period(i)"
+  },
+  "melonds-004": {
+    "before": "each step:\n    for every component: if component.due(now): run it",
+    "after": "deadline[KINDS], active bitmask\nschedule(k, t): deadline[k] = t; active |= 1 << k\nnext(): best = END; m = active\n    while m != 0:\n        k = lowest_set_bit(m); m = m & (m-1)\n        if deadline[k] < best: best = deadline[k]; who = k\n// for a few dozen kinds at most"
+  },
+  "dolphin-325": {
+    "before": "each step:\n    for every component: if component.due(now): run it",
+    "after": "h = binary min-heap of (deadline, event)\nloop:\n    run until h.top.deadline           // hot loop tests one number\n    (t, e) = h.top; fire(e)\n    h.top = (t + period(e), e); sift_down(h)"
+  },
+  "duckstation-060": {
+    "before": "each step:\n    for every component: if component.due(now): run it",
+    "after": "events = linked list sorted by deadline\nloop:\n    e = head; run until e.deadline; fire(e)\n    e.deadline = new_deadline\n    walk from e's old position to its new one; relink\n// pays for few events that move only a place or two"
+  },
+  "haproxy-012": {
+    "before": "for i in 0..n:                     // every slot, every pass\n    if dirty[i]: dirty[i] = false; process(i)",
+    "after": "mark(i): if not dirty[i]: dirty[i] = true; list.append(i)\nfor i in list: dirty[i] = false; process(i)\nlist.clear()                       // cost follows active items only"
+  },
+  "ppsspp-256": {
+    "before": "for i in 0..n:                     // every slot, every pass\n    if dirty[i]: dirty[i] = false; process(i)",
+    "after": "mark(i): bits[i/64] |= 1 << (i mod 64)\nfor w in 0..n/64:\n    x = bits[w]; bits[w] = 0\n    while x != 0:\n        process(w*64 + lowest_set_bit(x))    // slot order preserved\n        x = x & (x-1)"
+  },
+  "redis-018": {
+    "before": "for x in a:\n    i = lower_bound(b, x)            // full search per element\n    if b[i] == x: emit x",
+    "after": "i = j = 0\nwhile i < len(a) and j < len(b):\n    if a[i] == b[j]: emit a[i]; i += 1; j += 1\n    elif a[i] < b[j]: i += 1\n    else: j += 1\n// for inputs of similar size"
+  },
+  "postgresql-017": {
+    "before": "advance two cursors one element at a time until both inputs end",
+    "after": "j = 0\nfor x in the sparse input a:\n    step = 1\n    while b[j + step - 1] < x: j += step; step *= 2     // bounds checked\n    j = lower_bound(b[j .. j+step], x)\n    if b[j] == x: emit x"
+  },
+  "sqlite-015": {
+    "before": "for x in a:\n    i = lower_bound(b, x)            // full search per element\n    if b[i] == x: emit x",
+    "after": "j = 0\nfor x in a (sorted):\n    steps = 0\n    while b[j] < x and steps < LIMIT: j += 1; steps += 1\n    if steps == LIMIT: j = lower_bound(b[j..], x)      // give up, seek\n    if b[j] == x: emit x"
+  },
+  "ppsspp-021": {
+    "before": "m = hash_map or tree with one node per entry\nlookup(k): follow node pointers until key == k",
+    "after": "e = contiguous array of (key, value)\nlookup(k):\n    for i in 0..n: if e[i].key == k: return e[i].value\n    return none\n// only for a few dozen entries"
+  },
+  "ppsspp-251": {
+    "before": "m = hash_map or tree with one node per entry\nlookup(k): follow node pointers until key == k",
+    "after": "keys and values in one flat array of 2^b slots, at most half full\nlookup(k):\n    i = mix(k) & mask\n    while slot[i].key != EMPTY:\n        if slot[i].key == k: return slot[i].value\n        i = (i + 1) & mask\n    return none"
+  },
+  "duckdb-001": {
+    "before": "m = hash_map or tree with one node per entry\nlookup(k): follow node pointers until key == k",
+    "after": "t = array of size (max - min + 1), filled with EMPTY\ninsert(k, v): t[k - min] = v\nlookup(k): return t[k - min]        // no hash, no key compare"
+  },
+  "kafka-014": {
+    "before": "t = random(0 .. total)\ns = 0\nfor i in 0..n:\n    s += weight[i]\n    if s > t: return i",
+    "after": "// after weights change: cum[i] = weight[0] + ... + weight[i]\nt = random(0 .. total)\nreturn first i with cum[i] > t       // binary search"
+  },
+  "redis-022": {
+    "before": "t = random(0 .. total)\ns = 0\nfor i in 0..n:\n    s += weight[i]\n    if s > t: return i",
+    "after": "update(i, d): j = i+1; while j <= n: tree[j] += d; j += j & -j\npick(): t = random(0 .. total); p = 0\n    for step in powers of two from the largest <= n down to 1:\n        if p + step <= n and tree[p+step] <= t:\n            p += step; t -= tree[p]\n    return p\n// pays when weights change between picks"
+  }
+}

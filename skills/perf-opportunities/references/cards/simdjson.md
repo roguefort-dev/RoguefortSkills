@@ -1,4 +1,4 @@
-# simdjson — technique cards (80)
+# simdjson — technique cards (79)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### simdjson-NNN " simdjson.md
 
@@ -121,14 +121,6 @@ Why it is faster: The structural index is the expensive, whole-input product. A 
 Applies elsewhere: Data / databases: Re-querying page or block indexes (Parquet, log files) instead of re-scanning; multi-query JSONPath over one document. • Native / systems: Restarting iterators over a memory-mapped file without re-tokenizing. • Web / backend: Caching a parsed template's token list across renders.
 Watch out: scratch state written during the first pass (decoded strings) is overwritten on rewind; anything the caller kept from the first pass may become invalid.
 Seen in simdjson: 19c3b1315a 2021-06-04 "Rewind functionality": `json_iterator::rewind()` resets `token.index` to `structural_indexes.get()`, `_string_buf_loc` to `string_buf.get()` and `_depth` to 1. • ce38fe7bea 2021-06-21 `at_pointer` rewinds automatically, so repeated pointer queries reuse the same index.
-
-### simdjson-019 — Parse invariant query inputs once, not once per node
-Lens: amortization · Source: simdjson
-Principle: When every node visited by a recursive query sees the same pattern or path suffix, split it into segments with precomputed flags up front and recurse on (segments, index).
-Why it is faster: Re-parsing a path suffix (and allocating a converted form) at every node costs O(nodes x path length) plus allocations; with wildcards over large arrays that becomes a timeout. Pre-splitting makes the per-node cost O(1) and removes the per-node allocations.
-Applies elsewhere: Web / backend: Route matchers and CSS selector engines that compile patterns once. • Data / databases: Prepared statements and compiled XPath/JSONPath; regexes compiled outside the loop. • Native / systems: Glob matchers in file walkers that pre-split the pattern by path component.
-Watch out: the parsed form must outlive the traversal; for one-shot queries on tiny inputs the preparation can cost more than it saves.
-Seen in simdjson: 35b9eaba28 2026-10-11 DOM `at_path_with_wildcard` parses the JSONPath once via `parse_wildcard_json_path` and drops per-node `json_path_to_pointer_conversion` allocations; fixed OSS-Fuzz timeouts. • 895255f774 2026-10-16 On-Demand `split_json_path` does the same for `for_each_at_path_with_wildcard`.
 
 ### simdjson-020 — Coalesce many small appends into one checked write
 Lens: amortization · Source: simdjson
