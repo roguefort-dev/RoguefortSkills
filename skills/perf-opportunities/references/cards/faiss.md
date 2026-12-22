@@ -3,12 +3,12 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### faiss-NNN " faiss.md
 
 ### faiss-001 — Add a matrix-vector path for a batch of one
-Lens: algorithms · Source: Faiss · Also: Eigen
+Lens: algorithms · Source: Faiss · Also: Eigen, OpenBLAS
 Principle: A general matrix product packs its inputs into a friendly layout, and that cost is spread over many right-hand sides. For a single vector the packing can exceed the useful work. Detect the case and call a matrix-vector routine.
 Why it is faster: Packing touches every element of the matrix once, which is as much memory traffic as the product itself. The matrix-vector routine reads the matrix in place. The test for a batch of one costs nothing.
 Applies elsewhere: Web / backend: Give single-request inference its own path beside the batched one. • Native / systems: Skip sorting or indexing steps when a batch holds one element. • Audio / DSP / graphics: Apply one frame's transform without preparing a block pipeline. • Embedded: Provide a direct routine for one-shot transfers next to the queued one.
 Watch out: Test both paths against each other, because the single path is easy to forget when the interface changes. Also test for a single row, a single number and an empty input before the general routine starts.
-Seen in Faiss: 0236390f2f 2026-07-16 A linear transform always called the matrix product. For single queries, packing took 12.2% of cycles against 2.7% for the actual kernel, so a matrix-vector call was added. • Also seen in Eigen (eigen-037): cf12474a8b 2020-11-12 Products that turn out to be inner products use a dot product. The message shows 13.3 ns falling to 4.6 ns for length 1 and gains up to 32k elements. • d920d57f38 2016-01-12 Contraction of a 2-D with a 1-D tensor became at least 3 times faster, according to the message. • 902713db0e 2026-04-26 Sends all tensor contractions whose result is a vector to the matrix-vector kernel, for four layouts. • 32fa4e7aab 2026-12-08 A triangular solve with a single right side uses the vector solver.
+Seen in Faiss: 0236390f2f 2026-07-16 A linear transform always called the matrix product. For single queries, packing took 12.2% of cycles against 2.7% for the actual kernel, so a matrix-vector call was added. • Also seen in Eigen (eigen-037): cf12474a8b 2020-11-12 Products that turn out to be inner products use a dot product. The message shows 13.3 ns falling to 4.6 ns for length 1 and gains up to 32k elements. • d920d57f38 2016-01-12 Contraction of a 2-D with a 1-D tensor became at least 3 times faster, according to the message. • 902713db0e 2026-04-26 Sends all tensor contractions whose result is a vector to the matrix-vector kernel, for four layouts. • 32fa4e7aab 2026-12-08 A triangular solve with a single right side uses the vector solver. • Also seen in OpenBLAS (openblas-002): 3db5dbc88e 2024-07-31 Matrix products where one outer dimension is 1 are forwarded to the matrix-vector product. • cb48505251 2024-10-24 On 64-bit ARM the forwarding is limited to the cases that the matrix-vector routine handles efficiently. • 5bc2a45c49 2026-10-13 Complex products get the same forwarding, with modes for a conjugated vector.
 
 ### faiss-003 — Accept any split point in a range when partitioning
 Lens: algorithms · Source: Faiss
@@ -339,12 +339,12 @@ Watch out: A strided layout with a scalar fallback can be slower than the origin
 Seen in Faiss: 771b1a8e37 2022-11-06 Added a transposed centroid table with squared lengths for encoding, with explicit calls to fill and clear it. • 0519c048c2 2023-02-15 Used the same table to build distance tables. • 2732125789 2026-10-20 Dispatched more sub-vector sizes to the vector kernels, which had covered only a few. • c3ddf15155 2026-12-08 Returned to the row layout where no transposed kernel exists: at 40 components the row path took 94 to 106 microseconds per table and the strided scalar loop 542 to 597. • e280b7c3ad 2026-12-18 Added one kernel for any sub-vector size; the message reports 1.3 to 6.5 times faster search on x86 for sizes that had none.
 
 ### faiss-068 — Decode compressed input block by block instead of all at once
-Lens: memory-layout · Source: Faiss
+Lens: memory-layout · Source: Faiss · Also: OpenBLAS
 Principle: If a computation needs values in a wide format but the input is stored in a narrow one, do not convert the entire input first. Convert a block that fits in cache, process it, and reuse the buffer.
 Why it is faster: The converted copy may be several times larger than the input and has to be written to and read back from main memory. A small buffer stays in cache and bounds the extra memory. Blocks still allow vectorised and matrix kernels.
 Applies elsewhere: Web / backend: Stream-decode JSON or Parquet columns in batches. • Native / systems: Unpack compressed pages into a per-thread buffer. • Audio / DSP / graphics: Convert sample formats per audio block, not per file. • Embedded: Expand packed assets line by line.
-Watch out: Algorithms with several passes decode again in each pass. Compare the decode cost with the memory saved.
-Seen in Faiss: ae4466d57e 2026-10-02 Ran the seeding step of k-means directly on half-precision rows, decoding bounded blocks per thread instead of building a complete 32-bit copy.
+Watch out: Algorithms with several passes decode again in each pass. Compare the decode cost with the memory saved. Packed panels that no later pass reads can share one small buffer too; it saves memory, not time (0.86x to 1.12x). If widening is one shift, do it in the register inside the loop: 1.28x to 7.77x as fast as blocks in a buffer.
+Seen in Faiss: ae4466d57e 2026-10-02 Ran the seeding step of k-means directly on half-precision rows, decoding bounded blocks per thread instead of building a complete 32-bit copy. • Also seen in OpenBLAS (openblas-016): 342bbc3871 2011-01-24 Present at the start: when all rows fit one block, the driver sets the stride between packed panels to zero, so every panel is written to the same place. • Also seen in OpenBLAS (openblas-018): be327eefd1 2026-11-12 The generic dot product of 16-bit floats converts blocks of 1024 items on the stack instead of allocating two full arrays. On one Zen 2 thread the message gives 1.65 to 1.89 times at n = 1024 and 7.39 to 8.11 times for 100,000 to 1,000,000. • e330629299 2026-11-10 The generic matrix-vector kernels compute from the 16-bit data in place; each call copied 6 * m * n bytes before.
 
 ### faiss-069 — Store only the triangle of a pairwise table
 Lens: memory-layout · Source: Faiss
@@ -435,12 +435,12 @@ Watch out: Truncating a batch favours the items stored first. If the order carri
 Seen in Faiss: 75bd1fcacc 2023-01-09 Passed the remaining code budget into the inverted-list scan, so that the limit applies within a list too. • 799bf3aaec 2026-05-01 Added a mode that keeps probing lists past the nominal limit until k results are full, with early stops for the cases where more lists cannot help.
 
 ### faiss-089 — Switch algorithms on total work, not on one dimension
-Lens: scheduling · Source: Faiss
+Lens: scheduling · Source: Faiss · Also: OpenBLAS
 Principle: A rule such as "use the heavy method from 20 items" ignores how large each item is. Express the threshold in the quantity that determines the cost, for example items times dimension. Set it from measurements over both axes.
 Why it is faster: The overhead of the heavy method is repaid by total work. With small items a fixed count switches too early, and with large items too late. The product follows the real break-even much better at no cost.
 Applies elsewhere: Web / backend: Batch requests by bytes and not by count. • Native / systems: Choose a parallel sort by total bytes. • Audio / DSP / graphics: Switch from direct to FFT convolution by signal times kernel length. • Embedded: Choose DMA or a copy loop by transfer size.
 Watch out: The break-even also moves with thread count and library version. Keep the limit configurable.
-Seen in Faiss: 8d8881ee3f 2026-04-04 Replaced a fixed query count with a limit on queries times dimensions, near 128,000. For 20 queries of 128 dimensions the message reports the direct vector path as 10 to 25 times faster than the matrix library.
+Seen in Faiss: 8d8881ee3f 2026-04-04 Replaced a fixed query count with a limit on queries times dimensions, near 128,000. For 20 queries of 128 dimensions the message reports the direct vector path as 10 to 25 times faster than the matrix library. • Also seen in OpenBLAS (openblas-081): a495ffc554 2023-03-26 The limit for symmetric updates changes from the number of rows alone to the product of the triangle size and the inner dimension. • 8533aca964 2019-01-23 The triangular solve decides by the product of rows and columns instead of a single dimension. • 1d51ca5798 2024-10-11 The matrix-vector product for 16-bit floats uses the number of items instead of the number of rows.
 
 ### faiss-090 — Split work along the axis that has enough items
 Lens: scheduling · Source: Faiss

@@ -1,0 +1,26 @@
+[
+ {
+  "drop": "openblas-011",
+  "winner": "postgresql-183",
+  "start": "a small job asks how many processors there are",
+  "result": "small jobs: size tested first 357-441x over asking in each call, answer kept from the first call 331-423x (0.98-1.33x between them); large jobs: 0.94-1.01x against 352-417x; both builds, 3 runs"
+ },
+ {
+  "drop": "openblas-014",
+  "winner": "original",
+  "start": "loop cut into blocks leaves a tiny last block",
+  "result": "last two blocks of equal size 0.88-1.15x base and 0.82-1.07x native of full blocks and a small rest, blocks of 32 and 256, depth 32 to 1030, no case with a steady gain; 3 runs"
+ },
+ {
+  "drop": "openblas-041",
+  "winner": "cmsisdsp-002",
+  "start": "rounded-down square root of integers",
+  "result": "32-bit values: the double-precision instruction was 1.29-2.47x as fast in all cases, the table with one step 0.58-1.97x base and 0.74-4.33x native; 128-bit values with remainder: the library root 4.9-14.4x as fast; 3 runs"
+ },
+ {
+  "drop": "openblas-077",
+  "winner": "eigen-114",
+  "start": "every thread needs the same prepared data",
+  "result": "halves published apart against whole parts with the same flags: 0.72-1.59x over 9 runs in both builds, middle value 1.0x; for the largest data 0.89-1.29x; no steady gain; 4 and 8 threads"
+ }
+]

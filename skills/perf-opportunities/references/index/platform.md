@@ -24,7 +24,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-044 | Raise OS timer resolution for sleep-based pacing | On Windows the default timer granularity is about 15.6 ms, so `Sleep(1)` can oversleep by a whole frame.
 - duckstation-084 | Pace frames against absolute deadlines with precise sleeps | "Sleep for the remaining time" accumulates drift, and default OS sleeps round up to whole milliseconds.
 - duckstation-117 | Hit precise deadlines by sleeping first and spinning at the end | OS sleep timers routinely wake up late by anywhere from a fraction of a millisecond to several. (also: Snes9x)
-- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2, Dolphin, FFmpeg, Highway, zlib-ng, libdeflate, Box2D, libvips)
+- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2, Dolphin, FFmpeg, Highway, zlib-ng, libdeflate, Box2D, libvips, OpenBLAS)
 - duckstation-182 | Tell the scheduler your deadline, and throttle before presenting | On OSes that schedule by load heuristics, a periodic real-time workload gets inconsistent timeslices. (also: PCSX2, Snes9x)
 - duckstation-254 | Choose the fastest equivalent API per driver | Two API calls that do the same thing can differ several times in speed on a particular vendor's driver. (also: Seastar)
 - duckstation-257 | Keep expensive system handles alive, and update them in place | Driver instances, audio contexts and similar handles are slow to create and sometimes leak when destroyed. (also: Snes9x)
@@ -46,7 +46,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-159 | Remove shortcuts whose success rate has dropped | A trick that first tries a cheap way must be measured for how often it succeeds.
 - hashbrown-057 | Choose the word size by what the machine computes natively, not by pointer width | Word-parallel code should use the widest integer the target handles in single instructions.
 - hashbrown-058 | Convert byte order at the last step where it matters | Operations that treat all bytes alike give the same result in any byte order.
-- highway-109 | Wait for a cache-line write with a monitor instruction rather than spinning | Recent CPUs let user code arm a monitor on an address and sleep lightly until the line is written.
+- highway-109 | Wait for a cache-line write with a monitor instruction rather than spinning | Recent CPUs let user code arm a monitor on an address and sleep lightly until the line is written. (also: OpenBLAS)
 - highway-111 | Do the work in a register and store it plainly when the memory form of an instruction is slow | An instruction that combines computation with a partial or irregular store may be implemented in microcode on some CPUs. (also: simdutf)
 - highway-112 | Choose the variant with the weaker guarantee if your data does not need the stronger one | Library and portable instruction sets define strict results for NaN, negative zero or out-of-range input.
 - highway-114 | Use the widest vector unit only if the work is large enough to pay for switching it on | Some CPUs power up wide units on demand and run at reduced throughput for a while.
@@ -92,7 +92,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-162 | Ask the driver for less validation and more threading | Graphics drivers spend CPU time on error checks and on serial command processing.
 - pcsx2-206 | A minimal setjmp/longjmp that saves only callee-saved registers | The C library's `setjmp`/`longjmp` may save signal masks, shadow stacks or SEH state, and on some platforms it unwinds frames.
 - pcsx2-240 | Pass and return wide values in registers | Returning a 64-bit or 128-bit value through a hidden pointer, or passing it by reference, forces a store to memory and a reload. (also: Flycast)
-- pffft-033 | Pick thresholds from a per-CPU table at setup | Cutoffs for prefetching, blocking or wide registers differ by core. (also: Folly, Eigen)
+- pffft-033 | Pick thresholds from a per-CPU table at setup | Cutoffs for prefetching, blocking or wide registers differ by core. (also: Folly, Eigen, OpenBLAS)
 - ppsspp-082 | Bind SIMD variants at compile time where you can, at runtime where you must | When the instruction set is known at build time (SSE2 on x86-64), call the optimized routine directly through a macro so it can be inlined, with no indirect call. (also: simdjson, VOLK, memchr)
 - ppsspp-140 | Pick the hash function per target from benchmarks | Hash throughput depends on the word size and the microarchitecture.
 - ppsspp-186 | Bit-deposit and extract instructions for format conversion, gated by vendor | BMI2 `PDEP`/`PEXT` scatter and gather arbitrary bit fields in one instruction, replacing chains of shifts and masks when expanding packed pixel formats.

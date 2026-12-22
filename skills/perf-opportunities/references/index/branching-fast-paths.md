@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (248 techniques)
+# Lens: branching-fast-paths (250 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -117,7 +117,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-032 | Track a running minimum with conditional selects | If it is hard to predict whether a candidate beats the best so far, compute the comparison and select the new values without branching.
 - libdeflate-033 | Test for the minimum useful run with one word compare | If only runs of at least four count, compare four bytes at once with a word filled with the first byte.
 - libdeflate-035 | Write separate loops for finding the first hit and for improving it | A search has two phases with different tests: get any hit, then beat it.
-- libdeflate-036 | Skip alignment and set-up work for short input | Preparation such as aligning a pointer costs the same for every call but pays back per byte.
+- libdeflate-036 | Skip alignment and set-up work for short input | Preparation such as aligning a pointer costs the same for every call but pays back per byte. (also: OpenBLAS)
 - libvips-039 | Test for opaque and empty pixels before undoing premultiplication | If alpha is 255 the colour is already right, and if it is 0 there is no colour.
 - lmdb-021 | Mark idle entries with the value that can never win the comparison | When scanning entries for a minimum, let inactive ones hold the largest possible number.
 - luajit-039 | Predict the common case from the source, run a fast version, revert if wrong | When the shape of the code strongly suggests which case will occur, emit an operation specialised for it.
@@ -170,8 +170,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-231 | Load packed sub-word data a word at a time and unpack with constant shifts | Fetch a whole row of packed elements in one memory access and extract each element in a fully unrolled sequence with constant shift amounts. (also: zstd)
 - mimalloc-021 | Fold several rare conditions into the word you already compare | When the fast path compares an identifier for equality, store the flags of all rare cases in unused bits of the same word.
 - mimalloc-023 | Enlarge the table so the common range check becomes one shift | Size a lookup structure to cover the whole range that practically occurs, rounded to a power of two.
+- openblas-020 | Apply the output factor once, then only add | For a blocked update of the form c = beta * c + alpha * sum, scale the output in a first pass and let every block only add.
+- openblas-023 | Copy the whole block and repair the few special items afterwards | When only a few items of a block need special values, copy the block without any tests.
 - opus-027 | Keep values away from zero at the source instead of testing every use | Floor values with a tiny epsilon where they are produced, add an epsilon instead of clamping, or take one early return for tiny inputs, so consumers can drop per-element zero tests and divisor checks.
-- opus-030 | Replace per-element range checks with one block-level test | Instead of guarding every sample against NaN or out-of-range values, compute one cheap aggregate over the block (a sum of squares, a min/max during an existing pass) and run the corrective or stricter path… (also: Polars, Eigen)
+- opus-030 | Replace per-element range checks with one block-level test | Instead of guarding every sample against NaN or out-of-range values, compute one cheap aggregate over the block (a sum of squares, a min/max during an existing pass) and run the corrective or stricter path… (also: Polars, Eigen, OpenBLAS)
 - opus-031 | Peel the first argmax iteration and mark the update branch unlikely | In an argmax search, compute element 0 before the loop and start the best value from it instead of a sentinel, then mark the rarely taken "new best" branch with a branch-expectation hint.
 - pcsx2-002 | Gate values with an AND mask instead of multiplying by 0 or 1 | If a per-channel on/off switch is stored as 0 or 1 and applied by multiplication, every sample pays for an integer multiply.
 - pcsx2-090 | Drop redundant masking when the address width already bounds it | If an address or index is already limited by its type or by the lookup that follows, an extra `& mask` with a conditional choice of mask adds a compare, a select and an AND to every access for nothing.

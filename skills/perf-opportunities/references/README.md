@@ -1,24 +1,24 @@
 # Technique library
 
-6610 distinct optimization techniques mined from the commit histories of 91 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (4572 cross-project duplicates folded).
+6629 distinct optimization techniques mined from the commit histories of 92 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (4636 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 920 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 434 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| algorithms | 923 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 435 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 181 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 280 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| caching | 281 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 148 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 248 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 668 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| branching-fast-paths | 250 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 670 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 217 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 325 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 566 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| simd | 326 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 571 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 407 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 480 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 190 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| concurrency | 481 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| scheduling | 193 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 284 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 197 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
@@ -95,6 +95,7 @@
 | Netty | netty | 91 |
 | nginx | nginx | 124 |
 | oneTBB | onetbb | 42 |
+| OpenBLAS | openblas | 19 |
 | Opus | opus | 66 |
 | PCSX2 | pcsx2 | 181 |
 | Pebble | pebble | 96 |

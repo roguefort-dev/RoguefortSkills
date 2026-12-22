@@ -1,4 +1,4 @@
-# Lens: caching (280 techniques)
+# Lens: caching (281 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -94,9 +94,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-076 | Carry the resolved physical position alongside a logical position, so later checks skip the lookup | Once you have translated a logical position (an offset, a line number) into a physical one (segment and byte position), keep them together in one value.
 - kafka-077 | Keep file-derived and listing-derived metadata in memory and update it on write | Values that are expensive to read back from a file or a remote listing, such as the last index entry, the file length or "all segments validated", should be held in memory, updated by the code that changes…
 - kafka-078 | Make binary search cache-friendly when lookups cluster at the tail | When most lookups target recent entries of a large sorted array, as in an append-only index, first check whether the target falls in a small fixed-size tail region and binary-search only that region.
-- kfr-012 | Run every pass over one cache-sized slice before starting the next slice | When several passes sweep the same wide array and the columns are independent, swap the loops: take a slice of columns that fits the first-level cache and push it through all passes. (also: Polars, ClickHouse, Eigen)
+- kfr-012 | Run every pass over one cache-sized slice before starting the next slice | When several passes sweep the same wide array and the columns are independent, swap the loops: take a slice of columns that fits the first-level cache and push it through all passes. (also: Polars, ClickHouse, Eigen, OpenBLAS)
 - kfr-013 | Pick the algorithm split by whether the job fits in cache | A tunable recursive split has one best value while the data fits in cache and another once it does not.
-- kfr-014 | Swap symmetric tiles through registers for large index permutations | Bit reversal and transposition pair element (i, j) with (j, i). (also: Eigen)
+- kfr-014 | Swap symmetric tiles through registers for large index permutations | Bit reversal and transposition pair element (i, j) with (j, i). (also: Eigen, OpenBLAS)
 - kfr-015 | Traverse subproblems depth-first so they shrink into cache | A divide-and-conquer algorithm can finish one subproblem completely before touching the next instead of sweeping level by level. (also: PFFFT)
 - libdeflate-016 | Skip rebuilding derived tables that are already loaded | If a mode uses fixed tables, build them the first time and set a flag.
 - libdeflate-018 | Reorder steps so one computed statistic serves them all | Look for steps that scan the same data for the same counts.
@@ -162,6 +162,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-087 | Key content variants with a secondary hash and confirm the full key on a match | When one key can have several representations, store a hash of the varying inputs.
 - nginx-088 | Cache huge objects as fixed-size slices | Split large objects into fixed-size ranges that are fetched and cached independently, so partial reads hit the cache and the origin sends only missing pieces.
 - onetbb-014 | Let each cache bin learn how long it should keep freed blocks | Do not cache the first freed block of a size; just note the time.
+- openblas-017 | Pack once when both operands are the same data in the same layout | If an operation combines a block with itself, compare the two layouts that the kernel expects.
 - opus-019 | Memoize expensive trials keyed by their quantised parameters | In an iterative search that re-runs an expensive encode or simulation per candidate, pack the quantised parameters into a compact key and reuse the stored result when the key matches an earlier trial, such as… (also: FFmpeg)
 - pcsx2-181 | Memoize expensive derived bitmaps by their input key | When the same parameters keep producing the same derived structure (such as a coverage bitmap), compute it once per distinct key and keep it in a hash map.
 - pebble-081 | Per-file membership filters, built from one hash and keyed on a prefix | Keep a filter per immutable file so point lookups skip files that cannot contain the key.

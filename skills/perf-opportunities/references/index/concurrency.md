@@ -1,4 +1,4 @@
-# Lens: concurrency (480 techniques)
+# Lens: concurrency (481 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -84,9 +84,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep, mold, esbuild, Box2D, Embree)
 - duckdb-134 | Partition by key hash so every shared piece has exactly one owner | Scatter data by a few bits of the key hash into partitions. (also: mold, Polars)
 - duckdb-136 | Skip locks the data model makes unnecessary | If data is immutable after a point (sealed, finalized, read-only), or a cheap atomic flag can show that nothing has changed, read it without the mutex. (also: jemalloc, NATS)
-- duckdb-137 | Keep hot writes core-local: per-thread accumulators, per-CPU counters, padded lines | Do not have every thread write to the same counter or cache line in an inner loop. (also: Kafka, Pebble, Netty, x264)
+- duckdb-137 | Keep hot writes core-local: per-thread accumulators, per-CPU counters, padded lines | Do not have every thread write to the same counter or cache line in an inner loop. (also: Kafka, Pebble, Netty, x264, OpenBLAS)
 - duckdb-138 | Publish to shared structures in batches, or sort first to coalesce lock acquisitions | Do not take a shared lock per chunk or per row. (also: jemalloc, Jolt Physics)
-- duckdb-140 | Right-size parallelism to the data and the memory | Pick the thread count per operation from input size, available memory and plan shape. (also: mold, BLAKE3, Faiss, Polars, Redis, zstd, Embree, Eigen)
+- duckdb-140 | Right-size parallelism to the data and the memory | Pick the thread count per operation from input size, available memory and plan shape. (also: mold, BLAKE3, Faiss, Polars, Redis, zstd, Embree, Eigen, OpenBLAS)
 - duckdb-141 | Preserve order under parallelism with batch indexes and a minimum in-flight watermark | Tag each input batch with a monotonically increasing index, let threads process batches in any order, and have the sink emit or flush batches in index order once the minimum index still in flight has passed… (also: mold)
 - duckdb-142 | Hunt down the remaining serial phases | After the main loop is parallel, profile for single-threaded tails (checkpoints, data generation, destructors, memsets, schema inference, mask building, materialization) and turn each one into tasks. (also: Jolt Physics)
 - duckdb-144 | Make sequential-looking work splittable: search for split points, resync at boundaries | Find independent split points so threads need no coordination during the work.
@@ -108,7 +108,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-322 | Don't take or retake locks you don't need | Pass lock ownership into a callee (`std::unique_lock` by value) instead of unlocking and having the callee lock again. (also: Varnish, NATS)
 - duckstation-324 | Keep a persistent worker thread instead of starting and stopping it | Creating and joining threads whenever a feature toggles or media changes adds latency and failure points.
 - duckstation-326 | Produce directly into the shared ring buffer, and move heavy transforms to the consumer thread | Have the producer write into the consumer's ring buffer through a begin/end-write span.
-- eigen-114 | Prepare common data in parts and start with your own part | If all threads need the same prepared data, let each prepare one part in a shared buffer.
+- eigen-114 | Prepare common data in parts and start with your own part | If all threads need the same prepared data, let each prepare one part in a shared buffer. (also: OpenBLAS)
 - eigen-116 | Keep data per thread in a small insert-only hash table | Use the thread's identity as the key in a table with more slots than threads.
 - embree-069 | Update a tree in parallel by subtrees and finish the top serially | For a bottom-up pass, collect the nodes at a fixed small depth.
 - embree-076 | Partition chunks separately, then swap only what landed on the wrong side | To partition an array in parallel and in place, let each task partition its own chunk and report how many items went left.
@@ -132,7 +132,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-208 | Run dependent work items on separate threads, synchronised only by "how far has my dependency got" | When item N+1 depends on item N only spatially (it reads regions of N's output), give each item its own thread. (also: x264)
 - ffmpeg-209 | Parallelise a 2-D raster with top/left dependencies as a wavefront of row threads | If each cell depends on its left neighbour and on cells up to k columns ahead in the row above, rows can run on separate threads as long as each stays k+1 cells behind the row above.
 - ffmpeg-210 | Let any idle worker take the next independent task, with scratch state owned per worker | For work units with no mutual dependencies (intra-only frames, slices of a quantiser search), feed a shared task queue that any free worker pulls from, and reorder results on output.
-- ffmpeg-211 | Give each pool worker its own lock and condition, claim jobs with an atomic counter, and let the caller take a share | A slice pool where all workers sleep on one condition variable and take one mutex per job serialises on that mutex.
+- ffmpeg-211 | Give each pool worker its own lock and condition, claim jobs with an atomic counter, and let the caller take a share | A slice pool where all workers sleep on one condition variable and take one mutex per job serialises on that mutex. (also: OpenBLAS)
 - ffmpeg-213 | Break compound inputs into independent units before the parallel stage | Frame-level parallelism only helps if each dispatched item is one unit of work.
 - ffmpeg-215 | Copy only the state the next worker actually depends on, and size scratch per job rather than per thread | Frame-parallel workers hand state forward.
 - ffmpeg-216 | Give each pipeline stage its own thread and route everything through one scheduler | Turn a single-threaded "pull one item through every stage" main loop into independent stage threads (read, decode, transform, encode, write) connected by bounded queues.
@@ -174,7 +174,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-092 | Encode the owner (thread, node) in server-issued IDs for stateless forwarding | When the transport cannot pin a flow to a thread, embed the thread and node index in the identifiers you issue (encrypted).
 - h2o-093 | A small purpose-built event loop instead of a general framework | When the access patterns are known, write a minimal reactor over epoll, kqueue or poll, and do non-blocking work directly in the loop.
 - h2o-096 | Run the most recently readied work first (LIFO) for cache locality | When ordering among ready callbacks does not matter for correctness, run them newest first.
-- h2o-097 | Lazy one-time init with an acquire-load fast path | Guard lazy initialization with a flag read by an acquire load. (also: libuv, RE2, Faiss)
+- h2o-097 | Lazy one-time init with an acquire-load fast path | Guard lazy initialization with a flag read by an acquire load. (also: libuv, RE2, Faiss, OpenBLAS)
 - h2o-098 | Hold stable element pointers, not indexes into a vector another thread may grow | If a shared array can be reallocated under a lock, have long-lived references hold pointers to individually allocated, never-moving elements.
 - haproxy-103 | Give each thread its own copy; combine only on the rare read | Keep counters, lists and queues that every thread updates as one instance per thread. (also: H2O, memcached, Envoy, Dragonfly)
 - haproxy-105 | Skip locks and atomics when ownership proves nobody else can touch the data | Use the information you already have (a single-thread mode, an ownership mask, the scope of an object, a "maybe shared" flag) to decide cheaply that an object is thread-confined, and then access it with plain… (also: Netty, Seastar, crossbeam)
@@ -239,7 +239,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-108 | Skip cross-thread round trips when a version stamp says nothing changed | If an application thread must ask a background thread for state that almost never changes, publish a version counter (or volatile flag) both can read and bypass the event-and-wait when it matches.
 - kafka-110 | Never block a single-threaded loop on a slow API; probe with zero timeout and retry next iteration | A thread that multiplexes many duties must not call an API that can wait for a default timeout.
 - kafka-111 | Close completion races cheaply: check, register, check; tryLock plus a pending flag | For an operation that may become completable concurrently, try once, register on all keys, try once more.
-- kfr-049 | Divide parallel work into aligned chunks with a minimum size | Element-wise work can be split by index range among workers. (also: Filament, hashbrown, Box2D)
+- kfr-049 | Divide parallel work into aligned chunks with a minimum size | Element-wise work can be split by index range among workers. (also: Filament, hashbrown, Box2D, OpenBLAS)
 - libuv-052 | One wakeup channel per loop, built on the cheapest kernel doorbell available | Give each consumer one wakeup object shared by all its producers and handles, and implement it with the lightest primitive the OS offers: a counter fd, a user event filter or a completion post rather than a… (also: curl)
 - libuv-055 | A small fixed worker pool with intrusive work items, instead of a general-purpose or per-item OS facility | For blocking work, use a few long-lived threads, one mutex+condvar-protected queue whose nodes are embedded in the caller's request, and one coalesced notification back to the event loop. (also: DuckDB)
 - libuv-056 | Size worker pools from the deployment: a clamped knob, and CPU counts from affinity and quota | Let operators set pool size at runtime within sane bounds. (also: Rayon, oneTBB, Envoy, Netty, NATS)
@@ -269,7 +269,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-095 | Warm lazy resources on a background thread, with a lock and a cancel flag | Lazy loading moves the cost to first use, and first use can land in the middle of a frame and cause a stutter.
 - mesen2-109 | Double-buffer frames so the producer never waits on the consumer | If the producer has to hand off a frame synchronously, it stalls until the consumer is done. (also: ares)
 - mesen2-144 | Give latency-critical polling timers a higher dispatcher priority | UI frameworks run timer callbacks by priority.
-- meshopt-090 | Lend each thread one scratch block from an atomic bitmask | Reserve a fixed number of equal blocks. The outermost temporary allocation of an operation takes a block by clearing one bit in an atomic word; nested allocations bump a pointer in it; the release of the last…
+- meshopt-090 | Lend each thread one scratch block from an atomic bitmask | Reserve a fixed number of equal blocks. The outermost temporary allocation of an operation takes a block by clearing one bit in an atomic word; nested allocations bump a pointer in it; the release of the last… (also: OpenBLAS)
 - mgba-038 | Wake consumers per batch, not per item | Each condition-variable signal costs a syscall and possibly a context switch. (also: Filament, Folly)
 - mgba-056 | Adaptive vsync: wait for the display only when ahead | If a frame is already late, present it immediately.
 - mgba-148 | Put yield points at output deadlines | A loop that can spin for a long time, for example while waiting on a stall, needs a way out at points where something downstream is expecting output, such as frame ends.
@@ -321,6 +321,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-053 | Skip locked bins first, and ask the slow source only if few were locked | When searching several locked bins for a suitable block, use try-lock and pass over busy ones, counting them.
 - onetbb-054 | Use the size word at a block boundary as the lock for merging neighbours | Each free block stores its size at both ends, next to its neighbours.
 - onetbb-055 | Copy inherited state without a lock and validate it with an epoch | A child object copies a flag from its parent while a rare broadcast may be changing that flag in all descendants.
+- openblas-073 | Stop a running job with one compare-and-swap on its number | Each job gets a new even number in a slot.
 - pcsx2-035 | Size producer–consumer queues for bursty workloads | If a ring buffer between threads is smaller than the largest burst, the producer stalls waiting for the consumer, and the two threads end up running in lockstep.
 - pcsx2-050 | Wake a blocked producer only after a useful amount of room frees up | If a producer outruns its consumer, it should sleep.
 - pcsx2-051 | Tune how far a pipelined producer may run ahead | A producer/consumer pipeline needs enough queued work to hide jitter on both sides.
@@ -401,7 +402,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-159 | Defer frees, destruction and logging until after unlock, or hand them to a background thread | Under the lock, collect what must be freed, deleted or logged into a local list or buffer. (also: Varnish, Pebble, Tokio, Folly, LMDB, ClickHouse)
 - rocksdb-160 | Group commit: one leader performs the serialized step for all waiting writers | When many threads each need an expensive serialized operation (log append plus fsync), let the first arrival become leader, combine everyone queued behind it into one operation, then wake the followers.
 - rocksdb-161 | Shard contended state, and choose the shard without creating new contention | Split a structure protected by one lock into independent shards selected by hash, current CPU or a thread-local random number. (also: Pebble, HAProxy, Kafka, PostgreSQL, Folly)
-- rocksdb-162 | Give each independently written hot variable its own cache line | Pad or align per-shard, per-core and heavily written fields (counters, mutexes) to cache-line boundaries so different cores don't invalidate each other's lines. (also: H2O, NATS, Tokio, PostgreSQL, mimalloc, Aeron, Redis, nginx, HAProxy, jemalloc, Netty, PCSX2, Seastar, DuckStation, dav1d, Rayon, oneTBB, Embree, Valkey)
+- rocksdb-162 | Give each independently written hot variable its own cache line | Pad or align per-shard, per-core and heavily written fields (counters, mutexes) to cache-line boundaries so different cores don't invalidate each other's lines. (also: H2O, NATS, Tokio, PostgreSQL, mimalloc, Aeron, Redis, nginx, HAProxy, jemalloc, Netty, PCSX2, Seastar, DuckStation, dav1d, Rayon, oneTBB, Embree, Valkey, OpenBLAS)
 - rocksdb-163 | Publish an immutable, refcounted snapshot of shared state, and cache it per thread | Bundle the pointers a reader needs into one immutable object. (also: Pebble)
 - rocksdb-164 | Lock-free readers through immutable nodes and release/acquire publication | If published data is never modified or freed while readers may see it, readers need no locks.
 - rocksdb-166 | Use the weakest atomic operation that is still correct | Counters need atomicity, not ordering, so use relaxed operations. (also: ripgrep, mold)

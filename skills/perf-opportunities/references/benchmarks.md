@@ -1,4 +1,4 @@
-# Head-to-head results (21)
+# Head-to-head results (25)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -18,6 +18,10 @@ When two techniques optimise the same starting point, both were implemented agai
 - snes9x-159 beat melonds-029 | blend two packed RGB565 pixels with integer weights | R|B+G two multiplies 1.24-1.38x faster than three masked multiplies, n=64..1M, SSE2 and AVX-512 builds
 - pcsx2-067 beat dolphin-218 | compare keys of several plain fields, field by field | Comparing the key as a few wide words ran at 1.0 to 5.7x of field by field; the general memory compare at 0.1 to 1.1x, and it lost to the wide words everywhere.
 - folly-130 beat onetbb-048 | queue with many producers and many consumers | eight ticketed lanes ran at 0.42x to 0.84x of one ring with tickets and a turn number per slot, 2 to 8 threads
+- postgresql-183 beat openblas-011 | a small job asks how many processors there are | small jobs: size tested first 357-441x over asking in each call, answer kept from the first call 331-423x (0.98-1.33x between them); large jobs: 0.94-1.01x against 352-417x; both builds, 3 runs
+- the plain original beat openblas-014 | loop cut into blocks leaves a tiny last block | last two blocks of equal size 0.88-1.15x base and 0.82-1.07x native of full blocks and a small rest, blocks of 32 and 256, depth 32 to 1030, no case with a steady gain; 3 runs
+- cmsisdsp-002 beat openblas-041 | rounded-down square root of integers | 32-bit values: the double-precision instruction was 1.29-2.47x as fast in all cases, the table with one step 0.58-1.97x base and 0.74-4.33x native; 128-bit values with remainder: the library root 4.9-14.4x as fast; 3 runs
+- eigen-114 beat openblas-077 | every thread needs the same prepared data | halves published apart against whole parts with the same flags: 0.72-1.59x over 9 runs in both builds, middle value 1.01x; for the largest data 0.89-1.29x; no steady gain; 4 and 8 threads
 - envoy-013 beat uws-002 | find the handler for a path in a list of patterns | 3.9-297x vs 1.8-85x over naive (even when split on demand); 5/50/1000 patterns, found or half unknown, both builds
 - postgresql-125 beat uws-011 | find the end of a header name and make it lower case | usual names, all small, all capitals: 3.0-4.6x vs 1.1-2.0x over the full test; digits and rare signs 1.4-1.6x vs 1.1x in 16 KB, tie in 4 MB (0.94-0.98x vs 0.99-1.04x); portable 8-byte words (haproxy-086) also win or tie; both builds
 - ffmpeg-130 beat uws-014 | remove a repeated 4-byte mask from a payload | full length of 16 KB: 9.9-18x vs 7.9-14x over bytes, other lengths up to 12.6x vs 0.9-1.1x; for a mask of 0 the zero test in front of the words (tigerbeetle-025) skips the work as well; both builds

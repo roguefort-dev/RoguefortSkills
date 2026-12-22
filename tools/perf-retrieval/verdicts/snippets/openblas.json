@@ -1,0 +1,6 @@
+{
+ "volk-023": {
+  "before": "// a, b, z: n complex values as re, im, re, im ..; W even\ni = 0\nwhile i + W <= 2 * n:\n    x = a[i .. i+W];  y = b[i .. i+W]\n    p = x * duplicate_even_lanes(y)                  // ar*br, ai*br\n    q = swap_pairs(x) * duplicate_odd_lanes(y)       // ai*bi, ar*bi\n    z[i .. i+W] = subtract_even_add_odd(p, q)        // even: p - q, odd: p + q\n    i += W\nfinish pairs i/2 .. n with scalar code",
+  "after": "// needs fused multiply-add; the last bit can differ, as one rounding is gone\ni = 0\nwhile i + W <= 2 * n:\n    x = a[i .. i+W];  y = b[i .. i+W]\n    q = swap_pairs(x) * duplicate_odd_lanes(y)       // ai*bi, ar*bi\n    // even lanes: x*d - q, odd lanes: x*d + q, each rounded once\n    z[i .. i+W] = fused_mul_sub_even_add_odd(x, duplicate_even_lanes(y), q)\n    i += W\nfinish pairs i/2 .. n with scalar code"
+ }
+}

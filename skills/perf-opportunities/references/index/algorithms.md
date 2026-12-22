@@ -1,4 +1,4 @@
-# Lens: algorithms (920 techniques)
+# Lens: algorithms (923 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -172,15 +172,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-308 | Take the slow overlap-safe path only when the regions really overlap | Like `memmove` versus `memcpy`, the reverse-copy path is only needed when source and destination overlap in the direction of travel.
 - duckstation-310 | Don't reorder a priority queue for an update that ends where it started | Some "run now" operations move an event to the front of a sorted queue and then reschedule it back to roughly the same spot, which costs two linked-list walks for nothing.
 - duckstation-331 | Coalesce many small scattered writes into a few block writes at load time | If a script or patch list applies many individual writes to nearby addresses every frame, merge runs of them into masked block writes when it is parsed.
-- eigen-002 | Skip the preparation step when the data already sits in the nearest cache | Reordering the operands only pays when they would otherwise miss the cache.
-- eigen-003 | Use each stored entry of a symmetric matrix for two results at once | An entry off the diagonal of a symmetric matrix belongs to two rows.
-- eigen-004 | Compute one half of a symmetric result with rectangles and small diagonal squares | When the result is symmetric, only one half is needed.
+- eigen-002 | Skip the preparation step when the data already sits in the nearest cache | Reordering the operands only pays when they would otherwise miss the cache. (also: OpenBLAS)
+- eigen-003 | Use each stored entry of a symmetric matrix for two results at once | An entry off the diagonal of a symmetric matrix belongs to two rows. (also: OpenBLAS)
+- eigen-004 | Compute one half of a symmetric result with rectangles and small diagonal squares | When the result is symmetric, only one half is needed. (also: OpenBLAS)
 - eigen-005 | Add long inputs as a tree of blocks to gain accuracy without slowing down | Split the range in halves until a block is small, sum that block with the fast loop, and add the partial sums on the way back.
 - eigen-006 | Simplify a permutation of axes before choosing a loop | Remove axes of length one and join neighbouring axes that stay neighbours.
 - eigen-007 | Combine several reflections into one block update | A product of reflections can be written as the identity minus one product of three matrices, with a small triangle in the middle.
-- eigen-008 | Merge several updates of one matrix into a single pass | Several updates that touch the same items can share one loop.
+- eigen-008 | Merge several updates of one matrix into a single pass | Several updates that touch the same items can share one loop. (also: OpenBLAS)
 - eigen-009 | Accumulate many small rotations and apply them as one product | A sweep produces rotations of row pairs.
-- eigen-010 | Solve small diagonal triangles and leave the rest to products | Cut a triangular solve into blocks. Solve the small triangle on the diagonal, then subtract the effect of these results from all remaining rows as a plain product.
+- eigen-010 | Solve small diagonal triangles and leave the rest to products | Cut a triangular solve into blocks. Solve the small triangle on the diagonal, then subtract the effect of these results from all remaining rows as a plain product. (also: OpenBLAS)
 - eigen-011 | Cut a chain where the connection is too small to matter | If the entry that links two parts is negligible against the size of the whole problem, set it to zero.
 - eigen-013 | Reduce a tall matrix to a small square one before iterating | An iterative method on a tall matrix touches all rows in every sweep.
 - eigen-014 | Decide on a random projection, then work on the full data | Pivoting needs the current norms of all columns, which forces an update after each choice.
@@ -238,7 +238,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - esbuild-006 | Drop the sort when the traversal order is already deterministic | If items come from walking a graph in a fixed way from fixed roots, their order is stable from run to run.
 - esbuild-009 | Process everything uniformly, then subtract the exceptions | For a total or histogram that should leave out some parts, scan the entire input with a simple loop, then subtract the parts that do not count.
 - esbuild-010 | Assign reusable slots by nesting depth, then count per slot | Items in sibling scopes never coexist, so they can share numbers.
-- faiss-001 | Add a matrix-vector path for a batch of one | A general matrix product packs its inputs into a friendly layout, and that cost is spread over many right-hand sides. (also: Eigen)
+- faiss-001 | Add a matrix-vector path for a batch of one | A general matrix product packs its inputs into a friendly layout, and that cost is spread over many right-hand sides. (also: Eigen, OpenBLAS)
 - faiss-003 | Accept any split point in a range when partitioning | If a buffer must shrink to roughly k items, do not insist on exactly k.
 - faiss-004 | Select approximate top items in parallel lanes, then merge | When a small loss is acceptable, split the input into interleaved buckets, one per lane, and keep only the best N of each bucket.
 - faiss-006 | Replace the heap by counters when distances are small integers | If scores can only take a small number of integer values, keep one list per value, each limited to k entries.
@@ -598,13 +598,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-004 | Partition an array in parallel by pairing mirrored chunks | Cut the front half into chunks and pair each with the chunk at the mirrored position in the back half.
 - onetbb-006 | Test for already sorted input, and stop at the first proof against it | Before a parallel sort, check whether the input is already sorted. (also: ClickHouse)
 - onetbb-007 | Match returns with requests inside one batch | When a combined batch of cache operations holds both returned blocks and requests, hand the returned blocks directly to the requests.
+- openblas-003 | Build a complex product from three real products | A product of two complex blocks needs four real products in the direct form.
+- openblas-004 | Start each tile where its first nonzero step begins | In a product with a triangular matrix, a tile of rows has only zeros up to a known step.
+- openblas-005 | Split a factorization in halves until the leaf is tiny | Factor the first part, update the rest with it, then factor the rest in the same way.
 - opus-001 | Peel small problem sizes into closed-form special cases | When a general table-driven or iterative routine has a simple low-degree formula for the smallest sizes, dispatch those sizes to dedicated code. (also: Brotli)
 - opus-002 | Choose the enumeration order that indexes data in its natural form | For a combinatorial codebook, pick an enumeration whose rank can be computed directly from the vector as stored, so encode and decode skip conversion to and from an intermediate representation such as sorted…
 - opus-003 | Prune candidates that cannot win and shrink the survivor count | In a greedy or beam search, skip candidate moves that point away from the target while many steps remain, and cut the number of survivors carried to an expensive second stage when the first stage is accurate…
 - opus-004 | Place most units with a cheap projection before greedy refinement | In a greedy allocation that places K units one at a time with a full search per unit, place many units at once when K is large, for example by flooring a scaled projection as close to K as possible without…
 - opus-005 | Shrink the input before a costly analysis by downmixing or decimating | When an analysis such as a pitch or correlation search needs only one estimate, sum channels into one signal first, and at higher sample rates decimate by a larger factor so the search runs on the same number… (also: SoundTouch, x264, libvips)
 - opus-007 | Transform a scratch copy instead of undoing in-place transforms | If a buffer you do not own is transformed in place temporarily and then inverse-transformed to restore it, copy it into scratch and transform the copy.
-- opus-008 | Route duplicate inner loops through one optimised shared kernel | When several places compute the same dot product, correlation or FIR, express them all through one shared kernel (autocorrelation as cross-correlation with itself, per-lag inner products as one multi-lag…
+- opus-008 | Route duplicate inner loops through one optimised shared kernel | When several places compute the same dot product, correlation or FIR, express them all through one shared kernel (autocorrelation as cross-correlation with itself, per-lag inner products as one multi-lag… (also: OpenBLAS)
 - opus-009 | Choose the FFT factorisation that avoids twiddle multiplications | In a mixed-radix FFT, order stages so one runs with all twiddles equal to one and give it a multiply-free butterfly. (also: PFFFT)
 - opus-010 | Work in the logit domain to avoid exp, pow and sigmoid | Raising softmax probabilities to a power and renormalising equals softmax of scaled logits, so scale the logits instead; to sample a Bernoulli from a logit, compare it against a threshold drawn from a table…
 - pcsx2-016 | Search caches in recency order and age entries in generations | When a lookup scans a cache of expensive artifacts, check recently used entries first, because hits cluster in time.

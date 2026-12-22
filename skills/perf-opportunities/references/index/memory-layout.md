@@ -1,4 +1,4 @@
-# Lens: memory-layout (566 techniques)
+# Lens: memory-layout (571 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -44,7 +44,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-076 | Store a table of equal numbers as one number and a count | When per-block row counts or offsets are all the same except the last, keep the constant, the number of blocks and the last value.
 - clickhouse-078 | Move an argument into a call and back rather than sharing it | If a value is needed again after a call, move it into the argument list and move it back afterwards.
 - cmsisdsp-043 | Transpose the right-hand matrix into scratch so dot products read contiguous rows | Before a matrix multiply, copy the right-hand matrix transposed into a scratch buffer so every dot product walks two contiguous rows instead of one row and one strided column.
-- cmsisdsp-044 | Block and pack matrix multiply operands to fit cache levels | Split a large matrix multiply into blocks whose sizes are derived from the L1, L2 and L3 cache sizes, copy each block of both operands into contiguous packed buffers, and run a small register-tiled… (also: Eigen)
+- cmsisdsp-044 | Block and pack matrix multiply operands to fit cache levels | Split a large matrix multiply into blocks whose sizes are derived from the L1, L2 and L3 cache sizes, copy each block of both operands into contiguous packed buffers, and run a small register-tiled… (also: Eigen, OpenBLAS)
 - croaring-073 | Keep flat side arrays for whole-collection passes over a tree | If objects are found through a tree but some operations visit all of them in any order, keep a dense array of pointers plus a parallel array of small type tags.
 - croaring-075 | Use indices for links so that a copy is a block copy | If nodes refer to each other by index into arrays and not by pointer, a clone is one block copy per array.
 - croaring-076 | Move the input to the end of its own buffer and merge toward the front | To merge a second list into an array with spare room, first move the array's content up by the length of the second list.
@@ -140,7 +140,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - esbuild-038 | Store an optional index as a complemented integer whose zero value means absent | Replace a pointer to an optional number with a 32-bit field that holds the bitwise complement of the index. (also: Polars)
 - faiss-066 | Interleave records in blocks as wide as the vector unit | If a scan applies the same operation to the same field of every record, store fixed-size blocks in which field m of all records in the block is contiguous.
 - faiss-067 | Store short vectors by component so one instruction compares many | For many short vectors compared with one query, keep a second copy in which component i of all vectors is contiguous.
-- faiss-068 | Decode compressed input block by block instead of all at once | If a computation needs values in a wide format but the input is stored in a narrow one, do not convert the entire input first.
+- faiss-068 | Decode compressed input block by block instead of all at once | If a computation needs values in a wide format but the input is stored in a narrow one, do not convert the entire input first. (also: OpenBLAS)
 - faiss-069 | Store only the triangle of a pairwise table | When a table of interactions between M groups is symmetric, or only earlier groups are ever combined with later ones, store only those blocks.
 - faiss-070 | Read large records in place and gather only small ones | Copying scattered records into a contiguous buffer helps small records, because the copy is cheap and later access is sequential.
 - faiss-071 | Size per-request tables by what is visited | If a request touches only P of L partitions, do not allocate one entry per partition.
@@ -155,8 +155,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-191 | Permute by reading through the index table, not writing through it | When data must be reordered through a permutation table, store the inverse table so the loop writes sequentially and reads at random (out[i] = in[lut[i]]) instead of reading sequentially and writing at random…
 - ffmpeg-193 | Restructure nested loops so the inner loop walks memory sequentially | When an index formula makes the inner loop hop between distant addresses, or a blocked loop revisits the same rows once per column strip, reorder the loops (or unroll by the hop period) so that each stream is… (also: dav1d, Redis, Faiss)
 - ffmpeg-196 | Shrink scratch arrays to the narrowest element type and the real block width | Size temporary tables for the value range they actually hold (flags and small levels as bytes, coefficients as 16-bit when they fit) and give scratch buffers a stride matching the block, not the maximum frame.
-- ffmpeg-198 | Have the producer store data in the order the SIMD kernel consumes it | If a transform's first step is a transpose or interleave of its input, move that permutation into the code that fills the block: write each coefficient directly to its permuted position using a permuted scan…
-- fftw-027 | Copy strided data into a small contiguous buffer before working on it | For columns or other large-stride access, copy a batch into a compact buffer, run the kernel there and copy back. (also: x264)
+- ffmpeg-198 | Have the producer store data in the order the SIMD kernel consumes it | If a transform's first step is a transpose or interleave of its input, move that permutation into the code that fills the block: write each coefficient directly to its permuted position using a permuted scan… (also: OpenBLAS)
+- fftw-027 | Copy strided data into a small contiguous buffer before working on it | For columns or other large-stride access, copy a batch into a compact buffer, run the kernel there and copy back. (also: x264, OpenBLAS)
 - fftw-028 | Space buffers off the power of two | When several working arrays are used together, choose the distance between them so that it is not a multiple of a large power of two.
 - fftw-029 | Transpose in tiles, through a buffer when strides conflict | Split a transpose or strided copy into square tiles whose source and target fit in cache together. (also: Polars)
 - fftw-030 | Reorder loops and tables together so both are read sequentially | If one loop order makes data sequential but the coefficient table strided, swap the loops and regenerate the table in the new order.
@@ -212,7 +212,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - hashbrown-048 | Keep in a handle only what later steps cannot get back cheaply | A handle returned by a search often carries the inputs of the search.
 - highway-087 | Hash with a bijection so that the bucket number already verifies part of the key | If the hash is a bijection, equal hashes mean equal keys.
 - highway-089 | Store sorted keys as offsets from a per-node base in the narrowest width that fits | Keys that are neighbours in sorted order are usually close in value.
-- highway-091 | Offset parallel streams within a page so they do not fight for the same cache sets | Buffers whose start addresses are equal modulo the page size map to the same L1 sets.
+- highway-091 | Offset parallel streams within a page so they do not fight for the same cache sets | Buffers whose start addresses are equal modulo the page size map to the same L1 sets. (also: OpenBLAS)
 - highway-092 | Collect a full cache line of results locally and write it past the cache | If outputs are produced slowly, one scalar at a time, gather one line in a small aligned buffer.
 - highway-093 | Place all synchronisation state in one aligned block with a fixed maximum size | Set an upper bound for the number of workers and embed their state as an array in the pool object.
 - highway-094 | Pad every row of a multi-dimensional array to a multiple of the vector size | Store shape and stride separately. Round up the length of the innermost dimension so that each row begins at an aligned address and may be read to the end of the last vector. (also: libjpeg-turbo)
@@ -251,7 +251,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-024 | Lay out your public buffer type to be binary-identical to the OS structure | Define the library's buffer or descriptor type with exactly the field order and types of the native scatter/gather struct on each platform, so arrays can be handed to the kernel without conversion.
 - libuv-025 | Remove an index table whose mapping is always the identity | If an indirection array maps slot i to entry i, fill it once at setup or eliminate it entirely, instead of rewriting or reading through it on every operation.
 - libvips-064 | Keep a short list for each class next to the large common table | A global hash of all properties is right for finding one of them.
-- liquiddsp-069 | Order matrix multiply loops so the innermost loop is unit-stride | For row-major matrices, use the i-k-j loop order: broadcast one element of the left matrix and accumulate it times a contiguous row of the right matrix into a contiguous output row, instead of a dot product… (also: CMSIS-DSP)
+- liquiddsp-069 | Order matrix multiply loops so the innermost loop is unit-stride | For row-major matrices, use the i-k-j loop order: broadcast one element of the left matrix and accumulate it times a contiguous row of the right matrix into a contiguous output row, instead of a dot product… (also: CMSIS-DSP, OpenBLAS)
 - lmdb-029 | Write a length-prefixed slice from the middle of an array without copying | A record format wants a count followed by values, and the values already lie in a larger array. (also: uWebSockets)
 - lmdb-032 | Keep small offsets in key order and let the items lie in any order | Divide a page into an array of offsets that grows from the front and items that are added from the back.
 - lmdb-033 | Drop offsets and headers when all entries have the same size | If every key in a table has the same size and there is no separate value, store the keys as a plain array and keep the size once per table.
@@ -356,6 +356,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-045 | Audit the per-connection memory of library defaults | Libraries can quietly allocate large state for each session for features you never use.
 - onetbb-025 | Keep wait queues in one global table, hashed by address | A lock needs a wait queue only while somebody waits.
 - onetbb-026 | Grow an array by adding segments that double in size | Store a growing array as a short table of segments, each as large as all earlier ones together. (also: Cap'n Proto)
+- openblas-055 | Mirror the stored half while packing, so the general kernel can be used | If only half of a symmetric table is stored, let the packing step fetch the missing items from their mirror position.
+- openblas-056 | Read a few columns at a time when merging many streams | When many source streams are merged into one buffer, do not advance all of them together.
+- openblas-057 | Apply pending swaps while the data is being copied | If rows must be exchanged and then copied to a work buffer, do both in one pass.
+- openblas-058 | Build a strip of results in a dense buffer, then add it to the spread-out output | If the output lies in memory with gaps, compute a strip of it in a small dense buffer.
+- openblas-062 | Measure several addresses for a hot buffer and keep the best | For a buffer that must fill most of a physically indexed cache, map more memory than needed.
 - opus-097 | Store identical lookup-table rows once and index into them | When generated or computed tables contain many identical rows, emit each distinct row once, trimmed to its useful length and stored in the narrowest type, and use a small index of offsets or aliases.
 - pcsx2-010 | Group hot lookup tables into one cache-aligned block | Placing related hot tables as separate globals lets the linker scatter them. (also: fmt)
 - pcsx2-014 | Store entries by value in a sorted array and binary-search it | A vector of pointers to separately allocated records costs a pointer chase and a likely cache miss per comparison. (also: LMDB)

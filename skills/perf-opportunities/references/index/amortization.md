@@ -50,7 +50,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-022 | Buffer samples per thread or core and digest them in batches | When folding one sample into a summary is expensive, append raw samples to a small local buffer.
 - folly-023 | Hold samples for the common divisor of all bucket widths | A multi-resolution time series only has to place a sample in the right bucket.
 - folly-025 | Return queue capacity in batches | In a bounded queue, let producers count what they add and consumers count what they remove.
-- folly-028 | Skip the restore step between tasks with the same context | When consecutive tasks need the same ambient state, change it only when the next task differs. (also: oneTBB)
+- folly-028 | Skip the restore step between tasks with the same context | When consecutive tasks need the same ambient state, change it only when the next task differs. (also: oneTBB, OpenBLAS)
 - h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS, Netty, Envoy, memcached, FFmpeg, Seastar, Cap'n Proto, uWebSockets, Dragonfly)
 - h2o-023 | Accumulate control-plane changes and reconcile them once | Do not issue a kernel call for every interest change or submission.
 - h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL, Varnish, HAProxy, Snes9x, Netty, Kafka)

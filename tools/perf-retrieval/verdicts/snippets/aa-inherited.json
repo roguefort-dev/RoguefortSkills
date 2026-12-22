@@ -1842,5 +1842,9 @@
  "pcsx2-180": {
   "before": "fn collect(items, keep, heap) {\n  let head = null, tail = null\n  for x in items {\n    if keep(x) {\n      let node = heap.alloc({ value: x, next: null })     // one per item\n      if tail == null { head = node } else { tail.next = node }\n      tail = node\n    }\n  }\n  return head\n}",
   "after": "fn collect(items, keep, heap) {\n  let buf = { data: [], cap: 32, on_heap: false }         // first part on the stack\n  for x in items {\n    if keep(x) {\n      if buf.data.length == buf.cap {\n        buf.cap *= 2\n        buf = heap.alloc({ data: buf.data.slice(), cap: buf.cap, on_heap: true })\n      }\n      buf.data.push(x)\n    }\n  }\n  return buf\n}"
+ },
+ "volk-023": {
+  "before": "fn accumulate(n, ar, ai, br, bi) {\n  let re = 0\n  let im = 0\n  for i in 0..n {\n    let t = ai[i] * bi[i]\n    let u = ai[i] * br[i]\n    re += ar[i] * br[i] - t              // product first, then the sum\n    im += ar[i] * bi[i] + u\n  }\n  return [re, im]\n}",
+  "after": "fn accumulate(n, ar, ai, br, bi) {\n  let re = 0\n  let im = 0\n  for i in 0..n {\n    re -= ai[i] * bi[i]                  // each line is one multiply-add\n    re += ar[i] * br[i]\n    im += ai[i] * br[i]\n    im += ar[i] * bi[i]\n  }\n  return [re, im]                        // rounding can differ\n}"
  }
 }

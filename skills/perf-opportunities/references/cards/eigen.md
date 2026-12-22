@@ -3,28 +3,28 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### eigen-NNN " eigen.md
 
 ### eigen-002 — Skip the preparation step when the data already sits in the nearest cache
-Lens: algorithms · Source: Eigen
+Lens: algorithms · Source: Eigen · Also: OpenBLAS
 Principle: Reordering the operands only pays when they would otherwise miss the cache. Measure the span of each operand, including the gaps of its stride. If all spans fit the first cache, run the kernel on the original memory.
 Why it is faster: A small product reads each number only a few times, so the copy costs as much as the arithmetic. Without it there are no buffers to allocate and no second pass over the data.
 Applies elsewhere: Web / backend: For ten rows, scan the array and do not build a hash table. • Native / systems: Sort short arrays by insertion, search short lists linearly, and leave the heavy method to long inputs. • Audio / DSP / graphics: Filter short signals directly in the time domain; use the transform only for long ones. • Embedded: Skip a DMA setup for a transfer of a few words.
 Watch out: Both paths must agree on special values and on whether the old result is kept. Measure the limit on each processor family; the project uses different rules for x86 and AArch64. Measured for this catalogue on a Ryzen 9 7900X: without fused multiply-add it ran at 0.54-0.81x of a packing product for 2 or 13 rows and 0.34-0.53x for one column; no gain from 128 rows
-Seen in Eigen: 94e1629a1b 2008-05-22 Small products of run-time size fall back to the ordinary product without blocking. • 22083dd393 2026-12-14 Added a kernel that reads float and double operands in place. A comment states the rule: each operand spans at most the first cache, so that no stride makes its columns evict each other. The changelog lists it for x86-64 and AArch64. • 3a3f21ac43 2026-12-15 Extended it to complex numbers.
+Seen in Eigen: 94e1629a1b 2008-05-22 Small products of run-time size fall back to the ordinary product without blocking. • 22083dd393 2026-12-14 Added a kernel that reads float and double operands in place. A comment states the rule: each operand spans at most the first cache, so that no stride makes its columns evict each other. The changelog lists it for x86-64 and AArch64. • 3a3f21ac43 2026-12-15 Extended it to complex numbers. • Also seen in OpenBLAS (openblas-001): cdc668d82b 2018-12-13 A direct single-precision kernel for AVX-512 without copies, used for alpha 1 and beta 0; the limit is measured apart for one thread and for many threads. • 5dc7c3c8e5 2021-08-02 Gives each processor its own test function that decides when the small path is used, in place of one fixed limit. • 7a6fa699f2 2024-03-04 Small-matrix kernels for ARM with scalable vectors. • 5df59af80e 2026-10-01 The small kernels are not called when alpha is zero.
 
 ### eigen-003 — Use each stored entry of a symmetric matrix for two results at once
-Lens: algorithms · Source: Eigen
+Lens: algorithms · Source: Eigen · Also: OpenBLAS
 Principle: An entry off the diagonal of a symmetric matrix belongs to two rows. In one pass over the stored half, add it to one output directly and collect the mirrored contribution in a running sum.
 Why it is faster: Only half of the matrix is read from memory, and for large matrices that traffic is the limit. The amount of arithmetic stays the same.
 Applies elsewhere: Web / backend: Compute per-user totals from a table of pairwise scores that stores each pair once. • Native / systems: Evaluate forces between pairs of particles once and apply them to both. • Audio / DSP / graphics: Apply a symmetric 2-D kernel or a covariance matrix with half the coefficient reads. • Embedded: Halves the flash or external RAM reads for a symmetric model matrix.
 Watch out: The pass writes to scattered outputs, so threads need private output arrays. For small matrices that fit the cache a full matrix with plain rows can be faster.
-Seen in Eigen: de014efdaf 2009-02-21 Added a product of a self-adjoint matrix and a vector as a separate routine. • 713c92140c 2009-07-23 Improved it so that the message calls it faster and ready for use. • 9b196f6575 2026-09-12 The 1-norm of a self-adjoint matrix is computed the same way, two columns at a time in one pass, which according to the comment halves the traffic on the sums.
+Seen in Eigen: de014efdaf 2009-02-21 Added a product of a self-adjoint matrix and a vector as a separate routine. • 713c92140c 2009-07-23 Improved it so that the message calls it faster and ready for use. • 9b196f6575 2026-09-12 The 1-norm of a self-adjoint matrix is computed the same way, two columns at a time in one pass, which according to the comment halves the traffic on the sums. • Also seen in OpenBLAS (openblas-007): d711906e3e 2025-04-11 Kernels for symmetric matrix-vector products on 64-bit ARM: four columns are loaded once, and each loaded vector goes into both the output update and four dot products.
 
 ### eigen-004 — Compute one half of a symmetric result with rectangles and small diagonal squares
-Lens: algorithms · Source: Eigen
+Lens: algorithms · Source: Eigen · Also: OpenBLAS
 Principle: When the result is symmetric, only one half is needed. Cut it into full rectangles, which the general kernel handles, and small squares on the diagonal, which go through a tiny buffer from which only the wanted half is copied.
 Why it is faster: Almost half of the work disappears. Because the general kernel writes only to full tiles, it needs no test in its inner loop. The wasted work is limited to the small squares.
 Applies elsewhere: Web / backend: Compute pairwise similarities for blocks i >= j only, and mirror them on read. • Native / systems: Use it for covariance matrices, Gram matrices and collision tests between all pairs. • Audio / DSP / graphics: Compute autocorrelation matrices for linear prediction by halves. • Embedded: Saves nearly half the multiplications of a Kalman covariance update.
 Watch out: The other half holds old values, so readers must know this. The square size should match the tile of the kernel. Measured for this catalogue on a Ryzen 9 7900X: for 8 rows of 8 it ran at 0.65-0.76x of the full product; computing the diagonal tiles pair by pair instead of in a buffer was never slower (1.4-8.3x)
-Seen in Eigen: a81388fae9 2009-07-23 Added the rank-k update. A tile that crosses the diagonal is computed into a temporary block, and then only its triangle is copied. • e2e4ebc936 2026-12-18 Lets the kernel overwrite that temporary block instead of clearing it first, where that pays.
+Seen in Eigen: a81388fae9 2009-07-23 Added the rank-k update. A tile that crosses the diagonal is computed into a temporary block, and then only its triangle is copied. • e2e4ebc936 2026-12-18 Lets the kernel overwrite that temporary block instead of clearing it first, where that pays. • Also seen in OpenBLAS (openblas-022): 342bbc3871 2011-01-24 Present at the start: the kernel for symmetric updates calls the product kernel for the parts beside the diagonal and uses a buffer on the stack for the tiles on it. • 7e876d53bd 2026-09-25 A product that writes one triangle used one matrix-vector product per column; it now runs the blocked driver with this kernel. For n = 1600 and k = 128 the message gives 18.7 to 5.14 ms on one thread.
 
 ### eigen-005 — Add long inputs as a tree of blocks to gain accuracy without slowing down
 Lens: algorithms · Source: Eigen
@@ -51,12 +51,12 @@ Watch out: The order of the reflections decides whether the triangle is lower or
 Seen in Eigen: 22d07ec2e3 2010-06-17 Added blocking to the QR decomposition with this kind of block update. • 8846aa6d1b 2014-09-04 Applies stored sequences of reflectors by blocks. The comments show how the triangular factor is built. • 3ce1165d98 2026-12-14 Chooses by problem size whether blocks are used. The comment weighs the cost of the triangular factor against the passes over the target.
 
 ### eigen-008 — Merge several updates of one matrix into a single pass
-Lens: algorithms · Source: Eigen
+Lens: algorithms · Source: Eigen · Also: OpenBLAS
 Principle: Several updates that touch the same items can share one loop. Combine the factors that depend only on the column first, so that each item needs one addition of two products.
 Why it is faster: The matrix is loaded and stored once instead of three times. Combining the factors first also removes multiplications from the inner loop.
 Applies elsewhere: Web / backend: Apply all field changes of a record in one write. • Native / systems: Fuse loops over the same array when the later ones need only the same item. • Audio / DSP / graphics: Apply gain, offset and matrix to pixels in one pass. • Embedded: Fewer load and store cycles also save energy.
-Watch out: A step may use only values that the same pass has not yet changed. Many merged streams can exceed the registers.
-Seen in Eigen: f7001a24dc 2026-07-05 Fuses the update for a 2 by 2 pivot. The comment says that this halves the operations and touches the trailing triangle once instead of three times.
+Watch out: A step may use only values that the same pass has not yet changed. Many merged streams can exceed the registers. A sum of scaled columns is such a case: add four columns per pass, so that the output is loaded and stored once for four.
+Seen in Eigen: f7001a24dc 2026-07-05 Fuses the update for a 2 by 2 pivot. The comment says that this halves the operations and touches the trailing triangle once instead of three times. • Also seen in OpenBLAS (openblas-028): 7b1ec93c47 2026-09-18 The matrix-vector product for RISC-V takes four columns per pass, so the output is loaded and stored once per block of columns. • 6a23c36313 2026-06-02 Handles two columns at once; the message gives up to 1.5 times. • cb66aca707 2025-10-22 The rank-one update for scalable vectors walks three columns together and shares the load of the vector.
 
 ### eigen-009 — Accumulate many small rotations and apply them as one product
 Lens: algorithms · Source: Eigen
@@ -67,12 +67,12 @@ Watch out: The product does more arithmetic than the single rotations, so it pay
 Seen in Eigen: a31de4778d 2026-02-25 Collects 32 left rotations per block in the singular value sweep. The comment derives the threshold from the second cache: blocks pay once the size exceeds the square root of a quarter of its bytes, which is where a square matrix of 4-byte numbers stops fitting.
 
 ### eigen-010 — Solve small diagonal triangles and leave the rest to products
-Lens: algorithms · Source: Eigen
+Lens: algorithms · Source: Eigen · Also: OpenBLAS
 Principle: Cut a triangular solve into blocks. Solve the small triangle on the diagonal, then subtract the effect of these results from all remaining rows as a plain product.
 Why it is faster: Only the small triangles have the slow chain of dependent steps. Nearly all of the arithmetic moves to a product, which runs in vectors and in blocks.
 Applies elsewhere: Web / backend: Process dependent jobs in small groups and run the independent rest in bulk. • Native / systems: Use it for substitution, for prefix-dependent tables and for band solvers. • Audio / DSP / graphics: Apply long recursive filters as short recursions plus block convolutions. • Embedded: Even blocks of four rows allow unrolled multiply-accumulate loops.
 Watch out: The block should fit the first cache. For very small systems the plain loops are best. A zero on the diagonal must be handled before. Measured for this catalogue on a Ryzen 9 7900X: for one right side it ran at 0.45-1.22x of a row-by-row solve with sums in lanes; the gain (2.2-2.6x) needs many right sides, 256 unknowns and fused multiply-add
-Seen in Eigen: e77ccf2928 2008-07-26 Rewrote the solver so that it uses the fast matrix-vector product; the message says up to 6 times faster. • f4112dcff3 2009-07-25 Did the same for many right-hand sides with the packed matrix kernel; the message calls it very fast for lower triangles.
+Seen in Eigen: e77ccf2928 2008-07-26 Rewrote the solver so that it uses the fast matrix-vector product; the message says up to 6 times faster. • f4112dcff3 2009-07-25 Did the same for many right-hand sides with the packed matrix kernel; the message calls it very fast for lower triangles. • Also seen in OpenBLAS (openblas-006): 342bbc3871 2011-01-24 Present at the start: the triangular solve for one vector works in groups of a fixed number of rows, with vector operations inside the triangle and a matrix-vector product for the rest.
 
 ### eigen-011 — Cut a chain where the connection is too small to matter
 Lens: algorithms · Source: Eigen
@@ -299,12 +299,12 @@ Watch out: Zero times infinity or NaN is NaN, so the padding changes results whe
 Seen in Eigen: f95b77be62 2009-07-27 The triangular product packs a micro block while filling the opposite part with zeros, through an extra copy to a small buffer, as its comment explains. • 6efa8cd44e 2026-10-31 Walks horizontal panels instead of vertical ones. Each output panel is then updated once and not about half as many times as there are panels, with the same packed data and arithmetic.
 
 ### eigen-080 — Find the maximum with vectors and locate its position only once
-Lens: simd · Source: Eigen
+Lens: simd · Source: Eigen · Also: OpenBLAS
 Principle: To find the index of the largest item, compare whole vectors with the best value so far and note only which block improved it. After the loop, search that one block for the position.
 Why it is faster: Updates of the index inside vectors need extra lanes and conversions. New maxima become rare after the first items, so the test is almost always false and well predicted.
 Applies elsewhere: Web / backend: Find the slowest request in a log batch: compare blocks, then locate it. • Native / systems: Use it for pivot search, arg-min over costs and nearest neighbour over distances. • Audio / DSP / graphics: Find the peak of a spectrum or a correlation. • Embedded: With a DSP maximum instruction, search for the position afterwards.
 Watch out: On sorted ascending input every block improves the result, so the test does not help. Ties and NaN need a clear rule; here the first of equal values wins and NaN is excluded. Measured for this catalogue on a Ryzen 9 7900X: on rising lists it lost to a position per lane (4.2-4.8x against 5.2-5.9x base, 6.4-7.4x against 10-11x native)
-Seen in Eigen: d0b490ee09 2025-06-06 Added a common search for the largest or smallest coefficient. It stores the start of the improving packet and scans this packet after the loop.
+Seen in Eigen: d0b490ee09 2025-06-06 Added a common search for the largest or smallest coefficient. It stores the start of the improving packet and scans this packet after the loop. • Also seen in OpenBLAS (openblas-008): f63deae9de 2017-02-07 The kernel for ThunderX2 takes the maximum of blocks of 64 floats, remembers the block of the best value and scans that block for the position.
 
 ### eigen-082 — Treat arrays of booleans as byte lanes
 Lens: simd · Source: Eigen
@@ -347,12 +347,12 @@ Watch out: Readers must use the count of used items and not the next start. Pack
 Seen in Eigen: 7706bafcfd 2011-09-08 Added room per inner vector and a separate count of used entries to the main sparse matrix class. • 178858f1bd 2009-01-19 Added a separate matrix class with one growing vector per row or column, made for fast assembly as the message says.
 
 ### eigen-114 — Prepare common data in parts and start with your own part
-Lens: concurrency · Source: Eigen
+Lens: concurrency · Source: Eigen · Also: OpenBLAS
 Principle: If all threads need the same prepared data, let each prepare one part in a shared buffer. Each thread then begins with its own part and takes the parts of the others in turn.
 Why it is faster: The preparation is done once instead of once per thread. By the time a thread needs the parts of others, they are usually ready, so little time is lost waiting.
 Applies elsewhere: Web / backend: Let workers build parts of a common index and publish them. • Native / systems: Use it for the build side of a parallel hash join. • Audio / DSP / graphics: Threads decode different tiles that all of them read later. • Embedded: Two cores can each prepare half of a table.
-Watch out: Publish each part with release and read the flag with acquire order. The buffer may be reused only after all threads have finished with it. Measured for this catalogue on a Ryzen 9 7900X: for small shared data or many rows per thread it gave only 0.9-1.5x over each thread preparing everything
-Seen in Eigen: 6924bf2e99 2010-02-26 Restructures the parallel matrix product around one shared packed block to which each thread contributes. A sketch that is still disabled in this commit starts with the thread's own part and then goes on to the others. • 97605c7b27 2016-05-13 The later tensor version weighs packing in parallel against packing in sequence, and its comments discuss parallelism and locality.
+Watch out: Publish each part with release and read the flag with acquire order. The buffer may be reused only after all threads have finished with it. Measured for this catalogue on a Ryzen 9 7900X: for small shared data or many rows per thread it gave only 0.9-1.5x over each thread preparing everything. With one flag per owner and reader, which the reader clears, a buffer can be used again without a meeting of all threads.
+Seen in Eigen: 6924bf2e99 2010-02-26 Restructures the parallel matrix product around one shared packed block to which each thread contributes. A sketch that is still disabled in this commit starts with the thread's own part and then goes on to the others. • 97605c7b27 2016-05-13 The later tensor version weighs packing in parallel against packing in sequence, and its comments discuss parallelism and locality. • Also seen in OpenBLAS (openblas-068): 342bbc3871 2011-01-24 Present at the start: each thread packs its share of the second operand and puts the address in one flag per reader, spaced by a cache line; readers spin on the flag and clear it after the last use. • 97ce6bbce2 2020-02-29 Puts the memory barriers in the right places: after the wait loops, before a buffer is published and before a flag is cleared. • Also seen in OpenBLAS (openblas-069): 342bbc3871 2011-01-24 Present at the start: after packing its own part, a thread goes through the parts of the others beginning with its neighbour and wraps round at the last one.
 
 ### eigen-116 — Keep data per thread in a small insert-only hash table
 Lens: concurrency · Source: Eigen
@@ -363,12 +363,12 @@ Watch out: The identity of a finished thread may be given to a new one, as the p
 Seen in Eigen: e3dec4dcc1 2019-09-09 Added such a container that does not need thread-local storage of the system. The comments give the argument for the simple insertion and use a lock only when the table is full.
 
 ### eigen-119 — Split work by items and not by rows
-Lens: scheduling · Source: Eigen
+Lens: scheduling · Source: Eigen · Also: OpenBLAS
 Principle: Rows can have very different lengths. The array of row starts is already a running total of the work. Search in it for equal shares and cut the rows there.
 Why it is faster: The slowest thread decides the total time. A binary search per thread gives nearly equal shares at no extra memory.
 Applies elsewhere: Web / backend: Split a large export by bytes and not by the number of customers. • Native / systems: Split a graph by edges or a join by the size of its key groups. • Audio / DSP / graphics: Split image rows by the number of coded bits. • Embedded: Divide jobs between two cores by measured cost.
-Watch out: One huge row cannot be cut this way. Rows may also cost something themselves, so add a constant per row if many are empty. Measured for this catalogue on a Ryzen 9 7900X: with rows of one length it ties with equal numbers of rows; ranges with stealing came close or led (0.76-1.31x)
-Seen in Eigen: 76beb092c5 2026-06-06 Threads get parts with about equal numbers of entries for row and column storage. The comments call it a balanced partition by entries that uses the array of starts. • 53b930887d 2015-06-26 The step before it: equal numbers of rows per thread, only above 20,000 entries, a limit that the comment says was found on Poisson problems.
+Watch out: One huge row cannot be cut this way. Rows may also cost something themselves, so add a constant per row if many are empty. Measured for this catalogue on a Ryzen 9 7900X: with rows of one length it ties with equal numbers of rows; ranges with stealing came close or led (0.76-1.31x) If the rows grow evenly, as in a triangle, a square root gives the borders without a table of row starts.
+Seen in Eigen: 76beb092c5 2026-06-06 Threads get parts with about equal numbers of entries for row and column storage. The comments call it a balanced partition by entries that uses the array of starts. • 53b930887d 2015-06-26 The step before it: equal numbers of rows per thread, only above 20,000 entries, a limit that the comment says was found on Poisson problems. • Also seen in OpenBLAS (openblas-079): 342bbc3871 2011-01-24 Present at the start: the splitters for symmetric updates and symmetric matrix-vector products compute the width of each range with a square root and round it to the kernel width. • 7e876d53bd 2026-09-25 The driver for products that write one triangle uses column ranges of equal area.
 
 ### eigen-122 — Distribute the remainder instead of leaving it to the last thread
 Lens: scheduling · Source: Eigen

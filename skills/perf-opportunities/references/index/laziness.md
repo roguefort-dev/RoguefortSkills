@@ -1,4 +1,4 @@
-# Lens: laziness (434 techniques)
+# Lens: laziness (435 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -27,7 +27,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-007 | Save the inputs of the last step and decide its variant later | When a computation ends in one step that has several variants, stop just before that step and keep its inputs in a small record.
 - box2d-016 | Merge groups at once, smaller into larger, and postpone splits until they matter | Joining two groups is cheap if members of the smaller one are moved.
 - brotli-022 | Check once whether a selector map is constant, then use a loop that never evaluates the selector | If a table chosen per item turns out to be the same for every selector value, find that out when the map is loaded and run a loop with the table fixed.
-- brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic. (also: Eigen)
+- brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic. (also: Eigen, OpenBLAS)
 - brotli-025 | Detect regions that cannot benefit and route them around the expensive stage | Some embedded data, for example base64 text or already compressed payloads, never yields matches.
 - capnp-009 | Once a placeholder has resolved, create new requests directly on the real target | A proxy for something not yet known has to accept requests in a general form.
 - clickhouse-021 | Return repeated rows as an index column over the original data | A join or an expansion that repeats rows can output the original column plus an array of row numbers.
@@ -270,6 +270,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-008 | Create a second accumulator only if the halves really overlap | In a divide-and-conquer reduction the right half needs its own accumulator only while the left half is still running.
 - onetbb-009 | Grow a lock-free lookup table by chaining a larger one in front | For a table that only gains entries, do not rehash.
 - onetbb-010 | Keep granted resources until somebody else asks for them | When a client stops using its share of a limited resource, only mark the grant as inactive if nobody else is waiting.
+- openblas-010 | Collect row swaps and apply them to finished columns in one pass | Finished columns are not read again by the main algorithm.
 - opus-011 | Do not clear buffer regions that no consumer reads | Remove zeroing of array regions that nothing reads, write the payload first and pad only the bytes actually left over, and let the routine that processes the active range zero the inactive part itself instead…
 - opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp, libjpeg-turbo)
 - opus-013 | Recompute derived values only for entries that changed | When a pass conditionally modifies some entries of an array, refresh their derived values inside the modifying branch instead of recomputing every entry afterwards, and delete per-element conversions that a…

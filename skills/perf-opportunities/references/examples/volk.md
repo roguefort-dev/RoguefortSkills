@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (41 cards)
+# Before/after examples for volk cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -538,6 +538,34 @@ for (i=0; i<t; i+=4) {
 }
 for (i=t/2; i<_n; i++)
     _y[i] = _v0[i] * _v1[i];
+```
+
+## volk-023 — Fold the complex multiply's addsub into a fused multiply-add-subtract
+
+### Generic form
+Before:
+```text
+// a, b, z: n complex values as re, im, re, im ..; W even
+i = 0
+while i + W <= 2 * n:
+    x = a[i .. i+W];  y = b[i .. i+W]
+    p = x * duplicate_even_lanes(y)                  // ar*br, ai*br
+    q = swap_pairs(x) * duplicate_odd_lanes(y)       // ai*bi, ar*bi
+    z[i .. i+W] = subtract_even_add_odd(p, q)        // even: p - q, odd: p + q
+    i += W
+finish pairs i/2 .. n with scalar code
+```
+After:
+```text
+// needs fused multiply-add; the last bit can differ, as one rounding is gone
+i = 0
+while i + W <= 2 * n:
+    x = a[i .. i+W];  y = b[i .. i+W]
+    q = swap_pairs(x) * duplicate_odd_lanes(y)       // ai*bi, ar*bi
+    // even lanes: x*d - q, odd lanes: x*d + q, each rounded once
+    z[i .. i+W] = fused_mul_sub_even_add_odd(x, duplicate_even_lanes(y), q)
+    i += W
+finish pairs i/2 .. n with scalar code
 ```
 
 ## volk-024 — Do complex arithmetic on split real and imaginary planes via de-interleaving loads

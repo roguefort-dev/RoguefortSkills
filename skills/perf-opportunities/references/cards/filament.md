@@ -475,12 +475,12 @@ Watch out: Visible seams appear when neighbouring tiles choose different counts;
 Seen in Filament: d3f5164fc 2020-06-25 Introduced depth of field with minimum and maximum blur per tile, dilated to neighbouring tiles. • 27c4174ab 2020-07-07 Changed ring density so samples fell from 25 to 21 on mobile and from 49 to 37 on desktop, and improved the fast path for simple tiles. The effect runs about 0.5 ms faster overall, with better quality. • a0c2edd1a 2021-03-25 Derives the ring count from the tile's kernel size, per tile rather than per pixel to avoid divergence. The gain is significant when the maximum ring count is large.
 
 ### filament-088 — Peel the first loop iteration when it has nothing to merge with
-Lens: gpu-rendering · Source: Filament
+Lens: gpu-rendering · Source: Filament · Also: OpenBLAS
 Principle: Loops that combine each step with the accumulated result need an empty initial state and a merge that does nothing on the first pass. Run the first step separately and let it write the accumulator directly.
 Why it is faster: The initialisation and one full merge vanish, and the special case for the first step leaves the loop body, which also shortens every other iteration. It trades a few more instructions of code for less executed work.
 Applies elsewhere: Web / backend: Joining strings with a separator: emit the first item before the loop. • Native / systems: Reductions such as minimum, maximum and union that lack a natural empty value. • Audio / DSP / graphics: Ring gathers, layered blending and temporal accumulation. • Embedded: Checksum and filter loops with a warm-up step.
 Watch out: Handle an input of zero steps explicitly. For large bodies, check that duplicating the code does not hurt the instruction cache.
-Seen in Filament: a59f4dd3f 2021-03-17 The outermost bokeh ring now writes the previous bucket directly, skipping one merge and the initialisation. A constant argument selects the behaviour, so the branch is resolved at compile time.
+Seen in Filament: a59f4dd3f 2021-03-17 The outermost bokeh ring now writes the previous bucket directly, skipping one merge and the initialisation. A constant argument selects the behaviour, so the branch is resolved at compile time. • Also seen in OpenBLAS (openblas-038): 317ff27cda 2020-08-28 The POWER10 kernels use the instruction that writes a product for the first step and the accumulating one for the rest, so the accumulators need no clearing.
 
 ### filament-089 — Send a compact frame and derive the redundant vectors where they are used
 Lens: gpu-rendering · Source: Filament

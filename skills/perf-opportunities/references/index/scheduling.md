@@ -1,4 +1,4 @@
-# Lens: scheduling (190 techniques)
+# Lens: scheduling (193 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-097 | Use a fence of bytes instead of waiting for an empty queue | Count all bytes that were ever queued and all bytes that were ever written.
 - dragonfly-099 | Force a rest when background work has used its share | Add up the real time that a background job has run in this burst.
 - dragonfly-101 | Refuse background work when its queue is long | Moving an entry to disk is useful but not required.
-- eigen-119 | Split work by items and not by rows | Rows can have very different lengths. The array of row starts is already a running total of the work. Search in it for equal shares and cut the rows there.
+- eigen-119 | Split work by items and not by rows | Rows can have very different lengths. The array of row starts is already a running total of the work. Search in it for equal shares and cut the rows there. (also: OpenBLAS)
 - eigen-122 | Distribute the remainder instead of leaving it to the last thread | If the items do not divide evenly, give one extra unit to each of the first parts.
 - embree-081 | Collect queries in a few buckets by kind and run each bucket when it is full | Before running mixed queries in batches, sort them into a small number of buckets by the property that decides their path.
 - entt-070 | Derive a parallel schedule from declared reads and writes | Let each task state which resources it reads and which it writes.
@@ -43,7 +43,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - esbuild-062 | Test for trivial work before starting a task | If a cheap check on the caller's side can show that a work item will do nothing, skip it there.
 - esbuild-063 | Poll a random slice each tick and always re-check recent changes | To watch many items by polling, shuffle them and check a fixed fraction each tick, so that a full cycle takes a bounded time.
 - faiss-088 | Pass the remaining work budget into the loop that spends it | If a request may scan at most N items, do not check the limit only between batches.
-- faiss-089 | Switch algorithms on total work, not on one dimension | A rule such as "use the heavy method from 20 items" ignores how large each item is.
+- faiss-089 | Switch algorithms on total work, not on one dimension | A rule such as "use the heavy method from 20 items" ignores how large each item is. (also: OpenBLAS)
 - faiss-090 | Split work along the axis that has enough items | A loop over queries cannot use many threads when there are only a few queries.
 - faiss-091 | Replace a barrier per block by one long parallel region | If a loop runs over many blocks and starts a parallel region in each, invert the nesting.
 - faiss-092 | Look for serial steps between parallel ones | After the main computation has been parallelised, the remaining serial steps set the limit.
@@ -139,6 +139,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-063 | Let threads that wait for a one-time initialisation join its work | When one thread runs an expensive one-time computation that is itself parallel, others that need the result should not just block.
 - onetbb-064 | Park items that arrive out of order instead of blocking a thread | An ordered stage may only process item number k after item k - 1.
 - onetbb-065 | Take several items at a time from a source only one task can read | An input iterator or generator can be advanced by one task only.
+- openblas-076 | Prepare the next serial step while others finish the current one | In a loop of "serial step, then parallel update", the next serial step needs only a small part of the update.
+- openblas-078 | Split the work in two dimensions so that the pieces are nearly square | For a two-dimensional job, arrange the threads as a grid.
+- openblas-085 | Answer "one thread" when asked from inside a parallel job | Mark each thread while it runs a part of a parallel job.
 - pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing.
 - polars-101 | Wake a worker close to the data first | On machines with several memory regions, record which region each worker belongs to.
 - polars-104 | Divide the last pieces of work among all threads | With one large task per thread, the final tasks leave most threads idle.
@@ -175,7 +178,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more. (also: dav1d, Rayon)
 - tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament, Folly, Rayon, crossbeam)
 - tokio-017 | Make the event poller the thread parker, and let one idle worker at a time own it | Implement "sleep until there is work" as "block in the I/O poller with a timeout for the next timer".
-- tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup. (also: Rayon, Box2D)
+- tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup. (also: Rayon, Box2D, OpenBLAS)
 - tokio-019 | When a task must block, hand off the worker's queues, not the task | If code on a scheduler thread is about to block, give that thread's scheduling state (run queue, driver role) to another thread and block in place.
 - tokio-020 | An elastic blocking pool: reuse idle threads, count notifications exactly, scan shards fairly | Run blocking jobs on a separate pool that keeps idle threads alive for a timeout and hands new jobs to an idle thread before spawning. (also: H2O, libvips)
 - tokio-021 | Cooperative preemption: a per-task operation budget in a thread-local counter | Without preemption, a task whose inputs are always ready never yields.
