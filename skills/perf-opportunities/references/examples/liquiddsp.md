@@ -115,6 +115,30 @@ s_hat %= _mod->apsk_p[p];   // ensure symbol is in range
 
 ## liquiddsp-005 — Generate partial-sum based windows with one prefix-sum pass
 
+### Generic form
+Before:
+```text
+function f(base):                    // window from partial sums, e.g. Kaiser-Bessel-derived
+    n = length(base) - 1;  w = []
+    for i in 0..n:
+        part = 0
+        for k in 0..i + 1: part += base[k]   // summed from the start for every sample
+        w.append(sqrt(part / sum(base)))
+    return w
+```
+After:
+```text
+function f(base):
+    n = length(base) - 1;  w = []
+    total = sum(base);  part = 0
+    for i in 0..n:
+        part += base[i]                    // running prefix sum
+        w.append(sqrt(part / total))
+    return w
+// same order of additions, so the results are identical
+// 80x at 1024 samples, no gain at 16
+```
+
 ### liquid-dsp 88a1b7851 2010-04-22 · `src/math/src/math.c` · `liquid_kbd_window`
 Signal: a loop over output indices that calls a per-index function which itself loops over the whole base sequence to compute a partial sum.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/88a1b7851 (MIT)
@@ -623,6 +647,29 @@ void MATRIX(_linsolve)(T * _A, unsigned int _n, T * _b, T * _x, void * _opts)
 ```
 
 ## liquiddsp-015 — Test primality by trial division with 6k plus or minus 1 up to sqrt(n)
+
+### Generic form
+Before:
+```text
+function prime(n):
+    if n < 2: return false
+    for d in 2..n:
+        if n mod d == 0: return false
+    return true
+```
+After:
+```text
+function prime(n):
+    if n < 4: return n >= 2                // 2 and 3
+    if n mod 2 == 0 or n mod 3 == 0: return false
+    d = 5
+    while d * d <= n:                      // d * d must not overflow
+        if n mod d == 0 or n mod (d + 2) == 0: return false
+        d += 6                             // other candidates divide by 2 or 3
+    return true
+// 36x near 100, 225x near 10000; stopping at sqrt(n) gives most of it, the 6k +- 1 step 3-4x
+// for many n use a sieve, for large n Miller-Rabin
+```
 
 ### liquid-dsp d1568f7ce 2017-12-31 · `src/math/src/modular_arithmetic.c` · `liquid_is_prime`
 Signal: a primality or divisor test loop that tries every integer from 2 up to n.

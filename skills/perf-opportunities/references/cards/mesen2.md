@@ -111,7 +111,7 @@ Lens: algorithms · Source: Mesen2
 Principle: A linear scan of a rule list on every memory access grows with the number of rules. First reject most addresses with a cheap per-region bitmap. For the rest, look up the exact key in a hash map.
 Why it is faster: —
 Applies elsewhere: a Bloom filter before a disk lookup, per-page "has watchpoint" bits in debuggers, route-prefix bitmaps before full route matching.
-Watch out: —
+Watch out: Measured: no gain with 4 rules when half of the lookups hit (0.87-0.95x of the scan).
 Seen in Mesen2: `CheatManager::ApplyCheat` looped over `vector<CheatCode>` comparing addresses. It now queries `unordered_map<uint32_t, CheatCode> _cheatsByAddress`, still behind the `_bankHasCheats[addr >> 16]` filter. The commit message describes the old version as a WRAM-cheat performance problem. 6e70ab88 2019-12 “Cheats: Fixed performance issue with WRAM cheats”
 
 ### mesen2-026 — Mark consumed items instead of sorting
@@ -119,7 +119,7 @@ Lens: algorithms · Source: Mesen2
 Principle: If items are later matched by key rather than taken in order, sorting them up front is wasted work. Scan the small set for a match and overwrite the matched entry with a sentinel so it can't match again.
 Why it is faster: —
 Applies elsewhere: small fixed-size schedulers that scan instead of keeping a heap, tombstoning matched entries in a short pending-request list.
-Watch out: —
+Watch out: Measured: gained 1.6x at 64 items, lost at 1000 (0.3x of sort and binary search).
 Seen in Mesen2: `GbPpu` ran two `std::sort` calls on the (at most 10) sprite indexes and X positions at the end of OAM evaluation on each scanline. `FindNextSprite` now scans all entries for `_spriteX[i] - 8 == _drawnPixels` and sets `_spriteX[i] = 0xFF` once fetched. eceb8d79 2020-05 “GB: PPU - Removed unnecessary sort operation”
 
 ### mesen2-027 — Pass references to live state instead of building snapshots

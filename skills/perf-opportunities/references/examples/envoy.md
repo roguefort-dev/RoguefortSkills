@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (12 cards)
+# Before/after examples for envoy cards (15 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -21,6 +21,89 @@ switch len(s):
     case 12: return CONTENT_TYPE if s == "content-type" else none
     ...                            // one case per length, generated
     default: return none
+```
+
+## envoy-011 — Compact in one pass instead of erasing inside the loop
+
+### Generic form
+Before:
+```text
+function f(a):
+    i = 0
+    while i < length(a):
+        if dead(a[i]): a.pop(i)            // shifts the whole tail each time
+        else: i += 1
+    return a
+```
+After:
+```text
+function f(a):                         // keeps the order
+    w = 0
+    while w < length(a) and not dead(a[w]): w += 1     // nothing to move yet
+    for i in w+1..length(a):
+        if not dead(a[i]): a[w] = a[i];  w += 1
+    a[w:] = []                             // truncate once
+    return a
+// no gain if nothing is removed; 1.2x at 1% of 1000, 20x at 50% of 1000
+```
+
+## envoy-013 — Prefix lookups: from per-byte tries to path-compressed radix trees in a flat arena
+
+### Generic form
+Before:
+```text
+function longest(root, s):           // value of the longest stored key that is a prefix of s
+    e = root;  best = e.value
+    for c in s:                            // one node, one cache miss per byte
+        if c not in e.child: break
+        e = e.child[c]                     // node with a table of 256 pointers
+        if e.value is not none: best = e.value
+    return best
+```
+After:
+```text
+function longest(t, s):                // t.node, t.edge, t.child: three flat arrays, integer links
+    best = none;  i = 0;  n = 0
+    while n is not none:
+        e = t.node[n]                      // e.at, e.len: this node's text inside t.edge
+        if s[i : i+e.len] != t.edge[e.at : e.at+e.len]: break
+        i += e.len
+        if e.value is not none: best = e.value
+        if i == length(s): break
+        k = code(s[i]) - e.low             // children only for the range low to low+count-1
+        if k < 0 or k >= e.count: break
+        n = t.child[e.first + k];  i += 1
+    return best
+// build once from the sorted keys; an insert would have to split nodes
+// 3-5x over a node per byte and about 200x smaller, with path-like keys
+```
+
+## envoy-021 — Bucket consumers by log2 size class for cheap approximate top-k
+
+### Generic form
+Before:
+```text
+function largest(size, k):           // the k biggest accounts
+    order = [i for i in 0..length(size)]
+    sort(order, key = lambda i: -size[i])      // whole table per query
+    return order[:k]
+```
+After:
+```text
+function resize(s, i, bytes):          // s.bucket[c]: accounts of size class c
+    old = bit_width(s.size[i] >> 4);  new = bit_width(bytes >> 4)
+    s.size[i] = bytes
+    if new != old:                         // most updates stay in their class
+        s.bucket[old].remove(i);  s.bucket[new].add(i)
+function largest(s, k):
+    out = []
+    for c in length(s.bucket)-1 down to 0:
+        for i in s.bucket[c]:
+            if length(out) == k: return out
+            out.append(i)
+    return out
+// approximate: sizes within one bucket differ by up to 2x (16 units in the lowest)
+// every update pays; with 100 accounts and a query per 4000 updates it lost (0.6x)
 ```
 
 ## envoy-044 — Embed bookkeeping in the object: intrusive links, intrusive refcounts, one block per object

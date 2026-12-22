@@ -1,7 +1,55 @@
-# Before/after examples for tigerbeetle cards (12 cards)
+# Before/after examples for tigerbeetle cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
+
+## tigerbeetle-001 — Use one hash probe per check-and-insert, and pick the map shape for how it is iterated
+
+### Generic form
+Before:
+```text
+function f(keys):
+    count = hash_map()
+    for k in keys:
+        if k not in count: count[k] = 0    // probe, then probe again to insert
+        count[k] += 1                      // third probe
+    return count
+```
+After:
+```text
+function f(keys):
+    count = map_with_capacity(length(keys))    // never rehashes below
+    for k in keys:
+        slot = get_or_put(count, k, 0)     // one probe: finds k, or inserts it with 0
+        slot.value += 1
+    return {k: s.value for (k, s) in count.items()}
+// the slot reference is valid only until the next insert that could grow the table
+// 3x at 1000 keys, 1.15x at 1M, where cache misses dominate
+```
+
+## tigerbeetle-002 — Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange
+
+### Generic form
+Before:
+```text
+function bucket(key, n):             // 64-bit integer key, any n
+    h = 0xcbf29ce484222325
+    for byte in key_bytes(key):
+        h = ((h xor byte) * 0x100000001b3) & ALL
+    return h mod n                         // 64-bit division
+```
+After:
+```text
+function bucket(key, n):
+    x = key xor (key >> 32)
+    x = (x * 0x9E3779B97F4A7C15) & ALL     // & ALL: keep the low 64 bits
+    x = x xor (x >> 32)
+    x = (x * 0xD6E8FEB86659FD93) & ALL
+    x = x xor (x >> 32)
+    return (x * n) >> 64                   // high half of a 64 x 64 -> 128-bit product
+// works for any n, power of two or not; uses the HIGH bits, so they must be well mixed
+// not safe against keys chosen by an attacker; 3-3.7x, about half of it from dropping mod
+```
 
 ## tigerbeetle-003 — K-way merge: from a binary heap to a cache-aligned struct-of-arrays loser tree
 
@@ -23,6 +71,33 @@ while key != END:
     while n > 0:                         // log2(K) compares, always
         if loser_key[n] < key: swap (key, id) with (loser_key[n], loser_id[n])   // branch-free
         n = n / 2
+```
+
+## tigerbeetle-004 — Exploit existing order: track sortedness, sort small suffixes into runs, and merge
+
+### Generic form
+Before:
+```text
+function f(batches):                 // append batches, then deliver in order
+    all = []
+    for b in batches: all += b
+    sort(all)
+    return all
+```
+After:
+```text
+function f(batches):
+    runs = []
+    for b in batches:                      // at append time
+        if not is_sorted(b): sort(b)         // one-pass check, sort only if needed
+        if not b: continue
+        if runs and runs[-1][-1] <= b[0]: runs[-1] += b    // continues the last run
+        else: runs.append(b)
+    while length(runs) > 1:                // at flush: merge runs pairwise
+        runs = [merge(runs[i], runs[i+1] if i+1 < length(runs) else []) for i in range(0, length(runs), 2)]
+    return runs[0] if runs else []
+// moves the sorting out of the flush; 1.1-2.5x over a plain quicksort of the whole
+// a fast library sort of the whole buffer was mostly quicker (runs 0.2-0.8x; 1.2x with 16 long sorted batches)
 ```
 
 ## tigerbeetle-005 — Sort fixed-width integer keys with an LSD radix sort that skips trivial passes
@@ -64,6 +139,58 @@ while k <= n:
 k = k >> (count_trailing_ones(k) + 1)
 return e[k]                           // k == 0 means no key >= x
 // pays once the array outgrows the fast caches; a separate rank array loses the gain
+```
+
+## tigerbeetle-016 — Count interval overlaps with a two-pointer sweep instead of per-item binary search
+
+### Generic form
+Before:
+```text
+function f(As, Ae, Bs, Be):          // sorted half-open intervals, disjoint within A and within B
+    count = array(length(As))
+    for i in 0..length(As):
+        first = upper_bound(Be, As[i])     // B intervals that end before A[i] starts
+        last = lower_bound(Bs, Ae[i])      // B intervals that start before A[i] ends
+        count[i] = last - first
+    return count
+```
+After:
+```text
+function f(As, Ae, Bs, Be):
+    count = array(length(As));  first = last = 0
+    for i in 0..length(As):
+        while last < length(Bs) and Bs[last] < Ae[i]: last += 1
+        while first < length(Be) and Be[first] <= As[i]: first += 1
+        count[i] = last - first            // both pointers only move forward
+    return count
+// 4-10x with A and B of like size or A longer; with B 100x longer than A
+// the sweep walks all of B and lost (0.54x): binary-search there
+```
+
+## tigerbeetle-017 — Weighted random choice in one pass with O(1) memory (weighted reservoir sampling)
+
+### Generic form
+Before:
+```text
+function f(items):                   // one draw, probability proportional to weight
+    end = [];  pick = [];  total = 0
+    for x in items:
+        if x.eligible: total += x.weight;  end.append(total);  pick.append(x)
+    if total == 0: return none
+    return pick[upper_bound(end, random_below(total))]
+```
+After:
+```text
+function f(items):
+    total = 0;  chosen = none
+    for x in items:
+        if not x.eligible: continue
+        total += x.weight                  // weights are positive integers
+        if random_below(total) < x.weight: chosen = x
+    return chosen                          // none if nothing was eligible
+// no array, one pass, item count unknown in advance; 1.7-5x with a cheap generator
+// one random number per item: with a costly generator, sum first and walk once more
+// for many draws from fixed weights keep the cumulative array or an alias table
 ```
 
 ## tigerbeetle-018 — Track out-of-order completions as a watermark plus coalesced disjoint ranges

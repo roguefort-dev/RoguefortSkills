@@ -1,7 +1,144 @@
-# Before/after examples for jemalloc cards (17 cards)
+# Before/after examples for jemalloc cards (22 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
+
+## jemalloc-001 — Replace one ordered container with an array of per-class buckets, a non-empty bitmap and cached minima
+
+### Generic form
+Before:
+```text
+function put(free, cls, addr):       // one ordered tree of (size class, address)
+    free.insert((cls, addr))
+function take(free, cls):            // smallest class that fits, lowest address
+    x = free.first_at_least((cls, 0))
+    if x is not none: free.remove(x)
+    return x
+```
+After:
+```text
+function put(s, cls, addr):            // one small heap per class
+    heappush(s.bucket[cls], addr)
+    s.lowest[cls] = s.bucket[cls][0]       // minimum cached in a flat array
+    s.mask |= 1 << cls
+function take(s, cls):
+    fit = s.mask >> cls << cls             // non-empty classes >= cls
+    if fit == 0: return none
+    c = ctz(fit);  addr = s.lowest[c]
+    heappop(s.bucket[c])
+    if s.bucket[c]: s.lowest[c] = s.bucket[c][0]
+    else: s.lowest[c] = infinity;  s.mask &= ~(1 << c)
+    return (c, addr)
+// lowest[] also lets a policy compare classes without touching the heaps
+// needs keys that fall into a small fixed number of classes; 8-10x from 16 to 100k blocks
+```
+
+## jemalloc-002 — Track free slots with word-wide bit scans; add summary levels only when the bitmap is large
+
+### Generic form
+Before:
+```text
+function take(free):                 // free[i]: flag per slot; lowest free slot
+    for i in 0..length(free):
+        if free[i]: free[i] = false;  return i
+    return none
+```
+After:
+```text
+function take(word):                   // 64 slots per word, bit set = free
+    for j in 0..length(word):
+        if word[j] != 0:
+            i = ctz(word[j])
+            word[j] &= word[j] - 1         // clear the lowest set bit
+            return 64 * j + i
+    return none
+// bits past the last slot must be 0
+// 12x with 64 mostly used slots, 50-60x with 1000 or 60k
+// with thousands of slots, also keep the first word that may be non-zero (lower it on free):
+// a further 1.6-4x at 1000 slots, 12-200x at 60k
+```
+
+## jemalloc-003 — Drain many free slots per bitmap word, searching and propagating once per word
+
+### Generic form
+Before:
+```text
+function take_many(word, k):
+    out = []
+    while length(out) < k:
+        i = take(word)                     // finds the word again for every slot
+        if i is none: break
+        out.append(i)
+    return out
+function take(word):
+    for j in 0..length(word):
+        if word[j] != 0:
+            i = ctz(word[j]);  word[j] &= word[j] - 1;  return 64 * j + i
+    return none
+```
+After:
+```text
+function take_many(word, k):
+    out = []
+    for j in 0..length(word):
+        if length(out) == k: break
+        w = word[j]
+        while w != 0 and length(out) < k:
+            out.append(64 * j + ctz(w))
+            w &= w - 1                     // clear the lowest set bit
+        word[j] = w                        // one store per word
+        // counters and summary bits: update here, once per word
+    return out
+// 50 slots of 1000: 2.5-6x; 3000 of 60k: 18-280x, or 1.1-1.7x if take() keeps a start word
+// no gain for a few slots of a single word
+```
+
+## jemalloc-004 — Use a pairing heap when you only need insert, delete and find-min
+
+### Generic form
+Before:
+```text
+function insert(tree, key):          // balanced tree, keeps the whole order
+    tree.insert(key)                       // descend, link, rebalance
+function pop_min(tree):
+    return tree.pop_min()
+```
+After:
+```text
+function link(a, b):                   // two roots; the smaller key stays root
+    if a is none or b is none: return a or b
+    if b.key < a.key: a, b = b, a
+    b.next = a.child;  a.child = b
+    return a
+function insert(h, x):                 // x.child = x.next = none; O(1)
+    h.root = link(h.root, x)
+function pop_min(h):                   // h not empty
+    m = h.root;  c = m.child;  h.root = none;  pairs = []
+    while c is not none:                   // pass 1: link children two by two
+        a, b = c, c.next;  c = b.next if b else none;  a.next = none
+        pairs.append(link(a, b))
+    for x in reversed(pairs): x.next = none;  h.root = link(h.root, x)    // pass 2
+    return m    // 5-10x over a tree for re-keying 64+ timers; for pop + insert an array heap was 1.5-3x faster
+```
+
+## jemalloc-010 — Derive several independent hashes from one wide hash call
+
+### Generic form
+Before:
+```text
+function f(key, buckets):            // two choices for a cuckoo or Bloom probe
+    (a, unused) = hash128(key, 1)
+    (b, unused) = hash128(key, 2)          // reads the whole key again
+    return (a mod buckets, b mod buckets)
+```
+After:
+```text
+function f(key, buckets):
+    (a, b) = hash128(key, 1)               // both 64-bit halves from one pass
+    return (a mod buckets, b mod buckets)
+// the halves must be independently mixed: do not derive b from a alone
+// 1.5-1.8x for 8-40 byte keys, 2x for 1000 bytes
+```
 
 ## jemalloc-011 — Use a cheap LCG for non-cryptographic randomness: take high bits, reject to stay unbiased
 

@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (13 cards)
+# Before/after examples for mesen2 cards (15 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -187,6 +187,60 @@ for(i=0;i<N4;i++)
    yp[2*rev] = yi;
    xp1+=2*stride; xp2-=2*stride;
 }
+```
+
+## mesen2-025 — Hash map lookup behind a coarse bitmap filter
+
+### Generic form
+Before:
+```text
+function find(rules, address):       // on every access
+    for i in 0..length(rules):
+        if rules[i] == address: return i
+    return none
+```
+After:
+```text
+function build(rules):                 // when the rules change
+    page = array(PAGES div 64 + 1);  index = hash_map()
+    for i in 0..length(rules):
+        p = rules[i] >> 8
+        page[p div 64] |= 1 << (p mod 64)
+        index[rules[i]] = i
+    return (page, index)
+function find(built, address):
+    (page, index) = built;  p = address >> 8
+    if ((page[p div 64] >> (p mod 64)) & 1) == 0: return none      // nearly every access
+    return index.get(address)
+// 2x with 4 rules, 12-15x with 32 when 1% of accesses hit
+// with 4 rules and half of the accesses hitting, the plain scan was as fast
+```
+
+## mesen2-026 — Mark consumed items instead of sorting
+
+### Generic form
+Before:
+```text
+function f(items, wanted):           // each item may be matched once
+    sort(items);  hits = 0
+    for w in wanted:
+        i = lower_bound(items, w)
+        if i < length(items) and items[i] == w:
+            items.pop(i);  hits += 1       // shifts the tail
+    return hits
+```
+After:
+```text
+function f(items, wanted):
+    hits = 0
+    for w in wanted:
+        for i in 0..length(items):
+            if items[i] == w:
+                items[i] = USED            // cannot match again
+                hits += 1;  break
+    return hits
+// USED must be a value no key can have
+// 3-5x at 4-16 items, 1.6x at 64, slower at 1000 (0.3x)
 ```
 
 ## mesen2-048 — Occupancy map to skip empty positions

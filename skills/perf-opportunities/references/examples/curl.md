@@ -55,6 +55,29 @@ struct Curl_multi *Curl_multi_handle(int hashsize, int chashsize,
 
 ## curl-002 — Specialize the hash function and key comparison to the key type
 
+### Generic form
+Before:
+```text
+function lookup(t, key_bytes):       // generic: byte-string keys, callbacks stored in the table
+    e = t.head[t.hash(key_bytes) & t.mask]
+    while e is not none:
+        if t.equal(e.key, key_bytes): return e.value
+        e = e.next
+    return none
+```
+After:
+```text
+function lookup(t, key):               // integer key stored in the entry
+    x = (key xor (key >> 32)) * 0x9E3779B97F4A7C15 & ALL      // inlined multiply-mix
+    x = (x xor (x >> 32)) * 0xD6E8FEB86659FD93 & ALL
+    e = t.head[(x xor (x >> 32)) & t.mask]
+    while e is not none:
+        if e.key == key: return e.value    // one integer compare
+        e = e.next
+    return none
+// 5x from 16 to 100k keys; string keys from outside still need a seeded hash
+```
+
 ### curl 9ebcfe9dff 2002-04-12 · `lib/hash.c` · `_hash_str`
 Signal: a hash table whose keys carry a runtime type tag, so every slot computation and key comparison branches on the tag, and whose string hash is a shift-and-fold loop with an extra mask test per byte
 Source: https://github.com/curl/curl/commit/9ebcfe9dff (curl)
@@ -187,6 +210,29 @@ After:
 ```
 
 ## curl-012 — Sort read-only lookup tables and binary-search them
+
+### Generic form
+Before:
+```text
+function f(names, key):              // table in the order it was written
+    for i in 0..length(names):
+        if names[i] == key: return i
+    return none
+```
+After:
+```text
+function f(sorted_names, key):         // names sorted in the source; a test checks the order
+    lo = 0;  hi = length(sorted_names)
+    while lo < hi:
+        mid = (lo + hi) >> 1
+        if sorted_names[mid] < key: lo = mid + 1
+        else: hi = mid
+    if lo < length(sorted_names) and sorted_names[lo] == key: return lo
+    return none
+// sort order and lookup must use the same comparison
+// 1.4-1.7x at 64 names, 4x at 300; at 4-16 names the scan was faster (binary 0.5-0.65x)
+// single-character keys: index a 128-entry table instead
+```
 
 ### curl 07dd60c05b 2024-01-08 · `src/tool_getparam.c` · `getparameter`
 Signal: a lookup that walks an entire table of option names with a case-insensitive prefix compare per entry to find a long name, and walks the same table again comparing first characters to find a single-letter alias

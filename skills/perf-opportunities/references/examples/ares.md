@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (10 cards)
+# Before/after examples for ares cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -113,6 +113,26 @@ function kernel(d, groups, m):
 kernel(d, groups, m)
 ```
 
+## ares-096 — Compute small calendar facts arithmetically
+
+### Generic form
+Before:
+```text
+function f(year, month):             // days in the month, 1 to 12
+    days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]    // built on every call
+    if leap(year): days[1] = 29
+    return days[month - 1]
+```
+After:
+```text
+function f(year, month):
+    if month == 2: return 29 if leap(year) else 28
+    return 30 + ((month + (month >> 3)) & 1)
+// 31 for odd months up to July and for even months from August on
+// 1.4-2.3x, 2.2-5.8x where the compiler vectorises the loop over dates
+// a constant table that is not rebuilt gains about the same (1.3-3.4x)
+```
+
 ## ares-108 — Raise the ISA baseline and check it before startup
 
 ### Generic form
@@ -211,4 +231,35 @@ for each pixel:
         s = mul(expand(a), w) + mul(expand(b), u)
         out = min(s + 128, 65535) >> 8
 // differs from the float result by at most 1
+```
+
+## ares-152 — Fixed-capacity binary heap with wraparound-safe compares
+
+### Generic form
+Before:
+```text
+function insert(events, t):          // t: 32-bit clock value that wraps
+    events.append(t)
+function pop(events):
+    k = 0
+    for i in 1..length(events):        // scan all for the earliest
+        if before(events[i], events[k]): k = i
+    return events.pop(k)
+```
+After:
+```text
+function insert(h, t):                 // h.at: fixed array with room for t
+    i = h.n;  h.n += 1
+    while i > 0 and before(t, h.at[(i-1) div 2]):
+        h.at[i] = h.at[(i-1) div 2];  i = (i-1) div 2
+    h.at[i] = t
+function pop(h):                       // h.n >= 1
+    top = h.at[0];  h.n -= 1;  t = h.at[h.n];  i = 0
+    while 2*i+1 < h.n:
+        c = 2*i+1
+        if c+1 < h.n and before(h.at[c+1], h.at[c]): c += 1
+        if not before(h.at[c], t): break
+        h.at[i] = h.at[c];  i = c
+    h.at[i] = t
+    return top      // before(a, b) = 0 < (b - a) mod 2^32 < 2^31; the scan won at 8 events (0.87x), heap 3x at 64
 ```

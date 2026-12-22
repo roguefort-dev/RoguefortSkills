@@ -1,4 +1,4 @@
-# Varnish — technique cards (119)
+# Varnish — technique cards (118)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### varnish-NNN " varnish.md
 
@@ -7,7 +7,7 @@ Lens: algorithms · Source: Varnish
 Principle: Index fixed-length binary keys with a crit-bit tree: each inner node tests one bit, so lookup costs O(key bits) regardless of how many entries exist, and readers can walk it optimistically without a global lock.
 Why it is faster: No hashing of the bucket, no resizing, no chain scanning, and depth is bounded by key length. Each node is two pointers; node type lives in the low alignment bits of the child pointers, and the first differing bit between two keys is found with one XOR and a 256-entry table. Because most lookups hit, readers walk the tree lock-free and only fall back to a locked insert on a miss or when a refcount of zero shows the tree changed. Nodes freed under lock-free readers need deferred reclamation.
 Applies elsewhere: Web / backend: read-mostly routing tries and IP prefix tables in HTTP routers and proxies. • Native / systems: Patricia tries for longest-prefix match; tagged child pointers as in the Linux xarray. • Data / databases: radix or ART indexes over fixed-width keys (digests, integer IDs) with optimistic lock coupling. • Embedded: a 256-entry leading-bit table where the CPU has no count-leading-zeros instruction.
-Watch out: lock-free readers force a reclamation scheme (cooling lists, epochs); embedding tree nodes in payload objects ties their lifetimes together and can pin memory.
+Watch out: lock-free readers force a reclamation scheme (cooling lists, epochs); embedding tree nodes in payload objects ties their lifetimes together and can pin memory. Measured: for exact lookups without ordering, a hash table was 2-12x faster from 100 to 1M keys.
 Seen in Varnish: 877851aad2 2008-12-03 Added `hash_critbit.c`: "lookups do not require any locks until we reach the objhead we were looking for". Branch nodes are embedded in the objhead ("saves malloc operations big time"), child pointers carry the node kind in their low two bits, and `hcb_build_bittbl()` builds the first-differing-bit table. • c0dc75499a 2009-03-02 Fixed the refcount handling for a lost lock-free insert race. • a09153ea8c 2010-02-08 Made critbit the default hasher. • fddbc27a1b 2010-05-26 Split the inner "Y" node back out of the objhead: node and objhead lifetimes differed so much that rolling URLs kept too many objheads on the cooling list. • 197f744d65 2010-11-29 `hcb_lookup()` tries an unlocked insert first, retries with the lock, and counts the split in `hcb_nolock`/`hcb_lock`.
 
 ### varnish-004 — Match the hash function to the threat model and the table
@@ -31,7 +31,7 @@ Lens: algorithms · Source: Varnish
 Principle: A classic implicit heap puts children at 2i and 2i+1, so every level of a sift lands on a new memory page. Arrange the array so whole subtrees fill one page (a B-heap), and a root-to-leaf walk touches far fewer pages.
 Why it is faster: With millions of entries the heap no longer fits in cache or even in resident memory; each level of a sift then costs a cache miss, TLB miss or page fault. Grouping parent and descendants within a page turns most level steps into in-page accesses. The asymptotic complexity is unchanged; the constant per level drops sharply.
 Applies elsewhere: Native / systems: timer heaps in event loops with millions of timers; van Emde Boas or Eytzinger layouts for binary search arrays. • Data / databases: cache-oblivious or page-blocked trees and heaps for external sorting and priority queues. • Web / backend: large in-memory priority queues in schedulers and job systems.
-Watch out: index arithmetic is more complex and only pays once the structure exceeds cache or RAM; for small heaps the classic layout is simpler and as fast.
+Watch out: index arithmetic is more complex and only pays once the structure exceeds cache or RAM; for small heaps the classic layout is simpler and as fast. Measured: with 8-byte keys all in RAM, 1000 to 32M entries, it ran at 0.75-0.87x of the classic layout.
 Seen in Varnish: b4f3b04bfb 2010-04-07 "Turn the binary heap into a 'B-heap' to reduce the number of pagefaults by roughly a factor 9": new `parent()`/`child()` computed from `page_size`, `page_mask` and `page_shift`.
 
 ### varnish-012 — Normalize large rule sets, then match by binary search over a sorted table
@@ -57,14 +57,6 @@ Why it is faster: Each query uses the index that makes it O(log n) instead of a 
 Applies elsewhere: Web / backend: leaderboards and top-K endpoints (Redis sorted set plus hash). • Data / databases: LFU caches and heavy-hitter tracking with a map plus heap or ordered set. • Native / systems: schedulers with a lookup table plus a priority structure.
 Watch out: every update must touch both indexes atomically with respect to readers.
 Seen in Varnish: 1161711e1 2014-09-15 varnishtop keeps `h_key` (hash, tag, length, memcmp) and `h_order` (count descending, then key) trees.
-
-### varnish-017 — Keep scanned arrays dense: swap-remove and a high-water mark
-Lens: algorithms · Source: Varnish
-Principle: When an array is scanned in full (a poll set), remove entries by moving the last one into the hole and keep the scan bounded by the highest live index.
-Why it is faster: Swap-with-last removal is O(1) and leaves no holes, so the scan length equals the live count. Tracking the high point means the kernel or loop never walks empty slots. A parallel owner array keeps the dense array itself in the exact format the consumer needs.
-Applies elsewhere: Native / systems: poll/select fallbacks; connection tables. • Web / backend: game-server entity arrays and ECS component storage (swap-remove). • Embedded: fixed slot tables for sockets or tasks.
-Watch out: swap-remove changes element order and the moved element's index; anything holding indexes must be updated.
-Seen in Varnish: 0836714de0 2007-10-09 "Keep track of the highest fd so we don't give poll(2) more pfd's to chew than necessary." • cbc829fef 2015-05-21 Poll waiter rewrite "to handle sparse fd-sets efficiently": `vwp_del` copies `pollfd[hpoll-1]` into the freed slot, a parallel index array tracks owners, space grows by `1<<16`, and new fds arrive through a pipe up to 128 pointers per `read()`; comment: "keep the high point as low as possible".
 
 ### varnish-018 — Order linear lists so scans hit usable entries first
 Lens: algorithms · Source: Varnish

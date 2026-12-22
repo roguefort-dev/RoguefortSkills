@@ -1,7 +1,60 @@
-# Before/after examples for zstd cards (30 cards)
+# Before/after examples for zstd cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
+
+## zstd-001 — Replace search with a single-probe hash index
+
+### Generic form
+Before:
+```text
+function parse(d, W):
+    out = [];  i = 0
+    while i < length(d):
+        best = 0
+        for p in max(0, i-W+1)..i:     // try the whole window
+            m = match_length(d, p, i)
+            if m > best: best = m;  at = p
+        if best >= 4: out.append(("copy", i - at, best));  i += best
+        else: out.append(("lit", d[i]));  i += 1
+    return out
+```
+After:
+```text
+function parse(d, W):
+    out = [];  i = 0;  table = array(SIZE, none)       // last position per hash slot
+    while i + 4 <= length(d):
+        h = hash4(d, i);  p = table[h];  table[h] = i
+        m = match_length(d, p, i) if p is not none and i - p < W else 0    // verifies the hit
+        if m >= 4: out.append(("copy", i - p, m));  i += m
+        else: out.append(("lit", d[i]));  i += 1
+    while i < length(d): out.append(("lit", d[i]));  i += 1
+    return out
+// thousands of times faster than the full scan; 16K of text came out 7% larger
+// against chains 16 deep: 3.5-7x faster, 2-15% larger; use a larger table for larger inputs
+```
+
+## zstd-002 — Try the most recently successful answers before searching
+
+### Generic form
+Before:
+```text
+function f(d, i, last):              // choose (offset, length) at i; last: previous match offset
+    (offset, m) = search(d, i)             // full search each time
+    return (offset, m) if m >= 4 else none
+```
+After:
+```text
+function f(d, i, last):
+    if last is not none and last <= i:
+        m = match_length(d, i - last, i)   // one cheap compare
+        if m >= 4: return (last, m)        // skip the search altogether
+    (offset, m) = search(d, i)
+    return (offset, m) if m >= 4 else none
+// a repeated offset is also cheaper to encode: output 2-2.5% smaller on fixed-size records
+// speed 1.25x on records with chains 128 deep, no gain with chains 16 deep or on text
+// taking the first repeat may miss a longer match elsewhere; the decoder must track last alike
+```
 
 ## zstd-008 — Bias the producer toward output that is cheap to consume
 
@@ -43,6 +96,34 @@ if matches(hit, p):
 return NONE
 ```
 
+## zstd-015 — Hash chains in a window-sized ring, inserted lazily
+
+### Generic form
+Before:
+```text
+function longest(d, i, W):           // longest earlier match at i, at least 4 bytes, window W
+    best = 0
+    for p in max(0, i-W+1)..i:         // every position in the window
+        best = max(best, match_length(d, p, i))
+    return best if best >= 4 else 0
+```
+After:
+```text
+function longest(d, i, head, next, W):         // W a power of two; call for i = 0, 1, 2 ..
+    h = hash4(d, i);  p = head[h];  best = 3
+    while p is not none and i - p < W:
+        if i + best < length(d) and d[p+best] == d[i+best]:    // could beat the best
+            best = max(best, match_length(d, p, i))
+        q = next[p & (W-1)]
+        if q is none or q >= p: break      // slot was reused by a newer position
+        p = q
+    next[i & (W-1)] = head[h];  head[h] = i    // overwrites position i - W for free
+    return best if best >= 4 else 0
+// needs i+4 <= length(d); cap the number of steps: runs and repeated records make long chains
+// a parser that skips ahead inserts the skipped positions just before its next search
+// 45x on repeated records, 440x on text, window 32K
+```
+
 ## zstd-016 — Fixed-size bucket rows filtered by small fingerprints
 
 ### Generic form
@@ -63,6 +144,88 @@ while mask != 0:
     mask = mask and (mask - 1)
     if verify(row.pos[i], key): use(row.pos[i])
 # the row keeps only the newest R candidates
+```
+
+## zstd-017 — Binary search tree of suffixes with tracked common-prefix lengths
+
+### Generic form
+Before:
+```text
+function longest(d, i, W):           // longest earlier match at i, at least 4 bytes, window W
+    best = 0
+    for p in max(0, i-W+1)..i:         // every position in the window
+        best = max(best, match_length(d, p, i))
+    return best if best >= 4 else 0
+```
+After:
+```text
+function longest(d, i, head, kid, W):          // kid: 2W links; position p owns kid[2(p mod W)] and the next
+    h = hash4(d, i);  p = head[h];  head[h] = i;  best = 0
+    less = 2 * (i mod W);  more = less + 1     // links still to be filled in
+    a = b = 0                          // prefix known equal to the smaller / larger neighbour
+    while p is not none and i - p < W:
+        m = min(a, b);  m += match_length(d, p+m, i+m);  best = max(best, m)
+        k = 2 * (p mod W)
+        if i + m == length(d):         // no byte left to compare: take over p's children
+            kid[less] = kid[k];  kid[more] = kid[k+1]
+            return best if best >= 4 else 0
+        if d[p+m] < d[i+m]: kid[less] = p;  less = k + 1;  a = m;  p = kid[less]
+        else: kid[more] = p;  more = k;  b = m;  p = kid[more]
+    kid[less] = kid[more] = none
+    return best if best >= 4 else 0
+// search and insert in one descent; 3-18x over a hash chain on text, records, runs; 0.7x on random data
+```
+
+## zstd-019 — Content-defined sampling with a cheap rolling hash for long-range repeats
+
+### Generic form
+Before:
+```text
+function repeats(d):                 // equal L-byte blocks anywhere in a very long input
+    table = hash_map();  found = []
+    for s in 0..length(d) - L + 1:
+        h = hash_bytes(d[s : s+L])         // one table write per position
+        if h in table and d[table[h] : table[h]+L] == d[s : s+L]: found.append((table[h], s))
+        table[h] = s
+    return found
+```
+After:
+```text
+function repeats(d):                   // MASK = 2^k - 1: index about one position in 2^k
+    table = hash_map();  found = [];  r = 0
+    for i in 0..length(d):
+        r = ((r << 1) + GEAR[d[i]]) & ALL      // rolling hash; GEAR: 256 random 64-bit words
+        s = i + 1 - L
+        if s < 0 or ((r >> 40) & MASK) != 0: continue
+        h = hash_bytes(d[s : s+L])         // strong hash only at sampled positions
+        if h in table and d[table[h] : table[h]+L] == d[s : s+L]: found.append((table[h], s))
+        table[h] = s
+    return found
+// the content decides which positions are sampled, so both copies choose the same ones
+// extend each hit both ways, then continue behind it; repeats not much longer than 2^k can be missed
+// 6-13x with L = 64, k = 7 and 4 KB repeats, all of them found
+```
+
+## zstd-020 — Approximate counting and coarse greedy selection for training
+
+### Generic form
+Before:
+```text
+function f(d):                       // how often does each K-byte string occur?
+    keys = [d[i : i+K] for i in range(0, length(d)-K+1)]
+    sort(keys)
+    return lambda key: upper_bound(keys, as_key(key)) - lower_bound(keys, as_key(key))
+```
+After:
+```text
+function f(d):
+    count = array(SIZE)                    // small enough for the cache
+    for i in range(0, length(d)-K+1):
+        count[hash_bytes(d[i : i+K]) mod SIZE] += 1
+    return lambda key: count[hash_bytes(key) mod SIZE]
+// never too low; too high when keys collide, so size it for the number of distinct keys
+// 8-byte keys, 256K counters: 9-10x on 4 MB of text
+// no gain on 16 KB, where clearing the table costs as much as sorting
 ```
 
 ## zstd-021 — Accelerate through barren regions

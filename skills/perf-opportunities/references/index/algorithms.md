@@ -1,4 +1,4 @@
-# Lens: algorithms (573 techniques)
+# Lens: algorithms (572 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -7,7 +7,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-003 | Pass messages between threads as inline records in a pre-allocated byte ring | Serialize each command into a fixed byte ring buffer as a length-prefixed record instead of queueing pointers to heap objects.
 - aeron-004 | Pad to the end of a buffer instead of splitting a record across the wrap | When a record does not fit before the end of a circular or segmented buffer, write a padding record over the remainder and start the record at the beginning (or in the next segment).
 - aeron-005 | Encode stream positions as one wrap-safe 64-bit number derived by shifts | Fold a segment number and an offset into one monotonic 64-bit position, `(segmentCount << log2(segmentSize)) + offset`, computed relative to an initial segment id so 32-bit ids can wrap.
-- aeron-006 | Remove from unordered arrays by swapping in the last element; compact after the pass | When element order does not matter, delete by moving the last element into the hole and shrinking (O(1)) rather than shifting the tail (O(n)).
+- aeron-006 | Remove from unordered arrays by swapping in the last element; compact after the pass | When element order does not matter, delete by moving the last element into the hole and shrinking (O(1)) rather than shifting the tail (O(n)). (also: Varnish)
 - aeron-007 | Bound every scan by what can actually contain a match | Stop a scan as soon as structure guarantees nothing further can match: at the first never-used slot in an append-only table, when the live-entry count hits zero, at the last position where a pattern can still…
 - aeron-009 | Pick the timer mechanism for the timer count: deadline fields, wheel or heap | With a few timers, store a precomputed deadline per object and compare it to the loop's `now`.
 - aeron-010 | Fan out with a single-writer overwriting broadcast buffer | For one-to-many notification, let a single transmitter overwrite a ring without waiting for receivers.
@@ -551,7 +551,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-012 | Normalize large rule sets, then match by binary search over a sorted table | Before compiling a rule list, drop rules contained in broader ones and merge adjacent ones; for very large sets, emit non-overlapping entries as a sorted table searched by binary search instead of generating…
 - varnish-013 | Build a temporary index only for a bulk phase | If a structure is ideal for steady state but terrible for a bulk pattern (many keyed lookups into an ordered list), overlay an auxiliary index that exists only during the bulk phase and only supplies a…
 - varnish-014 | Two indexes for two access patterns | One structure keyed by a mutable value (a count) cannot also find entries by identity.
-- varnish-017 | Keep scanned arrays dense: swap-remove and a high-water mark | When an array is scanned in full (a poll set), remove entries by moving the last one into the hole and keep the scan bounded by the highest live index.
 - varnish-018 | Order linear lists so scans hit usable entries first | If a list must be scanned linearly, arrange it so likely matches are near the head: move active entries to the front, park in-progress entries at the tail, and keep it sorted so a search can stop early.
 - volk-001 | Reverse bits with log-step mask-and-shift swaps | Reverse the bits of a word in log2(width) steps that swap progressively smaller groups (halves, bytes, nibbles, pairs, single bits) with masks and shifts, or with a byte lookup table.
 - volk-002 | Replace library tanh with a clamped rational approximation evaluated in vectors | Replace a library hyperbolic tangent with a low-order rational (Pade-style) approximation accurate enough for the use, saturating to ±1 outside its valid range.

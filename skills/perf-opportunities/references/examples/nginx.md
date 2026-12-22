@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (8 cards)
+# Before/after examples for nginx cards (10 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -87,6 +87,62 @@ else {
 }
 
 /* in curl_multi_remove_handle(): no free */
+```
+
+## nginx-009 — Longest-prefix match: radix tree, or a direct-index first level plus short range lists
+
+### Generic form
+Before:
+```text
+function f(rules, x):                // longest prefix that matches address x
+    best = none;  longest = -1
+    for r in rules:
+        if x >> (BITS - r.len) == r.addr >> (BITS - r.len) and r.len > longest:
+            best = r.value;  longest = r.len
+    return best
+```
+After:
+```text
+// build: cut the address space where the winning rule changes; first[t] = index of the first
+// range with top bits t (every t starts one, first[] has a final end entry);
+// ranges = (lowest low part, value), ascending
+function f(first, ranges, x):          // BITS = 32, LOW = 16 for IPv4
+    i = first[x >> LOW];  end = first[(x >> LOW) + 1]
+    low = x & ((1 << LOW) - 1)
+    while i + 1 < end and ranges[i+1][0] <= low: i += 1    // usually zero or one step
+    return ranges[i][1]
+// 7x with 20 rules, 225x with 1000; costs 2^16 slots, rebuild on change
+// if many ranges share one top part, binary-search between i and end
+// a bit-by-bit trie updates in place: 12-16x with 1000 rules, but 0.6x with 20
+```
+
+## nginx-010 — Match hierarchical wildcards with per-label nested hashes, not regexes
+
+### Generic form
+Before:
+```text
+function f(suffixes, host):          // suffix "example.com" stands for *.example.com
+    best = none;  longest = 0
+    for i in 0..length(suffixes):      // or one regular expression per rule
+        if host.endswith("." + suffixes[i]) and length(suffixes[i]) > longest:
+            best = i;  longest = length(suffixes[i])
+    return best
+```
+After:
+```text
+function f(root, host):                // e.child: hash from label to node; e.value: rule or none
+    e = root;  best = none;  end = length(host)
+    while true:
+        start = host.rfind(".", 0, end) + 1        // last label not yet used
+        label = host[start : end]
+        if label not in e.child: return best
+        e = e.child[label]
+        if start == 0: return best         // * needs at least one more label on the left
+        if e.value is not none: best = e.value     // deeper = more specific
+        end = start - 1
+// look exact names up in a plain hash first
+// cost depends on the labels in the host, not on the number of rules
+// 2x with 50 rules, 190x with 5000, slower with 5 (0.26x)
 ```
 
 ## nginx-014 — Search text by scanning for a cheap first signal, then confirming; skip ahead with shift tables

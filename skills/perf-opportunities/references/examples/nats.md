@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (5 cards)
+# Before/after examples for nats cards (8 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -37,6 +37,80 @@ for each segment:
     if s.last < from: continue
     if s.first >= from: count += s.count                 // no record is read
     else: scan only the records from .. s.last
+```
+
+## nats-007 — Intersect two indexes by walking them together
+
+### Generic form
+Before:
+```text
+function f(keys, patterns):          // keys: token lists; patterns: trie, '*' = any one token
+    return [k for k in keys if match(patterns, k)]     // from the root for every key
+function match(p, k):
+    if length(k) == 0: return p.end
+    if k[0] in p.child and match(p.child[k[0]], k[1:]): return true
+    return '*' in p.child and match(p.child['*'], k[1:])
+```
+After:
+```text
+function walk(key, pats, path, out):   // key: node of a trie over the keys; pats: pattern nodes
+    if key.end and any(p.end for p in pats): out.append(path)
+    if any('*' in p.child for p in pats) or total(length(p.child) for p in pats) >= length(key.child):
+        tokens = [t for t in key.child]
+    else: tokens = {t for p in pats for t in p.child if t in key.child}
+    for t in tokens:                       // only branches both sides have
+        next = []
+        for p in pats:
+            if t in p.child: next.append(p.child[t])
+            if '*' in p.child: next.append(p.child['*'])
+        if next: walk(key.child[t], next, path + (t,), out)
+// start with walk(key root, [pattern root], (), []); a key matching twice is reported once
+// 100k keys: 50x with 10 patterns, 2x with 1000, slower (0.6x) with 50k patterns
+```
+
+## nats-011 — Represent sparse integer sets as balanced trees of bitmaps, and skip runs with word operations
+
+### Generic form
+Before:
+```text
+function new(): return ordered_tree()    // one node entry per id
+function add(tree, x): tree.insert(x)
+function has(tree, x): return tree.has(x)
+```
+After:
+```text
+function new(): return ordered_map()     // window number -> 2048-bit bitmap
+function add(m, x):
+    w = x >> 11
+    if w not in m: m[w] = array(32)        // 32 words of 64 bits
+    m[w][(x >> 6) & 31] |= 1 << (x & 63)
+function has(m, x):
+    w = x >> 11
+    return w in m and ((m[w][(x >> 6) & 31] >> (x & 63)) & 1) == 1
+// 3.7x if half of the ids are present, 1.8x if 1 in 64; walks can skip whole zero or full words
+// 0.45x with about one id per window: 256 bytes each
+// without a need for order a hash set was 1.4-3.5x faster still
+```
+
+## nats-014 — Pay for ordering only when the caller needs it, and sort with type-specialized code
+
+### Generic form
+Before:
+```text
+function f(table, needs_order):
+    rows = [x for x in table]
+    sort(rows, key = dynamic(rows))        // compare via callback on untyped values
+    return rows if needs_order else sum(rows)
+```
+After:
+```text
+function f(table, needs_order):
+    if not needs_order: return sum(table)      // walk in storage order
+    rows = [x for x in table]
+    sort(rows)                             // instance specialised for the element type
+    return rows
+// 9-17x from typed compares, far more from not sorting at all
+// storage order may differ from run to run: never let it reach visible output
 ```
 
 ## nats-065 — Allocate only on the path that needs it

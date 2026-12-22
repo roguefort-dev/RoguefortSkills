@@ -1207,7 +1207,7 @@ Lens: algorithms · Source: mGBA
 Principle: If a hot path asks "is X in this set?" and the answer is almost always no, a few fixed-size words, each hashed from a different slice of the key, reject most queries with some shifts and ANDs. Rebuild the bitset whenever the set changes, and fall back to the exact check on a hit.
 Why it is faster: —
 Applies elsewhere: per-SSTable bloom filters in LSM trees, URL blocklist prefilters, and negative caches for "user not found".
-Watch out: —
+Watch out: Measured: with 1000 keys the four 64-bit words fill up; a plain hash map was then 25-50x faster.
 Seen in mGBA: `ARMDebugger.bpBloom[4]` sets bit `(addr >> (4j+1)) & 0x3F` in word j for each enabled breakpoint, and is rebuilt on set, clear or toggle. Once there are more than 3 breakpoints, `ARMDebuggerCheckBreakpoints` returns early whenever any of the four slices misses. 3c80a0842 2025-12 “ARM Debugger: Add a simple bloom filter to speed up breakpoint check”
 
 ### mgba-198 — Hoist invariant masks and unroll small fixed trip counts

@@ -1,7 +1,62 @@
-# Before/after examples for rocksdb cards (27 cards)
+# Before/after examples for rocksdb cards (30 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
+
+## rocksdb-001 — Exploit sorted order: binary search, and carry the position forward between levels
+
+### Generic form
+Before:
+```text
+function f(levels, x):               // first entry >= x in each of several sorted arrays
+    out = []
+    for a in levels:
+        i = 0
+        while i < length(a) and a[i] < x: i += 1       // linear scan
+        out.append(i)
+    return out
+```
+After:
+```text
+function build(levels):                // for every entry: its position in the next level
+    return [[lower_bound(below, y) for y in a] for (a, below) in zip(levels, levels[1:])]
+function f(levels, down, x):
+    out = [];  lo = 0;  hi = length(levels[0])
+    for l in 0..length(levels):
+        p = lower_bound(levels[l], x, lo, hi)          // binary search inside the bounds
+        out.append(p)
+        if l + 1 < length(levels):         // the neighbours of p bound the next search
+            lo = down[l][p-1] if p > 0 else 0
+            hi = down[l][p] if p < length(levels[l]) else length(levels[l+1])
+    return out
+// binary search: 4x over the scan at 64 entries, 20x at 1000, no gain at 8
+// carried bounds: a further 1.65x over 6 levels of 10 to 1M entries; rebuild down[] with the levels
+```
+
+## rocksdb-002 — Start the next search where the last one ended (fingers, hints, cursors)
+
+### Generic form
+Before:
+```text
+function f(a, x):                    // last index with a[i] <= x; a[0] <= x
+    return upper_bound(a, x) - 1           // starts from scratch every time
+```
+After:
+```text
+function f(a, c, x):                   // c.at: previous result, 0 at first
+    n = length(a);  step = 1
+    if a[c.at] <= x:                       // gallop up from the last position
+        lo = c.at;  hi = lo + 1
+        while hi < n and a[hi] <= x: lo = hi;  hi += step;  step *= 2
+        hi = min(hi, n)
+    else:                                  // gallop down
+        hi = c.at;  lo = hi - 1
+        while a[lo] > x: hi = lo;  lo = max(0, lo - step);  step *= 2
+    c.at = upper_bound(a, x, lo, hi) - 1
+    return c.at
+// 4x at 64 entries and 13x at 100k when x moves up slowly
+// 0.22-0.25x with random x: use it only where successive keys are near each other
+```
 
 ## rocksdb-004 — Append to a contiguous array and sort once instead of maintaining an ordered tree
 
@@ -60,6 +115,37 @@ while hi - lo > 8 and guesses are at least halving the range:
     if a[mid] < x: lo = mid + 1 else: hi = mid
 finish with binary search on [lo, hi)
 // fewer probes, more work per probe: pays only if a probe is expensive
+```
+
+## rocksdb-015 — Cuckoo hashing with cache-local neighborhoods for fixed lookup tables
+
+### Generic form
+Before:
+```text
+function find(head, mask, key):      // chained table
+    e = head[hash64(key) & mask]
+    while e is not none:
+        if e.key == key: return e.value
+        e = e.next
+    return none
+```
+After:
+```text
+function find(T, key):                 // T: 2^k buckets of 4 (key, value), one cache line each; key 0 = empty
+    h = hash64(key);  m = length(T) - 1
+    for (k, v) in T[h & m] + T[(h >> 32) & m]:     // second line only if the first misses
+        if k == key: return v
+    return none
+function insert(T, key, value):        // build once; true if placed
+    m = length(T) - 1
+    for tries in 0..500:
+        h = hash64(key);  pair = [T[h & m], T[(h >> 32) & m]]
+        for b in pair:
+            for s in 0..4:
+                if b[s][0] == 0: b[s] = (key, value);  return true
+        b = pair[random_below(2)];  s = random_below(4)
+        (key, value), b[s] = b[s], (key, value)    // evict and re-place that one
+    return false    // rebuild larger. 1.6-2.3x on misses; on hits 0.5-1.0x, and linear probing beat it by 1.5-4.5x
 ```
 
 ## rocksdb-038 — Confine all probes for a key to one cache line

@@ -1,7 +1,36 @@
-# Before/after examples for tokio cards (7 cards)
+# Before/after examples for tokio cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
+
+## tokio-003 — Hierarchical timing wheel with per-level occupancy bitmaps instead of a heap
+
+### Generic form
+Before:
+```text
+function insert(heap, when, id):
+    heappush(heap, (when, id))             // O(log n) moves
+function pop_next(heap):
+    return heappop(heap)
+```
+After:
+```text
+function insert(w, when, id):          // when >= w.now; 6 levels of 64 slots cover 2^36 ticks
+    level = (bit_width((when xor w.now) | 1) - 1) div 6
+    slot = (when >> (6 * level)) & 63
+    w.slots[level][slot].append((when, id));  w.occupied[level] |= 1 << slot
+function pop_next(w):
+    for level in 0..6:
+        if w.occupied[level] == 0: continue
+        slot = ctz(w.occupied[level]);  due = w.slots[level][slot];  shift = 6 * level
+        w.now = (w.now >> (shift + 6) << (shift + 6)) | (slot << shift)
+        if level == 0: x = due.pop()
+        if level > 0 or not due: w.occupied[level] &= ~(1 << slot);  w.slots[level][slot] = []
+        if level == 0: return x
+        for (when, id) in due: insert(w, when, id)    // cascade to lower levels
+        return pop_next(w)
+    return none    // order within a tick is lost; an array heap won at 8-64 timers, the wheel by 1.3-2.3x from 1000 up
+```
 
 ## tokio-004 — Keep an occupancy bitmap so searches skip empty candidates
 
@@ -23,6 +52,29 @@ find():
     return NONE
 # push into an empty queue sets the bit
 # the pop that empties a queue clears it
+```
+
+## tokio-006 — Validate only the newly appended suffix
+
+### Generic form
+Before:
+```text
+function append(buf, chunk):
+    buf.data += chunk
+    return check(buf.data)                 // whole buffer again after every read
+function check(data):                // (length of the valid part, broken?)
+    return validate_utf8(data)
+```
+After:
+```text
+function append(buf, chunk):           // buf.valid = 0 at the start
+    buf.data += chunk
+    (n, broken) = validate_utf8(buf.data[buf.valid :])     // new bytes only
+    buf.valid += n                         // a character cut off at the end stays unchecked
+    return (buf.valid, broken)
+// validate_utf8 returns the length of the valid part, and whether an error follows it
+// (an incomplete last character is not an error yet; it is one at end of input)
+// 8x for 4 KB in 16 reads, 125x for 256 KB in 256 reads; the same cost for a single read
 ```
 
 ## tokio-011 — Steal half of the victim's queue in one claim, and run one stolen task immediately

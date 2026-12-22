@@ -1,7 +1,34 @@
-# Before/after examples for pebble cards (8 cards)
+# Before/after examples for pebble cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
+
+## pebble-006 — Normalize overlapping intervals into a sorted, disjoint array
+
+### Generic form
+Before:
+```text
+function f(rules, x):                // first matching rule wins; rules are half-open, s < e
+    for i in 0..length(rules):
+        if rules[i][0] <= x and x < rules[i][1]: return i
+    return none
+```
+After:
+```text
+function build(rules):                 // once per rule set
+    cuts = [];  active = ordered_tree();  frag = [(-infinity, none)]
+    for i in 0..length(rules):
+        cuts.append((rules[i][0], 1, i));  cuts.append((rules[i][1], 0, i))
+    sort(cuts)
+    for (at, opens, i) in cuts:
+        if opens: active.insert(i)
+        else: active.remove(i)
+        frag.append((at, active.first_at_least(0)))    // lowest active index, or none
+    return frag                        // several entries at one position: the last one counts
+function f(frag, x):                   // binary search on position only
+    return frag[upper_bound(frag, x, key=position) - 1][1]
+// up to 2n+1 fragments; rebuild when rules change; 2-4x at 4-16 rules, 8x at 100
+```
 
 ## pebble-012 — Search from where you already are before searching from scratch
 

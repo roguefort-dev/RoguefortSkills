@@ -1,7 +1,64 @@
-# Before/after examples for redis cards (25 cards)
+# Before/after examples for redis cards (33 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
+
+## redis-005 — Augment ordered indexes with counts for O(log N) rank, count and offset
+
+### Generic form
+Before:
+```text
+function kth(root, k):               // k-th smallest key, counted from 0
+    stack = [];  e = root
+    while stack or e is not none:          // in-order walk past k entries
+        while e is not none: stack.append(e);  e = e.left
+        e = stack.pop()
+        if k == 0: return e.key
+        k -= 1;  e = e.right
+    return none
+```
+After:
+```text
+function kth(root, k):                 // e.size: number of nodes in e's subtree
+    e = root
+    while e is not none:
+        before = e.left.size if e.left else 0
+        if k == before: return e.key
+        if k < before: e = e.left
+        else: k -= before + 1;  e = e.right
+    return none
+// rank of a key: the same descent, adding before + 1 at every step to the right
+// insert, delete and rotations must update size on the whole path
+// 8-10x even for k < 8 from a cold start; with an iterator already in place, just step
+```
+
+## redis-006 — Pick the algorithm per call from cheap metadata (cost model, input ratio)
+
+### Generic form
+Before:
+```text
+function f(a, b):                    // common elements of two sorted sets
+    out = [];  i = j = 0
+    while i < length(a) and j < length(b):
+        if a[i] == b[j]: out.append(a[i]);  i += 1;  j += 1
+        else if a[i] < b[j]: i += 1
+        else: j += 1
+    return out
+```
+After:
+```text
+function f(a, b):
+    if length(a) > length(b): a, b = b, a
+    if length(a) * bit_width(length(b)) < length(a) + length(b):
+        out = []                           // few against many: probe
+        for x in a:
+            j = lower_bound(b, x)
+            if j < length(b) and b[j] == x: out.append(x)
+        return out
+    return merge_intersect(a, b)           // similar sizes: the linear walk
+// probing 1000 in 100k: 11x over merging; probing 50k in 100k: 0.4x, so neither alone will do
+// calibrate the cost formula on the target; both branches must return the same result
+```
 
 ## redis-009 — Accumulate unordered, then order once
 
@@ -22,6 +79,52 @@ return v
 // pays when the input is heavily duplicated
 ```
 
+## redis-010 — Walk the big space once and group by key so expensive work runs once per key
+
+### Generic form
+Before:
+```text
+function f(owner_of, owners):        // slots per owner
+    result = []
+    for o in 0..owners:
+        result.append([s for s in range(0, length(owner_of)) if owner_of[s] == o])     // every slot, per owner
+    return result
+```
+After:
+```text
+function f(owner_of, owners):
+    result = [[] for o in 0..owners]
+    for s in 0..length(owner_of):      // one walk, grouped by owner
+        result[owner_of[s]].append(s)
+    return result
+// 16384 slots: 12-14x with 100 owners, 1.4x with 3, slower with one (0.6x)
+```
+
+## redis-011 — Turn per-element edits of packed arrays into one batched pass
+
+### Generic form
+Before:
+```text
+function f(a, new):                  // sorted packed array, k new values
+    for x in new:
+        a.insert(lower_bound(a, x), x)     // moves the tail k times
+    return a
+```
+After:
+```text
+function f(a, new):
+    sort(new);  n = length(a);  k = length(new)
+    a += array(k)                          // grow once
+    end = n
+    for j in k-1 down to 0:                // from the back: each record moves once
+        p = lower_bound(a, new[j], 0, end)
+        a[p+j+1 : end+j+1] = a[p : end]    // overlapping move, as memmove
+        a[p+j] = new[j]
+        end = p
+    return a
+// 2 edits: no gain; 50 edits in 1000 records 3.7x; 1000 edits in 100k 65x
+```
+
 ## redis-012 — Sort only the window you return (partial sort / top-K)
 
 ### Generic form
@@ -38,6 +141,82 @@ partition copy so the k smallest are in copy[0..k]   // quickselect, O(n)
 sort(copy[0..k])
 return copy[0..k]
 // better than a heap when k is a sizeable fraction of n
+```
+
+## redis-013 — Sample from a hash table in contiguous batches, not by independent random probes
+
+### Generic form
+Before:
+```text
+function sample(slots, k):           // slots[i] = none when empty
+    out = []
+    while length(out) < k:
+        x = slots[random_below(length(slots))]     // a cache miss, often an empty slot
+        if x is not none: out.append(x)
+    return out
+```
+After:
+```text
+function sample(slots, k):
+    out = [];  n = length(slots);  i = random_below(n)
+    for step in 0..n:                    // at most once round the table
+        if length(out) == k: break
+        if slots[i] is not none: out.append(slots[i])
+        i = i + 1 if i + 1 < n else 0
+    return out                             // fewer than k if the table holds fewer
+// 64 samples: 9x at 50% occupancy, 4-5x at 5%
+// neighbours are correlated and items after long gaps are favoured: no use for statistics
+```
+
+## redis-015 — Use cache-sized blocks of packed elements as nodes (unrolled lists, B+ trees)
+
+### Generic form
+Before:
+```text
+function f(keys):                    // sorted sequence with inserts anywhere
+    a = []
+    for x in keys:
+        a.insert(lower_bound(a, x), x)     // moves half of the array on average
+    return a
+```
+After:
+```text
+function f(keys):                      // list of sorted blocks of at most MAX keys
+    blocks = [[]]
+    for x in keys:
+        b = max(0, upper_bound(blocks, x, key = first_key) - 1)
+        blocks[b].insert(lower_bound(blocks[b], x), x)     // moves at most MAX keys
+        if length(blocks[b]) == MAX:
+            half = blocks[b][MAX div 2 :];  blocks[b][MAX div 2 :] = []
+            blocks.insert(b + 1, half)
+    return [x for block in blocks for x in block]
+// MAX = 128 keys of 8 bytes: inserts 2x at 1000 keys, 56x at 200k
+// a walk over 64-key blocks was 11-20x (1000) to 80-115x (200k) faster than one node per key
+// the list of blocks is itself an array: above some millions of keys make it a tree
+```
+
+## redis-017 — Seek from whichever end is closer
+
+### Generic form
+Before:
+```text
+function at(list, k):                // 0 <= k < list.length
+    e = list.head
+    for i in 0..k: e = e.next
+    return e
+```
+After:
+```text
+function at(list, k):
+    if k < list.length div 2:
+        e = list.head
+        for i in 0..k: e = e.next
+    else:
+        e = list.tail                      // needs prev links and a stored length
+        for i in 0..list.length - 1 - k: e = e.prev
+    return e
+// 2x for random k, far more if most accesses are near the tail
+// still linear: with frequent access by index choose another structure
 ```
 
 ## redis-018 — Merge-join two sorted sequences instead of seeking per element
@@ -116,6 +295,34 @@ pick(): t = random(0 .. total); p = 0
             p += step; t -= tree[p]
     return p
 // pays when weights change between picks
+```
+
+## redis-024 — Shrink a power-of-two hash table by masking the old index
+
+### Generic form
+Before:
+```text
+function shrink(head, size):
+    small = array(size, none)
+    for e in head:
+        while e is not none:
+            next = e.next
+            b = hash64(e.key) & (size - 1)     // loads and hashes every key
+            e.next = small[b];  small[b] = e;  e = next
+    return small
+```
+After:
+```text
+function shrink(head, size):           // both sizes powers of two, size < length(head)
+    small = array(size, none)
+    for old in 0..length(head):
+        e = head[old];  b = old & (size - 1)   // same for the whole chain
+        while e is not none:
+            next = e.next
+            e.next = small[b];  small[b] = e;  e = next
+    return small
+// 1.7-1.8x with 8-byte keys, 2.2-2.4x with 40-byte keys
+// only for bucket = hash & mask, and only when shrinking
 ```
 
 ## redis-025 — Grow capacity geometrically, never by a constant step

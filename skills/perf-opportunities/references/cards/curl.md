@@ -31,7 +31,7 @@ Lens: algorithms · Source: curl
 Principle: A table of names that grows over time should be kept sorted and searched with binary search, or indexed directly when keys are single characters.
 Why it is faster: Linear lookup costs O(n) string compares per query; binary search costs O(log n), and a direct array index for single-byte keys costs one load. A sorted static array also beats a hash map for read-only data: no allocation, no hashing, compact in cache.
 Applies elsewhere: Web / backend: CLI parsers; static route tables; MIME-type lookups. • Embedded: sorted const tables in flash instead of a RAM hash map. • Data / databases: sorted arrays for small read-only dictionaries.
-Watch out: the table must stay sorted under the same comparison used at lookup time; add a unit test that checks ordering.
+Watch out: the table must stay sorted under the same comparison used at lookup time; add a unit test that checks ordering. Measured: at 4-16 names a linear scan was faster (binary search 0.5-0.66x); it won 1.4x at 64.
 Seen in curl: 07dd60c05b 2024-01-08 Tool long options sorted alphabetically and found with `bsearch`; short options through a 96-entry table indexed by ASCII. Lookup is "a lot faster". • 4464c9f2c6 2024-06-10 `-w` variable names via bsearch, "as the list of variable names grows, doing a simple loop ... get increasingly worse". • eb9166dc66 2024-03-04 The docs generator no longer loops over every option for each replacement.
 
 ### curl-014 — Exit as soon as the answer is known, and try the likely answer first

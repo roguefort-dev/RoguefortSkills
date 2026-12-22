@@ -479,7 +479,7 @@ Lens: algorithms · Source: Dolphin
 Principle: To decide whether a large buffer changed, you don't always need to hash every byte. Hash a fixed number of evenly spaced words with a light multiply/xor mix, and expose the sample count as a speed/accuracy setting. That makes the check O(samples) instead of O(size). Keep full hashing for small, high-risk data such as palettes.
 Why it is faster: —
 Applies elsewhere: rsync's rolling checks, file-dedupe tools that hash the first, middle and last blocks before a full hash, and video encoders' sampled scene-change detectors.
-Watch out: —
+Watch out: Measured: no gain at 512 bytes with 128 samples (0.94-1.03x).
 Seen in Dolphin: The safe texture cache adopted a MurmurHash64A-style `TexDecoder_GetFullHash` and fully hashed TLUT palettes. A test commit then dropped some of the multiplies in the mix to make it cheaper. Configuration was reduced to `SafeTextureCacheColorSamples` (e.g. 37 samples, or 0 meaning all) plus a TLUT size cap. `GetHash64(src, len, samples)` in `Hash.cpp` sets `Step = (len/8)/samples` and skips words in between. e93e777ffb 2010-02 “implemented full hashing of tlut textures” · 6200c99dd4 2010-02 “please test if this improve the performance with the safe texture cache” · 02189ec5e0 2010-02 “Simplify the params for the safe texture cache” · 9b0357b5e2 2010-08 “use plain vertex arrays instead of VBOs” • Also seen in Dolphin (dolphin-032): `TexDecoder_GetSafeTextureHash`: below 2048 bytes it XOR-rotates every 13th word. Above that it uses `step = sz / 13 / 4`, so it reads a constant number of words. The "safe texture cache" compares this hash to decide whether a cached decoded texture is stale. A matching `TexDecoder_GetTlutHash` covers palettes. d0a48f654a 2008-11 “Improve safe texture cache - now using sparse CRC to identify textures.” · bc3a7bdce3 2008-12 “Better tlut hash for fixing MPs font. Didn't notice any slowdown for now.”
 
 ### dolphin-082 — Skip regenerating output whose content hash is already cached
@@ -671,7 +671,7 @@ Lens: algorithms · Source: Dolphin
 Principle: If most queries ask "is anything here?" and the answer is usually no, a dense bitset with one bit per fixed-size chunk answers in a single memory access. Only when the bit is set do you fall through to the logarithmic ordered-map search. This is the same idea as a Bloom filter, but exact, because the chunks are aligned.
 Why it is faster: —
 Applies elsewhere: page-present bitmaps in allocators, dirty-card tables in garbage collectors, sparse-file extent maps, spatial-hash occupancy grids.
-Watch out: —
+Watch out: Measured: no gain when every query lands near an entry (0.98-1.03x).
 Seen in Dolphin: `JitBlockCache::InvalidateICache` (`JitCache.cpp`) did `block_map.lower_bound()` on a `std::map<pair<u32,u32>,u32>` for every call, and most calls come from 32-byte `dcb*`/`icbi`. A `valid_block` bitset with one bit per 32 bytes of RAM is now set as blocks are compiled. For `length == 32`, a clear bit skips the map search entirely. The commit reports InvalidateICache more than 100% faster. 3990002250 2012-10 “Optimize JitCache::InvalidateICache by maintaining a "valid blocks" bitset”
 
 ### dolphin-117 — Emit checks only where analysis shows they're needed
@@ -1871,7 +1871,7 @@ Lens: algorithms · Source: Dolphin
 Principle: If a set mostly consists of contiguous runs, store it as a sorted map of [from, to) intervals. Insertions merge with neighbours, and an overlap query is one `lower_bound` plus a step back.
 Why it is faster: —
 Applies elsewhere: free-space maps in filesystems, IP range blocklists, and text editor selection and dirty-range tracking.
-Watch out: —
+Watch out: Measured: isolated values ran at 0.5-0.6x of an element tree; at 100k values in runs of 4, a hash set was 3x faster.
 Seen in Dolphin: The JIT block cache replaced a per-address set of physical addresses with `Common::RangeSet` and added `overlaps(from, to)`. The commit reports `ErasePhysicalRange` about 50% faster, `PPCAnalyzer::Analyze` about 40% faster, and Rogue Squadron 2's cockpit switch 20–30% faster. c1a26808ce 2026-02 “Jit: Use RangeSet for physical_addresses”
 
 ### dolphin-304 — Null object instead of null checks

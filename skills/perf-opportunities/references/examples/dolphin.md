@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (30 cards)
+# Before/after examples for dolphin cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -168,6 +168,27 @@ on each call:
     fill(items, count);  use(items, count)
 ```
 
+## dolphin-081 — Detect changes with a sampled, cheap hash
+
+### Generic form
+Before:
+```text
+function f(words):                   // has the buffer changed? compare hashes
+    h = length(words)
+    for w in words: h = mix(h xor w)       // reads all of it
+    return h
+```
+After:
+```text
+function f(words, SAMPLES):
+    step = max(1, length(words) div SAMPLES)
+    h = length(words)
+    for i in range(0, length(words), step): h = mix(h xor words[i])
+    return h
+// reads SAMPLES to 2 * SAMPLES words, whatever the size: 70x at 64 KB, no gain at 512 bytes
+// misses any change that falls between the samples: hash small, critical data in full
+```
+
 ## dolphin-089 — Template-unroll small variable-count loops behind a function table
 
 ### Generic form
@@ -222,6 +243,51 @@ function make_filter():              # once per object
     if cpu_has(NARROW): return filter_narrow
     return filter_plain
 filter = make_filter()               # then: filter(block)
+```
+
+## dolphin-116 — Put a bitset in front of an ordered-map range query
+
+### Generic form
+Before:
+```text
+function f(tree, s, e):              // any key in [s, e)?
+    x = tree.first_at_least(s)             // O(log n) pointer chasing
+    return x is not none and x < e
+```
+After:
+```text
+function build(tree):
+    bits = array(DOMAIN div 4096 + 1)      // one bit per 64 key values
+    for x in tree: bits[x >> 12] |= 1 << ((x >> 6) & 63)
+    return bits
+function f(bits, tree, s, e):          // s < e
+    for c in (s >> 6)..((e - 1) >> 6) + 1:       // usually one chunk
+        if (bits[c >> 6] >> (c & 63)) & 1:
+            x = tree.first_at_least(s)     // something is near: ask the tree
+            return x is not none and x < e
+    return false
+// set the bit on insert; clear it only when the last key of the chunk goes
+// 14x (100 keys) to 60x (100k) when 1% of queries are near a key; no gain if all are
+```
+
+## dolphin-125 — Pack composite keys into one integer and use a hash map
+
+### Generic form
+Before:
+```text
+function f(entries, a, b):
+    m = ordered_map()                      // tree, two-field comparisons
+    for ((x, y), v) in entries: m[(x, y)] = v
+    return m.get((a, b))
+```
+After:
+```text
+function f(entries, a, b):             // a, b: unsigned 32-bit
+    m = hash_map()                         // with an inlined integer hash
+    for ((x, y), v) in entries: m[x << 32 | y] = v
+    return m.get(a << 32 | b)
+// 2-3.7x at 16 entries, 13x at 1000, 20x+ at 1M
+// gives up ordered iteration and range queries on the first field
 ```
 
 ## dolphin-163 — Copy globals into locals inside inner loops
@@ -565,6 +631,33 @@ insert(key, value): table[key] = value    # commits one page
 lookup(key): return table[key]            # one load
 ```
 
+## dolphin-286 — Replace hash sets of addresses with a flat bitmap and word-wide range ops
+
+### Generic form
+Before:
+```text
+function mark(set, s, e):            // hash set of addresses
+    for x in range(s, e): set.add(x)
+function has(set, x):
+    return x in set
+```
+After:
+```text
+function mark(word, s, e):             // one bit per address, 64 per word; [s, e)
+    if s >= e: return
+    a = s div 64;  z = (e-1) div 64
+    first = (ALL << (s mod 64)) & ALL;  last = ALL >> (63 - (e-1) mod 64)
+    if a == z: word[a] |= first & last
+    else:
+        word[a] |= first
+        for j in a+1..z: word[j] = ALL     // whole words: a memset
+        word[z] |= last
+function has(word, x):
+    return ((word[x div 64] >> (x mod 64)) & 1) == 1
+// lookups 3-5x; ranges 10x for 4 addresses, 2000x for 4096
+// needs a dense, bounded key space: memory is domain / 8 bytes, whatever the set holds
+```
+
 ## dolphin-297 — Use a spinlock for tiny, almost never contended critical sections
 
 ### Generic form
@@ -601,6 +694,53 @@ pop():
     while load_acquire(tail) == head: wait
     v = buf[head mod CAP]
     store_release(head, head + 1)
+```
+
+## dolphin-302 — Iterate the small collection and probe the large one
+
+### Generic form
+Before:
+```text
+function f(container, keys):         // remove N keys from an ordered container of M
+    for x in [x for x in container]:       // visits all M entries
+        if x in keys: container.remove(x)
+```
+After:
+```text
+function f(container, keys):
+    for x in keys:                         // N lookups of O(log M)
+        if container.has(x): container.remove(x)
+// 50x with 1000 keys against 100k entries
+// slower once N is about half of M (0.5-0.9x): then walk the large side
+```
+
+## dolphin-303 — Store contiguous runs as intervals, not individual elements
+
+### Generic form
+Before:
+```text
+function f(runs, queries):           // set of integers added as runs [s, e)
+    members = ordered_tree()
+    for (s, e) in runs:
+        for x in s..e: members.insert(x)
+    return [members.has(x) for x in queries]
+```
+After:
+```text
+function f(runs, queries):
+    end = ordered_map()                    // start -> end of disjoint runs
+    for (s, e) in runs:
+        a = end.last_at_most(e)
+        while a is not none and end[a] >= s:     // overlaps or touches: merge
+            s = min(s, a);  e = max(e, end[a]);  end.pop(a)
+            a = end.last_at_most(e)
+        end[s] = e
+    return [covered(end, x) for x in queries]
+function covered(end, x):
+    a = end.last_at_most(x)
+    return a is not none and x < end[a]
+// 3-5x with runs of 64, 1.5x with runs of 4, slower (0.5-0.6x) with isolated values
+// at 100k values in runs of 4 a plain hash set was 3x faster still
 ```
 
 ## dolphin-315 — Process whole blocks straight from the input buffer

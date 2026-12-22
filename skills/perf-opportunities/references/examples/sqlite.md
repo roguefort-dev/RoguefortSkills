@@ -1,7 +1,108 @@
-# Before/after examples for sqlite cards (37 cards)
+# Before/after examples for sqlite cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
+
+## sqlite-003 — Make key lookups cheap: compare a hash or identity before the key, and order by frequency
+
+### Generic form
+Before:
+```text
+function find(head, mask, key):
+    e = head[hash64(key) & mask]
+    while e is not none:
+        if e.key == key: return e.value    // follows a pointer, compares bytes
+        e = e.next
+    return none
+```
+After:
+```text
+function find(head, mask, key):
+    h = hash64(key);  e = head[h & mask]
+    while e is not none:
+        if e.hash == h and e.key == key: return e.value
+        e = e.next                         // most mismatches end at the integer compare
+    return none
+// keep e.hash next to e.next in the entry: in a separate array it gained less
+// 1.25x with one entry per chain, 1.7-2x with four
+```
+
+## sqlite-007 — Sort with buffered runs and a k-way merge, not by inserting into a tree
+
+### Generic form
+Before:
+```text
+function f(input):
+    t = ordered_tree()
+    for x in input: t.insert(x)            // one descent per record
+    return [x for x in t]
+```
+After:
+```text
+function f(input, RUN = 4):            // RUN: as many records as fit the sort buffer
+    runs = []
+    for s in range(0, length(input), RUN):
+        r = input[s : s+RUN];  sort(r)
+        runs.append(r)                     // write out here if memory is full
+    h = [(runs[r][0], r, 0) for r in 0..length(runs)];  heapify(h)
+    out = []
+    while h:
+        (x, r, i) = h[0];  out.append(x)
+        if i+1 < length(runs[r]): heapreplace(h, (runs[r][i+1], r, i+1))
+        else: heappop(h)
+    return out
+// all in memory it gained only 1.1-1.5x over a B-tree; the point is sequential spill
+// if everything fits, one sort of the buffer needs no merge
+```
+
+## sqlite-008 — Don't fully sort when you only need part of the order
+
+### Generic form
+Before:
+```text
+function f(a, k):                    // k-th smallest, e.g. the median
+    sort(a)
+    return a[k]
+```
+After:
+```text
+function f(a, k):                      // reorders a; 0 <= k < length(a)
+    lo = 0;  hi = length(a)-1
+    while lo < hi:
+        p = a[lo + random_below(hi-lo+1)]
+        i = lo;  j = hi
+        while i <= j:
+            while a[i] < p: i += 1
+            while a[j] > p: j -= 1
+            if i <= j: a[i], a[j] = a[j], a[i];  i += 1;  j -= 1
+        if k <= j: hi = j
+        else if k >= i: lo = i
+        else: return a[k]
+    return a[k]
+// against a fast library sort: 2x at 1M, a tie at 1000, 0.3x at 31; expected O(n), worst case O(n^2)
+```
+
+## sqlite-013 — Prune tree walks that cannot find anything
+
+### Generic form
+Before:
+```text
+function find(e, kind, out):         // collect all nodes of one kind
+    if e.kind == kind: out.append(e.id)
+    for c in e.child: find(c, kind, out)   // also into subtrees that cannot hold one
+```
+After:
+```text
+// may_hold[k]: kinds that can occur at or below a node of kind k, as a bit set
+// derived once from the grammar: start with k itself, add the sets of its child kinds, repeat
+function find(e, kind, out):
+    if ((may_hold[e.kind] >> kind) & 1) == 0: return     // prune
+    if e.kind == kind: out.append(e.id)
+    for c in e.child: find(c, kind, out)
+// if one hit is enough, also return as soon as it is found
+// a kind that is not listed must default to "all bits set", or new node types are skipped
+// 6x at 1000 nodes and far more at 100k, where most nodes lay in prunable subtrees
+```
 
 ## sqlite-014 — Fuse separate passes over the same data
 
@@ -38,6 +139,30 @@ for x in a (sorted):
     while b[j] < x and steps < LIMIT: j += 1; steps += 1
     if steps == LIMIT: j = lower_bound(b[j..], x)      // give up, seek
     if b[j] == x: emit x
+```
+
+## sqlite-018 — Use logarithmic and exact-integer numeric algorithms
+
+### Generic form
+Before:
+```text
+function f(b, e):                    // b to the power e, e >= 0
+    r = 1
+    for i in 0..e: r = r * b
+    return r
+```
+After:
+```text
+function f(b, e):
+    r = 1
+    while e > 0:
+        if e & 1: r = r * b
+        e = e >> 1
+        b = b * b                          // the last square is unused and may overflow
+    return r
+// 4-9x for exponents of 500-1000
+// no gain for exponents up to 60 with 64-bit integers (0.7-1.1x): the branch on random
+// exponent bits costs as much as the products saved; it pays earlier with big numbers or matrices
 ```
 
 ## sqlite-032 — Evaluate cheap and selective work first; verify expensive terms on survivors

@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (24 cards)
+# Before/after examples for mgba cards (27 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -23,6 +23,30 @@ for each tick:
             if e.time == now: fire(e);  e.time += e.period
         next = min(e.time for e in events)
 // also recompute next when an event is added or moved
+```
+
+## mgba-011 — Count bits with SWAR arithmetic and check what intrinsics compile to
+
+### Generic form
+Before:
+```text
+function f(x):                       // set bits in a 32-bit word
+    n = 0
+    while x != 0:
+        n += x & 1
+        x = x >> 1
+    return n
+```
+After:
+```text
+function f(x):
+    x = x - ((x >> 1) & 0x55555555)                        // sums of 2 bits
+    x = (x & 0x33333333) + ((x >> 2) & 0x33333333)         // of 4
+    x = (x + (x >> 4)) & 0x0f0f0f0f                        // of 8
+    return ((x * 0x01010101) & 0xffffffff) >> 24           // top byte = sum of the four
+// no branches, so random data costs nothing extra; 6.5-9x one word at a time, 18-22x vectorised
+// the compiler's builtin was exactly as fast, with and without a popcount instruction
+// use this only where the builtin becomes a library call
 ```
 
 ## mgba-016 — Transform at write time, not read time
@@ -254,6 +278,32 @@ else:
     table = read(lookup_128, uv)
     normal = accurate_normal_from_depth(p)
 // approximation: the two tiers differ slightly by design
+```
+
+## mgba-102 — Diff in machine words and tune the block size to your change density
+
+### Generic form
+Before:
+```text
+function f(old, new):                // which 32-byte blocks changed?
+    out = []
+    for i in range(0, length(old), 32):
+        for j in i..i+32:
+            if old[j] != new[j]: out.append(i);  break     // byte by byte
+    return out
+```
+After:
+```text
+function f(old, new):                  // length a multiple of 32; compare the rest byte by byte
+    out = []
+    for i in range(0, length(old), 32):
+        d = 0
+        for j in range(i, i+32, 8):
+            d |= word64(old, j) xor word64(new, j)         // no early exit: vectorises
+        if d != 0: out.append(i)
+    return out
+// 7x when little changed, 4-7x when 1% of the bytes did
+// smaller blocks fit sparse changes better, larger ones need less bookkeeping: measure both
 ```
 
 ## mgba-106 — Reset state without reallocating resources that are still valid
@@ -552,4 +602,31 @@ After:
 # table[s] = the state after stepping s eight times, built once
 for b in data:
     crc = table[(crc xor b) & 255] xor (crc >> 8)
+```
+
+## mgba-197 — Put a tiny bloom-style bitset in front of a membership scan
+
+### Generic form
+Before:
+```text
+function has(set, x):
+    for y in set:
+        if y == x: return true
+    return false
+```
+After:
+```text
+function build(set):                   // again after every change to the set
+    word = array(4)
+    for y in set:
+        for j in 0..4: word[j] |= 1 << ((y >> (5*j)) & 63)     // a different slice of the key each
+    return word
+function has(word, set, x):
+    for j in 0..4:
+        if ((word[j] >> ((x >> (5*j)) & 63)) & 1) == 0: return false     // certainly absent
+    for y in set:                          // maybe present: exact check
+        if y == x: return true
+    return false
+// 8x with 32 keys and 1% hits, 1.2-1.8x with 4 keys; no gain if half of the queries hit
+// the four words fill up: with 1000 keys use a larger filter or a hash set
 ```

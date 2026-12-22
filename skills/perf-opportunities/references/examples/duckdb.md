@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (41 cards)
+# Before/after examples for duckdb cards (47 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -16,6 +16,33 @@ After:
 t = array of size (max - min + 1), filled with EMPTY
 insert(k, v): t[k - min] = v
 lookup(k): return t[k - min]        // no hash, no key compare
+```
+
+## duckdb-004 — Choose the sort algorithm by key shape, size and presortedness
+
+### Generic form
+Before:
+```text
+function f(a):                       // one general sort for every input
+    quicksort(a)
+    return a
+```
+After:
+```text
+function f(a):                         // unsigned 64-bit keys
+    n = length(a)
+    if n <= 24:
+        insertion_sort(a)
+    else if already_sorted(a):             // one pass, stops at the first descent
+        pass
+    else if n >= 256:
+        radix_sort(a)                      // by byte; skip bytes that are equal in all keys
+    else:
+        branchless_quicksort(a)
+    return a
+// 3-13x over a plain quicksort; measure the thresholds on the target
+// a modern library sort already does most of this: radix won only at 1M random keys (1.5x)
+// and lost on few distinct values (0.6x)
 ```
 
 ## duckdb-005 — Encode composite keys into one byte-comparable string
@@ -58,6 +85,33 @@ return sorted(h)
 // best for small k; input arriving worst-first makes every row enter the heap
 ```
 
+## duckdb-007 — Probe a small array of tagged pointers; keep payloads elsewhere
+
+### Generic form
+Before:
+```text
+function find(table, mask, key):     // open addressing, whole rows in the slots
+    i = hash64(key) & mask
+    while table[i] is not none:
+        if table[i].key == key: return table[i]
+        i = (i + 1) & mask                 // steps over a whole row
+    return none
+```
+After:
+```text
+function find(slots, rows, mask, key): // slot = top 16 hash bits | row number + 1; 0 = empty
+    h = hash64(key);  i = h & mask
+    while slots[i] != 0:
+        if slots[i] >> 48 == h >> 48:      // salt matches: now look at the row
+            row = rows[(slots[i] & 0xffffffffffff) - 1]
+            if row.key == key: return row
+        i = (i + 1) & mask
+    return none
+// rows are stored densely and never move; resizing touches the slots only
+// 64-byte rows: 1.1-1.3x when most probes miss and n >= 20k
+// when every probe hits, the extra dereference made it slower (0.6-0.8x)
+```
+
 ## duckdb-008 — Spend a few cycles on hash quality to avoid long probe chains
 
 ### Generic form
@@ -77,7 +131,88 @@ function bucket(color):
     return x & (TABLE_SIZE - 1)
 ```
 
+## duckdb-011 — Size hash tables from known counts and store hashes so growth never rehashes keys
+
+### Generic form
+Before:
+```text
+function grow(t):
+    big = new_table(2 * length(t.head))
+    for e in t.head:
+        while e is not none:
+            next = e.next
+            b = hash64(e.key) & (length(big.head) - 1)     // reads and hashes every key again
+            e.next = big.head[b];  big.head[b] = e;  e = next
+    return big
+```
+After:
+```text
+function grow(t):                      // e.hash was stored when the row was inserted
+    big = new_table(2 * length(t.head))
+    for e in t.head:
+        while e is not none:
+            next = e.next
+            b = e.hash & (length(big.head) - 1)            // the key is not touched
+            e.next = big.head[b];  big.head[b] = e;  e = next
+    return big
+// better still: collect the rows first and allocate the slots once the count is known
+// whole build 1.05-1.2x faster with 8-byte keys, 1.25-1.4x with 40-byte keys; costs 8 bytes a row
+```
+
+## duckdb-013 — Join on inequalities by sorting and sweeping, not by nested loops
+
+### Generic form
+Before:
+```text
+function f(ranges, keys):            // all pairs (i, j) with lo <= keys[j] < hi
+    out = []
+    for i in 0..length(ranges):
+        for j in 0..length(keys):
+            if ranges[i].lo <= keys[j] and keys[j] < ranges[i].hi: out.append((i, j))
+    return out
+```
+After:
+```text
+function f(ranges, keys):
+    out = [];  start = 0
+    P = [(ranges[i].lo, ranges[i].hi, i) for i in 0..length(ranges)];  sort(P)
+    K = [(keys[j], j) for j in 0..length(keys)];  sort(K)
+    for (lo, hi, i) in P:
+        while start < length(K) and K[start][0] < lo: start += 1    // never moves back
+        s = start
+        while s < length(K) and K[s][0] < hi:
+            out.append((i, K[s][1]));  s += 1
+    return out
+// pairs come out in another order; still quadratic if most pairs match
+// with 3-5 rows on one side the two sorts cost 5-10x more than the nested loop
+```
+
 ## duckdb-014 — Update state incrementally as a window slides instead of recomputing it
+
+### Generic form
+Before:
+```text
+function f(v, W):                    // distinct values among the last W rows, per row
+    out = []
+    for i in 0..length(v):
+        out.append(length({x for x in v[max(0, i-W+1) : i+1]}))    // whole frame per row
+    return out
+```
+After:
+```text
+function f(v, W):                      // W >= 1
+    out = [];  distinct = 0;  count = hash_map()
+    for i in 0..length(v):
+        count[v[i]] = count.get(v[i], 0) + 1       // value entering the frame
+        if count[v[i]] == 1: distinct += 1
+        if i >= W:
+            count[v[i-W]] -= 1                     // value leaving it
+            if count[v[i-W]] == 0: distinct -= 1
+        out.append(distinct)
+    return out
+// 5x at W = 8, 600x at W = 1000; a sliding integer sum gained 4x and 80-140x
+// needs an operation that can be undone: not MIN or MAX; floating-point sums drift
+```
 
 ### liquid-dsp d5f541a9b 2011-02-10 · `src/filter/src/autocorr.c` · `AUTOCORR(_get_energy)`
 Signal: a function that reads an entire sliding window and sums all elements every time a total is needed, while elements are pushed one at a time.
@@ -192,6 +327,60 @@ for (k=2;k<=15;k++)
    yy = yy_lookup[T1] + yy_lookup[T1b];
    /* ... */
 }
+```
+
+## duckdb-015 — Answer arbitrary range queries with precomputed trees
+
+### Generic form
+Before:
+```text
+function query(v, a, b):             // maximum of v[a] to v[b-1]
+    m = -infinity
+    for i in a..b: m = max(m, v[i])
+    return m
+```
+After:
+```text
+function build(v):                     // tree in one array; leaves at n to 2n-1
+    n = length(v);  t = array(n) + v
+    for i in n-1 down to 1: t[i] = max(t[2*i], t[2*i+1])
+    return t
+function query(t, a, b):
+    n = length(t) div 2;  a += n;  b += n;  m = -infinity
+    while a < b:
+        if a & 1: m = max(m, t[a]);  a += 1
+        if b & 1: b -= 1;  m = max(m, t[b])
+        a = a div 2;  b = b div 2
+    return m
+// for operations where order matters, collect the left and right parts separately
+// 100k rows: 1.9x for ranges up to 300, 50x up to 50k
+// slower for ranges up to 16 (0.5x) or when only a few ranges are asked for (0.3x)
+```
+
+## duckdb-017 — Use small probabilistic sketches for counts and heavy hitters
+
+### Generic form
+Before:
+```text
+function f(values):                  // number of distinct values
+    seen = hash_set()
+    for x in values: seen.add(x)           // memory grows with the answer
+    return length(seen)
+```
+After:
+```text
+function f(values):                    // HyperLogLog with M = 2^B one-byte registers
+    M = 1 << B;  rank = array(M)
+    for x in values:
+        h = hash64(x);  i = h >> (64 - B)
+        r = 64 - B - bit_width(h & ((1 << (64 - B)) - 1)) + 1  // leading zeros of the rest, plus 1
+        if r > rank[i]: rank[i] = r
+    e = 0.7213 / (1 + 1.079 / M) * M * M / sum(2.0 ** -r for r in rank)
+    empty = rank.count(0)
+    if e <= 2.5 * M and empty > 0: e = M * ln(M / empty)       // small counts
+    return round(e)
+// typical error 1.04 / sqrt(M): 1.6% for 4 KB; merge two sketches by taking the larger register
+// 16-22x at 4M distinct, 2-3x at 4M rows of 100 values, no gain at 1000 rows
 ```
 
 ## duckdb-018 — Drive substring search with memchr and recognize pattern shapes

@@ -1,7 +1,30 @@
-# Before/after examples for ppsspp cards (30 cards)
+# Before/after examples for ppsspp cards (34 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
+
+## ppsspp-004 — Process unique elements once, then expand by index
+
+### Generic form
+Before:
+```text
+function f(vertices, indices):
+    out = []
+    for i in indices: out.append(transform(vertices[i]))   // shared vertices many times
+    return out
+```
+After:
+```text
+function f(vertices, indices):
+    if length(indices) == 0: return []
+    lo = min(indices);  hi = max(indices)
+    if length(indices) <= hi - lo + 1:                     // no reuse: go direct
+        return [transform(vertices[i]) for i in indices]
+    done = [transform(v) for v in vertices[lo : hi+1]]     // each once, in memory order
+    return [done[i - lo] for i in indices]
+// 2.6x at 6 references per vertex and a matrix transform with divide and square root
+// without reuse the detour through the table lost (0.85x), hence the test
+```
 
 ## ppsspp-005 — Hoist batch-invariant math out of the per-item loop
 
@@ -82,6 +105,35 @@ find_shared():
     for w in a.bits:
       if w != 0: ...try to claim, on success atomic_add(shared_count, -1)...
   return NONE
+```
+
+## ppsspp-023 — Per-priority ready queues instead of scanning every task
+
+### Generic form
+Before:
+```text
+function wake(ready, task, prio):
+    ready.append((task, prio))
+function pick(ready):                // lowest prio number first, then longest waiting
+    if not ready: return none
+    k = 0
+    for i in 1..length(ready):         // scan every ready task
+        if ready[i][1] < ready[k][1]: k = i
+    return ready.pop(k)[0]
+```
+After:
+```text
+function wake(q, task, prio):          // one FIFO per priority, plus a bitmap
+    q.ready[prio].append(task)
+    q.mask |= 1 << prio
+function pick(q):
+    if q.mask == 0: return none
+    p = ctz(q.mask)                        // most urgent priority with a ready task
+    task = q.ready[p].popleft()
+    if not q.ready[p]: q.mask &= ~(1 << p)
+    return task
+// needs a small fixed number of priorities (one or a few mask words)
+// 3.5x at 16 tasks, 35-50x at 256; no gain with 4 tasks
 ```
 
 ## ppsspp-028 — Write the first contributor instead of clearing and then accumulating
@@ -832,6 +884,35 @@ out_s16x4 = vqshrn_n_s32( vaddq_s32( out32_Q14_s32x4, offset_s32x4 ), 14 );
 vst1_s16( &out[ 2 * k ], out_s16x4 );
 ```
 
+## ppsspp-250 — Compact finished entries so a scan stays linear
+
+### Generic form
+Before:
+```text
+function f(due, steps):              // due[t]: when the check started at step t finishes
+    pending = [];  log = []
+    for t in 0..steps:
+        for p in pending:                  // finished entries are walked for ever
+            if not p.done and p.due <= t: p.done = true;  log.append((t, p.id))
+        pending.append(node(id = t, due = due[t], done = false))
+    return log
+```
+After:
+```text
+function f(due, steps):
+    pending = [];  log = []
+    for t in 0..steps:
+        w = 0
+        for i in 0..length(pending):
+            p = pending[i]
+            if p.due <= t: log.append((t, p.id))
+            else: pending[w] = p;  w += 1      // keep the live ones, in order
+        pending[w:] = []
+        pending.append(node(id = t, due = due[t]))
+    return log
+// 3x at 50 steps, 60-80x at 2000, when entries live for a few steps only
+```
+
 ## ppsspp-253 — Record a summary while producing data, and skip passes it rules out
 
 ### Generic form
@@ -851,6 +932,34 @@ for each block in frame:
     for plane in planes set in mask:
         save only the borders a neighbour's mode will read
         run filter(plane)
+```
+
+## ppsspp-259 — Index intervals in a sorted array, with outliers kept apart
+
+### Generic form
+Before:
+```text
+function f(items, s, e):             // how many intervals overlap [s, e)
+    hits = 0
+    for (a, b) in items:
+        if a < e and s < b: hits += 1
+    return hits
+```
+After:
+```text
+function build(items, LIMIT):
+    small = [t for t in items if t[1] - t[0] <= LIMIT];  sort(small)    // by start
+    large = [t for t in items if t[1] - t[0] > LIMIT]                   // few, kept apart
+    return (small, large)
+function f(index, LIMIT, s, e):
+    (small, large) = index
+    hits = sum(1 for (a, b) in large if a < e and s < b)
+    i = lower_bound(small, (s - LIMIT, 0))     // nothing earlier can reach s
+    while i < length(small) and small[i][0] < e:
+        if s < small[i][1]: hits += 1
+        i += 1
+    return hits
+// LIMIT must bound every small interval; pick it so that large stays a handful
 ```
 
 ## ppsspp-269 — Generate output directly in its final format

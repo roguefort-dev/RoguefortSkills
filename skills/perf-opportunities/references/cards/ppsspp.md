@@ -135,7 +135,7 @@ Lens: algorithms · Source: PPSSPP
 Principle: A scheduler that loops over all tasks to find the best ready one costs O(tasks) per switch. Keep one FIFO of ready tasks per priority level, so picking the next task is a pop from the first non-empty queue. Tweak the queue for the hot operations: front padding for O(1) push-front, and a "pop only if strictly better than the current task" call that avoids requeuing the running task.
 Why it is faster: —
 Applies elsewhere: OS run queues (O(1) Linux scheduler, FreeRTOS ready lists), multilevel job queues in worker pools, priority lanes in message brokers.
-Watch out: —
+Watch out: Measured: no gain with 4 tasks (0.86-1.01x of scanning them).
 Seen in PPSSPP: `__KernelNextThread()` replaced its round-robin scan over `threadqueue` with `threadReadyQueue[prio]` lists holding only ready threads, kept in sync by `__KernelChangeReadyState`. `ThreadList` keeps `START_PAD` free slots at the front so `push_front` rarely moves memory. `pop_first_better(priority)` lets a running thread stay put unless a higher-priority thread is ready. ce2e62317b 2013-02 “Make the new queue only have ready threads.” · 996eb7a648 2013-02 “Use the new ready queue for thread switching.” · 543dfcd4d8 2013-03 “Optimize thread ready queue pop_front().” · c7020d4872 2013-04 “Optimize resched with a running thread.”
 
 ### ppsspp-024 — Skip checked lookups for handles you already trust

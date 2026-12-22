@@ -210,23 +210,23 @@ vstrwq_p_f32(pOut, vecMac2, p0);
 ### Generic form
 Before:
 ```text
-for i in 0 .. n-1:                    // C = A (n x m) * B (m x p), row-major
-    for j in 0 .. p-1:
+for i in 0..n:                    // C = A (n x m) * B (m x p), row-major
+    for j in 0..p:
         s = 0
-        for k in 0 .. m-1:  s += A[i][k] * B[k][j]   // strided, two loads per product
+        for k in 0..m:  s += A[i][k] * B[k][j]   // strided, two loads per product
         C[i][j] = s
 ```
 After:
 ```text
-for i in 0, 4, 8 .. while i+4 <= n:    // tile: 4 rows by W columns, W = 1-2 vectors
-    for j in 0, W, 2W .. while j+W <= p:
-        acc[0..3] = four zero vectors of W lanes
-        for k in 0 .. m-1:
-            row = B[k][j .. j+W-1]                   // one load feeds 4 accumulators
-            for r in 0 .. 3:  acc[r] += A[i+r][k] * row
-        for r in 0 .. 3:  C[i+r][j .. j+W-1] = acc[r]
-    use the plain loop for columns j .. p-1 of these 4 rows   // j: first column not tiled
-use the plain loop for rows i .. n-1                          // i: first row not tiled
+for i in 0, 4, 8, ... while i+4 <= n:    // tile: 4 rows by W columns, W = 1-2 vectors
+    for j in 0, W, 2W, ... while j+W <= p:
+        acc[0..4] = four zero vectors of W lanes
+        for k in 0..m:
+            row = B[k][j .. j+W]                   // one load feeds 4 accumulators
+            for r in 0..4:  acc[r] += A[i+r][k] * row
+        for r in 0..4:  C[i+r][j .. j+W] = acc[r]
+    use the plain loop for columns j to p-1 of these 4 rows   // j: first column not tiled
+use the plain loop for rows i to n-1                          // i: first row not tiled
 // the accumulators must fit in registers, or they spill
 // 4x4 matrices and products with p < W got slower: keep the plain loop there
 ```

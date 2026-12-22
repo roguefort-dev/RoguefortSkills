@@ -1,12 +1,12 @@
 # Technique library
 
-5602 distinct optimization techniques mined from the commit histories of 54 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2187 cross-project duplicates folded).
+5601 distinct optimization techniques mined from the commit histories of 54 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2188 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 573 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 572 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 395 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 129 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 222 | Memoization, result and object caches, invalidation, eviction, cache keys. |
@@ -85,7 +85,7 @@
 | SQLite | sqlite | 172 |
 | TigerBeetle | tigerbeetle | 127 |
 | Tokio | tokio | 85 |
-| Varnish | varnish | 119 |
+| Varnish | varnish | 118 |
 | VOLK | volk | 44 |
 | webgl-noise | wgn | 13 |
 | xxHash | xxhash | 25 |

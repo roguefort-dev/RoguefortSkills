@@ -139,7 +139,7 @@ for (; i<_n; i++)
 Before:
 ```text
 re = 0;  im = 0                        // a, b: n complex values as re, im, re, im ..
-for k in 0 .. n-1:
+for k in 0..n:
     re += a[2k] * b[2k]   - a[2k+1] * b[2k+1]
     im += a[2k] * b[2k+1] + a[2k+1] * b[2k]
 ```
@@ -148,13 +148,13 @@ After:
 P = Q = zero vectors of W floats       // W even
 i = 0
 while i + W <= 2n:
-    x = a[i .. i+W-1];  y = b[i .. i+W-1]
+    x = a[i .. i+W];  y = b[i .. i+W]
     P += x * duplicate_even_lanes(y)   // ar*br, ai*br
     Q += x * duplicate_odd_lanes(y)    // ar*bi, ai*bi
     i += W
 s = subtract_even_add_odd(P, swap_pairs(Q))      // even: P - Q', odd: P + Q'
 re = sum of even lanes of s;  im = sum of odd lanes of s
-finish pairs i/2 .. n-1 with the scalar loop, adding to re and im
+finish pairs i/2 to n-1 with the scalar loop, adding to re and im
 // the sums are reordered, so the last bits differ from the scalar loop
 // for a plain elementwise product, compilers often vectorise the scalar loop as well
 ```

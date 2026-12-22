@@ -1,7 +1,60 @@
-# Before/after examples for aeron cards (3 cards)
+# Before/after examples for aeron cards (5 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
+
+## aeron-006 — Remove from unordered arrays by swapping in the last element; compact after the pass
+
+### Generic form
+Before:
+```text
+function f(a):
+    i = 0
+    while i < length(a):
+        if expired(a[i]): a.pop(i)         // shifts the whole tail
+        else: i += 1
+    return a
+```
+After:
+```text
+function f(a):                         // order of a does not matter
+    i = 0
+    while i < length(a):
+        if expired(a[i]):
+            a[i] = a[-1]                   // last element fills the hole
+            a.pop()                        // drop the last slot; look at a[i] again
+        else: i += 1
+    return a
+// anything that stores an element's index must be updated for the moved one
+// no gain when almost nothing expires in a short array; 20x+ from 1000 elements, half expired
+```
+
+## aeron-014 — Allocate free ids with one insert-and-test and a bitset, skipping reserved ranges arithmetically
+
+### Generic form
+Before:
+```text
+function take(s):                    // caller makes sure that an id is free
+    while s.next in s.live: s.next = (s.next + 1) mod s.n      // a hash probe per try
+    s.live.add(s.next)                     // and one more to insert
+    return s.next
+function give(s, id):
+    s.live.remove(id)
+```
+After:
+```text
+function take(s):                      // s.free: one bit per id, 64 per word; at least one set
+    while s.free[s.at] == 0: s.at = (s.at + 1) mod length(s.free)      // 64 ids per step
+    id = 64 * s.at + ctz(s.free[s.at])
+    s.free[s.at] &= s.free[s.at] - 1
+    return id
+function give(s, id):
+    s.free[id div 64] |= 1 << (id mod 64)
+// set no bits beyond the last id, and clear those of a reserved range at the start
+// 5x with 1000 of 65536 ids in use, 14x at 60000, 60x at 65500
+// at that last level a pool of free ids was 13x faster again; ids are reused soon after release
+// if a set must stay, add() that reports "was new" saves the separate contains()
+```
 
 ## aeron-037 — Lay out fields by which thread uses them and how often
 

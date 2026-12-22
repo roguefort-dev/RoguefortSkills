@@ -695,7 +695,7 @@ Lens: algorithms · Source: ares
 Principle: Keep timed events in a min-heap stored in a fixed-size array. Finding the next event is O(1) and inserting is O(log n), with no allocation. Comparing 32-bit timestamps with `x - y < 0x7fffffff` stays correct across counter wraparound, so the clock never has to be rebased.
 Why it is faster: —
 Applies elsewhere: kernel timer wheels and heaps; TCP sequence-number comparisons (RFC 1982 serial arithmetic).
-Watch out: —
+Watch out: Measured: a linear scan of 8 events was slightly faster (heap 0.86x); the heap won 3x at 64.
 Seen in ares: `priority_queue<T[Size]>` stores `{clock, event, valid}` entries. Removing a specific event just clears its `valid` flag instead of restructuring the heap. `timeToNextEvent()` gives the JIT its run budget. current code: nall/nall/priority-queue.hpp
 
 ### ares-154 — Round memories up to a power of two and pre-fill the mirrors

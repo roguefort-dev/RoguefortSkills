@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (21 cards)
+# Before/after examples for pcsx2 cards (22 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -229,6 +229,35 @@ for each file in files:
   reset(p)
   run(p, file)
 if p != NONE: destroy(p)
+```
+
+## pcsx2-147 — Build a reverse index instead of walking chains on each lookup
+
+### Generic form
+Before:
+```text
+function f(head, next, blocks):      // which (file, position) holds each block?
+    return [owner(head, next, b) for b in blocks]
+function owner(head, next, block):
+    for file in 0..length(head):
+        c = head[file];  pos = 0
+        while c is not none:               // walks every chain until it is found
+            if c == block: return (file, pos)
+            c = next[c];  pos += 1
+    return none
+```
+After:
+```text
+function f(head, next, blocks):
+    owner = array(length(next), none)      // once, at load time
+    for file in 0..length(head):
+        c = head[file];  pos = 0
+        while c is not none:
+            owner[c] = (file, pos);  c = next[c];  pos += 1
+    return [owner[b] for b in blocks]
+// update owner[] when a chain changes
+// 20000 blocks: 4x at 16 lookups including the build, 1000x at 4096
+// for a single lookup the build cost more than the walk (0.4x)
 ```
 
 ## pcsx2-186 — Share one constant table across threads, allocated low in memory

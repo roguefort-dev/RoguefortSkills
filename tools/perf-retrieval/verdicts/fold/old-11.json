@@ -1,0 +1,8 @@
+[
+ {
+  "dup": "varnish-017",
+  "canonical": "aeron-006",
+  "why": "same swap-remove to keep an unordered scanned array dense",
+  "note": "For sparse slot arrays, also keep a high-water mark so full scans stop at the highest live index."
+ }
+]

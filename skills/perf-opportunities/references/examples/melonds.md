@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (24 cards)
+# Before/after examples for melonds cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -151,6 +151,35 @@ for each state s:
     for p in lo..hi: relax(s, p)
 for interior pixels: read 9 neighbours from three row pointers
 for border pixels: checked path
+```
+
+## melonds-028 — Pack a multi-field ordering into one integer key
+
+### Generic form
+Before:
+```text
+function f(items):                   // by group, then y, then x; ties keep input order
+    order = [i for i in 0..length(items)]
+    sort(order, key = cmp(items, compare_fields))
+    return order
+function compare_fields(a, b):
+    if a.group != b.group: return -1 if a.group < b.group else 1
+    if a.y != b.y: return -1 if a.y < b.y else 1
+    if a.x != b.x: return -1 if a.x < b.x else 1
+    return 0
+```
+After:
+```text
+function f(items):                     // group < 2^8, y and x < 2^16, fewer than 2^24 items
+    keys = []
+    for i in 0..length(items):
+        it = items[i]
+        keys.append(it.group << 56 | it.y << 40 | it.x << 24 | i)
+    sort(keys)                             // plain integers; the index breaks ties
+    return [k & 0xffffff for k in keys]
+// each field must fit its bit range and be unsigned (flip the sign bit otherwise)
+// 2x at 100 items, 4x at 100k
+// packing inside the comparator instead of once per item was slower at 100 items (0.8x)
 ```
 
 ## melonds-030 — Precompute a per-row mask and test bits in the inner loops

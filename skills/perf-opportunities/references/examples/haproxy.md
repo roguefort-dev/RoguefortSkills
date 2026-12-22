@@ -1,7 +1,28 @@
-# Before/after examples for haproxy cards (32 cards)
+# Before/after examples for haproxy cards (35 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
+
+## haproxy-004 — Augment tree nodes with a subtree summary so filtered lookups prune whole branches
+
+### Generic form
+Before:
+```text
+function visit(e, wanted, out):      // e.mask: attribute bits of this entry
+    if e.mask & wanted: out.append(e.id)
+    for c in e.child: visit(c, wanted, out)    // walks the whole tree
+```
+After:
+```text
+function visit(e, wanted, out):        // e.below = e.mask OR the below of all children
+    if (e.below & wanted) == 0: return       // nothing in this subtree
+    if e.mask & wanted: out.append(e.id)
+    for c in e.child: visit(c, wanted, out)
+// insert: OR the new mask into every ancestor
+// delete or change: recompute below upwards until it stays the same
+// 100k entries: 7x if 1 in 64 matches, 20x if 1 in 200
+// if half of them match, the extra test made it slower (0.6x)
+```
 
 ## haproxy-005 — Pick by sampling two candidates (power of two choices), not by scanning all of them
 
@@ -22,6 +43,30 @@ b = random(0..n-1)
 if b >= a: b += 1               # two distinct draws
 return b if load[b] < load[a] else a
 # near-minimal load, not always the minimum
+```
+
+## haproxy-006 — Keep weighted selection in trees keyed by "next position", with bounded probing
+
+### Generic form
+Before:
+```text
+function pick(s):                    // smooth weighted round-robin
+    best = 0
+    for i in 0..length(s.w):           // touches every server per pick
+        s.score[i] += s.w[i]
+        if s.score[i] > s.score[best]: best = i
+    s.score[best] -= sum(s.w)
+    return best
+```
+After:
+```text
+function pick(s):                      // s.heap: min-heap (or tree) of (next position, server)
+    (at, i) = s.heap[0]
+    heapreplace(s.heap, (at + 1 / s.w[i], i))      // heavier servers come round sooner
+    return i
+// start each server at 1 / (2 * w); a weight change repositions one entry
+// use scaled integers for positions and rebase them now and then
+// a tie with the scan up to 32 servers (1.0-1.1x), 13x at 1000
 ```
 
 ## haproxy-007 — Engineer hash tables: measured multipliers, short probes, per-key probe steps
@@ -73,6 +118,40 @@ After:
 mark(i): if not dirty[i]: dirty[i] = true; list.append(i)
 for i in list: dirty[i] = false; process(i)
 list.clear()                       // cost follows active items only
+```
+
+## haproxy-013 — Keep indexes minimal: coalesce ranges, and drop structures that only reorder
+
+### Generic form
+Before:
+```text
+function f(intervals):               // intervals arrive one at a time
+    out = []
+    for (s, e) in intervals:
+        i = 0
+        while i < length(out):             // look at every stored interval
+            (a, b) = out[i]
+            if a <= e and s <= b:
+                s = min(s, a);  e = max(e, b);  out.pop(i);  i = 0
+            else: i += 1
+        out.append((s, e))
+    return sorted(out)
+```
+After:
+```text
+function f(intervals):
+    end = ordered_map()                    // start -> end, disjoint at all times
+    for (s, e) in intervals:
+        a = end.last_at_most(e)            // greatest start <= e, or none
+        while a is not none and end[a] >= s:
+            s = min(s, a);  e = max(e, end[a])
+            end.pop(a)                     // absorb the neighbour
+            a = end.last_at_most(e)
+        end[s] = e
+    return sorted(end.items())
+// keys stay unique, and a point query is one last_at_most(x)
+// the identity of the original intervals is lost
+// 8x at 1000 intervals, slower below about 100; if all are known up front, sort once instead
 ```
 
 ## haproxy-019 — Requeue timers lazily: treat the tree key as a lower bound

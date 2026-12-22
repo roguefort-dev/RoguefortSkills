@@ -1,7 +1,87 @@
-# Before/after examples for netty cards (16 cards)
+# Before/after examples for netty cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
+
+## netty-001 — Use linear-time search algorithms for delimiters and substrings
+
+### Generic form
+Before:
+```text
+function f(text, p):                 // first position of p; length(p) >= 1
+    for i in range(0, length(text) - length(p) + 1):
+        j = 0
+        while j < length(p) and text[i+j] == p[j]: j += 1
+        if j == length(p): return i        // long partial matches are compared again
+    return none
+```
+After:
+```text
+function failure(p):                   // once per pattern (Knuth-Morris-Pratt)
+    fail = array(length(p));  k = 0
+    for i in 1..length(p):
+        while k > 0 and p[i] != p[k]: k = fail[k-1]
+        if p[i] == p[k]: k += 1
+        fail[i] = k
+    return fail
+function feed(s, chunk, p, fail):      // s.k = 0 at the start, kept between reads
+    for i in 0..length(chunk):
+        while s.k > 0 and chunk[i] != p[s.k]: s.k = fail[s.k-1]
+        if chunk[i] == p[s.k]: s.k += 1
+        if s.k == length(p): s.k = 0;  return i     // index in chunk of the match's last byte
+    return none
+// 7-10x on runs of one byte, 17-30x over rescanning a growing buffer; on plain text 0.67x
+```
+
+## netty-008 — Sorted arrays with binary search, plus a locality cursor where access is sequential
+
+### Generic form
+Before:
+```text
+function f(start, x):                // segment that holds offset x; start[0] = 0 <= x
+    return upper_bound(start, x) - 1       // binary search on every access
+```
+After:
+```text
+function f(start, c, x):               // c.at: segment of the previous access, 0 at first
+    i = c.at;  n = length(start)
+    if start[i] <= x:
+        if i + 1 == n or x < start[i+1]: return i          // same segment
+        if i + 2 == n or x < start[i+2]: c.at = i + 1;  return i + 1       // next one
+    c.at = upper_bound(start, x) - 1       // anywhere else
+    return c.at
+// sequential access: 4-5x at 64 segments, 11-13x at 100k
+// random access: the failed checks made it slower (0.56-0.65x)
+// give every reader its own cursor
+```
+
+## netty-010 — Allocate identifiers from a free structure, not by probing
+
+### Generic form
+Before:
+```text
+function take(s):                    // caller makes sure that an id is free
+    while true:
+        id = random_below(s.n)             // more and more misses as the space fills
+        if id not in s.live: break
+    s.live.add(id)
+    return id
+function give(s, id):
+    s.live.remove(id)
+```
+After:
+```text
+function take(s):                      // s.pool: all free ids, in any order
+    last = length(s.pool) - 1
+    k = random_below(last + 1)             // only if ids must be hard to guess
+    s.pool[k], s.pool[last] = s.pool[last], s.pool[k]
+    return s.pool.pop()
+function give(s, id):
+    s.pool.append(id)
+// one array move per id, whatever the load; the pool takes one entry per free id
+// 4.5x with 1000 of 65536 ids in use, 20x at 60000, 1600x+ at 65500
+// giving an id back twice corrupts the pool
+```
 
 ## netty-011 — Detect cycles with O(1) memory instead of a visited set
 
