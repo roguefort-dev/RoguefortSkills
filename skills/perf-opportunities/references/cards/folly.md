@@ -19,12 +19,12 @@ Watch out: A wrong caller silently creates duplicates that later erases will not
 Seen in Folly: 4d5ff163a6 2026-07-28 Added a known-absent mode to the single-writer fixed hash map, used for rebuilding and for inserts into request-context tables after a check. • Also seen in hashbrown (hashbrown-008): 8d6c278366 2021-09-12 Adds insert_unique_unchecked; the message says a simple benchmark shows it about 30% faster than insert. • fb57217749 2024-09-12 Marks the function unsafe, because breaking the contract can upset other code that relies on the map.
 
 ### folly-003 — Remember the lowest and highest non-empty shard
-Lens: algorithms · Source: Folly
+Lens: algorithms · Source: Folly · Also: ClickHouse
 Principle: A sharded container spends most of its iteration and teardown time on shards that were never used. Track the range that holds data, and do not create a shard just to find it empty.
 Why it is faster: The cost of `begin()`, `clear()` and destruction becomes proportional to used shards rather than to the shard count. Maintaining the bounds costs a compare on insert. Bounds may stay wider than necessary after erases without harm.
 Applies elsewhere: Web / backend: Partitioned caches created per tenant are often empty. • Native / systems: Apply to page-table levels, segment directories and slot arrays. • Audio / DSP / graphics: Track the first and last active track or tile. • Embedded: Keep the high-water mark of a static table to shorten scans.
-Watch out: With concurrent inserts, publish the shard before widening the bounds, and let readers tolerate a missing shard.
-Seen in Folly: 13e9943ee2 2021-12-09 ConcurrentHashMap tracked these bounds: `begin()` on an empty map went from 689 to 6 ns, and constructing plus destroying an empty map from 200 to 96 ns.
+Watch out: With concurrent inserts, publish the shard before widening the bounds, and let readers tolerate a missing shard. The same bounds help any array indexed by a small key: merging or printing a 65,536-slot table walks only the used range.
+Seen in Folly: 13e9943ee2 2021-12-09 ConcurrentHashMap tracked these bounds: `begin()` on an empty map went from 689 to 6 ns, and constructing plus destroying an empty map from 200 to 96 ns. • Also seen in ClickHouse (clickhouse-001): a7543cd361 2024-05-28 `FixedHashTable`, used to aggregate 8-bit and 16-bit keys, updates `min` and `max` in `emplace` and limits its iterators to that range. The commit says most cycles of a single-level merge went into testing empty cells when keys filled a small part of the 65,536.
 
 ### folly-004 — Move a hole through the heap instead of swapping
 Lens: algorithms · Source: Folly · Also: Faiss

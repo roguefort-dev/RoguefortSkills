@@ -1,4 +1,4 @@
-# Lens: laziness (424 techniques)
+# Lens: laziness (426 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -30,6 +30,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic.
 - brotli-025 | Detect regions that cannot benefit and route them around the expensive stage | Some embedded data, for example base64 text or already compressed payloads, never yields matches.
 - capnp-009 | Once a placeholder has resolved, create new requests directly on the real target | A proxy for something not yet known has to accept requests in a general form.
+- clickhouse-021 | Return repeated rows as an index column over the original data | A join or an expansion that repeats rows can output the original column plus an array of row numbers.
+- clickhouse-022 | Do not search for unmatched entries when every entry matched | Outer joins, diffs and mark-and-sweep all end with a walk over everything to find entries that were never touched.
 - cmsisdsp-001 | Represent a matrix-vector product as a lazy expression fused into its consumer | Model a matrix-vector product as a non-owning lazy expression that computes small blocks of output rows on demand, so it can be fused with surrounding elementwise operations such as accumulation without…
 - croaring-022 | Stop counting as soon as the decision is settled | When a count is only compared with a threshold, pass the threshold in and return once it is exceeded.
 - croaring-025 | Recognise the absorbing value and stop working on that part | Many operations have a value that ends the calculation: a full set in a union, an empty set in an intersection, zero in a product.
@@ -125,7 +127,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-017 | Bypass layers that would pass data through unchanged | When a pipeline stage (scripting layer, output filter, transform) would forward data unmodified, detect it and wire producer to consumer directly.
 - h2o-020 | Do not rediscover what the code already knows | Pass lengths instead of rescanning for NUL.
 - h2o-021 | Make repeatable actions idempotent with a cheap membership check | Before performing an action that may be requested repeatedly (pushing a resource, appending a token, renewing a credential), check a small set or condition that says whether it has already been done or would…
-- haproxy-032 | Make unused features cost nothing: one cheap test at the call site | When an optional subsystem (filters, tracing, quotas, reuse, TLS options) is not configured, skip every call, argument evaluation and counter update for it behind a single predictable flag test. (also: Envoy, jemalloc)
+- haproxy-032 | Make unused features cost nothing: one cheap test at the call site | When an optional subsystem (filters, tracing, quotas, reuse, TLS options) is not configured, skip every call, argument evaluation and counter update for it behind a single predictable flag test. (also: Envoy, jemalloc, ClickHouse)
 - haproxy-033 | Re-run only what changed: gate re-evaluation on change flags | On each wakeup, check cheaply what actually changed (event cause, buffer flags, relevant inputs) and re-run only the stages whose inputs changed; keep built results until something invalidates them.
 - haproxy-034 | Test for "nothing to do" before calling the expensive routine | Before calling cleanup, send, GC, formatting or encoding code, test cheaply whether there is anything for it to do (empty list, nothing queued, nothing freed, no room for output) and return early. (also: Aeron, Varnish, libuv, PostgreSQL, Folly, mold, Jolt Physics, Dolphin, DuckStation)
 - haproxy-036 | Derive values when read instead of maintaining them on every write | If a value is written constantly but read rarely, or can be computed from state that exists anyway, store the raw inputs and compute the value on read. (also: memcached, PostgreSQL, jemalloc, EnTT)
@@ -372,7 +374,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-014 | Record side data only where a consumer provided a place | If one component keeps a full buffer just in case another asks for it later, turn the relation round.
 - speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
 - sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto)
-- sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars)
+- sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars, ClickHouse)
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
 - sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2)

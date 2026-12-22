@@ -1790,5 +1790,21 @@
  "rocksdb-156": {
   "before": "let view = map_file(path)\nlet total = 0\nfor r in ranges {\n    total += decode(view.slice(r.from, r.to))      // faults page by page\n}",
   "after": "let file = open_file(path)\nadvise_will_need(file, ranges)                     // a hint only\nlet total = 0\nlet pending = start_reads(file, ranges, QUEUE_DEPTH)   // on I/O threads\nfor r in 0..len(ranges) {\n    total += decode(pending.wait(r))               // full range in memory\n}"
+ },
+ "redis-129": {
+  "before": "build({ optimize: 3 })                    // code starts wherever data ends",
+  "after": "build({\n    optimize: 3,\n    branches_within_32_bytes: true,       // x86-64 only\n    text_section_alignment: 2 * 1024 * 1024\n})"
+ },
+ "seastar-075": {
+  "before": "class Address {\n    constructor(host) { this.host = host; }\n    copy() { copies.n += 1; return new Address(this.host); }\n}\nlet q = hosts.map(h => new Address(h))\nlet grown = q.map(x => x.move ? x.move() : x.copy())",
+  "after": "class Address {\n    constructor(host) { this.host = host; }\n    copy() { copies.n += 1; return new Address(this.host); }\n    move() {                                 // declared as non-throwing\n        let h = this.host;\n        this.host = null;\n        return new Address(h);\n    }\n}\nlet q = hosts.map(h => new Address(h))\nlet grown = q.map(x => x.move ? x.move() : x.copy())"
+ },
+ "pebble-109": {
+  "before": "fn write_batch(bytes) {\n    return encode(\"fast\", bytes)                // recompressed by a later merge\n}",
+  "after": "fn write_batch(bytes) {\n    let codec = len(bytes) >= 100000000 ? \"strong\" : \"fast\"\n    return encode(codec, bytes)\n}"
+ },
+ "haproxy-154": {
+  "before": "fn main() {\n    start_threads()\n    open_many_files()            // 64 -> 128 -> 256 ...: each step waits\n}",
+  "after": "fn main() {\n    let want = min(4096, open_file_limit())\n    let fd = open(\"/dev/null\")\n    duplicate_to(fd, want - 1)   // forces the table to `want` entries\n    close(want - 1)              // the table keeps its size\n    close(fd)\n    start_threads()\n    open_many_files()\n}"
  }
 }

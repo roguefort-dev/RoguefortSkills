@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (133 cards)
+# Before/after examples for haproxy cards (134 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -3423,6 +3423,29 @@ function consume(c):
         c.used = 0
 // counted, records of 16 KB in a buffer of 24 KB: 0 bytes moved instead of 8.0 KB per record,
 // with 1.0x as many reads
+```
+
+## haproxy-154 — Pre-grow kernel-side tables at startup
+
+### Generic form
+Before:
+```text
+fn main() {
+    start_threads()
+    open_many_files()            // 64 -> 128 -> 256 ...: each step waits
+}
+```
+After:
+```text
+fn main() {
+    let want = min(4096, open_file_limit())
+    let fd = open("/dev/null")
+    duplicate_to(fd, want - 1)   // forces the table to `want` entries
+    close(want - 1)              // the table keeps its size
+    close(fd)
+    start_threads()
+    open_many_files()
+}
 ```
 
 ## haproxy-157 — Tell the transport more data follows so writes coalesce into full segments

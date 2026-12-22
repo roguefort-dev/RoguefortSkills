@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (240 techniques)
+# Lens: branching-fast-paths (241 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -19,6 +19,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-043 | Test once whether a ring copy wraps, and run a loop without masks when it does not | Before copying inside a ring buffer, compare both end positions with the ring size.
 - capnp-021 | Search a small sorted node with a fixed number of steps and no jumps | For a node with 2^k - 1 sorted keys, do exactly k compare-and-add steps.
 - capnp-022 | Mark list positions with permanent dummy nodes instead of nullable pointers | A doubly linked list that always contains dummy nodes at its head, its tail and any named insertion point never has a null neighbour.
+- clickhouse-041 | Compare the field that differed last time first | When you only need to know whether two records differ, the order of the fields is free.
 - cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape.
 - croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left.
 - croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors. (also: Rayon)

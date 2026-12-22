@@ -1,4 +1,4 @@
-# Lens: algorithms (851 techniques)
+# Lens: algorithms (862 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -66,6 +66,17 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-021 | Begin each search with the answer of the previous item | When successive items usually have the same best choice, evaluate the previous winner first and use its cost as the bound.
 - capnp-001 | Guard against cycles and overlaps with a work budget instead of a visited set | To keep hostile linked data from causing endless or amplified work, charge the size of every object visited against a budget and stop when it runs out.
 - capnp-004 | Add a branch to the existing splitter instead of stacking another one on top | When a consumer of a shared stream is itself split, attach the new consumer to the original splitter as a sibling and copy only the references to what is still buffered.
+- clickhouse-002 | Presize before inserting one hash table into another in slot order | Walking table B in slot order and inserting into A sends keys to A in increasing hash order.
+- clickhouse-003 | Merge partial counts only until no unseen group can reach the top k | Each thread holds partial counts per group.
+- clickhouse-004 | Use the join's own direct-index table as the filter on the other input | A pre-filter built from the join keys usually is a separate set or Bloom filter.
+- clickhouse-006 | Filter by row numbers when few survive and by mask when many do | A selection can be applied by copying listed rows or by scanning a mask.
+- clickhouse-009 | Keep merge inputs in a sorted array when comparing is expensive | In a k-way merge the front cursor advances and must be reinserted.
+- clickhouse-010 | Take as many rows as stay ahead of the runner-up | In a k-way merge, find how many rows of the front input precede the second input's current row, and copy them as one range.
+- clickhouse-011 | Remember where each key prefix's run ends | For data sorted by several columns, search the end of the run of column one, then of column two inside it, and so on.
+- clickhouse-013 | Let the last radix pass write the final form | Least-significant-digit radix sort moves records back and forth between two buffers.
+- clickhouse-015 | Accept a whole index range once it cannot fail the filter | While searching a tree or sparse index by recursive splitting, evaluate two answers per range: "can be true" and "can be false".
+- clickhouse-016 | Do not index terms that match a large part of the data | A posting list that names most rows does not help to skip anything.
+- clickhouse-017 | Run the expensive merge only where key ranges overlap | Before deduplicating or merging sorted files, sweep over the start and end keys of their ranges.
 - croaring-001 | Split a big set into chunks and give each chunk the cheapest representation | Partition the key space into fixed-size chunks and store each chunk as a sorted list, a bitmap or a list of runs, whichever is smallest for the values it holds. (also: Tantivy)
 - croaring-002 | Compute the result size first, then build the output once in its final form | If the best output format depends on the size of the result, run a count-only pass first and then write straight into the right container with the exact capacity.
 - croaring-003 | Gallop through the longer sorted list when the lengths are very different | To combine a short sorted list with a long one, search for each short element in the long list, starting where the last search ended. (also: Tantivy, Polars)
@@ -124,9 +135,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-007 | Probe a small array of tagged pointers; keep payloads elsewhere | Make the probed hash array compact: each slot holds a pointer (or page/offset) plus a few hash bits (a salt). (also: Tantivy)
 - duckdb-008 | Spend a few cycles on hash quality to avoid long probe chains | A hash that is fast but weak (XOR combining, `h*33+c`, a single multiply) clusters structured keys. (also: FFmpeg)
 - duckdb-009 | Probe a batch of keys at once with match and no-match lists | Hash and locate a whole batch of keys, compare them column by column, and move colliding rows to a "no match" list that advances its probe position and repeats.
-- duckdb-010 | Keep pre-aggregation tables cache-sized, reset them instead of growing them, and switch them off when they don't help | In two-phase aggregation, size each thread-local table to its share of cache. (also: Polars)
+- duckdb-010 | Keep pre-aggregation tables cache-sized, reset them instead of growing them, and switch them off when they don't help | In two-phase aggregation, size each thread-local table to its share of cache. (also: Polars, ClickHouse)
 - duckdb-011 | Size hash tables from known counts and store hashes so growth never rehashes keys | Collect build rows first and allocate the slot array once the exact count is known. (also: Polars)
-- duckdb-012 | Exploit key uniqueness and existence-only semantics in joins | If a join only needs to know whether a key exists, store each key once.
+- duckdb-012 | Exploit key uniqueness and existence-only semantics in joins | If a join only needs to know whether a key exists, store each key once. (also: ClickHouse)
 - duckdb-013 | Join on inequalities by sorting and sweeping, not by nested loops | For range or inequality predicates, sort both sides and sweep with pointers (piecewise merge join, IEJoin), using monotonicity so that earlier matches carry forward.
 - duckdb-014 | Update state incrementally as a window slides instead of recomputing it | For moving or running aggregates, add the entering values to the previous frame's state and remove the leaving ones. (also: liquid-dsp, Opus)
 - duckdb-015 | Answer arbitrary range queries with precomputed trees | Pre-aggregate the input into a segment tree (aggregates), a merge-sort tree (order statistics, distinct counts) or a skip list (ordered insert and delete).
@@ -259,7 +270,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fnl-001 | Replace chained random-table reads by one multiply-and-mix hash | A seeded hash of integer coordinates can come from combining pre-multiplied coordinates and applying a multiplication, rather than from nested reads of a shuffled byte table.
 - folly-001 | Count displaced keys per bucket instead of leaving tombstones | In an open-addressed table, keep in each bucket group a small saturating count of the keys that wanted it but were placed further along.
 - folly-002 | Skip the duplicate check when the caller already knows the key is new | Offer an insert variant for callers that have proved the key absent, such as when copying a table or right after a failed lookup. (also: hashbrown)
-- folly-003 | Remember the lowest and highest non-empty shard | A sharded container spends most of its iteration and teardown time on shards that were never used.
+- folly-003 | Remember the lowest and highest non-empty shard | A sharded container spends most of its iteration and teardown time on shards that were never used. (also: ClickHouse)
 - folly-004 | Move a hole through the heap instead of swapping | When replacing a heap's root, hold the new element aside, move the better child up into the hole at each level, and write the element once at the end. (also: Faiss)
 - folly-006 | Merge sorted runs into the consumer instead of a temporary array | When a merged sequence is consumed once in order, feed each element straight from the merge to the consumer. (also: Tantivy)
 - folly-007 | Repair nearly sorted output while writing it | If a process emits values that are sorted except for rare small inversions, insert each value into place as it is written.
@@ -418,7 +429,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-001 | Replace a general-purpose map with a purpose-built hash table on your own memory | For the one structure on the hottest path, a simple chained hash table with a power-of-two bucket array, links stored inside the objects, and nodes living in your own allocator beats a general library map on…
 - memcached-003 | Pre-size structures when the final size is known, and switch growth off | If you can predict how many entries a structure will hold, allocate that capacity once at startup instead of growing through repeated doublings.
 - memcached-005 | Represent small option sets as a bitmask built during the scan | Design options so each maps to one bit (single-character flags in a range under 64).
-- memchr-001 | Filter candidates by testing two positions of the pattern across a whole vector | For a pattern of length 2 or more, load the text at offset p and at offset q, compare each with the corresponding pattern byte, and AND the results. (also: RE2)
+- memchr-001 | Filter candidates by testing two positions of the pattern across a whole vector | For a pattern of length 2 or more, load the text at offset p and at offset q, compare each with the corresponding pattern byte, and AND the results. (also: RE2, ClickHouse)
 - memchr-002 | Test the statistically rarest parts of the pattern first | When a cheap filter may look at only one or two parts of a pattern, choose those expected to be rarest in the data.
 - memchr-003 | Let the fast scan verify short patterns itself and cap the pattern length to stay linear | Verifying a candidate right inside the scan loop beats returning it to a general matcher, but the worst case grows with pattern length times text length.
 - memchr-004 | Track how much a prefilter skips and turn it off when it stops paying | A prefilter is a bet that candidates are rare. (also: Brotli)
@@ -533,7 +544,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-002 | Serve heap pops from freshly pushed items before sorting them in | When a heap receives operations in batches, append new items behind the heap without ordering them.
 - onetbb-003 | Keep all hash nodes in one list sorted by reversed hash bits | Put every element in a single sorted linked list, ordered by the bit-reversed hash.
 - onetbb-004 | Partition an array in parallel by pairing mirrored chunks | Cut the front half into chunks and pair each with the chunk at the mirrored position in the back half.
-- onetbb-006 | Test for already sorted input, and stop at the first proof against it | Before a parallel sort, check whether the input is already sorted.
+- onetbb-006 | Test for already sorted input, and stop at the first proof against it | Before a parallel sort, check whether the input is already sorted. (also: ClickHouse)
 - onetbb-007 | Match returns with requests inside one batch | When a combined batch of cache operations holds both returned blocks and requests, hand the returned blocks directly to the requests.
 - opus-001 | Peel small problem sizes into closed-form special cases | When a general table-driven or iterative routine has a simple low-degree formula for the smallest sizes, dispatch those sizes to dedicated code. (also: Brotli)
 - opus-002 | Choose the enumeration order that indexes data in its natural form | For a combinatorial codebook, pick an enumeration whose rank can be computed directly from the vector as stored, so encode and decode skip conversion to and from an intermediate representation such as sorted…
@@ -794,7 +805,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-001 | Use one hash probe per check-and-insert, and pick the map shape for how it is iterated | Do "does it exist, otherwise insert" as a single get-or-put.
 - tigerbeetle-002 | Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange | When a key is a known-size integer, hash it with a few inlined multiply-xor steps instead of a general byte-stream hasher. (also: PPSSPP, Highway, Abseil, Jolt Physics)
 - tigerbeetle-003 | K-way merge: from a binary heap to a cache-aligned struct-of-arrays loser tree | Merge k sorted streams with a tournament (loser) tree: one leaf-to-root path of log2(k) compares per output, with nodes in an implicit flat array, keys and ids in separate cache-aligned arrays, and the winner…
-- tigerbeetle-004 | Exploit existing order: track sortedness, sort small suffixes into runs, and merge | Append to a flat buffer and keep a running "still sorted" flag, sorting only if it is false.
+- tigerbeetle-004 | Exploit existing order: track sortedness, sort small suffixes into runs, and merge | Append to a flat buffer and keep a running "still sorted" flag, sorting only if it is false. (also: ClickHouse)
 - tigerbeetle-005 | Sort fixed-width integer keys with an LSD radix sort that skips trivial passes | For unsigned fixed-width keys, use a stable out-of-place LSD radix sort. (also: FFmpeg, Folly, mold, Box2D, EnTT)
 - tigerbeetle-007 | Use the lightest primitive the inputs allow (2-way, or synchronous, merge) | Do not reuse a general k-way or async-capable merge iterator when the inputs are known to be two streams or fully in memory.
 - tigerbeetle-009 | Set-associative cache with dense metadata arrays, SIMD tag match and CLOCK counters | Hash a key to one small set of ways. Keep per-entry 8-bit tags, 2-bit CLOCK counters and per-set hands in separate packed arrays. Compare the target tag against all ways at once, and touch the large value…

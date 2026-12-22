@@ -1,4 +1,4 @@
-# Head-to-head results (8)
+# Head-to-head results (9)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -6,6 +6,7 @@ When two techniques optimise the same starting point, both were implemented agai
 - brotli-081 beat brotli-080 | read a million bit fields of mixed widths from a byte stream | as fast as or slower than brotli-081 or a single bit index with one wide load per field in every tested case; up to 2.3x slower than the bit index when the widths were known beforehand
 - mimalloc-028 beat capnp-023 | reduce a hash by a divisor from a short run-time list | stored reciprocal 1.35-1.6x faster per 32-bit reduction and 1.6-7x on 64-bit hashes, 1.1-3x in whole table lookups; the compiler merged the plain switch into a division; stable, run-wise and random sizes, both builds
 - the plain original beat capnp-025 | check that an untrusted offset and then the size of the object behind it stay inside a block | the clamped offset ran at 0.79-1.16x of two plain tests and made the code 9-11% smaller; joining both tests or carrying a failure flag was as fast and as small or smaller; blocks of 256 bytes and 1 MB, 0, 5 and 50% bad offsets, both builds
+- duckdb-116 beat clickhouse-045 | count random keys in a hash table larger than the cache, prefetching the slot of a key a few rows ahead | a fixed 16 rows ahead gave the same speed within 5% at 16 MB and 256 MB with cheap, middle and heavy steps (1.0-2.4x over no prefetch), in both builds; the only gain, no prefetch in cache (up to 13%), comes from the size test that duckdb-116 already asks for
 - the plain original beat kfr-029 | fill a buffer with uniform random floats | 1.1-1.9x slower than the scalar generator, n=64..1M, SSE2 and AVX2; eight jump-ahead lanes gave the same numbers up to 2.7x faster
 - dolphin-097 beat dolphin-088 | expand 8-bit intensity bytes to 32-bit RGBA pixels | unpack 2.0-2.3x faster than broadcast+mask, n=64..1M px, SSE2
 - snes9x-159 beat melonds-029 | blend two packed RGB565 pixels with integer weights | R|B+G two multiplies 1.24-1.38x faster than three masked multiplies, n=64..1M, SSE2 and AVX-512 builds

@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (63 cards)
+# Before/after examples for seastar cards (64 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -903,6 +903,33 @@ function run(tasks, monitor):
     return done
 // 2.3-2.5x for 1,000 tiny tasks. Backends keep virtual calls for the rare steps (arm, reset)
 // each backend must keep the shared layout: check it at compile time
+```
+
+## seastar-075 — State the facts the compiler cannot prove: noexcept, noreturn, removed dead checks
+
+### Generic form
+Before:
+```text
+class Address {
+    constructor(host) { this.host = host; }
+    copy() { copies.n += 1; return new Address(this.host); }
+}
+let q = hosts.map(h => new Address(h))
+let grown = q.map(x => x.move ? x.move() : x.copy())
+```
+After:
+```text
+class Address {
+    constructor(host) { this.host = host; }
+    copy() { copies.n += 1; return new Address(this.host); }
+    move() {                                 // declared as non-throwing
+        let h = this.host;
+        this.host = null;
+        return new Address(h);
+    }
+}
+let q = hosts.map(h => new Address(h))
+let grown = q.map(x => x.move ? x.move() : x.copy())
 ```
 
 ## seastar-076 — Reduce generic state handling to byte copies and constructions the compiler can see through

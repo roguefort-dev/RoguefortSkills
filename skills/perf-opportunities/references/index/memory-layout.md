@@ -1,4 +1,4 @@
-# Lens: memory-layout (551 techniques)
+# Lens: memory-layout (559 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -37,6 +37,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-068 | Lay out a cost table so that the inner loop walks along memory | If for each input symbol every model is evaluated, store the costs of one symbol for all models next to each other: `cost[symbol * models + model]` rather than one table per model.
 - brotli-069 | Keep only what the backward pass of a dynamic program needs | The forward pass often needs full costs for just the current row.
 - capnp-037 | Store each field as its difference from the default so a blank record is all zeros | Keep fields as `value XOR default`. A new record is then just zeroed memory, whatever the defaults are, and a getter costs one extra XOR with a constant known at compile time. Any reversible combination…
+- clickhouse-064 | Store a one-word state in the table slot that would hold its pointer | Generic grouping stores a pointer to an allocated state per key.
+- clickhouse-065 | Fill the hash table more densely before giving up on memory | A half-empty table wastes memory to keep probes short.
+- clickhouse-070 | Keep positions and values of non-default rows only | When nearly all rows hold the default value, store the others with their row numbers.
+- clickhouse-071 | Do not embed a process-wide statistics object in every small object | A type meant to exist once per process or thread, such as a table of all counters, becomes very expensive when it is embedded in something that exists per open file.
+- clickhouse-074 | Limit merged blocks by bytes as well as rows | Compute the average row width from the inputs and choose the number of rows per output block so that it stays near a byte target, with a small minimum.
+- clickhouse-075 | Do not keep index columns that can never decide a search | In a sparse index over a compound key, measure how often each column changes between neighbouring entries.
+- clickhouse-076 | Store a table of equal numbers as one number and a count | When per-block row counts or offsets are all the same except the last, keep the constant, the number of blocks and the last value.
+- clickhouse-078 | Move an argument into a call and back rather than sharing it | If a value is needed again after a call, move it into the argument list and move it back afterwards.
 - cmsisdsp-043 | Transpose the right-hand matrix into scratch so dot products read contiguous rows | Before a matrix multiply, copy the right-hand matrix transposed into a scratch buffer so every dot product walks two contiguous rows instead of one row and one strided column.
 - cmsisdsp-044 | Block and pack matrix multiply operands to fit cache levels | Split a large matrix multiply into blocks whose sizes are derived from the L1, L2 and L3 cache sizes, copy each block of both operands into contiguous packed buffers, and run a small register-tiled…
 - croaring-073 | Keep flat side arrays for whole-collection passes over a tree | If objects are found through a tree but some operations visit all of them in any order, keep a dense array of pointers plus a parallel array of small type tags.
@@ -68,8 +76,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-306 | Bit-pack cache keys | Keys that get hashed, compared and stored by the thousand should hold only information that is needed and cannot be derived, packed into the smallest bitfields.
 - dolphin-315 | Process whole blocks straight from the input buffer | In block-based hashing or cipher code, copy into the staging block only to complete a partial block. (also: FFmpeg, KFR, xxHash, BLAKE3)
 - duckdb-058 | Represent a filtered subset as an index list, not a copy | After filtering, keep the original data where it is and pass along a small array of surviving positions. (also: Polars)
-- duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes. (also: Polars)
-- duckdb-061 | Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid" | Track missing values in a side bitmap, not inside the values, and don't allocate the bitmap until the first NULL appears.
+- duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes. (also: Polars, ClickHouse)
+- duckdb-061 | Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid" | Track missing values in a side bitmap, not inside the values, and don't allocate the bitmap until the first NULL appears. (also: ClickHouse)
 - duckdb-062 | Use row-major layout for data accessed by key; give each row one contiguous heap area | Scans favour columns, but hash tables, sort payloads and spill buffers are accessed one key at a time.
 - duckdb-063 | Store variable-length values as one byte blob plus an offsets array; derive what you can | Lay variable-length items out back to back in a single buffer, with a separate array of end offsets. (also: NATS, Folly)
 - duckdb-064 | Inline small payloads into pointer slots and use spare pointer bits as tags | When most payloads are tiny (a short prefix, a single row id), store them inside the 8-byte word that would otherwise point to them, and use bits the pointer never needs to say which case applies. (also: Abseil)
@@ -329,7 +337,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-051 | Size node classes to the observed distribution, with the header in one cache line | In adaptive containers, keep hot per-node metadata in one fixed-size header that fits a cache line, size inline storage to real key lengths, and add capacity classes where real fan-out clusters.
 - nats-052 | Lay out precomputed results the way the consumer iterates them | Shape a cached result for its hot loop: partition it into flat arrays by handling kind, use slices rather than maps for anything iterated per message, and sort entries so consecutive items share a destination.
 - nats-053 | Prefer a simple fast encoding over a clever compact one | Measure both CPU and bytes before adopting a space-optimizing encoder; a small size gain rarely justifies a large CPU cost on a hot path.
-- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil, Cap'n Proto, Polars)
+- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil, Cap'n Proto, Polars, ClickHouse)
 - netty-040 | Keep ASCII protocol text as bytes, not as wide strings | Header names, methods, status lines and pass-through payloads are ASCII on the wire. (also: ripgrep)
 - netty-041 | Size defaults and metadata from the common case and the exact bound | Choose initial capacities, per-connection buffer sizes and allocator metadata from what the typical workload actually uses and from the protocol's exact limits, not from a generous worst case.
 - nginx-034 | Shrink the objects you allocate per request or connection | Any object that exists once per unit of concurrency should be as small as possible. (also: Netty, Seastar, Pebble)
@@ -378,7 +386,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-047 | Keep the field each comparison needs inline in the node, already decoded | Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links. (also: Folly)
 - pffft-026 | Buffer each output stream until a whole cache line can be written | When a loop scatters small vectors to several output streams, collect enough results per stream to fill a full cache line and store them back to back.
 - pffft-027 | Handle the edge cases of a row while the row is still in cache | Kernels often do the first element, the middle and the last element of every row in three separate loops over all rows.
-- polars-077 | Edit the shared byte buffer directly when lengths do not change | If a replacement is as long as what it replaces, offsets and lengths stay valid.
+- polars-077 | Edit the shared byte buffer directly when lengths do not change | If a replacement is as long as what it replaces, offsets and lengths stay valid. (also: ClickHouse)
 - postgresql-067 | Give the hottest struct a hard size budget | When one struct is touched on every step of a hot loop, such as an interpreter instruction, keep it within one cache line. (also: Varnish)
 - postgresql-068 | Compute addresses from layout instead of storing pointers | If an object always sits at a known offset (base + index*size, or right after its header), compute its address rather than storing a pointer or a pointer table. (also: memcached, Abseil)
 - postgresql-069 | Size headers and arrays to the actual value | Most variable-length values are small, so give them a short header.
@@ -389,7 +397,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-076 | Keep a working representation separate from the stored one | Formats built for storage are compact and pointer-free, which makes them slow to update element by element.
 - postgresql-077 | Run hot operations directly on the stored form | When a value is mostly compared, hashed or measured, implement those operations on its compact stored bytes instead of decoding it each time.
 - postgresql-078 | Design serialized formats for random access and zero-copy reads | Lay out serialized data so readers can point into the buffer: respect alignment, and allow O(1) or binary-search access to element k.
-- postgresql-079 | Pack composite values into one machine integer | Encode a multi-field value such as (block, offset) or (seconds, nanoseconds) as one 64-bit integer, so comparison, arithmetic and hashing are single instructions. (also: Kafka)
+- postgresql-079 | Pack composite values into one machine integer | Encode a multi-field value such as (block, offset) or (seconds, nanoseconds) as one 64-bit integer, so comparison, arithmetic and hashing are single instructions. (also: Kafka, ClickHouse)
 - postgresql-080 | Move large values out of line and fetch only the slice needed | Keep rows small by storing large values elsewhere in fixed-size chunks with a pointer left in the row.
 - postgresql-081 | Compress adaptively, and avoid compression work when possible | Never store "compressed" data that came out bigger.
 - postgresql-082 | Bit-pack small per-item states into a dedicated dense store | When each item has only a few possible states, store them as 2-bit fields in small fixed segments with their own small cache, not as rows in a general table.
@@ -461,7 +469,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-066 | Write down the sizes a reader would otherwise have to guess | Record lengths that the consumer needs (decompressed size, size of trailing metadata) at write time, so it can allocate once and read once instead of guessing and growing.
 - rocksdb-067 | Partition large metadata behind a small top level | Split a large per-file index into fixed-size partitions plus a tiny top-level index, keep the top level pinned, and cut each kind of metadata at its own target size. (also: Pebble)
 - rocksdb-068 | Add a tiny hash directory to sorted blocks for point lookups | Append a compact hash table that maps keys straight to a position in a sorted block, falling back to binary search on collision.
-- rocksdb-069 | Store a per-block summary in the index so data can be read later, or never | Keep enough about each data block in the index (its first key) that merges and range checks can be decided without loading the block.
+- rocksdb-069 | Store a per-block summary in the index so data can be read later, or never | Keep enough about each data block in the index (its first key) that merges and range checks can be decided without loading the block. (also: ClickHouse)
 - rocksdb-071 | Encode a sorted key set as a succinct trie | Represent index keys as a level-ordered bitmap trie with rank/select support, dense bitmaps near the root and sparse label arrays below, so seeks work directly on the compact encoding.
 - rocksdb-072 | Use a separate, flat format for data that lives entirely in memory | Formats built for disk (compressed blocks, restart points, a block cache) waste CPU when the data is fully RAM-resident.
 - seastar-039 | Pack the discriminant into values the payload can never take | If a field's legal values leave gaps (null, small integers that are never valid pointers, low bits that alignment leaves zero, padding), store the variant tag or a flag in those gaps instead of a separate… (also: memcached, Varnish, Tokio, hashbrown)
@@ -549,7 +557,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-044 | Store compact offsets from a movable base instead of pointers | Keep positions as 32-bit (or narrower) offsets from a base pointer that you can move.
 - zstd-045 | Store values at the narrowest width, and patch rare outliers out of band | Size table elements to the largest value they actually hold (U8 bit counts, U16 lengths).
 - zstd-047 | Keep a small fingerprint next to each entry so false candidates die without a second load | Store a few bits of an independent hash beside, or inside, each table entry. (also: Brotli)
-- zstd-048 | Align hot tables and rows to cache lines | Start every hot table, and every fixed-size row inside it, on a 64-byte boundary so one logical row maps to exactly one or two cache lines.
+- zstd-048 | Align hot tables and rows to cache lines | Start every hot table, and every fixed-size row inside it, on a 64-byte boundary so one logical row maps to exactly one or two cache lines. (also: ClickHouse)
 - zstd-049 | Fixed-size buckets used as rings with an in-band head | Give each hash bucket a fixed number of slots and insert by moving a small head cursor, overwriting the oldest entry. (also: Brotli)
 - zstd-050 | Give read-mostly data its own lookup-optimised layout | When a structure is built once and searched many times, lay it out for lookup alone: put the first candidates inline in a cache-line bucket and store the rest of each chain contiguously, addressed by a packed…
 - zstd-051 | Group state by lifetime so it can be cloned or shared as a block | Put tables that are always copied or shared together next to each other in one sub-structure. (also: dav1d)

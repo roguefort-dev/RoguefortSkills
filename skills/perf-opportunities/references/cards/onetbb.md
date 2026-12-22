@@ -35,12 +35,12 @@ Watch out: The result is not stable. If one side holds nearly all wrong items, t
 Seen in oneTBB: a8d9731c 2026-08-27 Added the "mirror-reduce" parallel partition in include/oneapi/tbb/detail/_parallel_partition.h and used it for quicksort range splitting. Below 500 items per thread it stays serial; leftover swaps run in parallel from 8,192 items. The release notes say it "significantly improved parallel_sort performance".
 
 ### onetbb-006 — Test for already sorted input, and stop at the first proof against it
-Lens: algorithms · Source: oneTBB
+Lens: algorithms · Source: oneTBB · Also: ClickHouse
 Principle: Before a parallel sort, check whether the input is already sorted. Compare the first few neighbours serially, which rejects most unsorted inputs at once. Only if they pass, scan the rest in parallel, with a shared cancel flag that workers poll now and then.
 Why it is faster: Sorted input is common in practice, and proving it takes n - 1 comparisons and no writes. Random input fails within the first pairs, before any task is created. Polling every 64 items keeps the loop tight while bounding wasted work after a failure.
 Applies elsewhere: Web / backend: Skip re-sorting a list that arrives sorted from the database. • Native / systems: Sort and merge libraries, index builds from presorted dumps. • Audio / DSP / graphics: Depth sorting of objects whose order rarely changes between frames. • Embedded: Checking a table in flash before sorting its copy.
-Watch out: Almost sorted input pays for most of the scan and then for the sort. If the comparison is expensive or the input is never sorted, drop the scan and keep the short probe.
-Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. include/tbb/parallel_sort.h: nine serial comparisons, then a parallel pretest that polls for cancellation every 64 items. • 9052aaab 2021-11-16 Added a missing return after the early sort. Before that, unsorted input was sorted and then scanned once more for nothing.
+Watch out: Almost sorted input pays for most of the scan and then for the sort. If the comparison is expensive or the input is never sorted, drop the scan and keep the short probe. The same scan can prove a strictly descending input, whose sorted order is simply the reverse; give NaN a fixed place first.
+Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. include/tbb/parallel_sort.h: nine serial comparisons, then a parallel pretest that polls for cancellation every 64 items. • 9052aaab 2021-11-16 Added a missing return after the early sort. Before that, unsorted input was sorted and then scanned once more for nothing. • Also seen in ClickHouse (clickhouse-012): edc9253ff4 2023-09-26 `ColumnVector` and `ColumnDecimal` try the fast cases for sorted, almost sorted and reversed data before radix sort, which gets `Decimal` support too.
 
 ### onetbb-007 — Match returns with requests inside one batch
 Lens: algorithms · Source: oneTBB

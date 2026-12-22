@@ -6,13 +6,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 
 - duckdb-025 | Read and carry only the columns that are still needed | Remove unreferenced columns at the scan, and drop columns from intermediates as soon as no later operator uses them. (also: SQLite)
 - duckdb-026 | Keep per-block min/max summaries and skip blocks that cannot match | Record cheap statistics (min, max, null and all-null information) per file, row group, segment and page. (also: Pebble)
-- duckdb-027 | Rewrite predicates into forms that block-skipping can use | Turn predicates that statistics cannot check (IN-lists, ORs, inequalities, functions of columns) into conservative range or set filters on bare columns.
+- duckdb-027 | Rewrite predicates into forms that block-skipping can use | Turn predicates that statistics cannot check (IN-lists, ORs, inequalities, functions of columns) into conservative range or set filters on bare columns. (also: ClickHouse)
 - duckdb-028 | Order joins by cost with exact search, bounded by a budget | Enumerate join orders with dynamic programming over connected subgraphs (DPccp/DPhyp), each pair exactly once.
-- duckdb-030 | Pick the build side by size, and by what it lets you filter | The materialized (build) side of a hash or nested-loop join should normally be the smaller input; flip outer-join types to allow it.
+- duckdb-030 | Pick the build side by size, and by what it lets you filter | The materialized (build) side of a hash or nested-loop join should normally be the smaller input; flip outer-join types to allow it. (also: ClickHouse)
 - duckdb-031 | Pass runtime join filters sideways into the probe-side scan | After building a hash table you know its keys.
-- duckdb-032 | Publish a tightening Top-N boundary as a live scan filter | While an ORDER BY … LIMIT runs, the worst value in the heap only gets better. (also: Tantivy, Polars)
+- duckdb-032 | Publish a tightening Top-N boundary as a live scan filter | While an ORDER BY … LIMIT runs, the worst value in the heap only gets better. (also: Tantivy, Polars, ClickHouse)
 - duckdb-033 | Push predicates, projections, casts and field extraction into the data source | Let the reader evaluate filters, decode filter columns first, and decode other columns only for surviving rows.
-- duckdb-034 | Late materialization: choose rows on narrow data, then fetch wide rows by id | For Top-N, LIMIT/OFFSET or SAMPLE, first compute which rows win using only the sort key plus a row id, then fetch the full payload for just those rows. (also: Tantivy)
+- duckdb-034 | Late materialization: choose rows on narrow data, then fetch wide rows by id | For Top-N, LIMIT/OFFSET or SAMPLE, first compute which rows win using only the sort key plus a row id, then fetch the full payload for just those rows. (also: Tantivy, ClickHouse)
 - duckdb-035 | Propagate value statistics to select cheaper kernels | Carry min/max, null presence, maximum length and an ASCII-only flag through the plan.
 - duckdb-036 | Prove predicates and subtrees trivial, then delete them | Use statistics and plan structure to prove filters always true (remove them) or always false (replace the subtree with an empty result), and propagate emptiness upward. (also: Tantivy)
 - duckdb-037 | Answer aggregates from metadata instead of data | If block metadata already holds exact counts, min or max, combine the metadata. (also: Filament)
@@ -49,11 +49,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-025 | Build a transient index when it beats repeated scans | If an inner loop would scan a table once per outer row, build a temporary index once and probe it.
 - sqlite-026 | Drive choices with measured statistics and a calibrated cost model | Estimate selectivity from sampled data (histograms, per-column stats) instead of fixed guesses. (also: PostgreSQL, DuckDB)
 - sqlite-027 | Do cost arithmetic in small log-scale integers | Represent costs and row counts as small integers proportional to their logarithm.
-- sqlite-028 | Bound the planner's own work: fast paths, beam search and budgets | Plan the common simple query with a special-case routine. (also: PostgreSQL)
+- sqlite-028 | Bound the planner's own work: fast paths, beam search and budgets | Plan the common simple query with a special-case routine. (also: PostgreSQL, ClickHouse)
 - sqlite-029 | Rewrite to a cheaper equivalent shape | Transform the request algebraically before planning: derive implied predicates and propagate constants, drop joins that cannot affect output, reduce outer joins to inner joins when NULLs are rejected anyway,… (also: PostgreSQL)
 - sqlite-030 | Use declared constraints to delete runtime work | NOT NULL, UNIQUE, index order and literal values are known at compile time.
-- sqlite-031 | Stop as soon as the answer is fixed | If an input of a join or set operation is empty, jump straight to the end. (also: DuckDB, ripgrep)
-- sqlite-032 | Evaluate cheap and selective work first; verify expensive terms on survivors | Order predicates so cheap ones that eliminate the most rows run first, and expensive ones (correlated subqueries, giant posting lists, row fetches) run last, on the candidates that remain. (also: Tantivy)
+- sqlite-031 | Stop as soon as the answer is fixed | If an input of a join or set operation is empty, jump straight to the end. (also: DuckDB, ripgrep, ClickHouse)
+- sqlite-032 | Evaluate cheap and selective work first; verify expensive terms on survivors | Order predicates so cheap ones that eliminate the most rows run first, and expensive ones (correlated subqueries, giant posting lists, row fetches) run last, on the candidates that remain. (also: Tantivy, ClickHouse)
 - sqlite-033 | Put a Bloom filter in front of expensive probes, but only where it can pay | While building one side of a join or IN set, also fill a small bit array of key hashes.
 - sqlite-034 | Seek over runs of uninteresting rows instead of stepping through them | When the leading index column has few distinct values, iterate those values and seek each one (skip-scan).
 - sqlite-035 | Answer OR with a union of index lookups | When each term of an OR can use some index, look up each term separately and merge the row IDs, with deduplication, instead of scanning the whole table.

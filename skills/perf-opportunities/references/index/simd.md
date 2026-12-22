@@ -1,4 +1,4 @@
-# Lens: simd (311 techniques)
+# Lens: simd (314 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -25,6 +25,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-046 | Load whole records and transpose them instead of gathering field by field | To build structure-of-arrays vectors from scattered records, load each record with one aligned vector load and transpose the block. (also: Faiss)
 - box2d-047 | Write back only the part of a record that the step modified | Arrange fields so that everything an operation changes sits together in one half of the record.
 - capnp-035 | Fold ASCII case four or eight letters at a time with carry-free additions | A range test on every byte of a word can be done with two additions, provided the top bit of each byte is cleared first so that no byte carries into its neighbour.
+- clickhouse-057 | Compare a block with itself shifted by one to find runs, then look up once per run | Compare the keys of a 64-row window with their right neighbours in vector lanes and pack the results into one word: each set bit ends a run.
+- clickhouse-058 | Assemble a compound key with one byte shuffle per column | Several narrow key columns form one 128-bit key.
+- clickhouse-060 | Gather the summaries of many blocks into columns before testing them | A min-max index can be tested block by block or all at once.
 - cmsisdsp-020 | Process several matrix rows per pass in a matrix-vector product | In a matrix-vector product, handle four (then two, then one) matrix rows in the same column loop with one vector accumulator per row, so each loaded chunk of the input vector feeds several fused multiply-adds.
 - cmsisdsp-021 | Vectorize FIR across output samples with broadcast scalar coefficients | Put consecutive output samples in the vector lanes and, for each tap, load a vector of input samples starting at that tap offset and fused-multiply-add it by the coefficient broadcast as a scalar. (also: KFR)
 - cmsisdsp-022 | Gather strided polyphase coefficients to vectorize interpolating filters | In a polyphase interpolating filter, the coefficients for one phase sit every L entries of the coefficient array.
@@ -95,7 +98,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-059 | Compare a block with the threshold, then visit only the set bits | In a top-k or range scan most candidates fail.
 - faiss-062 | Let packed bits act directly as a lane mask | To sum the floats whose bit is set, do not test bits one at a time through a helper function.
 - faiss-063 | Keep the running minimum in registers instead of storing all distances | When only the nearest item is needed, do not write all distances to a buffer and scan them afterwards.
-- ffmpeg-148 | Vectorise running sums and neighbour predictors by restructuring the dependency | Loops where each output depends on the previous one (prefix sums, left/median prediction) look unvectorisable.
+- ffmpeg-148 | Vectorise running sums and neighbour predictors by restructuring the dependency | Loops where each output depends on the previous one (prefix sums, left/median prediction) look unvectorisable. (also: ClickHouse)
 - ffmpeg-149 | Keep vector lanes as narrow as the arithmetic allows | Every doubling of lane width halves elements per register.
 - ffmpeg-150 | Build simple vector constants in registers and pick the instruction that needs none | All-ones, all-zeros and constants derived from them by a shift or add can be generated with two register-only instructions instead of loading from memory.
 - ffmpeg-151 | Own the entire inner loop: one block, a single index counting up to zero, two rows per pass | When hand-writing a vector kernel, include the loop itself rather than fragments stitched together by compiler-generated code.
@@ -171,7 +174,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-062 | Defer complex recombination shuffles until after the accumulation loop | In a vectorized complex dot product, accumulate the products against duplicated real parts and duplicated imaginary parts into two separate accumulators and do the lane swap and add-subtract once after the… (also: VOLK)
 - liquiddsp-064 | Provide kernels for wider vector registers when the CPU supports them | When the target supports wider registers (256 or 512 bits), provide dedicated kernels that process the full width per iteration and use the ISA's native reduction, instead of running the narrower…
 - liquiddsp-065 | Store vector results directly with unaligned stores, not via bounce buffers | When the destination may be unaligned, write each result register with an unaligned store instruction straight to the output instead of storing to an aligned temporary and copying it out.
-- lz4-046 | Expand a short repeating pattern once in a register, then only store | A copy whose source is a few bytes behind its destination just repeats a small pattern. (also: zlib-ng)
+- lz4-046 | Expand a short repeating pattern once in a register, then only store | A copy whose source is a few bytes behind its destination just repeats a small pattern. (also: zlib-ng, ClickHouse)
 - lz4-047 | Raise stale entries in one vectorised pass so that the main loop needs no staleness test | If an index may hold entries that are too old to use, sweep it once and replace them by a harmless value: readable, yet still rejected by a test the loop performs anyway.
 - melonds-044 | SIMD within a register: process packed channels in one integer | When the fields are narrow and you leave guard bits between them, one 32- or 64-bit multiply or shift updates several fields at once.
 - memchr-021 | OR the comparison results of several vectors and branch once per block | When hits are rare, a scan loop only needs to know whether anything in a block matched. (also: Highway, CRoaring)
@@ -239,7 +242,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-216 | Vectorize the hottest inner kernel with narrow integer or float lanes | Once profiling shows a kernel such as a filter tap loop or bilinear blend at the top, rewrite it so one instruction processes four or eight elements. (also: FFmpeg)
 - ppsspp-219 | Specialize SIMD loops for the common small sizes | A SIMD loop tuned for long inputs still pays for its full setup and stores on tiny inputs.
 - ppsspp-239 | Evaluate edge functions for a group of pixels at once | A triangle rasterizer that tests each pixel against three linear edge equations can test four horizontally adjacent pixels in one vector.
-- ppsspp-240 | Vectorize across independent items, not within one | Short per-item math, such as setting up one triangle or computing one vertex, has too little parallelism inside it to fill a vector. (also: Opus, BLAKE3)
+- ppsspp-240 | Vectorize across independent items, not within one | Short per-item math, such as setting up one triangle or computing one vertex, has too little parallelism inside it to fill a vector. (also: Opus, BLAKE3, ClickHouse)
 - ppsspp-243 | Use the narrowest multiply that fits the operand range | Some ISAs have no fast 32-bit lane multiply but do have a fast 16-bit multiply-add.
 - ppsspp-260 | Multiply by lane to keep a matrix in four registers | Splatting every matrix element into its own vector needs 16 registers for a 4x4 matrix, more than many targets can keep live, so the compiler spills and reloads every iteration.
 - ppsspp-276 | Shape coefficient vectors so results land in storage order | Shuffles can easily cost more than the arithmetic they feed.
@@ -301,7 +304,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - volk-050 | Vectorize inverse trigonometry by folding arguments with reciprocals and odd polynomials | Compute arctan, arcsin, arccos and atan2 on vectors by folding the argument into a small range with reciprocal or half-angle identities (select x or 1/x per lane), evaluating an odd minimax polynomial with…
 - volk-051 | Use vector-length-agnostic strip-mined loops so one loop covers the tail | On a scalable vector ISA, ask the hardware how many elements each iteration handles so a single loop covers both the bulk and the remainder.
 - wgn-013 | Evaluate all neighbours of a sample together, one neighbour per vector lane | When a sample combines a fixed handful of neighbours through identical arithmetic, put neighbour k in lane k and run the arithmetic once.
-- x264-065 | Score three or four candidates per call so the source is loaded once | A search compares one source block against many positions. (also: Faiss)
+- x264-065 | Score three or four candidates per call so the source is loaded once | A search compares one source block against many positions. (also: Faiss, ClickHouse)
 - x264-066 | Run two narrow lanes inside one ordinary integer register | Two 16-bit values packed in a 32-bit word can be added and subtracted together with plain integer operations.
 - x264-067 | Replace early exits by one kernel that scores every option | When options are small and similar, evaluate all of them in one fused kernel and take the minimum in the same registers.
 - xxhash-030 | Run a few lanes on scalar units next to the vector lanes | When the vector pipes are saturated and the integer pipes idle, process most lanes with vectors and the remaining lanes with ordinary integer code in the same iteration. (also: Abseil)

@@ -1,4 +1,4 @@
-# Lens: scheduling (177 techniques)
+# Lens: scheduling (182 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -6,6 +6,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 
 - box2d-074 | Limit the number of refinement steps per item and carry on | Event-driven refinement can loop almost without end in jammed situations.
 - capnp-056 | If the awaited work is next in line anyway, run it and carry on without suspending | Before a task suspends on a result, check whether the event that would resume it is already the next one to run.
+- clickhouse-099 | Merge fewer files at a time when the number of files nears the limit | Background merging trades write amplification against the number of files.
+- clickhouse-101 | Plan each job with its share of the processors, not all of them | When starting a job, divide the number of worker slots by the number of running jobs, with at least one, and create only that many streams.
+- clickhouse-102 | Keep later stages as narrow as the reader chose to be | If the first stage reduced its parallelism because there is little data, pass that decision on.
+- clickhouse-104 | Count waiting submitters before letting a worker exit | A pool that ends surplus threads must count not only queued jobs but also callers blocked on a full queue.
+- clickhouse-106 | Move size-reducing functions down and other functions up | Evaluate a function that turns a wide value into a small one, such as `length`, before sorting or filtering.
 - croaring-086 | Combine many inputs smallest first with a heap | When merging many sets with a pairwise operation, keep them in a min-heap by size, take the two smallest, combine them and push the result back.
 - crossbeam-071 | Report a lost race to the caller instead of retrying inside | Give a try-operation three results: got something, nothing there, or lost a race.
 - curl-020 | Drive many operations from one thread with resumable state machines | Write each protocol step as a state that returns "would block" instead of blocking, so a single thread can multiplex many operations over one readiness wait.
@@ -94,7 +99,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-064 | Hand work to others before doing your own share of the bookkeeping | When a thread has both something to delegate and something to do itself, delegate first.
 - lz4-065 | Process the complete items of an unfinished block as they arrive | Waiting for a full block delays the first result by the time it takes to receive it.
 - memcached-098 | Move housekeeping to background threads and keep a bounded inline fallback | Run maintenance such as rehashing, list balancing, reclaim and flushing on dedicated threads so request threads rarely do it. (also: Varnish)
-- memcached-099 | Pace background work adaptively: short sleeps while productive, exponential backoff when idle or stuck | Make a background thread's sleep depend on what its last pass achieved.
+- memcached-099 | Pace background work adaptively: short sleeps while productive, exponential backoff when idle or stuck | Make a background thread's sleep depend on what its last pass achieved. (also: ClickHouse)
 - memcached-102 | Scan incrementally with a cursor that survives concurrent changes | Walk a shared structure in small steps with the lock released between steps.
 - memcached-103 | Schedule scans by their predicted yield | While scanning, record a histogram of when items will become reclaimable.
 - memcached-104 | Run garbage collection between requests, not during them | In an embedded managed runtime, stop the collector while a request runs.

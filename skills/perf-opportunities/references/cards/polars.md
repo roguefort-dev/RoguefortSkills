@@ -99,12 +99,12 @@ Watch out: Alternating large and small groups can cause repeated allocation, so 
 Seen in Polars: 878246bf34 2026-05-27 Per-group `n_unique` reuses one hash set, but rebuilds it when its capacity is above 1024 and more than four times what the group needs, because `clear()` costs time proportional to capacity.
 
 ### polars-032 — Validate encoding once for the whole batch
-Lens: amortization · Source: Polars
+Lens: amortization · Source: Polars · Also: ClickHouse
 Principle: Append raw bytes for many fields to one buffer and check the buffer once at the end, plus a cheap test that each field starts on a character boundary.
 Why it is faster: A validator is fastest on long input, where it runs vectorised, and has a fixed start-up cost for each call. Short fields spend most of their time in that overhead.
 Applies elsewhere: Web / backend: Validate a request body once, not each parsed header or field. • Native / systems: Checksums and bounds validation over a batch of records. • Audio / DSP / graphics: Scan a whole buffer for NaN once, not per voice. • Embedded: One CRC per frame instead of one per field.
 Watch out: Without the boundary test, two invalid halves can join into a valid character. Error messages lose the exact field unless you re-check on failure. Measured for this catalogue on a Ryzen 9 7900X: with fields of about 3,000 bytes it ran at 0.68x to 1.00x of checking each field, and with mostly multi-byte text at 1.03x to 1.21x.
-Seen in Polars: 1e28cc74c1 2024-10-07 The CSV reader pushes raw bytes into the string builder and validates UTF-8 once per batch instead of once per field; the subject mentions `18%` and `25%`.
+Seen in Polars: 1e28cc74c1 2024-10-07 The CSV reader pushes raw bytes into the string builder and validates UTF-8 once per batch instead of once per field; the subject mentions `18%` and `25%`. • Also seen in ClickHouse (clickhouse-007): 0fd52c36c6 2024-05-13 Checks once whether a whole string column is ASCII and then runs the byte versions of the UTF-8 functions; the changelog gives 1.07 to 1.62 times faster overall. • b11de69bab 2026-10-07 `isValidUTF8` makes one call over the whole column in place of one per row and resumes after a row that contains the first invalid byte. The changelog gives up to 2.8 times faster on short strings.
 
 ### polars-037 — Hash short strings as one fixed-size word
 Lens: caching · Source: Polars
@@ -203,12 +203,12 @@ Watch out: This counts code points, not user-perceived characters. On invalid UT
 Seen in Polars: e8663dd2d1 2026-10-15 `len_chars` subtracts continuation bytes, summing 8-bit lanes in blocks of 128, then words of 8, then the overlapping last 8 bytes; short inline strings are done with one 128-bit mask and a bit count. • c6dfa94b3f 2026-01-21 Turning a character index into a byte index counts code point starts 16 bytes at a time and skips the bulk loop when the index is small; an index at or past the byte length returns at once.
 
 ### polars-077 — Edit the shared byte buffer directly when lengths do not change
-Lens: memory-layout · Source: Polars
+Lens: memory-layout · Source: Polars · Also: ClickHouse
 Principle: If a replacement is as long as what it replaces, offsets and lengths stay valid. Copy the whole buffer once and overwrite matches in place; for single bytes, run one pass over all strings at once.
 Why it is faster: Building every result string separately means an allocation or append and a new offset per row. A one-byte replacement over the joined buffer ignores row boundaries and vectorises as a compare and select.
 Applies elsewhere: Web / backend: Normalise separators across a batch of joined strings. • Native / systems: Case folding of ASCII, path separator changes, masking digits. • Audio / DSP / graphics: Palette swaps, sample-wise substitution over packed clips. • Embedded: In-place token substitution in a transmit buffer.
 Watch out: One-byte patterns must be ASCII, or they could hit part of a longer character. A longer pattern can match across a row boundary, so search it per row.
-Seen in Polars: 51220dc229 2023-03-15 Replacing one byte by one byte runs over the whole values buffer and keeps the offsets; the subject claims about `15x`. • de0af33140 2023-03-16 Literal replacement with equal lengths copies the buffer once and overwrites each match in place; the subject claims about `2x`.
+Seen in Polars: 51220dc229 2023-03-15 Replacing one byte by one byte runs over the whole values buffer and keeps the offsets; the subject claims about `15x`. • de0af33140 2023-03-16 Literal replacement with equal lengths copies the buffer once and overwrites each match in place; the subject claims about `2x`. • Also seen in ClickHouse (clickhouse-072): 7408f67fb2 2026-07-02 `replaceAll` with a one-byte pattern and replacement copies the column once and rewrites matching bytes in place; replacing a pattern by itself only copies.
 
 ### polars-089 — Point all-zero buffers at one shared zero block
 Lens: allocation · Source: Polars

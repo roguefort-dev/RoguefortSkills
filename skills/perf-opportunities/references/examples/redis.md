@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (148 cards)
+# Before/after examples for redis cards (149 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -2670,6 +2670,22 @@ function now_us():
     return floor(cycle_counter() * scale)    // one instruction, one multiply
 // 3.8-4x per read (7 ns instead of 26 ns). The system's monotonic clock call gives only 1.1x
 // check that the CPU reports a constant-rate counter, else fall back. Not convertible to wall time
+```
+
+## redis-129 — Pin the alignment of hot functions to remove layout noise
+
+### Generic form
+Before:
+```text
+build({ optimize: 3 })                    // code starts wherever data ends
+```
+After:
+```text
+build({
+    optimize: 3,
+    branches_within_32_bytes: true,       // x86-64 only
+    text_section_alignment: 2 * 1024 * 1024
+})
 ```
 
 ## redis-130 — Process a word at a time (SWAR) and skip uniform words

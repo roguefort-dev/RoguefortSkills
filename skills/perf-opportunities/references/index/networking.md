@@ -1,4 +1,4 @@
-# Lens: networking (199 techniques)
+# Lens: networking (203 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -17,6 +17,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - capnp-069 | Set the amount in flight from measured bandwidth and round-trip time | A sender needs about bandwidth times round-trip time in flight: less leaves the link idle, more only fills queues.
 - capnp-070 | Let the reply state that no clean-up message will be needed | Protocols often end an exchange with a message that releases state on the other side.
 - capnp-071 | Carry a small payload inside the opening message instead of opening a stream for it | A stream needs messages to open, write, acknowledge and close. (also: Polars)
+- clickhouse-114 | Give the first attempt a short timeout and later ones the normal one | When a service usually answers in milliseconds but sometimes hangs, let the first try fail fast and retry on another connection.
+- clickhouse-115 | Ask a second replica when the first is late, without dropping the first | If no data arrives within a short hedge delay, send the same request to another replica and keep both running.
+- clickhouse-117 | Request exactly the bytes you will read so that the connection can be reused | Send a closed byte range even if it ends at the end of the object.
+- clickhouse-118 | Put random characters at the front of object names | Object stores partition their key space by prefix and limit the request rate per partition.
 - curl-142 | Wait for an in-progress connection instead of opening a parallel one | When a connection to the same origin is still handshaking and might support multiplexing, queue the new request on it.
 - curl-144 | Disable Nagle (TCP_NODELAY) for request/response and multiplexed traffic | Set `TCP_NODELAY` so small writes go out immediately instead of waiting for the ACK of earlier data. (also: Varnish, memcached, mGBA, Kafka, TigerBeetle)
 - curl-146 | Use flow control for back-pressure: close the window when paused, cap send buffers at what can be in flight | When the consumer pauses or a rate limit applies, shrink the advertised window (to zero if needed) so the peer stops sending, rather than buffering locally.
@@ -49,7 +53,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-242 | Open the next segment before the current one ends, and never retry a failed prefetch per read | In segmented streaming, issue the request for the next segment while the current one is still being consumed, sharing the connection state.
 - fftw-038 | Exchange small messages through intermediates in log rounds | In an all-to-all exchange with tiny messages, send combined messages to partner groups and forward the rest in later rounds.
 - fftw-039 | Exchange data in fixed pairs with one reusable buffer | For a large all-to-all, let every process meet one partner per round in a schedule without conflicts.
-- h2o-134 | Reuse warm connections, with a cheap liveness check before reuse | Keep idle upstream connections in a shared pool keyed by everything that affects reuse (host, port, TLS context), hand them out synchronously when one is available, and check each with a one-byte non-blocking…
+- h2o-134 | Reuse warm connections, with a cheap liveness check before reuse | Keep idle upstream connections in a shared pool keyed by everything that affects reuse (host, port, TLS context), hand them out synchronously when one is available, and check each with a one-byte non-blocking… (also: ClickHouse)
 - h2o-135 | Always frame messages with an explicit length so connections survive | Send `Content-Length` whenever the length is known, including on redirects and bodiless responses, and pass the upstream's length through instead of dropping it, so the connection does not have to be closed… (also: Varnish)
 - h2o-139 | Flush response headers before the body is ready | As soon as upstream response headers are parsed, send them downstream without waiting for the first body bytes.
 - h2o-140 | Use server think-time: 103 Early Hints sent immediately | While the final response is being computed, send `103 Early Hints` with `Link: rel=preload` so the client starts fetching subresources, forward upstream 1xx responses instead of swallowing them, and push them…

@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "clickhouse-045",
+  "winner": "duckdb-116",
+  "start": "count random keys in a hash table larger than the cache, prefetching the slot of a key a few rows ahead",
+  "result": "a fixed 16 rows ahead gave the same speed within 5% at 16 MB and 256 MB with cheap, middle and heavy steps (1.0-2.4x over no prefetch), in both builds; the only gain, no prefetch in cache (up to 13%), comes from the size test that duckdb-116 already asks for"
+ }
+]

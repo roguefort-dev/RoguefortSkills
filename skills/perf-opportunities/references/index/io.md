@@ -1,4 +1,4 @@
-# Lens: io (299 techniques)
+# Lens: io (303 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -29,6 +29,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-079 | Parse optimistically and restore a small checkpoint when the input runs out | Save the few variables that describe the reader position before a multi-part item.
 - capnp-064 | Relay the raw bytes when both ends speak the same encoding | A relay that decodes messages from one side and encodes them again for the other can skip both steps if the byte representation would be identical.
 - capnp-066 | Write long constant fills by listing one static block many times | A vectored write takes a list of addresses, and nothing prevents the same address from appearing repeatedly.
+- clickhouse-109 | Write all files first, then sync them together before acknowledging | If one request creates many files, do not sync each one before writing the next.
+- clickhouse-111 | Encode what start-up needs in the file name | A cache directory is scanned at start to learn every file's size.
+- clickhouse-112 | Start the local disk write and the network send at the same time | A leader that must have an entry on its own disk and on a majority can do both in parallel.
+- clickhouse-113 | Decode across short gaps and drop the unwanted values afterwards | When the wanted rows form many short runs, join runs separated by a gap below a small number of bytes, decode them as one range, and remove the gap's values with a compacting copy.
 - curl-123 | Trust readiness: read until EAGAIN instead of probing before each read | If an outer event loop already said a descriptor is ready, read from it until it reports would-block. (also: Netty, memcached)
 - curl-125 | Fill the caller's buffer instead of returning one record per call | A layer that decodes framed input should keep decoding until the caller's buffer is nearly full or the source would block.
 - curl-130 | Rate-limit expensive tuning calls, per shared resource | Run syscalls that adjust or query OS state for tuning (buffer sizes, statistics) at most once per time interval. (also: ares)
@@ -54,7 +58,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-121 | Write bulk data as it is produced; commit by linking, log pointers not payload | For large writes, persist finished blocks to their final location right away.
 - duckdb-122 | Group commit: one fsync for many committers, with I/O outside the lock | Do transaction-private I/O before taking the commit lock, append only a small marker under the lock, and let concurrent committers share one durable sync. (also: PostgreSQL, Pebble, Kafka)
 - duckdb-124 | Turn random point accesses into computed seeks or sorted batches | Do not reach item k by scanning items 0..k-1, and do not fetch rows one at a time in random order. (also: PostgreSQL)
-- duckdb-125 | Open lazily: read metadata only when it is first touched | On open, read only top-level pointers. Deserialize per-table, per-column and per-segment metadata, delete info, indexes and logs on first use, and skip payloads that a pass does not need. (also: Pebble, Polars)
+- duckdb-125 | Open lazily: read metadata only when it is first touched | On open, read only top-level pointers. Deserialize per-table, per-column and per-segment metadata, delete info, indexes and logs on first use, and skip payloads that a pass does not need. (also: Pebble, Polars, ClickHouse)
 - duckdb-126 | Overlap I/O with compute through async queues with memory backpressure | Hand writes and reads to an asynchronous queue so compute threads keep working.
 - duckdb-127 | Flush in right-sized batches, sized by the expected volume per destination | Buffer small appends and flush them together.
 - duckdb-128 | Lay out storage blocks by access pattern, and fill them | Put data that is read together into the same blocks, pack small objects into shared blocks instead of giving each one a mostly empty block, and do not store what can be derived.
@@ -114,7 +118,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-149 | Forward bulk payloads without copying them through intermediate buffers | For data that is only relayed, move it kernel-to-kernel (splice, tee, sendfile) or let the producer write straight into the consumer's output buffer, and keep the generic buffered path only for small or… (also: Cap'n Proto, nginx, H2O, Netty, Kafka)
 - haproxy-150 | Size each read to what the next layer will consume in one step | Ask the kernel for exactly the amount the consumer can take at once, so the buffer ends empty (swappable, releasable) instead of leaving a remainder that forces extra small reads and copies.
 - haproxy-152 | One event-notification instance per thread | Give each worker thread its own poller set containing only the descriptors it owns, instead of one shared set that reports every event to every thread.
-- haproxy-154 | Pre-grow kernel-side tables at startup | If the kernel grows a per-process structure on demand while holding a lock, force it to its final size during initialization.
+- haproxy-154 | Pre-grow kernel-side tables at startup | If the kernel grows a per-process structure on demand while holding a lock, force it to its final size during initialization. (also: ClickHouse)
 - jemalloc-120 | Size the reusable-memory reserve by demand and let it decay over time | Keep freed memory around in proportion to recent demand, and release it gradually along a smooth time curve rather than whenever a fixed cap is crossed. (also: mimalloc)
 - jemalloc-121 | Reuse resident (dirty) memory before clean or fresh memory, with a hysteresis buffer | When several free blocks fit, prefer the one whose pages are still resident, and keep a small buffer of just-freed blocks instead of releasing them immediately.
 - jemalloc-122 | Return memory in stages: cheapest reversible hint first, hard release later | Release unused pages with the cheapest primitive that lets the kernel reclaim them under pressure, and escalate to an eager or irreversible release only after a second delay.

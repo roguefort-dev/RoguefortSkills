@@ -1,4 +1,4 @@
-# Lens: allocation (405 techniques)
+# Lens: allocation (409 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -17,6 +17,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-058 | Rebuild a structure into a spare buffer with bump allocation, then swap | Keep two equally sized node arrays. The rebuild reads the current one and writes the new one front to back in the order readers will visit it, and the last step swaps the two.
 - brotli-072 | Collect output of unknown size in a list of growing blocks and join once | Instead of enlarging one buffer and copying its contents each time, allocate a further block when the current one is full, with increasing sizes.
 - capnp-047 | Allocate a block with spare room and build later wrappers in it | Objects that wrap one another in sequence, each owning the previous one, can share a single allocation.
+- clickhouse-080 | Reserve a hash table from the size it reached last time | A recurring job usually produces about as many distinct keys as it did before.
+- clickhouse-081 | Destroy large result sets on several threads, and only if they own anything | Tearing down millions of small states takes as long as building them did, and it often happens in one destructor on the thread the user waits for.
+- clickhouse-085 | Put long-lived metadata into its own allocator arena | Allocate objects that live for hours, such as file metadata or compiled code, from a separate arena.
+- clickhouse-086 | Use fewer allocator arenas in programs that run briefly | Per-processor arenas avoid contention in a long-running server.
 - croaring-083 | Make the iterator a plain value that caches its current block | Let the caller hold the iterator on its own stack and initialise it in place. (also: Tantivy)
 - crossbeam-036 | Let the slot bits decide which reader frees a shared block | Give each slot a "read done" bit and a "destroy" bit.
 - crossbeam-038 | Hand over a message through the waiting thread's own stack | When a sender and a receiver meet, one of them is asleep.
@@ -44,7 +48,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-081 | Choose and tune the general-purpose allocator, and size requests to its classes | The system allocator can serialize threads and hold on to freed memory. (also: Varnish, mold)
 - duckdb-082 | Start small, grow geometrically, and pre-size when the size is known | Per-item buffers should start tiny and double up to a cap. (also: Envoy, simdjson, PostgreSQL, RocksDB, Kafka, NATS, Pebble, Netty, Seastar, PPSSPP, mold, Box2D)
 - duckdb-083 | Allocate on first write; skip side structures nobody uses | Don't give every instance its full buffers up front.
-- duckdb-084 | Build outputs at their final size, in their final place | Compute each output's exact size first (count, then write), allocate once in the destination, and write or decode directly into it. (also: Envoy, Kafka, H2O, FFmpeg, meshoptimizer, Abseil, Folly, yyjson, fmt, mold, esbuild, EnTT)
+- duckdb-084 | Build outputs at their final size, in their final place | Compute each output's exact size first (count, then write), allocate once in the destination, and write or decode directly into it. (also: Envoy, Kafka, H2O, FFmpeg, meshoptimizer, Abseil, Folly, yyjson, fmt, mold, esbuild, EnTT, ClickHouse)
 - duckdb-085 | Eliminate hidden copies and per-row temporaries | Hunt down copies nobody asked for: by-value parameters and loop variables, owning strings made from slices, case-folded copies made just to hash, staging buffers between stages, and per-value `memcpy` where… (also: Envoy, TigerBeetle)
 - duckdb-086 | Route big memory through one buffer manager with a limit, pinning and cheap approximate eviction | Put persistent pages, temporary intermediates and cached file data in one manager that enforces a global memory limit, pins blocks while in use, and evicts unpinned blocks.
 - duckdb-087 | Pack many small objects into shared full-size blocks | With fixed-size blocks, small segments and buffers waste most of a block each.
@@ -404,7 +408,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-055 | Size tables and buffers to the actual input, not the configured maximum | Clamp every table to what the input and parameters can use (hash size to window, window to input size, block to window), skip tables a mode never touches, and let callers pass a size hint when it is not known. (also: LZ4)
 - zstd-056 | Make reuse cheap: invalidate by moving markers, not by clearing memory | To reuse a context, make old contents unreachable instead of erasing them: move a "valid from" index, track a clean watermark and zero only the dirty part, change a hash salt, or undo just the entries you… (also: LZ4)
 - zstd-057 | Keep construction minimal; initialise only what will be read | A constructor should set pointers and sizes, not memset embedded tables, not run per-use resets, and not probe facts that are known at build time.
-- zstd-058 | Bypass internal staging buffers when the caller's buffers are good enough | A streaming API buffers internally to accept any buffer size. (also: zlib-ng)
+- zstd-058 | Bypass internal staging buffers when the caller's buffers are good enough | A streaming API buffers internally to accept any buffer size. (also: zlib-ng, ClickHouse)
 - zstd-059 | Move large temporaries off the stack into caller-supplied scratch | Leaf functions should take scratch space from a workspace owned by the caller's context instead of declaring large local arrays. (also: CMSIS-DSP)
 - zstd-060 | Offer a caller-provided memory mode with exact size estimators | Expose functions that compute exactly how much memory an operation needs, plus a mode where the library uses only memory the caller supplies and never allocates or resizes.
 - zstd-061 | Borrow memory that is temporarily dead as scratch | If a build step needs temporary space while another region is not yet populated (an unbuilt table, unused slack in the destination, the unwritten tail of the output buffer), use that region instead of a… (also: speexdsp)

@@ -1,4 +1,4 @@
-# Lens: caching (265 techniques)
+# Lens: caching (269 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -13,6 +13,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt, LuaJIT)
 - brotli-032 | Use the previous block's model for the next block instead of building one first | When neighbouring blocks have similar statistics, process a block with the model derived from the block before it while collecting counts for the next.
 - brotli-033 | Cache the result of accessors that return a fresh copy on each call | Some language features look like field reads but clone an array every time, such as listing the values of an enum.
+- clickhouse-034 | Index a dense cache by the combined dictionary positions of several keys | When every key column is dictionary-coded and the product of the dictionary sizes is small, the tuple of positions is itself a small integer.
+- clickhouse-036 | Cache per filter which data blocks contained no match | While scanning with a filter, record one bit per block: "no row matched".
+- clickhouse-037 | Cache the result of a rounded, wider condition when the clock is involved | A condition such as `time >= now - 10 days` changes its constant every second.
+- clickhouse-040 | Cache what the exception unwinder decodes for each address | Throwing walks the stack and decodes compressed tables for every return address.
 - croaring-031 | Keep the unread rest of the current word in the iterator | When iterating the set bits of a bitmap one call at a time, keep the remaining bits of the current word in the iterator.
 - curl-071 | Pool expensive-to-create resources by destination key and reuse them | Keep finished connections (or any costly handle) in a cache keyed by everything that makes two of them interchangeable, and hand them to later requests with a matching key.
 - curl-073 | Memoize slow lookups with a TTL; check staleness on hit and sweep off the hot path | Cache lookup results for a bounded lifetime, check only the hit entry's age on access, run full sweeps rarely (per operation, or only once a tracked earliest-expiry time has passed), and cap the entry count…
@@ -66,7 +70,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus, Brotli, LMDB)
 - haproxy-079 | Memoize expensive non-indexable results, but gate the cache on cost | Cache the results of costly operations that cannot be indexed (regex or substring matching over large lists, User-Agent detection) in an LRU keyed by a hash of the input. (also: Envoy, NATS)
 - haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL, mold, CRoaring)
-- haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the… (also: Folly)
+- haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the… (also: Folly, ClickHouse)
 - haproxy-082 | Cache expensive clock reads and time conversions, refreshed by a cheap key | Take one timestamp per scheduling step and share it, use a nearly free coarse clock as the "has time moved?" key for refreshing costly values, and memoise time conversions per thread, because the same second… (also: Envoy)
 - highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call.
 - highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index.
@@ -83,7 +87,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-076 | Carry the resolved physical position alongside a logical position, so later checks skip the lookup | Once you have translated a logical position (an offset, a line number) into a physical one (segment and byte position), keep them together in one value.
 - kafka-077 | Keep file-derived and listing-derived metadata in memory and update it on write | Values that are expensive to read back from a file or a remote listing, such as the last index entry, the file length or "all segments validated", should be held in memory, updated by the code that changes…
 - kafka-078 | Make binary search cache-friendly when lookups cluster at the tail | When most lookups target recent entries of a large sorted array, as in an append-only index, first check whether the target falls in a small fixed-size tail region and binary-search only that region.
-- kfr-012 | Run every pass over one cache-sized slice before starting the next slice | When several passes sweep the same wide array and the columns are independent, swap the loops: take a slice of columns that fits the first-level cache and push it through all passes. (also: Polars)
+- kfr-012 | Run every pass over one cache-sized slice before starting the next slice | When several passes sweep the same wide array and the columns are independent, swap the loops: take a slice of columns that fits the first-level cache and push it through all passes. (also: Polars, ClickHouse)
 - kfr-013 | Pick the algorithm split by whether the job fits in cache | A tunable recursive split has one best value while the data fits in cache and another once it does not.
 - kfr-014 | Swap symmetric tiles through registers for large index permutations | Bit reversal and transposition pair element (i, j) with (j, i).
 - kfr-015 | Traverse subproblems depth-first so they shrink into cache | A divide-and-conquer algorithm can finish one subproblem completely before touching the next instead of sweeping level by level. (also: PFFFT)
@@ -104,7 +108,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-056 | Use a segmented LRU with lazy, flag-based promotion | Split the recency list into segments (hot, warm, cold).
 - memcached-058 | Keep one eviction list per size class | When memory is partitioned by size class, evicting the global LRU victim may free a chunk of the wrong size.
 - memcached-059 | Reuse already-dead entries before allocating or evicting live ones | Before allocating fresh memory or evicting a live entry, check whether the eviction-list tail holds an expired or invalidated entry.
-- memcached-060 | Bound the victim search and skip anything busy | Look at only a few entries from the eviction tail. (also: RocksDB)
+- memcached-060 | Bound the victim search and skip anything busy | Look at only a few entries from the eviction tail. (also: RocksDB, ClickHouse)
 - memcached-061 | Keep eviction from getting stuck on pinned or leaked entries | If the eviction tail fills with entries that are referenced but not evictable, move them to the head (with a large separate try budget) so the scan reaches evictable entries.
 - memcached-062 | Keep short-lived entries in their own unpromoted list | Route entries whose TTL is about to expire into a separate list.
 - memcached-063 | Size recency segments by idle age, not only by fixed percentages | Cap each protected segment by how long its tail entry has been idle compared with the cold segment's tail age, so memory leaves segments whose entries aren't being reused.
@@ -207,7 +211,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-101 | Pin what is expensive to rebuild instead of letting it compete | Some cached objects cost orders of magnitude more to rebuild than a normal miss, or are needed by every access.
 - rocksdb-102 | Keep only evictable entries on the eviction list, and work outside the lock | Entries currently referenced cannot be freed, so keep them off the LRU list.
 - rocksdb-104 | Skip the cache layer for objects that are always resident | If a class of objects will be kept open anyway (unlimited open files), store direct pointers to them and skip the cache lookup, hash and lock on every access.
-- rocksdb-105 | Remember misses and recent results, not only hits | Cache the fact that something is absent, or the result of an expensive read, and keep a tiny victim cache of the most recent buffers, so repeated calls don't redo the same I/O. (also: PostgreSQL, FFmpeg)
+- rocksdb-105 | Remember misses and recent results, not only hits | Cache the fact that something is absent, or the result of an expensive read, and keep a tiny victim cache of the most recent buffers, so repeated calls don't redo the same I/O. (also: PostgreSQL, FFmpeg, ClickHouse)
 - rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work. (also: Tantivy, oneTBB)
 - rocksdb-107 | Cache final results, and normalize keys so equivalent requests share an entry | For point lookups, cache the final key-to-value result above the block layer. (also: RE2)
 - rocksdb-108 | Add a compressed in-memory tier between RAM and storage | Keep a second cache tier of compressed blocks.
@@ -235,7 +239,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-041 | Keep the automaton states of the shared prefix | When an automaton runs over sorted, prefix-compressed keys, keep the state after each byte in a stack.
 - tigerbeetle-065 | Cache only data that gets re-read, and allow zero-size caches | Rank data types by temporal locality and expected hit rate.
 - tigerbeetle-066 | Store both fence keys and checksums for every child in the index block | Make one index block list, for each data block, its address, checksum, minimum key and maximum key.
-- tigerbeetle-067 | Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it | If you need a Bloom filter, use a split-block design (all bits for a key in one 256-bit block, tested with one vector op).
+- tigerbeetle-067 | Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it | If you need a Bloom filter, use a split-block design (all bits for a key in one 256-bit block, tested with one vector op). (also: ClickHouse)
 - tigerbeetle-068 | Probe cached state synchronously, go async only on a miss, and resume where the probe stopped | Before scheduling asynchronous I/O, walk the lookup path using only what is already in memory (object cache, key range, memtable, cached index, filter and data blocks).
 - tigerbeetle-070 | Cache whole objects once, at the layer that understands them, with an eviction stash | Put one fixed-size cache at the object level, above all the internal trees, instead of a cache per tree.
 - tigerbeetle-071 | Don't let a cache duplicate data that is already held elsewhere | If recent writes already sit in an in-memory buffer, look there first instead of copying every write into the cache too.

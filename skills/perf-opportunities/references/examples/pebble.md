@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (84 cards)
+# Before/after examples for pebble cards (85 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -1528,6 +1528,23 @@ if len(packed) < len(block)
     stored = concat([1], packed)            // flag 1: compressed
 else
     stored = concat([0], block)             // flag 0: raw, read without decoding
+```
+
+## pebble-109 — Match codec cost to data lifetime, data kind and platform
+
+### Generic form
+Before:
+```text
+fn write_batch(bytes) {
+    return encode("fast", bytes)                // recompressed by a later merge
+}
+```
+After:
+```text
+fn write_batch(bytes) {
+    let codec = len(bytes) >= 100000000 ? "strong" : "fast"
+    return encode(codec, bytes)
+}
 ```
 
 ## pebble-110 — Choose the codec per block from a sampled, byte-weighted estimate

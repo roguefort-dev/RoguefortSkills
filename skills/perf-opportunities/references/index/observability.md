@@ -1,4 +1,4 @@
-# Lens: observability (179 techniques)
+# Lens: observability (180 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -15,6 +15,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-046 | Vary the buffer offset within a page while benchmarking | Speed can depend on where a buffer starts relative to cache lines and pages.
 - box2d-080 | Record the inputs of a deterministic system instead of its state | If identical inputs lead to identical states, a log of calls is a complete description of a run.
 - capnp-077 | Let the structure detect that its performance assumption is broken and say so once | A hash table is fast only while the hash function is good.
+- clickhouse-122 | Trigger a strategy change by the memory of the structure itself | A switch such as "partition the table when memory exceeds 50 MB" should look at the memory of that table.
 - cmsisdsp-047 | Subtract calibrated harness overhead and keep setup out of timed regions | When timing small kernels through a benchmark harness, time an empty call through the same dispatch path several times, average it, and subtract it from every measurement; move expensive setup such as checked… (also: webgl-noise)
 - croaring-091 | Re-measure size cutoffs whenever a kernel changes | A cutoff between two implementations is a measurement frozen in code.
 - croaring-092 | Benchmark varied inputs, skewed shapes and each path by force | Cycle through many different inputs so the branch predictor cannot learn them.
@@ -25,7 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-166 | Decouple progress reporting from state updates and rate-limit it | Update counters on every event, but render progress or emit statistics at a fixed low rate, and only when the displayed value changes.
 - duckdb-150 | Profile first, then attack the top line with the right counter | Before optimizing, measure where the cost actually goes, and choose the metric that matches the suspected bottleneck: CPU share per function, instructions retired, allocation count, lock-wait time, page… (also: curl, Netty, PostgreSQL, RocksDB)
 - duckdb-151 | Commit a reproducible benchmark with each optimization | Every performance change ships with a small, named benchmark that exercises exactly the targeted path, kept in the repository and re-run later. (also: NATS, Tokio, Netty)
-- duckdb-153 | Measure at runtime and adapt (explore / exploit) | Where the best choice depends on the data or the environment (predicate order, compression level, whether a filter pays off), time or count the alternatives while running, keep the winner, and keep exploring… (also: Highway, Faiss)
+- duckdb-153 | Measure at runtime and adapt (explore / exploit) | Where the best choice depends on the data or the environment (predicate order, compression level, whether a filter pays off), time or count the alternatives while running, keep the winner, and keep exploring… (also: Highway, Faiss, ClickHouse)
 - duckdb-154 | Keep instrumentation always available but free when off; expose engine decisions | Build profiler names, debug strings and loggers only when profiling or logging is enabled.
 - duckdb-155 | Prove fast paths equal the slow path | When a specialized or closed-form implementation replaces a general one, assert in debug builds that both give the same result, or test the replacement exhaustively over its parameter space.
 - envoy-161 | Create metric objects once per long-lived owner, and look them up before deriving | Build stats structs in the factory or cluster that outlives connections and pass references down; when a stat may already exist, probe the registry before running expensive derivation such as tag extraction.
@@ -128,7 +129,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-182 | Count the mechanism, not just the outcome | Expose low-level counters such as key comparisons, checksum computations, I/O counts and redundant inserts, so an optimization can be verified by the work it removes, independent of throughput noise.
 - rocksdb-183 | Build workload-specific, low-noise benchmarks and add a workload whenever a new trade-off appears | Keep a configurable benchmark harness covering the workloads that matter (fill, random and sequential read, scan while writing). (also: curl)
 - rocksdb-184 | Treat performance regressions as bugs: detect, bisect and fix at the root | Compare every release and refactor against a baseline. (also: zstd, DuckDB)
-- rocksdb-187 | Keep counters per thread or per core and sum them on read | Writes go to an uncontended per-thread or per-core slot, and readers fold over all slots. (also: H2O, Folly, oneTBB)
+- rocksdb-187 | Keep counters per thread or per core and sum them on read | Writes go to an uncontended per-thread or per-core slot, and readers fold over all slots. (also: H2O, Folly, oneTBB, ClickHouse)
 - rocksdb-189 | Keep test and debug instrumentation cheap enough that tests stay representative | Test hooks, sync points and debug assertions on hot paths must cost almost nothing when inactive.
 - rocksdb-190 | Revisit defaults with measurements: defaults are performance features | Most users never change defaults, so periodically re-benchmark them against current hardware and workloads, and promote options proven in production.
 - seastar-153 | Detect event-loop stalls cheaply, and capture where they happen | Arm a timer at the stall threshold, rearm it lazily, measure thread CPU time, and on firing record a backtrace (including kernel stacks) of whatever is running.
@@ -168,7 +169,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-163 | Terminate records at the producer so readers parse in place | Always write a terminating NUL after record payloads so consumers can run string and regex functions directly on shared memory, and compile match-only regexes without capture.
 - varnish-165 | Organize shared memory as discoverable segments, mapped on demand and packed in clusters | Give each telemetry area its own segment listed in an index, let readers map only what they need, pack many small segments into shared clusters, and hide segments rather than destroying and recreating them.
 - varnish-166 | Maintain the segment index as an append-only log readers tail incrementally | Record deletions as appended tombstones and rewrite the index only when tombstones dominate; readers keep the file open, parse only the new tail, and resume their search from a cursor.
-- varnish-168 | Instrument decision points with counters, not log lines | Measure contention and fast-path hit rates with cheap counters (trylock first, count only on failure; count which branch of a fast/slow split ran), classified by kind and enabled behind a switch when they…
+- varnish-168 | Instrument decision points with counters, not log lines | Measure contention and fast-path hit rates with cheap counters (trylock first, count only on failure; count which branch of a fast/slow split ran), classified by kind and enabled behind a switch when they… (also: ClickHouse)
 - varnish-169 | Remove telemetry and diagnostics whose upkeep costs more than they tell you | Delete counters, accounting and diagnostic checks that need shared locks on the hot path when nobody uses them, and arm watchdogs only when the condition they watch can occur.
 - varnish-170 | Lock telemetry memory in RAM | `mlock` the shared log and counter segments, and raise the memory-lock limit so it succeeds, warning when it does not.
 - varnish-171 | Map log files for offline readers instead of reading them | When a consumer processes a stored log file, mmap it and walk records in place rather than reading into heap buffers.
