@@ -1,4 +1,4 @@
-# Lens: laziness (431 techniques)
+# Lens: laziness (430 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -15,7 +15,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-026 | Skip intermediate hops: round trips, re-parses and cross-thread messages | Act directly when you can. Close an object on its own state change instead of messaging another thread to do it. Concatenate a constant prefix instead of parse, modify and re-serialise. Answer two dependent…
 - aeron-027 | Reorder steps so expensive follow-up work never sits in front of the next hot operation | Publish the state others need first, then request housekeeping.
 - ares-004 | Poll idle waits at a coarse interval | While a component waits for a wake-up condition, check the condition every N units instead of every unit.
-- ares-008 | Synchronize at the coarsest grain that preserves correctness | Each synchronization point costs a switch.
+- ares-008 | Synchronize at the coarsest grain that preserves correctness | Each synchronization point costs a switch. (also: melonDS, Snes9x)
 - ares-016 | Build each line's working set once before the per-pixel pass | Scan a large table once per batch to extract the few entries that apply, decoding their attributes at the same time.
 - ares-042 | In a fast mode, skip eager sync for components that rarely talk | Checking every optional component after every step is expensive when most of them rarely interact.
 - ares-063 | Model only the cost of a cache, not its contents | When a fast path only needs a cache's timing effect, track just the tags and valid bits.
@@ -314,7 +314,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-144 | Rebuild derived objects only when their inputs changed | UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. (also: Snes9x, DuckStation)
 - ppsspp-168 | Don't verify what you already know | Change detection costs real work. Data known to be immutable can skip the check. Data known to change every time, such as video frames, can be assumed changed without hashing it.
 - ppsspp-183 | Derive state once per state change, not once per item | If a per-vertex or per-pixel routine keeps reading raw configuration and deriving things from it (enable bits, colour factors, function IDs, masks), compute a compact derived struct once when the state… (also: PCSX2, ares)
-- ppsspp-203 | Don't produce data that no consumer reads | Trace each intermediate to whoever uses it.
 - ppsspp-211 | Cache derived results, with explicit or scoped invalidation | If something expensive is derived from inputs that rarely change, keep it. (also: DuckStation)
 - ppsspp-238 | Virtualize long lists and cache their source data | In an immediate-mode UI, rebuilding a list of thousands of items every frame and submitting every row costs time for rows nobody can see.
 - ppsspp-253 | Record a summary while producing data, and skip passes it rules out | If later passes each act on only a few kinds of element, have the producer OR a bitmask of the kinds it emitted. (also: FFmpeg, Mesen2, zstd)
@@ -350,7 +349,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it. (also: esbuild)
 - rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble)
 - rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload.
-- rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2)
+- rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP)
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it.
 - seastar-031 | Pay nothing for features that are off or data that is empty | Gate setup, allocation and serialization on whether the feature is configured, and on whether the data has ever been populated. (also: PCSX2, mGBA)
 - seastar-033 | Drop work that has already expired before doing it | Keep queued work in an explicit queue that you control, and discard items whose deadline has passed instead of sending or processing them.

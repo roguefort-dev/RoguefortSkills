@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (35 cards)
+# Before/after examples for seastar cards (38 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -204,6 +204,38 @@ function run_tasks(queue, expired):          // a helper thread or a timer sets 
             return
 // 206-237x per check; matters for tasks shorter than about 1 us
 // the flag needs a cache line of its own that only the timer writes
+```
+
+## seastar-020 — Schedule task groups by proportional share with virtual runtime
+
+### Generic form
+Before:
+```text
+function pick(groups):
+    for g in groups:
+        if len(g.items) > 0:
+            return g                         // the first group takes the whole machine
+    return none
+```
+After:
+```text
+function pick(groups, state):                // g.runtime and state.floor start at 0
+    best = none
+    for g in groups:
+        if len(g.items) > 0:
+            if best == none or g.runtime < best.runtime:
+                best = g
+    if best != none:
+        state.floor = max(state.floor, best.runtime)
+    return best
+function charge(g, used):                    // after each slice
+    g.runtime += used / g.shares
+function add_item(g, x, state):
+    if len(g.items) == 0:                    // was idle: no credit for the time it slept
+        g.runtime = max(g.runtime, state.floor)
+    append(g.items, x)
+// simulated, shares of 1,000 and 200: 5,000 and 1,000 slices of 6,000
+// a group that slept starts at the floor, so it cannot claim the past
 ```
 
 ## seastar-027 — Bound every queue and make producers pay for overflow
@@ -475,6 +507,34 @@ function drop(p):
 // one copy that slips to another thread is a data race: enforce the rule by type or by a debug check
 ```
 
+## seastar-059 — Cap the size of any single allocation
+
+### Generic form
+Before:
+```text
+function add_all(q, items):
+    for x in items:
+        if q.count == len(q.data):
+            q.data = grow(q.data, len(q.data) * 2)       // copies 64 MB, needs 128 MB in a row
+        q.data[q.count] = x
+        q.count += 1
+function at(q, i):
+    return q.data[i]
+```
+After:
+```text
+function add_all(q, items):                  // q.chunks starts empty, q.count at 0
+    for x in items:
+        if q.count == len(q.chunks) * CHUNK:
+            append(q.chunks, array(CHUNK))   // CHUNK: a power of two, 128 KB of elements
+        q.chunks[floor(q.count / CHUNK)][q.count % CHUNK] = x
+        q.count += 1
+function at(q, i):                           // one more load
+    return q.chunks[floor(i / CHUNK)][i % CHUNK]
+// longest append of 4M elements: 2.3-3.1 ms -> under 0.02 ms, and no big piece of memory
+// slower otherwise: 0.85x for appending all, 0.5x for random reads
+```
+
 ## seastar-067 — Take one snapshot for many readers, and rebuild metadata only when dirty
 
 ### Generic form
@@ -729,6 +789,39 @@ consumer:
     n = load_acquire(tail) - head
     copy n items out;  store_release(head, head + n)
     process the n copies
+```
+
+## seastar-110 — One single-producer/single-consumer ring per pair of cores
+
+### Generic form
+Before:
+```text
+function send(cores, from, to, x):
+    lock(cores[to].mutex)                    // all senders meet here
+    append(cores[to].inbox, x)
+    unlock(cores[to].mutex)
+```
+After:
+```text
+function send(rings, from, to, x):           // rings[to][from]: one writer, one reader
+    q = rings[to][from]
+    if q.write - load_acquire(q.read) == len(q.slots):
+        return false                         // full: keep x in a list on this side
+    q.slots[q.write % len(q.slots)] = x
+    store_release(q.write, q.write + 1)      // no compare-and-swap anywhere
+    return true
+function receive(rings, me):                 // polls one ring per core
+    n = 0
+    for q in rings[me]:
+        end = load_acquire(q.write)
+        while q.read < end:
+            x = q.slots[q.read % len(q.slots)]
+            store_release(q.read, q.read + 1)
+            handle(x)
+            n += 1
+    return n
+// 8x with three senders (55-61 ns -> 7-8 ns per item)
+// memory and polling grow with the square of the number of cores
 ```
 
 ## seastar-112 — Asymmetric memory barriers: keep the frequent side fence-free

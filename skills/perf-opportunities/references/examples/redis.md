@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (111 cards)
+# Before/after examples for redis cards (121 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -290,6 +290,35 @@ function sample(slots, k):
     return out                             // fewer than k if the table holds fewer
 // 64 samples: 9x at 50% occupancy, 4-5x at 5%
 // neighbours are correlated and items after long gaps are favoured: no use for statistics
+```
+
+## redis-014 — Stateless resumable iteration over a resizable hash table (reverse-binary cursor)
+
+### Generic form
+Before:
+```text
+function scan(table, pos, emit):             // pos: 0 at first; returns 0 at the end
+    for x in table.buckets[pos]:
+        emit(x)
+    pos += 1                                 // after a resize, buckets are missed
+    if pos >= len(table.buckets):
+        return 0
+    return pos
+```
+After:
+```text
+function scan(table, pos, emit):             // len(table.buckets): a power of two
+    mask = len(table.buckets) - 1            // no state in the server, only pos
+    for x in table.buckets[pos & mask]:
+        emit(x)                              // may come twice if the table shrinks
+    bit = floor(len(table.buckets) / 2)      // add 1 from the top bit down
+    pos = pos & mask
+    while bit > 0 and (pos & bit) != 0:
+        pos -= bit
+        bit = bit >> 1
+    return pos + bit                         // 0: done
+// in 300 scans with random resizes, 150 missed items before, none now
+// items may come twice; every call visits one bucket, however full it is
 ```
 
 ## redis-015 — Use cache-sized blocks of packed elements as nodes (unrolled lists, B+ trees)
@@ -1395,6 +1424,46 @@ function next_item(bytes, p):
 // two free tag values (10, 11) can mark longer lengths or small integers without any payload
 ```
 
+## redis-066 — Choose each object's header width from its payload size
+
+### Generic form
+Before:
+```text
+function make_string(bytes):                 // 8-byte length, 8-byte capacity, 1-byte type
+    b = allocate(17 + len(bytes))
+    write_u64(b, 0, len(bytes))
+    write_u64(b, 8, len(bytes))
+    b[16] = 0
+    copy_into(b, 17, bytes)
+    return {block: b, at: 17}
+function size_of(s):
+    return read_u64(s.block, s.at - 17)
+```
+After:
+```text
+function make_string(bytes):                 // the type byte sits right before the text
+    n = len(bytes)
+    if n < 256:
+        b = allocate(3 + n)                  // two 1-byte fields
+        b[0] = n
+        b[1] = n
+        b[2] = 1
+        copy_into(b, 3, bytes)
+        return {block: b, at: 3}
+    b = allocate(17 + n)                     // real code has 2- and 4-byte fields as well
+    write_u64(b, 0, n)
+    write_u64(b, 8, n)
+    b[16] = 8
+    copy_into(b, 17, bytes)
+    return {block: b, at: 17}
+function size_of(s):
+    if s.block[s.at - 1] == 1:
+        return s.block[s.at - 3]
+    return read_u64(s.block, s.at - 17)
+// 14 bytes less for each string below 256 bytes; reading the size takes 0.4 ns and one more test
+// a string that grows past 255 has to move to a new block
+```
+
 ## redis-067 — Share one immutable instance of hot small values (flyweight), but only values known to be hot
 
 ### Generic form
@@ -1465,6 +1534,72 @@ function raise(s, i, v):                     // v > 0
     else: convert s to 16,384 dense registers; s[i] = max(s[i], v)      // once, never back
 // build and read a sketch with 20 updates: 1.9-5.6x and 80 bytes instead of 16,384
 // 0.06-0.12x for 700 updates, 0.3x for 20,000: set the limit by memory, and lower it when updates are hot
+```
+
+## redis-073 — Factor out what neighbouring records share: base values, deltas and schema templates
+
+### Generic form
+Before:
+```text
+function pack_block(records):                // {id, names, values}; ids ascend
+    out = []
+    for r in records:
+        append(out, {id: r.id, names: copy(r.names), values: r.values})
+    return out
+```
+After:
+```text
+function pack_block(records):                // at least one record
+    m = records[0]
+    out = {base: m.id, names: copy(m.names), items: []}
+    for r in records:
+        if same_list(r.names, m.names):
+            append(out.items, {delta: r.id - m.id, values: r.values})
+        else:                                // the odd one brings its own names
+            append(out.items, {delta: r.id - m.id, names: copy(r.names), values: r.values})
+    return out
+function record_at(block, i):
+    x = block.items[i]
+    names = block.names
+    if x.names != none:
+        names = x.names
+    return {id: block.base + x.delta, names: names, values: x.values}
+// the names are stored once per block instead of once per record
+// no gain if neighbours differ in their names; keep blocks small, a change rewrites all of one
+```
+
+## redis-074 — Compress cold interior data and keep the hot ends raw
+
+### Generic form
+Before:
+```text
+function push_node(list, data):
+    append(list, {raw: data, packed: none})  // all nodes stay raw
+function read_node(list, i):
+    return list[i].raw
+```
+After:
+```text
+function push_node(list, data):              // DEPTH: raw nodes at each end, at least 1
+    append(list, {raw: data, packed: none})
+    i = len(list) - 1 - DEPTH                // has just left the hot end
+    if i >= DEPTH:                           // and is not part of the other one
+        p = compress(list[i].raw)
+        if len(p) < len(list[i].raw):
+            list[i] = {raw: none, packed: p}
+function pop_first(list):                    // the list is not empty
+    x = read_node(list, 0)
+    pop_front(list)
+    if len(list) >= DEPTH:                   // the next one gets hot
+        i = DEPTH - 1
+        list[i] = {raw: read_node(list, i), packed: none}
+    return x
+function read_node(list, i):
+    if list[i].raw != none:
+        return list[i].raw
+    return decompress(list[i].packed)        // slow: for the rare look into the middle
+// memory of the middle shrinks by the compression ratio; both ends are as fast as before
+// each read in the middle pays for decompression: not for lists that are searched
 ```
 
 ## redis-075 — Decode compact inputs once into a simple working format before combining them
@@ -1538,6 +1673,84 @@ function add_reply(client, bytes):
         append(client.queue, block)
 // 10x for 1,000 replies of 40 bytes, and one gather entry per 16 KB
 // values above some 10 KB are better referenced than copied
+```
+
+## redis-079 — Size per-connection buffers from observed peaks, with hysteresis
+
+### Generic form
+Before:
+```text
+function new_client():
+    return {buf: array(16384), used: 0}      // for ever, also for clients that send 50 bytes
+```
+After:
+```text
+function new_client():
+    return {buf: array(16384), used: 0, peak: 0}
+function on_write(c, n):                     // c.peak: most bytes used since the last check
+    c.peak = max(c.peak, c.used)             // used has already grown by n
+function check_size(c):                      // from a timer, some clients per tick
+    size = len(c.buf)
+    want = size
+    if c.peak == size:
+        want = min(size * 2, 16384)          // it was full: more room
+    else if c.peak < floor(size / 4):        // not at 1/2: a gap against flapping
+        want = max(1024, floor(size / 2))
+    if want != size and c.used <= want:
+        c.buf = resize(c.buf, want)          // keeps the first c.used bytes
+    c.peak = c.used
+// a client that sends 50 bytes at a time falls from 16 KB to 1 KB in 4 checks
+// spread the checks: resizing many buffers in one tick is a pause of its own
+```
+
+## redis-081 — Gate large structure growth on the memory budget
+
+### Generic form
+Before:
+```text
+function maybe_grow(t):
+    if t.used >= t.size:
+        resize(t, t.size * 2)                // 1 GB more, and everything else gets evicted
+```
+After:
+```text
+function maybe_grow(t, budget):
+    if t.used < t.size:                      // the cheap test first, for every insert
+        return
+    size = 4
+    while size <= t.used:                    // next power of two above used
+        size *= 2
+    fits = budget.used + (size * 8) <= budget.limit      // 8 bytes per bucket
+    if fits or t.used > t.size * 5:          // chains of 5: speed matters more now
+        resize(t, size)
+// a cheaper miss of the budget, not a gain in speed: chains get up to 5 long meanwhile
+// ask the budget only when growth is due: asking at every insert was a real slowdown
+```
+
+## redis-082 — Approximate large counters with a few bits: probabilistic logarithmic counting with lazy decay
+
+### Generic form
+Before:
+```text
+function hit(o, now):
+    o.count += 1                             // 8 bytes per object, and it never forgets
+function heat(o, now):
+    return o.count
+```
+After:
+```text
+function hit(o, now):                        // o.count: 8 bits, new objects start at 5
+    o.count = heat(o, now)
+    o.time = now                             // minutes, 16 bits
+    if o.count < 255:
+        base = max(0, o.count - 5)
+        if random() * ((base * LOG_FACTOR) + 1) < 1:     // random() is in [0, 1)
+            o.count += 1                     // the higher, the rarer
+function heat(o, now):                       // loses 1 per DECAY minutes without a hit
+    passed = (now - o.time) & 65535          // the clock may wrap
+    return max(0, o.count - floor(passed / DECAY))
+// simulated, LOG_FACTOR 10: 100 hits -> 11, 1,000 -> 21, 100,000 -> 144, 1M -> 255
+// 3 bytes instead of 8 and it forgets; only good for comparing objects, not for exact counts
 ```
 
 ## redis-084 — Keep and reuse per-call scratch objects, buffers and nodes instead of allocating each time
@@ -2382,6 +2595,32 @@ for i in 0..stripes:
     absorb(acc, data + 64*i, key + 8*i)
 ```
 
+## redis-141 — Free large structures on a background thread, chosen by an effort estimate
+
+### Generic form
+Before:
+```text
+function delete_key(db, key):
+    v = get(db.items, key)
+    if v != none:
+        remove(db.items, key)
+        free_all(v)                          // a list with a million nodes stops the server
+```
+After:
+```text
+function delete_key(db, key):                // on the main thread
+    v = get(db.items, key)
+    if v == none:
+        return
+    remove(db.items, key)                    // unlinked: nobody can reach it now
+    if v.nodes > 64 and v.users == 1:        // users: shared objects stay with this thread
+        queue_push(db.to_free, v)            // a background thread calls free_all
+    else:
+        free_all(v)
+// time on the main thread: 0.6-0.8x for 16 nodes, 2x for 64, 40x for 1,000 (12 us -> 0.3 us)
+// memory comes back later than the delete returns; v must not point into data that stays live
+```
+
 ## redis-143 — Make shared counters progressively cheaper: atomics, relaxed ordering, per-thread slots, single writers
 
 ### Generic form
@@ -2489,6 +2728,31 @@ function join_workers(sums, total):          // on one thread, after all have fi
         total.value += s
 // 5.9-7.1x with 8 threads, 1.4x with one, when processing itself is nearly free
 // the total is out of date until the join
+```
+
+## redis-150 — Free memory on the thread that allocated it
+
+### Generic form
+Before:
+```text
+function use_block(b):                       // on a worker; b was allocated by the main thread
+    read(b)
+    free(b)                                  // goes to the main thread's part of the heap: slow
+```
+After:
+```text
+function use_block(b, home, me):             // home.back[me]: a ring from this worker to home
+    read(b)
+    if ring_full(home.back[me]):
+        free(b)
+    else:
+        ring_push(home.back[me], b)
+function reclaim(home):                      // main thread, once per loop turn and before sleeping
+    for ring in home.back:
+        while not ring_empty(ring):
+            free(ring_pop(ring))             // same thread that allocated it: the cheap path
+// 0.7-1.1x with the heap of Windows, which takes frees from other threads well: measure first
+// it pays with allocators that send such frees to a remote or locked part of the heap
 ```
 
 ## redis-151 — Optimistic concurrency: expensive work under a shared lock, short version-checked commit
@@ -2610,6 +2874,35 @@ total = 0
 for block in input: total += reformatted_size(block)   # headers only
 write(total)
 for block in input: write_reformatted(block)           # straight to output
+```
+
+## redis-175 — Group commit: one write and one fsync per loop iteration, before any reply
+
+### Generic form
+Before:
+```text
+function on_write(server, client, cmd):
+    apply(server, cmd)
+    write_file(server.log, cmd)
+    sync(server.log)                         // one wait for the disk per command
+    reply(client, "ok")
+```
+After:
+```text
+function on_write(server, client, cmd):
+    apply(server, cmd)
+    append_bytes(server.buf, cmd)
+    append(server.replies, client)           // nobody hears "ok" yet
+function before_sleep(server):               // once per loop turn, before the loop waits
+    if len(server.buf) > 0:
+        write_file(server.log, server.buf)
+        sync(server.log)                     // on an error: stop, and send no replies
+        clear(server.buf)
+    for c in server.replies:
+        reply(c, "ok")
+    clear(server.replies)
+// counted: 43 syncs for 219 commands, 5 per loop turn on average
+// a lone command gains nothing; readers may see a change that is not on disk yet
 ```
 
 ## redis-179 — Persist the in-memory encoding as-is instead of re-serializing element by element

@@ -1,4 +1,4 @@
-# Lens: algorithms (778 techniques)
+# Lens: algorithms (777 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -662,7 +662,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-009 | Test competing hypotheses in one pass, drop the losers, hand over the last one | When data may be in one of several formats, check all of them block by block in a single pass.
 - snes9x-002 | Account time per operation from a table, not per sub-step | If nothing outside can observe the intermediate steps of an operation, run the whole operation at once and charge its cost from a precomputed table.
 - snes9x-003 | Collapse a resumable per-step state machine into multi-step chunks | A state machine that returns after every tiny step pays a switch dispatch and a state save/restore each time.
-- snes9x-004 | Coarsen the interleave between cooperating workers | When two loops take turns, each switch costs loop setup, condition checks and lost cache locality.
 - snes9x-013 | Match rates exactly to skip the resampling stage | If a producer runs at a rate the consumer can accept directly, report that exact rate so the interpolation stage disappears.
 - snes9x-023 | Skip a processing pass that a later stage already performs | In a pipeline of optional stages, two stages can do equivalent work. (also: ripgrep)
 - snes9x-024 | Downsample early, when the extra resolution isn't needed | A filter that writes as many pixels as it reads, carrying state from pixel to pixel, does more work than one that combines independent pairs and halves the output.

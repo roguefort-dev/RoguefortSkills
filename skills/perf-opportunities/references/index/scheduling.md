@@ -1,4 +1,4 @@
-# Lens: scheduling (176 techniques)
+# Lens: scheduling (175 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -158,7 +158,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-017 | Make the event poller the thread parker, and let one idle worker at a time own it | Implement "sleep until there is work" as "block in the I/O poller with a timeout for the next timer".
 - tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup. (also: Rayon)
 - tokio-019 | When a task must block, hand off the worker's queues, not the task | If code on a scheduler thread is about to block, give that thread's scheduling state (run queue, driver role) to another thread and block in place.
-- tokio-020 | An elastic blocking pool: reuse idle threads, count notifications exactly, scan shards fairly | Run blocking jobs on a separate pool that keeps idle threads alive for a timeout and hands new jobs to an idle thread before spawning.
+- tokio-020 | An elastic blocking pool: reuse idle threads, count notifications exactly, scan shards fairly | Run blocking jobs on a separate pool that keeps idle threads alive for a timeout and hands new jobs to an idle thread before spawning. (also: H2O)
 - tokio-021 | Cooperative preemption: a per-task operation budget in a thread-local counter | Without preemption, a task whose inputs are always ready never yields.
 - tokio-022 | Budget accounting rules: charge only for progress, after acquisition, and exempt watchdogs | Deduct from a fairness budget only when an operation actually made progress, and only after a fair resource has been granted.
 - tokio-023 | Yield to a deferred list that is flushed after the event driver runs | A task that yields voluntarily (or is out of budget) should go behind pending I/O and timer events.
@@ -171,7 +171,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-110 | Quantize time to integer ticks at the API edge | Convert wall-clock or monotonic instants into coarse integer ticks once, when a timer is created or reset.
 - tokio-111 | Guard a rarely used time mode with a global "ever used" flag | If an expensive alternative clock (paused or mocked time) is almost never enabled, record its first use in a static atomic.
 - tokio-112 | When firing everything, walk occupied slots directly instead of simulating time | A hierarchical timer structure normally advances level by level, cascading entries downward.
-- varnish-122 | One thread owns the timer structure; everyone else posts to an inbox | Instead of every request locking a shared priority queue to insert or re-key, have requests append to a small inbox under a tiny lock.
 - varnish-123 | A background pre-evaluator keeps lazily checked work short, and bounds it when it falls behind | If invalidation rules are checked lazily at lookup time, the rule list grows with time.
 - varnish-124 | Background work yields to foreground: trylock, defer contested items, hold off briefly | A background scanner that needs locks also used by request threads should never block them.
 - varnish-125 | Push slow housekeeping to a dedicated background agent | Allocation trimming, deferred frees, eviction cleanup, temp-file deletion and teardown polling belong in a background thread or process.

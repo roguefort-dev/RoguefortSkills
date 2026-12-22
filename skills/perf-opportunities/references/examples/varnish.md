@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (42 cards)
+# Before/after examples for varnish cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -396,6 +396,30 @@ function expired(handles, order, now):         // 16-byte handles {expires, obje
     return n
 // random order: 1.7-2.1x with 1,000 objects, 19-20x with 200,000
 // each use of the object through its handle costs one more load
+```
+
+## varnish-043 — Pack booleans into bit-fields, and partition flag words by the lock that guards them
+
+### Generic form
+Before:
+```text
+function set_flag(o, name):                  // one byte or word per flag; two locks guard them
+    o[name] = true
+```
+After:
+```text
+CACHED = 1                                   // o.cache_flags: only under the cache lock
+DYING = 2
+SENT = 1                                     // o.conn_flags: only under the connection lock
+CLOSED = 2
+function set_cache_flag(o, bit):             // reads and writes the whole word
+    o.cache_flags = o.cache_flags | bit      // so a word must never have two locks
+function set_conn_flag(o, bit):
+    o.conn_flags = o.conn_flags | bit
+function is_idle(o):                         // several flags in one test
+    return (o.conn_flags & (SENT | CLOSED)) == 0
+// 8 flags in 1 byte or 32 in a word instead of one each; several are tested at once
+// a set needs a load as well, and is never atomic: that is why each lock has its own word
 ```
 
 ## varnish-044 — Keep a presence bitmap for optional attributes
@@ -926,6 +950,97 @@ submit(): w = idle.pop(); wake(w)          # warmest thread
 # which worker runs a task differs, the results do not
 ```
 
+## varnish-112 — Priority classes with reserved threads, so dependent work cannot deadlock the pool
+
+### Generic form
+Before:
+```text
+function take_task(pool):                    // an idle worker; pool.queues[0] is urgent
+    for q in pool.queues:
+        if len(q) > 0:
+            return pop_front(q)              // may take the last thread for a new request
+    return none
+```
+After:
+```text
+function take_task(pool):                    // pool.idle: idle threads, this one included
+    for p in 0..len(pool.queues):            // class p leaves p * pool.reserve threads idle
+        if pool.idle <= p * pool.reserve:
+            return none                      // kept for work that running tasks wait for
+        if len(pool.queues[p]) > 0:
+            pool.idle -= 1                   // add 1 again when the task ends
+            return pop_front(pool.queues[p])
+    return none                              // take the urgent class for all that others wait for
+// simulated, 4 threads, 8 tasks that each need a fetch: deadlock -> all 8 done
+// the reserve stands idle in quiet times
+```
+
+## varnish-113 — Shed new work early, protect cheap in-flight work, and cap thread-monopolizing tasks
+
+### Generic form
+Before:
+```text
+function on_request(pool, r):
+    append(pool.queue, r)                    // under overload, every request times out
+```
+After:
+```text
+function on_request(pool, r):                // max_queue: from the configured thread maximum
+    if r.is_new and len(pool.queue) >= pool.max_queue:
+        pool.dropped += 1                    // count it, or the overload stays unseen
+        refuse(r)                            // cheap: no thread, no queue
+        return false
+    if r.is_new:
+        append(pool.queue, r)
+    else:
+        push_front(pool.queue, r)            // work that is under way ends first
+    return true
+// simulated at twice the capacity: 67 of 1,000 served requests in time -> all 1,000
+// no gain below the limit; too low a max_queue refuses bursts that would have been served
+```
+
+## varnish-114 — Hand work straight to a parked thread, or run it yourself; chain tasks without stack growth
+
+### Generic form
+Before:
+```text
+function submit(pool, task):
+    lock(pool.mutex)
+    append(pool.queue, task)                 // a node, and any thread that looks may take it
+    signal(pool.changed)
+    unlock(pool.mutex)
+```
+After:
+```text
+function submit(pool, task):                 // returns false if the caller ran it itself
+    lock(pool.mutex)
+    w = none
+    if len(pool.idle) > 0:
+        w = pop(pool.idle)                   // the last one to go idle: its caches are warm
+    unlock(pool.mutex)
+    if w == none:
+        run_chain(task)                      // not on a thread that accepts connections
+        return false
+    w.task = task                            // copied into the worker: no allocation
+    sem_post(w.sem)
+    return true
+function run_chain(task):                    // a task returns the next one, or none
+    while task != none:
+        task = task.run()                    // no recursion, however long the chain gets
+function worker(pool, w):
+    loop:
+        lock(pool.mutex)
+        append(pool.idle, w)
+        unlock(pool.mutex)
+        sem_wait(w.sem)                      // a post before this line is not lost
+        if w.task == none:
+            return                           // the stop signal
+        run_chain(w.task)
+        w.task = none
+// not timed: it saves a node per task, and the wakeups that find nothing; the wake itself remains
+// when no worker is idle, the caller is busy until its own task ends
+```
+
 ## varnish-115 — Keep serial threads thin: push every movable step to the parallel workers
 
 ### Generic form
@@ -994,6 +1109,67 @@ fd = create_new(path)
 truncate(fd, size)
 if filesystem_of(fd) is not in_memory:
   allocate_blocks(fd, size)            // a hint; ignore failure
+```
+
+## varnish-144 — Coalesce identical misses: one fetch, many parked waiters
+
+### Generic form
+Before:
+```text
+function fetch(cache, key, on_value):
+    v = get(cache.items, key)
+    if v != none:
+        on_value(v)
+        return
+    ask_origin(key, on_value)                // 500 requests in the same second: 500 fetches
+```
+After:
+```text
+function fetch(cache, key, on_value):        // cache.busy: a map, key -> waiting callbacks
+    v = get(cache.items, key)
+    if v != none:
+        on_value(v)
+        return
+    w = get(cache.busy, key)
+    if w != none:
+        append(w, on_value)                  // no thread is held while it waits
+        return
+    put(cache.busy, key, [on_value])
+    ask_origin(key)
+function on_origin(cache, key, v, ok):       // also called on an error or a timeout
+    w = get(cache.busy, key)
+    remove(cache.busy, key)
+    if ok:
+        put(cache.items, key, v)
+    for f in w:
+        f(v)                                 // private answers must not be shared like this
+// counted, 20 requests for 2 keys: 2 fetches instead of 20
+// without the call after an error, the waiting ones wait for ever
+```
+
+## varnish-152 — Wrap plain bytes in "stored" deflate blocks to stay format-compliant for free
+
+### Generic form
+Before:
+```text
+function add_plain(out, bytes):              // out: a compressed stream in the making
+    append_bytes(out, deflate(bytes))        // compresses 40 bytes, or text that is about to go
+```
+After:
+```text
+function add_plain(out, bytes):              // out must end at a byte boundary; not the last block
+    p = 0
+    while p < len(bytes):
+        n = min(65535, len(bytes) - p)
+        append(out, 0)                       // block header: stored, and not the last one
+        append(out, n & 255)
+        append(out, n >> 8)
+        append(out, (65535 - n) & 255)       // the size again, inverted
+        append(out, (65535 - n) >> 8)
+        append_bytes(out, bytes[p..p + n])   // the checksum at the end still has to cover them
+        p += n
+// runs at the speed of a copy (0.01 ns per byte), 5 bytes more per 65,535
+// no gain in size: only for small, random or already compressed pieces
 ```
 
 ## varnish-158 — Lock only to reserve space; publish by writing the header last behind a barrier

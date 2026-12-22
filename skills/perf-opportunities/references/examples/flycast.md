@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (37 cards)
+# Before/after examples for flycast cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -52,6 +52,59 @@ function divide32(cpu, x):
     cpu[x.r] = cpu[x.q] - q * cpu[x.d]
     cpu[x.q] = q
 // 6.3-8.2x for the whole division in an interpreter
+```
+
+## flycast-010 — Decouple producer and renderer with a single-slot queue that drops when busy
+
+### Generic form
+Before:
+```text
+function submit(slot, frame):                // producer
+    lock(slot.mutex)
+    while slot.frame != none:                // runs at the speed of the renderer
+        wait(slot.changed, slot.mutex)
+    slot.frame = frame
+    broadcast(slot.changed)
+    unlock(slot.mutex)
+```
+After:
+```text
+function submit(slot, frame, pool):          // returns false if the frame was dropped
+    lock(slot.mutex)
+    busy = slot.frame != none
+    if not busy:
+        slot.frame = frame
+        broadcast(slot.changed)
+    unlock(slot.mutex)
+    if busy:
+        append(pool, frame)                  // the renderer is behind: recycle this one
+    return not busy
+// the producer never waits, and at most one frame is late; no gain in work done
+// differs: frames are dropped, so nothing that a later frame builds on may live only in a frame
+```
+
+## flycast-011 — Evict cache entries by age, a few per frame
+
+### Generic form
+Before:
+```text
+function sweep(cache, now):
+    for t in copy(cache.items):              // after a change of scene, hundreds at once
+        if t.dirty:
+            destroy(cache, t)
+```
+After:
+```text
+function sweep(cache, now):                  // t.dirty_since: frame number, 0 if clean
+    n = 0
+    for t in copy(cache.items):
+        if t.dirty_since > 0 and now - t.dirty_since > 120:
+            destroy(cache, t)
+            n += 1
+            if n == 5:
+                return                       // the rest goes in the next frames
+// the longest sweep frees 5 textures instead of all of them; the total work stays the same
+// until then the memory stays in use: raise the 5 if more than that dies per frame in the long run
 ```
 
 ## flycast-016 — Run work in fixed time slices and do bookkeeping between slices
@@ -116,6 +169,33 @@ function execute_xor(state, x): xor(state, x)         // each holds a call with 
 stubs = [execute_add, execute_xor]                    // translated code calls its stub directly
 // interpreter that still calls through the table: 0.86-0.90x on Zen 4, random or repeating order
 // current predictors use the history of branches; for old CPUs, or where the first call becomes direct
+```
+
+## flycast-022 — Bump-allocate the code cache and flush it all when full
+
+### Generic form
+Before:
+```text
+function store_code(cache, code):
+    b = heap_allocate(len(code))             // blocks all over the memory, freed one by one
+    copy_into(b, 0, code)
+    return b
+```
+After:
+```text
+function store_code(cache, code):            // cache.at starts at 0; returns a position
+    n = floor((len(code) + 15) / 16) * 16    // cache.size is a multiple of 16
+    if n > cache.size:
+        return -1                            // would never fit: interpret this block
+    if cache.at + n > cache.size:
+        clear(cache.block_of)                // forget every block, all jumps between them too
+        cache.at = 0                         // not while one of them is still running
+    p = cache.at
+    copy_into(cache.data, p, code)
+    cache.at += n
+    return p
+// 17x for storing and dropping blocks of 40 to 240 bytes (82 ns -> 5 ns)
+// after a flush all code is translated again: size the cache so that this is rare
 ```
 
 ## flycast-023 — Direct-mapped address-to-handler table
@@ -232,6 +312,31 @@ function draw(triangles):
     return n
 // 2.0x when half of the triangles are culled
 // no gain or loss (0.98-1.0x) when none are
+```
+
+## flycast-033 — Split the output into bands, one per thread, with all mutable state per thread
+
+### Generic form
+Before:
+```text
+function draw_all(tris, image, threads):     // threads share the triangles
+    for k in 0..len(tris):                   // run in parallel, in any order
+        t = tris[k]
+        for y in t.top..t.bottom:
+            lock(image.row_locks[y])         // two threads may hit the same row
+            fill_span(image, t, y)
+            unlock(image.row_locks[y])
+```
+After:
+```text
+function draw_band(tris, image, me, threads):            // on each thread, me in 0..threads
+    first = floor(me * image.height / threads)
+    last = floor((me + 1) * image.height / threads)
+    for t in tris:                           // every thread sees all, in the original order
+        for y in max(t.top, first)..min(t.bottom, last):
+            fill_span(image, t, y)           // nobody else writes this row
+// 4 threads, 40,000 triangles: 3.5-4x over the row locks when they are spread evenly
+// 1.3-2.3x when 90% of them lie in one band: see the interleaved form
 ```
 
 ## flycast-034 — Compare and range-check floats as integers
@@ -760,6 +865,36 @@ function history():
     return out
 // 3.7x per message and no malloc, so it also works while a crash in malloc is logged
 // differs: longer lines are cut at 128 bytes
+```
+
+## flycast-198 — Bound the producer–consumer queue and drop stale frames
+
+### Generic form
+Before:
+```text
+function send(q, m):
+    lock(q.mutex)
+    append(q.items, m)                       // a slow display falls behind more and more
+    unlock(q.mutex)
+```
+After:
+```text
+function send(q, m):
+    lock(q.mutex)
+    frames = 0
+    oldest = -1
+    for i in 0..len(q.items):                // short: MAX_FRAMES frames and some commands
+        if q.items[i].kind == FRAME:
+            frames += 1
+            if oldest < 0:
+                oldest = i
+    if m.kind == FRAME and frames == MAX_FRAMES:
+        recycle(q.items[oldest])
+        remove_at(q.items, oldest)           // drop the stalest, keep other commands and order
+    append(q.items, m)
+    unlock(q.mutex)
+// no gain in speed: the delay stays at MAX_FRAMES frames instead of growing
+// frames that others read back later must not be dropped
 ```
 
 ## flycast-203 — Move heavy implementations out of widely included headers

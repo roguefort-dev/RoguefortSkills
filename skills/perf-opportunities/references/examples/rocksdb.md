@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (95 cards)
+# Before/after examples for rocksdb cards (102 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -778,6 +778,104 @@ for i in 0..blocks - 1: index.append(separator(block[i].last_key, block[i + 1].f
 // keys with long common prefixes gain little; separators are not keys, so never return them to a caller
 ```
 
+## rocksdb-061 — Don't store what the reader can predict
+
+### Generic form
+Before:
+```text
+function write_index(blocks):                // {offset, size}, stored one after the other
+    out = []
+    for b in blocks:
+        append_varint(out, b.offset)         // equals the end of the block before
+        append_varint(out, b.size)
+    return out
+```
+After:
+```text
+function write_index(blocks):
+    out = []
+    for i in 0..len(blocks):
+        if i % 16 == 0:                      // restart point: a reader can begin here
+            append_varint(out, blocks[i].offset)
+        append_varint(out, blocks[i].size)
+    return out
+function read_index(b, n):                   // blocks must follow each other without a gap
+    out = []
+    p = 0
+    at = 0
+    for i in 0..n:
+        if i % 16 == 0:
+            at, p = read_varint(b, p)        // returns the value and the next position
+        size, p = read_varint(b, p)
+        append(out, {offset: at, size: size})
+        at += size
+    return out
+// counted for blocks of 4 KB: 7 -> 2.4 bytes per block
+// looking up one entry decodes up to 16; a damaged entry spoils the rest of its group
+```
+
+## rocksdb-063 — Compress only where the gain beats the CPU, and learn when it doesn't
+
+### Generic form
+Before:
+```text
+function store_block(s, data):
+    c = compress(data)                       // always, also for pictures and encrypted data
+    append(s.out, {packed: true, data: c})
+```
+After:
+```text
+function store_block(s, data):               // s.poor and s.skip start at 0
+    if s.skip > 0:
+        s.skip -= 1
+        append(s.out, {packed: false, data: data})
+        return
+    c = compress(data)
+    if len(c) * 8 <= len(data) * 7:          // saves at least 1/8, or a reader pays for nothing
+        s.poor = 0
+        append(s.out, {packed: true, data: c})
+        return
+    s.poor = min(s.poor + 1, 5)
+    if s.poor >= 3:
+        s.skip = 1 << s.poor                 // 8, 16, then 32 blocks, and one new try
+    append(s.out, {packed: false, data: data})
+// counted, 600 blocks, 2/3 of them random bytes: 192 calls of compress instead of 600, 46% less stored
+// a stream that turns compressible is noticed up to 32 blocks late
+```
+
+## rocksdb-066 — Write down the sizes a reader would otherwise have to guess
+
+### Generic form
+Before:
+```text
+function unpack(src):
+    size = len(src) * 4                      // a guess
+    loop:
+        out = array(size)
+        n = decompress_into(src, out)        // -1 if out is too small
+        if n >= 0:
+            return view(out, 0, n)
+        size *= 2                            // and all the work again
+```
+After:
+```text
+function pack(data):
+    out = []
+    append_varint(out, len(data))            // the writer knows it
+    append_bytes(out, compress(data))
+    return out
+function unpack(src, limit):
+    size, p = read_varint(src, 0)
+    if size > limit:
+        return none                          // from outside: never allocate unchecked
+    out = array(size)
+    if decompress_into(src[p..len(src)], out) != size:
+        return none                          // damaged
+    return out
+// one pass and one buffer instead of one more of both for each wrong guess
+// costs 1 to 5 bytes per block; adding the size later changes the format
+```
+
 ## rocksdb-068 — Add a tiny hash directory to sorted blocks for point lookups
 
 ### Generic form
@@ -811,6 +909,44 @@ function find(block, key):
 // range scans still use the sorted keys
 ```
 
+## rocksdb-069 — Store a per-block summary in the index so data can be read later, or never
+
+### Generic form
+Before:
+```text
+function first_at_or_after(files, key):      // files: sorted lists of blocks
+    best = none
+    for f in files:
+        i = find_block(f.index, key)         // first block whose last key is >= key
+        if i < len(f.index):
+            b = load_block(f, i)             // one read per file, for a single result
+            k = search(b, key)
+            if best == none or k < best:
+                best = k
+    return best
+```
+After:
+```text
+function first_at_or_after(files, key):      // index entries hold the first key as well
+    best = none
+    late = []
+    for f in files:
+        i = find_block(f.index, key)
+        if i < len(f.index):
+            if f.index[i].first >= key:      // the block's first key is the answer of this file
+                if best == none or f.index[i].first < best:
+                    best = f.index[i].first
+            else:
+                append(late, {file: f, block: i})
+    for x in late:                           // key lies inside these blocks: they must be read
+        k = search(load_block(x.file, x.block), key)
+        if best == none or k < best:
+            best = k
+    return best
+// counted, up to 5 files of random keys: 430 block reads instead of 601; most for short ranges
+// long keys make the index bigger: a shortened key below the first one is enough for the test
+```
+
 ## rocksdb-073 — Keep the common small case on the stack or inline
 
 ### Generic form
@@ -827,6 +963,45 @@ on each call:
     buffer = small if n <= INLINE else heap_allocate(n)
     use(buffer)
     if buffer is not small: free(buffer)
+```
+
+## rocksdb-076 — Size arena blocks to the real workload: inline first block, capped blocks, per-core shards
+
+### Generic form
+Before:
+```text
+function make_arena():
+    return {blocks: [allocate(1 << 20)], at: 0, end: 1 << 20}        // for 100 bytes, often
+function take(a, n):
+    if a.at + n > a.end:
+        append(a.blocks, allocate(max(n, 1 << 20)))
+        a.at = 0
+        a.end = max(n, 1 << 20)
+    p = {block: a.blocks[len(a.blocks) - 1], at: a.at}
+    a.at += n
+    return p
+```
+After:
+```text
+function make_arena():                       // the first 2 KB are part of the arena object
+    return {blocks: [array(2048)], at: 0, end: 2048, next: 4096}
+function take(a, n):                         // blocks never move
+    if a.at + n > a.end:
+        if n > floor(a.next / 4):            // big: a block of its own, before the current one
+            last = pop(a.blocks)
+            b = allocate(n)
+            append(a.blocks, b)
+            append(a.blocks, last)           // stays the one that small requests are cut from
+            return {block: b, at: 0}
+        append(a.blocks, allocate(a.next))
+        a.at = 0
+        a.end = a.next
+        a.next = min(a.next * 2, 1 << 20)
+    p = {block: a.blocks[len(a.blocks) - 1], at: a.at}
+    a.at += n
+    return p
+// an arena that needs 100 bytes: 6-7 us -> 4 ns; for 20 KB: 11 us -> 0.3 us
+// the arena object itself is 2 KB now: do not copy or move it
 ```
 
 ## rocksdb-078 — Hand out pinned views of cached data instead of copies
@@ -916,6 +1091,32 @@ function new_txn(options):
     // the batch is a member by value; options is a plain pointer
 // 2x for create, use and free; walking 200,000 of them 4x (native build 1.4x)
 // options must outlive the transaction, and a large member makes the parent costly to move
+```
+
+## rocksdb-084 — Request exactly what the allocator will hand you
+
+### Generic form
+Before:
+```text
+function push(v, x):
+    if v.count == v.capacity:
+        n = floor(v.capacity * 3 / 2) + 1    // 37 elements of 8 bytes: gets 320, uses 296
+        v.data = resize(v.data, n * 8)
+        v.capacity = n
+    v.data[v.count] = x
+    v.count += 1
+```
+After:
+```text
+function push(v, x):
+    if v.count == v.capacity:
+        size = good_size((floor(v.capacity * 3 / 2) + 1) * 8)        // rounded up to its class
+        v.data = resize(v.data, size)
+        v.capacity = floor(size / 8)         // use what we get anyway
+    v.data[v.count] = x
+    v.count += 1
+// simulated for 10,000 elements: 17 resizes instead of 22, and no space that nobody uses
+// good_size must ask the allocator in use; a wrong table writes past the end
 ```
 
 ## rocksdb-086 — Reserve address space up front and let the OS commit pages lazily
@@ -2144,6 +2345,35 @@ push(job):
   unlock
 // sleepers check, register and wait under the same lock,
 // and check again after each wake-up
+```
+
+## rocksdb-175 — Fan out wakeups as a tree instead of one leader waking everyone serially
+
+### Generic form
+Before:
+```text
+function release(workers):                   // the leader
+    for w in workers:
+        wake(w)                              // one after the other: the last waits for all calls
+```
+After:
+```text
+function release(workers):
+    n = len(workers)
+    stride = max(1, floor(sqrt(n)))
+    if n < 20:
+        stride = 1                           // a second hop does not pay
+    for i in 0..n step stride:               // about sqrt(n) helpers
+        workers[i].first = i + 1
+        workers[i].last = min(i + stride, n)
+        wake(workers[i])
+function on_wake(workers, me):               // first thing that a worker does
+    for i in workers[me].first..workers[me].last:
+        workers[i].first = 0                 // woken by a helper: wakes nobody
+        workers[i].last = 0
+        wake(workers[i])
+// last of 64 sleeping threads awake after 65-70 us instead of 153; 16 threads: 1.2-1.4x
+// to add a second hop below 20 threads gains little; n and the workers must not change meanwhile
 ```
 
 ## rocksdb-177 — Have state changes enqueue themselves instead of polling every object under the lock

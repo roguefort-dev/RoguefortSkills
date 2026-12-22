@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (101 cards)
+# Before/after examples for duckdb cards (104 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -1733,6 +1733,35 @@ function load(block):
 // every pointer field must be converted exactly once in each direction
 ```
 
+## duckdb-090 — Spill by hash partition, and adapt partition count and order to memory
+
+### Generic form
+Before:
+```text
+function count_groups(rows):
+    groups = map()                           // may not fit into memory
+    for r in rows:
+        put(groups, r.key, get_or(groups, r.key, 0) + r.n)
+    return groups
+```
+After:
+```text
+function count_groups(rows, parts, emit):    // parts: a power of two, size / memory rounded up
+    files = []
+    for p in 0..parts:
+        append(files, new_file())
+    for r in rows:
+        append(files[hash_bits(r.key) & (parts - 1)], r)             // sequential writes
+    for f in files:                          // equal keys are in the same file
+        groups = map()                       // one part at a time
+        for r in f:
+            put(groups, r.key, get_or(groups, r.key, 0) + r.n)
+        for k, n in groups:
+            emit(k, n)                       // a part that is still too big: split it again
+// 1M groups, all in memory: 2.7x, since each part fits in the cache; 1,000 groups: 0.2x
+// choose it by the expected size; one key with most of the rows makes one part too big anyway
+```
+
 ## duckdb-093 — Cache per-distinct-value results next to the dictionary, keyed by dictionary identity
 
 ### Generic form
@@ -2339,6 +2368,34 @@ phase 2, thread p:                   // only p sees these keys
 // best with many groups
 ```
 
+## duckdb-136 — Skip locks the data model makes unnecessary
+
+### Generic form
+Before:
+```text
+function read_row(segment, i):
+    lock(segment.mutex)
+    x = segment.rows[i]
+    unlock(segment.mutex)
+    return x
+```
+After:
+```text
+function seal(segment):                      // once no writer will come back
+    lock(segment.mutex)
+    store_release(segment.sealed, 1)         // after the last write to rows
+    unlock(segment.mutex)
+function read_row(segment, i):
+    if load_acquire(segment.sealed) == 1:
+        return segment.rows[i]               // cannot change any more
+    lock(segment.mutex)
+    x = segment.rows[i]
+    unlock(segment.mutex)
+    return x
+// 3x with one thread (3.8 ns -> 1.2 ns), 80x with eight readers of the same segment
+// every path that writes rows must refuse a sealed segment
+```
+
 ## duckdb-137 — Keep hot writes core-local: per-thread accumulators, per-CPU counters, padded lines
 
 ### Generic form
@@ -2464,6 +2521,38 @@ parallel for k in 0..T:
 total = sum(part)
 // 4 MB: 3.8x on 4 threads, 10x on 12
 // a newline inside quotes breaks this: then find the quotes first, or fall back to one thread
+```
+
+## duckdb-145 — Replace locked ordered structures with a concurrent queue plus lazy invalidation
+
+### Generic form
+Before:
+```text
+function touch(cache, b):                    // at every use of a block
+    lock(cache.mutex)
+    list_move_to_front(cache.lru, b)
+    unlock(cache.mutex)
+function evict(cache):
+    lock(cache.mutex)
+    b = list_pop_back(cache.lru)             // none if empty
+    unlock(cache.mutex)
+    return b
+```
+After:
+```text
+function touch(cache, b):                    // b.version starts at 0
+    v = atomic_add(b.version, 1) + 1
+    queue_push(cache.queue, {block: b, version: v})      // a concurrent FIFO; old entries stay
+function evict(cache):
+    loop:
+        e = queue_pop(cache.queue)           // oldest entry, none if empty
+        if e == none:
+            return none
+        if load(e.block.version) == e.version:           // else it was used again since
+            if compare_exchange(e.block.version, e.version, e.version + 1):
+                return e.block               // no other thread can evict or keep it now
+// 8 threads, with one queue per thread: 30x per touch (1 us -> 32 ns); one thread: 0.8x
+// drop old entries now and then: blocks used again and again fill the queue
 ```
 
 ## duckdb-148 — Give each thread its own copy of internally locked or shared objects

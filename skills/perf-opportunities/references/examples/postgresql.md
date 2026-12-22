@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (70 cards)
+# Before/after examples for postgresql cards (77 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -609,6 +609,64 @@ struct Table { tags*, packed_size_and_capacity }
 slot_address(i) = tags + capacity + GROUP + i * SLOT
 ```
 
+## postgresql-069 — Size headers and arrays to the actual value
+
+### Generic form
+Before:
+```text
+function put_value(out, v):
+    append_u32(out, len(v))                  // 4 bytes, and often 3 of padding before them
+    append_bytes(out, v)
+function get_value(b, at):                   // returns the first byte and the size
+    return at + 4, read_u32(b, at)
+```
+After:
+```text
+function put_value(out, v):                  // len(v) < 2^30
+    if len(v) < 128:
+        append(out, len(v))                  // top bit 0: one byte, no alignment
+    else:
+        n = len(v)
+        append(out, 128 | (n >> 24))
+        append(out, (n >> 16) & 255)
+        append(out, (n >> 8) & 255)
+        append(out, n & 255)
+    append_bytes(out, v)
+function get_value(b, at):
+    if b[at] < 128:
+        return at + 1, b[at]
+    n = ((b[at] & 127) << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]
+    return at + 4, n
+// 29 -> 25 bytes per value of 10 to 39 bytes; walking over them 0.9-1.2x
+// values are unaligned now: copy numbers out before use
+```
+
+## postgresql-071 — Strip in-memory alignment padding when writing out
+
+### Generic form
+Before:
+```text
+function save_row(out, row):                 // the row as it lies in memory
+    append_bytes(out, row.bytes)             // {1 byte, 7 of padding, 8 bytes, 2 bytes, 6 more}
+function load_row(src, at):
+    return {bytes: copy(src[at..at + 24])}
+```
+After:
+```text
+function save_row(out, row):
+    append_bytes(out, row.bytes[0..1])
+    append_bytes(out, row.bytes[8..16])
+    append_bytes(out, row.bytes[16..18])
+function load_row(src, at):                  // puts every field back to its aligned place
+    b = array(24)
+    copy_into(b, 0, src[at..at + 1])
+    copy_into(b, 8, src[at + 1..at + 9])
+    copy_into(b, 16, src[at + 9..at + 11])
+    return {bytes: b}
+// 11 bytes instead of 24 for this row; no gain if there is no padding inside
+// save and load copy field by field, and stored rows cannot be read in place
+```
+
 ## postgresql-072 — Precompute field offsets and decode records in one pass
 
 ### Generic form
@@ -712,6 +770,45 @@ function less(a, b):                         // no leading zero digits are store
 // 620x or more per comparison; both sides positive integers here, so handle sign and scale first
 ```
 
+## postgresql-078 — Design serialized formats for random access and zero-copy reads
+
+### Generic form
+Before:
+```text
+function write_items(items):
+    out = []
+    for x in items:
+        append_u32(out, len(x))
+        append_bytes(out, x)
+    return out
+function item(b, k):
+    p = 0
+    for i in 0..k:                           // walks over all items before k
+        p += 4 + read_u32(b, p)
+    return view(b, p + 4, p + 4 + read_u32(b, p))
+```
+After:
+```text
+function write_items(items):                 // count, then the end of each item, then the bytes
+    out = []
+    append_u32(out, len(items))
+    end = 0
+    for x in items:
+        end += len(x)
+        append_u32(out, end)
+    for x in items:
+        append_bytes(out, x)
+    return out
+function item(b, k):                         // k is below the count; a view into b, no copy
+    base = 4 + (4 * read_u32(b, 0))
+    first = 0
+    if k > 0:
+        first = read_u32(b, 4 * k)           // end of item k - 1
+    return view(b, base + first, base + read_u32(b, 4 + (4 * k)))
+// even for 4 items, 3x for 16, 270x or more for 1,000 of them
+// the header cannot be written before all sizes are known
+```
+
 ## postgresql-079 — Pack composite values into one machine integer
 
 ### Generic form
@@ -737,6 +834,40 @@ function lower_bound(keys, k):       // keys and k are packed; the order is unch
         else: hi = mid
     return lo
 // 4-4.5x for the search in 100,000 keys, 1.6x for sorting them
+```
+
+## postgresql-080 — Move large values out of line and fetch only the slice needed
+
+### Generic form
+Before:
+```text
+function insert_row(table, id, big):
+    append(table.rows, {id: id, big: big})   // every scan drags the big value along
+function read_part(table, i, at, n):
+    return view(table.rows[i].big, at, at + n)
+```
+After:
+```text
+function insert_row(table, id, big):         // big values only; small ones stay in the row
+    ref = table.next_ref
+    table.next_ref += 1
+    for k in 0..ceil(len(big) / CHUNK):
+        put(table.chunks, make_key(ref, k), copy(big[k * CHUNK..min((k + 1) * CHUNK, len(big))]))
+    append(table.rows, {id: id, ref: ref, size: len(big)})
+function read_part(table, i, at, n):
+    row = table.rows[i]
+    end = min(at + n, row.size)
+    out = []
+    p = at
+    while p < end:                           // loads only the chunks that cover the range
+        k = floor(p / CHUNK)
+        c = get(table.chunks, make_key(row.ref, k))
+        stop = min(end, (k + 1) * CHUNK)
+        append_bytes(out, c[p - (k * CHUNK)..stop - (k * CHUNK)])
+        p = stop
+    return out
+// 2-3.9x for a scan that needs only the id, with values of 100 bytes to 2 KB
+// reading a whole value costs a lookup per chunk
 ```
 
 ## postgresql-082 — Bit-pack small per-item states into a dedicated dense store
@@ -1557,6 +1688,67 @@ function next_id(shared, own):               // own.next = own.end = 0 at the st
 // ids are unique but no longer in time order; those left when a thread ends are lost
 ```
 
+## postgresql-164 — Defer globally ordered identities and shared registration until first write
+
+### Generic form
+Before:
+```text
+function begin(tx, shared):
+    lock(shared.mutex)
+    tx.id = shared.next_id
+    shared.next_id += 1
+    add(shared.running, tx.id)
+    unlock(shared.mutex)
+function write_row(tx, shared, row):
+    row.author = tx.id
+```
+After:
+```text
+function begin(tx, thread):
+    thread.serial += 1
+    tx.local_id = [thread.number, thread.serial]         // for locks and logs; no shared state
+    tx.id = none
+function write_row(tx, shared, row):
+    if tx.id == none:                        // first change: now others have to know
+        lock(shared.mutex)
+        tx.id = shared.next_id
+        shared.next_id += 1
+        add(shared.running, tx.id)
+        unlock(shared.mutex)
+    row.author = tx.id
+// 3.5x for a transaction that only reads (24 ns -> 7 ns), 35-40x with 8 threads
+// code that expects every transaction to have an id has to be checked
+```
+
+## postgresql-166 — A disabled or unused subsystem must not touch shared state
+
+### Generic form
+Before:
+```text
+function touch_row(tracker, row):
+    lock(tracker.mutex)                      // even if nobody has ever asked for tracking
+    if tracker.users > 0:
+        add(tracker.seen, row)
+    unlock(tracker.mutex)
+```
+After:
+```text
+function touch_row(tracker, row):
+    if load_acquire(tracker.users) == 0:     // see add_user for the first one
+        return
+    lock(tracker.mutex)
+    if tracker.users > 0:
+        add(tracker.seen, row)
+    unlock(tracker.mutex)
+function add_user(tracker):
+    lock(tracker.mutex)
+    store_release(tracker.users, tracker.users + 1)
+    unlock(tracker.mutex)
+    wait_for_running_calls()                 // until then, a call may have seen users == 0
+// 1.7x with one thread, 15x with 8 while nobody uses the tracker
+// without the wait in add_user, the first user can miss calls that are under way
+```
+
 ## postgresql-169 — Avoid dependent loads: compute addresses and keep chased fields in locals
 
 ### Generic form
@@ -1648,6 +1840,33 @@ on miss:                                     // under the eviction lock
         if u > 0: usage[i].compare_exchange(u, u - 1, relaxed)
 // hits only: 2.4x on 1 thread, 190-210x on 4, 520-550x on 12
 // hit rate on a skewed load as good as LRU (59.5% against 58.8%); 0.8x on 1 thread with 40% misses
+```
+
+## postgresql-187 — Keep the pin when the next access hits the same page
+
+### Generic form
+Before:
+```text
+function read_rows(pool, refs, emit):        // refs: {page, slot}
+    for r in refs:
+        p = pin(pool, r.page)                // a lookup and an atomic count, for every row
+        emit(p.rows[r.slot])
+        unpin(pool, p)
+```
+After:
+```text
+function read_rows(pool, refs, emit):
+    p = none
+    for r in refs:
+        if p == none or p.number != r.page:
+            if p != none:
+                unpin(pool, p)
+            p = pin(pool, r.page)
+        emit(p.rows[r.slot])                 // emit must not keep the row without a pin
+    if p != none:
+        unpin(pool, p)                       // on every way out, also after an error
+// 2.3x for 3 rows per page in a row, 7x for 50, 1.1x when every row is on another page
+// the page stays pinned while emit runs: a slow emit blocks its eviction
 ```
 
 ## postgresql-198 — Log fewer, denser records: deltas, deduplicated plans, one record per page operation

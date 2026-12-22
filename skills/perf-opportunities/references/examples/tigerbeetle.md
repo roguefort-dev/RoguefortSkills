@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (53 cards)
+# Before/after examples for tigerbeetle cards (61 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -1017,6 +1017,168 @@ function find(set, key):             // set.tags[i] = top byte of keys[i], 16 by
 // comparing the tags in a scalar loop was slower than comparing the keys (0.6-0.8x)
 ```
 
+## tigerbeetle-091 — Pace background work into fixed per-slot quotas, recomputed every slot
+
+### Generic form
+Before:
+```text
+function on_request(job, i):                 // i: number of the request
+    handle_request(i)
+    if (i + 1) % PERIOD == 0:
+        while job.left > 0:                  // this request waits for the whole job
+            job.left -= do_units(job, job.left)
+```
+After:
+```text
+function on_request(job, i):
+    handle_request(i)
+    slots = PERIOD - (i % PERIOD)            // requests until the deadline, this one included
+    quota = ceil(job.left / slots)           // new each time: late or added work is spread
+    if quota > 0:
+        job.left -= do_units(job, quota)     // returns the units done, at most quota
+// simulated, up to 2,000 units per 32 requests: worst request does 62 units instead of 1,965
+// the same total; the job needs an upper bound per period, or the quota grows without limit
+```
+
+## tigerbeetle-093 — Keep enough I/O in flight, through a bounded slot pool with direct handoff
+
+### Generic form
+Before:
+```text
+function finish_io(pool, slot):
+    release(pool, slot)                      // a newcomer may take it before a waiter wakes up
+    if len(pool.waiting) > 0:
+        retry(pop_front(pool.waiting))       // starts from the beginning
+```
+After:
+```text
+function start_io(pool, op):                 // pool.idle: the free slots, as many as the depth
+    if len(pool.idle) == 0:
+        append(pool.waiting, op)             // first in, first out
+        return
+    submit(pop(pool.idle), op)
+function finish_io(pool, slot):
+    if len(pool.waiting) > 0:
+        submit(slot, pop_front(pool.waiting))            // straight to the oldest waiter
+    else:
+        append(pool.idle, slot)
+// keeps the order and the depth without a gap between two operations; no gain when nothing waits
+// beyond the depth where the device is busy, more slots only add delay
+```
+
+## tigerbeetle-094 — Reserve capacity per class so background traffic cannot starve the critical path
+
+### Generic form
+Before:
+```text
+function may_start(pool, kind):
+    return pool.used < pool.size             // background jobs can take every slot
+```
+After:
+```text
+function may_start(pool, kind):              // pool.reserved[k]: slots kept for class k
+    if pool.running[kind] < pool.reserved[kind]:
+        return pool.used < pool.size         // own share: always there
+    free = pool.size - pool.used
+    for k in 0..len(pool.reserved):          // leave what the others may still claim
+        if k != kind:
+            free -= max(0, pool.reserved[k] - pool.running[k])
+    return free > 0                          // the sum of reserved is at most the size
+// no gain in speed: the reserved class always finds a slot; others wait a little longer
+// slots kept for a quiet class stand idle: keep the reserve small
+```
+
+## tigerbeetle-096 — Copy-on-write the bytes being written so in-memory state keeps moving
+
+### Generic form
+Before:
+```text
+function flush(table, i):                    // one sector of a table in memory
+    table.busy[i] = true
+    write_async(table.sectors[i], i)
+function update(table, i, at, v):
+    while table.busy[i]:
+        wait_for_io()                        // the disk reads this memory right now
+    table.sectors[i][at] = v
+```
+After:
+```text
+function flush(table, i):                    // table.copies: one buffer per write in flight
+    if len(table.copies) == 0:
+        return false                         // all in flight: try again after a completion
+    c = pop(table.copies)
+    copy_into(c, table.sectors[i])           // 4 KB, not the whole table
+    write_async(c, i)
+    return true
+function on_written(table, c):
+    append(table.copies, c)
+function update(table, i, at, v):
+    table.sectors[i][at] = v                 // never waits; order of writes to i: see flush
+// an update costs 1 ns instead of the rest of the write; the copy of 4 KB takes 26 ns
+// writes to the same sector must reach the disk in order: start the next after on_written
+```
+
+## tigerbeetle-097 — Drive timeouts from logical ticks and arm only the earliest deadline
+
+### Generic form
+Before:
+```text
+function poll(timers):                       // every turn of the loop
+    for t in timers:
+        if read_clock() - t.start >= t.limit:            // a clock read per timer
+            t.start = read_clock()
+            t.fire()
+```
+After:
+```text
+function start(t, after):                    // after: number of ticks, at least 1
+    t.left = after
+    t.after = after
+function tick(timers):                       // from one repeating timer, every 10 ms
+    for t in timers:
+        if t.left > 0:                       // 0: stopped
+            t.left -= 1
+            if t.left == 0:
+                t.left = t.after             // before fire, which may stop or restart it
+                t.fire()
+// 33-97x per pass over 32 timers (800 ns -> 8-23 ns)
+// precise to one tick, and late when the loop is late
+```
+
+## tigerbeetle-098 — Fork-join independent async steps on a completion set
+
+### Generic form
+Before:
+```text
+function open(db, done):
+    db.failed = false
+    read_part(db, 0, done)
+function on_part(db, i, ok, done):           // completion of part i, on the loop thread
+    if not ok:
+        db.failed = true
+    if i == 2:
+        done(not db.failed)
+    else:
+        read_part(db, i + 1, done)           // starts only now: the delays add up
+```
+After:
+```text
+function open(db, done):                     // the three reads do not need each other
+    db.missing = 7                           // set before any start: one may finish at once
+    db.failed = false
+    read_part(db, 0, done)
+    read_part(db, 1, done)
+    read_part(db, 2, done)
+function on_part(db, i, ok, done):           // completion of part i, on the loop thread
+    if not ok:
+        db.failed = true
+    db.missing = db.missing & (7 - (1 << i))
+    if db.missing == 0:
+        done(not db.failed)                  // once, also after an error
+// simulated, reads of 30, 50 and 20 ms: open takes 50 ms instead of 100
+// no gain if the three share one device queue that is already full
+```
+
 ## tigerbeetle-099 — Lock-free multi-producer submission with coalesced wakeups
 
 ### Generic form
@@ -1207,6 +1369,54 @@ allocate:
 release(block): set its free bit and its shard's summary bit
 ```
 
+## tigerbeetle-141 — Coalesce concurrent small requests into one network message
+
+### Generic form
+Before:
+```text
+function submit(client, op, items, done):
+    append(client.queue, {op: op, items: items, done: done})
+    if client.running == none:
+        client.running = pop_front(client.queue)
+        send(client.running.op, client.running.items)
+function on_reply(client, results):
+    r = client.running
+    client.running = none
+    if len(client.queue) > 0:                // one round trip per submission
+        client.running = pop_front(client.queue)
+        send(client.running.op, client.running.items)
+    r.done(results)
+```
+After:
+```text
+function submit(client, op, items, done):    // one result per item; len(items) <= MAX_ITEMS
+    append(client.queue, {op: op, items: items, done: done})
+    if len(client.running) == 0:             // client.running starts as an empty list
+        send_next(client)
+function send_next(client):
+    if len(client.queue) == 0:
+        return
+    all = []
+    op = client.queue[0].op
+    while len(client.queue) > 0 and client.queue[0].op == op:        // keeps the order
+        if len(all) + len(client.queue[0].items) > MAX_ITEMS:
+            break
+        r = pop_front(client.queue)
+        extend(all, r.items)
+        append(client.running, r)
+    send(op, all)
+function on_reply(client, results):
+    parts = client.running
+    client.running = []
+    send_next(client)
+    at = 0
+    for r in parts:
+        r.done(results[at..at + len(r.items)])           // each caller gets its own slice
+        at += len(r.items)
+// simulated, a reply comes for every fourth submission: 92 messages instead of 329
+// a lone caller gains nothing, and one big batch delays the small ones in it
+```
+
 ## tigerbeetle-142 — Batch at the edge with a time-or-count window
 
 ### Generic form
@@ -1221,6 +1431,35 @@ on each outgoing packet:
     if count >= flush_interval (default 10) or packet must go out now:
         http_post(pending); pending.clear(); count = 0
 on close: if count > 0: http_post(pending)
+```
+
+## tigerbeetle-148 — Return only failures from batch requests
+
+### Generic form
+Before:
+```text
+function reply_to(results):                  // one code per item, 0 for success
+    out = []
+    for r in results:
+        append_u32(out, r)                   // 8,000 zeros
+    return out
+```
+After:
+```text
+function reply_to(results):
+    out = []
+    for i in 0..len(results):
+        if results[i] != 0:
+            append_u32(out, i)
+            append_u32(out, results[i])
+    return out                               // empty: everything went well
+function codes(reply, n):                    // client; n: number of items that it sent
+    out = array(n, 0)
+    for p in 0..len(reply) step 8:
+        out[read_u32(reply, p)] = read_u32(reply, p + 4)
+    return out
+// nothing instead of 4 bytes per item when all went well; bigger if more than half fail
+// the client must know how many items it sent
 ```
 
 ## tigerbeetle-164 — Use a fixed-memory histogram for latency percentiles

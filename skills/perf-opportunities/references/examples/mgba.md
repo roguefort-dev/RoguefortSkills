@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (96 cards)
+# Before/after examples for mgba cards (99 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -663,6 +663,29 @@ while i < n:
     i += 1
 // 4.6-5.5x over a loop that stays scalar; without a splitting load it needs two shuffles per register
 // a compiler that vectorises the plain loop matches it with 128-bit vectors and is 2.4x faster with wide ones
+```
+
+## mgba-056 — Adaptive vsync: wait for the display only when ahead
+
+### Generic form
+Before:
+```text
+function show(frame, clock):                 // PERIOD: time between two refreshes
+    wait_for_refresh()                       // also when the frame has just missed one
+    present(frame)
+```
+After:
+```text
+function show(frame, clock):                 // clock.due: when this frame should be shown
+    now = read_clock()
+    if now <= clock.due:
+        wait_for_refresh()
+        clock.due += PERIOD
+    else:
+        clock.due = now + PERIOD             // late: show it now, and do not try to catch up
+    present(frame)
+// simulated, frames of 17 ms on a 16 ms display: 50% of full speed -> 94%; no change when in time
+// a late frame can show a tear line
 ```
 
 ## mgba-059 — Bounded buffer pool with a free list; overwrite the oldest when full
@@ -1695,6 +1718,28 @@ function draw_sprites(sprites, target):
 // 1.0x when everything is visible
 ```
 
+## mgba-165 — Coalesce retries onto one persistent timer
+
+### Generic form
+Before:
+```text
+function retry_later(ui):
+    timers.add(100, ui.update)               // 50 requests: 50 timers and 50 updates
+```
+After:
+```text
+function retry_later(ui):                    // ui.armed starts as false
+    if ui.armed:
+        return
+    ui.armed = true
+    timers.add(100, ui.on_timer)             // in real code one timer object, started again
+function on_timer(ui):
+    ui.armed = false                         // before update, which may ask again
+    ui.update()
+// 50 requests: one timer and one update instead of 50 of each
+// differs: the time counts from the first request, later ones do not move it
+```
+
 ## mgba-168 — Grow hash tables geometrically; move keys during rehash
 
 ### Generic form
@@ -2064,6 +2109,27 @@ for d in deltas: apply(d, state)
 return build_view(state)
 // 64 KB state, 100 bytes per delta: 7.4-8.5x for 10 deltas, 17x for 50, 1.0x for one
 // correct only when no delta reads the view
+```
+
+## mgba-203 — Publish on change instead of making synchronous cross-thread queries
+
+### Generic form
+Before:
+```text
+function on_draw(ui):                        // 60 times per second, on the UI thread
+    v = ask(ui.worker, "speed")              // both threads stop for a round trip
+    draw_text(v)
+```
+After:
+```text
+function publish_speed(w, v):                // owner; w.last starts at none
+    if v != w.last:
+        w.last = v
+        store_release(w.shared.speed, v)     // one word; use a lock or a message for more
+function on_draw(ui):
+    draw_text(load_acquire(ui.worker.shared.speed))
+// 100x or more per read, even against a worker that spins (40 ns); a sleeping one costs more
+// the value may be old by one update; w.last saves the write when nothing changed
 ```
 
 ## mgba-207 — Let buffers with disjoint lifetimes share one allocation

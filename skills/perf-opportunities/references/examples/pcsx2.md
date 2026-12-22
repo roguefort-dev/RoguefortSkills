@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (99 cards)
+# Before/after examples for pcsx2 cards (106 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -214,6 +214,30 @@ function same_key(a, b):
 // 256-bit: 5.3-6.6x when keys differ early, 2.5-5.3x when they differ at the end
 // 128-bit: 3.7-4.8x and 1.4-2.6x. A library compare of 160 bytes: 1.2-1.5x
 // padding bytes must be zeroed
+```
+
+## pcsx2-021 — Use one shared arena instead of fixed per-tenant partitions
+
+### Generic form
+Before:
+```text
+function allocate(gpu, slot, n):             // slot: one of 8, each with 1/8 of the buffer
+    if gpu.used[slot] + n > gpu.part:
+        flush_all(gpu)                       // although other parts are empty
+    at = (slot * gpu.part) + gpu.used[slot]
+    gpu.used[slot] += n
+    return at
+```
+After:
+```text
+function allocate(gpu, slot, n):             // n <= gpu.size; gpu.top starts at 0
+    if gpu.top + n > gpu.size:
+        flush_all(gpu)                       // waits, and sets gpu.top to 0
+    at = gpu.top
+    gpu.top += n
+    return at
+// simulated, 80% of the data in one of 8 slots: 94 flushes instead of 682
+// no gain if all slots fill at the same rate
 ```
 
 ## pcsx2-022 — Deduplicate constants in a pool using a small hash
@@ -939,6 +963,28 @@ function get(cache, key, make):      // cache = array(32, none): one slot per po
 // memory grows with 2^bits, used or not
 ```
 
+## pcsx2-112 — Send only the fields the consumer reads
+
+### Generic form
+Before:
+```text
+function submit(queue, state):               // state: 2 KB of registers
+    push(queue, copy(state))
+function consume(queue):
+    s = pop_front(queue)
+    draw(s.x, s.y, s.color)
+```
+After:
+```text
+function submit(queue, state):               // the message holds what draw reads, nothing else
+    push(queue, {x: state.x, y: state.y, color: state.color})
+function consume(queue):
+    s = pop_front(queue)
+    draw(s.x, s.y, s.color)
+// 20x per message for 12 to 16 bytes instead of 2 KB, and the queue holds 100 times as many
+// little gain once drawing costs far more than the copy of 30 ns
+```
+
 ## pcsx2-114 — Bin work to the workers whose region it touches
 
 ### Generic form
@@ -962,6 +1008,36 @@ for band in bands(job):
 // the workers alone get 1.6-3.5x faster, but the binning is serial:
 // 0.7-1.1x in total with rejection this cheap; pays when a worker's rejection costs more
 // or when the producer has time to spare
+```
+
+## pcsx2-117 — Flush batched work only when someone needs the result
+
+### Generic form
+Before:
+```text
+function add_job(batch, job):
+    append(batch.jobs, job)
+function end_of_frame(batch):                // also at each state change
+    run_jobs(batch.jobs)
+    clear(batch.jobs)
+    wait_worker()                            // even if nobody looks at the result
+```
+After:
+```text
+function add_job(batch, job):
+    append(batch.jobs, job)
+    if len(batch.jobs) == MAX_JOBS:
+        send(batch)
+function send(batch):
+    if len(batch.jobs) > 0:
+        run_jobs(copy(batch.jobs))           // in order, on the worker
+        clear(batch.jobs)
+function read_back(batch, at):               // the one place that needs the result
+    send(batch)
+    wait_worker()
+    return load_result(at)
+// fewer waits: only read_back needs one, and jobs collect to batches of MAX_JOBS
+// differs: results appear later; everybody who looks at them has to go through read_back
 ```
 
 ## pcsx2-125 — One large read instead of a read and seek per record
@@ -1592,6 +1668,29 @@ wait():
         kernel_wait(count, expected = 0)     # returns at once if changed
 ```
 
+## pcsx2-208 — Try the wait before releasing a lock to sleep
+
+### Generic form
+Before:
+```text
+function wait_event(ev, m):                  // called with m held
+    unlock(m)
+    sem_wait(ev)
+    lock(m)                                  // may queue behind others
+```
+After:
+```text
+function wait_event(ev, m):
+    if sem_try(ev):                          // already there: keep m
+        return false
+    unlock(m)
+    sem_wait(ev)
+    lock(m)
+    return true                              // m was released: check again what it protects
+// saves an unlock, a lock and the turn in the queue when the event is already there
+// no gain when it is not: then it is one more test
+```
+
 ## pcsx2-213 — Ring-buffer heap for producer/consumer data that dies in FIFO order
 
 ### Generic form
@@ -2077,6 +2176,30 @@ function run(commands, s, out):
 // every input of must_flush has to set "changed", also the pending work if it grows
 ```
 
+## pcsx2-282 — Bound content-addressed caches by entry count
+
+### Generic form
+Before:
+```text
+function on_frame(cache, now):
+    for e in copy(cache.items):              // thousands of new entries within 300 frames
+        if now - e.used > 300:
+            drop(cache, e)
+```
+After:
+```text
+function on_frame(cache, now):
+    for e in copy(cache.items):
+        if now - e.used > 300:
+            drop(cache, e)
+    if len(cache.items) > MAX_ENTRIES:       // checked once per frame, not per insert
+        order = sorted_by_used(cache.items)  // oldest first
+        for i in 0..len(order) - KEEP:       // KEEP: 3/4 of MAX_ENTRIES, so it runs rarely
+            drop(cache, order[i])
+// simulated with bursts of new entries: at most 100 instead of 840
+// too small a cap throws out entries that the next frame needs
+```
+
 ## pcsx2-283 — Use the pointer's sign bit to mark entries that need a handler
 
 ### Generic form
@@ -2160,6 +2283,67 @@ producer: wait while tail - load_acquire(head) == CAP
           buf[tail & (CAP-1)] = v;  store_release(tail, tail + 1)
 consumer: wait while load_acquire(tail) == head
           v = buf[head & (CAP-1)];  store_release(head, head + 1)
+```
+
+## pcsx2-291 — Build a spin-then-sleep work semaphore on one atomic state word
+
+### Generic form
+Before:
+```text
+function notify(w):
+    lock(w.mutex)
+    w.work += 1
+    signal(w.changed)
+    unlock(w.mutex)
+function wait_for_work(w):
+    lock(w.mutex)
+    while w.work == 0:
+        wait(w.changed, w.mutex)
+    w.work = 0                               // the worker then drains its queue
+    unlock(w.mutex)
+```
+After:
+```text
+function notify(w):                          // after the item is in the queue
+    if atomic_add(w.state, 1) < 0:           // state: ASLEEP (far below 0), else pending work
+        sem_post(w.sem)                      // several posts are possible: harmless
+function wait_for_work(w):
+    for i in 0..SPINS:
+        if load(w.state) > 0:
+            store_ordered(w.state, 0)        // the worker drains its queue after this line
+            return
+        cpu_pause()
+    if compare_exchange(w.state, 0, ASLEEP):             // fails if work came in
+        sem_wait(w.sem)
+    exchange(w.state, 0)
+// 3.3-4.5x per notify in a steady stream (18-25 ns -> 6 ns)
+// spinning needs a free core; with SPINS = 0 it still saves the lock
+```
+
+## pcsx2-293 — Split rasterization by interleaved scanline bands, fed from a ring-buffer heap
+
+### Generic form
+Before:
+```text
+function draw_band(tris, image, me, threads):
+    first = floor(me * image.height / threads)
+    last = floor((me + 1) * image.height / threads)
+    for t in tris:                           // all the detail may be in one band
+        for y in max(t.top, first)..min(t.bottom, last):
+            fill_span(image, t, y)
+```
+After:
+```text
+function draw_bands(tris, image, me, threads):
+    for t in tris:
+        b = floor(t.top / BAND)              // BAND: 8 rows; band b belongs to b % threads
+        b += (me + threads - (b % threads)) % threads
+        while b * BAND < t.bottom:
+            for y in max(t.top, b * BAND)..min(t.bottom, (b + 1) * BAND):
+                fill_span(image, t, y)
+            b += threads
+// 4 threads: 1.7-2.5x over whole bands when 90% of the triangles lie in the top fifth
+// 0.6x when they are spread evenly
 ```
 
 ## pcsx2-296 — Index cached surfaces by memory page

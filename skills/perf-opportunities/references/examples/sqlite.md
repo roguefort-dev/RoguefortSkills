@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (116 cards)
+# Before/after examples for sqlite cards (119 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -2969,6 +2969,29 @@ cc -O3 -DFEATURES="a,b" -c library.c
 make-single-file --with-a --with-b
 ```
 
+## sqlite-165 — Write back from a log in target order, newest version only, resuming from a watermark
+
+### Generic form
+Before:
+```text
+function write_back(log, file):              // log: {page, data}, oldest first
+    for e in log.entries:                    // a hot page is written again and again, all over
+        write_page(file, e.page, e.data)
+```
+After:
+```text
+function write_back(log, file, limit):       // log.done: entries already applied, at first 0
+    newest = map()                           // limit: no reader needs a state older than this
+    for i in log.done..limit:
+        put(newest, log.entries[i].page, i)  // a later one replaces an earlier one
+    for p in sorted_keys(newest):            // ascending, so neighbours merge
+        write_page(file, p, log.entries[get(newest, p)].data)
+    sync(file)
+    log.done = max(log.done, limit)          // only after the sync
+// counted, 20 hot pages: 1,049 page writes instead of 2,143, and they ascend
+// a crash before log.done is saved repeats some writes: that must be harmless
+```
+
 ## sqlite-173 — Skip synchronization entirely when the configuration rules out sharing
 
 ### Generic form
@@ -3037,4 +3060,66 @@ on grant:    table.holders = -1 if exclusive else table.holders + 1
 on release:  table.holders = 0 if exclusive else table.holders - 1
 // 1.8-2x for 2 participants, 8-9x for 12, 57-60x for 100
 // every path that takes or drops a lock must update it; an upgrade has to check for holders == 1
+```
+
+## sqlite-179 — Let readers ignore entries past their snapshot instead of locking an append-only index
+
+### Generic form
+Before:
+```text
+function add(log, page, data):
+    write_lock(log.lk)                       // waits for all readers, and they for it
+    append(log.entries, {page: page, data: data})
+    write_unlock(log.lk)
+function find(log, page):
+    read_lock(log.lk)
+    r = none
+    for i in 0..len(log.entries):
+        if log.entries[i].page == page:
+            r = log.entries[i].data
+    read_unlock(log.lk)
+    return r
+```
+After:
+```text
+function add(log, page, data):               // one writer; entries never move or change
+    log.entries[log.end] = {page: page, data: data}
+    store_release(log.end, log.end + 1)      // visible after the entry is complete
+function begin_read(log):
+    return load_acquire(log.end)             // the reader's mark, kept for its whole transaction
+function find(log, page, mark):
+    r = none
+    for i in 0..mark:                        // newer entries are ignored
+        if log.entries[i].page == page:
+            r = log.entries[i].data
+    return r                                 // none: read the main file
+// 8 readers: 4-7x for searching 64 entries; one reader: about even
+// the space may be reused only when no reader holds an older mark
+```
+
+## sqlite-181 — Order side effects so concurrent observers never see a state that forces a retry
+
+### Generic form
+Before:
+```text
+function commit(db, change):
+    db.version += 1                          // observers reload now, and see the old data
+    write_pages(db, change)
+function refresh(db, me):
+    if me.version != db.version:
+        me.version = db.version
+        me.data = read_pages(db)
+```
+After:
+```text
+function commit(db, change):                 // one writer at a time
+    write_pages(db, change)
+    store_release(db.version, db.version + 1)            // last: it says "the change is there"
+function refresh(db, me):
+    v = load_acquire(db.version)             // before the data, never after
+    if me.version != v:
+        me.version = v
+        me.data = read_pages(db)             // may be newer than v: then it is read once more
+// in 1,000 random schedules, 319 left the reader with old data for good; now none
+// no change in speed on one machine; it also removes repeated reloads
 ```

@@ -1,4 +1,4 @@
-# mGBA — technique cards (173)
+# mGBA — technique cards (171)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mgba-NNN " mgba.md
 
@@ -569,22 +569,6 @@ Why it is faster: —
 Applies elsewhere: `__builtin_add_overflow` in bignum or checked-arithmetic libraries.
 Watch out: —
 Seen in mGBA: `ARM_CARRY_FROM` went from `(M>>31)+(N>>31) > (D>>31)` to `UINT_MAX - M < N`. ADC keeps the old form as `ARM_CARRY_FROM_CARRY`. 1c3162da5 2017-01 “ARM: Slightly optimize CARRY check”
-
-### mgba-092 — Split producer and consumer with a ring buffer of change records, waking per batch
-Lens: concurrency · Source: mGBA
-Principle: Put the expensive consumer on another core and feed it compact change records (dirty registers, dirty pages) through a ring buffer. Wake it once per batch instead of once per item, so the cost of synchronisation is spread across many records.
-Why it is faster: —
-Applies elsewhere: a game engine's render thread consuming per-frame command buffers; async loggers flushing every N entries; the LMAX Disruptor.
-Watch out: —
-Seen in mGBA: The GBA thread proxy renderer was made available as an option and turned on by default on Vita and New 3DS. Register, OAM and palette writes, plus 4 KB dirty VRAM pages, go into a `RingFIFO`. The render thread is woken every 16 scanlines (`(y & 15) == 15`). When the FIFO is full, the producer wakes the consumer and retries. Today this is generalised into `mVideoLogger`, which uses VRAM and OAM dirty bitmaps. a71d1a136 2016-08 “GBA Core: Make threaded renderer accessible”; 3729aaa89 2016-08 “PSP2: Turn on the threaded renderer”; 98fd8a753 2016-08 “3DS: Turn on the threaded renderer for N3DSes running as CIAs”; 6f1a3918b 2016-08 “GBA Video: Fix thread proxy batch end”; 812d063b7 2016-08 “GBA Video: More threaded renderer improvements”; 38a7a56ee 2016-08 “GBA Video: Remove unhelpful thread state jiggering”; 3f92b1e67 2017-04 “GBA Video: Trim down GBAVideoProxyRenderer”
-
-### mgba-093 — Keep only the snapshot on the hot thread; offload processing
-Lens: concurrency · Source: mGBA
-Principle: On the latency-critical thread, do only the minimum capture (a snapshot or a buffer swap), then signal a worker to do the heavy diffing, parsing or scanning. Frame spikes and UI freezes go away, and the work overlaps on another core.
-Why it is faster: —
-Applies elsewhere: passing a transferable `ArrayBuffer` to a Web Worker for compression; background indexing in IDEs.
-Watch out: —
-Seen in mGBA: Rewind: the emulation thread saves the state and swaps the previous and current buffers under a mutex, and a rewind thread runs `_rewindDiff`. The No-Intro DB parse moved to a `QThread`, and library scanning moved to a `LibraryLoader` worker. 29e5e3b42 2017-04 “Core: Move rewind diffing to its own thread”; 9e7d2edd4 2017-01 “Qt: Load No-Intro DB on a thread”; 8dde1b565 2017-01 “Qt: Move library loading to a separate thread”
 
 ### mgba-094 — Remove thread hops that buy nothing
 Lens: concurrency · Source: mGBA

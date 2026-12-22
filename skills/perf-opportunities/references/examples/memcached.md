@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (26 cards)
+# Before/after examples for memcached cards (35 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -185,6 +185,77 @@ function sweep(list, now):                // one coarse timer, for example each 
     truncate(list, k)
 // 2,000 actions, five sweeps: 8.6-8.7x
 // actions run up to one period late and not in order of time; bound the work of one sweep
+```
+
+## memcached-024 — Gate optional per-object fields behind a presence bit
+
+### Generic form
+Before:
+```text
+function store(key, value, flags):
+    r = []
+    append_u32(r, flags)                     // 0 for nearly every item, yet always 4 bytes
+    append(r, len(key))
+    append_bytes(r, key)
+    append_bytes(r, value)
+    return r
+function flags_of(r):
+    return read_u32(r, 0)
+```
+After:
+```text
+function store(key, value, flags):
+    r = []
+    if flags != 0:
+        append(r, HAS_FLAGS)
+        append_u32(r, flags)
+    else:
+        append(r, 0)
+    append(r, len(key))
+    append_bytes(r, key)
+    append_bytes(r, value)
+    return r
+function key_at(r):                          // the only place that knows the offsets
+    if (r[0] & HAS_FLAGS) != 0:
+        return 5
+    return 1
+function flags_of(r):
+    if (r[0] & HAS_FLAGS) != 0:
+        return read_u32(r, 1)
+    return 0                                 // absent means the default
+// 3 bytes less per item without flags, 1 more with them; the time of a read stays the same
+// every reader must go through key_at: one place with the old offset reads garbage
+```
+
+## memcached-026 — Store large objects as a chain of bounded chunks
+
+### Generic form
+Before:
+```text
+function store(slab, value):
+    b = allocate(slab, class_for(len(value)))            // classes up to the largest value
+    copy_into(b, 0, value, 0, len(value))
+    return b
+```
+After:
+```text
+function store(slab, value):                 // CHUNK: the largest class, for example 512 KB
+    first = none
+    last = none
+    pos = 0
+    while pos < len(value) or first == none:
+        n = min(CHUNK, len(value) - pos)
+        c = {data: allocate(slab, class_for(n)), size: n, next: none}
+        copy_into(c.data, 0, value, pos, n)  // the last chunk takes a smaller class
+        if first == none:
+            first = c
+        else:
+            last.next = c
+        last = c
+        pos += n
+    return first                             // small values: one chunk, no extra hop
+// saves the classes above CHUNK and their half-empty pages; small values are stored as before
+// a reader of a large value needs a loop or a gathered write, one step per chunk
 ```
 
 ## memcached-041 — Carve small objects out of the large pooled buffers
@@ -406,6 +477,72 @@ schedule_next()
 unlock(global_lock)
 ```
 
+## memcached-085 — Per-worker hand-off queues with intrusive links
+
+### Generic form
+Before:
+```text
+function hand_over(pool, conn):              // from the accepting thread
+    lock(pool.mutex)                         // one queue for all workers
+    append(pool.queue, {conn: conn})         // allocates a node
+    unlock(pool.mutex)
+```
+After:
+```text
+function hand_over(worker, conn):            // each worker has a queue of its own
+    conn.next = none                         // link inside the object: one queue at a time
+    lock(worker.mutex)                       // only this producer and this worker use it
+    if worker.tail == none:
+        worker.head = conn
+    else:
+        worker.tail.next = conn
+    worker.tail = conn
+    unlock(worker.mutex)
+function take_all(worker):                   // a chain, oldest first; none if empty
+    lock(worker.mutex)
+    c = worker.head
+    worker.head = none
+    worker.tail = none
+    unlock(worker.mutex)
+    return c                                 // read c.next before c is handed on
+// 5x per item from one producer to four workers (400-480 ns -> 80-100 ns)
+// the choice of the worker is final: one that gets slow items falls behind
+```
+
+## memcached-088 — Let the owner thread keep the accounting, and tolerate a small overshoot
+
+### Generic form
+Before:
+```text
+function start(owner, bytes):
+    if atomic_add(owner.used, bytes) + bytes > owner.limit:
+        atomic_sub(owner.used, bytes)
+        return false
+    return true
+function finish(owner, bytes):               // on any thread
+    atomic_sub(owner.used, bytes)            // the line travels between the cores
+```
+After:
+```text
+function start(owner, bytes):                // on the owner thread, like all accounting
+    if owner.used + bytes > owner.limit:
+        collect(owner)                       // look at returned items before refusing
+        if owner.used + bytes > owner.limit:
+            return false
+    owner.used += bytes
+    return true
+function finish(owner, item):                // on any thread: the item goes home anyway
+    queue_push(owner.returned, item)
+function collect(owner):                     // also once per turn of the owner's loop
+    loop:
+        item = queue_pop(owner.returned)     // none if empty
+        if item == none:
+            return
+        owner.used -= item.bytes
+// 60x for the count while four threads change it, 3.5x with one thread
+// used is too high until items come home: fine for a soft limit, not for a quota
+```
+
 ## memcached-089 — Split global limits into per-worker budgets
 
 ### Generic form
@@ -450,6 +587,116 @@ if e exists: e.value += 1                    // one lookup, one lock, nothing lo
 unlock(m)
 // 1.8-2x on 1 and 4 threads, 1.5-1.6x on 12
 // keep slow work out of the merged section: it now holds the lock during both steps
+```
+
+## memcached-092 — Pick lock-stripe bits as a subset of the bucket bits so one stripe covers a split
+
+### Generic form
+Before:
+```text
+function move_bucket(t, b):                  // while the table doubles from t.size buckets
+    lock(t.all)                              // the lock index says nothing about buckets
+    split_bucket(t, b)
+    unlock(t.all)
+```
+After:
+```text
+function lock_of(t, hash):                   // len(t.locks) <= t.size, both powers of two
+    return t.locks[hash & (len(t.locks) - 1)]
+function move_bucket(t, b):                  // bucket b splits into b and b + t.size
+    m = lock_of(t, b)                        // the low bits agree, so one lock covers all three
+    lock(m)
+    split_bucket(t, b)
+    t.moved[b] = true                        // lookups read it under the same lock
+    unlock(m)
+// no gain in speed: the other stripes stay usable while buckets move, instead of none
+// breaks silently if there are ever more locks than buckets, or if the index uses other bits
+```
+
+## memcached-097 — Dispatch to the shallowest queue, reading depths without a lock
+
+### Generic form
+Before:
+```text
+function pick(workers, state):               // state.next starts at 0
+    w = state.next
+    state.next = (w + 1) % len(workers)      // also when this one is busy with a long job
+    return w
+```
+After:
+```text
+function pick(workers, state):
+    n = len(workers)
+    best = state.next
+    for k in 0..n:                           // many workers: compare two random ones instead
+        w = (state.next + k) % n
+        d = load(workers[w].depth)           // no lock: an old value does no harm
+        if d == 0:
+            best = w
+            break
+        if d < load(workers[best].depth):
+            best = w
+    state.next = (best + 1) % n              // ties go round
+    return best
+// simulated, 4 workers, 1 job in 20 is 20 times longer: mean time 57 -> 24, longest 605 -> 346
+// round robin is as good when all jobs cost the same
+```
+
+## memcached-099 — Pace background work adaptively: short sleeps while productive, exponential backoff when idle or stuck
+
+### Generic form
+Before:
+```text
+function maintain(crawler):
+    while not crawler.stopped:
+        crawler.scan_some()
+        sleep_us(100000)                     // too slow after a burst, too often at night
+```
+After:
+```text
+function maintain(crawler):
+    pause = 1000
+    while not crawler.stopped:
+        n = crawler.scan_some()              // items reclaimed
+        if n > 0:
+            pause = 1000                     // more to get: stay close behind
+        else:
+            pause = min(pause * 2, 1000000)
+        sleep_us(pause)
+// simulated with 5 busy seconds in 60: 5,000 passes while busy instead of 50, then 49 instead of 550
+// after a long sleep, new work is noticed up to 1 s late
+```
+
+## memcached-102 — Scan incrementally with a cursor that survives concurrent changes
+
+### Generic form
+Before:
+```text
+function scan(table, visit):
+    lock(table.mutex)                        // everybody waits until the whole table is done
+    for x in table.items:
+        visit(x)
+    unlock(table.mutex)
+```
+After:
+```text
+function scan(table, visit):                 // table.items: a linked list
+    mark = {is_mark: true}                   // others that walk the list have to skip marks
+    lock(table.mutex)
+    list_push_front(table.items, mark)
+    loop:
+        x = list_next(table.items, mark)     // none at the end
+        if x == none:
+            break
+        list_move_after(table.items, mark, x)
+        if not x.is_mark:
+            visit(x)                         // may remove x
+        unlock(table.mutex)                  // real code: after 10 or 100 items
+        lock(table.mutex)                    // x may be gone now, mark never is
+    list_remove(table.items, mark)
+    unlock(table.mutex)
+// the lock is held for one item at a time; the whole scan takes longer
+// items added at the front during the scan are not visited
 ```
 
 ## memcached-103 — Schedule scans by their predicted yield
@@ -600,6 +847,35 @@ pick(key, servers):                     // no table
     return b                            // -1 when there are no servers
 // servers can only be added or removed at the end of the list
 // with key tags, hash only the tag so related keys share a server
+```
+
+## memcached-144 — Rate-limit with a lazily refilled, tick-quantized token bucket
+
+### Generic form
+Before:
+```text
+function on_timer(clients):                  // every 10 ms, for 100,000 clients
+    for c in clients:
+        c.tokens = min(c.tokens + c.rate, c.burst)
+function allow(c, n, now):
+    if c.tokens < n:
+        return false
+    c.tokens -= n
+    return true
+```
+After:
+```text
+function allow(c, n, now):                   // now: ticks of 10 ms; c.tokens starts at c.burst
+    passed = now - c.time
+    if passed > 0:
+        c.tokens = min(c.tokens + (passed * c.rate), c.burst)        // rate: tokens per tick
+        c.time = now                         // whole ticks only: no fraction gets lost
+    if c.tokens < n:
+        return false                         // n above burst never passes
+    c.tokens -= n
+    return true
+// no pass over all clients (24-32 us for 100,000 of them, 100 times per second)
+// allow itself is slower: 0.5 ns -> 0.8 ns
 ```
 
 ## memcached-145 — Log by writing compact binary records into per-thread buffers drained by a background formatter

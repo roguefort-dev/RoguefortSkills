@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (94 cards)
+# Before/after examples for haproxy cards (103 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -377,6 +377,68 @@ expiry, for the earliest t with t.key <= now:
     remove t
     if t.deadline > now: insert t with key = t.deadline   // was extended
     else: fire(t)
+```
+
+## haproxy-020 — Use a lightweight FIFO lane for callbacks that need no priority or timer
+
+### Generic form
+Before:
+```text
+function wake(sched, t):
+    lock(sched.mutex)
+    tree_insert(sched.tree, t.priority, t)   // also for a plain "read is done"
+    unlock(sched.mutex)
+function run_some(sched, n):
+    for i in 0..n:
+        lock(sched.mutex)
+        t = tree_pop_first(sched.tree)       // none if empty
+        unlock(sched.mutex)
+        if t == none:
+            return
+        t.run()
+```
+After:
+```text
+function wake_callback(me, t):               // on the thread that runs it; no order needed
+    if not t.queued:
+        t.queued = true
+        append(me.fifo, t)
+function run_callbacks(me, n):
+    for i in 0..min(n, len(me.fifo)):        // those that come in now wait for the next pass
+        t = pop_front(me.fifo)
+        t.queued = false                     // before run, which may wake it again
+        t.run()
+// 20-35x per wake and run (40-50 ns -> 2 ns), tree and lock against a plain queue
+// no priorities here: urgent work can wait behind a long line of callbacks
+```
+
+## haproxy-021 — Split runnable work into classes with CPU budgets; isolate heavy and self-requeuing work
+
+### Generic form
+Before:
+```text
+function run_pass(q, budget):
+    while budget > 0 and len(q) > 0:
+        t = pop_front(q)                     // one bulk copy after the other, urgent work waits
+        t.run()
+        budget -= 1
+```
+After:
+```text
+function run_pass(classes, budget):          // {items, share}, most urgent first; shares sum to 1
+    left = budget
+    for round in 0..2:                       // the second round spends what is left over
+        for c in classes:
+            n = min(left, ceil(budget * c.share))
+            if round == 1:
+                n = left
+            while n > 0 and len(c.items) > 0:
+                t = pop_front(c.items)
+                t.run()
+                n -= 1
+                left -= 1
+// no gain in speed: 50/30/20% of a pass for each class, and all of it for one that is alone
+// one long task still delays the rest: split it
 ```
 
 ## haproxy-023 — Give long operations a per-call budget and make them yield
@@ -975,6 +1037,50 @@ function pop_record(ring):
 // the producer must not touch the record after the push
 ```
 
+## haproxy-058 — Store bookkeeping inside the free space it describes
+
+### Generic form
+Before:
+```text
+function add_piece(b, at, bytes):            // out-of-order data; gaps: a sorted side list
+    copy_into(b.data, at, bytes)
+    b.gaps = remove_range(b.gaps, at, at + len(bytes))   // allocates and moves entries
+```
+After:
+```text
+function first_gap(b):                       // a gap holds its size and where the next one starts
+    return b.first                           // -1: complete
+function init(b):                            // len(b.data) is a multiple of 8, pieces as well
+    b.first = 0
+    write_u32(b.data, 0, len(b.data))
+    write_u32(b.data, 4, NONE)
+function add_piece(b, at, bytes):            // the piece lies within one gap
+    prev = -1
+    g = b.first
+    while g + read_u32(b.data, g) <= at:
+        prev = g
+        g = read_u32(b.data, g + 4)
+    end = g + read_u32(b.data, g)
+    next = read_u32(b.data, g + 4)
+    stop = at + len(bytes)
+    if stop < end:                           // a gap remains behind the piece
+        write_u32(b.data, stop, end - stop)
+        write_u32(b.data, stop + 4, next)
+        next = stop
+    if at > g:                               // and one before it
+        write_u32(b.data, g, at - g)
+        write_u32(b.data, g + 4, next)
+    else if prev >= 0:
+        write_u32(b.data, prev + 4, next)
+    else if next == NONE:
+        b.first = -1
+    else:
+        b.first = next
+    copy_into(b.data, at, bytes)
+// no side list: no allocation, and any number of gaps; needs gaps of 8 bytes or more
+// a walk over many gaps touches the data itself: slower than a list when there are thousands
+```
+
 ## haproxy-059 — Typed free-list pools, with pools of similar size merged
 
 ### Generic form
@@ -1314,6 +1420,71 @@ function before_read(b, want):
         b.start = 0; b.end = n
 // 1.8x for a stream read 100 bytes at a time with up to 8 KB waiting in a 16 KB buffer
 // 1.0-1.05x with reads of 1,400 bytes and more, where the copy is small beside the work
+```
+
+## haproxy-074 — Trim pools adaptively, and reclaim only when something was freed
+
+### Generic form
+Before:
+```text
+function release(pool, x):
+    append(pool.items, x)                    // keeps the peak for ever
+```
+After:
+```text
+function acquire(pool):
+    pool.used += 1
+    pool.peak = max(pool.peak, pool.used)
+    if len(pool.items) > 0:
+        return pop(pool.items)
+    return allocate(pool.size)
+function release(pool, x):
+    pool.used -= 1
+    if pool.used + len(pool.items) >= floor(pool.need * 5 / 4):
+        free(x)                              // more than recent demand asks for
+    else:
+        append(pool.items, x)
+function on_tick(pool):                      // now and then; pool.need starts at 0
+    if pool.peak > pool.need:
+        pool.need = pool.peak                // up at once
+    else:
+        pool.need = pool.need - floor((pool.need - pool.peak) / 4)   // down slowly
+    pool.peak = pool.used
+// simulated: after a peak of 1,000 objects, 68 are kept for a use of 50; then no allocation at all
+// a release that calls free is slower than one that keeps: tick slowly
+```
+
+## haproxy-075 — Give allocations under memory pressure priority classes and a reserve
+
+### Generic form
+Before:
+```text
+function get_buffer(p, kind):
+    if p.free == 0:
+        return false                         // requests took all; the replies cannot go out
+    p.free -= 1
+    return true
+```
+After:
+```text
+function get_buffer(p, kind):                // kind 0 is the most critical: it frees memory
+    allowed = p.free - (kind * p.reserve)    // class k leaves k * reserve for those above it
+    for k in 0..kind:
+        if len(p.waiting[k]) > 0:
+            allowed = 0                      // somebody more important waits already
+    if allowed <= 0:
+        return false                         // the caller joins p.waiting[kind]
+    p.free -= 1
+    return true
+function put_buffer(p):                      // returns who goes on, or none
+    p.free += 1
+    for k in 0..len(p.waiting):
+        if len(p.waiting[k]) > 0 and p.free > k * p.reserve:
+            p.free -= 1
+            return pop_front(p.waiting[k])   // gets this buffer
+    return none
+// no gain in speed: the most critical class can always go on, so the others get memory back
+// reserve times the number of classes must stay well below the total
 ```
 
 ## haproxy-076 — Create hot-path resources at startup instead of lazily under a lock
@@ -2164,6 +2335,39 @@ if load(pending_hint) > 0:           // plain atomic read
 // producers update pending and pending_hint under the lock
 ```
 
+## haproxy-120 — Combine many writers into one: queue them, let a leader do one operation
+
+### Generic form
+Before:
+```text
+function add(total, n):                      // many threads, one hot location
+    lock(total.mutex)
+    apply(total, n)
+    unlock(total.mutex)
+```
+After:
+```text
+function add(total, n):
+    node = {n: n, next: none}
+    loop:                                    // push on a lock-free list
+        old = load(total.waiting)
+        node.next = old
+        if compare_exchange(total.waiting, old, node):
+            break
+    if old != none:
+        return                               // the leader takes it along
+    lock(total.mutex)                        // we found the list empty: we are the leader
+    node = exchange(total.waiting, none)
+    sum = 0
+    while node != none:
+        sum += node.n
+        node = node.next
+    apply(total, sum)                        // one operation for the whole batch
+    unlock(total.mutex)
+// 8 threads: 3.3-4x when apply costs 40 ns, 0.8-1.2x when it is one addition
+// one thread: 0.2-0.6x; differs: add may return before its n has been applied
+```
+
 ## haproxy-121 — Elect a single doer with one atomic bit; everyone else leaves
 
 ### Generic form
@@ -2253,6 +2457,80 @@ while exchange_acquire(flag, true):
         repeat delay times: cpu_pause()
         if delay > 512: yield_thread()
         delay = min(delay * 2, 1024)
+```
+
+## haproxy-127 — Protect CAS against ABA with a version counter in spare bits
+
+### Generic form
+Before:
+```text
+function pop_free(list):                     // list.head: index of a free slot, -1 if none
+    loop:
+        h = load_acquire(list.head)
+        if h < 0:
+            return -1
+        next = list.next[h]
+        if compare_exchange(list.head, h, next):         // h may have left and come back:
+            return h                                     // then next is wrong
+```
+After:
+```text
+function pop_free(list):                     // list.head: count * 65536 + index + 1, in 64 bits
+    loop:
+        h = load_acquire(list.head)
+        i = (h % 65536) - 1
+        if i < 0:
+            return -1
+        next = list.next[i]
+        count = floor(h / 65536) + 1
+        if compare_exchange(list.head, h, (count * 65536) + next + 1):
+            return i
+function push_free(list, i):                 // both sides change the count
+    loop:
+        h = load_acquire(list.head)
+        list.next[i] = (h % 65536) - 1
+        count = floor(h / 65536) + 1
+        if compare_exchange(list.head, h, (count * 65536) + i + 1):
+            return
+// same speed; without the count, 144 of 3,000 random schedules of 3 threads gave out a slot twice
+// a count of 48 bits lasts for days, a count of 8 bits can wrap while a thread sleeps
+```
+
+## haproxy-128 — Replace an object lock with per-thread "running" bits
+
+### Generic form
+Before:
+```text
+function use(obj):                           // often, from the few threads that own obj
+    lock(obj.mutex)
+    work(obj)
+    unlock(obj.mutex)
+function change(obj):                        // rare
+    lock(obj.mutex)
+    rebuild(obj)
+    unlock(obj.mutex)
+```
+After:
+```text
+function use(obj, me):                       // obj.running: one bit per thread, plus CLOSED
+    loop:
+        old = atomic_or(obj.running, 1 << me)
+        if (old & CLOSED) == 0:
+            break
+        atomic_and(obj.running, ALL_BITS - (1 << me))    // somebody is changing it: step back
+        while (load(obj.running) & CLOSED) != 0:
+            cpu_pause()
+    work(obj)                                // may run in several threads at the same time
+    atomic_and(obj.running, ALL_BITS - (1 << me))
+function change(obj):
+    while (atomic_or(obj.running, CLOSED) & CLOSED) != 0:
+        cpu_pause()                          // another change is going on
+    while load_acquire(obj.running) != CLOSED:
+        cpu_pause()                          // wait for the threads inside
+    rebuild(obj)
+    atomic_and(obj.running, ALL_BITS - CLOSED)
+// 4 threads: 5x when work costs 200 ns, 1.6-2x for empty work; one thread: no gain
+// only if work is safe in several threads at once; the bits limit the number of threads
 ```
 
 ## haproxy-131 — Give each thread its own scratch state for non-reentrant library calls
@@ -2366,6 +2644,38 @@ function set_variable(usage, limit, size):
     return true
 // 13-14x with 8 threads and no limit, 2x with one
 // a limit set at run time needs a recount first; free the same way: only when a limit is set
+```
+
+## haproxy-140 — Expose memory-level parallelism: preload, prefetch both candidates, separate load and store passes
+
+### Generic form
+Before:
+```text
+function lookup_all(table, keys, out):
+    for i in 0..len(keys):
+        e = table.heads[slot_of(keys[i])]    // a cache miss, then the next one behind it
+        while e != none and e.key != keys[i]:
+            e = e.next
+        out[i] = e
+```
+After:
+```text
+function lookup_all(table, keys, out):       // out has room for len(keys)
+    for base in 0..len(keys) step 16:
+        n = min(16, len(keys) - base)
+        for j in 0..n:
+            prefetch(table.heads, slot_of(keys[base + j]))
+        for j in 0..n:
+            e = table.heads[slot_of(keys[base + j])]
+            out[base + j] = e
+            prefetch(e, 0)                   // up to 16 misses are under way together
+        for j in 0..n:
+            e = out[base + j]
+            while e != none and e.key != keys[base + j]:
+                e = e.next
+            out[base + j] = e
+// 3.6x for 8M entries when hashing a key takes 15 ns; for 1M and a cheap hash 0.6-1.7x: measure
+// 0.6-1.0x for 4,096 entries in the cache with a cheap hash: the processor overlaps those by itself
 ```
 
 ## haproxy-171 — Prune protocol bookkeeping as soon as the peer proves it is obsolete

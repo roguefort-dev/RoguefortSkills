@@ -1,4 +1,4 @@
-# Lens: io (344 techniques)
+# Lens: io (343 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -80,7 +80,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-262 | Persistent download cache with request coalescing | Put remote assets in a single local archive (index plus blob) instead of thousands of loose files.
 - duckstation-263 | Cache decoded assets in memory with an LRU, and parse from memory | Re-reading and re-parsing a small asset from disk every time it is used costs a syscall and a decode each time.
 - duckstation-274 | Don't compress data that is already compressed | Running a general-purpose compressor over archives, images or media burns CPU for little or no size reduction.
-- duckstation-325 | Move blocking file writes off the latency-critical thread | Synchronous file I/O on a real-time thread causes stutter when storage is slow.
 - envoy-129 | Register interest once, then drain until the kernel says stop | Register a descriptor for readiness once, and on each wakeup read or write in a loop until the kernel reports it would block.
 - envoy-130 | Ask the kernel only for events you can act on | Keep kernel read interest in step with your ability to consume.
 - envoy-135 | Let the kernel spread and steer connections to workers | Give each worker its own `SO_REUSEPORT` socket so the kernel distributes accepts, and where possible steer each connection or packet in the kernel to the worker that should own it.

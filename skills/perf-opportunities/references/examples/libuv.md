@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (13 cards)
+# Before/after examples for libuv cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -240,6 +240,44 @@ poll():
 // a flag set a moment ago may be seen only by the next poll
 ```
 
+## libuv-052 — One wakeup channel per loop, built on the cheapest kernel doorbell available
+
+### Generic form
+Before:
+```text
+function post(lp, x):                     // from any thread
+    lock(lp.mutex)
+    append(lp.items, x)
+    unlock(lp.mutex)
+    write_wakeup(lp)                      // a system call per item
+function on_wakeup(lp):
+    read_wakeup(lp)
+    lock(lp.mutex)
+    x = pop_front(lp.items)
+    unlock(lp.mutex)
+    handle(x)
+```
+After:
+```text
+function post(lp, x):                     // lp.signalled starts at 0
+    lock(lp.mutex)
+    append(lp.items, x)
+    unlock(lp.mutex)
+    if exchange(lp.signalled, 1) == 0:    // one wakeup for all the items before the drain
+        write_wakeup(lp)                  // one channel per loop: a counter or an event
+function on_wakeup(lp):
+    read_wakeup(lp)                       // clears the channel
+    store_ordered(lp.signalled, 0)        // before the items are taken, not after
+    lock(lp.mutex)
+    batch = lp.items
+    lp.items = []
+    unlock(lp.mutex)
+    for x in batch:                          // may be empty: an earlier wakeup took them
+        handle(x)
+// counted, 15 items from 3 threads: 3 wakeups instead of 15
+// handling the batch needs a limit if handle can post again
+```
+
 ## libuv-056 — Size worker pools from the deployment: a clamped knob, and CPU counts from affinity and quota
 
 ### Generic form
@@ -261,6 +299,35 @@ links = "pool-core"
 4. 1
 ```
 
+## libuv-057 — Cap a slow work class to a fraction of the pool so it cannot starve fast work
+
+### Generic form
+Before:
+```text
+function next_job(pool):                     // a worker, holding pool.mutex
+    if len(pool.jobs) == 0:
+        return none
+    return pop_front(pool.jobs)              // slow jobs can occupy every worker
+```
+After:
+```text
+function next_job(pool):                     // holding pool.mutex
+    may_run_slow = len(pool.slow) > 0 and pool.slow_running < pool.max_slow
+    if may_run_slow and (pool.slow_turn or len(pool.fast) == 0):
+        pool.slow_turn = false
+        pool.slow_running += 1
+        return pop_front(pool.slow)
+    pool.slow_turn = true                    // the two classes take turns
+    if len(pool.fast) > 0:
+        return pop_front(pool.fast)
+    return none                              // sleep; slow jobs may still wait for a slot
+function job_done(pool, was_slow):           // holding pool.mutex; then ask for the next job
+    if was_slow:
+        pool.slow_running -= 1
+// simulated, 4 workers, 8 jobs of 100 ms, then 20 of 1 ms: the fast ones end after 10 ms, not 205
+// idle workers may stand by while slow jobs wait; a wrong label removes the protection
+```
+
 ## libuv-064 — Create helper threads lazily, with explicit stacks reserved rather than committed
 
 ### Generic form
@@ -272,4 +339,61 @@ After:
 ```text
 attributes.stack_size = 1 MiB    // measured maximum + margin
 worker = create_thread(run, attributes)
+```
+
+## libuv-102 — Recompute the remaining timeout from real elapsed time after an interrupted wait
+
+### Generic form
+Before:
+```text
+function wait_for(fd, timeout_ms):
+    loop:
+        r = poll_fd(fd, timeout_ms)
+        if r != INTERRUPTED:
+            return r
+                                             // a signal every second: a timeout never ends
+```
+After:
+```text
+function wait_for(fd, timeout_ms):           // clock: monotonic, never the time of day
+    if timeout_ms < 0:                       // no limit
+        r = poll_fd(fd, timeout_ms)
+        while r == INTERRUPTED:
+            r = poll_fd(fd, timeout_ms)
+        return r
+    deadline = clock_ms() + timeout_ms
+    left = timeout_ms
+    loop:
+        r = poll_fd(fd, left)
+        if r != INTERRUPTED:
+            return r
+        left = max(0, deadline - clock_ms()) // 0: one last look without waiting
+// simulated, a signal every 300 ms: a wait of 1,000 ms ends after 1,000 ms instead of never
+// no gain without interruptions
+```
+
+## libuv-104 — Collect expired timers before running any callback
+
+### Generic form
+Before:
+```text
+function run_timers(lp, now):
+    while heap_min(lp.heap) != none and heap_min(lp.heap).due <= now:
+        t = heap_pop(lp.heap)
+        t.run()                              // starts a timer of 0 ms: this never ends
+```
+After:
+```text
+function run_timers(lp, now):
+    ready = []
+    while heap_min(lp.heap) != none and heap_min(lp.heap).due <= now:
+        t = heap_pop(lp.heap)
+        t.ready = true
+        append(ready, t)
+    for t in ready:
+        if t.ready:                          // stop(t) clears it, also from another callback
+            t.ready = false                  // new timers wait for the next turn
+            t.run()
+// no gain in speed: a timer of 0 ms that starts itself again no longer blocks the loop
+// timers that a callback starts wait for the next turn, even if they are due
 ```

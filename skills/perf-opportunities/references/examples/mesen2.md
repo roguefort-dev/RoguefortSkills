@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (65 cards)
+# Before/after examples for mesen2 cards (70 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -440,6 +440,46 @@ function refresh(c, from):                   // entries after an invalid run are
         i += 1
 // invalid run of 1% of 4,096 entries: 5.5x; 30%: 1.2x; everything: 0.6x (the flags cost more than they save)
 // correct only if a change cannot alter entries past the first valid one
+```
+
+## mesen2-036 — Pause the producer for rare reads instead of locking every write
+
+### Generic form
+Before:
+```text
+function record(log, x):                     // millions of times per second
+    lock(log.mutex)
+    log.data[log.pos % len(log.data)] = x
+    log.pos += 1
+    unlock(log.mutex)
+function snapshot(log):                      // now and then
+    lock(log.mutex)
+    s = {data: copy(log.data), pos: log.pos}
+    unlock(log.mutex)
+    return s
+```
+After:
+```text
+function record(log, x):                     // no lock
+    log.data[log.pos % len(log.data)] = x
+    log.pos += 1
+function checkpoint(p):                      // producer, once per frame or per 1,000 records
+    if load_acquire(p.pause_wanted) > 0:
+        store_release(p.paused, 1)
+        while load_acquire(p.pause_wanted) > 0:
+            yield_now()
+        store_release(p.paused, 0)
+function snapshot(log, p):                   // one reader at a time, never the producer itself
+    while load_acquire(p.paused) == 1:       // still leaving the last pause
+        yield_now()
+    atomic_add(p.pause_wanted, 1)
+    while load_acquire(p.paused) == 0:       // the producer must run, or set paused when it ends
+        yield_now()
+    s = {data: copy(log.data), pos: log.pos}
+    atomic_sub(p.pause_wanted, 1)
+    return s
+// 7x per record (3 ns -> 0.45 ns); a snapshot waits for the next checkpoint instead of a lock
+// if the producer can stop for good, it must set paused first, or the reader hangs
 ```
 
 ## mesen2-040 — Cache a failed prefix in incremental search
@@ -933,6 +973,34 @@ function draw_line(line, shown):
 // 15-17x per dropped line of 320 pixels with an early hit, less when nothing overlaps
 ```
 
+## mesen2-086 — Cap auxiliary stacks that unusual input can grow without bound
+
+### Generic form
+Before:
+```text
+function on_call(trace, at):                 // stack: a list
+    append(trace.stack, at)                  // code that never returns makes it grow for ever
+function on_return(trace):
+    if len(trace.stack) > 0:
+        return pop(trace.stack)
+    return none
+```
+After:
+```text
+function on_call(trace, at):                 // trace.ring: 512 entries; top and count start at 0
+    trace.ring[trace.top] = at
+    trace.top = (trace.top + 1) % len(trace.ring)
+    trace.count = min(trace.count + 1, len(trace.ring))  // full: the oldest is overwritten
+function on_return(trace):
+    if trace.count == 0:
+        return none
+    trace.top = (trace.top + len(trace.ring) - 1) % len(trace.ring)
+    trace.count -= 1
+    return trace.ring[trace.top]
+// the stack never exceeds 512 entries, and push and pop stay as cheap as before
+// differs: after more than 512 nested calls the oldest returns give none
+```
+
 ## mesen2-091 — Turn a runtime constant into a template parameter and pick the instance once
 
 ### Generic form
@@ -1076,6 +1144,85 @@ function load(blob):
     for i in 0..len(diff): state[i] = diff[i] ^ keyframe[i]
 // 64 KB of noise, a compressor that drops zero words: 30 changed bytes give 488 bytes instead of 65,544 and 1.9x
 // 3,000 changed bytes: half the size, but 0.82-0.85x; each blob needs its own keyframe to load
+```
+
+## mesen2-104 — Cap a cache by bytes, not by entry count
+
+### Generic form
+Before:
+```text
+function trim(history):                      // newest last
+    while len(history) > 100:                // 100 of what size?
+        pop_front(history)
+```
+After:
+```text
+function add_entry(h, e):                    // h.bytes starts at 0
+    append(h.items, e)
+    h.bytes += e.size                        // the real size, after compression
+    while h.bytes > h.max_bytes and len(h.items) > 1:    // keep the newest, however big
+        h.bytes -= pop_front(h.items).size
+// memory stays under the limit whatever the entries weigh; no gain in speed
+// count what the entry really holds, buffers included
+```
+
+## mesen2-105 — Don't serialize what you can recompute on load
+
+### Generic form
+Before:
+```text
+function save(state, out):
+    append(out, state.regs)
+    append(out, copy(state.palette_rgb))     // 2 KB that follow from 64 bytes
+function load_state(state, src):
+    state.regs = src[0]
+    state.palette_rgb = src[1]
+```
+After:
+```text
+function save(state, out):                   // many times per second, for rewind
+    append(out, state.regs)
+function load_state(state, src):             // now and then
+    state.regs = src[0]
+    state.palette_rgb = make_palette(state.regs)         // must depend on nothing else
+// snapshots shrink by the 2 KB, and so does the copy; loading pays for make_palette
+// not when loading is as frequent as saving and the table is expensive
+```
+
+## mesen2-109 — Double-buffer frames so the producer never waits on the consumer
+
+### Generic form
+Before:
+```text
+function hand_over(shared, frame):           // producer
+    lock(shared.mutex)
+    copy_into(shared.frame, frame)           // the consumer draws under the same lock
+    unlock(shared.mutex)
+function draw(shared):
+    lock(shared.mutex)
+    show(shared.frame)                       // slow
+    unlock(shared.mutex)
+```
+After:
+```text
+function hand_over(shared):                  // the producer has drawn into shared.back
+    lock(shared.mutex)
+    t = shared.ready
+    shared.ready = shared.back
+    shared.back = t                          // next frame goes here
+    shared.fresh = true
+    unlock(shared.mutex)
+function draw(shared):                       // owns shared.front between calls
+    lock(shared.mutex)
+    if shared.fresh:
+        t = shared.front
+        shared.front = shared.ready
+        shared.ready = t
+        shared.fresh = false
+    unlock(shared.mutex)
+    show(shared.front)                       // outside the lock; may show a frame twice
+// the lock is held for a few stores instead of the whole of show, and the copy is gone
+// three buffers, not two: one drawn into, one ready, one shown
 ```
 
 ## mesen2-118 — Filter rules when they are installed, not when they are checked

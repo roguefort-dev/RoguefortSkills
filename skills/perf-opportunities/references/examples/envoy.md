@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (53 cards)
+# Before/after examples for envoy cards (58 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -535,6 +535,35 @@ function same_name(a, b):
 // turning a name back into text needs the table, often under a lock
 ```
 
+## envoy-049 — Split a monolithic block by update pattern so cold groups can be absent
+
+### Generic form
+Before:
+```text
+function make_stats():
+    return {config: array(20), traffic: array(400)}      // most clusters never see traffic
+function on_request(s, i):
+    s.traffic[i] += 1
+function read_traffic(s, i):
+    return s.traffic[i]
+```
+After:
+```text
+function make_stats():
+    return {config: array(20), traffic: none}
+function on_request(s, i):
+    if load_acquire(s.traffic) == none:
+        t = array(400)
+        compare_exchange(s.traffic, none, t)             // another thread may win: free t then
+    s.traffic[i] += 1
+function read_traffic(s, i):                 // reports must not create the block
+    if load_acquire(s.traffic) == none:
+        return 0
+    return s.traffic[i]
+// 3.2 KB less for each cluster without traffic; one more load and test per request
+// if resets must keep the counts, the new block has to take over the old one
+```
+
 ## envoy-050 — Memoize into a sparse tagged map instead of a reserved field per possible value
 
 ### Generic form
@@ -560,6 +589,27 @@ function get(info, kind):
     return v
 // saves 650 of 690 bytes per object with 28 string fields; slower to use:
 // 0.87x for create, one value and drop; 0.45x per read with 3 entries
+```
+
+## envoy-052 — Pin the smallest piece you need, not the whole snapshot
+
+### Generic form
+Before:
+```text
+function on_connect(store, conn, name):
+    conn.snapshot = share(store.current)     // keeps the whole old configuration alive
+    conn.name = name
+function route_of(conn):
+    return get(conn.snapshot.value.routes, conn.name)
+```
+After:
+```text
+function on_connect(store, conn, name):      // each route is a shared object of its own
+    conn.route = share(get(store.current.value.routes, name).handle)
+function route_of(conn):                     // must not point back to the snapshot
+    return conn.route.value
+// the old configuration is freed at once instead of after the last long connection
+// a count per route instead of one per snapshot: take it once per connection, not per request
 ```
 
 ## envoy-053 — Hand buffer segments between owners instead of copying bytes
@@ -721,6 +771,71 @@ per packet:
   ...
   ctx.units.count = 0
 at close: free(ctx.units)
+```
+
+## envoy-074 — Bound buffered bytes with high/low watermarks and backpressure
+
+### Generic form
+Before:
+```text
+function on_data(conn, bytes):
+    conn.buffered += len(bytes)              // a slow receiver: grows without a limit
+    conn.write(bytes)
+function on_sent(conn, n):
+    conn.buffered -= n
+```
+After:
+```text
+function on_data(conn, bytes):               // conn.paused starts as false
+    conn.buffered += len(bytes)
+    conn.write(bytes)
+    if conn.buffered > conn.high and not conn.paused:
+        conn.paused = true
+        conn.source.stop_reading()           // the pressure reaches the sender through TCP
+function on_sent(conn, n):
+    conn.buffered -= n
+    if conn.paused and conn.buffered <= conn.low:        // low = high / 2: no flapping
+        conn.paused = false
+        conn.source.start_reading()          // also looks at bytes that already wait there
+// simulated, a receiver 3 times slower: at most 1,040 bytes buffered instead of 350,000
+// the throughput stays the same as long as low covers one trip to the sender
+```
+
+## envoy-075 — Account buffer memory per stream and reclaim from the largest first
+
+### Generic form
+Before:
+```text
+function reclaim(streams, need):
+    order = sorted_by_bytes(streams)         // biggest first: sorts all of them under pressure
+    i = 0
+    while need > 0 and i < len(order):
+        need -= order[i].bytes
+        reset(order[i])
+        i += 1
+```
+After:
+```text
+function charge(acct, s, n):                 // n may be negative; s.class starts at 0
+    s.bytes += n
+    c = bit_length(s.bytes)                  // size class: 2^(c-1) .. 2^c - 1 bytes
+    if c != s.class:                         // rare: only at a power of two
+        remove(acct.classes[s.class], s)
+        add(acct.classes[c], s)              // class 0, no bytes, is a set as well
+        s.class = c
+function reclaim(acct, need):
+    n = 0
+    c = len(acct.classes) - 1
+    while c > 0:
+        for s in copy(acct.classes[c]):
+            if need <= 0 or n == 50:         // not all streams in one pass
+                return
+            need -= s.bytes
+            reset(s)                         // charges -s.bytes, which moves it to class 0
+            n += 1
+        c -= 1
+// 20,000 streams: finding the 50 biggest takes under 1 us instead of 250 us
+// only sorted by class: a stream can be up to twice as big as one that goes before it
 ```
 
 ## envoy-077 — Transform or allocate only when the input actually needs it
@@ -1046,6 +1161,36 @@ function handle(request):
     answer(request, local)
 // 26-49x with 4 threads, 13-18x with 12, 7x with one, for reading one field
 // an idle thread keeps the old version alive: post a message to it when that matters
+```
+
+## envoy-110 — Take shared locks at setup time, not on the request path
+
+### Generic form
+Before:
+```text
+function on_request(stats, route):
+    lock(stats.mutex)                        // global: every thread, every request
+    c = get(stats.by_name, route.name)
+    if c == none:
+        c = {hits: 0}
+        put(stats.by_name, route.name, c)
+    unlock(stats.mutex)
+    atomic_add(c.hits, 1)
+```
+After:
+```text
+function add_route(stats, route):            // setup
+    lock(stats.mutex)
+    c = get(stats.by_name, route.name)
+    if c == none:
+        c = {hits: 0}
+        put(stats.by_name, route.name, c)
+    unlock(stats.mutex)
+    route.counter = c                        // lives at least as long as the route
+function on_request(route):
+    atomic_add(route.counter.hits, 1)
+// 4.6x with one thread, 70x with eight that all looked the name up under the lock
+// only for a bounded set of names; put unknown values in one shared "other" counter
 ```
 
 ## envoy-111 — Shrink critical sections: swap queues out, move bookkeeping out, lock once per batch

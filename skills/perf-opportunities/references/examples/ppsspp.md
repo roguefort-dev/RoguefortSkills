@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (126 cards)
+# Before/after examples for ppsspp cards (129 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -2119,6 +2119,29 @@ function draw_sprite(screen, s):
 // only 1.1x overall when 1 sprite in 10 is visible and drawing it takes 1 us
 ```
 
+## ppsspp-185 — Synchronize only when ranges overlap; skip copies when data is identical
+
+### Generic form
+Before:
+```text
+function upload(gpu, dst, src):
+    flush(gpu)                               // may be pointless: nothing reads dst
+    copy_into(gpu.memory, dst, src)
+    mark_changed(gpu, dst, len(src))
+```
+After:
+```text
+function upload(gpu, dst, src):
+    if equal(gpu.memory, dst, src):
+        return                               // same bytes: no copy, no flush, no new texture
+    if dst < gpu.busy_last and gpu.busy_first < dst + len(src):
+        flush(gpu)                           // drawing in progress reads or writes this range
+    copy_into(gpu.memory, dst, src)
+    mark_changed(gpu, dst, len(src))
+// simulated with small random uploads, half of them unchanged: 163 flushes instead of 2,000
+// the compare costs as much as the copy (0.8-1.2x): skip it for data that always changes
+```
+
 ## ppsspp-186 — Bit-deposit and extract instructions for format conversion, gated by vendor
 
 ### Generic form
@@ -2181,6 +2204,40 @@ function add_draw(list, count, state):
     c.kind = 1; c.count = count; c.state = state         // 12 bytes written
 // 2.1-2.4x
 // write every field that this kind of command reads, and never read the others
+```
+
+## ppsspp-197 — Match wakeups to work
+
+### Generic form
+Before:
+```text
+function worker(q):
+    while not q.stopped:
+        sleep_until_next_tick()              // wakes for nothing, and adds up to a tick of delay
+        if len(q.items) > 0:
+            handle(pop_front(q.items))       // one item per tick
+```
+After:
+```text
+function add_item(q, x):
+    lock(q.mutex)
+    append(q.items, x)
+    signal(q.changed)                        // only when there is something to do
+    unlock(q.mutex)
+function worker(q):                          // to stop: set stopped under the lock, then signal
+    lock(q.mutex)
+    loop:
+        while len(q.items) > 0:              // until empty: signals may have merged
+            x = pop_front(q.items)
+            unlock(q.mutex)
+            handle(x)
+            lock(q.mutex)
+        if q.stopped:
+            break
+        wait(q.changed, q.mutex)
+    unlock(q.mutex)
+// up to one tick less delay per item, and no wakeups without work
+// a tick is still right when items may wait and should be handled together
 ```
 
 ## ppsspp-198 — Don't allocate, load, store or transition attachments a pass doesn't use
@@ -3010,6 +3067,31 @@ for i in 0..n:
     out[i] = r
 // 1.2x with 16 vector registers, 1.75x when the compiler can fuse multiply and add
 // the splat form can win with 32 registers, or when only x, y, z planes are needed
+```
+
+## ppsspp-261 — Make the conflict test exact before waiting on a worker
+
+### Generic form
+Before:
+```text
+function write_memory(mem, worker, at, bytes):
+    if worker.busy:
+        wait_idle(worker)                    // for any write at all
+    store_bytes(mem, at, bytes)
+```
+After:
+```text
+function write_memory(mem, worker, at, bytes):
+    if worker.busy and touches(worker.ranges, at, at + len(bytes)):
+        wait_idle(worker)
+    store_bytes(mem, at, bytes)
+function touches(ranges, first, last):       // what the worker reads or writes: {first, last}
+    for r in ranges:                         // [first, last), added before the job starts
+        if first < r.last and r.first < last:
+            return true
+    return false                             // different region: go on at once
+// simulated with 0 to 2 small ranges: 24 waits instead of 500; a check of 3 ranges costs 0.4 ns
+// a range that is missing from the list is a race
 ```
 
 ## ppsspp-266 — Separate producer and consumer fields onto their own cache lines

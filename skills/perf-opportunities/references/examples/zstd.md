@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (82 cards)
+# Before/after examples for zstd cards (88 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -1112,6 +1112,40 @@ for i in 0..n:                        # first write to out
     out[2 * i + 1] = low[i] - high[i]
 ```
 
+## zstd-064 — Pool buffers in one size class, sized for steady-state concurrency
+
+### Generic form
+Before:
+```text
+function get_buffer(pool, n):
+    b = pop_any(pool)                        // none if empty
+    if b != none and b.size >= n:
+        return b                             // 8 MB for a request of 1 KB
+    if b != none:
+        free(b)                              // and too small ones are thrown away
+    return allocate(n)
+```
+After:
+```text
+function get_buffer(pool, n):                // jobs that run at once: size pool.max for that
+    b = none
+    if len(pool.items) > 0:
+        b = pop(pool.items)
+        if b.size < n or floor(b.size / 8) > n:
+            free(b)                          // too small, or a waste: the pool adapts
+            b = none
+    if b == none:
+        b = allocate(n)
+    return b
+function put_buffer(pool, b):
+    if len(pool.items) < pool.max:
+        append(pool.items, b)
+    else:
+        free(b)
+// memory in the pool stays within 8 times what the jobs ask for
+// sizes that jump up and down make it free and allocate all the time: use one size class then
+```
+
 ## zstd-065 — Prepare shared state once, then reference it or snapshot-copy it per job
 
 ### Generic form
@@ -1788,6 +1822,23 @@ run on every thread:
 join
 ```
 
+## zstd-130 — Let each parallel unit read a tail of its predecessor as context
+
+### Generic form
+Before:
+```text
+function compress_chunk(data, first, last):
+    return compress(view(data, first, last), [])         // knows nothing of the chunk before
+```
+After:
+```text
+function compress_chunk(data, first, last):              // chunks run in parallel
+    start = max(0, first - OVERLAP)          // the input of the chunk before, read only
+    return compress(view(data, first, last), view(data, start, first))
+// counted with a small matcher on text: 9% smaller for chunks of 1,000 bytes, 2% for 10,000
+// costs the time to index OVERLAP bytes per chunk; the decoder needs the chunk before
+```
+
 ## zstd-131 — Acquire per-job resources inside the worker, release them early, and pool uniform buffers
 
 ### Generic form
@@ -1803,6 +1854,33 @@ enqueue(data):
   queue.push(() ->
     h = pool.acquire()
     work(h, data); commit(h))
+```
+
+## zstd-134 — Run order-dependent steps incrementally, in workers, ordered by ticket
+
+### Generic form
+Before:
+```text
+function finish(chunks):                     // coordinator, after all workers are done
+    h = SEED
+    for c in chunks:
+        h = checksum(h, c)                   // a second pass over data that left the cache
+    return h
+```
+After:
+```text
+function on_chunk(s, i, data):               // worker i, while data is in its cache
+    lock(s.mutex)
+    while s.turn != i:                       // s.turn starts at 0, s.h at SEED
+        wait(s.changed, s.mutex)
+    unlock(s.mutex)
+    s.h = checksum(s.h, data)                // only the owner of the turn gets here
+    lock(s.mutex)
+    s.turn = i + 1                           // also when this chunk failed, or the rest hangs
+    broadcast(s.changed)
+    unlock(s.mutex)
+// no gain per byte for a hash that is slower than memory; the coordinator gets rid of the whole pass
+// waiting for a turn blocks the worker: keep the checksum much shorter than the job
 ```
 
 ## zstd-135 — Isolate the serial stage as its own producer and run it before each job's private setup
@@ -1822,6 +1900,94 @@ analysis thread, higher priority:
     queue.close()
 main thread:
     while (batch = queue.pop()) exists: run_workers(batch)    // blocks when empty
+```
+
+## zstd-138 — Start sooner and publish results as they become ready
+
+### Generic form
+Before:
+```text
+function run_all(jobs, out):
+    for j in jobs:
+        start(j)
+    for j in jobs:
+        wait_done(j)
+    for j in jobs:                           // the first byte leaves after the last job
+        append(out, j.result)
+```
+After:
+```text
+function on_done(s, i, result, out):         // s.results: none for each job; s.next starts at 0
+    lock(s.mutex)
+    s.results[i] = result
+    while s.next < len(s.results) and s.results[s.next] != none:
+        append(out, s.results[s.next])       // everything that is complete up to here
+        s.results[s.next] = none
+        s.next += 1
+    unlock(s.mutex)
+// the first output leaves when job 0 is done, not when all are; the total time stays the same
+// one slow early job still holds back everything behind it
+```
+
+## zstd-140 — Adapt work intensity to pipeline back-pressure, with hysteresis
+
+### Generic form
+Before:
+```text
+function choose_level(s):
+    return s.level                           // too slow on a fast network, too weak on a slow one
+```
+After:
+```text
+function choose_level(s):                    // after each job; s.votes and s.pause start at 0
+    if s.output_waiting and not s.input_waiting:         // output is the bottleneck: spare time
+        s.votes = max(s.votes, 0) + 1
+    else if s.input_full and not s.output_waiting:       // we are the bottleneck
+        s.votes = min(s.votes, 0) - 1
+    else:
+        s.votes = 0
+    if s.pause > 0:
+        s.pause -= 1
+    else if abs(s.votes) >= 3:               // three times in a row, not one spike
+        step = 1
+        if s.votes < 0:
+            step = -1
+        s.level = max(s.lowest, min(s.highest, s.level + step))
+        s.votes = 0
+        s.pause = 8                          // let the change take effect
+    return s.level
+// no gain when one level fits the machine and the network; adapts within 3 jobs otherwise
+// the output now depends on timing: offer it as an option
+```
+
+## zstd-141 — Cut parallel jobs at content-defined boundaries so output stays synchronisable
+
+### Generic form
+Before:
+```text
+function cuts(data):
+    out = []
+    for p in 0..len(data) step JOB_SIZE:     // one inserted byte moves every later cut
+        append(out, min(p + JOB_SIZE, len(data)))
+    return out
+```
+After:
+```text
+function cuts(data):                         // MASK: 2^k - 1, for a mean distance of 2^k
+    out = []
+    first = 0
+    h = 0                                    // depends on the last 32 bytes only
+    for i in 0..len(data):
+        h = ((h << 1) + MIX[data[i]]) & 0xffffffff
+        n = i + 1 - first
+        if (n >= MIN_JOB and (h & MASK) == 0) or n == MAX_JOB:
+            append(out, i + 1)
+            first = i + 1
+    if first < len(data):
+        append(out, len(data))
+    return out
+// counted after inserting 1 byte in 200,000: 99.7% of the jobs unchanged instead of 0.3%
+// costs 1.1-1.3 ns per byte, and jobs of unequal size balance worse
 ```
 
 ## zstd-143 — Benchmark the exact scenario, phase by phase, with timing that fits its scale

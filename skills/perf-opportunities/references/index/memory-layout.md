@@ -1,4 +1,4 @@
-# Lens: memory-layout (536 techniques)
+# Lens: memory-layout (534 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -246,7 +246,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-174 | Burst-prefetch source data into a small per-stream FIFO | Fetching each sample through the full bus or memory-dispatch path costs a call every time.
 - memcached-023 | Store the compact canonical form, and render text at the edge once rendering is cheap | Caching a pre-formatted rendering of each object's metadata speeds up reads but costs memory on every object and formatting on every write.
 - memcached-024 | Gate optional per-object fields behind a presence bit | Don't charge every object for a feature it may not use.
-- memcached-025 | Store nothing for the common default value, and make wide fields a build option | If a field is almost always zero, let its absence mean zero.
 - memcached-026 | Store large objects as a chain of bounded chunks | Don't create ever larger contiguous size classes for big values.
 - memcached-028 | Reuse fields that mean nothing in a serialised copy | When an in-memory record is written elsewhere (to disk or the wire), fields that only matter in RAM can carry derived data such as a hash or checksum.
 - memcached-031 | Accept a text-safe encoding at the edge, but store raw bytes | Let clients send binary identifiers (hashes, packed integers) in a text-safe encoding such as base64.
@@ -313,7 +312,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-037 | Pack flags, small values and trees into machine words and flat arrays | Encode booleans, small enums, handles and multi-value results as bit fields of an int or long, and store trees as implicit arrays indexed by position instead of linked nodes.
 - netty-040 | Keep ASCII protocol text as bytes, not as wide strings | Header names, methods, status lines and pass-through payloads are ASCII on the wire. (also: ripgrep)
 - netty-041 | Size defaults and metadata from the common case and the exact bound | Choose initial capacities, per-connection buffer sizes and allocator metadata from what the typical workload actually uses and from the protocol's exact limits, not from a generous worst case.
-- nginx-034 | Shrink the objects you allocate per request or connection | Any object that exists once per unit of concurrency should be as small as possible. (also: Netty, Seastar)
+- nginx-034 | Shrink the objects you allocate per request or connection | Any object that exists once per unit of concurrency should be as small as possible. (also: Netty, Seastar, Pebble)
 - nginx-035 | Lay out fields by when they are used: hot first, setup-only last, phase-dead fields reused | Put the fields the hot path reads at the front of the struct, and move setup-only fields to the end.
 - nginx-036 | Embed owned sub-objects and co-locate parts in one block sized to the allocator's classes | If an object always owns exactly one sub-object, embed it instead of pointing to a separate allocation.
 - nginx-037 | Put payload into alignment padding | Alignment leaves holes in structs. Small fields placed in those holes cost nothing, and a field can be widened for free if the extra bytes were padding anyway.
@@ -359,7 +358,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-044 | Encode "same prefix as previous" bits so readers find the next distinct key without comparing | Store a bit per entry (or a "prefix changed" bitmap) saying whether its key prefix differs from the previous entry.
 - pebble-045 | Put small block-wide summaries in the header to unlock fast paths | Record facts about the whole block when writing it, such as the maximum key length or "all suffixes are of type X".
 - pebble-047 | Keep the field each comparison needs inline in the node, already decoded | Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links. (also: Folly)
-- pebble-048 | Shrink objects that exist in large numbers | For structs held by the hundreds of thousands (cache entries, file metadata, per-block metadata, decoded entries), remove dead fields, narrow types and replace slices with 32-bit offsets.
 - pffft-026 | Buffer each output stream until a whole cache line can be written | When a loop scatters small vectors to several output streams, collect enough results per stream to fill a full cache line and store them back to back.
 - pffft-027 | Handle the edge cases of a row while the row is still in cache | Kernels often do the first element, the middle and the last element of every row in three separate loops over all rows.
 - postgresql-067 | Give the hottest struct a hard size budget | When one struct is touched on every step of a hot loop, such as an interpreter instruction, keep it within one cache line. (also: Varnish)

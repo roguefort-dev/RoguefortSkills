@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (51 cards)
+# Before/after examples for simdjson cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -1188,6 +1188,40 @@ for each full block of 32 bytes at i:
     if m != 0: return i + trailing_zeros(m)
 check the last partial block byte by byte
 return length if nothing was found
+```
+
+## simdjson-102 — Cut input into record-aligned slices for any number of threads, bounding each slice's search to its own block
+
+### Generic form
+Before:
+```text
+function parse_slice(text, first, last):     // text[first..last) is one of the equal cuts
+    if first > 0:
+        while first < len(text) and text[first - 1] != "\n":
+            first += 1                       // may run far past last, on every thread
+    while first < last:
+        end = first
+        while end < len(text) and text[end] != "\n":
+            end += 1
+        handle(view(text, first, end))
+        first = end + 1
+```
+After:
+```text
+function parse_slice(text, first, last):     // a slice owns the records that start in it
+    if first > 0:
+        while first < last and text[first - 1] != "\n":
+            first += 1
+        if first == last:
+            return                           // inside a long record of an earlier slice
+    while first < last:
+        end = first
+        while end < len(text) and text[end] != "\n":
+            end += 1                         // the last record may end behind the slice
+        handle(view(text, first, end))
+        first = end + 1
+// 6-7x less searching for 16 slices when one record of 4 MB covers many of them
+// no difference while all records are short
 ```
 
 ## simdjson-105 — Benchmark only the work you mean: warm buffers, no setup copies, no loop overhead, realistic access patterns

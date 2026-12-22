@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (63 cards)
+# Before/after examples for melonds cards (65 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -266,6 +266,30 @@ function edges(z, w, h):             // z has one extra column and row of zeros:
     return n
 // 3.6-13.5x with four neighbours and a border on all sides
 // the border must be restored if anything writes into it
+```
+
+## melonds-024 — Pipeline a producer thread one row ahead with a counting semaphore
+
+### Generic form
+Before:
+```text
+function show_frame(frame):                  // consumer
+    render_all(frame)                        // starts after the last frame has been used
+    for y in 0..frame.height:
+        use_row(frame.rows[y])
+```
+After:
+```text
+function render_thread(frame):               // starts as early as its inputs are fixed
+    for y in 0..frame.height:
+        frame.rows[y] = render_row(y)
+        sem_post(frame.ready)                // starts at 0, one count per finished row
+function show_frame(frame):
+    for y in 0..frame.height:
+        sem_wait(frame.ready)                // waits only if it has caught up
+        use_row(frame.rows[y])
+// overlaps the two threads: at best the time of the slower one instead of the sum
+// no gain if a row needs data from later rows, or if rows take less time than a semaphore
 ```
 
 ## melonds-026 — Keep a neighbour-dependent pass streaming by lagging it one row
@@ -1198,6 +1222,32 @@ buffer = growable bytes
 for field in fields: append field to buffer
 write(file, buffer)                          // one call
 // memory grows with the state; the same buffer serves in-memory snapshots
+```
+
+## melonds-130 — Grant peers a run-ahead budget instead of syncing every step
+
+### Generic form
+Before:
+```text
+function run_follower(link, end):            // two machines in lock step
+    while link.clock < end:
+        ask_leader(link)                     // a round trip for each step
+        link.clock += STEP
+        run_until(link.clock)
+```
+After:
+```text
+function answer(leader, now):                // leader: nothing can come before next_send
+    return max(now, leader.next_send)        // a later send must not get an earlier time
+function run_follower(link, end):
+    limit = link.clock
+    while link.clock < end:
+        if limit <= link.clock:
+            limit = max(ask_leader(link), link.clock + STEP)         // always goes on
+        link.clock = min(limit, end)
+        run_until(link.clock)                // no messages up to here
+// simulated, 0 to 4 events in 1,000 units, steps of 2: 168 round trips instead of 25,000
+// no gain when the leader may send at any moment: then the limit is always now
 ```
 
 ## melonds-131 — Check a cheap precondition before an expensive call that will fail

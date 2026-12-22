@@ -1,0 +1,101 @@
+[
+ {
+  "dup": "ares-088",
+  "canonical": "ares-005",
+  "why": "Both let two parts run apart and sync only at an access",
+  "note": "Keep a coarse periodic sync as a backstop for events that the other side raises itself."
+ },
+ {
+  "dup": "melonds-102",
+  "canonical": "melonds-025",
+  "why": "Both hand the worker a private snapshot of shared inputs"
+ },
+ {
+  "dup": "h2o-088",
+  "canonical": "tokio-020",
+  "why": "Both start a blocking-pool thread only when none is idle",
+  "note": "Cap the pool, and send results back through a channel that the event loop can wait on."
+ },
+ {
+  "dup": "varnish-122",
+  "canonical": "dolphin-326",
+  "why": "Both keep one owner and let other threads post to an inbox"
+ },
+ {
+  "dup": "rocksdb-176",
+  "canonical": "jemalloc-090",
+  "why": "Both split one lock into one per independent part of the state"
+ },
+ {
+  "dup": "pebble-048",
+  "canonical": "nginx-034",
+  "why": "Both shrink objects that exist in large numbers",
+  "note": "Replacing slices with 32-bit offsets works as well. Padding can hide the saving: assert the size of the struct."
+ },
+ {
+  "dup": "memcached-025",
+  "canonical": "memcached-024",
+  "why": "Both leave out a field that usually has its default value",
+  "note": "A wider type for a few users can be a build option instead."
+ },
+ {
+  "dup": "ppsspp-078",
+  "canonical": "dolphin-169",
+  "why": "Both pool driver objects by their parameters and reuse them",
+  "note": "Handles can also be created in batches and handed out from a free list."
+ },
+ {
+  "dup": "mgba-092",
+  "canonical": "duckstation-080",
+  "why": "Both feed a consumer thread through a ring, woken per batch"
+ },
+ {
+  "dup": "varnish-116",
+  "canonical": "envoy-113",
+  "why": "Both remove locks around state that one thread owns",
+  "note": "State that is read often and written rarely can use a reader/writer lock."
+ },
+ {
+  "dup": "nginx-102",
+  "canonical": "seastar-105",
+  "why": "Both give each core its own state and share nothing",
+  "note": "Pin one worker per core, and read the CPU quota of the container for their number."
+ },
+ {
+  "dup": "melonds-040",
+  "canonical": "ares-008",
+  "why": "Both raise the interval between two synchronisations"
+ },
+ {
+  "dup": "snes9x-004",
+  "canonical": "ares-008",
+  "why": "Both give the second worker bigger slices per turn"
+ },
+ {
+  "dup": "dolphin-186",
+  "canonical": "dolphin-102",
+  "why": "Both sleep on an event instead of spinning",
+  "note": "A signal that arrives while the worker runs must cause one more pass."
+ },
+ {
+  "dup": "pcsx2-037",
+  "canonical": "dolphin-102",
+  "why": "Both replace polling with an event that the producer signals"
+ },
+ {
+  "dup": "mgba-093",
+  "canonical": "dolphin-017",
+  "why": "Both take a snapshot and do the slow work on a worker"
+ },
+ {
+  "dup": "duckstation-325",
+  "canonical": "dolphin-017",
+  "why": "Both copy the data and write it on a worker",
+  "note": "Wait for a pending save before the file is opened again and at shutdown."
+ },
+ {
+  "dup": "ppsspp-203",
+  "canonical": "rocksdb-047",
+  "why": "Both skip work whose result nobody reads"
+ }
+]

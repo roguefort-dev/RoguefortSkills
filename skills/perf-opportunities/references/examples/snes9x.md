@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (64 cards)
+# Before/after examples for snes9x cards (66 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -127,6 +127,28 @@ function sample_pair(x, i, t, out):                  // x interleaved: both chan
         out[ch] = k0 * b + k1 * (c - a) + k2 * (d - b) + k3 * c
 // 1.55-1.6x, clamping and position update included
 // differs by rounding of the lower precision: listen, or compare with a reference
+```
+
+## snes9x-016 — Pace a producer by nudging its rate, not by blocking
+
+### Generic form
+Before:
+```text
+function make_audio(ring, src):
+    while ring_free(ring) < len(src):
+        sleep_ms(1)                          // the whole program follows the sound card's jitter
+    push_all(ring, src)
+```
+After:
+```text
+function make_audio(ring, src):              // the resampler keeps its position between calls
+    middle = floor(len(ring.data) / 2)
+    off = (middle - ring_used(ring)) / middle            // -1 full ... +1 empty
+    ratio = 1 + (off * 0.005)                // at most 0.5%: nobody hears it
+    out = resample(src, ratio)               // about ratio * len(src) samples
+    push_all(ring, view(out, 0, min(len(out), ring_free(ring))))     // full: drop the rest
+// simulated with a drain rate off by 0.3%: the buffer settles, no sleep, no gap in 20,000 blocks
+// corrects at most 0.5% of difference; a larger one still runs into a limit
 ```
 
 ## snes9x-023 — Skip a processing pass that a later stage already performs
@@ -585,6 +607,31 @@ pop():                                       // one consumer thread
     head.store(h + 1, release)               // hands the slot back
 // two threads: 3.5-10x against the shared count, 12-17x against a mutex
 // exactly one producer and one consumer
+```
+
+## snes9x-077 — Pace with an accumulating deadline, not "now + period"
+
+### Generic form
+Before:
+```text
+function pace(clock):                        // PERIOD: 16,639 us
+    work_until = clock.last + PERIOD
+    while clock_us() < work_until:
+        sleep_us(500)
+    clock.last = clock_us()                  // every wait is a little late, and it adds up
+```
+After:
+```text
+function pace(clock):                        // clock.due starts at the first time + PERIOD
+    now = clock_us()
+    if now - clock.due > 5 * PERIOD:
+        clock.due = now                      // after a long stop: do not race to catch up
+    while now < clock.due:
+        sleep_us(min(500, clock.due - now))
+        now = clock_us()
+    clock.due += PERIOD                      // from the plan, not from the clock
+// simulated, sleeps up to 0.2 ms late: 3,606 frames in 60 s where 3,605 are due, not 3,542
+// a source that has a clock of its own, such as a sound card, needs its own pace
 ```
 
 ## snes9x-085 — Make pipeline barriers as narrow as possible

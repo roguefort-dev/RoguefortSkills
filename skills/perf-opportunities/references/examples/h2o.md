@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (34 cards)
+# Before/after examples for h2o cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -838,6 +838,56 @@ write:
     lock(m);  shared_config = new;  add_release(version, 1);  unlock(m)
 ```
 
+## h2o-092 — Encode the owner (thread, node) in server-issued IDs for stateless forwarding
+
+### Generic form
+Before:
+```text
+function owner_of(table, id):
+    lock(table.mutex)                        // shared by all threads
+    t = get(table.owner, id)
+    unlock(table.mutex)
+    return t                                 // none if unknown
+```
+After:
+```text
+function new_id(me, serial):                 // me: thread number, below 256
+    return encrypt((serial * 256) + me)      // a secret block cipher over the whole id
+function owner_of(id, threads):
+    t = decrypt(id) % 256
+    if t >= threads:
+        return none                          // not ours, or forged
+    return t                                 // only the owner looks the connection up
+// 1.6-1.9x with one thread, 30x with eight that shared one locked table; a cipher of 8 cheap rounds
+// without encryption, clients could choose the thread that they load
+```
+
+## h2o-096 — Run the most recently readied work first (LIFO) for cache locality
+
+### Generic form
+Before:
+```text
+function run_ready(q):                       // q.items: ready connections, oldest first
+    n = len(q.items)
+    for i in 0..n:
+        handle(pop_front(q.items))           // touched longest ago: out of the cache by now
+```
+After:
+```text
+function make_ready(q, c):
+    c.next = q.top                           // one pointer inside the object
+    q.top = c
+function run_ready(q):
+    c = q.top
+    q.top = none                             // take this batch; later ones wait for the next
+    while c != none:
+        next = c.next                        // handle may queue c again
+        handle(c)
+        c = next
+// 0.7-1.2x for connections of 16 cache lines, depending on the set-up: measure before you change it
+// differs: newest first, so order must not matter
+```
+
 ## h2o-097 — Lazy one-time init with an acquire-load fast path
 
 ### Generic form
@@ -862,6 +912,36 @@ if v == EMPTY:
     store_release(slot[k], v)
   unlock(m)
 return v
+```
+
+## h2o-098 — Hold stable element pointers, not indexes into a vector another thread may grow
+
+### Generic form
+Before:
+```text
+function add_slot(t):                        // t.slots: a growing array of structs
+    lock(t.mutex)
+    append(t.slots, {value: 0})              // may move all elements
+    i = len(t.slots) - 1
+    unlock(t.mutex)
+    return i
+function bump(t, i):
+    lock(t.mutex)                            // else the array may move during the access
+    t.slots[i].value += 1
+    unlock(t.mutex)
+```
+After:
+```text
+function add_slot(t):                        // t.slots: an array of pointers, to list them all
+    s = {value: 0}                           // its own block: it never moves
+    lock(t.mutex)
+    append(t.slots, s)
+    unlock(t.mutex)
+    return s
+function bump(s):                            // called by the one thread that owns s
+    s.value += 1                             // others read it with an atomic load
+// 2x with one thread, 14x with eight that shared the lock of the array
+// costs one more block per element; an element may be freed only after its last reader
 ```
 
 ## h2o-101 — Give every event-loop turn a work budget per source

@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (227)
+# PCSX2 — technique cards (226)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -209,14 +209,6 @@ Why it is faster: —
 Applies elsewhere: SQLite `SQLITE_OPEN_NOMUTEX`, `StringBuilder` instead of `StringBuffer`, `Rc` instead of `Arc` in Rust, non-atomic refcounts in single-threaded runtimes.
 Watch out: —
 Seen in PCSX2: GSdx stopped passing `D3DCREATE_MULTITHREADED` to DX9 and now sets `D3D10/11_CREATE_DEVICE_SINGLETHREADED`, since only the GS thread uses the device. 0b6ed4bc1 2009-07 “GSdx: Disabled requesting of thread safe D3D devices. This is a speedup” • Also seen in memcached (memcached-082): 56b8339e06 2007-04-16 `do_*` functions hold the logic and `mt_*` wrappers add locks. In single-threaded builds the macros map straight to `do_*` and `STATS_LOCK()` compiles to nothing ("the most CPU-efficient mode"). a9dcd9aceb 2008-04-28 later drops the single-threaded build. • f4c550f664 2016-12-31 Splits `cache_alloc`/`cache_free` into lock wrappers around `do_cache_alloc`/`do_cache_free`. Per-worker suffix and IO caches call the unlocked versions ("pools are per-thread however"). • 1276ad27dd 2018-02-16 Main and worker libevent bases are created with `EVENT_BASE_FLAG_NOLOCK`. d22b66483b 2020-06-10 The proxy IO thread's base is also NOLOCK, because it owns its backends outright.
-
-### pcsx2-037 — Block on events instead of sleep-polling, and use fine timer resolution
-Lens: concurrency · Source: PCSX2
-Principle: Sleep-and-recheck loops either waste CPU when they spin or add latency when they oversleep, and coarse OS timer granularity makes it worse. Wait on an event that the producer signals, put idle threads to sleep when there's nothing to do, and raise the timer resolution so the remaining short sleeps are accurate.
-Why it is faster: —
-Applies elsewhere: condition variables instead of `while(!ready) sleep(1)`, epoll/kqueue instead of polling sockets, frame limiters in games and media players.
-Watch out: —
-Seen in PCSX2: The cdvdGigaherz read thread now waits on `hRequestComplete` instead of sleeping, and sleeps 10 ms when the tray is empty or open instead of spinning. The framelimiter's sleep mode was reworked, and `EnableHiresScheduler` calls `timeBeginPeriod` on Windows. f64876203 2009-10 “Replaced a thread sleep with an Event when waiting on pending events (speedup)” · 27174c3f5 2009-10 “Added timeBeginPeriod() to improve the Win32 kernel scheduler resolution”
 
 ### pcsx2-038 — Leave thread placement to the OS after a pinned measurement
 Lens: platform · Source: PCSX2
@@ -1791,7 +1783,7 @@ Lens: concurrency · Source: PCSX2
 Principle: Give each thread every Nth band of scanlines, so the load stays balanced without locking pixels and every thread can process the same primitive list. Allocate the shared per-draw data from a ring-shaped heap that one producer writes and many consumers free roughly in order, so per-draw allocation stays cheap.
 Why it is faster: —
 Applies elsewhere: sort-middle tiled rendering, and arena or region allocators for per-frame data.
-Watch out: —
+Watch out: Measured: 0.6x of whole bands when the triangles are spread evenly.
 Seen in PCSX2: `GSRasterizerList` keeps a `m_scanline` ownership table (`m_thread_height` rows per band) and `GSJobQueue<GSRingHeap::SharedPtr<GSRasterizerData>, 65536>` workers. `IsOneOfMyScanlines()` gates the work for each primitive. `GSRingHeap` is documented as "A ring buffer pretending to be a heap… one producer… multiple consumer threads". current code: pcsx2/GS/Renderers/SW/GSRasterizer.h, pcsx2/GS/GSRingHeap.h
 
 ### pcsx2-295 — Select vector operations from template-constant masks

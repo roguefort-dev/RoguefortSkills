@@ -1,4 +1,4 @@
-# Lens: allocation (415 techniques)
+# Lens: allocation (414 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -27,7 +27,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-078 | Use a fixed-capacity stack array instead of a growable vector on hot paths | If an upper bound on the size is known, a local array with a count avoids heap allocation, the capacity check on each push and the destructor.
 - dolphin-103 | Allocate buffers at the alignment the consumer wants | SIMD loads and stores are fastest on 16-byte-aligned addresses, and some drivers can only DMA straight from page-aligned memory. (also: TigerBeetle, PostgreSQL)
 - dolphin-140 | Move containers through queues instead of copying them | Pushing a `std::vector` into a queue by const reference deep-copies its heap buffer, and popping by assignment copies it again.
-- dolphin-169 | Pool expensive resources and expire them by age | Creating and destroying GPU textures or other driver objects is costly and often repeats every frame. (also: DuckStation, PCSX2)
+- dolphin-169 | Pool expensive resources and expire them by age | Creating and destroying GPU textures or other driver objects is costly and often repeats every frame. (also: DuckStation, PCSX2, PPSSPP)
 - dolphin-224 | Tune object pools so steady-state work doesn't churn | A pool that refuses to hand out recently used objects, or that discards caches when the configuration flips, forces fresh allocations in a cycle.
 - dolphin-235 | Avoid incidental copies and heap allocations of static data | Iterating a map by value copies every key and string. (also: mGBA)
 - dolphin-260 | Write straight into the output buffer, and skip buffers for data you'll reuse | Building data in a growing temporary vector and then copying it into the final output means repeated reallocations plus one extra full copy.
@@ -291,7 +291,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-096 | Shrink the per-allocation header; tag metadata in spare bits | Cut the header on every small allocation to one word, and use the spare low bits of aligned values to encode which allocator owns the chunk and where its block starts.
 - postgresql-097 | Tune size classes to the real request mix | Power-of-two size classes can waste up to half of each request. (also: memcached)
 - postgresql-098 | Account for real memory use and cap sizes by the budget | Charge memory budgets with what allocations really cost, including headers, rounding and container overhead, and cap any upfront sizing at the budget rather than trusting an estimate. (also: RocksDB)
-- ppsspp-078 | Pool expensive handles and reuse them by key | Creating a driver object (buffer name, surface, context) costs a round trip or an allocation inside the driver.
 - ppsspp-085 | Avoid the heap for transient or borrowed data | Data that only needs to live while a source buffer or a call is alive should not get its own heap block.
 - ppsspp-109 | Parse and split without temporary allocations | Stream abstractions and temporary copies allocate and copy for every token. (also: Aeron, curl)
 - ppsspp-110 | Allocate large buffers on first use, free when idle | Static or eager allocation of big tables uses memory, and often startup time, even when the feature is off. (also: curl)

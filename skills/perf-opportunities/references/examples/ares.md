@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (36 cards)
+# Before/after examples for ares cards (39 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -36,6 +36,32 @@ After:
 while not interrupt_pending(now): now += 16  // wakes up to 15 units late
 // 16-32x fewer nanoseconds spent waiting, for waits of 1,000 and 100,000 units
 // if the wake-up time is known, jump: now = max(now, next_event)
+```
+
+## ares-005 — Cooperative threads that sync only when one side gets ahead
+
+### Generic form
+Before:
+```text
+function run(main, other, end):              // both have a clock; step() runs one instruction
+    while main.clock < end:
+        main.step()
+        while other.clock < main.clock:      // switches after every instruction
+            other.step()
+```
+After:
+```text
+function catch_up(main, other):              // call before main reads or writes state of other
+    while other.clock < main.clock:
+        other.step()
+function run(main, other, end):              // main.step calls catch_up where it touches other
+    while main.clock < end:
+        main.step()
+        if main.clock - other.clock > MAX_LEAD:
+            catch_up(main, other)            // backstop, for events that other raises by itself
+    catch_up(main, other)
+// a switch between two threads cost 26-54 ns, so this pays when a step is shorter than that
+// no gain (0.7-1.0x) when step is a plain call on the same thread
 ```
 
 ## ares-007 — Absolute timestamps with a precomputed per-thread step scale
@@ -227,6 +253,31 @@ function run_block(pc, count):
 // 0.84-1.0x for a regular encoding that takes a few shifts: the indirect calls cost the same as before
 // it pays for irregular encodings, slow fetches (address translation, checks), or as a base for fused operations
 // a write to memory[pc..pc + count] must drop the block
+```
+
+## ares-046 — Drive subordinate components with catch-up loops instead of threads
+
+### Generic form
+Before:
+```text
+function run(main, parts, steps):            // each part is a coroutine or a thread
+    for i in 0..steps:
+        t = main.step()
+        for p in parts:
+            p.time_owed += t
+            resume(p)                        // a switch there and back, often for nothing
+```
+After:
+```text
+function run(main, parts, steps):            // p.debt starts at 0; parts are plain objects
+    for i in 0..steps:
+        t = main.step()
+        for p in parts:
+            p.debt -= t
+            while p.debt < 0:
+                p.debt += p.step()           // returns the time that the step took, above 0
+// 27-56x per hand-over: 1 ns for a call instead of 26-54 ns between two spinning threads
+// a part that has to stop in the middle of a step needs a coroutine after all
 ```
 
 ## ares-048 — Key a compilation cache by content hash so swapped-in code is reused
@@ -445,6 +496,40 @@ function kernel(d, groups, m):
             d[base + m + j] = d[base + j] - t
             d[base + j] = d[base + j] + t
 kernel(d, groups, m)
+```
+
+## ares-089 — Cut a batch short when something needs attention
+
+### Generic form
+Before:
+```text
+function run_batch(cpu):
+    left = BATCH
+    while left > 0:
+        cpu.step()                           // may raise cpu.pending
+        left -= 1
+    if cpu.pending:                          // seen up to BATCH steps late
+        cpu.pending = false
+        handle_event(cpu)
+```
+After:
+```text
+function raise_event(cpu):                   // called from inside step
+    cpu.pending = true
+    cpu.left = 0                             // the batch ends after the current step
+function run_batch(cpu):                     // returns the steps done, for the caller's clock
+    cpu.left = BATCH
+    done = 0
+    while cpu.left > 0:
+        cpu.left -= 1                        // before step, so that raise_event wins
+        cpu.step()
+        done += 1
+    if cpu.pending:
+        cpu.pending = false
+        handle_event(cpu)
+    return done
+// an event is handled after the current step instead of up to BATCH - 1 steps later
+// costs nothing when no event comes: the loop tests left anyway
 ```
 
 ## ares-091 — Move per-step invariant maintenance to the writers

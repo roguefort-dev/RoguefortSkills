@@ -1,4 +1,4 @@
-# melonDS — technique cards (120)
+# melonDS — technique cards (118)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### melonds-NNN " melonds.md
 
@@ -128,7 +128,7 @@ Principle: At a natural sync point, copy the state a consumer thread needs into 
 Why it is faster: —
 Applies elsewhere: double-buffered game state between simulation and render threads, RCU in the Linux kernel, immutable config objects swapped atomically.
 Watch out: —
-Seen in melonDS: At VBlank, `GPU3D::VBlank` latches `RenderDispCnt`, `RenderAlphaRef`, `RenderToonTable`, `RenderEdgeTable`, the fog tables and the clear attributes, and the renderer reads only those `Render*` copies (`9fe24cb1`). Hardware latches these registers too, and copying them also gave the later render thread data the CPU side wouldn't overwrite. In the frontend, the emulator thread `memcpy`s the framebuffer into `ScreenBuffer` and the UI draws from that copy, replacing a commented-out `ScreenMutex` (`0aa3434e`). 9fe24cb1 2017-05 “latch 3D registers upon VBlank” · 0aa3434e 2017-09 “double-buffer framebuffer, eliminates artifacts”
+Seen in melonDS: At VBlank, `GPU3D::VBlank` latches `RenderDispCnt`, `RenderAlphaRef`, `RenderToonTable`, `RenderEdgeTable`, the fog tables and the clear attributes, and the renderer reads only those `Render*` copies (`9fe24cb1`). Hardware latches these registers too, and copying them also gave the later render thread data the CPU side wouldn't overwrite. In the frontend, the emulator thread `memcpy`s the framebuffer into `ScreenBuffer` and the UI draws from that copy, replacing a commented-out `ScreenMutex` (`0aa3434e`). 9fe24cb1 2017-05 “latch 3D registers upon VBlank” · 0aa3434e 2017-09 “double-buffer framebuffer, eliminates artifacts” • Also seen in melonDS (melonds-102): The threaded software rasterizer had to finish by scanline 144, when real hardware stops reading texture VRAM. Textures are now read from the `VRAMFlat_*` snapshot, which is updated only at frame start, so `4a280682` moved `GPU3D::VCount144()` to the later sync point, as the comment explains (“we cache the entire texture memory anyway”). `b78bc4cb` fixed the thread's semaphores (`Semaphore_Reset(Sema_RenderStart)`, “otherwise more than one frame can be queued up”) and moved the 3D-line fetch after the capture latch. 4a280682 2021-01 “the rasteriser doesn't have to be done on line 144 thanks to the VRAM cache” · b78bc4cb 2021-01 “fixes to the threadedness of the sw rasteriser...”
 
 ### melonds-026 — Keep a neighbour-dependent pass streaming by lagging it one row
 Lens: memory-layout · Source: melonDS
@@ -209,14 +209,6 @@ Why it is faster: —
 Applies elsewhere: `CMAKE_BUILD_TYPE` defaults, `cargo build --release` in install docs, `NODE_ENV=production` for bundlers.
 Watch out: —
 Seen in melonDS: `CMakeLists.txt` gained `set(CMAKE_BUILD_TYPE Release)`. af5fb2e8 2017-06 “add optimization to cmake build”
-
-### melonds-040 — Synchronize coarse-grained when you can
-Lens: concurrency · Source: melonDS · Also: ares
-Principle: When two components run interleaved and resync at a fixed quantum, every resync costs dispatch overhead and cache warm-up. A larger quantum spreads that cost over more useful work. Precise events still cut a slice short, so the larger quantum only changes the default upper bound.
-Why it is faster: —
-Applies elsewhere: batch size in message consumers, the flush interval of a write-behind cache, the time slice of a cooperative scheduler, lockstep tick rate in multiplayer simulations.
-Watch out: —
-Seen in melonDS: `kMaxIterationCycles`, the longest the ARM9 and ARM7 can run before swapping when no event is pending, went from 16 to 64. `NextTarget()` still clamps the slice to the earliest scheduled event. 49b2f8d9 2019-06 “raise kMaxIterationCycles to 64” • Also seen in ares (ares-040): `md::CPU::wait()` called `Thread::synchronize()` on every bus wait. It now decrements `cyclesUntilSync` and syncs only when it reaches ≤0, adding `minCyclesBetweenSyncs` each time: 4 CPU cycles for the Mega Drive and Mega CD, 40 for the 32X. The commit notes that the dot renderer gains nothing from syncing more often than about a pixel. `M32X::SH7604::step` uses the same countdown before syncing the two SH-2s with the 68K. 8e94e664c 2021-08 “md: optimize how often we sync the cpu with other components.” · 2380e62c7 2021-08 “md: fix sync to be in terms of cpu cycles” · cbfd7ed27 2022-09 “m32x: unify interpreter/recompiler sync timing” • Also seen in ares (ares-132): `CPU::instruction()` now returns whether to synchronize. On the JIT path the budget is recomputed only when `Thread::clock >= jitClockTarget`, as `min(JitInterleaving, timerDelta, queueDelta)`. `Accuracy::CPU::JitInterleaving` is a constexpr tuning knob. 8b4f1fa16 2026-05 “n64: CPU now has configurable interleaving with the rest of the hardware”
 
 ### melonds-042 — Overlay several exit flags on one word and test them together
 Lens: branching-fast-paths · Source: melonDS
@@ -529,14 +521,6 @@ Why it is faster: —
 Applies elsewhere: `std::sort` with a comparator type versus `qsort` with a function pointer, Rust generics versus `dyn Trait`, pixel-format-specialized blitters in SDL and Skia, and per-dtype kernels in NumPy/PyTorch.
 Watch out: —
 Seen in melonDS: `GPU2D` used to set a `DrawPixel` member pointer (`DrawPixel_Accel`/`_Normal`) and call it per pixel. Now `DrawBG_Text/Affine/Extended/Large` and `InterleaveSprites` take `template<bool mosaic, DrawPixel drawPixel>`, chosen once per layer by the `DoDrawBG` macros. `DMA::Run9/Run7` similarly dropped the `BusRead16/BusWrite32` function pointers for `template <int ConsoleType>`, calling `DSi::ARM9Write16` or `NDS::ARM9Write16` directly per unit transferred. 690eed9e 2020-11 “GPU2D: don't an indirect call in tight loops” · 842379c4 2020-11 “harmless DMA micro optimisation”
-
-### melonds-102 — Snapshot shared inputs so a worker thread gets more slack
-Lens: concurrency · Source: melonDS
-Principle: A producer/consumer pipeline is limited by how early the worker can start and how late the result is needed. If the worker reads from a private snapshot instead of live shared state, producers can keep mutating, and the hand-off point can move to the last moment the output is needed. Re-arm synchronization so stale work can't queue up.
-Why it is faster: —
-Applies elsewhere: triple buffering in game engines (simulation, render, present), RCU, Postgres MVCC snapshots letting readers run alongside writers, and audio engines rendering into a ring buffer ahead of the device callback.
-Watch out: —
-Seen in melonDS: The threaded software rasterizer had to finish by scanline 144, when real hardware stops reading texture VRAM. Textures are now read from the `VRAMFlat_*` snapshot, which is updated only at frame start, so `4a280682` moved `GPU3D::VCount144()` to the later sync point, as the comment explains (“we cache the entire texture memory anyway”). `b78bc4cb` fixed the thread's semaphores (`Semaphore_Reset(Sema_RenderStart)`, “otherwise more than one frame can be queued up”) and moved the 3D-line fetch after the capture latch. 4a280682 2021-01 “the rasteriser doesn't have to be done on line 144 thanks to the VRAM cache” · b78bc4cb 2021-01 “fixes to the threadedness of the sw rasteriser...”
 
 ### melonds-105 — Recompute derived state only when its inputs actually change
 Lens: laziness · Source: melonDS · Also: mGBA

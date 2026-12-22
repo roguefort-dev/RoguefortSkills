@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (95 cards)
+# Before/after examples for duckstation cards (98 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -417,6 +417,46 @@ function present(src):
     unmap_texture()
 // 2.4x, native build 28x, for 65,536 pixels in normal memory
 // the texture row must have the same width as src here; otherwise convert row by row
+```
+
+## duckstation-082 — Hold locks only for the hand-off, and skip them when there is nothing to take
+
+### Generic form
+Before:
+```text
+function run_posted(q):                      // consumer, every frame
+    loop:
+        lock(q.mutex)                        // once per item, and once when there is none
+        f = none
+        if len(q.items) > 0:
+            f = pop_front(q.items)
+        unlock(q.mutex)
+        if f == none:
+            return
+        f()
+```
+After:
+```text
+private = []                                 // keeps its memory from frame to frame
+function post(q, f):
+    lock(q.mutex)
+    append(q.items, f)
+    store_release(q.count, len(q.items))
+    unlock(q.mutex)
+function run_posted(q):
+    if load_acquire(q.count) == 0:           // a stale 0 only delays an item by one frame
+        return
+    lock(q.mutex)
+    spare = private
+    private = q.items                        // swap: the lock is held for a few stores
+    q.items = spare
+    store_release(q.count, 0)
+    unlock(q.mutex)
+    for f in private:                        // f may post again: it runs in the next frame
+        f()
+    clear(private)
+// 10x or more for an empty queue, 1.5x for 1 item, 6x for 16
+// differs: an item posted by f runs in the next frame, not in this one
 ```
 
 ## duckstation-099 — Two-level sparse table with pre-biased pointers
@@ -1008,6 +1048,53 @@ After:
 cxx_flags = -O2 -fno-exceptions -fno-rtti
 # MSVC: leave out /EHsc, add /GR- and define _HAS_EXCEPTIONS=0
 # offer both as build options for users who link code that needs them
+```
+
+## duckstation-186 — Spin briefly, then sleep, and wake the consumer only once enough work has built up
+
+### Generic form
+Before:
+```text
+function push(q, x):                         // producer
+    append(q.items, x)
+    sem_post(q.sem)                          // a system call per item
+function consume(q):
+    loop:
+        sem_wait(q.sem)
+        if len(q.items) == 0:
+            return                           // the stop signal
+        handle(pop_front(q.items))
+```
+After:
+```text
+function push(q, x):                         // q.items: a single-producer ring
+    append(q.items, x)
+    if len(q.items) >= BATCH:
+        kick(q)
+function kick(q):                            // also at sync points: the consumer may sleep on a rest
+    if exchange(q.asleep, 0) == 1:           // needs a full barrier after the append
+        sem_post(q.sem)
+function stop(q):
+    store_release(q.stopping, 1)
+    kick(q)
+function consume(q):
+    loop:
+        spins = 0
+        while len(q.items) == 0 and load_acquire(q.stopping) == 0 and spins < SPINS:
+            cpu_pause()
+            spins += 1
+        if len(q.items) == 0:
+            if load_acquire(q.stopping) == 1 and len(q.items) == 0:
+                return                       // in this order: the last item came before the flag
+            store_ordered(q.asleep, 1)       // full barrier, then look ONCE MORE
+            if len(q.items) > 0 or load_ordered(q.stopping) == 1:
+                if exchange(q.asleep, 0) == 1:
+                    continue                 // nobody posted: no need to sleep
+            sem_wait(q.sem)
+            continue
+        handle(pop_front(q.items))
+// 5-9x per item when items come without a pause, 0.6-2.4x when they come 100 ns apart
+// fewer than BATCH items stay queued until kick: call it wherever somebody needs the result
 ```
 
 ## duckstation-187 — Carry payloads inline in the queue instead of heap-allocated closures
@@ -2346,6 +2433,39 @@ worker:
         run(job)
 each time work appears:
     lock(m); queue.push(job); unlock(m); signal(cv)
+```
+
+## duckstation-326 — Produce directly into the shared ring buffer, and move heavy transforms to the consumer thread
+
+### Generic form
+Before:
+```text
+function play(ring, src):                    // producer
+    tmp = make_samples(src)                  // staging buffer
+    if len(tmp) > ring_free(ring):
+        return                               // full: drop
+    for x in tmp:                            // second pass over the data
+        ring.data[ring.write % len(ring.data)] = x
+        ring.write += 1
+```
+After:
+```text
+scratch = array(MAX_BLOCK)
+function play(ring, src):                    // len(src) <= MAX_BLOCK
+    pos = 0
+    n = len(src)
+    used = ring.write - load_acquire(ring.read)
+    if len(ring.data) - used < n:
+        make_samples_into(scratch, 0, src, 0, n)     // full: keep the producer's state right, drop
+        return
+    while pos < n:                           // two rounds when the span wraps
+        at = (ring.write + pos) % len(ring.data)
+        span = min(n - pos, len(ring.data) - at)
+        make_samples_into(ring.data, at, src, pos, span)
+        pos += span
+    store_release(ring.write, ring.write + n)
+// 6x per sample for a cheap conversion, more in a native build; little when making a sample is slow
+// the consumer must never see a write position ahead of the data
 ```
 
 ## duckstation-331 — Coalesce many small scattered writes into a few block writes at load time

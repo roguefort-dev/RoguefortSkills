@@ -1,4 +1,4 @@
-# Lens: concurrency (490 techniques)
+# Lens: concurrency (479 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -31,7 +31,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-074 | Schedule context-switch code for the pipeline | A context switch saves one register set and loads another.
 - ares-086 | Give low-importance components coarse time slices | In a cooperative scheduler, each context switch has a fixed cost.
 - ares-087 | Tiered synchronization budgets between cooperating threads | Synchronizing every participant on every step is correct but slow.
-- ares-088 | Synchronize at communication points, not every tick | Two concurrently simulated agents only need to agree on time when one of them observes the other.
 - ares-089 | Cut a batch short when something needs attention | If a worker runs a batch of N units between checkpoints, give it a way to zero its remaining budget when an event comes up that the batch boundary would otherwise delay, such as a deferred interrupt or a…
 - ares-138 | Overlap work and wait only when its result is consumed | Hand the expensive operation to a worker thread and keep going. (also: TigerBeetle, Filament, mold, esbuild)
 - ares-139 | Prefetch the predicted next item on a background thread | If the next input can usually be predicted, decode it on a worker thread while the current one is used.
@@ -41,14 +40,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-071 | Save the few input lines a neighbour will overwrite so rows can run in parallel | An in-place filter makes each row depend on the row before it, because the neighbour overwrites samples the filter still reads.
 - dav1d-076 | Track out-of-order completion with a bitmap and read the finished prefix with one bit scan | When units finish in any order but consumers need to know how many leading units are complete, set one bit per unit with an atomic OR.
 - dolphin-014 | Run the work on the calling thread instead of handing it off | If thread A only starts thread B and then sleeps in a loop until B finishes, the second thread adds a context switch and sleep latency and runs nothing in parallel. (also: LZ4, Rayon)
-- dolphin-017 | Snapshot the data, then do slow I/O on a background thread | Disk writes, compression and image encoding can stall a real-time loop for hundreds of milliseconds. (also: DuckStation)
+- dolphin-017 | Snapshot the data, then do slow I/O on a background thread | Disk writes, compression and image encoding can stall a real-time loop for hundreds of milliseconds. (also: DuckStation, mGBA)
 - dolphin-064 | Shrink lock scope to the work that actually shares data | Taking a lock around the whole loop iteration, or on every producer write "just for safety", serializes threads that could run in parallel and adds an atomic operation per call.
 - dolphin-102 | Block on an event instead of spinning, and choose yields by measurement | A thread that loops on a shared variable waiting for another thread burns a whole core and competes with the thread it is waiting for. (also: PCSX2, ares, Flycast, PostgreSQL, Snes9x, DuckStation)
 - dolphin-133 | Move a self-contained job onto its own thread | A substantial job that runs synchronously on the main thread adds its full latency there. (also: PPSSPP)
 - dolphin-182 | Single-producer/single-consumer lock-free queue for cross-thread events | If one thread posts work and one thread drains it, a linked FIFO where the producer only writes the tail and the consumer only reads the head needs no lock.
 - dolphin-183 | Atomics with a lock-free fast path instead of mutexes for simple shared state | A counter or flag shared between threads doesn't need a mutex. (also: Envoy, NATS, mGBA)
 - dolphin-185 | Answer "which thread am I?" with a thread-local flag | Comparing `std::this_thread::get_id()` against a stored id, plus a joinable check, costs more than reading one thread-local bool set when the thread starts. (also: Rayon)
-- dolphin-186 | Sleep on a condition variable instead of spinning when cores are scarce | Busy-waiting cuts wakeup latency but takes a whole core.
 - dolphin-187 | One request queue instead of per-feature polled flags | Polling separate "is there a request?" flags each loop iteration grows with every feature and adds latency.
 - dolphin-265 | Pick the lightest synchronization the access pattern allows | A variable that is always accessed under a mutex doesn't also need to be atomic, because the mutex already orders the accesses. (also: Kafka, jemalloc, Tokio)
 - dolphin-274 | Overlap reading the next chunk with processing the current one | If several independent digests (or other passes) run serially over one data stream, the stream is limited by the slowest pass plus the read time.
@@ -57,7 +55,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-298 | Replace a mutex-guarded queue with a single-producer/single-consumer ring | If exactly one thread produces and one consumes, a lock-free SPSC queue built on atomic indices removes the mutex entirely. (also: PCSX2, PPSSPP)
 - dolphin-318 | Build off-lock, then swap under the lock | If a shared structure is rebuilt from scratch, build it in a local variable without holding the lock, then take the lock only to swap it in.
 - dolphin-324 | Drain a shared queue into a private buffer in batches | When a consumer polls a lock-protected queue one item at a time, take the lock only when its private buffer runs dry, and swap the whole shared queue in at once. (also: libuv, memcached, Varnish)
-- dolphin-326 | Let other threads post to a single-threaded structure through a side queue | Keep a hot data structure owned by one thread with no locks.
+- dolphin-326 | Let other threads post to a single-threaded structure through a side queue | Keep a hot data structure owned by one thread with no locks. (also: Varnish)
 - duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep, mold, esbuild)
 - duckdb-134 | Partition by key hash so every shared piece has exactly one owner | Scatter data by a few bits of the key hash into partitions. (also: mold)
 - duckdb-136 | Skip locks the data model makes unnecessary | If data is immutable after a point (sealed, finalized, read-only), or a cheap atomic flag can show that nothing has changed, read it without the mutex. (also: jemalloc, NATS)
@@ -74,7 +72,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-148 | Give each thread its own copy of internally locked or shared objects | Library objects that lock internally (regex engines, RNGs, formatters) or are shared through atomic refcounts serialize threads.
 - duckdb-149 | Cache- and NUMA-affine work assignment | On many-socket machines, give each worker the morsels whose data sits in its caches or on its memory node.
 - duckstation-040 | Use one ring buffer between producer and consumer, and notify outside the lock | A queue of fixed-size buffers adds latency, because data waits until a whole buffer is full, and it needs bookkeeping.
-- duckstation-080 | Offload heavy consumers through a single-producer ring buffer | Split a subsystem into a producer that only records variable-sized commands into a ring buffer and a consumer thread that executes them. (also: PCSX2)
+- duckstation-080 | Offload heavy consumers through a single-producer ring buffer | Split a subsystem into a producer that only records variable-sized commands into a ring buffer and a consumer thread that executes them. (also: PCSX2, mGBA)
 - duckstation-082 | Hold locks only for the hand-off, and skip them when there is nothing to take | Do expensive work, such as resampling or formatting, outside the critical section, and lock only to move data in or out.
 - duckstation-083 | Use a condition variable rather than a pipe for in-process signaling | Signaling between threads with a pipe and `poll()` costs syscalls, file descriptors and kernel buffer traffic.
 - duckstation-118 | Keep a parallel CPU replica of GPU-side state to avoid readbacks | If the CPU occasionally needs data that the GPU produces, every readback stalls both sides.
@@ -92,7 +90,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-109 | Build shared state once on a coordinator, publish immutable snapshots to per-thread slots | Construct config, routing tables and derived structures on the main thread, freeze them, and post a pointer to every worker, which installs it in a thread-local slot. (also: memcached)
 - envoy-110 | Take shared locks at setup time, not on the request path | If an operation needs a global lock (interning a name, registering a metric), do it when the long-lived object is created and hand the request path a resolved handle.
 - envoy-111 | Shrink critical sections: swap queues out, move bookkeeping out, lock once per batch | Under a lock, do only what needs mutual exclusion.
-- envoy-113 | Remove synchronization from state that is single-threaded or immutable after startup | Once thread affinity is established, delete locks around state only one thread touches, and make the common type immutable so only a rare mutable variant pays for locking.
+- envoy-113 | Remove synchronization from state that is single-threaded or immutable after startup | Once thread affinity is established, delete locks around state only one thread touches, and make the common type immutable so only a rare mutable variant pays for locking. (also: Varnish)
 - envoy-115 | Lock only on the final refcount release; CAS everything else | When a refcounted object can be found and resurrected through a locked registry, only the 1 to 0 transition must take the lock.
 - envoy-120 | Give each thread its own timer instead of broadcasting periodic updates | If every worker needs a periodic refresh, let each run its own timer rather than having the main thread post to all of them.
 - envoy-121 | Match worker count and placement to the CPUs you actually have | Size the worker pool from the real CPU budget (affinity mask and cgroup quota), pin workers to distinct CPUs, and steer each connection to the worker on the CPU that received it.
@@ -144,7 +142,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-135 | Reserve references in bulk inside the pointer word | An atomic shared pointer can carry a small local count next to the address.
 - folly-138 | Protect the next node before letting go of the current one | Readers of a linked chain hold two protection slots and alternate them.
 - h2o-087 | Version-stamped thread-local copies of read-mostly shared state | Give each thread, log point or connection a cached copy of derived state tagged with the global generation number it was built from.
-- h2o-088 | Move blocking calls to helper threads that grow only when none are idle | Run unavoidable blocking work (DNS, OCSP fetches, cache flushes) on helper threads that post results back to the loop.
 - h2o-089 | Offload CPU-heavy operations asynchronously over a pipelined channel | Run expensive, rare-but-bursty operations (private-key signing) in another process or worker.
 - h2o-092 | Encode the owner (thread, node) in server-issued IDs for stateless forwarding | When the transport cannot pin a flow to a thread, embed the thread and node index in the identifiers you issue (encrypted).
 - h2o-093 | A small purpose-built event loop instead of a general framework | When the access patterns are known, write a minimal reactor over epoll, kqueue or poll, and do non-blocking work directly in the loop.
@@ -198,7 +195,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-104 | Run a single task directly, and use static assignment if there is at most one task per worker | Check the task count before involving the pool.
 - highway-105 | Pass the worker index as an argument rather than reading thread-local storage | The scheduler already knows on which worker a task runs.
 - jemalloc-089 | Pick a shard once per thread, by load, and cache the choice | Choose a shard on a thread's first use, preferring the one with the fewest current members, store the choice (including any per-class sub-shard) in thread-local storage, and skip selection on later calls. (also: Abseil)
-- jemalloc-090 | Split coarse locks by data domain and lock only where shared state is touched | Replace one big lock with one per independent structure (per size class, per pool, per list, per stats block), and take locks inside the handlers that mutate shared state rather than in a generic dispatcher.
+- jemalloc-090 | Split coarse locks by data domain and lock only where shared state is touched | Replace one big lock with one per independent structure (per size class, per pool, per list, per stats block), and take locks inside the handlers that mutate shared state rather than in a generic dispatcher. (also: RocksDB)
 - jemalloc-092 | Mark items as in-flight, drop the lock, process, then reinsert | To do slow work on items that must stay in a shared structure, first mark them taken under the lock so nobody else uses them, release the lock, do the work, and relock to return them.
 - jemalloc-096 | Put a small sharded cache in front of a contended central structure | Absorb allocation and free churn in a small, size-bucketed, per-shard (or per-owner) cache with its own fine-grained locks, refilled and flushed in batches from the central structure.
 - jemalloc-100 | Protect many small objects without a lock per object: lock bits, hashed lock pools, state in the index | Avoid a full mutex per element. Use a spare pointer bit as a tiny spin lock, or hash the object's address into a small fixed pool of real mutexes, or best of all, store a small state field next to the pointer… (also: Jolt Physics)
@@ -235,8 +232,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-061 | Derive the worker count from a memory budget by searching a cost model | Each worker brings buffers and state, so on machines with many cores the core count is a poor default.
 - melonds-024 | Pipeline a producer thread one row ahead with a counting semaphore | Work that is consumed in order, row by row, can be produced on another thread.
 - melonds-025 | Hand off a snapshot, not shared live state | At a natural sync point, copy the state a consumer thread needs into a private snapshot, then let the producer go on mutating its live copy.
-- melonds-040 | Synchronize coarse-grained when you can | When two components run interleaved and resync at a fixed quantum, every resync costs dispatch overhead and cache warm-up. (also: ares)
-- melonds-102 | Snapshot shared inputs so a worker thread gets more slack | A producer/consumer pipeline is limited by how early the worker can start and how late the result is needed.
 - melonds-130 | Grant peers a run-ahead budget instead of syncing every step | Lockstep simulation across processes is limited by how often each side blocks waiting for the other.
 - memcached-081 | Use atomics to avoid a lock, but drop them once a lock already covers the field | A reference count updated with atomic add or subtract lets a release skip the mutex. (also: dav1d)
 - memcached-085 | Per-worker hand-off queues with intrusive links | Give each worker thread its own inbound queue and node freelist instead of a global one, and embed the list link in the work object itself so handing it over allocates nothing.
@@ -259,8 +254,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-035 | Record a command stream, replay it on a worker thread | Split a cheap state-change producer from an expensive consumer: the producer appends small ordered records, another core replays them, and the two synchronise only at batch or frame boundaries.
 - mgba-038 | Wake consumers per batch, not per item | Each condition-variable signal costs a syscall and possibly a context switch. (also: Filament, Folly)
 - mgba-056 | Adaptive vsync: wait for the display only when ahead | If a frame is already late, present it immediately.
-- mgba-092 | Split producer and consumer with a ring buffer of change records, waking per batch | Put the expensive consumer on another core and feed it compact change records (dirty registers, dirty pages) through a ring buffer.
-- mgba-093 | Keep only the snapshot on the hot thread; offload processing | On the latency-critical thread, do only the minimum capture (a snapshot or a buffer swap), then signal a worker to do the heavy diffing, parsing or scanning.
 - mgba-094 | Remove thread hops that buy nothing | If a component's backend already runs asynchronously, wrapping it in another thread only adds blocking cross-thread calls, latency and deadlock risk.
 - mgba-129 | Render directly into a ring of buffers the device can read | When producer and consumer run on different processors, they should share N rotating buffers instead of one buffer plus a copy or a blocking fence.
 - mgba-136 | Drive consumers when data arrives, not from an unrelated clock | Coupling a consumer to an unrelated timer, such as feeding audio once per video frame, adds latency and jitter.
@@ -297,7 +290,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-120 | Stripe shared resources and use tryLock-and-move-on instead of blocking | Split a contended resource into N independent stripes. (also: Rayon)
 - netty-121 | Embed atomics in the owning object: field updaters or VarHandles instead of Atomic* wrappers | Declare a `volatile` primitive or reference field and operate on it through a static field updater (or VarHandle), instead of storing a separate `AtomicLong`/`AtomicReference` object per instance.
 - netty-122 | Split reference count: plain increments by the owner, atomic decrements by anyone | When only one thread acquires references but any thread may release them, keep two counters: a plain (or lazySet) "up" count written only by the owner, and an atomic "down" count.
-- nginx-102 | Shared-nothing workers: one single-threaded event loop per core, pinned | Run N independent worker processes (N = cores). (also: Envoy, H2O, memcached)
 - nginx-103 | Tame the thundering herd on shared listen sockets, and hand balancing to the kernel when it can do it | When many workers wait on one listening socket, make sure only one wakes per connection. (also: H2O)
 - nginx-104 | Let a saturated worker stop competing for new work | A worker near its capacity limit voluntarily skips the competition for new connections for a while, so less-loaded peers take them.
 - nginx-106 | Spin briefly with test-and-test-and-set and exponential pause, then sleep in the kernel | Make the uncontended lock a single CAS. Under contention, first read the lock word plainly and spin with doubling `pause` counts, but only on multi-CPU machines. If it is still held, block on a kernel… (also: jemalloc, Mesen2)
@@ -309,7 +301,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-114 | Tag handles with a generation bit to detect stale events cheaply | Store a small generation counter (even 1 bit) inside the handle you give to an asynchronous source, and flip it whenever the slot is reused.
 - pcsx2-035 | Size producer–consumer queues for bursty workloads | If a ring buffer between threads is smaller than the largest burst, the producer stalls waiting for the consumer, and the two threads end up running in lockstep.
 - pcsx2-036 | Drop thread-safety the program doesn't need | Libraries and drivers often lock on every call when asked for multithreaded mode. (also: memcached)
-- pcsx2-037 | Block on events instead of sleep-polling, and use fine timer resolution | Sleep-and-recheck loops either waste CPU when they spin or add latency when they oversleep, and coarse OS timer granularity makes it worse.
 - pcsx2-050 | Wake a blocked producer only after a useful amount of room frees up | If a producer outruns its consumer, it should sleep.
 - pcsx2-051 | Tune how far a pipelined producer may run ahead | A producer/consumer pipeline needs enough queued work to hide jitter on both sides.
 - pcsx2-112 | Send only the fields the consumer reads | Every byte you put in a cross-thread queue costs bandwidth and ring capacity, and a full ring stalls the producer.
@@ -409,12 +400,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-173 | Match the waiting strategy to the expected wait: spin briefly, then block | For waits usually measured in microseconds, spin (or yield) for a bounded time before sleeping. (also: libuv, PCSX2, mimalloc, DuckStation, Dolphin)
 - rocksdb-174 | Wake only the waiters who can proceed, and skip signalling when nothing changed | Broadcast only when state actually changed. (also: Varnish, PostgreSQL, Filament)
 - rocksdb-175 | Fan out wakeups as a tree instead of one leader waking everyone serially | When one thread must release N parallel workers, have it wake about sqrt(N) helpers, each of which wakes its own stride of workers.
-- rocksdb-176 | Split a lock by role so unrelated paths stop contending | If different code paths touch different parts of the state, give each its own mutex (or route the work to the thread that owns that state).
 - rocksdb-177 | Have state changes enqueue themselves instead of polling every object under the lock | Recompute "is anything ready?" only when something changes, and keep ready items in a queue.
 - rocksdb-178 | Keep slow bulk work from blocking urgent work: separate pools, priorities and leases | Run latency-critical background jobs (flushes) in their own pool, ahead of long jobs (compactions). (also: Kafka)
 - rocksdb-179 | Share background threads across instances, create them lazily, and de-synchronize periodic work | Use one global scheduler instead of threads per instance or per feature, start threads only when a feature is enabled, and give periodic tasks stable, spread-out phases so a fleet doesn't fire in lockstep.
 - rocksdb-180 | Pipeline CPU-heavy stages across threads with ordered output, but only when the work is big enough | Split a sequential job (build, compress, write) into stages joined by bounded queues. (also: LZ4, Tantivy)
-- seastar-105 | Partition state per core and communicate only by explicit messages | Give each core (or worker) exclusive ownership of its data, memory and queues, and route any operation on foreign data as a message to its owner.
+- seastar-105 | Partition state per core and communicate only by explicit messages | Give each core (or worker) exclusive ownership of its data, memory and queues, and route any operation on foreign data as a message to its owner. (also: nginx, Envoy, H2O, memcached)
 - seastar-106 | Batch cross-core messages so one index write publishes many items | When handing work between cores through a shared ring, accumulate items locally and publish them with a single index update; on the consumer side, copy out everything available in one go and only then process…
 - seastar-110 | One single-producer/single-consumer ring per pair of cores | Instead of one multi-producer queue, give every ordered pair of cores its own SPSC ring.
 - seastar-112 | Asymmetric memory barriers: keep the frequent side fence-free | When a handshake needs a full fence on both sides but one side runs millions of times and the other rarely, move the whole cost to the rare side with a system-wide barrier, and let the hot side use plain… (also: Folly)
@@ -474,7 +464,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-113 | Shed new work early, protect cheap in-flight work, and cap thread-monopolizing tasks | When the backlog passes a threshold, refuse new work immediately and count it.
 - varnish-114 | Hand work straight to a parked thread, or run it yourself; chain tasks without stack growth | To dispatch, copy the small argument into an idle worker's arena and wake it.
 - varnish-115 | Keep serial threads thin: push every movable step to the parallel workers | Any thread that all work passes through (acceptor, dispatcher) caps throughput at its own speed. (also: FFmpeg, dav1d, esbuild)
-- varnish-116 | Remove locks the ownership model already makes redundant; use reader/writer locks for read-mostly state | If all mutations happen on one thread (the CLI or management thread), readers on that thread need no lock.
 - varnish-117 | Reference counts instead of global tracking lists, with cheap add-ref and an opt-out for immortal objects | Track object lifetime with per-object reference counts rather than global "active/cooling" lists that need global locks and sweeps.
 - varnish-118 | Read shared structures without the lock: optimistic reads, pinned boundaries, deferred reclamation | Let readers traverse without the lock and fall back to locking only when they detect a concurrent change.
 - varnish-119 | Measure lock contention cheaply before optimizing it | Wrap all mutexes in one layer. Count contention with "trylock first; if busy, increment a counter, then block", and aggregate by lock class into shared counters rather than logging each event.

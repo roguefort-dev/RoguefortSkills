@@ -1,4 +1,4 @@
-# PPSSPP — technique cards (227)
+# PPSSPP — technique cards (225)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ppsspp-NNN " ppsspp.md
 
@@ -497,14 +497,6 @@ Why it is faster: —
 Applies elsewhere: file watchers that check size and mtime before content, rsync's rolling checksums, cache revalidation with backoff, health checks with jittered intervals.
 Watch out: —
 Seen in PPSSPP: The vertex cache added `ComputeMiniHash()`, which samples at most about 8 draw calls and, for ranges over 100 words, hashes four strided 100-word windows. Otherwise it uses `p[0] + p[sz-1]`. The texture cache's rehash backoff now measures frames elapsed (`numFlips - lastFrame`) and adds `(entry->texture & 15)` jitter so that several textures don't rehash on the same frame. c8e6a809c3 2014-09 “Use a more frequent mini hash in the vertex cache.” · f667d26814 2013-09 “Fix texcache rehash backoff.”
-
-### ppsspp-078 — Pool expensive handles and reuse them by key
-Lens: allocation · Source: PPSSPP
-Principle: Creating a driver object (buffer name, surface, context) costs a round trip or an allocation inside the driver. Allocate them in batches and hand them out from a free list, or cache them by their creation parameters and reuse them.
-Why it is faster: —
-Applies elsewhere: DB connection pools, preallocated GPU buffer rings, caching `Intl.NumberFormat` instances by locale, reusing ffmpeg `SwsContext`s.
-Watch out: —
-Seen in PPSSPP: `TransformDrawEngine::AllocateBuffer()` pops from `bufferNameCache_`, which is refilled 64 at a time by one `glGenBuffers`, so it no longer calls `glGenBuffers(1, …)` for each VBO or EBO. The D3D9 framebuffer manager caches system-memory offscreen surfaces by a `format<<32 | w<<16 | h` key. `SimpleAudio` creates its `SwrContext` once rather than on every audio frame. 4971206e92 2014-06 “Allocate vertexcache buffer names in chunks.” · 8c4c9e554e 2014-09 “d3d: Cache offscreen surfaces.” · dc66e18c00 2014-06 “Lazily create resampling contexts once instead of every audio frame”
 
 ### ppsspp-081 — Hoist per-call setup out of per-element functions
 Lens: laziness · Source: PPSSPP
@@ -1159,7 +1151,7 @@ Lens: concurrency · Source: PPSSPP · Also: TigerBeetle
 Principle: A full flush of a pipeline on every possible hazard throws away parallelism. Check whether the address range being changed overlaps what in-flight work is writing, and flush only then. When a source is re-uploaded, `memcmp` it against the current copy first. If nothing changed, skip the copy and everything that would follow it.
 Why it is faster: —
 Applies elsewhere: fine-grained cache invalidation by key range; React's shallow-equal bailout; rsync's block checksums.
-Watch out: —
+Watch out: Measured: comparing costs as much as copying (0.8-1.2x for 256 bytes and 64 KB).
 Seen in PPSSPP: `TransformUnit::FlushIfOverlap(addr, size)` compares the range against the colour and depth targets, and is now used on texture address, buffer-width and CLUT changes instead of an unconditional `Flush()`. `SoftGPU` now `memcmp`s the new CLUT against the old one and calls `NotifyClutUpdate` only if it changed. Games often re-upload an identical CLUT. cc155ec460 2022-01 “softgpu: Avoid texture/CLUT flush unless overlap.” · ce775af76d 2022-01 “softgpu: Skip new CLUT if identical.” • Also seen in TigerBeetle (tigerbeetle-095): 12dee64db7 2021-03-01 "Create ConcurrentRanges, which serializes only writes that overlap for a given offset and len". • 4c87747692 2021-03-02 "Order writes to overlapping header or sector ranges." • 08d44d057e 2021-08-02 Reimplemented without async frames, with a per-IOP sector lock.
 
 ### ppsspp-186 — Bit-deposit and extract instructions for format conversion, gated by vendor
@@ -1265,14 +1257,6 @@ Why it is faster: —
 Applies elsewhere: image pipelines that skip alpha compositing for opaque images, query engines that drop a filter when column statistics show it always passes, and compilers that fold flags through value-range analysis.
 Watch out: —
 Seen in PPSSPP: In the software rasterizer, `OptimizeFlatRasterizerState` turns SRCALPHA/INVSRCALPHA blend factors into ONE/ZERO when a flat rectangle's alpha is 0 or 0xFF. `CheckClutAlphaFull` scans the palette once (the result is cached in `CLUT_ALPHA_CHECKED`) so blending and a `NOTEQUAL 0` alpha test can be switched off. The hardware backends use `IsDepthTestEffectivelyDisabled()` to treat ALWAYS-without-write as disabled. a4c3718431 2022-09 “softgpu: Optimize rectangle sampling/blending.” · adc94b1950 2022-12 “softgpu: Use CLUT to optimize out blending more.” · eb19e24399 2022-12 “softgpu: Skip non-zero alpha test if impossible.” · 745d9ad320 2022-11 “GPU: Avoid enabling depth test pointlessly.”
-
-### ppsspp-203 — Don't produce data that no consumer reads
-Lens: laziness · Source: PPSSPP
-Principle: Trace each intermediate to whoever uses it. If the final result does not depend on it, skip producing it. Three cases here: a destination pixel blended with factor ZERO, an index list for draws that are all non-indexed and clockwise, and pipeline variants for render-pass types the pipeline's flags make impossible.
-Why it is faster: —
-Applies elsewhere: column pruning in query engines, tree-shaking, and skipping JSON fields a client didn't request.
-Watch out: —
-Seen in PPSSPP: The x86 pixel JIT computes `readsDstPixel`. When it is false, the code emits `PXOR dstReg,dstReg` and does not load the framebuffer. `DrawEngineCommon` tracks `anyCCWOrIndexed_` and `seenPrims_` so it can skip `DecodeInds()` entirely. `CreateGraphicsPipeline` skips variants that need depth or an input attachment when the render-pass type has neither. 6e6535c263 2022-09 “softjit: Skip reading dst pixel where blended out.” · 61acce195c 2023-10 “Avoid decoding indices when we don't need them.” · 9f3dfe7ebe 2022-09 “Vulkan: Don't compile pipeline variants that don't make sense given their flags.”
 
 ### ppsspp-205 — Cheap pre-check before the expensive path
 Lens: branching-fast-paths · Source: PPSSPP · Also: fmt

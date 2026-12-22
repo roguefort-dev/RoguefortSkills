@@ -1,4 +1,4 @@
-# Pebble — technique cards (106)
+# Pebble — technique cards (105)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pebble-NNN " pebble.md
 
@@ -297,14 +297,6 @@ Why it is faster: Most comparisons are decided by two uint64 compares on the sam
 Applies elsewhere: Data / databases: 8-byte normalized-key prefixes in sort operators and index entries. • Web / backend: sort objects in JS by a precomputed numeric key instead of comparing strings each time. • Native / systems: keep a hash next to the string in hash-table entries.
 Watch out: the abbreviation must preserve order under the real comparator. Each inline field makes every node larger. Measured: keys that share their first 12 bytes ran at 0.88-0.93x; the inline prefix then never decides. In a heap of cursors, refresh the inline key whenever a cursor advances.
 Seen in Pebble: 32c1e970e1 2018-06-15 batchskl `node.inlineKey`: "removes a cache miss for accessing keys during seeks". • 7212f94c39 2018-06-28 Made the prefix extraction a `Comparer` hook, renamed `AbbreviatedKey` in `33822f4225` (2019-02-16). • 7fae04db11 2023-06-27 arenaskl node stores `keyTrailer uint64`: ReadWrite 8-13% faster, IterNext 7.8%, SeekPrefixGE 11%. • Also seen in Folly (folly-032): b848133e8b 2026-06-11 The digest merge caches each stream's current key in its heap cursor.
-
-### pebble-048 — Shrink objects that exist in large numbers
-Lens: memory-layout · Source: Pebble
-Principle: For structs held by the hundreds of thousands (cache entries, file metadata, per-block metadata, decoded entries), remove dead fields, narrow types and replace slices with 32-bit offsets.
-Why it is faster: Bytes saved multiply by the object count, which raises cache density and lowers RSS. Smaller structs embedded in hot objects are also cheaper to copy and zero.
-Applies elsewhere: Native / systems: order fields largest to smallest, use 32-bit indices instead of pointers, and add static size asserts. • Web / backend: slim cache-entry and session objects. Per-object overhead dominates in large in-process caches. • Data / databases: buffer-pool frame headers and catalog entries.
-Watch out: padding can hide the win (removing a field may not change the size). Measure with size asserts, not by guessing.
-Seen in Pebble: 737e51ba0f 2018-06-14 arenaskl allocates only `height` tower slots: `MaxNodeSize-(maxHeight-height)*linksSize`. • 217c62d17a 2019-07-15 Reverse-iteration `blockEntry` went from 48 to 20 bytes using int32 offsets instead of slices. • 4fa01e6ac0 2022-11-15 `sstable.Reader` 704 to 688 bytes. `bb9c4a007a` (2025-02-27) cut 152 more bytes. • c2b6801ccb 2024-09-02 Removed `entry.shard`, and `19e3a699dc` removed the unused `entry.refcnt` from millions of cache entries. `ab9741a3de` (2024-12-10) removed arenaskl `node.allocSize`. • fb2c2ff493 2024-10-10 `bundleCalc` to uint32. `91e718bff5` (2024-10-22) packed synthetic prefix and suffix from 6 words to 2: RandSeekInSST -1.7 to -2.4%. • 243d3baf35 2025-04-18 TableMetadata lost redundant bounds (-64 B). `3618106806` packed point bounds into one string plus a split index (-24 B). • c21fd8d1bc 2025-07-20 Dropped a formatting-only pointer from RawBytes, cutting per-block cached metadata by 24 bytes. Tests assert the size stays tight.
 
 ### pebble-050 — Recycle a whole operation's object graph as one pooled bundle
 Lens: allocation · Source: Pebble

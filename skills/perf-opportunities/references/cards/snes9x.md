@@ -1,4 +1,4 @@
-# Snes9x — technique cards (120)
+# Snes9x — technique cards (119)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -17,14 +17,6 @@ Why it is faster: —
 Applies elsewhere: coroutine or generator parsers that yield only at real I/O points, not per byte. Protocol handlers that process a whole header in one state. Cooperative schedulers that batch micro-tasks.
 Watch out: —
 Seen in Snes9x: The per-cycle SMP (`opcycle_*.cpp`) had each opcode as `switch(opcode_cycle++)` with one `op_io()` per case. The “pseudo-cycle” rewrite merged cases (for example, `0x9f` became `op_io(4)` plus the operation), added `SMP::tick(unsigned clocks)`/`op_io(unsigned)`, paired the opcode fetch with the first cycle, and dropped the `opcode_cycle = 0` resets. The result shipped as a third core selectable with `PSEUDO_CYCLE`, alongside the cycle and opcode cores. a19395ee 2011-09 “Start converting some opcodes to cycle-based.” · b97e56d6 2011-09 “Group some MOV opcode cycles together.” · 70159fd9 2011-09 “Pair opcode read with first instruction cycle. Remove opcode_cycle switching from unneeded cases.” · 13c55b92 2011-10 “Allow switching between 3 SMP cores at compile-time.”
-
-### snes9x-004 — Coarsen the interleave between cooperating workers
-Lens: algorithms · Source: Snes9x
-Principle: When two loops take turns, each switch costs loop setup, condition checks and lost cache locality. Give the secondary worker a bigger slice per turn, as long as correctness tolerates the extra skew. You get fewer switches for the same total work.
-Why it is faster: —
-Applies elsewhere: raising the batch size in a producer/consumer pipeline. Larger quanta in a green-thread scheduler. Processing N events per poll in an event loop instead of one.
-Watch out: —
-Seen in Snes9x: `S9xSA1MainLoop` now runs up to 5 SA-1 opcodes per call instead of 3: `for (int i = 0; i < 5 && !(Memory.FillRAM[0x2200] & 0x60); i++)`. 162ccbb1 2017-11 “Increase the number of opcodes executed on the SA1 to 5 per S-CPU opcode.”
 
 ### snes9x-006 — Use non-short-circuit boolean operators on cheap conditions
 Lens: branching-fast-paths · Source: Snes9x · Also: zstd, fmt

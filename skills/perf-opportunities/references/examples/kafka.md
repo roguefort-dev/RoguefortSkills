@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (48 cards)
+# Before/after examples for kafka cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -608,6 +608,26 @@ function delete_owner(store, owner):
 // queries by time alone now read everything; a second index costs a write per change
 ```
 
+## kafka-051 — Flatten value objects: hold primitive fields directly instead of wrapping another object
+
+### Generic form
+Before:
+```text
+function make_offset(topic, part, pos):
+    return {partition: {topic: topic, part: part}, pos: pos}         // two objects, one hop
+function same_place(a, b):
+    return a.partition.part == b.partition.part and a.partition.topic == b.partition.topic
+```
+After:
+```text
+function make_offset(topic, part, pos):
+    return {topic: topic, part: part, pos: pos}          // one object, no hop
+function same_place(a, b):
+    return a.part == b.part and a.topic == b.topic
+// creating: 22 ns -> under 1 ns; comparing 100,000 in random order: 2.2x
+// no gain if many objects share one inner object: then the reference saves memory
+```
+
 ## kafka-055 — Return views of collections instead of materializing unions, translations, sublists or defensive copies
 
 ### Generic form
@@ -1004,6 +1024,37 @@ function assignment(client):                 // cached_version starts at -1, ver
 // every change must raise the version; forgetting one place serves old state forever
 ```
 
+## kafka-111 — Close completion races cheaply: check, register, check; tryLock plus a pending flag
+
+### Generic form
+Before:
+```text
+function check(op):                          // from every thread that changes something for op
+    lock(op.mutex)                           // they queue up behind each other
+    if not op.done and op.can_finish():
+        op.done = true
+        op.finish()
+    unlock(op.mutex)
+```
+After:
+```text
+function check(op):                          // op.pending starts at 0
+    loop:
+        store_ordered(op.pending, 1)         // "something changed": before the attempt
+        if not try_lock(op.mutex):
+            return                           // the holder will look again
+        store_ordered(op.pending, 0)         // before looking, or a change could be lost
+        if not op.done and op.can_finish():
+            op.done = true
+            op.finish()
+        done = op.done
+        unlock(op.mutex)
+        if done or load_ordered(op.pending) == 0:
+            return
+// 8 threads with checks of 10 ns: 2.6x; one thread: 0.85x
+// checks must be cheap to repeat: the holder runs them for the others
+```
+
 ## kafka-118 — Immutable metadata images updated by deltas with structural sharing
 
 ### Generic form
@@ -1123,6 +1174,56 @@ for file in new_files
 sync_directory()                        // once: all names are durable
 replace_root(new_root)                  // atomic rename
 sync_directory()                        // the new root is durable
+```
+
+## kafka-163 — Make idle connections nearly free and reap them in O(1)
+
+### Generic form
+Before:
+```text
+function sweep(conns, now, limit):
+    for c in copy(conns):                    // 100,000 connections, every second
+        if now - c.used > limit:
+            close(conns, c)
+```
+After:
+```text
+function on_use(list, c, now):               // list: linked, longest unused first
+    c.used = now
+    list_move_to_back(list, c)               // new connections go to the back as well
+function sweep(list, now, limit):
+    while len(list) > 0 and now - list_first(list).used > limit:
+        close(list, list_first(list))        // removes it; the first young one ends the loop
+// looks at one connection instead of all: 75 us -> 1 ns for 100,000 idle ones
+// moving c in on_use costs a few stores per use, and needs one common limit for the list
+```
+
+## kafka-169 — Throttle with a token bucket that admits bursts and computes an exact wait
+
+### Generic form
+Before:
+```text
+function wait_for(c, n, now):                // counts per window of 1,000 ms
+    if now - c.start >= 1000:
+        c.start = now
+        c.used = 0
+    c.used += n
+    if c.used <= c.rate:
+        return 0
+    return c.start + 1000 - now              // too long for a small excess, too short for a big one
+```
+After:
+```text
+function wait_for(c, n, now):                // now in ms; c.rate: units per second
+    gained = (now - c.time) * c.rate / 1000
+    c.credit = min(c.credit + gained, c.burst)           // starts at c.burst
+    c.time = now
+    c.credit -= n                            // accepted in any case; may go below 0
+    if c.credit >= 0:
+        return 0
+    return ceil(-c.credit * 1000 / c.rate)   // exactly until the debt is paid
+// simulated at 1,000 units per second: 1,004 instead of 1,032 pass, longest wait 100 ms, not 985
+// use memcached-144's form to refuse requests: this one takes them and delays the next
 ```
 
 ## kafka-171 — Keep log calls out of per-item loops: demote, hoist, log on transitions only

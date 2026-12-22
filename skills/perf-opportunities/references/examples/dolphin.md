@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (116 cards)
+# Before/after examples for dolphin cards (121 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -1083,6 +1083,28 @@ function get_program(state):
 // a field that compile reads but the key lacks gives wrong programs: derive both from one description
 ```
 
+## dolphin-109 — Turn many tiny readbacks into one block read plus a cache
+
+### Generic form
+Before:
+```text
+function peek(dev, x, y):
+    return read_device(dev, x, y, 1, 1)[0]   // a full round trip for one pixel
+```
+After:
+```text
+function peek(dev, cache, x, y):             // cache.tiles: a map, cleared by every draw call
+    tx = floor(x / 64)
+    ty = floor(y / 64)
+    t = get(cache.tiles, make_key(tx, ty))
+    if t == none:
+        t = read_device(dev, tx * 64, ty * 64, 64, 64)               // about the same time
+        put(cache.tiles, make_key(tx, ty), t)
+    return t[((y % 64) * 64) + (x % 64)]
+// counted, 500 random reads in 130 x 130 pixels: 8 trips to the device instead of 500
+// no gain for single reads far apart; a write or draw that does not clear the cache gives old data
+```
+
 ## dolphin-116 — Put a bitset in front of an ordered-map range query
 
 ### Generic form
@@ -1463,6 +1485,35 @@ function smooth(st, x):               # unrolls; / DIV may be a shift
     return st.old
 ```
 
+## dolphin-169 — Pool expensive resources and expire them by age
+
+### Generic form
+Before:
+```text
+function get_texture(gpu, w, h, format):
+    return gpu.create(w, h, format)          // a trip into the driver, every frame again
+function release_texture(gpu, t):
+    gpu.destroy(t)
+```
+After:
+```text
+function get_texture(gpu, pool, w, h, format):
+    for i in 0..len(pool.items):
+        t = pool.items[i]
+        if t.w == w and t.h == h and t.format == format:
+            remove_at(pool.items, i)
+            return t                         // holds old pixels: clear or overwrite them
+    return gpu.create(w, h, format)
+function release_texture(pool, t, now):      // when the GPU no longer reads it
+    t.freed = now
+    append(pool.items, t)
+function on_frame(gpu, pool, now):
+    while len(pool.items) > 0 and now - pool.items[0].freed > 60:    // oldest first
+        gpu.destroy(pop_front(pool.items))
+// counted, 3 textures per frame for 200 frames: 3 creations instead of 600
+// a search in the list is fine for some dozens; use a map from the key to a list for more
+```
+
 ## dolphin-170 — Cache derived objects next to the cache entry that produces them
 
 ### Generic form
@@ -1617,6 +1668,44 @@ function read(pos, out, len):
 // one per reader: threads must not share tmp; clear cached when the source changes
 ```
 
+## dolphin-182 — Single-producer/single-consumer lock-free queue for cross-thread events
+
+### Generic form
+Before:
+```text
+function post(q, x):
+    lock(q.mutex)
+    append(q.items, x)
+    unlock(q.mutex)
+function take(q):
+    lock(q.mutex)
+    x = none
+    if len(q.items) > 0:
+        x = pop_front(q.items)
+    unlock(q.mutex)
+    return x
+```
+After:
+```text
+function make_queue():
+    dummy = {value: none, next: none}
+    return {tail: dummy, head: dummy}        // on two cache lines; no size counter
+function post(q, x):                         // one producer thread
+    node = {value: x, next: none}
+    store_release(q.tail.next, node)         // the consumer sees the value before the link
+    q.tail = node
+function take(q):                            // one consumer thread
+    node = load_acquire(q.head.next)
+    if node == none:
+        return none
+    q.head = node                            // node is the new dummy; the old one can be freed
+    x = node.value
+    node.value = none
+    return x
+// 0.6-1.1x against a mutex when both threads run flat out, 1.5-3x when the consumer is slower
+// a ring of fixed size was 2-30x faster still: use this only if the queue must be unbounded
+```
+
 ## dolphin-183 — Atomics with a lock-free fast path instead of mutexes for simple shared state
 
 ### Generic form
@@ -1653,6 +1742,38 @@ function on_worker_thread():
     return is_worker
 // 6-8x per check
 // with several objects of this kind keep the owner's address in the variable, not a flag
+```
+
+## dolphin-187 — One request queue instead of per-feature polled flags
+
+### Generic form
+Before:
+```text
+function poll(flags, handlers):              // every pass of the main loop
+    for i in 0..len(flags):                  // grows with every feature
+        if load_acquire(flags[i]) == 1:
+            store_release(flags[i], 0)
+            handlers[i]()
+```
+After:
+```text
+function request(q, kind):                   // from any thread
+    lock(q.mutex)
+    append(q.items, kind)
+    store_release(q.any, 1)
+    unlock(q.mutex)
+function poll(q, handlers):                  // every pass of the main loop
+    if load_acquire(q.any) == 0:
+        return
+    lock(q.mutex)
+    batch = q.items
+    q.items = []
+    store_release(q.any, 0)                  // under the lock: no request can be missed
+    unlock(q.mutex)
+    for kind in batch:                       // in the order of the requests, repeats included
+        handlers[kind]()
+// an idle pass: 4x for 4 flags, 18x for 32
+// differs: a flag merges repeated requests, the queue keeps each of them
 ```
 
 ## dolphin-188 — Schedule events instead of polling every time slice
@@ -2713,6 +2834,42 @@ loop:
     run until h.top.deadline           // hot loop tests one number
     (t, e) = h.top; fire(e)
     h.top = (t + period(e), e); sift_down(h)
+```
+
+## dolphin-326 — Let other threads post to a single-threaded structure through a side queue
+
+### Generic form
+Before:
+```text
+function schedule(events, time, what):       // from any thread
+    lock(events.mutex)
+    heap_push(events.heap, time, what)
+    unlock(events.mutex)
+function next_event(events, now):            // owner, in its hot loop
+    lock(events.mutex)
+    e = heap_pop_due(events.heap, now)
+    unlock(events.mutex)
+    return e
+```
+After:
+```text
+function schedule_from_other(events, time, what):
+    lock(events.mutex)
+    append(events.inbox, {time: time, what: what})
+    store_release(events.has_inbox, 1)
+    unlock(events.mutex)
+function next_event(events, now):            // owner: the only thread that touches the heap
+    if load_acquire(events.has_inbox) == 1:
+        lock(events.mutex)
+        batch = events.inbox
+        events.inbox = []
+        store_release(events.has_inbox, 0)
+        unlock(events.mutex)
+        for e in batch:
+            heap_push(events.heap, e.time, e.what)
+    return heap_pop_due(events.heap, now)    // none if nothing is due; the owner pushes directly
+// 8x per check when nothing is due (3 ns -> 0.4 ns)
+// an event from another thread is seen at the owner's next check, not at once
 ```
 
 ## dolphin-335 — Self-replacing function pointer for runtime CPU dispatch, plus a sampled hash

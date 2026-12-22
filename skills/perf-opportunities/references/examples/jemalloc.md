@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (52 cards)
+# Before/after examples for jemalloc cards (59 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -710,6 +710,46 @@ put(p):
     stack[top] = p;  top += 1
 ```
 
+## jemalloc-049 — Adapt cache refill and retention targets to observed demand
+
+### Generic form
+Before:
+```text
+function refill(cache, arena):
+    lock(arena.mutex)
+    for i in 0..32:                          // for busy and for idle size classes
+        append(cache.items, take(arena))
+    unlock(arena.mutex)
+```
+After:
+```text
+function allocate(cache, arena):             // cache.batch starts at 8, low at 0, misses at 0
+    if len(cache.items) == 0:
+        cache.misses += 1
+        lock(arena.mutex)
+        for i in 0..cache.batch:
+            append(cache.items, take(arena))
+        unlock(arena.mutex)
+    x = pop(cache.items)
+    cache.low = min(cache.low, len(cache.items))         // stayed unused since the last tick
+    return x
+function on_tick(cache, arena):              // every few thousand operations
+    if cache.misses > 1:
+        cache.batch = min(cache.batch * 2, 256)
+    else if cache.low > cache.batch:
+        cache.batch = max(floor(cache.batch / 2), 2)
+    n = cache.low - floor(cache.low / 4)     // give back 3/4 of what nobody touched
+    if n > 0:
+        lock(arena.mutex)
+        for i in 0..n:
+            give(arena, pop_front(cache.items))          // the coldest ones
+        unlock(arena.mutex)
+    cache.misses = 0
+    cache.low = len(cache.items)
+// simulated: 500 objects per round: batches grow to 16 and 65 locks do for 50,000 requests
+// then 2 per round: the cache shrinks from 500 objects to 2
+```
+
 ## jemalloc-054 — Serve special requests from the ordinary class path when a class already satisfies them
 
 ### Generic form
@@ -1001,6 +1041,37 @@ fill(out, n):
     lock(s);  s.engine.fill(out, n);  unlock(s)
 ```
 
+## jemalloc-092 — Mark items as in-flight, drop the lock, process, then reinsert
+
+### Generic form
+Before:
+```text
+function flush_all(cache):
+    lock(cache.mutex)
+    for b in cache.blocks:
+        if b.dirty:
+            write_out(b)                     // slow, and everybody waits for the lock
+            b.dirty = false
+    unlock(cache.mutex)
+```
+After:
+```text
+function flush_all(cache):
+    lock(cache.mutex)
+    for b in copy(cache.blocks):             // a block removed meanwhile: not dirty, still readable
+        if b.dirty and not b.busy:
+            b.busy = true                    // nobody may free, move or change it now
+            b.dirty = false
+            unlock(cache.mutex)
+            write_out(b)
+            lock(cache.mutex)
+            b.busy = false                   // on every path, also after an error
+            broadcast(cache.idle)            // for those who wait until b is free
+    unlock(cache.mutex)
+// the lock is free during each write; the total work grows by two lock operations per dirty block
+// whoever wants to free or move a busy block has to wait on cache.idle
+```
+
 ## jemalloc-096 — Put a small sharded cache in front of a contended central structure
 
 ### Generic form
@@ -1054,6 +1125,90 @@ objects[i].count += 1
 unlock(pool[hash(address of objects[i]) & 255])
 // 100,000 objects: 1.0x on 1 thread, 34x on 4, 32x on 12
 // two objects can share a lock: never hold one while taking another without ordering by pool index
+```
+
+## jemalloc-102 — Never let observers block behind workers
+
+### Generic form
+Before:
+```text
+function read_stats(pool):
+    lock(pool.mutex)                         // a long merge holds it: the monitor hangs
+    s = copy(pool.stats)
+    unlock(pool.mutex)
+    return s
+```
+After:
+```text
+last = {used: 0, fresh: false}               // of the single monitor thread
+function read_stats(pool):
+    if try_lock(pool.mutex):
+        last = copy(pool.stats)
+        unlock(pool.mutex)
+        last.fresh = true
+    else:
+        last.fresh = false                   // old numbers, marked as old
+    return last
+// the monitor never waits; no gain in speed otherwise
+// show the mark: old numbers without it mislead
+```
+
+## jemalloc-105 — Pay cache-miss latency before entering the critical section
+
+### Generic form
+Before:
+```text
+function update(table, i, v):
+    lock(table.mutex)
+    table.rows[i] += v                       // a cache miss while the others wait
+    unlock(table.mutex)
+```
+After:
+```text
+function update(table, i, v):
+    prefetch_for_write(table.rows, i)        // the address must be known without the lock
+    lock(table.mutex)
+    table.rows[i] += v
+    unlock(table.mutex)
+// rows in 256 MB: 1.2x with one thread, 1.8-2x with 2 to 4 and some work before the lock
+// no gain (0.95-1.02x) with 8 threads that fight for the lock, or when the rows are in the cache
+```
+
+## jemalloc-109 — Change global behaviour by flipping other threads' existing fast-path state
+
+### Generic form
+Before:
+```text
+function allocate(thread, size):             // the hot path
+    if load(config.hook) != none:            // one more shared load and test in every call
+        load(config.hook)(size)
+    if len(thread.free) > 0:
+        return pop(thread.free)
+    return slow_allocate(thread, size)
+```
+After:
+```text
+function set_hook(threads, hook):
+    store_release(config.hook, hook)
+    for t in threads:
+        store_release(t.reserve, HUGE)       // starts at 0; now every call goes the slow way
+function allocate(thread, size):
+    if len(thread.free) > load(thread.reserve):
+        return pop(thread.free)              // the same single test as without hooks
+    return allocate_checked(thread, size)
+function allocate_checked(thread, size):
+    h = load_acquire(config.hook)
+    if h != none:
+        h(size)                              // reserve stays HUGE as long as there is a hook
+    else:
+        store_ordered(thread.reserve, 0)     // the hook has gone: back to the fast way
+        if load_ordered(config.hook) != none:            // set just now: do not undo it
+            store_release(thread.reserve, HUGE)
+    if len(thread.free) > 0:
+        return pop(thread.free)
+    return slow_allocate(thread, size)
+// no gain measured for one predictable test (0.6-1.0x): use it when the check is dearer or repeated
+// differs: a call that runs during set_hook may still miss the hook
 ```
 
 ## jemalloc-110 — Replace a mutex around a shared boundary with optimistic CAS and rollback
@@ -1259,6 +1414,63 @@ After:
 table = map_anonymous(COUNT * ENTRY)     # reads as zero, no memory yet
 for (i, v) in few_entries:
     table[i] = v                         # only these pages become resident
+```
+
+## jemalloc-142 — Refuse to split a much larger free block for a small request
+
+### Generic form
+Before:
+```text
+function allocate(heap, n):                  // heap.free_blocks: {at, size}
+    best = -1
+    for i in 0..len(heap.free_blocks):
+        if heap.free_blocks[i].size >= n:
+            if best < 0 or heap.free_blocks[i].size < heap.free_blocks[best].size:
+                best = i
+    if best < 0:
+        return grow(heap, n)
+    return cut(heap, best, n)                // 16 bytes may be cut out of the last 1 MB block
+```
+After:
+```text
+function allocate(heap, n):
+    best = -1
+    for i in 0..len(heap.free_blocks):
+        if heap.free_blocks[i].size >= n:
+            if best < 0 or heap.free_blocks[i].size < heap.free_blocks[best].size:
+                best = i
+    if best >= 0 and heap.free_blocks[best].size <= n * 64:
+        return cut(heap, best, n)
+    return grow(heap, n)                     // the big one stays whole for a big request
+// simulated, one 1 MB block and three small ones per round, 200 rounds: 1 MB of heap instead of 2
+// too low a factor grows the heap although memory is free
+```
+
+## jemalloc-146 — Concentrate allocations in already-busy containers so the rest can empty
+
+### Generic form
+Before:
+```text
+function allocate(heap):                     // slabs of 64 equal slots
+    s = heap.last_used                       // any slab with room
+    if s == none or s.used == 64:
+        s = any_with_room(heap)              // a new slab if there is none
+    heap.last_used = s
+    return take_slot(s)
+```
+After:
+```text
+function allocate(heap):                     // heap.slabs in the order of their age
+    for s in heap.slabs:                     // real code: a heap of the slabs with room
+        if s.used < 64:
+            return take_slot(s)              // always the oldest: the young ones run empty
+    return take_slot(add_slab(heap))
+function release(heap, s, slot):
+    give_slot(s, slot)
+    if s.used == 0:
+        drop_slab(heap, s)                   // a whole slab goes back to the system
+// simulated, a quarter of the slots in use: 25 slabs instead of 39, which is the minimum
+// the search for the oldest slab costs more than taking the last one
 ```
 
 ## jemalloc-152 — Pay instrumentation costs only for sampled events

@@ -543,7 +543,7 @@ Lens: concurrency · Source: Kafka
 Principle: For an operation that may become completable concurrently, try once, register on all keys, try once more. When many threads may attempt completion, use tryLock and a "retry requested" flag so the lock holder re-runs the check instead of others blocking.
 Why it is faster: Checking after each of K registrations costs O(K^2); one check before and after costs O(K) and still closes the race. Blocking on the operation's monitor makes threads queue and risks deadlock; tryLock lets losers leave immediately, while the flag guarantees no completion signal is lost.
 Applies elsewhere: Web / backend: Single-flight cache refresh with a dirty flag the refresher re-checks. • Native / systems: Register on multiple futures then re-check; coalesced wakeups in event loops. • Data / databases: Lock-wait queues that re-test grantability after enqueueing.
-Watch out: The pending-flag loop must clear the flag before re-checking, or a signal arriving mid-check is lost.
+Watch out: The pending-flag loop must clear the flag before re-checking, or a signal arriving mid-check is lost. Measured: 0.85-0.9x with one thread.
 Seen in Kafka: f5684366ef 2015-02-18 `tryCompleteElseWatch`: `tryComplete()`, watch on all keys, `tryComplete()` again; fixed high CPU in 0.8.2. • f8621b4174 2017-10-04 `DelayedOperation.maybeTryComplete` uses `ReentrantLock.tryLock()` instead of `synchronized`. • 5cdb951091 2018-03-15 Adds `tryCompletePending: AtomicBoolean` and loops while a retry was requested, so contended operations still complete.
 
 ### kafka-112 — Split a coarse lock by actual conflict, and drop cross-process locks already guaranteed elsewhere

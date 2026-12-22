@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (63 cards)
+# Before/after examples for nginx cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -709,6 +709,30 @@ function find(table, k):             // each slot: rows, or none; every list end
 // 0 must never be a real value
 ```
 
+## nginx-044 — Intern identical values: keep one copy and share the pointer
+
+### Generic form
+Before:
+```text
+function add_rule(rules, pattern, headers):
+    append(rules, {pattern: pattern, headers: copy(headers)})        // often the same list
+```
+After:
+```text
+pool = map()                                 // only while the configuration is read
+function intern(headers):
+    key = as_key(headers)                    // equal content gives an equal key
+    h = get(pool, key)
+    if h == none:
+        h = copy(headers)                    // never changed after this
+        put(pool, key, h)
+    return h
+function add_rule(rules, pattern, headers):
+    append(rules, {pattern: pattern, headers: intern(headers)})
+// one list per distinct content; making the key costs time once, at start
+// not worth it if nearly all lists differ
+```
+
 ## nginx-047 — Keep a cursor past exhausted arena blocks
 
 ### Generic form
@@ -757,6 +781,39 @@ release(r):
 
 finish():
   arena.destroy()
+```
+
+## nginx-049 — Recycle I/O buffers through free and busy lists tagged by owner
+
+### Generic form
+Before:
+```text
+function send_chunk(conn, data):
+    b = allocate(4096)
+    copy_into(b, 0, data)
+    write_async(conn, b)                     // freed when it has been sent
+function on_sent(conn, b):
+    free(b)
+```
+After:
+```text
+function send_chunk(conn, data, me):         // conn.free and conn.busy: lists, at first empty
+    if len(conn.free) > 0:
+        b = pop(conn.free)
+    else if len(conn.busy) < 4:
+        b = {owner: me, bytes: allocate(4096)}
+    else:
+        return false                         // all in flight: stop producing until on_sent
+    copy_into(b.bytes, 0, data)
+    append(conn.busy, b)
+    write_async(conn, b)
+    return true
+function on_sent(conn, b, me):
+    remove_item(conn.busy, b)
+    if b.owner == me:                        // others may pass their buffers through us
+        append(conn.free, b)
+// 1.3-1.6x per 4 KB buffer, copy included, and at most 4 buffers per connection
+// differs: send_chunk can refuse; the producer goes on in on_sent
 ```
 
 ## nginx-051 — Preallocate fixed object tables with an intrusive free list, and reclaim idle entries under pressure
@@ -1463,6 +1520,46 @@ flag.store(0, release)
 // a kernel sleep needs a waiters flag, so that unlock knows whom to wake
 ```
 
+## nginx-107 — Read-mostly sharing: single-word reader/writer lock, then per-item locks for mutation
+
+### Generic form
+Before:
+```text
+function next_peer(group):
+    lock(group.mutex)                        // one lock for reading the list and for all peers
+    best = group.peers[0]
+    for p in group.peers:
+        if p.active < best.active:
+            best = p
+    best.active += 1
+    unlock(group.mutex)
+    return best
+```
+After:
+```text
+function read_lock_word(g):                  // g.word: 0 free, -1 writer, n readers
+    loop:
+        n = load(g.word)
+        if n >= 0:
+            if compare_exchange(g.word, n, n + 1):
+                return
+        cpu_pause()
+function write_lock_word(g):                 // to add or remove peers; unlock: store 0, release
+    while not compare_exchange(g.word, 0, -1):
+        cpu_pause()
+function next_peer(group):
+    read_lock_word(group)
+    best = group.peers[0]
+    for p in group.peers:
+        if load(p.active) < load(best.active):           // may be old by a moment
+            best = p
+    atomic_add(best.active, 1)               // or a small lock per peer for several fields
+    atomic_sub(group.word, 1)
+    return best
+// 8 threads: 5-8x for 256 peers, 0.9-3.4x for 8; one thread: 0.8-1.1x
+// differs: two threads may pick the same peer; writers can starve while readers keep coming
+```
+
 ## nginx-111 — Keep readers lock-free: publish snapshots, and synchronise only when state must change
 
 ### Generic form
@@ -1488,6 +1585,32 @@ function publish(shared, config):            // one writer; config is complete
         retire(old)                          // free it only when no reader can still use it
 // 8 readers: 500x (283 ns -> 0.5 ns); one reader: 15x (3.4 ns -> 0.2 ns)
 // retire is the hard part: epochs, hazard pointers, or keep all versions when changes are rare
+```
+
+## nginx-114 — Tag handles with a generation bit to detect stale events cheaply
+
+### Generic form
+Before:
+```text
+function on_event(slots, ev):                // ev.handle: slot number
+    s = slots[ev.handle]
+    handle(s)                                // the slot may belong to a newer connection by now
+```
+After:
+```text
+function open_slot(slots, i):                // generation starts at 0 and stays with the slot
+    s = slots[i]
+    s.generation = (s.generation + 1) % 65536
+    s.open = true
+    return (s.generation * 65536) + i        // the handle that events carry
+function on_event(slots, ev):
+    s = slots[ev.handle % 65536]
+    if not s.open or s.generation != floor(ev.handle / 65536):
+        return false                         // meant for a former owner of the slot
+    handle(s)
+    return true
+// no cost measured for the check; one more store when a slot is opened
+// a slot reused 65,536 times while an event waits would fool it
 ```
 
 ## nginx-136 — Rate-limit requests with a true leaky bucket: delay first, reject without charging

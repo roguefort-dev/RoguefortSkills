@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (50 cards)
+# Before/after examples for nats cards (53 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -414,6 +414,29 @@ function encode(out, base_seq, base_time, rows):     // the bases go into the he
 // in memory the time goes up: encoding 0.22-0.24x, decoding 0.08-0.09x; no random access either
 ```
 
+## nats-050 — Index by reference: keep handles, not payloads, in long-lived maps
+
+### Generic form
+Before:
+```text
+function on_deliver(waiting, m):             // waits for the acknowledgement
+    put(waiting, m.id, copy(m))              // the payload too, although the store has it
+function resend(waiting, store, id):
+    return get(waiting, id)
+```
+After:
+```text
+function on_deliver(waiting, m):
+    put(waiting, m.id, m.pos)                // 8 bytes
+function resend(waiting, store, id):         // rare
+    pos = get(waiting, id)
+    if pos == none:
+        return none
+    return read_message(store, pos)          // none if the store has dropped it meanwhile
+// 8 bytes per message in flight instead of the payload; a resend costs one read of the store
+// no gain when most messages are sent again
+```
+
 ## nats-052 — Lay out precomputed results the way the consumer iterates them
 
 ### Generic form
@@ -530,6 +553,39 @@ function frame(payload):
     append_bytes(out, "\r\n")
     return out
 // 3x for 100 bytes, 4-5x for 10 KB
+```
+
+## nats-061 — Pool per-message objects, reset them completely, and return them on every path
+
+### Generic form
+Before:
+```text
+function on_message(raw, handler):
+    m = {subject: none, data: none, reply: none}         // garbage a microsecond later
+    parse(raw, m)
+    if m.subject == none:
+        return false
+    handler(m)
+    return true
+```
+After:
+```text
+function on_message(raw, handler, pool):     // pool: of this thread
+    if len(pool) > 0:
+        m = pop(pool)
+    else:
+        m = {subject: none, data: none, reply: none}
+    parse(raw, m)
+    ok = m.subject != none
+    if ok:
+        handler(m)                           // must not keep m or anything inside it
+    m.subject = none                         // all fields: no old data, nothing kept alive
+    m.data = none
+    m.reply = none
+    append(pool, m)                          // on the error path too
+    return ok
+// 10-12x for one object of 96 bytes, 15-30x for one with two buffers that keep their memory
+// a handler that keeps m sees the next message in it: copy what has to live longer
 ```
 
 ## nats-062 — Size-classed buffer pools with exact-class discipline
@@ -1057,6 +1113,35 @@ process(items):
     for item in items:
         pool.submit(handle, item)
     pool.wait_all()
+```
+
+## nats-111 — Non-blocking sends on control channels, with buffers sized to real bursts
+
+### Generic form
+Before:
+```text
+function notify(ch, x):
+    lock(ch.mutex)
+    while len(ch.items) == ch.capacity:
+        wait(ch.not_full, ch.mutex)          // a stuck receiver now stops this thread too
+    append(ch.items, x)
+    signal(ch.not_empty)
+    unlock(ch.mutex)
+```
+After:
+```text
+function notify(ch, x):                      // only for signals that may be lost or repeated
+    lock(ch.mutex)
+    sent = len(ch.items) < ch.capacity       // capacity: the largest normal burst
+    if sent:
+        append(ch.items, x)
+        signal(ch.not_empty)
+    else:
+        ch.dropped += 1                      // report it now and then
+    unlock(ch.mutex)
+    return sent
+// no gain in speed: the sender can no longer be blocked by a stuck receiver
+// not for data: a dropped item is gone
 ```
 
 ## nats-120 — With several workers on one queue, pop one item at a time

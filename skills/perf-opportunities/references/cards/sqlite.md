@@ -1319,7 +1319,7 @@ Lens: concurrency · Source: SQLite
 Principle: For an append-only shared structure, give each reader a high-water mark captured at start, and have it ignore entries beyond that mark. Writers append; readers never block them.
 Why it is faster: Readers and the single writer touch the same index, but because entries are only appended and each reader filters by its own bound, no lock is needed on lookups. A hash table at most half full keeps probes near one.
 Applies elsewhere: Data / databases: MVCC version chains filtered by snapshot timestamp; append-only page tables in log-structured stores. • Native / systems: mmap-shared lookup tables between processes; lock-free append-only logs with a published length.
-Watch out: Rollback and reset must not reuse slots a live reader can still see; reuse requires knowing no reader holds an older snapshot.
+Watch out: Rollback and reset must not reuse slots a live reader can still see; reuse requires knowing no reader holds an older snapshot. Measured: 0.8-1.1x with a single reader.
 Seen in SQLite: bb23aff3df 2010-05-10 The WAL index uses a hash table over fixed-size blocks (2 slots per entry, multiplicative hash); readers ignore frames beyond their snapshot's `mxFrame`. 29d4dbefaf 2010-05-18 reuses hash space after rollback.
 
 ### sqlite-180 — Parallelize independent bulk work and stream the final merge

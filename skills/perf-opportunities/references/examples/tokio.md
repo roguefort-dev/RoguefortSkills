@@ -1,7 +1,46 @@
-# Before/after examples for tokio cards (31 cards)
+# Before/after examples for tokio cards (40 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
+
+## tokio-001 — Use a fixed-capacity, power-of-two, single-producer ring instead of a general concurrent deque
+
+### Generic form
+Before:
+```text
+function push(q, x):
+    lock(q.mutex)
+    append(q.items, x)                       // may grow, under the lock
+    unlock(q.mutex)
+function pop_one(q):
+    lock(q.mutex)
+    x = none
+    if len(q.items) > 0:
+        x = pop_front(q.items)
+    unlock(q.mutex)
+    return x
+```
+After:
+```text
+function push(q, x):                         // one producer; N slots, a power of two
+    if q.tail - q.cached_head == N:
+        q.cached_head = load_acquire(q.head)             // look at the other side only now
+        if q.tail - q.cached_head == N:
+            return false                     // full: the caller spills or waits
+    q.slots[q.tail & (N - 1)] = x
+    store_release(q.tail, q.tail + 1)
+    return true
+function pop_one(q):                         // one consumer; its fields on another cache line
+    if q.head == q.cached_tail:
+        q.cached_tail = load_acquire(q.tail)
+        if q.head == q.cached_tail:
+            return none
+    x = q.slots[q.head & (N - 1)]
+    store_release(q.head, q.head + 1)
+    return x
+// 15-25x when both threads run flat out (50 ns -> 2-3 ns), 7x when the consumer is slower
+// the cached index gives 1.5x of that; differs: push can fail, so the caller needs a plan for it
+```
 
 ## tokio-003 — Hierarchical timing wheel with per-level occupancy bitmaps instead of a heap
 
@@ -112,6 +151,31 @@ function choose_mode(data):                  // a guess: a wrong one may only co
 // takes text in other scripts for binary, and binary data behind a plain header for text
 ```
 
+## tokio-009 — Same-thread submissions skip synchronization
+
+### Generic form
+Before:
+```text
+function schedule(pool, t):                  // from any thread
+    lock(pool.mutex)
+    append(pool.queue, t)
+    unlock(pool.mutex)
+    wake_worker(pool)
+```
+After:
+```text
+function schedule(pool, t):                  // current: thread-local, none outside the pool
+    if current != none and current.pool == pool:
+        append(current.local, t)             // this thread looks here before it sleeps
+        return
+    lock(pool.mutex)
+    append(pool.queue, t)
+    unlock(pool.mutex)
+    wake_worker(pool)
+// one thread: 4-7x, eight: 33x per task (650 ns -> 20 ns)
+// other threads do not see these tasks unless they can steal them
+```
+
 ## tokio-011 — Steal half of the victim's queue in one claim, and run one stolen task immediately
 
 ### Generic form
@@ -133,6 +197,42 @@ for victim in other_workers:
     own.queue.append_all(batch)        # publish the rest at once
     run(task)
     break
+```
+
+## tokio-012 — Spill and refill in batches: one lock per half-queue, and spill the newest half
+
+### Generic form
+Before:
+```text
+function push_local(w, pool, t):
+    if len(w.items) == 256:
+        lock(pool.mutex)
+        append(pool.queue, t)                // full: from now on a lock for every task
+        unlock(pool.mutex)
+        return
+    append(w.items, t)
+```
+After:
+```text
+function push_local(w, pool, t):
+    if len(w.items) < 256:
+        append(w.items, t)
+        return
+    batch = w.items[0..128]                  // room for 128 more without a lock
+    w.items = w.items[128..256]
+    append(batch, t)
+    lock(pool.mutex)
+    extend(pool.queue, batch)
+    unlock(pool.mutex)
+function refill(w, pool):                    // the local queue is empty
+    lock(pool.mutex)
+    n = min(ceil(len(pool.queue) / pool.workers), 128)   // leave some for the others
+    for i in 0..n:
+        append(w.items, pop_front(pool.queue))
+    unlock(pool.mutex)
+    return n
+// 4 threads that overflow their queues: 13x per task (178 ns -> 14 ns)
+// simulated, 1,000 tasks: 6 locks instead of 744
 ```
 
 ## tokio-015 — Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest
@@ -209,6 +309,79 @@ fn next_job() {
     }
   }
 }
+```
+
+## tokio-020 — An elastic blocking pool: reuse idle threads, count notifications exactly, scan shards fairly
+
+### Generic form
+Before:
+```text
+function run_blocking(pool, job):
+    spawn_thread(job)                        // 50 us and a stack for each job
+```
+After:
+```text
+function run_blocking(pool, job):
+    lock(pool.mutex)
+    append(pool.jobs, job)
+    if pool.idle > 0:
+        pool.idle -= 1                       // counted here, not by the thread that wakes up
+        pool.wakes += 1
+        signal(pool.changed)
+    else if pool.threads < pool.max_threads:
+        pool.threads += 1
+        spawn_worker(pool)
+    unlock(pool.mutex)                       // else a busy thread takes it when it is done
+function worker(pool):
+    lock(pool.mutex)
+    loop:
+        while len(pool.jobs) > 0:
+            job = pop_front(pool.jobs)
+            unlock(pool.mutex)
+            job()
+            lock(pool.mutex)
+        if pool.stopped:
+            break
+        pool.idle += 1
+        while pool.wakes == 0 and not pool.stopped:
+            wait(pool.changed, pool.mutex)   // may return without a reason: wakes decides
+        if pool.wakes > 0:
+            pool.wakes -= 1
+    pool.threads -= 1
+    unlock(pool.mutex)
+// 200x per job when a thread is idle (80 us -> 0.4 us); simulated, 12 jobs: 3 threads instead of 12
+// max_threads must cover jobs that wait for each other, or they hang
+```
+
+## tokio-021 — Cooperative preemption: a per-task operation budget in a thread-local counter
+
+### Generic form
+Before:
+```text
+function copy_all(src, dst):                 // a task; await gives up the thread only to wait
+    loop:
+        x = src.read()                       // always ready: other tasks never run
+        if x == none:
+            return
+        dst.write(x)
+```
+After:
+```text
+budget = 128                                 // thread-local
+function run_task(t):                        // scheduler: a new budget for every slice
+    budget = 128
+    return t.step()
+function copy_step(src, dst):
+    loop:
+        if budget == 0:
+            return AGAIN                     // back to the end of the queue, and wake it
+        x = src.read()
+        if x == none:
+            return DONE
+        budget -= 1                          // only for real progress
+        dst.write(x)
+// simulated, two tasks with 300 ready items each: the second starts after 128 items, not 300
+// costs one test and one decrement per item; a source that does not count can still block all
 ```
 
 ## tokio-027 — Re-run work only when it was signalled, and drop signals that cannot matter
@@ -538,6 +711,44 @@ function count():                            // exact only while nobody writes
 // a table owned by one thread, no lock at all: 13-14x and 20-22x, where each key has a natural owner
 ```
 
+## tokio-082 — Per-waiter atomic status so waiters check and cancel without the shared lock
+
+### Generic form
+Before:
+```text
+function is_notified(list, w):
+    lock(list.mutex)                         // for each look, against all other waiters
+    r = w.notified
+    unlock(list.mutex)
+    return r
+```
+After:
+```text
+function notify_one(list):
+    lock(list.mutex)
+    w = none
+    if len(list.waiters) > 0:
+        w = pop_front(list.waiters)          // unlinked first
+        wake = w.wake
+        store_release(w.state, NOTIFIED)     // last access to w: its owner may free it now
+    unlock(list.mutex)
+    if w != none:
+        wake()
+function is_notified(list, w):
+    return load_acquire(w.state) == NOTIFIED
+function cancel(list, w):                    // true if w was still waiting
+    if load_acquire(w.state) == NOTIFIED:
+        return false                         // not in the list any more: no lock
+    lock(list.mutex)
+    was_waiting = load(w.state) != NOTIFIED
+    if was_waiting:
+        unlink(list.waiters, w)
+    unlock(list.mutex)
+    return was_waiting
+// 2x per check with one thread, 15-20x with eight
+// wake is copied out first: after the store, w may be gone
+```
+
 ## tokio-083 — Detach the waiter set in O(1) before waking it
 
 ### Generic form
@@ -624,6 +835,47 @@ enqueue(x):
 # initial tail is a segment stored inside the queue object
 ```
 
+## tokio-086 — Broadcast as one bounded ring that overwrites the oldest, with per-slot locking
+
+### Generic form
+Before:
+```text
+function send(subscribers, x):
+    for s in subscribers:
+        lock(s.mutex)
+        append(s.queue, x)                   // a slow reader's queue grows without a limit
+        unlock(s.mutex)
+```
+After:
+```text
+function send(ring, x):                      // one sender at a time; ring.end starts at 0
+    s = ring.slots[ring.end % len(ring.slots)]
+    lock(s.mutex)                            // only against readers of this very slot
+    s.value = x                              // overwrites the oldest
+    s.pos = ring.end                         // starts at -1
+    unlock(s.mutex)
+    store_release(ring.end, ring.end + 1)
+function receive(ring, r):                   // returns the value and the number of missed ones
+    end = load_acquire(ring.end)
+    if r.next == end:
+        return none, 0
+    missed = 0
+    loop:
+        s = ring.slots[r.next % len(ring.slots)]
+        lock(s.mutex)
+        ok = s.pos == r.next
+        x = s.value
+        unlock(s.mutex)
+        if ok:
+            r.next += 1
+            return x, missed
+        oldest = max(r.next + 1, load_acquire(ring.end) - len(ring.slots))
+        missed += oldest - r.next            // overtaken: go on with the oldest one left
+        r.next = oldest
+// one sender: 4x for 4 subscribers, 23x for 16; memory no longer grows with a slow one
+// differs: slow readers lose messages and learn how many
+```
+
 ## tokio-087 — Conflate to the latest value when only current state matters
 
 ### Generic form
@@ -645,6 +897,38 @@ if v != seen:
     show(s)
 // consumer looks after every 64 updates: 32x on 1 thread, 2.5-3x on 4, 3.7-4x on 12
 // intermediate values are lost: not for events or differences; memory stays constant
+```
+
+## tokio-090 — Try-lock first to skip the lock-ordering retry dance
+
+### Generic form
+Before:
+```text
+function lock_parent(node):                  // called with node locked; order: parent, child
+    loop:
+        p = node.parent
+        unlock(node.mutex)                   // always give up the child first
+        lock(p.mutex)
+        lock(node.mutex)
+        if node.parent == p:
+            return p
+        unlock(p.mutex)                      // moved to another parent meanwhile
+```
+After:
+```text
+function lock_parent(node):
+    loop:
+        p = node.parent
+        if try_lock(p.mutex):                // cannot deadlock: it does not wait
+            return p                         // node stayed locked, so p is still its parent
+        unlock(node.mutex)
+        lock(p.mutex)
+        lock(node.mutex)
+        if node.parent == p:
+            return p                         // the rest of node may have changed: look again
+        unlock(p.mutex)
+// 1.5x when the parent is free, one more failed try when it is not
+// taking a lock against the order is safe only with a try that never waits
 ```
 
 ## tokio-104 — Register a timer only when someone actually waits on it
@@ -696,6 +980,36 @@ function next_tick(state, now, period):
     move_deadline(state.timer, now + period) // later: store it, the wheel moves the entry when it fires
 // 61x for the bookkeeping of 1,000 timeouts; an earlier deadline still has to move in the wheel
 // the timer may be firing at this moment: change it under the lock or with an atomic state
+```
+
+## tokio-109 — Hold one global timer for a whole collection of deadlines
+
+### Generic form
+Before:
+```text
+function insert_item(cache, k, v, ttl):
+    put(cache.items, k, v)
+    timers.start(ttl, k)                     // 100,000 entries in the timer of the whole program
+```
+After:
+```text
+function insert_item(cache, k, v, ttl):      // cache.armed: due time of its one timer, or none
+    put(cache.items, k, v)
+    due = clock_ms() + ttl
+    heap_push(cache.deadlines, due, k)
+    if cache.armed == none or due < cache.armed:
+        cache.armed = due
+        timers.set(cache, due)               // moves the one timer
+function on_timer(cache):
+    now = clock_ms()
+    while heap_top(cache.deadlines) != none and heap_top(cache.deadlines).due <= now:
+        remove(cache.items, heap_pop(cache.deadlines).key)
+    cache.armed = none
+    if heap_top(cache.deadlines) != none:
+        cache.armed = heap_top(cache.deadlines).due
+        timers.set(cache, cache.armed)
+// simulated, 500 items: 184 calls to the shared timer instead of 500, and one entry in it
+// an item that is removed early leaves its deadline behind: compare before removing by key
 ```
 
 ## tokio-110 — Quantize time to integer ticks at the API edge

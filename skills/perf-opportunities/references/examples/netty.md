@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (52 cards)
+# Before/after examples for netty cards (54 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -257,6 +257,39 @@ drain():
         if fetchSub(pending, 1) == 1: return
 ```
 
+## netty-023 — Detect a spinning poller and rebuild it
+
+### Generic form
+Before:
+```text
+function run(lp):
+    while not lp.stopped:
+        events = select(lp.poller, 1000)     // a broken poller returns at once: 100% CPU
+        handle_all(events)
+```
+After:
+```text
+function run(lp):
+    early = 0
+    while not lp.stopped:
+        start = clock_ms()
+        events = select(lp.poller, 1000)
+        if len(events) > 0 or clock_ms() - start >= 1000 or lp.woken:
+            early = 0                        // work, a real timeout, or a wanted wakeup
+        else:
+            early += 1
+            if early == 512:
+                old = lp.poller
+                lp.poller = new_poller()
+                move_registrations(old, lp.poller)
+                close(old)
+                early = 0
+        lp.woken = false
+        handle_all(events)
+// no gain on a healthy system; a broken poller is replaced after 512 idle loops
+// a wrong count of wanted wakeups would rebuild a healthy poller again and again
+```
+
 ## netty-026 — Return the input unchanged when no transformation is needed
 
 ### Generic form
@@ -411,6 +444,51 @@ if need > capacity:
     else:                    new = capacity + STEP   // bounds the waste
     reallocate(max(need, new))
 // at very large sizes plain doubling copies less; the cap trades time for memory
+```
+
+## netty-047 — Recycle short-lived objects through a bounded thread-local pool
+
+### Generic form
+Before:
+```text
+function new_task():
+    return allocate_task()                   // millions per second, each lives for microseconds
+function done(t):
+    free_task(t)
+```
+After:
+```text
+function new_task(me):                       // me: the pool of the calling thread
+    if len(me.items) == 0:
+        x = exchange(me.returned, none)      // all that other threads gave back, as a chain
+        while x != none:
+            next = x.next
+            if len(me.items) < MAX_KEPT:
+                append(me.items, x)
+            else:
+                free_task(x)
+            x = next
+    if len(me.items) > 0:
+        t = pop(me.items)
+        reset_task(t)                        // every field, or old data shows up
+        return t
+    t = allocate_task()
+    t.home = me
+    return t
+function done(t, me):
+    if t.home == me:
+        if len(me.items) < MAX_KEPT:
+            append(me.items, t)              // no atomics on the thread that made it
+        else:
+            free_task(t)
+        return
+    loop:                                    // home must outlive its tasks
+        old = load(t.home.returned)
+        t.next = old
+        if compare_exchange(t.home.returned, old, t):
+            return
+// 10-12x for an object of 96 bytes on one thread (23 ns -> 2 ns)
+// a task that is given back twice is used by two owners: check for that in test builds
 ```
 
 ## netty-052 — Accumulate data as a list of segments behind one logical buffer

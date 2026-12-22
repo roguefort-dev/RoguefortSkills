@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (42 cards)
+# Before/after examples for aeron cards (47 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -166,6 +166,47 @@ function poll_wheel(now):                    // call once for each tick, skip no
     for t in due: fire(t)
 // 64 timers: heap 2.4-4.6x, wheel 1.8-3.3x; 4,096: heap 2.2-4.2x, wheel 7-14x; 4: heap 0.8-1.2x
 // timers with the same deadline leave a heap in no fixed order
+```
+
+## aeron-010 — Fan out with a single-writer overwriting broadcast buffer
+
+### Generic form
+Before:
+```text
+function send(readers, words):               // a message: a fixed number of words
+    for r in readers:
+        while r.write - load_acquire(r.read) == len(r.slots):
+            cpu_pause()                      // one slow reader stops the sender
+        r.slots[r.write % len(r.slots)] = copy(words)
+        store_release(r.write, r.write + 1)
+```
+After:
+```text
+function send(ring, words):                  // the only writer; it does not know the readers
+    i = ring.next % len(ring.seq)
+    store_ordered(ring.seq[i], -1)           // "being written": before the first word
+    for k in 0..len(words):
+        store(ring.words[i][k], words[k])    // atomic single words
+    store_release(ring.seq[i], ring.next)
+    ring.next += 1
+    store_release(ring.latest, ring.next)
+function receive(ring, r, out):              // true if out holds a message; r.lost counts gaps
+    if r.next == load_acquire(ring.latest):
+        return false
+    i = r.next % len(ring.seq)
+    if load_acquire(ring.seq[i]) == r.next:
+        for k in 0..len(out):
+            out[k] = load(ring.words[i][k])
+        if load_ordered(ring.seq[i]) == r.next:          // not overwritten meanwhile
+            r.next += 1
+            return true
+    last = load_acquire(ring.latest) - 1     // lapped: jump to the newest message
+    if last > r.next:
+        r.lost += last - r.next
+        r.next = last
+    return false                             // the caller comes back
+// one sender: 6x for 4 readers, 32x for 16; reading is 1.4-2x faster than with a lock per slot
+// differs: slow readers lose messages; only for plain words, since a torn copy is thrown away
 ```
 
 ## aeron-011 — Reassemble out-of-order data by placing it at its offset, then scan one gap at a time
@@ -969,6 +1010,97 @@ function append(log, data):
 // the first version has no end check. A producer that dies between the add and the write stops the readers
 ```
 
+## aeron-092 — Make readers wait-free: stop at the first unpublished record, never spin on a writer
+
+### Generic form
+Before:
+```text
+function read_all(ring, state):              // state.pos: the next position to read
+    n = 0
+    while state.pos < load_acquire(ring.claimed):
+        i = state.pos % len(ring.slots)
+        while load_acquire(ring.seq[i]) != state.pos:
+            cpu_pause()                      // stuck for as long as the writer of this slot is
+        handle(ring.slots[i])
+        state.pos += 1
+        n += 1
+    return n
+```
+After:
+```text
+function read_ready(ring, state):            // ring.seq[i]: position of the record in slot i, at first -1
+    n = 0
+    while n < len(ring.slots):               // bounded by the capacity, not by the claimed tail
+        i = state.pos % len(ring.slots)
+        if load_acquire(ring.seq[i]) != state.pos:
+            break                            // claimed but not written yet: come back later
+        handle(ring.slots[i])
+        state.pos += 1                       // writers may reuse the slot once pos is published
+        n += 1
+    return n                                 // 0: do other work, or idle
+// no gain in speed while writers never stop halfway: the caller only stops waiting for them
+// a writer that dies after its claim leaves a hole: a timeout has to fill it
+```
+
+## aeron-098 — Run work as duty-cycle agents that report honest work counts to a pluggable idle strategy
+
+### Generic form
+Before:
+```text
+function run(agent):
+    while not agent.stopped:
+        agent.do_work()
+        sleep_us(1000)                       // also after a pass that found work
+```
+After:
+```text
+function run(agent):
+    idle = 0                                 // passes in a row without work
+    while not agent.stopped:
+        n = agent.do_work()                  // returns how many items it handled
+        if n > 0:
+            idle = 0
+            continue
+        idle += 1
+        if idle <= 100:
+            cpu_pause()
+        else if idle <= 110:
+            yield_now()
+        else:
+            sleep_us(min(1 << min(idle - 111, 10), 1000))     // 1, 2, 4 ... 1000 us
+// simulated, work arriving in bursts: mean delay 481 us -> 1.5 us, still asleep for 80% of the time
+// the thresholds depend on the machine: make them settings
+```
+
+## aeron-099 — Order each cycle by priority and rotate the starting point for fairness
+
+### Generic form
+Before:
+```text
+function cycle(sources, room):               // room: items that the output can take now
+    for s in sources:                        // the first sources always win
+        while room > 0 and len(s) > 0:
+            send(pop_front(s))
+            room -= 1
+```
+After:
+```text
+start = 0
+function cycle(sources, control, room):
+    while len(control) > 0:                  // short and rare: before any bulk data
+        run_command(pop_front(control))
+    if len(sources) == 0:
+        return
+    start = (start + 1) % len(sources)       // another source goes first in each cycle
+    for k in 0..len(sources):
+        s = sources[(start + k) % len(sources)]
+        while room > 0 and len(s) > 0:
+            send(pop_front(s))
+            room -= 1
+// simulated, 4 sources that always have work: 100/0/0/0% of the output -> 25% each
+// costs one modulo per cycle; no gain in throughput
+```
+
 ## aeron-101 — Do expensive work before claiming shared space
 
 ### Generic form
@@ -990,6 +1122,30 @@ copy(msg, slot.data)
 unlock(log)
 // with 165 ns of checksum: 1.0x on 1 thread, 4x on 4, 1.9x on 12
 // msg must not change in between; parts that depend on the claimed position stay inside
+```
+
+## aeron-102 — Apply backpressure at the front door when internal queues fill
+
+### Generic form
+Before:
+```text
+function accept(commands, stage):
+    while len(commands) > 0:
+        c = pop_front(commands)              // accepted, so it has to go somewhere
+        while len(stage.queue) == stage.capacity:
+            cpu_pause()                      // the whole loop stands still, heartbeats too
+        append(stage.queue, c)
+```
+After:
+```text
+function accept(commands, stage):            // only this thread adds to stage.queue
+    n = 0
+    while len(commands) > 0 and len(stage.queue) < stage.capacity:
+        append(stage.queue, pop_front(commands))
+        n += 1
+    return n                                 // the rest stays unread and slows its producer down
+// no gain in speed: the loop stays free for timers and replies while a stage is full
+// producers need a timeout of their own, or they wait for ever
 ```
 
 ## aeron-123 — Share one reference-counted mapping per file across all users in a process

@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (56 cards)
+# Before/after examples for pebble cards (59 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -940,6 +940,51 @@ function reset(state, seed):
 # creation must set a seed and its matching table once
 ```
 
+## pebble-070 — Keep one spare large buffer for the next user instead of freeing it
+
+### Generic form
+Before:
+```text
+function new_buffer():
+    return allocate_pages(64 << 20)          // every page faults in again
+function retire(b):
+    free_pages(b)
+```
+After:
+```text
+spare = none                                 // at most one, or it hoards memory
+function new_buffer():
+    b = exchange(spare, none)
+    if b != none:
+        return b                             // old content: the user must not rely on zeros
+    return allocate_pages(64 << 20)
+function retire(b):                          // nobody reads b any more
+    old = exchange(spare, b)
+    if old != none:
+        free_pages(old)
+// 40x for 64 MB of which every page is touched (4.4 ms -> 0.1 ms)
+// 64 MB stay in use while nobody needs them: release the spare after an idle time
+```
+
+## pebble-075 — Do not let small or stale references pin large memory
+
+### Generic form
+Before:
+```text
+function remember(index, block, at, n):      // block: 64 KB, shared by count
+    append(index, view_shared(block, at, n))             // 16 bytes keep 64 KB alive
+```
+After:
+```text
+function remember(index, block, at, n):
+    if n * 4 < block.size:
+        append(index, copy(block.bytes[at..at + n]))     // the block can go
+    else:
+        append(index, view_shared(block, at, n))
+// the 64 KB can be freed at once; costs one small allocation and copy per value
+// no gain if most values of a block are kept anyway
+```
+
 ## pebble-076 — Intern repeated strings and keep only the metadata someone reads
 
 ### Generic form
@@ -1167,6 +1212,51 @@ if len(packed) < len(block)
     stored = concat([1], packed)            // flag 1: compressed
 else
     stored = concat([0], block)             // flag 0: raw, read without decoding
+```
+
+## pebble-126 — Lock-free ring queue with packed head/tail in one atomic word
+
+### Generic form
+Before:
+```text
+function push_head(q, x):                    // one owner pushes and pops here, others pop_tail
+    lock(q.mutex)
+    append(q.items, x)
+    unlock(q.mutex)
+function pop_tail(q):
+    lock(q.mutex)
+    x = none
+    if len(q.items) > 0:
+        x = pop_front(q.items)
+    unlock(q.mutex)
+    return x
+```
+After:
+```text
+function push_head(q, x):                    // q.ends: head * 2^32 + tail, both modulo 2^32
+    e = load(q.ends)                         // N slots, a power of two; none = free
+    head = floor(e / TWO32)
+    tail = e % TWO32
+    if (tail + N) % TWO32 == head:
+        return false                         // full
+    if load_acquire(q.slots[head % N]) != none:
+        return false                         // a consumer is still emptying this slot
+    q.slots[head % N] = x
+    atomic_add(q.ends, TWO32)                // publishes the slot; 64-bit, so head may wrap
+    return true
+function pop_tail(q):                        // any thread
+    loop:
+        e = load_acquire(q.ends)
+        head = floor(e / TWO32)
+        tail = e % TWO32
+        if head == tail:
+            return none
+        if compare_exchange(q.ends, e, (head * TWO32) + ((tail + 1) % TWO32)):
+            x = q.slots[tail % N]            // ours alone now
+            store_release(q.slots[tail % N], none)
+            return x
+// one producer: 1.9x with 1 consumer, 1.2-3.7x with 3
+// differs: push can fail, so the caller needs a place for the overflow
 ```
 
 ## pebble-136 — Reclaim deleted ranges with metadata edits instead of rewrites
