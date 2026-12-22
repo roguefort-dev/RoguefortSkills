@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (31 cards)
+# Before/after examples for jemalloc cards (32 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -693,6 +693,33 @@ grow(request):
   if chunk == NONE and size > request:
     chunk = provider_reserve(request)     # do not fail because of the growth
   add_chunk(chunk)
+```
+
+## jemalloc-134 — Grow large blocks in place by claiming the adjacent address range
+
+### Generic form
+Before:
+```text
+function resize(block, new_size):
+    fresh = allocate(new_size)
+    copy(fresh, block, block.size)
+    release(block)
+    return fresh
+```
+After:
+```text
+# free_list is sorted by address
+function resize(block, new_size):
+    next = first free chunk above block in free_list
+    if next exists and block.address + block.size == next.address
+            and block.size + next.size >= new_size:
+        remove_or_shrink(next, taken = new_size - block.size)
+        block.size = new_size
+        return block                          # nothing copied
+    fresh = allocate(new_size)
+    copy(fresh, block, block.size)
+    release(block)
+    return fresh
 ```
 
 ## jemalloc-136 — Back large sparse structures with demand-zero virtual memory

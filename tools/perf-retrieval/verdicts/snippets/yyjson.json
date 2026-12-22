@@ -1,0 +1,10 @@
+{
+ "haproxy-089": {
+  "before": "on_data(chunk):\n    all = all + chunk\n    result = parse(all)              // from the first byte every time\n    if result is complete: finish(result)",
+  "after": "on_data(s, buf, pos, end):           // s.state, s.value and s.length survive between calls\n    jump to the block named s.state\n  START:  if pos == end: return suspend(START)\n          if buf[pos] == QUOTE: s.length = 0; pos += 1; jump TEXT\n          s.value = 0; jump NUMBER\n  NUMBER: if pos == end: return suspend(NUMBER)\n          if buf[pos] is a digit: s.value = s.value * 10 + digit(buf[pos]); pos += 1; jump NUMBER\n          emit(s.value); jump AFTER\n  TEXT:   if pos == end: return suspend(TEXT)\n          if buf[pos] != QUOTE: s.length += 1; pos += 1; jump TEXT\n          emit(s.length); pos += 1; jump AFTER\n  AFTER:  if pos == end: return suspend(AFTER)\n          pos += 1; jump START       // skips the separator\n// suspend(x) stores x in s.state and returns pos; 7-260x with 4 KB to 1 MB in small pieces"
+ },
+ "duckdb-115": {
+  "before": "function find_stop(text, i):          // a stop byte always follows\n    while not is_stop[text[i]]: i += 1\n    return i",
+  "after": "function find_stop(text, i):          // 16 bytes are readable past the last stop byte\n    loop:\n        v = load_16_bytes(text, i)\n        hit = (v == QUOTE) or (v == BACKSLASH) or (v < 32)     // per byte, unsigned\n        mask = one bit per byte of hit\n        if mask != 0: return i + count_trailing_zeros(mask)\n        i += 16\n// 4.7-8.3x for runs of 1000 bytes or more, 1.7-2.8x for 20 to 100 bytes\n// 0.5x for runs that are always 8 bytes long, where the byte loop predicts well"
+ }
+}

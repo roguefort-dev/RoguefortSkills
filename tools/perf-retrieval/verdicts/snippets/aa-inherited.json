@@ -1322,5 +1322,21 @@
  "rocksdb-144": {
   "before": "file = open(path)\nread all of file",
   "after": "file = open(path, sequential)              # where the flag exists\nadvise(file, whole file, sequential)       # elsewhere; errors are ignored\nread all of file"
+ },
+ "dolphin-279": {
+  "before": "decoded = decode(token)                       # allocates for long tokens\nfor key in keys:\n    if key == decoded: return key",
+  "after": "# escapes: number of 2-byte escapes in token, counted while finding its end\ndecoded_length = length(token) - escapes\nfor key in keys:\n    if length(key) != decoded_length: continue\n    if escapes == 0:\n        if equal_bytes(key, token): return key\n    else if equal_while_decoding(key, token): return key"
+ },
+ "ppsspp-096": {
+  "before": "while pos < length:\n    size = sequence_length(input[pos])      # 1, 2, 3 or 4, switch per item\n    pos += size",
+  "after": "while pos < length:                         # sequences are complete and valid\n    while pos < length and is_3_byte_lead(input[pos]): pos += 3\n    while pos < length and is_1_byte(input[pos]):      pos += 1\n    while pos < length and is_2_byte_lead(input[pos]): pos += 2\n    while pos < length and is_4_byte_lead(input[pos]): pos += 4"
+ },
+ "haproxy-087": {
+  "before": "function skip_digits(input, length, pos):\n    while pos < length and is_digit(input[pos]):\n        pos += 1\n    return pos",
+  "after": "# setup, once per document\nbuffer = allocate(length + 4)\ncopy(buffer, input, length)\nfill(buffer, from = length, count = 4, value = 0)   # 0 is not a digit\n\nfunction skip_digits(buffer, pos):\n    while is_digit(buffer[pos]):\n        pos += 1\n    return pos"
+ },
+ "jemalloc-134": {
+  "before": "function resize(block, new_size):\n    fresh = allocate(new_size)\n    copy(fresh, block, block.size)\n    release(block)\n    return fresh",
+  "after": "# free_list is sorted by address\nfunction resize(block, new_size):\n    next = first free chunk above block in free_list\n    if next exists and block.address + block.size == next.address\n            and block.size + next.size >= new_size:\n        remove_or_shrink(next, taken = new_size - block.size)\n        block.size = new_size\n        return block                          # nothing copied\n    fresh = allocate(new_size)\n    copy(fresh, block, block.size)\n    release(block)\n    return fresh"
  }
 }

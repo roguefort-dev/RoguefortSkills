@@ -1,4 +1,4 @@
-# Lens: laziness (416 techniques)
+# Lens: laziness (419 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -349,7 +349,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-035 | Don't redo work already done, or do work that cannot have an effect | Build an output once and reuse it; skip operations whose effect is already in place; skip reads that cannot return data.
 - simdjson-009 | Convert a value only when the caller asks for it, in the type they ask for | Index the input cheaply, then hand the caller a cursor; decode a value only when it is requested, using the requested type to pick the decoder directly.
 - simdjson-010 | Skip unwanted subtrees by counting depth over the index | To discard a nested value, walk only the precomputed delimiter positions and track depth until it returns to the parent level; nothing inside is decoded.
-- simdjson-012 | Search forward from where you are, with a cheap checkpoint for misses | Assume keys are requested in storage order and search forward from the current position; on a miss, restore a saved cursor instead of re-walking from the start.
+- simdjson-012 | Search forward from where you are, with a cheap checkpoint for misses | Assume keys are requested in storage order and search forward from the current position; on a miss, restore a saved cursor instead of re-walking from the start. (also: yyjson)
 - simdjson-013 | Skip at the coarsest framing available | When a whole record can be skipped and records are framed by a delimiter, find the next delimiter with a fast byte search and locate it in the index by galloping search, instead of walking the record's…
 - simdjson-014 | Count by skipping, rewind, then fill a pre-sized container | When the destination needs its size up front, count the children by skipping over them without decoding, reset to the start, and allocate exactly once. (also: Filament)
 - snes9x-007 | Rebuild derived data at the writer, not with a check in the reader | A "needs rebuild" flag checked inside a hot loop costs a test on every iteration, but the input changes only rarely.
@@ -403,6 +403,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-017 | Leave a filter early when its thresholds make it a no-op | Filters controlled by strength parameters often do nothing for a whole edge or block.
 - x264-018 | Accept hints about unchanged regions and return what changed | The caller may already know which regions are identical to the previous frame.
 - x264-020 | Read past unwanted items without converting them | A stream that cannot seek must be read in order.
+- yyjson-007 | Delay a copy until something needs it, then share it | If an operation copies its argument only for use on a match, make the copy at the first match and reuse it for the later ones.
+- yyjson-008 | Delay a destructive write until the byte is no longer needed | To end a token in place, a terminator must overwrite the separator, which the parser still has to read.
+- yyjson-009 | Derive error details from the position only after a failure | During parsing, keep nothing but the current position.
 - zlibng-008 | Zero only the part of a buffer that a read could reach, and remember how far you got | If a scan may read slightly beyond the valid data, those bytes must be defined, though their value is irrelevant.
 - zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too. (also: LZ4)
 - zstd-022 | Bail out early when a cheap signal says the work won't pay | Before an expensive transform, look at a statistic you already have or can sample cheaply (the most frequent symbol's count, a whole-unit size estimate, an already tiny result) and skip straight to the…

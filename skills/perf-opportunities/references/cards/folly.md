@@ -187,12 +187,12 @@ Watch out: Unloaded libraries make cached addresses wrong. Avoid locks in it tha
 Seen in Folly: 72cf4378c3 2018-01-26 Added a stack-trace printer that caches symbol lookups. • 87916f9526 2026-08-26 The string version had built a new file cache per call and so remapped every object; it now uses shared caches.
 
 ### folly-040 — Convert several decimal digits per step with small tables
-Lens: lookup-tables · Source: Folly
+Lens: lookup-tables · Source: Folly · Also: yyjson
 Principle: Produce two digits per division from a 200-byte table of "00" to "99". For parsing, look up each digit already multiplied by its place value and add four at a time.
 Why it is faster: Division or multiplication by ten is a dependent chain with one step per digit. Handling pairs halves the chain. Preshifted tables replace the multiplications by independent loads, and an invalid character shows up as a large value in the sum.
 Applies elsewhere: Web / backend: Parse numeric columns, timestamps and content lengths. • Native / systems: Number formatting in databases and loggers. • Audio / DSP / graphics: Parse text-based meshes or automation data. • Embedded: Pair tables fit in flash and avoid slow division.
-Watch out: Tables compete for the first-level cache in real programs. Prefer small ones, and measure inside the whole application. Measured for this catalogue on a Ryzen 9 7900X: with mixed lengths of 1 to 10 digits, table parsing ran at 0.82x of the plain loop, and pair formatting only tied.
-Seen in Folly: b384b6bc5c 2012-06-12 Parsed four digits per step with 2 KB of preshifted tables, removing about 75% of the multiplications; 27% more throughput on average over 1 to 19 digits. • 43bdc5d7d0 2012-07-10 Noted that large tables lost to simple code on long numbers, which it attributed to cache misses.
+Watch out: Tables compete for the first-level cache in real programs. Prefer small ones, and measure inside the whole application. Measured for this catalogue on a Ryzen 9 7900X: with mixed lengths of 1 to 10 digits, table parsing ran at 0.82x of the plain loop, and pair formatting only tied. Below 10000, (value * 5243) >> 19 is exactly value / 100 in 32-bit arithmetic.
+Seen in Folly: b384b6bc5c 2012-06-12 Parsed four digits per step with 2 KB of preshifted tables, removing about 75% of the multiplications; 27% more throughput on average over 1 to 19 digits. • 43bdc5d7d0 2012-07-10 Noted that large tables lost to simple code on long numbers, which it attributed to cache misses. • Also seen in yyjson (yyjson-036): e6a8caae2b 2020-10-08 digit_table holds "00" to "99"; helpers for 4, 8 and 1 to 8 digits use 5243 >> 19 for a division by 100 and 109951163 >> 40 for a division by 10000. Larger values are first divided by 100000000. • be676e01c7 2020-12-13 Adds multiply-shift forms for the leading part of a 17-digit significand.
 
 ### folly-042 — Compare directly when a container holds at most one element
 Lens: branching-fast-paths · Source: Folly

@@ -1,4 +1,4 @@
-# Lens: caching (243 techniques)
+# Lens: caching (244 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -242,6 +242,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-030 | Gather neighbour state into a small grid with constant offsets | Per-block data in frame-wide arrays needs edge tests and long index calculations.
 - x264-031 | Memoise pairwise costs by distance while planning over a window | A planner that compares many arrangements asks for the cost of the same item pairs again and again.
 - xxhash-004 | Let callers supply expanded key material and skip per-call derivation | If a small parameter expands into a table at every call, offer an entry point that takes the prepared table.
+- yyjson-010 | Record a property you prove while reading and use it to skip work when writing | A scan often proves something about the data as a by-product, such as "contains nothing that needs escaping".
 - zstd-065 | Prepare shared state once, then reference it or snapshot-copy it per job | Do expensive preparation (indexing reference data, building tables) once into an immutable object. (also: LZ4)
 - zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg, zlib-ng, libdeflate)
 - zstd-069 | Ship a pre-trained shared context for small messages | Train reference content and statistics from samples offline, and preload them on both sides so the first bytes of every small message already have history and good model parameters.

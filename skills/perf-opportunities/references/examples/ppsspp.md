@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (58 cards)
+# Before/after examples for ppsspp cards (59 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -767,6 +767,24 @@ function record(items):
     return {list: list, hash: h}
 // 1.3x for 100 and for 1 million 16-byte items
 // anything that edits an item later must recompute the hash
+```
+
+## ppsspp-096 — Inner loop for runs of the same command
+
+### Generic form
+Before:
+```text
+while pos < length:
+    size = sequence_length(input[pos])      # 1, 2, 3 or 4, switch per item
+    pos += size
+```
+After:
+```text
+while pos < length:                         # sequences are complete and valid
+    while pos < length and is_3_byte_lead(input[pos]): pos += 3
+    while pos < length and is_1_byte(input[pos]):      pos += 1
+    while pos < length and is_2_byte_lead(input[pos]): pos += 2
+    while pos < length and is_4_byte_lead(input[pos]): pos += 4
 ```
 
 ## ppsspp-100 — Hoist inner-loop invariants into a precomputed row

@@ -1,4 +1,4 @@
-# Lens: lookup-tables (128 techniques)
+# Lens: lookup-tables (131 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -46,7 +46,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-166 | Dispatch through per-entry function pointers instead of flag tests | Give every entry in a table (here, hardware registers) its own read and write function pointers, defaulting to a plain storage accessor or an “invalid” stub.
 - flycast-213 | Table-driven state machine with a "slow path" bit | Pack the current state and the relevant input bits into one index, and store the next state plus a "needs handling" flag in a byte table.
 - flycast-224 | Full-width opcode dispatch table and timeslice batching | With 16-bit opcodes, a 65,536-entry table of handler pointers decodes any instruction with one load.
-- folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99".
+- folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99". (also: yyjson)
 - highway-020 | Replace a large precombined table by a compact index table plus arithmetic | A table with one full record per slot repeats the same symbol data many times.
 - highway-021 | Compute the interval index with a small polynomial and place the interval borders accordingly | If you design the intervals yourself, choose borders that a cheap monotonic function can hit.
 - highway-024 | Replace a 256-entry table by two 16-entry tables if the function splits over nibbles | If f(x) equals g(low nibble) combined with h(high nibble) by XOR, OR or addition, two 16-entry tables are enough.
@@ -83,7 +83,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-084 | Invalidate many cache entries at once with version counters | Don't walk every dependent entry to clear a flag.
 - mgba-138 | Truth-table bitmask instead of a switch | When a yes/no answer depends on a few bits of state, precompute the full truth table as one integer and test it with `table[key] & (1 << state)`. (also: melonDS)
 - mgba-150 | Compute derived state when inputs change, and put the slowest-changing loop outermost | Values derived from configuration should be computed when the configuration is written, not each time they're used.
-- mgba-157 | Divide by multiplying with a reciprocal, then shift | Integer division is slow on CPUs and very slow on GPUs. (also: jemalloc, dav1d)
+- mgba-157 | Divide by multiplying with a reciprocal, then shift | Integer division is slow on CPUs and very slow on GPUs. (also: jemalloc, dav1d, yyjson)
 - mgba-181 | Encode rarely-changing state as a bitmask; answer hot queries with mask & table[phase] | When a costly predicate depends on state that changes rarely, decode that state into a bitmask once per change.
 - mgba-183 | Advance bit-serial recurrences k bits at a time with a 2^k table | An LFSR, a CRC or a bitstream decoder stepped one bit at a time forms a long dependency chain.
 - mimalloc-020 | Index small keys directly to the object, not to the bucket | For the small range that makes up most requests, keep a table from key to the current target object.
@@ -131,4 +131,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-034 | Fold a flag into the state index so that one table drives everything | Two small fields that are always used and updated together should be one number.
 - x264-035 | Look up a whole group of codes with one table index | If a short bit pattern fully determines a sequence of output codes, precompute their concatenation and total length.
 - x264-036 | Replace log2 and exp2 by a bit scan and small tables | The integer part of a base-2 logarithm is the position of the top bit.
+- yyjson-014 | Trim trailing zeros by looking up the last digit pair | When digits are produced in pairs, a 100-entry table gives the number of trailing zeros of each pair.
+- yyjson-016 | Turn options into a choice of table made once, before the loop | Put the effect of configuration flags in the data of a lookup table and pick the table pointer at the start.
+- yyjson-017 | Rework two algorithms so that they share one table | When reading and writing need similar large constants, choose algorithms or derivations that use the same table, even if one of them needs a small extra computation.
 - zlibng-014 | Use a small first-level table for the likely keys and enlarge it only when the data pays for it | Short codes are the frequent ones. A first-level table indexed by few bits resolves them in one step, and a second level catches the rare long keys. Choose the first-level size from the statistics of the… (also: libdeflate)

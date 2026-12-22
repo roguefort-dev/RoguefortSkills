@@ -1,4 +1,4 @@
-# Lens: compression (82 techniques)
+# Lens: compression (83 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -52,7 +52,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-099 | Encode references against a short ring of recent items and an expected next value | If references mostly repeat something recent or continue an increasing sequence, spend a few bits on "next in sequence" or "k steps back in a small ring".
 - meshopt-100 | Shape the format around the decoder and drop features that cost it more than they save | Data is usually written once and read many times.
 - opus-114 | Store layer weights as 8-bit integers in a blocked layout | Store a large weight matrix as 8-bit integers in small interleaved blocks, quantise the input vector to 8 bits, accumulate in a scaled integer domain and rescale once at the end.
-- simdjson-087 | Parse decimals as an exact integer mantissa plus a power, with a tiny correctly-rounded fast path | Accumulate the digits into a 64-bit integer and track the decimal exponent, then convert with one multiply by a precomputed power. (also: meshoptimizer)
+- simdjson-087 | Parse decimals as an exact integer mantissa plus a power, with a tiny correctly-rounded fast path | Accumulate the digits into a 64-bit integer and track the decimal exponent, then convert with one multiply by a precomputed power. (also: meshoptimizer, yyjson)
 - simdjson-088 | Own the rare slow path: bigint comparison instead of decimal simulation, and no locale-dependent library calls | When a fast algorithm needs a fallback, make that fallback self-contained and algorithmically cheap, because adversarial or unusual inputs live there and library calls bring hidden costs.
 - simdjson-089 | Check and convert eight ASCII digits as one 64-bit word (SWAR) | Load 8 digit bytes as a single integer, test them all for digit-ness with two mask operations, and combine them into a number with three multiply-shift steps instead of eight dependent multiply-adds.
 - simdjson-090 | Make variable-length digit runs branch-free and size digit blocks to the real length distribution | When the number of digits varies unpredictably, compute it from a mask and run the same instructions for every length; when it is skewed, pick block sizes (8, 4) that match the lengths that actually occur.
@@ -67,6 +67,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-094 | Accumulate coder output and flush whole bytes | An arithmetic coder shifts its interval by a variable number of bits after each symbol.
 - x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number.
 - x264-098 | Find the last non-zero element with wide tests from the end | To find where the meaningful part of an array ends, test several elements at once as one word, beginning at the end.
+- yyjson-063 | Validate a multi-byte sequence with one word load, a mask and a pattern | Load the whole candidate sequence as one integer.
 - zlibng-058 | Flush a bit buffer with one unconditional word store, then advance by the whole bytes it held | A bit writer does not have to ask whether the buffer is full. (also: libdeflate)
 - zlibng-059 | Assemble several short codes in a register and send them to the bit writer as one | When the maximum width of consecutive codes is known to fit in a machine word, concatenate them with shifts first and pay the flush logic once for the group. (also: libjpeg-turbo)
 - zlibng-060 | Refill a bit reader with one unaligned word load and no "do I need more" loop | Load 64 bits at the current byte position, OR them above the bits still held, and advance the pointer by the number of bytes that really became valid. (also: libdeflate)

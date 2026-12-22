@@ -1,4 +1,4 @@
-# Lens: memory-layout (491 techniques)
+# Lens: memory-layout (493 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -176,7 +176,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-037 | Align shared structures to cache lines and colocate fields written together | Hand out shared metadata in cache-line-sized, aligned units so unrelated writers never share a line, and put fields that are always written together (a lock and its stats, a hint flag and its neighbours) on… (also: Abseil)
 - jemalloc-038 | Randomize start offsets of page-aligned objects (cache colouring) | Large page-aligned objects all start at the same cache set. (also: mimalloc, Highway)
 - jemalloc-042 | Keep reporting-only and feature-only data out of hot structures | Fields that exist only for statistics, profiling or a build-time feature should live in side structures, or shrink to nothing when the feature is compiled out, rather than enlarging hot per-instance structs.
-- jpegturbo-061 | Write straight into the destination and use a bounce buffer only when space runs short | Check once per block whether the destination has room for the worst-case output.
+- jpegturbo-061 | Write straight into the destination and use a bounce buffer only when space runs short | Check once per block whether the destination has room for the worst-case output. (also: yyjson)
 - jpegturbo-064 | Let an identity stage hand on its input pointer instead of copying | Define the interface of a pipeline stage so that it returns where its output is, rather than filling a buffer given by the caller.
 - jpegturbo-065 | Provide context rows by rearranging pointers instead of moving rows | A filter that needs rows above and below the current group can address its rows through a pointer list.
 - jpegturbo-066 | Give the same array a second meaning when its first purpose is finished | If two phases need arrays of the same shape and the first is no longer needed when the second begins, use one array for both.
@@ -420,9 +420,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-042 | Keep big objects off small stacks, and size stacks to their need | In fiber or green-thread runtimes, give each stack only what its code needs, and move large buffers out of stack frames into members or one shared heap object.
 - simdjson-021 | Make readable slack past the end of the input part of the contract | Require (or guarantee) that a buffer is readable some fixed number of bytes past its logical end, so every wide load, word compare and block copy can over-read without a bounds check or a scalar tail loop.
 - simdjson-022 | Store a tree as one flat array of tagged fixed-width words in document order | Represent a nested structure as a single preallocated array of 64-bit words, each with a small type tag in the top bits and a payload (value, offset or index) below, written and read sequentially.
-- simdjson-023 | Record the matching end of every container so subtrees can be skipped in O(1) | When building a flattened tree, store in each container's opening entry the index just past its matching close (and in the close, the index of the open), plus a saturated child count.
+- simdjson-023 | Record the matching end of every container so subtrees can be skipped in O(1) | When building a flattened tree, store in each container's opening entry the index just past its matching close (and in the close, the index of the open), plus a saturated child count. (also: yyjson)
 - simdjson-024 | Put variable-length strings in one length-prefixed bump arena, and roll it back for temporaries | Write decoded strings sequentially into one buffer owned by the parser, each prefixed with its length; reset the arena pointer per document and restore it after temporary use.
-- simdjson-026 | Over-allocate output buffers so writes can be fixed-size and unconditional | Give output buffers slack beyond the worst-case logical size so code can always write a fixed number of bytes (or entries) and then advance by the real count.
+- simdjson-026 | Over-allocate output buffers so writes can be fixed-size and unconditional | Give output buffers slack beyond the worst-case logical size so code can always write a fixed number of bytes (or entries) and then advance by the real count. (also: yyjson)
 - simdjson-027 | Satisfy padding without copying: check for existing slack, map zero pages, or copy only the tail | Before copying input into a padded buffer, look for padding that already exists (spare capacity, trailing whitespace, a page), and if there is none, copy only the bytes near the end instead of the whole input.
 - simdjson-028 | Reserve a header slot and back-fill it once when the enclosed content is done | When writing a container or length-prefixed record, advance the cursor past a placeholder on open, and write the header once on close with the final size, count or end offset.
 - simdjson-029 | Make in-memory tag values directly usable as the public type and as comparison constants | Choose the internal tag encoding so that the public type enum is the tag itself, and test for an expected type by comparing the whole word against a precomputed constant.
@@ -485,6 +485,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-072 | Keep search history as a shared tree and copy only an index | Dynamic programming over a sequence keeps several live paths.
 - x264-076 | Keep only the clipped edge values that later blocks consult | Neighbour context often needs only the last row and column of a block, and only up to a threshold.
 - xxhash-035 | Drop the build-only half of a structure once it is finished | Some structures need auxiliary data only while being built.
+- yyjson-048 | Pack kind and length in one word and test or compare them together | Store type, subtype and length of a variant value in a single machine word, with the type in the low byte and the length above it.
+- yyjson-050 | Keep the open-node stack inside the nodes by reusing a field that is filled later | While a node is open, a field such as its final size is still unknown.
 - zlibng-053 | Compute cheap derived values, or fix them at compile time, instead of loading them | A mask that is size minus one does not need its own field.
 - zstd-044 | Store compact offsets from a movable base instead of pointers | Keep positions as 32-bit (or narrower) offsets from a base pointer that you can move.
 - zstd-045 | Store values at the narrowest width, and patch rare outliers out of band | Size table elements to the largest value they actually hold (U8 bit counts, U16 lengths).

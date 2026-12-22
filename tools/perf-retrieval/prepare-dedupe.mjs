@@ -19,7 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'libdeflate', prefix: 'libdeflate', name: 'libdeflate', url: 'https://github.com/ebiggers/libdeflate', license: 'MIT' },
+  { repo: 'yyjson', prefix: 'yyjson', name: 'yyjson', url: 'https://github.com/ibireme/yyjson', license: 'MIT' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (56 cards)
+# Before/after examples for dolphin cards (57 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -1105,6 +1105,26 @@ function invalidate(c, start, count):
 // 64-line ranges: 2.6-3.7x when a range is invalidated 16 to 64 times
 // loses (0.7-0.9x) when each range is invalidated once
 // a partly covered line keeps its bit: an entry in its other part can still be alive
+```
+
+## dolphin-279 — Compare strings in place instead of building converted copies
+
+### Generic form
+Before:
+```text
+decoded = decode(token)                       # allocates for long tokens
+for key in keys:
+    if key == decoded: return key
+```
+After:
+```text
+# escapes: number of 2-byte escapes in token, counted while finding its end
+decoded_length = length(token) - escapes
+for key in keys:
+    if length(key) != decoded_length: continue
+    if escapes == 0:
+        if equal_bytes(key, token): return key
+    else if equal_while_decoding(key, token): return key
 ```
 
 ## dolphin-284 — Direct-mapped table over a sparse key space, backed by lazily committed memory

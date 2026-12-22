@@ -59,12 +59,12 @@ Watch out: The unrolled part needs three maximal shifts of room before the end. 
 Seen in Abseil: 3a62a63367 2026-07-24 Introduces the skip-table search for case-insensitive matching, with a 256-entry table of full-width words. • c1198552f6 2026-12-04 Changes the table to bytes and adds the zero sentinel with the three-step skip loop. • dccc93f49e 2026-12-07 Shares the loop with case-sensitive search; both letter cases simply get the same table entry.
 
 ### abseil-009 — Do the rounding with one wide multiply and recognize the rare unsafe cases
-Lens: algorithms · Source: Abseil
+Lens: algorithms · Source: Abseil · Also: yyjson
 Principle: To convert decimal text to binary floating point, multiply the digits by a 64-bit approximation of the power of ten. The upper bits of the product are the answer unless the discarded bits lie so close to a rounding boundary that the approximation error could change it. Detect exactly this and only then run the exact big-number routine.
 Why it is faster: Nearly all inputs finish after one 64x64 to 128-bit multiply and a few shifts. The check costs a mask and a compare. The slow path stays correct and is hardly ever used.
 Applies elsewhere: Web / backend: Parsing numeric columns in JSON and CSV. • Native / systems: Geometric predicates: evaluate in floating point, fall back to exact arithmetic near zero. • Audio / DSP / graphics: Fast approximate inverse square roots with a check before a visible threshold. • Embedded: Fixed-point division by reciprocal with a correction when the remainder is out of range.
-Watch out: The unsafe test must be proven conservative; a wrong bound gives wrong answers on rare inputs that ordinary tests never hit.
-Seen in Abseil: dc6109e0c8 2022-09-13 Implements the Eisel-Lemire method for doubles: a test corpus takes 0.746 s instead of 1.477 s (1.98x), string benchmarks improve by 13 to 27%; the power table doubles to 10,416 bytes. • 7f9c536c0a 2022-09-26 Does the same for floats, where the corpus gains only 1.04x because 76% of it is out of range, and the string benchmarks improve by 16 to 27%.
+Watch out: The unsafe test must be proven conservative; a wrong bound gives wrong answers on rare inputs that ordinary tests never hit. The same test serves any rounding decision, such as printing floats, not only decimal parsing.
+Seen in Abseil: dc6109e0c8 2022-09-13 Implements the Eisel-Lemire method for doubles: a test corpus takes 0.746 s instead of 1.477 s (1.98x), string benchmarks improve by 13 to 27%; the power table doubles to 10,416 bytes. • 7f9c536c0a 2022-09-26 Does the same for floats, where the corpus gains only 1.04x because 76% of it is out of range, and the string benchmarks improve by 16 to 27%. • Also seen in yyjson (yyjson-002): e6a8caae2b 2020-10-08 The reader compares the bits below the target precision with the accumulated error of a 64-bit approximation, and compares big integers only when they are too close to one half. • d3ed8e7c1b 2020-12-08 Adds a 128-bit fast path. The table grows from 5.1 KB to 10.2 KB, and a second 64-bit multiplication is needed only when nine low bits are all zero or all one. It replaces the inexact fast mode with an accurate one. • e6d49912d4 2024-08-10 "Rewrite the double-to-string algorithm for better performance": one product tests four candidate outputs, and ties or irregular values go to the earlier method.
 
 ### abseil-010 — Match wildcards with one remembered backtrack point
 Lens: algorithms · Source: Abseil
@@ -227,12 +227,12 @@ Watch out: Only valid if the normalization is a pure function of the raw value. 
 Seen in Abseil: 6c8338c252 2023-10-30 Applies this to the case-insensitive compare and computes the case by arithmetic: `BM_MemcasematchMedium` improves by 13.77%, a search benchmark by 3.69%.
 
 ### abseil-037 — Copy a constant four bytes, advance by the real length
-Lens: branching-fast-paths · Source: Abseil
+Lens: branching-fast-paths · Source: Abseil · Also: yyjson
 Principle: When each input symbol expands to between one and four bytes, keep the expansions in a table of four-byte entries, always store four bytes, and move the output pointer by the true length.
 Why it is faster: The branches on length and on character class disappear, and the copy is one store with a constant size. A few spare bytes at the end of the buffer let the last store run without a check.
 Applies elsewhere: Web / backend: HTML, URL and JSON escaping of mostly plain text. • Native / systems: UTF-16 to UTF-8, base-85, and Huffman decoders that emit up to four symbols. • Audio / DSP / graphics: Run-length sprites: store a fixed block, advance by the run. • Embedded: SLIP or HDLC byte stuffing, one or two bytes per input byte.
-Watch out: The spare bytes must exist in the allocation and must not remain in the final length. On long inputs check that the total length cannot overflow.
-Seen in Abseil: ba5fd0979b 2024-09-23 Computes the sequences at compile time and uses a four-byte store for every character, with three slop bytes at the end: escaping gets up to 40% faster. • e3fb3acb86 2026-07-22 Simplifies the table into byte arrays so the code works for either byte order.
+Watch out: The spare bytes must exist in the allocation and must not remain in the final length. On long inputs check that the total length cannot overflow. For two literals such as true and false, select the padded word and compute the length arithmetically.
+Seen in Abseil: ba5fd0979b 2024-09-23 Computes the sequences at compile time and uses a four-byte store for every character, with three slop bytes at the end: escaping gets up to 40% faster. • e3fb3acb86 2026-07-22 Simplifies the table into byte arrays so the code works for either byte order. • Also seen in yyjson (yyjson-033): e6a8caae2b 2020-10-08 write_bool and write_null store 8 bytes and advance by 5 - val and by 4; runs of zeros and indentation are written in 4-byte units. • 0a73d0add5 2022-04-25 Replaces struct literals with fixed-size copies from string constants, such as an 8-byte copy of "Infinity" and a 4-byte copy of "0.0". • 585678e11e 2026-10-07 Keeps 4-byte space copies as the likely indentation path when tab support is added.
 
 ### abseil-041 — Match the width of a field read to the last write and to the target CPU
 Lens: cpu-microopt · Source: Abseil
@@ -299,12 +299,12 @@ Watch out: For negative numbers accumulate downwards against the minimum, becaus
 Seen in Abseil: 48cd2c3f35 2018-09-27 The release already parses integers this way for bases 2 to 36, with separate tables for the maximum and the minimum of each type.
 
 ### abseil-058 — Replace a nearly linear integer table by a multiply and shift
-Lens: cpu-microopt · Source: Abseil
+Lens: cpu-microopt · Source: Abseil · Also: yyjson
 Principle: Tables of `floor(n * constant)` can be computed as `(n * M) >> K` when the range is bounded. Search for M and K, and verify every entry with a small program.
 Why it is faster: A multiply and a shift take a few cycles and no memory. A table costs cache space and may miss, and its index needs range checks.
 Applies elsewhere: Web / backend: Calendar arithmetic such as days before a month. • Native / systems: Decimal digit counts from bit lengths, size-class indices in allocators. • Audio / DSP / graphics: MIDI note to octave, decibel steps to shift counts. • Embedded: Saves flash and works from registers.
-Watch out: The shift must be arithmetic for negative inputs, rounding toward minus infinity. Record the valid range next to the formula. Measured for this catalogue on a Ryzen 9 7900X: with the table already in cache it gained nothing: 1.05x in a native build and 0.80x in a baseline build.
-Seen in Abseil: 535f22b4a0 2022-10-03 Drops a 1,302-byte table of binary exponents for powers of ten; the message contains the exhaustive check and notes that changing the constant makes tests fail.
+Watch out: The shift must be arithmetic for negative inputs, rounding toward minus infinity. Record the valid range next to the formula. Measured for this catalogue on a Ryzen 9 7900X: with the table already in cache it gained nothing: 1.05x in a native build and 0.80x in a baseline build. It also replaces floating-point logarithms: (e * 315653) >> 20 is floor(e * log10(2)) for -1100..=1100.
+Seen in Abseil: 535f22b4a0 2022-10-03 Drops a 1,302-byte table of binary exponents for powers of ten; the message contains the exhaustive check and notes that changing the constant makes tests fail. • Also seen in yyjson (yyjson-039): d3ed8e7c1b 2020-12-08 The reader finds the binary exponent of a cached power of ten with (exp10 * 217706 - 4128768) >> 16 and no longer needs an exponent table. • e6d49912d4 2024-08-10 The float writer derives the decimal exponent with a multiplication by 315653 and a shift by 20, with an added constant for irregular intervals.
 
 ### abseil-059 — Emit long decimal numbers nine digits at a time from a word array
 Lens: cpu-microopt · Source: Abseil · Also: Folly

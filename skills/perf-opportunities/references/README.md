@@ -1,31 +1,31 @@
 # Technique library
 
-6182 distinct optimization techniques mined from the commit histories of 64 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2603 cross-project duplicates folded).
+6214 distinct optimization techniques mined from the commit histories of 65 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2636 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 696 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 416 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| algorithms | 699 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 419 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 144 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 243 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 128 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 209 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 576 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 232 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| caching | 244 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| lookup-tables | 131 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 216 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 580 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| compiler-build | 233 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 283 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 491 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 396 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| memory-layout | 493 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 402 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 476 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 157 | Event scheduling, task queues, timers, pacing, latency and fairness. |
-| io | 335 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
+| io | 336 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 212 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 181 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
 | jit-interpreters | 220 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
 | gpu-rendering | 262 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 60 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
-| compression | 82 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
+| compression | 83 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 31 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 119 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
@@ -98,5 +98,6 @@
 | webgl-noise | wgn | 13 |
 | x264 | x264 | 56 |
 | xxHash | xxhash | 25 |
+| yyjson | yyjson | 32 |
 | zlib-ng | zlibng | 29 |
 | zstd | zstd | 123 |

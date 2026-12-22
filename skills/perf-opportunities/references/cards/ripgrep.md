@@ -275,12 +275,12 @@ Watch out: Code that uses the node to find its own directory, depth or boundary 
 Seen in ripgrep: 9d07a92260 2026-10-15 Reuses the parent matcher for directories without rules or repository boundary: warm replay improved 4.6–6.6% and 3.2–6.2% on two path sets, with dense-rule controls within 0.6%.
 
 ### ripgrep-041 — Reserve the final size, plus one, before reading a file of known length
-Lens: allocation · Source: ripgrep
+Lens: allocation · Source: ripgrep · Also: yyjson
 Principle: If the total size is available from metadata, allocate once before reading. One spare byte lets the final read report end-of-file without a further growth step.
 Why it is faster: Doubling growth copies the data repeatedly and can briefly need far more memory than the result. With an exact reservation, the end-of-file probe would trigger one last doubling; the extra byte avoids it.
 Applies elsewhere: Web / backend: Use the content-length header, capped, to size a request body buffer. • Native / systems: Size vectors from a row-count estimate before materialising. • Audio / DSP / graphics: Allocate the decoded clip from the frame count in the header. • Embedded: Reserve the packet buffer from the length field after validating it.
-Watch out: The length is a hint: files change, pseudo-files report zero, and an untrusted length can demand huge allocations. Keep the growing loop and cap the reservation.
-Seen in ripgrep: d9ca529356 2018-04-29 Multi-line search of a file reserves the file length plus one in a reusable buffer before reading it whole (`searcher/mod.rs`).
+Watch out: The length is a hint: files change, pseudo-files report zero, and an untrusted length can demand huge allocations. Keep the growing loop and cap the reservation. Include the padding the parser needs in the same reservation, so that no second copy is required.
+Seen in ripgrep: d9ca529356 2018-04-29 Multi-line search of a file reserves the file length plus one in a reusable buffer before reading it whole (`searcher/mod.rs`). • Also seen in yyjson (yyjson-062): f0de94ace0 2021-03-17 Reads the whole file in one call when the size is known. Otherwise the chunk size starts at 64 bytes and has a maximum of 512 MB, and the padded buffer is parsed in place.
 
 ### ripgrep-042 — Append into the destination and copy only the slice you keep
 Lens: allocation · Source: ripgrep

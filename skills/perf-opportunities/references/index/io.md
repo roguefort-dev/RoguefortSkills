@@ -1,4 +1,4 @@
-# Lens: io (335 techniques)
+# Lens: io (336 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -135,7 +135,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-131 | Request huge pages at map time or synchronously instead of waiting for the background daemon | Advise huge pages right after mapping, or collapse synchronously with fallback, instead of relying on an asynchronous scanner to promote memory eventually.
 - jemalloc-132 | Skip OS calls that the platform makes pointless or known to fail | Detect once what the OS guarantees (overcommit, unsupported advice, no-op hooks) and drop the syscalls whose outcome is already known.
 - jemalloc-133 | Grow backing reservations geometrically, but cap the step | Allocate each new backing block larger than the last along an exponential series so the number of mappings stays logarithmic, and bound the step so parallel misses cannot run away. (also: mimalloc)
-- jemalloc-134 | Grow large blocks in place by claiming the adjacent address range | To enlarge a large block, first try to obtain the address range immediately after it (from your own free pool or via an address-hinted map) so no bytes are copied.
+- jemalloc-134 | Grow large blocks in place by claiming the adjacent address range | To enlarge a large block, first try to obtain the address range immediately after it (from your own free pool or via an address-hinted map) so no bytes are copied. (also: yyjson)
 - jemalloc-135 | Trigger maintenance when an owner goes away, but only if nobody else will | When a thread or owner exits, run the purge its activity would have triggered, and purge fully if it was the last user, unless a background reclaimer already covers it.
 - jemalloc-136 | Back large sparse structures with demand-zero virtual memory | Allocate big, mostly empty index nodes from fresh anonymous mappings so only the pages actually written become resident, and skip memset because they read as zero.
 - jemalloc-137 | Randomize periodic deadlines so instances do not act in lockstep | Place each periodic deadline uniformly at random inside its interval instead of on a fixed grid.
@@ -338,4 +338,5 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-140 | Reserve file blocks up front with the filesystem's preallocation call | Preallocate a file-backed store or segment with `fallocate`/`posix_fallocate` so later writes into the mapping never hit holes, falling back to writing zeros only where required. (also: H2O)
 - varnish-142 | Bound descriptor-closing loops by the real highest fd, or close them in one call | Before exec, close inherited descriptors with `close_range`/`closefrom` when available, otherwise loop only up to the highest fd actually in use, and never re-evaluate the limit inside the loop. (also: H2O)
 - varnish-143 | Ask the kernel once for everything you need | Request the full length in one read and loop only on short reads, reuse information a previous call already returned, and prefer one full-duplex channel over two one-way ones.
+- yyjson-061 | Save parser state only at token boundaries and plant a stop byte at the end of the data | To parse input that arrives in pieces, record a resume point after each finished token.
 - zlibng-057 | Make an outer buffer a multiple of the inner layer's output unit | If a wrapper hands work to an engine with its own internal buffer, size the wrapper's buffer so that the engine can deliver whole units.

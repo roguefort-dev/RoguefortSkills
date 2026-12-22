@@ -627,12 +627,12 @@ Watch out: —
 Seen in PPSSPP: The GE command table gained a 64-bit dirty field. Entries like `{GE_CMD_FOGCOLOR, FLAG_FLUSHBEFOREONCHANGE, DIRTY_FOGCOLOR}` replaced `Execute_FogColor` callbacks. In `FastRunLoop` the `diff == 0` case now only runs `FLAG_EXECUTE` commands. It skips the flush check and the `cmdmem` write. The changed case ORs in `flags >> 8`, and the downcount is cached in a local `dc`. c70265d7f2 2017-01 “Use table-driven dirtying instead of callbacks in GPU_GLES” · 2c4e5e2303 2017-08 “Fastpath in fastrunloop when diff=0. Remove need for Execute for UV scale/offset.”
 
 ### ppsspp-096 — Inner loop for runs of the same command
-Lens: branching-fast-paths · Source: PPSSPP
+Lens: branching-fast-paths · Source: PPSSPP · Also: yyjson
 Principle: If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself. It goes back to the general dispatcher only when something different appears. Per-command dispatch, state checks and bookkeeping are then paid once per run instead of once per item.
 Why it is faster: —
 Applies elsewhere: a bytecode VM that handles consecutive PUSH ops in one handler, a log parser that appends consecutive lines of the same type in one tight loop, a DB writer that coalesces consecutive INSERTs.
-Watch out: —
-Seen in PPSSPP: `GPUCommon::Execute_Prim` now scans forward from `currentList->pc + 4` to the stall address. It submits further `GE_CMD_PRIM` commands of the same primitive type directly and handles a few harmless commands inline. Anything else hits `goto bail`. The commit reports a 1–4% gain in PRIM-heavy games. 292f116821 2018-02 “Execute_Prim: Add a smaller "inner interpreter" to avoid going back to the runloop during long sequences of PRIM commands.” · 4130bcd416 2018-03 “inner interpreter: support skipping regular nops”
+Watch out: It also suits scanning variable-length items: give each item length its own small loop.
+Seen in PPSSPP: `GPUCommon::Execute_Prim` now scans forward from `currentList->pc + 4` to the stall address. It submits further `GE_CMD_PRIM` commands of the same primitive type directly and handles a few harmless commands inline. Anything else hits `goto bail`. The commit reports a 1–4% gain in PRIM-heavy games. 292f116821 2018-02 “Execute_Prim: Add a smaller "inner interpreter" to avoid going back to the runloop during long sequences of PRIM commands.” · 4130bcd416 2018-03 “inner interpreter: support skipping regular nops” • Also seen in yyjson (yyjson-020): e6a8caae2b 2020-10-08 Non-ASCII text is read by one loop per sequence length; the comment says this "is more friendly to branch prediction". • ba1de898e9 2020-11-15 After the 3-byte loop an ASCII test returns to the ASCII scanner early, and the comment refers to common data sets where sequences of equal length follow each other.
 
 ### ppsspp-098 — Specialize generated code for common constant values
 Lens: compiler-build · Source: PPSSPP

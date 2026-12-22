@@ -1,4 +1,4 @@
-# Lens: algorithms (696 techniques)
+# Lens: algorithms (699 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -11,7 +11,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-006 | Visit occupied slots by group mask and stop when the count is used up | To process all elements of a sparse array, fetch the "occupied" mask of a whole group and loop over its set bits, counting down from the known number of elements.
 - abseil-007 | Start with the simplest search and switch algorithm when it wastes too much work | Substring search is fastest with "find the first byte, check the last byte, compare the middle", but this is quadratic on repetitive input.
 - abseil-008 | Let the shift table itself signal a candidate and unroll the skip loop | In a skip-table search store shift zero for the last pattern byte.
-- abseil-009 | Do the rounding with one wide multiply and recognize the rare unsafe cases | To convert decimal text to binary floating point, multiply the digits by a 64-bit approximation of the power of ten.
+- abseil-009 | Do the rounding with one wide multiply and recognize the rare unsafe cases | To convert decimal text to binary floating point, multiply the digits by a 64-bit approximation of the power of ten. (also: yyjson)
 - abseil-010 | Match wildcards with one remembered backtrack point | For patterns with `*` and `?` it is enough to remember the latest star.
 - abseil-011 | Represent large strings as a shallow tree of shared blocks | Store big text as blocks of up to about 4 KB in a B-tree with several children per node.
 - abseil-012 | Answer a read-only question by walking the structure instead of building a trimmed copy | A test such as "ends with" can be answered by comparing from the end of the structure.
@@ -679,6 +679,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-011 | Compute a parameter guess from statistics and search only next to it | The gain and offset that map one signal to another can be estimated from mean and variance.
 - x264-012 | Probe the far end of a range first and keep the result for the loop | If the current setting gives an empty result, nearby settings probably do so too.
 - xxhash-001 | Find duplicates by filtering first and storing only the suspects | When unique items vastly outnumber duplicates and the sequence can be generated again, run it twice.
+- yyjson-001 | Detect a uniform layout from stored sizes and switch to direct indexing | If all elements happen to have the fixed size, the position of element k is a multiplication.
+- yyjson-003 | Point at the tail of a circular list to reach both ends | Link the elements in a ring and let the owner keep only the last one.
+- yyjson-004 | Copy a packed tree as one array and compute the links from positions | If the source nodes are contiguous and the copy keeps their order, every distance between nodes stays the same.
 - zlibng-004 | Replace a heap by sorted input plus a queue when new items appear in rising order | In a merge process where every new item is at least as large as the ones before it, new items form a sorted queue by themselves. (also: libdeflate)
 - zlibng-005 | Use the order in which nodes were created instead of recording a visiting order | If every parent is created after its children, a loop over the indexes from last to first visits parents before children.
 - zlibng-006 | Compute the size of each output form from counts, then produce only the best one | When several encodings are possible, their exact sizes often follow from a histogram and the code lengths.

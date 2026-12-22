@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (68 cards)
+# Before/after examples for duckdb cards (69 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -1522,6 +1522,28 @@ for i in 0..n: rank[i] = trailing_zeros(h[i] >> 6) + 1    // vectorises
 for i in 0..n:
     if valid[i]: reg[h[i] & 63] = max(reg[h[i] & 63], rank[i])
 // only a few percent here; building a list of valid rows first was slower
+```
+
+## duckdb-115 — Use SIMD and SWAR (8 bytes per register) for byte scanning, and lean on vectorized libraries
+
+### Generic form
+Before:
+```text
+function find_stop(text, i):          // a stop byte always follows
+    while not is_stop[text[i]]: i += 1
+    return i
+```
+After:
+```text
+function find_stop(text, i):          // 16 bytes are readable past the last stop byte
+    loop:
+        v = load_16_bytes(text, i)
+        hit = (v == QUOTE) or (v == BACKSLASH) or (v < 32)     // per byte, unsigned
+        mask = one bit per byte of hit
+        if mask != 0: return i + count_trailing_zeros(mask)
+        i += 16
+// 4.7-8.3x for runs of 1000 bytes or more, 1.7-2.8x for 20 to 100 bytes
+// 0.5x for runs that are always 8 bytes long, where the byte loop predicts well
 ```
 
 ## duckdb-116 — Overlap cache misses: touch or prefetch a batch of addresses before the dependent loop

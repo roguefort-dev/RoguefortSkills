@@ -1,4 +1,4 @@
-# Lens: allocation (396 techniques)
+# Lens: allocation (402 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -30,15 +30,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-224 | Tune object pools so steady-state work doesn't churn | A pool that refuses to hand out recently used objects, or that discards caches when the configuration flips, forces fresh allocations in a cycle.
 - dolphin-235 | Avoid incidental copies and heap allocations of static data | Iterating a map by value copies every key and string.
 - dolphin-260 | Write straight into the output buffer, and skip buffers for data you'll reuse | Building data in a growing temporary vector and then copying it into the final output means repeated reallocations plus one extra full copy.
-- dolphin-279 | Compare strings in place instead of building converted copies | Converting every candidate name to a new `std::string` (decoding, lowercasing) just to compare it allocates once per comparison. (also: ares)
+- dolphin-279 | Compare strings in place instead of building converted copies | Converting every candidate name to a new `std::string` (decoding, lowercasing) just to compare it allocates once per comparison. (also: ares, yyjson)
 - dolphin-311 | One container entry per owner, not one per item | If many small records are created and destroyed together (per block, per request), store them as a vector under one map key.
 - duckdb-078 | Allocate once, reset and reuse per batch | Scratch buffers, output batches, executor state and hash-table shells should live as long as the operator or query, and be reset between batches or iterations instead of being freed and allocated again. (also: PostgreSQL, Folly)
-- duckdb-079 | Bump-allocate same-lifetime objects from an arena and free them all at once | When many small objects die together (per query, per group, per metadata parse), carve them from large chunks with a pointer bump and release the whole arena in one call. (also: PostgreSQL, RocksDB, Envoy, nginx, H2O, Varnish, Redis, Filament)
+- duckdb-079 | Bump-allocate same-lifetime objects from an arena and free them all at once | When many small objects die together (per query, per group, per metadata parse), carve them from large chunks with a pointer bump and release the whole arena in one call. (also: PostgreSQL, RocksDB, Envoy, nginx, H2O, Varnish, Redis, Filament, yyjson)
 - duckdb-080 | Use fixed-size slab allocators and block pools for uniform objects | For objects of a few fixed sizes (tree nodes, storage blocks), allocate from large buffers sliced into slots and track free slots with a bitmask or a lock-free index queue. (also: Netty)
 - duckdb-081 | Choose and tune the general-purpose allocator, and size requests to its classes | The system allocator can serialize threads and hold on to freed memory. (also: Varnish)
 - duckdb-082 | Start small, grow geometrically, and pre-size when the size is known | Per-item buffers should start tiny and double up to a cap. (also: Envoy, simdjson, PostgreSQL, RocksDB, Kafka, NATS, Pebble, Netty, Seastar, PPSSPP)
 - duckdb-083 | Allocate on first write; skip side structures nobody uses | Don't give every instance its full buffers up front.
-- duckdb-084 | Build outputs at their final size, in their final place | Compute each output's exact size first (count, then write), allocate once in the destination, and write or decode directly into it. (also: Envoy, Kafka, H2O, FFmpeg, meshoptimizer, Abseil, Folly)
+- duckdb-084 | Build outputs at their final size, in their final place | Compute each output's exact size first (count, then write), allocate once in the destination, and write or decode directly into it. (also: Envoy, Kafka, H2O, FFmpeg, meshoptimizer, Abseil, Folly, yyjson)
 - duckdb-085 | Eliminate hidden copies and per-row temporaries | Hunt down copies nobody asked for: by-value parameters and loop variables, owning strings made from slices, case-folded copies made just to hash, staging buffers between stages, and per-value `memcpy` where… (also: Envoy, TigerBeetle)
 - duckdb-086 | Route big memory through one buffer manager with a limit, pinning and cheap approximate eviction | Put persistent pages, temporary intermediates and cached file data in one manager that enforces a global memory limit, pins blocks while in use, and evicts unpinned blocks.
 - duckdb-087 | Pack many small objects into shared full-size blocks | With fixed-size blocks, small segments and buffers waste most of a block each.
@@ -314,7 +314,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-100 | Pass the size when freeing (sized deallocation) | If the caller already knows an allocation's size, use a sized free so the allocator skips looking up the size class. (also: jemalloc, Seastar, RE2, Abseil, Folly)
 - redis-101 | Defragment a long-lived heap by relocating objects from sparse allocator runs | The application knows every pointer it owns: ask the allocator, per pointer, whether its slab is less utilized than average, and if so reallocate it elsewhere (bypassing the thread cache), copy, and patch the…
 - redis-102 | Move allocator housekeeping off the request path | Let a background thread return freed memory to the OS, and make stats readers non-blocking so introspection never waits on allocator locks.
-- ripgrep-041 | Reserve the final size, plus one, before reading a file of known length | If the total size is available from metadata, allocate once before reading.
+- ripgrep-041 | Reserve the final size, plus one, before reading a file of known length | If the total size is available from metadata, allocate once before reading. (also: yyjson)
 - ripgrep-042 | Append into the destination and copy only the slice you keep | Helpers that return small new strings, or clone a whole value to trim it, allocate for nothing.
 - ripgrep-043 | Make the empty instance free to build and free to query | If most instances of a structure turn out empty, give them a constant representation with no heap parts, and return early from every query.
 - ripgrep-044 | Swap the allocator only on platforms where the default is slow | The system allocator differs by C library.
@@ -352,7 +352,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-066 | Tune slab geometry to the request histogram and encode the size class in the address | For a fixed memory budget, choose slot sizes and counts from the measured size distribution, using a few size classes rather than one.
 - sqlite-067 | Keep a buffer when its contents change, and check capacity before resizing | When a value is replaced, keep its backing buffer and reuse it if it is big enough. (also: Abseil)
 - sqlite-068 | Grow transient buffers geometrically; size long-lived ones exactly | Builders that are appended to should double (or grow by a constant factor) and start at a size that fits the common case, with a fast path for the first element.
-- sqlite-069 | Make one allocation for an object and its variable-size parts | Allocate a header together with its trailing array or string, carve several arrays out of one block, and pack related strings back to back, so one malloc and one free serve the whole object. (also: libuv, Pebble, Varnish, zstd, curl, Opus, x264, zlib-ng)
+- sqlite-069 | Make one allocation for an object and its variable-size parts | Allocate a header together with its trailing array or string, carve several arrays out of one block, and pack related strings back to back, so one malloc and one free serve the whole object. (also: libuv, Pebble, Varnish, zstd, curl, Opus, x264, zlib-ng, yyjson)
 - sqlite-070 | Zero and write only the memory that will be read before it is written | Do not memset whole objects or buffers that are filled before use. (also: curl, Redis, Pebble, simdjson, Netty, Seastar, nginx, Opus)
 - sqlite-071 | Move, share or reference data instead of copying it | When the source no longer needs a buffer, transfer the pointer. (also: Envoy, PostgreSQL, FFmpeg)
 - sqlite-072 | Pass values in the form the consumer needs and write results straight into their destination | Do not serialize data only for the callee to parse it back; pass the decoded values. (also: PostgreSQL)
@@ -390,6 +390,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-071 | Bucket free extents by size and coalesce neighbours | In a custom extent allocator, keep separate free lists per size bucket so allocation scans only lists that can satisfy the request.
 - varnish-072 | Round arena and storage allocations to natural alignment | Round every bump allocation up to pointer size, and storage allocations to 16 bytes, so pointers and wide fields stored inside are naturally aligned.
 - volk-054 | Store the original pointer in a header before an aligned block | In a hand-rolled aligned allocator, over-allocate and store the original pointer immediately before the aligned address, so free recovers it with pointer arithmetic. (also: xxHash)
+- yyjson-052 | Size the first allocation from the input with a measured ratio | The input size predicts the number of output items.
+- yyjson-053 | Let output grow up and the work stack grow down in one buffer | Put two growing regions at opposite ends of one block: data from the start, a stack from the end.
+- yyjson-055 | Take a parent and its known children with one allocation | When the number of parts is known before building, request one run of slots for all of them and link them by position.
+- yyjson-057 | Derive the worst-case memory from the input size and reuse one caller buffer | If the number of objects is bounded by the input length, publish the formula.
+- yyjson-059 | Keep freed blocks sorted by size and enlarge the largest if none fits | For a loop of similar jobs, do not return freed blocks to the system.
+- yyjson-060 | Tell the allocator the size the caller already knows | The owner of a buffer knows its current size.
 - zlibng-054 | Create a large buffer only when a call actually has to leave data in it | If the whole job can be finished inside the caller's buffers, internal history is never needed.
 - zstd-054 | One grow-only workspace per context, carved into all its tables | Allocate one block per long-lived context, partition it into every table and buffer by pointer arithmetic, and reallocate only when a job needs more than the current size.
 - zstd-055 | Size tables and buffers to the actual input, not the configured maximum | Clamp every table to what the input and parameters can use (hash size to window, window to input size, block to window), skip tables a mode never touches, and let callers pass a size hint when it is not known. (also: LZ4)

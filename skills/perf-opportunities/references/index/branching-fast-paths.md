@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (209 techniques)
+# Lens: branching-fast-paths (216 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -8,7 +8,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-034 | Give the first round of a match loop its own branch hint | A loop over candidates often has a very likely first round and a very unlikely second.
 - abseil-035 | Drop leading zero digits with a bit count and one shift | When a number is prepared as a fixed-width word of digit values, the number of trailing zero bits in the word tells how many leading digits are zero.
 - abseil-036 | Compare raw bytes first and normalize only when they differ | In a comparison under some normalization, equal raw values are equal after normalization too.
-- abseil-037 | Copy a constant four bytes, advance by the real length | When each input symbol expands to between one and four bytes, keep the expansions in a table of four-byte entries, always store four bytes, and move the output pointer by the true length.
+- abseil-037 | Copy a constant four bytes, advance by the real length | When each input symbol expands to between one and four bytes, keep the expansions in a table of four-byte entries, always store four bytes, and move the output pointer by the true length. (also: yyjson)
 - ares-018 | Store comparison operands in the form the hot test needs | If a value is written rarely but compared often, apply the transform on write. (also: mimalloc)
 - ares-020 | Range checks as a compile-time mask compare | For power-of-two aligned ranges, "lo ≤ x ≤ hi" reduces to `(x & mask) == lo`, with the mask computed at compile time. (also: simdutf)
 - ares-022 | Cumulative cases as a fall-through switch | When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison.
@@ -77,7 +77,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-025 | Pick a specialised small-size kernel through a table indexed by the rounded-up log2 of the size | When small inputs have several fixed-size kernels, compute the size class as ceil(log2(n)) and call through a table.
 - highway-026 | Swap exceptional values for an ordinary sentinel, count them, and restore them at the end | If a few special values, such as NaN, would need extra checks in the hot loop, replace them in a pre-pass with a normal value that ends up in a known place, and remember only how many there were.
 - highway-027 | Issue two independent lookups unconditionally when skipping the second would create a dependency | If the second of two lookups can be computed without the result of the first, do both and OR the results.
-- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf)
+- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf, yyjson)
 - highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng, libdeflate)
 - highway-031 | Let callers declare what they know about the input and drop the special cases | Offer compile-time flags for facts such as "no subnormals", "non-negative", "at least one vector" or "padded to a full vector".
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
@@ -159,7 +159,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-050 | Turn impossible-case checks on hot accessors into debug asserts | If an accessor is called constantly and its arguments are valid by construction, move the validation into a debug-only assert and inline the function. (also: Opus)
 - ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up. (also: liquid-dsp)
 - ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2)
-- ppsspp-096 | Inner loop for runs of the same command | If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself.
+- ppsspp-096 | Inner loop for runs of the same command | If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself. (also: yyjson)
 - ppsspp-146 | A tight inner loop for the hot subset of commands | If a stream of commands is dominated by a few opcodes, put a small dedicated loop in front of the general dispatcher.
 - ppsspp-160 | Fast path for the aligned, full-size case | General code that handles every offset, size and permutation is slow for the usual case.
 - ppsspp-184 | Reject or short-circuit the common trivial case first | Put the cheapest test for "nothing to do" at the top of a costly routine: fully outside the bounds, no clipping needed, lane masked off, channel unused.
@@ -211,5 +211,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - xxhash-006 | Cover a range of lengths by nesting thresholds and reading from both ends | For medium inputs, consume blocks in pairs, one from the front and one from the back, and let a few nested comparisons decide how many pairs run.
 - xxhash-007 | Finish the tail with small loops, not a fully unrolled jump table | A switch over every possible remainder replaces several loop branches by one indirect jump, but it replicates the tail code for each case.
 - xxhash-009 | Count full blocks from length minus one so the last block is never empty | Splitting a length into full blocks plus a remainder creates a special case when the remainder is zero.
+- yyjson-019 | Skip overflow checks for as many steps as can never overflow | Work out how many digits (or items) always fit the accumulator.
+- yyjson-022 | Sniff the layout from a few bytes and dispatch to a loop tuned for it | Data often comes in two or three layouts, such as compact and pretty-printed.
+- yyjson-023 | Encode parser state as the place in the code, not as a variable | Write each parser state as its own block with direct jumps to the next blocks.
+- yyjson-024 | Keep spare slots at the end so that a group of items needs one capacity check | If items are appended in small groups, place the "full" mark a few slots before the real end.
+- yyjson-027 | Always write the separator and repair the last one at the end | Write the separator after every element without asking whether another one follows.
+- yyjson-028 | Derive alternating roles from the parity of a counter | If items alternate between two roles, such as key and value, the remaining count already tells which one is next.
+- yyjson-029 | Detect values that are really simple and send them down the cheap path | Data in a general type is often of a simple kind, such as whole numbers stored as floating point.
 - zlibng-015 | Repeat the test for the most common symbol inline while one refill still covers it | If one kind of symbol dominates, handle several of them in straight code before returning to the general loop.
 - zlibng-017 | Remove the "is there anything to do" test when doing nothing is already correct | If an operation with a zero argument has no effect, the guard in front of it adds only a branch.

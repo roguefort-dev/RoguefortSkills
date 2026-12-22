@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (51 cards)
+# Before/after examples for haproxy cards (53 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -914,6 +914,29 @@ return none
 # the mask proves a zero byte exists; it does not count them
 ```
 
+## haproxy-087 — Pad buffers with a sentinel so inner loops skip bound checks
+
+### Generic form
+Before:
+```text
+function skip_digits(input, length, pos):
+    while pos < length and is_digit(input[pos]):
+        pos += 1
+    return pos
+```
+After:
+```text
+# setup, once per document
+buffer = allocate(length + 4)
+copy(buffer, input, length)
+fill(buffer, from = length, count = 4, value = 0)   # 0 is not a digit
+
+function skip_digits(buffer, pos):
+    while is_digit(buffer[pos]):
+        pos += 1
+    return pos
+```
+
 ## haproxy-088 — Specialise the hot loop for the common input shape
 
 ### Opus f512c920 2023-10-20 · `dnn/nnet.c` · `conv2d_3x3_float`
@@ -956,6 +979,34 @@ if (conv->kheight == 3 && conv->ktime == 3)
   conv2d_3x3_float(out, conv->float_weights, conv->in_channels, conv->out_channels, in_buf, height, hstride);
 else
   conv2d_float(out, conv->float_weights, conv->in_channels, conv->out_channels, conv->ktime, conv->kheight, in_buf, height, hstride);
+```
+
+## haproxy-089 — Write incremental parsers as resumable state machines with direct jumps
+
+### Generic form
+Before:
+```text
+on_data(chunk):
+    all = all + chunk
+    result = parse(all)              // from the first byte every time
+    if result is complete: finish(result)
+```
+After:
+```text
+on_data(s, buf, pos, end):           // s.state, s.value and s.length survive between calls
+    jump to the block named s.state
+  START:  if pos == end: return suspend(START)
+          if buf[pos] == QUOTE: s.length = 0; pos += 1; jump TEXT
+          s.value = 0; jump NUMBER
+  NUMBER: if pos == end: return suspend(NUMBER)
+          if buf[pos] is a digit: s.value = s.value * 10 + digit(buf[pos]); pos += 1; jump NUMBER
+          emit(s.value); jump AFTER
+  TEXT:   if pos == end: return suspend(TEXT)
+          if buf[pos] != QUOTE: s.length += 1; pos += 1; jump TEXT
+          emit(s.length); pos += 1; jump AFTER
+  AFTER:  if pos == end: return suspend(AFTER)
+          pos += 1; jump START       // skips the separator
+// suspend(x) stores x in s.state and returns pos; 7-260x with 4 KB to 1 MB in small pieces
 ```
 
 ## haproxy-090 — Use the hardware's single instructions for bit and checksum work
