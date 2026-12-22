@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (12 cards)
+# Before/after examples for rocksdb cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -60,6 +60,51 @@ while hi - lo > 8 and guesses are at least halving the range:
     if a[mid] < x: lo = mid + 1 else: hi = mid
 finish with binary search on [lo, hi)
 // fewer probes, more work per probe: pays only if a probe is expensive
+```
+
+## rocksdb-038 — Confine all probes for a key to one cache line
+
+### Generic form
+Before:
+```text
+for i in 0..k:
+    p = any position in the whole filter      // up to k cache misses
+    if bit p is clear: return absent
+return maybe
+```
+After:
+```text
+h = hash64(key)
+block = high_half(h * block_count)            // one 512-bit cache line
+r = wrapping32(low32(h) * ODD)
+ok = true
+for i in 0..k:
+    p = r >> 23                               // 9 bits: position in the line
+    ok = ok and bit p of block is set         // no early exit
+    r = wrapping32(r * ODD)
+return ok ? maybe : absent
+// quicker for present keys; for absent keys an early-exit probe can win
+```
+
+## rocksdb-040 — Derive all probes from one good hash, and keep persisted hashes separate from in-memory ones
+
+### Generic form
+Before:
+```text
+for i in 0..k:
+    p = hash(key, seed_i) reduced to the bit count     // k full hashes
+    if bit p is clear: return absent
+return maybe
+```
+After:
+```text
+h = hash64(key)                    // once
+step = rotate(h, 32) | 1
+for i in 0..k:
+    p = high_half(h * bit_count)   // multiply instead of modulo
+    if bit p is clear: return absent
+    h = wrapping(h + step)
+return maybe
 ```
 
 ## rocksdb-048 — Run the cheap or selective check first, and do expensive preparation only after it passes
@@ -225,4 +270,67 @@ After:
 for batch in queries, 16 at a time:
     for key in batch: prefetch(table.slot_address(key))
     for key in batch: sum += table.probe(key)
+```
+
+## rocksdb-140 — Sort pending reads by offset and merge neighbours into fewer, larger I/Os
+
+### Generic form
+Before:
+```text
+for (offset, length) in wanted: read_at(offset, length)
+```
+After:
+```text
+sort wanted by offset
+i = 0
+while i < count:
+    start = wanted[i].offset;  end = its end;  j = i + 1
+    while j < count and wanted[j].offset <= end + GAP
+                    and wanted[j].end - start <= MAX_READ:
+        end = max(end, wanted[j].end);  j += 1
+    buffer = read_at(start, end - start)
+    for k in i..j: use buffer[wanted[k].offset - start ..][.. wanted[k].length]
+    i = j
+```
+
+## rocksdb-172 — Accumulate shared updates privately and publish them in bulk
+
+### Generic form
+Before:
+```text
+for item in batch:
+    process(item)
+    atomic_add(shared, 1)
+```
+After:
+```text
+local = 0
+for item in items:
+    process(item)
+    local += 1
+    if local == 64:
+        atomic_add(shared, local);  local = 0
+if local > 0: atomic_add(shared, local)   // do not lose the tail
+```
+
+## rocksdb-173 — Match the waiting strategy to the expected wait: spin briefly, then block
+
+### Generic form
+Before:
+```text
+while not ready: sleep on the kernel object   // full sleep and wake every time
+```
+After:
+```text
+wait:
+    for i in 0..SPINS:
+        if load_acquire(ready): return
+        cpu_pause()
+    while not ready:
+        store(waiting, true)         // sequentially consistent
+        if ready and exchange(waiting, false): return
+        kernel_wait()                // semaphore
+post:
+    store(ready, true)               // sequentially consistent
+    if exchange(waiting, false): kernel_post()
 ```

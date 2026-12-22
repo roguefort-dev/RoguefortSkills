@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (13 cards)
+# Before/after examples for haproxy cards (23 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -34,6 +34,24 @@ After:
 mark(i): if not dirty[i]: dirty[i] = true; list.append(i)
 for i in list: dirty[i] = false; process(i)
 list.clear()                       // cost follows active items only
+```
+
+## haproxy-019 — Requeue timers lazily: treat the tree key as a lower bound
+
+### Generic form
+Before:
+```text
+on activity: remove t from the timer queue;  insert t at now + timeout
+```
+After:
+```text
+on activity:
+    t.deadline = now + timeout
+    if t is not queued or t.deadline < t.key: requeue t with key = t.deadline
+expiry, for the earliest t with t.key <= now:
+    remove t
+    if t.deadline > now: insert t with key = t.deadline   // was extended
+    else: fire(t)
 ```
 
 ## haproxy-036 — Derive values when read instead of maintaining them on every write
@@ -406,6 +424,151 @@ for (j=end;j-->start;)
          psum += C<<BITRES;
    }
 }
+```
+
+## haproxy-103 — Give each thread its own copy; combine only on the rare read
+
+### Generic form
+Before:
+```text
+on event, any thread:
+    atomic_add(total, 1)             // one line bounces between all cores
+read: return total
+```
+After:
+```text
+slot = array[threads], each padded to its own cache line
+on event, thread t:
+    slot[t] = slot[t] + 1            // only t writes it: relaxed load + store
+read (rare): return sum of slot[t] for all t
+// loses to one shared atomic when the total is read on every event
+```
+
+## haproxy-104 — Split a hot shared structure into hash-selected shards with their own locks
+
+### Generic form
+Before:
+```text
+lock(m);  table[key] += v;  unlock(m)
+```
+After:
+```text
+s = hash(key) >> (bits - SHARD_BITS)
+lock(shard[s].m)                     // each shard on its own cache line
+shard[s].table[key] += v
+unlock(shard[s].m)
+```
+
+## haproxy-106 — Give per-thread data and contended locks their own cache lines
+
+### Generic form
+Before:
+```text
+counts = array[threads] of 8-byte counters    // several threads share a line
+thread t: counts[t] += 1
+```
+After:
+```text
+counts = array[threads] of { counter, padding up to 64 or 128 bytes }
+thread t: counts[t].counter += 1
+```
+
+## haproxy-108 — Read before writing shared memory; write only on a real change
+
+### Generic form
+Before:
+```text
+atomic_or(flags, BIT)                // takes the line exclusive every time
+```
+After:
+```text
+if (load(flags) & BIT) == 0:         // shared read, no line transfer
+    atomic_or(flags, BIT)
+// pays when the bit is usually set already
+```
+
+## haproxy-109 — Replace locks with atomic operations on independent fields
+
+### Generic form
+Before:
+```text
+lock(m)
+count += 1
+unlock(m)
+```
+After:
+```text
+atomic_add(count, 1, relaxed)      // no lock for one independent field
+// keep the lock when several fields must change together
+```
+
+## haproxy-112 — Use native atomic instructions instead of CAS retry loops
+
+### Generic form
+Before:
+```text
+old = load(x)
+while not compare_and_swap(x, old, old + 1):
+    old = load(x)                    // retries grow with contention
+```
+After:
+```text
+atomic_add(x, 1)                     // one instruction, never retries
+```
+
+## haproxy-114 — Shrink critical sections: move slow work and side effects out of the lock
+
+### Generic form
+Before:
+```text
+lock(m)
+v = expensive(input)
+result = combine(result, v)
+unlock(m)
+```
+After:
+```text
+v = expensive(input)                 // depends on no shared state
+lock(m)
+result = combine(result, v)
+unlock(m)
+```
+
+## haproxy-118 — Decide without the lock whether you need the lock at all
+
+### Generic form
+Before:
+```text
+lock(m)
+if pending > 0: take one
+unlock(m)
+```
+After:
+```text
+if load(pending_hint) > 0:           // plain atomic read
+    lock(m)
+    if pending > 0:                  // re-check under the lock
+        take one
+        store(pending_hint, pending)
+    unlock(m)
+// producers update pending and pending_hint under the lock
+```
+
+## haproxy-124 — Back off when spinning: pause, wait for release, grow the delay, randomise
+
+### Generic form
+Before:
+```text
+while exchange_acquire(flag, true): pass     // every try steals the line
+```
+After:
+```text
+delay = 4
+while exchange_acquire(flag, true):
+    while load(flag):                // plain read, line stays shared
+        repeat delay times: cpu_pause()
+        if delay > 512: yield_thread()
+        delay = min(delay * 2, 1024)
 ```
 
 ## haproxy-179 — Microbenchmark primitives in isolation, in units that transfer

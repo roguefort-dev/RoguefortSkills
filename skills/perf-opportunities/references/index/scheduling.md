@@ -1,4 +1,4 @@
-# Lens: scheduling (134 techniques)
+# Lens: scheduling (136 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -30,6 +30,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
 - ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first.
 - ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.
+- fftw-036 | Pick a batch size that divides the total | If a batch that divides the item count exists near the ideal size, use it.
 - flycast-131 | Measure throughput and shed optional work when behind | Track real speed over a short sliding window.
 - h2o-101 | Give every event-loop turn a work budget per source | Cap how much one readiness event may consume (accepts, bytes read, datagrams, bytes written, packets sent) before yielding back to the loop, so one busy source cannot monopolize the thread. (also: libuv)
 - h2o-103 | Make timer bookkeeping O(1) and minimal per object | Exploit structure in timeouts. Timers sharing one duration form an append-only list sorted by expiry. An object waiting on one thing at a time needs one timer slot, not one per phase. Allocate backend timer…
@@ -60,6 +61,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-029 | Give each periodic maintenance task an owner thread instead of a run-anywhere janitor | Bind each instance of a periodic task (expiry, purge, sync) to one thread and rotate the assignment across instances, or run one janitor per thread over that thread's own data.
 - haproxy-030 | Admit expensive operations through a bounded, load-aware queue | Limit how many CPU-heavy operations run concurrently per thread, queue the rest in order, and shrink the concurrency you offer to new clients when a smoothed load metric exceeds a target.
 - haproxy-031 | Sleep until the moment work becomes possible, instead of polling or re-waking | Compute when a limit lifts, a pacing credit refills or a retry is likely to succeed, and arm a timer for that moment; drop periodic wakeups whose reason is gone. (also: H2O, curl)
+- kfr-050 | Split a long computation into steps the caller can spread over time | If a computation consists of stages with clear intermediate states, expose start and step functions besides the complete call.
 - libuv-010 | Report synchronous completions through a pending phase, not on the caller's stack | When an async operation finishes immediately, queue its completion for a dedicated "pending" phase of the loop instead of invoking the callback inline.
 - libuv-011 | Order loop phases deliberately and do each one once per turn | Decide once where each class of work runs in an iteration (I/O, then special watchers, then timers) and avoid running a phase twice per turn.
 - libuv-012 | Expose the loop's wait handle and timeout so another loop can drive it | Hand out the single kernel object the loop waits on (epoll/kqueue/port fd) plus the computed next timeout.
@@ -77,7 +79,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-107 | Record finished sub-units so retry passes skip them | When a background sweep over a region must loop because some entries are busy, keep a per-entry "done" bitmap or byte vector.
 - memcached-108 | Spread periodic scans over time and sleep until the earliest deadline | Walk a large table in slices with sleeps between them, rather than in one burst.
 - memcached-109 | Give background retries a total time budget with a per-item cap | Bound how long a background phase waits overall, then cap the wait for each item, so it neither gives up too early (losing work) nor falls hopelessly behind.
-- netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread.
+- netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached)
 - netty-014 | Submit effect-free tasks without waking the loop | Some tasks only need to run in order before the next task that has a visible effect.
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.
 - netty-016 | Indexed heaps and eager removal for cancellable scheduled tasks | If scheduled tasks can be cancelled, store each element's heap index inside the element so removal is O(log n), remove cancelled tasks promptly, and skip cancelled entries before they reach the run queue.

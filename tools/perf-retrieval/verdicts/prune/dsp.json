@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "kfr-029",
+  "winner": "original",
+  "start": "fill a buffer with uniform random floats",
+  "result": "1.1-1.9x slower than the scalar generator, n=64..1M, SSE2 and AVX2; eight jump-ahead lanes gave the same numbers up to 2.7x faster"
+ }
+]

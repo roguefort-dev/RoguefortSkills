@@ -114,6 +114,8 @@ function main() {
     // A card folded into an existing card leaves that card's examples file alone (it is not rewritten here).
     if (existing.has(canon)) continue;
     for (const e of c.examples) {
+      // One generic form per card: the canonical card keeps its own.
+      if (e.generic && canon !== c.id) continue;
       const fence = e.language === 'cpp' ? 'cpp' : e.language === 'asm' ? 'asm' : e.language === 'python' ? 'python' : e.language === 'cmake' ? 'cmake' : 'c';
       const text = e.generic ? ['### Generic form', 'Before:', '```text', e.before, '```', 'After:', '```text', e.after, '```'].join('\n') : [
         `### ${p.name} ${e.commit} ${e.date} · \`${e.file}\`${e.function && e.function !== '-' ? ` · \`${e.function}\`` : ''}`,

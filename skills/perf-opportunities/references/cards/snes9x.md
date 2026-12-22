@@ -1,4 +1,4 @@
-# Snes9x — technique cards (145)
+# Snes9x — technique cards (143)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -113,14 +113,6 @@ Why it is faster: —
 Applies elsewhere: adaptive bitrate streaming, network jitter buffers, PID-style flow control between threads, video players syncing audio to the display clock.
 Watch out: —
 Seen in Snes9x: `S9xUpdateDynamicRate(avail, buffer_size)` sets `dynamic_rate_multiplier`, which `UpdatePlaybackRate` applies to the resampler's `time_ratio`. The ALSA and OSS drivers call it with their fill level. A follow-up collapsed the half-size, delta and direction steps into one expression: `1.0 + (DynamicRateLimit * (buffer_size - 2*avail)) / (double)(1000*buffer_size)`. 39f05664 2017-11 “Add dynamic rate control for audio, based on Retroarch/Themaister's paper ...” · 61851945 2017-11 “Optimize rate control formula and remove placeholder copy-paste.”
-
-### snes9x-017 — Block on an event instead of spinning with zero-length sleeps
-Lens: concurrency · Source: Snes9x
-Principle: `Sleep(0)`/`yield` polling keeps a core at 100% while waiting. Have the producer signal an event, or at least sleep for a real interval, so the waiting thread costs nothing until there is work.
-Why it is faster: —
-Applies elsewhere: condition variables or semaphores instead of busy-wait flags. `epoll`/`kqueue` instead of polling sockets. RTOS task notifications in embedded firmware.
-Watch out: —
-Seen in Snes9x: The Win32 sound-sync wait loop around `S9xSyncSound()` first went from `Sleep(0)` to `Sleep(2)`. Later every audio backend's mix callback (DirectSound, FMOD, FMOD Ex, XAudio2's `OnBufferEnd`) called `SetEvent(GUI.SoundSyncEvent)`, so the main loop could wait on that event instead of sleeping. 6d03d238 2011-01 “Win32: use less aggressive waiting for soundsync” · dce8f6a1 2012-01 “Win32: use event for soundsync”
 
 ### snes9x-018 — Yield before a driver call that may busy-wait
 Lens: concurrency · Source: Snes9x
@@ -1081,14 +1073,6 @@ Why it is faster: —
 Applies elsewhere: audio callbacks pulling from a ring; network socket buffers; lock-free SPSC queues in embedded firmware.
 Watch out: —
 Seen in Snes9x: `Resampler::pull()` does `memcpy(dst, buffer + start, min(num_samples, first_block_size) * 2); if (num_samples > first_block_size) memcpy(dst + first_block_size, buffer, ...);`, and `add_silence`/`push` work the same way. `S9xAPUEndScanline()` forwards samples only after `space_filled() >= APU_SAMPLE_BLOCK` (48). current code: apu/resampler.h, apu/apu.cpp
-
-### snes9x-155 — Debounce persistence of dirty data
-Lens: io · Source: Snes9x
-Principle: Mark data dirty on write and start a countdown. Flush to disk only after the countdown expires. Bursts of writes cost one flag store each and produce a single save.
-Why it is faster: —
-Applies elsewhere: editor autosave; debounced localStorage writes; write-behind caches with a flush delay.
-Watch out: —
-Seen in Snes9x: SRAM writes in `S9xSetByte` set `CPU.SRAMModified = TRUE`. `S9xEndScreenRefresh` loads `CPU.AutoSaveTimer = Settings.AutoSaveDelay * Memory.ROMFramesPerSecond` and calls `S9xAutoSaveSRAM()` only when the timer reaches zero. current code: getset.h (S9xSetByte), gfx.cpp (S9xEndScreenRefresh)
 
 ### snes9x-157 — Skip unchanged input with a shadow copy
 Lens: laziness · Source: Snes9x

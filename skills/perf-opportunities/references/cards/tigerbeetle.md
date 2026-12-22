@@ -1003,12 +1003,12 @@ Watch out: dropped emissions under load hide exactly the moments you care about;
 Seen in TigerBeetle: 056ecb9581 2025-02-18 StatsD shared packet buffer, `emit()` may return `error.Busy`; ef56879814 emits every 10 s; 0ebc7dab6f pares back the metric set. • 391e622986 2025-09-24 Maps sparse or high-starting enums to dense indexes at comptime for metric tables. • 463943250f 2025-09-30 Skips `std.debug.lockStdErr` in timestamped logging for about 1% speedup with debug logs on.
 
 ### tigerbeetle-164 — Use a fixed-memory histogram for latency percentiles
-Lens: observability · Source: TigerBeetle
+Lens: observability · Source: TigerBeetle · Also: KFR
 Principle: Record latencies into bounded buckets instead of storing every sample.
 Why it is faster: Memory is constant regardless of run length, and percentiles come from a single pass over the buckets.
 Applies elsewhere: Web / backend: HdrHistogram; Prometheus histograms. • Embedded: latency counters in a few hundred bytes.
 Watch out: bucket width bounds precision; outliers past the cap need their own counter.
-Seen in TigerBeetle: 0a797bb87e 2023-12-21 Benchmark stores batch timings in a histogram capped at 10,000 ms, "a fixed amount of memory regardless of how many transfers we do", adding p95 and p99.
+Seen in TigerBeetle: 0a797bb87e 2023-12-21 Benchmark stores batch timings in a histogram capped at 10,000 ms, "a fixed amount of memory regardless of how many transfers we do", adding p95 and p99. • Also seen in KFR (kfr-010): 8e9ca5b 2026-11-20 Replaced the two growing loudness vectors by a histogram of 10,000 bins of 0.01 LU plus an overflow bin, with a running energy total for the ungated mean. The commit title states the aim: avoiding allocations.
 
 ### tigerbeetle-165 — Find hidden copies and code bloat in the compiler's IR
 Lens: observability · Source: TigerBeetle

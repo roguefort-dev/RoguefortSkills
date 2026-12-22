@@ -1,0 +1,150 @@
+{
+ "simdjson-089": {
+  "before": "v = 0\nwhile text[i] is a digit:\n    v = v * 10 + (text[i] - '0');  i += 1",
+  "after": "// text has 8 readable bytes past the end; words are little-endian\nloop:\n    w = load 8 bytes at text[i]\n    high = w & 0xF0F0F0F0F0F0F0F0\n    carry = ((w + 0x0606060606060606) & 0xF0F0F0F0F0F0F0F0) >> 4\n    if (high | carry) != 0x3333333333333333: break      // not 8 digits\n    w = w & 0x0F0F0F0F0F0F0F0F\n    w = (w * 2561) >> 8                                 // pairs\n    w = ((w & 0x00FF00FF00FF00FF) * 6553601) >> 16      // fours\n    w = ((w & 0x0000FFFF0000FFFF) * 42949672960001) >> 32\n    v = v * 100000000 + w;  i += 8\nfinish the last 0..7 digits with the plain loop\n// all arithmetic wraps at 64 bits; loses when most numbers are under 8 digits"
+ },
+ "simdjson-090": {
+  "before": "v = 0\nwhile text[i] is a digit:          // exit mispredicts when lengths vary\n    v = v * 10 + (text[i] - '0');  i += 1",
+  "after": "// text has 8 readable bytes past the end; words are little-endian\nloop:\n    w = load 8 bytes at text[i]\n    stop = ((w + 0x4646464646464646) | (w - 0x3030303030303030)) & 0x8080808080808080\n    n = trailing_zeros(stop) / 8                 // digits in w; 8 when stop == 0\n    if n > 0: x = eight_digits(w << (64 - 8*n))  // zero bytes act as leading zeros\n    else:     x = 0\n    v = v * POW10[n] + x;  i += n\n    if n < 8: return v\n// eight_digits masks each byte with 0x0F, then does the three multiply-shift steps\n// pays on long runs of mixed lengths; the plain loop wins on fixed or tiny lengths"
+ },
+ "simdjson-091": {
+  "before": "for each digit d:\n    v = checked_mul(v, 10)         // two overflow tests per digit\n    v = checked_add(v, d)\n    if overflow: fail",
+  "after": "skip leading zeros\nn = 0;  v = 0\nfor each digit d:\n    v = wrapping(v * 10 + d);  n += 1\nif no digit was seen at all, zeros included: fail\nif n > 20: overflow\nif n == 20 and (first digit != 1 or v < 10^19): overflow     // unsigned 64-bit"
+ },
+ "zstd-119": {
+  "before": "for b in bytes: count[b] += 1      // repeats wait on the same counter",
+  "after": "c = 4 tables of 256 zeros\nfor each group of 4 bytes b0..b3:\n    c[0][b0] += 1;  c[1][b1] += 1\n    c[2][b2] += 1;  c[3][b3] += 1\nfor b in the last 0..3 bytes: c[0][b] += 1\nfor i in 0..256: count[i] = c[0][i] + c[1][i] + c[2][i] + c[3][i]\n// one table wins under about 1 KB; on newer cores measure on real data"
+ },
+ "rocksdb-040": {
+  "before": "for i in 0..k:\n    p = hash(key, seed_i) reduced to the bit count     // k full hashes\n    if bit p is clear: return absent\nreturn maybe",
+  "after": "h = hash64(key)                    // once\nstep = rotate(h, 32) | 1\nfor i in 0..k:\n    p = high_half(h * bit_count)   // multiply instead of modulo\n    if bit p is clear: return absent\n    h = wrapping(h + step)\nreturn maybe"
+ },
+ "rocksdb-038": {
+  "before": "for i in 0..k:\n    p = any position in the whole filter      // up to k cache misses\n    if bit p is clear: return absent\nreturn maybe",
+  "after": "h = hash64(key)\nblock = high_half(h * block_count)            // one 512-bit cache line\nr = wrapping32(low32(h) * ODD)\nok = true\nfor i in 0..k:\n    p = r >> 23                               // 9 bits: position in the line\n    ok = ok and bit p of block is set         // no early exit\n    r = wrapping32(r * ODD)\nreturn ok ? maybe : absent\n// quicker for present keys; for absent keys an early-exit probe can win"
+ },
+ "snes9x-154": {
+  "before": "for x in out:\n    x = ring[read]\n    read = (read + 1) mod size",
+  "after": "// caller checked that length(out) items are available\nn = length(out)\nfirst = min(n, size - read)\ncopy ring[read .. read+first] to out[0 .. first]\ncopy ring[0 .. n-first] to out[first .. n]\nread += n\nif read >= size: read -= size"
+ },
+ "envoy-147": {
+  "before": "ring = sorted (hash, host) pairs, many per host\npick(key): binary search ring for the first hash >= key, wrapping to 0",
+  "after": "build(hosts), at least one host, m prime:\n    table = m empty slots\n    for each host h: next[h] = hash1(h) mod m;  skip[h] = hash2(h) mod (m-1) + 1\n    until table is full, for each host h in turn:\n        while table[next[h]] is taken: next[h] = (next[h] + skip[h]) mod m\n        table[next[h]] = h;  stop when the last slot is filled\npick(key): return table[key mod m]\n// a membership change moves slightly more keys than a ring does"
+ },
+ "memcached-142": {
+  "before": "pick(key): return key mod servers       // nearly all keys move on resize",
+  "after": "pick(key, servers):                     // no table\n    b = -1;  j = 0\n    while j < servers:\n        b = j\n        key = wrapping(key * 2862933555777941757 + 1)\n        j = floor((b + 1) * 2^31 / ((key >> 33) + 1))\n    return b                            // -1 when there are no servers\n// servers can only be added or removed at the end of the list\n// with key tags, hash only the tag so related keys share a server"
+ },
+ "envoy-145": {
+  "before": "pick:                                   // O(hosts)\n    for h in hosts: credit[h] += weight[h]\n    best = host with the largest credit\n    credit[best] -= total_weight\n    return best",
+  "after": "start: heap holds (1 / weight[h], h) for each host, smallest deadline first\npick:                                   // O(log hosts)\n    (deadline, h) = top of heap\n    replace top with (deadline + 1 / weight[h], h)\n    return h\n// a plain scan wins for about 8 hosts or fewer"
+ },
+ "envoy-148": {
+  "before": "pick: pop the earliest deadline from a heap of all hosts, reinsert it",
+  "after": "on membership change:\n    group hosts by weight, one queue per distinct weight\n    cumulative[g] = running sum of weight * hosts in group\npick:\n    x = random in [0, cumulative[last])\n    g = first group with cumulative[g] > x      // binary search\n    h = queue[g][pos[g]]\n    pos[g] = (pos[g] + 1) wrapped to the queue length\n    return h\n// cost follows the number of distinct weights; short-run order is less even"
+ },
+ "envoy-146": {
+  "before": "best = 0\nfor h in 1..hosts:\n    if load[h] < load[best]: best = h\nreturn best                             // everyone herds to the same host",
+  "after": "a = random host\nb = random host\nreturn load[a] <= load[b] ? a : b\n// near-best, not best; scan everything when there are only a few hosts"
+ },
+ "tigerbeetle-130": {
+  "before": "allocate:\n    for i in 0..words:                  // rescans the full part every time\n        if free[i] != 0: take its lowest set bit",
+  "after": "// summary bit s is set when shard s (8 words) has a free block\nallocate:\n    for i in 0..summary_words:\n        if summary[i] == 0: continue\n        s = i*64 + lowest_set_bit(summary[i])\n        find the first nonzero word in shard s and clear its lowest set bit\n        if shard s is now all zero: clear summary bit s\n        return the block number\n    return none\nrelease(block): set its free bit and its shard's summary bit"
+ },
+ "zstd-113": {
+  "before": "// one bitstream: each code length decides where the next code starts\nfor i in 0..n:\n    e = table[peek(stream, MAX_BITS)]\n    out[i] = e.symbol;  skip(stream, e.bits)",
+  "after": "// encoder splits the input into 4 parts, one bitstream each, and stores the sizes\nq = n / 4                               // the 4th part also takes n mod 4\nfor i in 0..q:\n    for s in 0..4:                      // 4 independent chains overlap\n        e = table[peek(stream[s], MAX_BITS)]\n        out[s*q + i] = e.symbol;  skip(stream[s], e.bits)\ndecode the rest of part 4 from stream[3]\n// refill once per several symbols when the bit word is wide enough"
+ },
+ "duckdb-070": {
+  "before": "for v in values: emit v as a variable-length integer    // branch per byte",
+  "after": "for each group of up to 32 values:\n    base = min(group)                   // delta mode: value before the group\n    d[i] = group[i] - base              // delta mode: group[i] - previous value\n    width = bits needed for the OR of all d\n    store base, width, then 32 fields of width bits (pad a short group with 0)\ndecode group:\n    unpack[width](packed, d)            // one fixed loop per width, no branches\n    out[i] = d[i] + base                // delta mode: running sum from base\n    copy only the values that exist in a short last group"
+ },
+ "duckdb-072": {
+  "before": "store every value;  decode by copying or decoding each one",
+  "after": "encode:\n    for v in values:\n        if there is a last run and last.value == v: last.count += 1\n        else: append run (v, 1)\ndecode:\n    i = 0\n    for (v, count) in runs:\n        fill out[i .. i+count] with v;  i += count\n// larger than raw when values rarely repeat: compare sizes per block, pick one"
+ },
+ "duckdb-073": {
+  "before": "decode every row\nfor each row: if test(value): emit row",
+  "after": "run-length data:\n    row = 0\n    for (v, count) in runs:\n        if test(v): emit rows row .. row+count\n        row += count\ndictionary data:\n    pass[c] = test(dictionary[c]) for each entry c\n    for each row: if pass[code[row]]: emit row"
+ },
+ "redis-165": {
+  "before": "on input:\n    append to buffer\n    while newline found, searching from the buffer start:\n        handle the message\n        remove it from the buffer front      // moves the rest every time",
+  "after": "on input:\n    append to buffer\n    start = 0                                // scan = bytes already searched\n    while newline found at p, searching from scan:\n        handle buffer[start .. p]\n        start = p + 1;  scan = start\n    if start > 0: remove buffer[0 .. start]  // once per batch\n    scan = length(buffer)                    // never search the tail again"
+ },
+ "simdjson-095": {
+  "before": "loop:\n    c = in[i]\n    if c is quote: return n\n    if c is backslash: out[n] = unescape(in[i+1]);  i += 2\n    else: out[n] = c;  i += 1\n    n += 1",
+  "after": "// both buffers have one block of slack\nloop:\n    block = load 32 bytes at in[i];  store it at out[n]       // always\n    q = bitmask(block == quote);  e = bitmask(block == backslash)\n    if ((e - 1) & q) != 0: return n + trailing_zeros(q)       // quote comes first\n    if e == 0: i += 32;  n += 32\n    else:\n        k = trailing_zeros(e)\n        out[n+k] = unescape(in[i+k+1])\n        i += k + 2;  n += k + 1\n// no gain when every few bytes are escapes"
+ },
+ "simdjson-098": {
+  "before": "for each block of 32 bytes:\n    if any byte is special:\n        scan the block byte by byte to find which      // second, slow pass",
+  "after": "for each full block of 32 bytes at i:\n    m = bitmask(byte is special)\n    if m != 0: return i + trailing_zeros(m)\ncheck the last partial block byte by byte\nreturn length if nothing was found"
+ },
+ "memcached-129": {
+  "before": "tokens = split(line, ' ')                // allocates and copies each token",
+  "after": "tokens = fixed array of (offset, length), 16 bits each;  n = 0\ninside = false\nfor i in 0..length(line):\n    if line[i] == ' ':\n        if inside: tokens[n] = (start, i - start);  n += 1;  inside = false\n        if n == capacity: stop\n    else if not inside: start = i;  inside = true\nif inside: tokens[n] = (start, length(line) - start);  n += 1\n// the line is not changed, so it can be forwarded as is"
+ },
+ "mesen2-100": {
+  "before": "lines = split(text, newline)             // one string per line\nfor line in copies of lines: parse(line)",
+  "after": "line = empty reusable string\np = 0\nloop:\n    e = position of next newline from p, or end of text\n    clear line;  append text[p .. e]     // keeps its capacity\n    parse(line)\n    if e == end of text: stop\n    p = e + 1"
+ },
+ "netty-152": {
+  "before": "for pair in split(query, '&'):\n    parts = split(pair, '=')             // array and strings per pair\n    use(parts[0], parts[1])",
+  "after": "start = 0;  eq = none\nfor i in 0..=length(query):\n    if i == length(query) or query[i] == '&':\n        k = eq if set, else i\n        use(query[start .. k], k < i ? query[k+1 .. i] : empty)     // views\n        start = i + 1;  eq = none\n    else if query[i] == '=' and eq is none: eq = i"
+ },
+ "nats-166": {
+  "before": "in payload state, for each byte:\n    append byte to payload\n    if length(payload) == announced: next state",
+  "after": "in payload state:\n    n = min(announced - length(payload), bytes left in input)\n    append n input bytes with one copy\n    i += n\n    if length(payload) == announced: next state\n// when the announced length is 0, skip the payload state"
+ },
+ "envoy-150": {
+  "before": "out += format(\"HTTP/1.1 {} OK\\r\\n\", status)\nfor (k, v) in headers: out += format(\"{}: {}\\r\\n\", k, v)",
+  "after": "size = fixed parts\nfor (k, v) in headers: size += length(k) + length(v) + 4\nreserve size bytes in out                // one growth at most\nappend \"HTTP/1.1 \";  append_integer(status);  append \" OK\\r\\n\"\nfor (k, v) in headers:\n    append k;  append \": \";  append v;  append \"\\r\\n\"\n// append_integer writes digits backwards into a 20-byte scratch; 0 gives \"0\""
+ },
+ "redis-185": {
+  "before": "save: for x in numbers: write decimal_text(x) and a separator\nload: split the text, parse each decimal",
+  "after": "save: for x in numbers: write the 8 bytes of x in little-endian order\nload: x[i] = the 8 bytes at i * 8\n// swap bytes only on big-endian hosts"
+ },
+ "tigerbeetle-136": {
+  "before": "while true:\n    check both inputs are ready          // calls per value\n    x = a.peek();  y = b.peek()\n    if both ended: stop\n    emit the smaller;  advance its iterator",
+  "after": "x = empty;  y = empty                    // resident slices\nloop:\n    if x is empty: load the next block of a into x\n    if y is empty: load the next block of b into y\n    if either input has ended: copy all that is left of the other in bulk;  stop\n    i = 0;  j = 0\n    while i < length(x) and j < length(y):      // no calls, no I/O checks\n        if x[i] <= y[j]: emit x[i];  i += 1\n        else:            emit y[j];  j += 1\n    x = x[i..];  y = y[j..]"
+ },
+ "pebble-171": {
+  "before": "previous(i):\n    decode forward from the restart point before entry i, up to i\n// a whole backward walk decodes each entry many times",
+  "after": "for each restart interval, last to first:\n    key_bytes = empty;  cache = empty\n    decode every entry of the interval once, forward:\n        push (offset in key_bytes, key length, value) on cache\n        append the full key to key_bytes\n    while cache is not empty:\n        visit pop(cache)                 // entries come out in reverse"
+ },
+ "pebble-166": {
+  "before": "for each block, for each entry:\n    if key < lower: skip\n    if key >= upper: stop\n    visit(entry)",
+  "after": "for each block:\n    if block is empty or its last key < lower: skip the block\n    if its first key >= upper: stop\n    check_lower = first key < lower\n    check_upper = last key >= upper\n    if neither: visit every entry        // no comparisons at all\n    else for each entry:\n        if check_lower and key < lower: skip\n        if check_upper and key >= upper: stop\n        visit(entry)"
+ },
+ "nats-153": {
+  "before": "for each segment, for each record from position from:\n    if record.key == key: count += 1",
+  "after": "// each segment keeps: key -> (count, first position, last position)\nfor each segment:\n    if the segment ends before from: continue\n    s = segment.summary[key];  if none: continue\n    if s.last < from: continue\n    if s.first >= from: count += s.count                 // no record is read\n    else: scan only the records from .. s.last"
+ },
+ "pebble-169": {
+  "before": "for p in sorted points:\n    r = binary search for the first range with end > p\n    if r exists and r.start <= p: p is covered",
+  "after": "i = 0;  start = end = none\nfor p in sorted points:\n    if no range is cached yet or p >= end:\n        i = first index >= i with range[i].end > p       // search the rest only\n        (start, end) = range[i], or (infinity, infinity) if none left\n    if p >= start: p is covered\n// pays when several points in a row fall before the same range end"
+ },
+ "redis-153": {
+  "before": "for field in fields: write(file, field)      // one system call each",
+  "after": "put(bytes):\n    if used + length(bytes) > capacity: flush()\n    if length(bytes) >= capacity: write(file, bytes)     // too big to buffer\n    else: copy bytes to buffer[used..];  used += length(bytes)\nflush():\n    if used > 0: write(file, buffer[0 .. used]);  used = 0\nfor field in fields: put(field)\nflush()                                      // do not lose the tail"
+ },
+ "melonds-129": {
+  "before": "for field in fields: write(file, field)",
+  "after": "buffer = growable bytes\nfor field in fields: append field to buffer\nwrite(file, buffer)                          // one call\n// memory grows with the state; the same buffer serves in-memory snapshots"
+ },
+ "kafka-132": {
+  "before": "p = 0\nwhile read_at(p, header):\n    read_at(p + HEADER, body of header.length)       // copied, then ignored\n    check(header);  p += HEADER + header.length",
+  "after": "p = 0\nwhile read_at(p, header) returns a full header:\n    if check(header) says found: stop\n    p += HEADER + header.length                      // jump over the body\n// pays when bodies are large; for bodies of a few KB or less read big chunks"
+ },
+ "pcsx2-125": {
+  "before": "p = 0\nwhile read_at(p, header) returns a full header:\n    use(header);  p += HEADER + header.length        // a call per record",
+  "after": "base = 0;  off = 0\nloop:\n    n = read_at(base, chunk of 1 MB)\n    while off + HEADER <= n:\n        use(header at chunk[off])\n        off += HEADER + its length                   // may pass the chunk end\n    if n < 1 MB: stop\n    base += off;  off = 0                            // next unread record\n// pays for small records; for bodies of many KB read only the headers"
+ },
+ "rocksdb-140": {
+  "before": "for (offset, length) in wanted: read_at(offset, length)",
+  "after": "sort wanted by offset\ni = 0\nwhile i < count:\n    start = wanted[i].offset;  end = its end;  j = i + 1\n    while j < count and wanted[j].offset <= end + GAP\n                    and wanted[j].end - start <= MAX_READ:\n        end = max(end, wanted[j].end);  j += 1\n    buffer = read_at(start, end - start)\n    for k in i..j: use buffer[wanted[k].offset - start ..][.. wanted[k].length]\n    i = j"
+ },
+ "mesen2-072": {
+  "before": "save: data = serialize(state);  write_file(data)",
+  "after": "load: last = read_file();  state = parse(last)\nsave:\n    data = serialize(state)\n    if data != last:\n        write_file(data)\n        last = data"
+ }
+}

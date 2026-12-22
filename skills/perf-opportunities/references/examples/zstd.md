@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (6 cards)
+# Before/after examples for zstd cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -117,6 +117,28 @@ arm_status arm_mat_mult_opt_q31(
 }
 ```
 
+## zstd-113 — Encode one long serial bitstream as several independently decodable streams
+
+### Generic form
+Before:
+```text
+// one bitstream: each code length decides where the next code starts
+for i in 0..n:
+    e = table[peek(stream, MAX_BITS)]
+    out[i] = e.symbol;  skip(stream, e.bits)
+```
+After:
+```text
+// encoder splits the input into 4 parts, one bitstream each, and stores the sizes
+q = n / 4                               // the 4th part also takes n mod 4
+for i in 0..q:
+    for s in 0..4:                      // 4 independent chains overlap
+        e = table[peek(stream[s], MAX_BITS)]
+        out[s*q + i] = e.symbol;  skip(stream[s], e.bits)
+decode the rest of part 4 from stream[3]
+// refill once per several symbols when the bit word is wide enough
+```
+
 ## zstd-114 — Design the bit reader around a wide container, plain shift-and-mask and a cheap refill
 
 ### Generic form
@@ -167,6 +189,24 @@ for s0, s1, s2, s3 in symbols by 4:
     out += bits / 8; bits = bits mod 8
 ```
 
+## zstd-119 — Count symbols into several private sub-tables and merge in a fixed-length pass
+
+### Generic form
+Before:
+```text
+for b in bytes: count[b] += 1      // repeats wait on the same counter
+```
+After:
+```text
+c = 4 tables of 256 zeros
+for each group of 4 bytes b0..b3:
+    c[0][b0] += 1;  c[1][b1] += 1
+    c[2][b2] += 1;  c[3][b3] += 1
+for b in the last 0..3 bytes: c[0][b] += 1
+for i in 0..256: count[i] = c[0][i] + c[1][i] + c[2][i] + c[3][i]
+// one table wins under about 1 KB; on newer cores measure on real data
+```
+
 ## zstd-122 — Build length-limited prefix codes by repaying a Kraft debt, and sort symbols with buckets
 
 ### Generic form
@@ -189,4 +229,22 @@ repeat n - 1 times:
 for node from root down: depth[node] = depth[parent[node]] + 1
 if any depth > LIMIT: cap it, then lengthen the
     cheapest codes until the Kraft sum fits
+```
+
+## zstd-128 — Create more jobs than threads, with a size cap tied to how far each job looks back
+
+### Generic form
+Before:
+```text
+thread t handles n*t/T .. n*(t+1)/T   // one slow slice delays the join
+```
+After:
+```text
+chunk = max(1, n / (T * 8))
+run on every thread:
+    loop:
+        a = atomic_add(next, chunk)  // returns the old value
+        if a >= n: break
+        for i in a .. min(a + chunk, n): f(i)
+join
 ```

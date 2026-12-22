@@ -1,4 +1,4 @@
-# Lens: caching (213 techniques)
+# Lens: caching (221 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -40,6 +40,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-057 | Cache scattered byte ranges of a slow source in an ordered interval map | To make a slow seekable source fast for non-sequential access, store each fetched range in a local file and keep an ordered map from logical offset to cached location.
 - ffmpeg-064 | Share a block cache between processes through a mapped file and a small state map | When several processes or decoders read the same remote resource, cache fixed-size blocks in a file that mirrors the resource byte for byte, plus a compact side file with one state byte per block.
 - ffmpeg-065 | Cache expensive rendered pieces keyed by their inputs and recompose from the cache | Break an output into independently rendered strips, key each by exactly the inputs that determine its pixels, and keep the rendered strips in a bounded least-recently-shown cache.
+- fftw-009 | Memoise the search over subproblems by a hash of the problem | A recursive search meets the same subproblem along many paths.
+- fftw-010 | Save tuning results and tag them with the configuration | Expensive search or calibration results can be exported and loaded by later runs.
+- fftw-011 | Keep durable and temporary cache entries in separate tables | If a cache holds entries that must stay and entries that are dropped after each job, use two tables.
+- fftw-012 | Share constant tables through a reference-counted registry | Tables that depend only on a few integers should exist once.
 - h2o-061 | Cache open file descriptors, metadata and failures for one event-loop iteration | Keep a small LRU of refcounted open fds, with lazily formatted metadata (ETag, Last-Modified) and remembered open errors.
 - h2o-062 | Use one cache primitive for LRU, TTL, refcounted sharing and early refresh | A hash table whose entries sit on both an LRU list and an age list gives O(1) lookup, size-bounded eviction and expiry.
 - haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus)
@@ -58,6 +62,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-076 | Carry the resolved physical position alongside a logical position, so later checks skip the lookup | Once you have translated a logical position (an offset, a line number) into a physical one (segment and byte position), keep them together in one value.
 - kafka-077 | Keep file-derived and listing-derived metadata in memory and update it on write | Values that are expensive to read back from a file or a remote listing, such as the last index entry, the file length or "all segments validated", should be held in memory, updated by the code that changes…
 - kafka-078 | Make binary search cache-friendly when lookups cluster at the tail | When most lookups target recent entries of a large sorted array, as in an append-only index, first check whether the target falls in a small fixed-size tail region and binary-search only that region.
+- kfr-012 | Run every pass over one cache-sized slice before starting the next slice | When several passes sweep the same wide array and the columns are independent, swap the loops: take a slice of columns that fits the first-level cache and push it through all passes.
+- kfr-013 | Pick the algorithm split by whether the job fits in cache | A tunable recursive split has one best value while the data fits in cache and another once it does not.
+- kfr-014 | Swap symmetric tiles through registers for large index permutations | Bit reversal and transposition pair element (i, j) with (j, i).
+- kfr-015 | Traverse subproblems depth-first so they shrink into cache | A divide-and-conquer algorithm can finish one subproblem completely before touching the next instead of sweeping level by level. (also: PFFFT)
 - libuv-040 | Resolve optional entry points and load heavyweight libraries once, then keep them | Look up dynamically loaded functions (`GetProcAddress`, `dlsym`, framework bundles) once, under a once-guard, store the pointers, and keep the libraries loaded for the process lifetime.
 - memcached-056 | Use a segmented LRU with lazy, flag-based promotion | Split the recency list into segments (hot, warm, cold).
 - memcached-058 | Keep one eviction list per size class | When memory is partitioned by size class, evicting the global LRU victim may free a chunk of the wrong size.

@@ -248,6 +248,23 @@ for (i=0; i<_p->n; i++)
 
 ## liquiddsp-007 — Run long FIR filters as FFT overlap-add block convolution
 
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[i] = sum(h[t] * x[i - t] for t in 0..taps)
+```
+After:
+```text
+H = fft(pad(h, N)) / N                  # once
+hop = N - taps + 1
+out = zeros
+for p in 0..n step hop:
+    y = inverse_fft_unscaled(fft(pad(x[p .. min(p+hop, n)], N)) * H)
+    for k in 0..min(N, n - p): out[p + k] += y[k]
+# streaming: carry the last taps-1 values into the next call
+```
+
 ### liquid-dsp dc5b6d4fe 2014-02-09 · `src/filter/src/fftfilt.c` · `FFTFILT(_execute)`
 Signal: a long FIR filter run sample-by-sample as a dot product over a sliding window, while samples are available in blocks.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/dc5b6d4fe (MIT)
@@ -419,6 +436,23 @@ for (i=0; i<nfft; i++) {
 ```
 
 ## liquiddsp-011 — Compute prime-length FFTs as cyclic convolutions of length N-1
+
+### Generic form
+Before:
+```text
+for k in 0..p:                 # p prime
+    X[k] = sum(x[n] * w(n*k mod p) for n in 0..p)
+```
+After:
+```text
+# setup: g is a primitive root of p; e[q] = g^q mod p, inv[q] = g^-q mod p
+W = fft([w(inv[q]) for q in 0..p-1]) / (p-1)
+# run
+A = fft([x[e[q]] for q in 0..p-1])
+c = inverse_fft_unscaled(A * W)
+X[0] = sum(x)
+for q in 0..p-1: X[inv[q]] = x[0] + c[q]
+```
 
 ### liquid-dsp aad54507c 2012-03-01 · `src/fft/src/fft_rader.c` · `FFT(_execute_rader)`
 Signal: an FFT dispatcher whose fallback for sizes that cannot be factored (primes) is an O(N^2) direct DFT or a single N-point butterfly.
@@ -839,6 +873,23 @@ void ofdmframesync_rxsymbol(ofdmframesync _q)
 
 ## liquiddsp-023 — Keep sliding-window reads contiguous with an oversized buffer and rare memmove
 
+### Generic form
+Before:
+```text
+ring[cursor] = sample; cursor = (cursor + 1) mod T
+linear = copy of ring in time order      # every sample
+out = dot(taps, linear)
+```
+After:
+```text
+# buf holds T + slack samples, starts with T zeros, end = T
+if end == length(buf):
+    move(buf, from = end - (T-1), count = T-1)
+    end = T - 1
+buf[end] = sample; end += 1
+out = dot(taps, buf + end - T)           # always contiguous
+```
+
 ### liquid-dsp 22c95a0ec 2009-03-29 · `src/buffer/src/window.c` · `WINDOW(_push)`
 Signal: a circular buffer whose read function copies elements to produce a contiguous view on every read, and whose write index wraps with a modulo by an arbitrary length.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/22c95a0ec (MIT)
@@ -1045,6 +1096,26 @@ void FFT(_execute_rader2)(FFT(plan) _q)
 ```
 
 ## liquiddsp-026 — Replace bit-at-a-time loops with byte-indexed lookup tables
+
+### Generic form
+Before:
+```text
+function reverse32(x):
+    r = 0
+    repeat 32 times:
+        r = (r << 1) | (x & 1)
+        x = x >> 1
+    return r
+```
+After:
+```text
+# once: REV[b] = bit-reversed byte b, 256 entries
+function reverse32(x):
+    return REV[x & 255] << 24
+         | REV[(x >> 8) & 255] << 16
+         | REV[(x >> 16) & 255] << 8
+         | REV[x >> 24]
+```
 
 ### liquid-dsp 7e3606d84 2011-07-19 · `src/fec/src/crc.c` · `reverse_uint32`
 Signal: a loop that reverses bit order by repeatedly shifting the output left, OR-ing in the input's low bit and shifting the input right, once per bit.
@@ -1515,6 +1586,18 @@ float rxy_abs = cabsf(rxy) * _q->n_inv / sqrtf(_q->x2_hat);
 
 ## liquiddsp-037 — Wrap ring-buffer indexes with compare-and-reset instead of modulo
 
+### Generic form
+Before:
+```text
+index = (index + step) mod size        # division every time
+```
+After:
+```text
+# requires 0 <= step <= size
+index = index + step
+if index >= size: index = index - size
+```
+
 ### liquid-dsp 0b5aa1769 2026-10-04 · `src/buffer/src/cbuffer.proto.c` · `cbuffer_push`
 Signal: a circular buffer whose read/write index is advanced with the modulo operator on every push or pop, with an arbitrary (non power-of-two) size.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/0b5aa1769 (MIT)
@@ -1954,6 +2037,22 @@ for (i=0; i<m; i++) {
 ```
 
 ## liquiddsp-049 — Replace per-index power computations with an incremental product
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    seq[i] = power_mod(g, i, p)        # a full loop per index
+```
+After:
+```text
+value = 1
+for i in 0..n:
+    seq[i] = value
+    value = (value * g) mod p          # wide enough product
+# for floating-point factors, restart from an exact
+# value every few hundred steps
+```
 
 ### liquid-dsp 89a5f0e1b 2012-03-01 · `src/fft/src/fft_rader.c` · `FFT(_execute_rader)`
 Signal: a loop that calls a power or modular-exponentiation function with an exponent equal to the loop index, so each iteration recomputes from scratch what is the previous result times a constant.

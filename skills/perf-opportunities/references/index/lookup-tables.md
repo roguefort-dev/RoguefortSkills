@@ -1,4 +1,4 @@
-# Lens: lookup-tables (97 techniques)
+# Lens: lookup-tables (101 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -28,7 +28,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake…
 - ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
 - ffmpeg-070 | Index the lookup table directly by the natural input and size it to the reachable range | Choose the table's domain so the hot path does a plain index with no scaling, clamp or sign handling, and derive its size from the parameters at setup.
-- ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load.
+- ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR)
+- fftw-013 | Replace a big table by two square-root-sized ones | If f(a + b) can be derived from f(a) and f(b), split the index into high and low bits and store one table for each.
+- fftw-014 | Store a few coefficients and compute the rest by multiplication | When a kernel needs many powers of one base, load a logarithmic subset and form the others by products inside the kernel.
+- fftw-015 | Keep a small table of index multiples | When a kernel reads elements at many multiples of a run-time stride, precompute the products once per plan and index through the table.
 - flycast-023 | Direct-mapped address-to-handler table | To find the compiled code for an address, index a flat array by the address itself (shifted by the instruction alignment and masked), rather than searching a map.
 - flycast-072 | Replace a fitted approximation with a texture lookup | If a curve is defined by a table, fitting an analytic function to it on the CPU and evaluating that function per pixel is both slow and inexact.
 - flycast-107 | Flat page table for translation, with partial flushes | A directly indexed array (vpn → physical page) turns translation into a shift and a load that generated code can inline.
@@ -70,7 +73,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-229 | Transform the small lookup table, not every element that indexes it | Apply a colour or style transform to the palette when the palette or the transform parameter changes.
 - opus-020 | Precompute a bounded two-parameter recurrence into a constant table | When an algorithm repeatedly needs entries of a recurrence over two small bounded integers, compute the whole reachable triangle once, offline or at first use, and index it directly instead of regenerating…
 - opus-022 | Index a lookup cache on geometrically spaced levels instead of every integer | When callers can accept a coarser set of input values, restrict inputs to logarithmically spaced levels, cache only those, and map level index to value with a cheap formula.
-- opus-023 | Exploit symmetry to halve trig and odd-function lookup tables | Store only a quarter-wave cosine table and read sines from mirrored indices, apply a small fixed phase offset as a cheap separate rotation, and for odd functions such as tanh store only the non-negative half…
+- opus-023 | Exploit symmetry to halve trig and odd-function lookup tables | Store only a quarter-wave cosine table and read sines from mirrored indices, apply a small fixed phase offset as a cheap separate rotation, and for odd functions such as tanh store only the non-negative half… (also: KFR)
 - opus-025 | Store weights derived from a codebook entry in a table next to it | If weights derived from a codebook entry are a pure function of that entry, precompute them and ship them as a constant table indexed like the codebook, used by both encoder and decoder.
 - pcsx2-031 | Precompute offset tables for swizzled or tiled addressing | Addressing tiled or swizzled memory involves bit shuffling for every pixel. (also: Flycast)
 - pcsx2-043 | Pad a handler table to the full index range to drop the range check | Dispatching through a small table means bounds-checking the index first.
@@ -80,6 +83,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-267 | Memoize the result of a brute-force geometric search | If an offset is found by scanning a 2-D grid until an address matches, and the same pairs of surfaces come up again and again, cache the answer keyed on both surfaces' parameters.
 - pcsx2-289 | Store hash chains as contiguous arrays ended by a sentinel | A linked hash chain costs a cache miss per hop.
 - pcsx2-296 | Index cached surfaces by memory page | To find which cached textures a memory write invalidates, keep one list of surfaces per page of guest memory.
+- pffft-005 | Index a sine table with a wrapping integer phase | Represent phase as an unsigned integer in which the full range is one turn.
 - ppsspp-062 | Precompute shift/mask pairs for table-driven decoding | A decoder that walks nested tables should store each level's field extraction ready to use: a shift and a ready-made mask, not a bit count to turn into a mask each step.
 - ppsspp-083 | Prefer branch-free arithmetic to a large lookup table | A lookup table looks free, but a big one evicts useful data from cache and gathers poorly into SIMD lanes.
 - ppsspp-095 | Table-driven side effects instead of per-entry callbacks | When most handlers in a dispatch table only mark something dirty, store the dirty mask as data in the table.

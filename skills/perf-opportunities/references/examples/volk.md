@@ -1,7 +1,29 @@
-# Before/after examples for volk cards (4 cards)
+# Before/after examples for volk cards (7 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
+
+## volk-001 — Reverse bits with log-step mask-and-shift swaps
+
+### Generic form
+Before:
+```text
+function reverse32(x):
+    r = 0
+    repeat 32 times:
+        r = (r << 1) | (x & 1)
+        x = x >> 1
+    return r
+```
+After:
+```text
+function reverse32(x):                 # unsigned 32-bit
+    x = ((x >> 1) & 0x55555555) | ((x & 0x55555555) << 1)
+    x = ((x >> 2) & 0x33333333) | ((x & 0x33333333) << 2)
+    x = ((x >> 4) & 0x0F0F0F0F) | ((x & 0x0F0F0F0F) << 4)
+    return byte_swap(x)
+# only shifts and masks, so a loop over it vectorises
+```
 
 ## volk-018 — Map elementwise array operations onto full-width vector instructions with a scalar tail
 
@@ -202,6 +224,29 @@ while (blkCnt > 0U) {
 }
 ```
 
+## volk-030 — Run a recursive phase rotator in SIMD with staggered phasors and periodic renormalization
+
+### Generic form
+Before:
+```text
+(x, y) = (cos(phase), sin(phase))
+for i in 0..n:
+    out[i] = in[i] * complex(x, y)
+    (x, y) = (x*a - y*b, x*b + y*a)    # serial chain
+```
+After:
+```text
+# W lanes; lane k starts at phase + k * step
+P = [unit(phase + k * step) for k in 0..W]
+R = unit(W * step)                     # advances every lane
+for block in blocks of 512 items:
+    for i in block step W:
+        m = min(W, items left)
+        store_first(out, i, load_first(in, i, m) * P, m)
+        P = P * R
+    P = P / abs(P)                     # renormalise per block
+```
+
 ## volk-047 — Approximate exp by scaling input straight into float exponent bits
 
 ### Generic form
@@ -217,4 +262,25 @@ A = 2^23 / ln(2)
 B = 127 * 2^23 - 366393          # bias minus error-centring term
 for i in 0..n:
     out[i] = int_bits_to_float(to_int32(A * x[i] + B))
+```
+
+## volk-049 — Vectorize sine, cosine and tangent with range reduction, polynomial and quadrant masks
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    y[i] = library_sin(x[i])           # call per element
+```
+After:
+```text
+for each vector v of x:
+    q = round(v * 2/PI)                # integer lanes
+    r = v - q * PIO2_HIGH - q * PIO2_LOW
+    r2 = r * r
+    s = r * poly(r2, SIN_COEF)
+    c = poly(r2, COS_COEF)
+    t = select((q AND 1) != 0, c, s)
+    t = select((q AND 2) != 0, -t, t)
+    store(y, t)
 ```

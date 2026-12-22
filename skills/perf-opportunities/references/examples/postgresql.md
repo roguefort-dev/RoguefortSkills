@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (4 cards)
+# Before/after examples for postgresql cards (5 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -181,4 +181,27 @@ struct kiss_fft_state {
 /* ... */
 st->bitrev = (celt_int16*)KISS_FFT_MALLOC(sizeof(celt_int16)*nfft);
 compute_bitrev_table(0, st->bitrev, 1, 1, st->factors, st);
+```
+
+## postgresql-153 — Use change counters: lock-free readers and reuse of unchanged results
+
+### Generic form
+Before:
+```text
+read:  lock(m); copy = data; unlock(m)
+write: lock(m); data = new; unlock(m)
+```
+After:
+```text
+write (writers serialised by a lock):
+    store(seq, seq + 1);  release_fence()    // odd: in progress
+    store the words of data, relaxed atomic
+    store_release(seq, seq + 1)              // even again
+read:
+    repeat:
+        s = load_acquire(seq);  if s is odd: retry
+        copy = the words of data, relaxed atomic
+        acquire_fence()
+    until load(seq) == s
+    use copy
 ```

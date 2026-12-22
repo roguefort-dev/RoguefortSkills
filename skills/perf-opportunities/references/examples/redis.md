@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (10 cards)
+# Before/after examples for redis cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -285,4 +285,61 @@ for each vector of packed groups:
     c = (v << 4) & 0x3F0000
     d = (v << 6) & 0x3F000000
     store(out, a | b | c | d)                 # one field per byte
+```
+
+## redis-153 — Buffer in user space so you make one syscall per block, not per field
+
+### Generic form
+Before:
+```text
+for field in fields: write(file, field)      // one system call each
+```
+After:
+```text
+put(bytes):
+    if used + length(bytes) > capacity: flush()
+    if length(bytes) >= capacity: write(file, bytes)     // too big to buffer
+    else: copy bytes to buffer[used..];  used += length(bytes)
+flush():
+    if used > 0: write(file, buffer[0 .. used]);  used = 0
+for field in fields: put(field)
+flush()                                      // do not lose the tail
+```
+
+## redis-165 — Parse streaming input with a cursor; compact the buffer once per batch
+
+### Generic form
+Before:
+```text
+on input:
+    append to buffer
+    while newline found, searching from the buffer start:
+        handle the message
+        remove it from the buffer front      // moves the rest every time
+```
+After:
+```text
+on input:
+    append to buffer
+    start = 0                                // scan = bytes already searched
+    while newline found at p, searching from scan:
+        handle buffer[start .. p]
+        start = p + 1;  scan = start
+    if start > 0: remove buffer[0 .. start]  // once per batch
+    scan = length(buffer)                    // never search the tail again
+```
+
+## redis-185 — Serialize numbers in binary, not as decimal text
+
+### Generic form
+Before:
+```text
+save: for x in numbers: write decimal_text(x) and a separator
+load: split the text, parse each decimal
+```
+After:
+```text
+save: for x in numbers: write the 8 bytes of x in little-endian order
+load: x[i] = the 8 bytes at i * 8
+// swap bytes only on big-endian hosts
 ```

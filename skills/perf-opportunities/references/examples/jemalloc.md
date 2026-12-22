@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (3 cards)
+# Before/after examples for jemalloc cards (4 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -103,4 +103,24 @@ get():
 put(p):
     if top == full_mark: flush_oldest()
     stack[top] = p;  top += 1
+```
+
+## jemalloc-112 — Hand off work through a lock-free MPSC queue with one CAS per batch
+
+### Generic form
+Before:
+```text
+push: lock(m); list.append(node); unlock(m)
+pop:  lock(m); node = list.pop(); unlock(m)
+```
+After:
+```text
+push(node):                          // any thread
+    node.next = load(top)
+    while not cas_release(top, node.next, node):
+        node.next = load(top)
+drain():                             // the single consumer
+    n = exchange_acquire(top, null)
+    reverse the chain n              // restores arrival order
+    process every node
 ```

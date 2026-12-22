@@ -1,4 +1,4 @@
-# Kafka — technique cards (129)
+# Kafka — technique cards (127)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### kafka-NNN " kafka.md
 
@@ -616,7 +616,7 @@ Principle: On restart, revalidate only what was written after the last durable p
 Why it is faster: A broker with tens of thousands of segments spent most restart time opening and checking index files it would not touch for hours. Recovery points and clean-shutdown markers skip validated data; per-directory threads overlap disk latency; lazy wrappers defer mmap and sanity checks to first access. Lazy init must be thread-safe.
 Applies elsewhere: Web / backend: Verify caches only when a dirty flag is set; lazy-load plugins on first request. • Embedded: Clean-shutdown flag in NVRAM to skip filesystem checks at boot. • Data / databases: Redo from the last checkpoint LSN; lazily open SSTable index blocks.
 Watch out: Laziness moves cost to the first request; avoid it for data that every request needs immediately.
-Seen in Kafka: df18fe13ad 2013-07-17 Per-log `recoveryPoint`: recovery returns early if fully flushed, otherwise iterates only segments after it. • f489493c38 2014-07-27 `num.recovery.threads.per.data.dir`: one thread pool per data directory, honoring the clean-shutdown marker. • 2932d32afb 2019-02-20 KIP-263 `LazyOffsetIndex`/`LazyTimeIndex` and skipped redundant sanity checks: rolling bounce 135 to 55 minutes (15 brokers, about 3k segments each); 075f583d95 2019-12-02 makes the lazy get atomic.
+Seen in Kafka: df18fe13ad 2013-07-17 Per-log `recoveryPoint`: recovery returns early if fully flushed, otherwise iterates only segments after it. • f489493c38 2014-07-27 `num.recovery.threads.per.data.dir`: one thread pool per data directory, honoring the clean-shutdown marker. • 2932d32afb 2019-02-20 KIP-263 `LazyOffsetIndex`/`LazyTimeIndex` and skipped redundant sanity checks: rolling bounce 135 to 55 minutes (15 brokers, about 3k segments each); 075f583d95 2019-12-02 makes the lazy get atomic. • Also seen in Kafka (kafka-133): 642da2f28c 2011-08-01 Only the last, mutable segment is recovered, with CRC validation in `FileMessageSet.recover`. • df18fe13ad 2013-07-17 KAFKA-615 adds a per-log `recoveryPoint`, checkpointed by `checkpointRecoveryPointOffsets()`. `recoverLog` returns early if `lastOffset <= recoveryPoint`, otherwise iterates only segments from `floorKey(recoveryPoint)`. • f489493c38 2014-07-27 KAFKA-1414 "Speedup broker startup after hard reset": `num.recovery.threads.per.data.dir` loads logs in parallel per data directory and honors `.kafka_cleanshutdown`.
 
 ### kafka-122 — Rebuild derived state from the cheapest valid source, not by full history replay
 Lens: storage-engine · Source: Kafka
@@ -706,14 +706,6 @@ Applies elsewhere: Native / systems: Seek in MP4 or Matroska by box or element h
 Watch out: The format must put the deciding fields in a fixed prefix and carry a trustworthy length. Corrupt lengths make a skip-scan jump into garbage, so validate them against the file size.
 Seen in Kafka: f64fd3dcba 2012-10-08 `FileMessageSet.searchFor` reuses one 12-byte buffer (offset plus size) and advances `position += LogOverhead + messageSize` without reading payloads. • 81f0c1e8f2 2017-05-31 `FileChannelRecordBatch` answers `lastOffset`, `producerId` and similar calls from header bytes; `loadFullBatch()` runs only when record contents are needed. • 31e1a57c41 2025-03-20 `FileRecords.searchForOffsetFromPosition` compares `baseOffset()`, which is in the 12-byte overhead already read, instead of `lastOffset()`, which loads the full batch header, and checks the previous batch's last offset only on overshoot. • 71312a111e 2026-10-23 `DelayedShareFetch` computes the remaining record budget from batches already fetched and skips the second `readFromLog` when it is zero. • a589c272c1 2026-10-28 The DLQ record fetcher rejects batches whose `baseOffset` is past the wanted end offset, from header metadata, instead of visiting every batch of a 1 MiB read.
 
-### kafka-133 — Bound crash recovery: validate only after the last durable point, skip it after a clean shutdown, and parallelize it
-Lens: storage-engine · Source: Kafka
-Principle: Checkpoint the first offset not yet known to be flushed, revalidate only data beyond it, skip validation entirely when a clean-shutdown marker exists, and run the remaining recovery on one thread pool per disk.
-Why it is faster: Full revalidation reads and checksums every byte on disk, which can take hours on a large broker. Everything below the recovery point was flushed, so it cannot be torn. A clean shutdown proves nothing is torn at all. What remains is independent per log and per disk, so parallel recovery across data directories divides wall-clock time by the number of disks.
-Applies elsewhere: Data / databases: Redo from the last checkpoint LSN; filesystem journals replay only the uncommitted tail. • Web / backend: Verify a local cache on startup only when a "dirty" flag was left set. • Embedded: Store a clean-shutdown bit and run the slow flash consistency check only when it is missing.
-Watch out: The recovery point must only advance after the data below it is actually synced, and the clean-shutdown marker must be removed at startup before any write, or a later crash will be treated as clean.
-Seen in Kafka: 642da2f28c 2011-08-01 Only the last, mutable segment is recovered, with CRC validation in `FileMessageSet.recover`. • df18fe13ad 2013-07-17 KAFKA-615 adds a per-log `recoveryPoint`, checkpointed by `checkpointRecoveryPointOffsets()`. `recoverLog` returns early if `lastOffset <= recoveryPoint`, otherwise iterates only segments from `floorKey(recoveryPoint)`. • f489493c38 2014-07-27 KAFKA-1414 "Speedup broker startup after hard reset": `num.recovery.threads.per.data.dir` loads logs in parallel per data directory and honors `.kafka_cleanshutdown`.
-
 ### kafka-134 — Treat checkpoint files as batched, scoped writes and cached reads
 Lens: storage-engine · Source: Kafka
 Principle: When many items share a checkpoint file, apply all changes and write the file once per batch, touch only the files the change affects, read a shared file once per operation, flush only after enough has changed, and keep the current values in memory.
@@ -785,14 +777,6 @@ Why it is faster: Remote object-store reads and LIST calls cost tens to hundreds
 Applies elsewhere: Web / backend: Check browser or CDN cache before origin; cache S3 LIST results between GC passes. • Data / databases: Read from an SSD cache tier before object storage; keep a local manifest of remote files.
 Watch out: Cached validity must be reset on every event that can change the remote set (cancellation, leadership change), or retention works from stale totals.
 Seen in Kafka: 722b259961 2023-07-28 `remoteLogSize(...)` lets the metadata manager compute retention size by summing its local metadata store. • 40360819bb 2024-09-30 `findOffsetByTimestamp` uses the local segment when the remote segment overlaps the local log, skipping remote index fetches. • da9e0ddb66 2026-01-06 An `isAllSegmentsValid` flag lets retention skip `listRemoteLogSegments` per epoch after a full validation.
-
-### kafka-144 — Issue all slow-tier reads of a request at once
-Lens: storage-engine · Source: Kafka
-Principle: When one request touches several remote objects, launch every read in parallel and complete the request when all finish, instead of serving one remote read per request.
-Why it is faster: Remote latency dominates and is mostly waiting, so N sequential reads cost N latencies (or N client round trips) while N parallel reads cost about one. Throughput per client rises without extra server CPU.
-Applies elsewhere: Web / backend: Batch S3 GETs for multi-object pages; `Promise.all` over independent fetches. • Data / databases: Parallel shard or partition reads in distributed queries.
-Watch out: Unbounded fan-out can overload the remote store or the reader pool; cap concurrency and cancel the rest on timeout.
-Seen in Kafka: e1ff387605 2025-07-14 `DelayedRemoteFetch` holds maps of remote fetch tasks and results for all partitions, completes when every result is done, and cancels unfinished tasks on expiry.
 
 ### kafka-145 — Delay moving data to the cold tier while it still lives in the hot tier
 Lens: storage-engine · Source: Kafka

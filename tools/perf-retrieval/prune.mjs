@@ -11,6 +11,8 @@
 //            language-neutral before/after pseudocode, stored as the card's "Generic form" example
 // Writes references/cards/<prefix>.md, references/examples/<prefix>.md, references/benchmarks.md
 //
+//            winner may be "original": the technique was slower than the plain code
+//
 // Safe to re-run: verdicts whose card is already gone are skipped. Run `library.mjs build` afterwards.
 
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
@@ -84,10 +86,11 @@ for (const { dup, canonical } of load('fold').flat()) {
 const lines = [];
 let dropped = 0;
 for (const v of load('prune').flat()) {
-  lines.push(`- ${v.winner} beat ${v.drop} | ${v.start} | ${v.result}`);
+  const original = v.winner === 'original'; // the technique lost to the plain code it replaces
+  lines.push(`- ${original ? 'the plain original' : v.winner} beat ${v.drop} | ${v.start} | ${v.result}`);
   const d = byId.get(v.drop);
   if (!d || removed.has(v.drop)) continue;
-  if (!byId.has(v.winner) || removed.has(v.winner)) { console.log(`prune skipped, winner missing: ${v.drop} -> ${v.winner}`); lines.pop(); continue; }
+  if (!original && (!byId.has(v.winner) || removed.has(v.winner))) { console.log(`prune skipped, winner missing: ${v.drop} -> ${v.winner}`); lines.pop(); continue; }
   moveExamples(v.drop, null);
   removed.add(v.drop); touched.add(d.prefix); dropped++;
 }

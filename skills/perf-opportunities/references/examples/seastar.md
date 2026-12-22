@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (1 cards)
+# Before/after examples for seastar cards (2 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -16,4 +16,26 @@ After:
 for i in 0..n:
     if i + D < n: prefetch(table.slot_address(q[i + D]))   // D tuned, here 8
     sum += table.probe(q[i])
+```
+
+## seastar-106 — Batch cross-core messages so one index write publishes many items
+
+### Generic form
+Before:
+```text
+for v in items:
+    ring.push(v)                     // one index write per item
+```
+After:
+```text
+producer:
+    local.append(v)
+    if local is full, or going idle:
+        wait until the ring has room for local
+        copy local into the ring slots
+        store_release(tail, tail + local.size);  local.clear()
+consumer:
+    n = load_acquire(tail) - head
+    copy n items out;  store_release(head, head + n)
+    process the n copies
 ```

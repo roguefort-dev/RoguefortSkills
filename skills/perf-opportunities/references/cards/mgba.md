@@ -1,4 +1,4 @@
-# mGBA — technique cards (208)
+# mGBA — technique cards (195)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mgba-NNN " mgba.md
 
@@ -264,7 +264,7 @@ Principle: Each condition-variable signal costs a syscall and possibly a context
 Why it is faster: —
 Applies elsewhere: a logger that wakes its flusher at 64 KB of buffered output rather than on every line.
 Watch out: —
-Seen in mGBA: The per-write `ConditionWake` calls were removed. The proxy now wakes the render thread only when `!(y & 15)`, once every 16 scanlines (HEAD: `(y & 15) == 15`). The supervisor uses `MutexTryLock` before signalling audio. f836a6786 2015-10 “GBA Video: Batch wakeups better” · 0a6e2b49a 2015-11 “GBA: Replace MutexLock with MutexTryLock in _waitUntilNotState”
+Seen in mGBA: The per-write `ConditionWake` calls were removed. The proxy now wakes the render thread only when `!(y & 15)`, once every 16 scanlines (HEAD: `(y & 15) == 15`). The supervisor uses `MutexTryLock` before signalling audio. f836a6786 2015-10 “GBA Video: Batch wakeups better” · 0a6e2b49a 2015-11 “GBA: Replace MutexLock with MutexTryLock in _waitUntilNotState” • Also seen in mGBA (mgba-131): VideoProxy emitted `dataAvailable` on every packet. It now emits once every 16 scanlines. 6b41d91e6 2019-05 “Qt: Fix excess wakeups in VideoProxy”
 
 ### mgba-039 — Handlers should catch up on everything that is due
 Lens: branching-fast-paths · Source: mGBA
@@ -410,14 +410,6 @@ Applies elsewhere: a game server sending snapshots at a lower rate than its tick
 Watch out: —
 Seen in mGBA: The frameskip counter moved from the mutex-guarded `GBASync` into `GBAVideo` (`frameskipCounter`), which gates `drawScanline` and `finishFrame`. Qt now posts `nullptr` for skipped frames so it doesn't re-upload. This is the same in HEAD `video.c`. f128f844a 2015-09 “GBA: Revamp frameskip” · d4ab0564e 2015-04 “Qt: Post empty frames if frameskipping” • Also seen in Flycast (flycast-009): `ta_parse_vdrc` (`pvr/ta_vtx.cpp`) went from all-or-nothing `if (!settings.pvr.ta_skip)` to `if (0 == (ta_parse_cnt % (ta_skip+1)))`, so frames are skipped in a fixed ratio. On Pandora, `rend_thread` alternated a `frameskip` flag and skipped `Render()`/`Present()` for non-RTT frames. Android exposed frame-skip up/down buttons wired to `JNIdc.frameskip`. 05571cf7e 2014-01 “Frameskip, unstable opts” · c74f91d42 2013-12 “PANDORA: Force 1 frameskip (seems useless)” · 94879b0ca 2014-02 “Repurpose fast forward as actual frame skipping options”
 
-### mgba-058 — Release the shared lock before slow work
-Lens: concurrency · Source: mGBA · Also: NATS, ares
-Principle: Hold a lock only while copying shared data out. Unlock before rendering, I/O or a vsync-blocked swap so the other thread can keep going.
-Why it is faster: —
-Applies elsewhere: snapshot a config map under a lock, then serialise and send it after unlocking.
-Watch out: —
-Seen in mGBA: `GBASyncWaitFrameEnd()` now runs right after the frame is copied (`postFrame`/dequeue), before `drawFrame` and the swap, in Qt and both SDL GL runloops. This fixed fast-forward stalls. 34d0dff2d 2015-11 “OpenGL: Fix fast-forward on some OpenGL drivers where it may block early” • Also seen in NATS (nats-097): 0a0f322231 2015-08-05 `/connz` preallocates sort pairs under the server lock, unlocks, then sorts. ecec51a771 2016-02-08 stores only `Pair{Key: client, Val: sortField}`. e5f0dabe08 2016-02-08 allocates the output once at the page size. • d28ae249ed 2020-03-06 Trace-level reload counts clients, `make([]*client, 0, n)`, appends under the server locks, then takes each `c.mu` after releasing them. 6b34d4e700 2020-05-19 and 48b2335cbf 2020-07-22 collect consumers, unlock, then stop them. • 786298469c 2022-12-14 Consumer info is built under one lock, and cluster info and the reply are done after unlocking. • e0cbe503ed 2023-03-07, 4b8229ee42 2023-04-02, c16915bff4 2023-04-06 Health checks and statsz stop holding server or JetStream locks across traversal. • 382da48180 2023-09-25 `subjectIsSubsetMatch` is "heavy", so keys are collected under `a.mu` and matched afterwards. • c05db6c0f8 2025-05-30 Clones the consumer list and releases `clsMu` before purging. 14c0615cf2 2025-06-01 reads the stream name once instead of calling the lock-taking accessor in the 429 path. • 3d89a0d9b0 2026-08-31 `Connz` copies the client list and server ID under `s.mu.RLock`, then releases it before taking each client's lock. • Also seen in ares (ares-102): The PS1 `GPU::Blitter::refresh()`, which can run on the screen thread, held `vram.mutex` while converting every pixel. `queue()` now copies only the display rectangle row by row into the blitter's own 1 MiB `vram` under the lock. `refresh()` reads that copy without locking. 0af2690e5 2024-04 “ps1: blitter now uses a copy of the display area”
-
 ### mgba-059 — Bounded buffer pool with a free list; overwrite the oldest when full
 Lens: allocation · Source: mGBA
 Principle: Preallocate a few buffers and recycle them between producer and consumer. For real-time data, steal the oldest queued buffer when none is free. That avoids per-frame allocation and stops latency from piling up.
@@ -481,14 +473,6 @@ Why it is faster: —
 Applies elsewhere: libyuv for camera YUV→RGB; Skia or pixman for 2D compositing.
 Watch out: —
 Seen in mGBA: SDL 1.2 software output renders unscaled and calls `pixman_image_composite32` with a nearest-neighbour transform into the surface. 1af7b5634 2015-03 “SDL: Use pixman for software scaling”
-
-### mgba-067 — Atomic compare-and-swap for one-shot cross-thread flags
-Lens: concurrency · Source: mGBA
-Principle: A boolean handshake doesn't need a mutex. A single CAS replaces a lock and unlock pair, with their barriers and potential syscall, on every check.
-Why it is faster: —
-Applies elsewhere: `std::atomic<bool>::exchange(false)` to consume a "reload config" request.
-Watch out: —
-Seen in mGBA: The per-frame `m_pauseMutex` plus bool became `QAtomicInt::testAndSetAcquire(true, false)` in the frame callback and `testAndSetRelaxed(false, true)` in `frameAdvance`. a51066820 2015-06 “Qt: Replace pause-after-frame mutex with an atomic”
 
 ### mgba-069 — Compile out unused subsystems for embedded and plugin builds
 Lens: compiler-build · Source: mGBA
@@ -579,12 +563,12 @@ Watch out: —
 Seen in mGBA: Stores to VRAM, palette and OAM now do `LOAD old; if (old != value) { STORE; renderer->write...(); }`. Games that rewrite identical data no longer dirty the scanline cache or flood the threaded renderer. The check is still in `gba/memory.c`. ec25074ce 2017-08 “GBA Video: Mark scanlines as dirty if they need to be updated” • Also seen in PostgreSQL (postgresql-052): df3e7b3a519 2002-09-22 The pg_class row is not rewritten when its statistics are already correct. • 4c9f50d1164 2021-06-30 pg_checksums skips rewriting blocks whose checksum already matches. • 33c77cfad3e 2026-08-12 REFRESH MATERIALIZED VIEW updates `relispopulated` only if it changes; 400a790a48e skips a walreceiver status reply when the apply location did not advance. • Also seen in Snes9x (snes9x-120): Most PPU cases in `S9xSetPPU` are wrapped as `case 0x2105: if (Byte != Memory.FillRAM[0x2105]) { FLUSH_REDRAW(); ... }`, using `FillRAM` as a shadow of the last written value. OAM writes in `REGISTER_2104` flush and set `OBJChanged` only `if (lowbyte != PPU.OAMData[addr] || highbyte != PPU.OAMData[addr + 1])`. current code: ppu.cpp (S9xSetPPU), ppu.h (REGISTER_2104) • Also seen in PPSSPP (ppsspp-002): The GE command loop computes `diff = op ^ gstate.cmdmem[cmd]`. Many commands moved from "always flush the batched draws" to "flush only if `diff`" in `flushBeforeCommand_`. Texture-scale/offset commands only call `DirtyUniform(DIRTY_UVSCALEOFFSET)` when `diff` is set. Framebuffer and viewport commands set `gstate_c.framebufChanged` only on a diff, so `SetRenderFrameBuffer()` returns at once for repeated prims; the commit says this cut its time from 1% to 0.13%. 1b1a275dcc 2013-01 “GPU "dirty" optimization, wip vertexcache” · f3c227041d 2013-06 “Only set uniform variables as dirty when there's a difference in value.” · 85a23dac63 2013-04 “Avoid framebuffer lookups for repeated prims.”
 
 ### mgba-083 — Set a dirty flag on write and rebuild derived data on read
-Lens: laziness · Source: mGBA · Also: Flycast, Snes9x, DuckStation
+Lens: laziness · Source: mGBA · Also: Flycast, Snes9x, DuckStation, KFR
 Principle: When a derived table depends on inputs that change more often than the table is consumed, don't rebuild it on every change. Mark it dirty and rebuild once at the next use, so N writes cost one recompute.
 Why it is faster: —
 Applies elsewhere: layout engines marking nodes dirty and laying out once per frame; lazily recomputed spreadsheet cells.
 Watch out: —
-Seen in mGBA: Each write to `BLDY` or `BLDCNT` used to call `_updatePalettes()` straight away, recomputing 512 entries. The write now sets `blendDirty` (only if the value changed), and `DrawScanline` rebuilds at most once per line. 1bb496d0f 2017-02 “GBA Video: Optimize when BLD* registers are written frequently” • Also seen in Flycast (flycast-150): GL and GL4 updated the fog table and palette textures (guarded by `fog_needs_update`/`palette_updated`) in `RenderFrame`. That moved into `OpenGLRenderer::Process()`, with virtual `getFogTextureSlot()`/`getPaletteTextureSlot()`. The AICA DSP JIT only recompiles when `dirty` is set. `DSPState` deserialization now sets `dirty = true` (except during rollback), so a loaded state gets recompiled. e02ccbf32 2021-09 “gl: update fog and texture palette in Process()” · d7c28a480 2023-12 “aica: recommpile dsp when loading a state” • Also seen in Snes9x (snes9x-135): `SetupOBJ()` rebuilds `GFX.OBJLines[]`, the sprites visible on each scanline in priority order, only `if (IPPU.OBJChanged || IPPU.InterlaceOBJ)`. OAM writes set `IPPU.OBJChanged = TRUE`. The per-line list ends with `OBJ[j].Sprite = -1`, so `DrawOBJS` walks it without a count. current code: gfx.cpp (SetupOBJ, DrawOBJS, S9xUpdateScreen), ppu.h (REGISTER_2104) • Also seen in mGBA (mgba-204): `mGLES2ContextSetLayerDimensions` called `glTexImage2D` on every size change. Now it sets `initialShader.dirty`, and `DrawFrame` reallocates once. This also works around a Mesa bug. 507061afd 2026-08 “OpenGL: Lazily update framebuffer size” • Also seen in mGBA (mgba-161): When the frontend swaps `outputTex`, it sets `outputTexDirty`. The FBO is re-attached in `_finalizeLayers` only when the flag is set. 004f317ab 2022-07 “Mark framebuffer as dirty if the output texture changes” • Also seen in DuckStation (duckstation-221): While the emulated drive head moved, `UpdateSubQPositionWhileSeeking()` called `ReadSectorUncached()` to fetch the subchannel-Q data for each intermediate position. That is a real disc read on physical drives. It now only sets `last_subq_needs_update`, and `EnsureLastSubQValid()` does the read when a GetlocP command actually requests the position. 378fd80e3 2024-11 “CDROM: Defer subq read until needed”
+Seen in mGBA: Each write to `BLDY` or `BLDCNT` used to call `_updatePalettes()` straight away, recomputing 512 entries. The write now sets `blendDirty` (only if the value changed), and `DrawScanline` rebuilds at most once per line. 1bb496d0f 2017-02 “GBA Video: Optimize when BLD* registers are written frequently” • Also seen in Flycast (flycast-150): GL and GL4 updated the fog table and palette textures (guarded by `fog_needs_update`/`palette_updated`) in `RenderFrame`. That moved into `OpenGLRenderer::Process()`, with virtual `getFogTextureSlot()`/`getPaletteTextureSlot()`. The AICA DSP JIT only recompiles when `dirty` is set. `DSPState` deserialization now sets `dirty = true` (except during rollback), so a loaded state gets recompiled. e02ccbf32 2021-09 “gl: update fog and texture palette in Process()” · d7c28a480 2023-12 “aica: recommpile dsp when loading a state” • Also seen in Snes9x (snes9x-135): `SetupOBJ()` rebuilds `GFX.OBJLines[]`, the sprites visible on each scanline in priority order, only `if (IPPU.OBJChanged || IPPU.InterlaceOBJ)`. OAM writes set `IPPU.OBJChanged = TRUE`. The per-line list ends with `OBJ[j].Sprite = -1`, so `DrawOBJS` walks it without a count. current code: gfx.cpp (SetupOBJ, DrawOBJS, S9xUpdateScreen), ppu.h (REGISTER_2104) • Also seen in mGBA (mgba-204): `mGLES2ContextSetLayerDimensions` called `glTexImage2D` on every size change. Now it sets `initialShader.dirty`, and `DrawFrame` reallocates once. This also works around a Mesa bug. 507061afd 2026-08 “OpenGL: Lazily update framebuffer size” • Also seen in mGBA (mgba-161): When the frontend swaps `outputTex`, it sets `outputTexDirty`. The FBO is re-attached in `_finalizeLayers` only when the flag is set. 004f317ab 2022-07 “Mark framebuffer as dirty if the output texture changes” • Also seen in DuckStation (duckstation-221): While the emulated drive head moved, `UpdateSubQPositionWhileSeeking()` called `ReadSectorUncached()` to fetch the subchannel-Q data for each intermediate position. That is a real disc read on physical drives. It now only sets `last_subq_needs_update`, and `EnsureLastSubQValid()` does the read when a GetlocP command actually requests the position. 378fd80e3 2024-11 “CDROM: Defer subq read until needed” • Also seen in KFR (kfr-008): 2790156 2018-10-21 Integrated loudness and loudness range are computed in the getter behind a cached flag that push clears. • 8e9ca5b 2026-11-20 Kept the lazy cache when the storage became a histogram.
 
 ### mgba-084 — Invalidate many cache entries at once with version counters
 Lens: lookup-tables · Source: mGBA
@@ -730,14 +714,6 @@ Applies elsewhere: rsync and VM-snapshot dirty-page chunk sizes; delta-encoded g
 Watch out: —
 Seen in mGBA: `diffPatchFast` compares 16 bytes per step (`a|b|c|d` of XORed words) for rewind diffs. `PATCH_FAST_EXTENT` was tuned from 256 down to 128 words. 669075582 2017-04 “Util: Tune patch-fast extent sizes”
 
-### mgba-103 — Batch small writes into transactions; relax durability for rebuildable data
-Lens: io · Source: mGBA
-Principle: Each implicit transaction costs a journal write and an fsync. Group rows into explicit transactions, and lower the durability setting when the data can be regenerated.
-Why it is faster: —
-Applies elsewhere: Postgres `COPY` inside one transaction; batched IndexedDB `readwrite` transactions.
-Watch out: —
-Seen in mGBA: The No-Intro DAT import now sets `PRAGMA journal_mode = MEMORY; synchronous = NORMAL` and wraps about every 16 records in `BEGIN`/`COMMIT`, with a final commit for the remainder. 6078232af 2017-01 “No-Intro: Improve parsing performance”; 9942c1d44 2017-01 “No-Intro: Make sure to commit pending transactions”
-
 ### mgba-104 — Coalesce UI mutations into the paint pass; remove items in bulk or from the end
 Lens: laziness · Source: mGBA
 Principle: Updating a widget per item triggers layout and paint per item. Queue the changes and apply them when painting, remove from the end or in bulk to avoid O(n²) shifting, and skip transitions that don't change anything.
@@ -745,14 +721,6 @@ Why it is faster: —
 Applies elsewhere: a `DocumentFragment` plus one `requestAnimationFrame` flush; virtualized lists.
 Watch out: —
 Seen in mGBA: `LogView` now queues lines and drains them in `paintEvent` after `update()`. The library tree removes items from the end and uses `takeChildren()`. `setViewStyle` returns early if the style is unchanged. 6e7851f61 2016-01 “Qt: Attempt to reduce logging overhead”; 89a4b427a 2017-06 “Qt: Fix library view redrawing way too much”; fa0944c53 2017-07 “Qt: Don't rebuild library view if style hasn't changed”
-
-### mgba-105 — Preload hot data into memory you own instead of relying on demand paging
-Lens: io · Source: mGBA
-Principle: If a latency-sensitive loop page-faults on slow storage, it hitches. Pay the I/O cost up front by reading everything into a RAM buffer, or a fixed preallocated one on constrained systems.
-Why it is faster: —
-Applies elsewhere: `MAP_POPULATE`/`mlock` for game assets; warming caches before accepting traffic.
-Watch out: —
-Seen in mGBA: `mCorePreloadVF` reads the whole ROM into a `VFileMemChunk` before `loadROM`. Otherwise the ROM is mmap'd from the file or archive. `FIXED_ROM_BUFFER`, which reads the ROM into a static buffer, became a CMake option enabled for 3DS and Wii. 959f66a1a 2017-04 “Core: Add option to allow preloading the entire ROM before running”; b71ffe711 2017-07 “All: Make FIXED_ROM_BUFFER an option instead of 3DS-only”
 
 ### mgba-106 — Reset state without reallocating resources that are still valid
 Lens: allocation · Source: mGBA · Also: liquid-dsp
@@ -825,22 +793,6 @@ Why it is faster: —
 Applies elsewhere: an in-situ JSON parser that mutates a string buffer it owns.
 Watch out: —
 Seen in mGBA: On `FIXED_ROM_BUFFER` ports, the 32 MB "pristine ROM" COW (allocate, memcpy, unmap) is skipped. The Wii takes its ROM buffer straight from MEM2. adcb2de81 2018-01 · 20c99d2f9 2018-08 “Wii: Use fixed buffer”
-
-### mgba-118 — Track facts yourself instead of asking the OS
-Lens: io · Source: mGBA
-Principle: Don't call `fstat`, `lseek` or similar on a hot path to learn something your own state could hold. Keep the derived fact in your data model.
-Why it is faster: —
-Applies elsewhere: a log writer that tracks its file offset instead of seeking before every write.
-Watch out: —
-Seen in mGBA: EEPROM accesses called `vf->size()` to tell 512 B chips from 8 KB chips, possibly on every serial bit. A new `SAVEDATA_EEPROM512` type now records the size. 50d735b99 2018-10 “GBA Savedata: EEPROM performance fixes”
-
-### mgba-119 — Do slow I/O up front so the hot path only touches memory
-Lens: io · Source: mGBA
-Principle: On slow storage, load everything during setup so the latency-sensitive loop never waits on I/O. Use the expensive paging or virtualization path only when the data genuinely needs it.
-Why it is faster: —
-Applies elsewhere: unpack a level's assets into RAM during the loading screen.
-Watch out: —
-Seen in mGBA: Loads on fixed-buffer ports always preload the whole ROM. ROMs over 32 MB that aren't GBA Video carts are trimmed into the buffer instead of being run through the Matrix memory mapper. 916d14cd7 2019-07 · 69a037213 2020-01 “Trim non-movie ROMs to 32 MiB”
 
 ### mgba-120 — Remove checks that a later stage repeats
 Lens: branching-fast-paths · Source: mGBA
@@ -929,14 +881,6 @@ Why it is faster: —
 Applies elsewhere: a sprite batcher sorted by atlas with one buffer upload per frame.
 Watch out: —
 Seen in mGBA: The 3DS UI uses one 4096-quad vertex buffer, flushes only on a texture change, and calls `GSPGPU_FlushDataCache` once in `ctrEndFrame`. Frame begin is non-blocking when not frame-limited. 10b14f90d 2017-09 · a14126c97 2017-08
-
-### mgba-131 — Notify the consumer per batch, not per item
-Lens: concurrency · Source: mGBA
-Principle: Each cross-thread signal can cost a syscall and a context switch. Wake the consumer every N items or at a high-water mark, and let it drain everything that has accumulated.
-Why it is faster: —
-Applies elsewhere: a log ring buffer that signals its flusher every 64 entries.
-Watch out: —
-Seen in mGBA: VideoProxy emitted `dataAvailable` on every packet. It now emits once every 16 scanlines. 6b41d91e6 2019-05 “Qt: Fix excess wakeups in VideoProxy”
 
 ### mgba-132 — Reduce high-rate events to a statistic at the consumer's rate
 Lens: laziness · Source: mGBA
@@ -1194,14 +1138,6 @@ Applies elsewhere: any custom map: double at load 0.75 and move `std::string` ke
 Watch out: —
 Seen in mGBA: `struct Table` had a fixed number of buckets, and large symbol tables became slow (issue #1859). It now grows 4× when `size ≥ 4·buckets`, re-inserting with `HashTableInsertBinaryMoveKey` so keys aren't strdup'd again. Integer-keyed tables got the same treatment. 15fcc90db 2020-08 “Dynamically grow hash tables as needed” · c8978fd42 2022-05
 
-### mgba-169 — Never do I/O one byte or one record at a time
-Lens: io · Source: mGBA · Also: FFmpeg
-Principle: Every I/O call carries fixed overhead (syscall, IPC, vtable dispatch). Spread that overhead across many bytes or records: buffer reads, ask for N entries per call, read straight into the final destination, and combine filtering passes.
-Why it is faster: —
-Applies elsewhere: `BufferedReader`; `getdents64` with a large buffer; batched DB fetches instead of N+1 queries.
-Watch out: —
-Seen in mGBA: The UPS patcher read one byte per `vf->read` call and now refills a 128-byte buffer. 3DS directory listing reads 4 entries per `FSDIR_Read` call. ROM preload uses 16–64 KB reads directly into the ROM buffer. The file browser filters during its first pass and skips the second. 29115e711 2021-05 · 39324749f 2020-11 · 2d6087aa9 2020-11 · 7640c3868 2020-11 • Also seen in FFmpeg (ffmpeg-236): e0d0565425 2020-09-18 An ADPCM demuxer returns multiple blocks per packet: "Improves decoding speed by 24x". • db9e87dd8c 2017-06-04 File output packet size raised to 256k: buffering more than one packet "can be a huge performance improvement for encoding files with small packets (e.g. wav) over SMB/CIFS". • 3d4dd9195f 2020-03-01 A chunked muxer that already flushes explicitly disables the automatic flush after each packet.
-
 ### mgba-172 — Instanced drawing for many small items
 Lens: gpu-rendering · Source: mGBA
 Principle: Move per-item parameters from uniforms into per-instance attributes, accumulate items, and submit one instanced draw.
@@ -1209,14 +1145,6 @@ Why it is faster: —
 Applies elsewhere: text, particle and UI-icon rendering; map markers in WebGL.
 Watch out: —
 Seen in mGBA: The Switch font renderer issued one draw per glyph with per-glyph uniforms. It now uses per-instance VBOs and a single instanced draw of up to 1024 glyphs. 9ac936625 2021-03 “Switch: Optimize font rendering”
-
-### mgba-173 — Debounce persistent writes
-Lens: io · Source: mGBA
-Principle: Flush to storage only after writes have been quiet for a while, and less often under heavy load. Disk writes are expensive and repeated writes to the same data are redundant.
-Why it is faster: —
-Applies elsewhere: autosave in an editor after N seconds of no typing; write-back caches.
-Watch out: —
-Seen in mGBA: SRAM is flushed only after 15 frames without new writes, using the `mSavedataClean` dirty/age state. The autosave interval doubles while fast-forwarding. b12717837 2022-01 “More selective savegame dirt” · 467c620ab 2022-02
 
 ### mgba-175 — Don't do speculative work up front; redo it on failure
 Lens: laziness · Source: mGBA
@@ -1362,14 +1290,6 @@ Applies elsewhere: Windows `SRWLOCK` instead of a kernel Mutex handle, and pthre
 Watch out: —
 Seen in mGBA: On Vita, `Mutex` changed from an `SceUID` using `sceKernelLockMutex` to `SceKernelLwMutexWork` using `sceKernelLockLwMutex`. 2eca3c147 2024-04 “Vita: Switch to using lw mutexes”
 
-### mgba-193 — Hold a lock only while touching shared state
-Lens: concurrency · Source: mGBA
-Principle: Copies and formatting into private buffers belong outside the critical section. A shorter lock hold means the other thread waits less.
-Why it is faster: —
-Applies elsewhere: snapshot shared config under the lock and serialize the snapshot unlocked; do logging I/O after releasing the mutex.
-Watch out: —
-Seen in mGBA: In `_mSDLAudioCallback`, the copy from the resampler output into SDL's buffer now happens after `mCoreSyncConsumeAudio()` releases the audio lock. Only the resampling, which reads the shared buffer, stays inside the lock. ea11fe648 2025-07 “SDL: Slighly reduce audio critical section”
-
 ### mgba-194 — Use positional I/O instead of seek, write, seek back
 Lens: io · Source: mGBA · Also: Aeron
 Principle: Writing at an offset with `lseek`/`write`/`lseek` costs three or four syscalls and races on the shared file cursor. `pwrite`/`pread` does the same in one call without moving the cursor.
@@ -1377,14 +1297,6 @@ Why it is faster: —
 Applies elsewhere: database page flushes with `pwrite`, and Windows OVERLAPPED offsets.
 Watch out: —
 Seen in mGBA: `VFileSce.sync` did seek(cur), seek(0), write, seek(cur). It now makes a single `sceIoPwrite(fd, buf, size, 0)` call. 5479ab130 2024-01 “Vita: Use sceIoPwrite in VFileSce.sync” • Also seen in Aeron (aeron-127): f2e9dcf9e9 2020-01-16 `RecordingWriter` uses `write(byteBuffer, fileOffset)` "so that the underlying implementation is unlikely to use fwrite and buffer the IO which could cause issues for live replays". • c7a93d01ba 2020-01-17 The extra `position(segmentOffset)` call for padding frames is removed.
-
-### mgba-195 — Disable Nagle for small request/response protocols
-Lens: io · Source: mGBA
-Principle: Nagle's algorithm combined with delayed ACKs can hold back small packets for tens to hundreds of milliseconds. Set `TCP_NODELAY` on interactive protocols and do any batching yourself.
-Why it is faster: —
-Applies elsewhere: Redis and most RPC clients enable NODELAY by default, and so do SSH sessions.
-Watch out: —
-Seen in mGBA: The GDB remote stub now calls `SocketSetTCPPush(stub->connection)` when it accepts a connection. 7386e60ac 2023-03 “GDB: Enable NODELAY on GDB stub connections”
 
 ### mgba-196 — Wait on event sources with a timeout instead of blocking
 Lens: io · Source: mGBA
@@ -1514,14 +1426,6 @@ Applies elsewhere: a video editor disables vsync while exporting, and a game tur
 Watch out: —
 Seen in mGBA: `PainterGL::draw` computes `wantSwap = audioWait || videoFrameWait` and calls the platform swap-interval function (WGL, GLX, EGL or CGL) only when `m_swapInterval` differs from it. Vsync is therefore off only while fast-forwarding. 7337edb82 2023-04 “Qt: Manually toggle swap interval as needed”; ae75abb8f 2023-04 “Qt: Only disable swapInterval when fast-forwarding” • Also seen in Flycast (flycast-132): A `swapOnVSync` flag follows `settings.input.fastForwardMode`. EGL, SDL and GLX switch the swap interval, and Vulkan recreates the swap chain with `eImmediate` instead of FIFO or mailbox. 3474901e5 2021-04 “wsi: swap immediately when fast forwarding” • Also seen in Flycast (flycast-152): `EmuGLView.draw()` on macOS called `CGLSetParameter(..., kCGLCPSwapInterval, &sync)` on every frame. It now remembers `swapOnVSync` and calls `CGLSetParameter` only when the desired state (`!emu_fast_forward() && emu_vsync_enabled()`) differs. 7a33ae35e 2021-08 “[macOS] Fix DelayFrameSwapping and optimise Vsync logic (#307)”
 
-### mgba-214 — Load a hot working set eagerly before latency-sensitive work starts
-Lens: io · Source: mGBA
-Principle: If the data fits in RAM, read it all at startup. Page faults or I/O stalls then can't happen in the middle of real-time operation, which matters most on slow or network-backed storage.
-Why it is faster: —
-Applies elsewhere: cache warming when a server boots, `MAP_POPULATE`/`mlock`, and preloading game level assets.
-Watch out: —
-Seen in mGBA: The `preload` option now defaults to on in Qt, so `mCorePreloadVFCB` copies the ROM into a `VFileMemChunk` in 64 KiB chunks instead of reading it from the file on demand. 6221cd2d0 2025-02 “Qt: Enable ROM preloading by default”
-
 ### mgba-215 — Drop the backlog on a rate change and keep watermarks within capacity
 Lens: concurrency · Source: mGBA
 Principle: When a queue between rate-coupled stages fills during a fast phase, draining it at the slower rate afterwards stalls the producer. Flush the queue on the mode change. Set backpressure thresholds at or below the queue's capacity, with a little slack so it doesn't underrun.
@@ -1641,14 +1545,6 @@ Why it is faster: —
 Applies elsewhere: SQLite's `mmap_size`, LMDB, and large arena allocators.
 Watch out: —
 Seen in mGBA: `_vfdMap` uses `mmap` (`MAP_PRIVATE` or `MAP_SHARED`) on POSIX and `MapViewOfFile` on Windows. Work RAM is allocated with `anonymousMemoryMap(EWRAM+IWRAM)`. current code: src/util/vfs/vfs-fd.c, src/gba/memory.c
-
-### mgba-234 — Use a lock-free SPSC ring for one-producer, one-consumer streams
-Lens: concurrency · Source: mGBA · Also: ares
-Principle: With exactly one producer and one consumer, each side owns one index and publishes it with an atomic store, after a memcpy of the payload. No mutex is needed.
-Why it is faster: —
-Applies elsewhere: passing parameters from the UI thread to the audio thread, and kernel/user io_uring rings.
-Watch out: —
-Seen in mGBA: `RingFIFO` moves its pointers with `ATOMIC_LOAD_PTR`/`ATOMIC_STORE_PTR`. It carries the threaded video proxy's register, VRAM and OAM writes, and the `mVideoProxyBackend` commands. current code: src/util/ring-fifo.c, src/feature/video-logger.c, src/gba/extra/proxy.c • Also seen in ares (ares-159): `queue_spsc<T[Size]>`: `size() = (_write - _read) % (2*Size)`, and the write index cycles through [2·Size, 4·Size). `await_read`/`await_write` spin with `spinloop()`. The PS1 GPU renderer thread consumes `queue_spsc<Render[65536]>`. current code: nall/nall/queue/spsc.hpp
 
 ### mgba-235 — Store the full hash with each entry; grow geometrically with a fresh seed
 Lens: algorithms · Source: mGBA

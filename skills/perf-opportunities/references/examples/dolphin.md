@@ -1,7 +1,20 @@
-# Before/after examples for dolphin cards (11 cards)
+# Before/after examples for dolphin cards (15 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
+
+## dolphin-014 — Run the work on the calling thread instead of handing it off
+
+### Generic form
+Before:
+```text
+th = start job on another thread
+wait for th                          // caller does nothing meanwhile
+```
+After:
+```text
+run job on the calling thread
+```
 
 ## dolphin-028 — Precompute each input byte's vector contribution
 
@@ -239,6 +252,62 @@ After:
 m = ordered_map keyed by interval end
 v = first entry of m with end > x      // O(log n)
 return v if v.start <= x else none
+```
+
+## dolphin-297 — Use a spinlock for tiny, almost never contended critical sections
+
+### Generic form
+Before:
+```text
+mutex_lock(m)
+a few instructions
+mutex_unlock(m)
+```
+After:
+```text
+while exchange_acquire(flag, true): cpu_pause()
+a few instructions
+store_release(flag, false)
+// only for rare contention: with many contending threads the mutex wins
+```
+
+## dolphin-298 — Replace a mutex-guarded queue with a single-producer/single-consumer ring
+
+### Generic form
+Before:
+```text
+push: lock(m); queue.push(v); unlock(m)
+pop:  lock(m); v = queue.pop(); unlock(m)
+```
+After:
+```text
+// one producer, one consumer; head and tail only grow
+push(v):
+    while tail - load_acquire(head) == CAP: wait
+    buf[tail mod CAP] = v
+    store_release(tail, tail + 1)
+pop():
+    while load_acquire(tail) == head: wait
+    v = buf[head mod CAP]
+    store_release(head, head + 1)
+```
+
+## dolphin-324 — Drain a shared queue into a private buffer in batches
+
+### Generic form
+Before:
+```text
+loop:
+    lock(m); v = shared.pop(); unlock(m)      // one lock per item
+    process(v)
+```
+After:
+```text
+loop:
+    if private is empty:
+        lock(m); swap(private, shared); unlock(m)
+    for v in private: process(v)
+    private.clear()
 ```
 
 ## dolphin-325 — Binary-heap event queue on a plain vector, with a countdown "slice" until the next event

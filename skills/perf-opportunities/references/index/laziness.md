@@ -1,4 +1,4 @@
-# Lens: laziness (382 techniques)
+# Lens: laziness (387 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -26,7 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing.
 - dolphin-018 | Skip the flush when nothing changed | Periodic or shutdown-time persistence often rewrites data that hasn't changed.
 - dolphin-023 | Cache failures too | If a cache stores only successful results, every request for an input that fails repeats the expensive attempt. (also: mGBA)
-- dolphin-035 | Memoize expensive objects by a key of their inputs | When building an object is costly (generated code, parsed metadata, an opened container) and the same inputs keep coming back, key a map on a compact UID of the inputs and reuse the built object.
+- dolphin-035 | Memoize expensive objects by a key of their inputs | When building an object is costly (generated code, parsed metadata, an opened container) and the same inputs keep coming back, key a map on a compact UID of the inputs and reuse the built object. (also: KFR)
 - dolphin-046 | Skip output you won't show, but still parse the stream | When the consumer can't keep up, drop whole frames of output while still processing the side effects that keep the state machine correct.
 - dolphin-053 | Parse a container's index only when someone asks for a file | Opening something to list it often needs only a header.
 - dolphin-077 | Materialize derived state only for consumers that read it | Keeping a mirrored variable up to date after every step, such as a program counter or a cursor, costs a store each time even though few readers look at it. (also: ares)
@@ -92,6 +92,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-048 | Reference input planes that pass through unchanged instead of copying them | Split a multi-plane operation into the planes that are actually transformed and the planes that are only copied or filled with a constant.
 - ffmpeg-049 | Produce the first result without filling the parallel pipeline | A frame-threaded decoder normally buffers one packet per thread before emitting anything.
 - ffmpeg-050 | Detect frames or regions whose output equals something already available and skip producing them | Before decoding or rendering, check cheap evidence that the result is a copy of the reference (all-zero motion and no residual), is fully hidden by another layer, or will be discarded.
+- fftw-007 | Do not measure until there is something to compare | When looping over candidates to find the fastest, hold back the first measurement.
+- fftw-008 | Give plans a sleeping state and build tables only on activation | Separate choosing an object from preparing it for use.
 - flycast-084 | Watch address ranges cheaply and act only when dirty | Rather than re-presenting a buffer every frame, set a dirty flag when a write lands inside the watched range, using a test of `!dirty` first so most writes pay one load and a branch.
 - flycast-092 | Don't maintain data for a feature that is switched off | If a derived resource only matters when a feature is on, add the feature flag to its dirty check.
 - flycast-186 | Fault in content by segment, tracked with a bitmap | Loading and decrypting a whole image up front makes startup proportional to image size.
@@ -119,6 +121,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-024 | Pass bytes through untouched when nothing needs to change | If an intermediary does not need to alter a payload (same codec, offsets already assigned, no records removed), forward or rewrite only the envelope and copy the original bytes as-is, never decompressing and…
 - kafka-027 | Skip no-op writes, empty items and repeated transitions; scope follow-up work to what changed | If the persisted or derived state would not change, do not write, track, send or log.
 - kafka-029 | Remove redundant pipeline stages: duplicate shuffles and double serialization | Rewrite a dataflow so each expensive stage (repartition, changelog copy, serialize/deserialize) happens once; reuse an existing source where it already serves the purpose.
+- kfr-007 | Touch only the range where the operation is not trivial | A gain curve or mask is often exactly 1 in one region and 0 in another.
+- kfr-009 | Build the whole expression first, then evaluate it in one pass | Represent element-wise operations as lightweight descriptions and run them only on assignment.
 - libuv-016 | Defer cleanup until it matters, but not when stale state can resurface | On stop, clear only the cheap userspace record and skip the kernel deregistration.
 - libuv-017 | Ask only for the data you will use | When an API can return optional outputs (peer address, extra metadata), pass NULL or pick the narrowest variant, so the provider never computes or copies them.
 - libuv-018 | Stream results in caller-sized batches instead of materializing everything | Instead of an API that reads, allocates and sorts every result before returning, offer an iterator that fills a caller-provided array of N entries per call.
@@ -170,7 +174,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-079 | Bound event frequency by the observation rate, not the simulated rate | If a high-frequency process is only observed at discrete points, schedule one event at the next point where its effect becomes visible.
 - mgba-080 | Classify state as "can't affect output" and short-circuit it | Track a cheap derived flag that says whether a unit's output can change (silent, constant or active).
 - mgba-082 | Compare before storing so unchanged writes don't invalidate anything | A spurious invalidation (cache flush, notification, re-render) usually costs far more than one comparison. (also: PostgreSQL, Snes9x, PPSSPP)
-- mgba-083 | Set a dirty flag on write and rebuild derived data on read | When a derived table depends on inputs that change more often than the table is consumed, don't rebuild it on every change. (also: Flycast, Snes9x, DuckStation)
+- mgba-083 | Set a dirty flag on write and rebuild derived data on read | When a derived table depends on inputs that change more often than the table is consumed, don't rebuild it on every change. (also: Flycast, Snes9x, DuckStation, KFR)
 - mgba-086 | Don't draw what an opaque layer will cover | Before rendering a lower layer, subtract the regions an opaque upper layer will overwrite.
 - mgba-089 | Bypass generic dispatch when the target is known | A hot internal path that always hits the same sink shouldn't go through a polymorphic, decode-everything entry point.
 - mgba-104 | Coalesce UI mutations into the paint pass; remove items in bulk or from the end | Updating a widget per item triggers layout and paint per item.
@@ -254,6 +258,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-023 | Update incrementally, and skip a rebuild when a cheap check shows nothing relevant changed | After a small local step, rewrite only the parts of derived state that changed.
 - pebble-024 | Skip generic layers when the input is trivially simple | When an input is known to be simple (a single source, no optional component, nothing to interleave), bypass the general combinator, or use a tiny purpose-built implementation that precomputes its few states.
 - pebble-025 | Let callers give an operation a work limit | Add a soft limit to iteration or search calls so the callee can stop at the limit and report "paused here" instead of walking an unbounded run of invisible entries.
+- pffft-003 | Leave intermediate data in the order the algorithm produces | If the consumer treats all elements alike, skip the step that sorts them into canonical order. (also: KFR)
 - postgresql-053 | Change schemas in metadata instead of rewriting data | When a schema change does not alter stored bytes (adding a column with a constant default, a binary-compatible type change), record it in metadata and synthesize values on read, instead of rewriting every row…
 - postgresql-054 | Do not create auxiliary structures that cannot be used | Skip creating side tables, indexes or subsystems when the schema or size proves they will never be needed, and probe directly when an auxiliary map would cost more than the data.
 - postgresql-055 | Do not optimize or cache work that runs only once | Optimization passes and caching layers pay off only when their result is reused; for one-shot statements and expressions, use a lean path with the same API and no optimization or caching overhead.
@@ -369,7 +374,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-027 | Short-circuit once the outcome is decided | Once an error or terminal decision is reached, latch it and make every later step return immediately, instead of running the rest of a chain or method.
 - varnish-029 | Set up eagerly for the overwhelmingly likely next step | When the next step is almost certain, prepare for it unconditionally at the start and remove the check-and-setup branch from the common path.
 - varnish-030 | Delete checks, features and optimizations that no longer pay | Re-measure hot-path checks, counters, fast paths and speculative features; remove those whose cost (parsing, locking, struct size, code complexity) exceeds their benefit, especially after the platform changes. (also: jemalloc)
-- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call.
+- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT)
 - zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too.
 - zstd-022 | Bail out early when a cheap signal says the work won't pay | Before an expensive transform, look at a statistic you already have or can sample cheaply (the most frequent symbol's count, a whole-unit size estimate, an already tiny result) and skip straight to the…
 - zstd-023 | Defer index maintenance until a query needs it | If many inserted items will never be searched, make insertion O(1) by appending them to an unsorted run, and sort them into the real structure only when a lookup touches that bucket.

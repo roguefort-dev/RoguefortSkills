@@ -79,6 +79,29 @@ while (blkCnt > 0U) {
 
 ## cmsisdsp-003 — Precompute FFT twiddles per stage in the order the vector loop reads them
 
+### Generic form
+Before:
+```text
+for j in 0..m step W:
+    for leg in 1..R:
+        w = gather(root, [(j + k) * leg * stride for k in 0..W])
+        x[leg][j..] = x[leg][j..] * w
+```
+After:
+```text
+# set-up: one table per stage, in read order
+t = 0
+for j in 0..m step W:
+    for leg in 1..R:
+        table[t] = [root[(j + k) * leg * stride] for k in 0..W]
+        t += 1
+# run: sequential whole-vector loads
+t = 0
+for j in 0..m step W:
+    for leg in 1..R:
+        x[leg][j..] = x[leg][j..] * table[t]; t += 1
+```
+
 ### CMSIS-DSP 3060b1da 2020-01-08 · `Source/TransformFunctions/arm_cfft_f32.c` · `_arm_radix4_butterfly_f32_mve`
 Signal: a radix-4 FFT stage loop that computes three twiddle indices per butterfly group and reads each complex twiddle with a scalar load at a growing stride, then updates one complex value per statement.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/3060b1da (Apache-2.0)
@@ -1391,6 +1414,22 @@ while (row >= 4) {
 
 ## cmsisdsp-021 — Vectorize FIR across output samples with broadcast scalar coefficients
 
+### Generic form
+Before:
+```text
+# rev = reversed taps, x starts taps-1 samples early
+for i in 0..n:
+    out[i] = sum(x[i + t] * rev[t] for t in 0..taps)
+```
+After:
+```text
+for i in 0..n step LANES:               # lanes are outputs
+    acc = 0
+    for t in 0..taps:
+        acc += load(x + i + t) * broadcast(rev[t])
+    store(out + i, acc)
+```
+
 ### CMSIS-DSP ecf95257 2019-11-13 · `Source/FilteringFunctions/arm_fir_f32.c` · `arm_fir_f32`
 Signal: A FIR loop that computes one output at a time as a scalar dot product of the coefficient array with a sliding window of the delay line.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/ecf95257 (Apache-2.0)
@@ -2207,6 +2246,27 @@ for(int i = 0; i < nb ; i++)
 
 ## cmsisdsp-034 — Break IIR recurrences by precomputing look-ahead or cross-stage coefficients
 
+### Generic form
+Before:
+```text
+for i in 0..n:
+    y = b0*x[i] + s1
+    s1 = s2 + b1*x[i] - a1*y
+    s2 = b2*x[i] - a2*y
+    out[i] = y
+```
+After:
+```text
+# setup: C[j] = the 8 outputs caused by a unit in input j (j < 8),
+#        in s1 (j = 8) or in s2 (j = 9)
+for i in 0..n step 8:
+    y = C[8]*broadcast(s1) + C[9]*broadcast(s2)
+    for j in 0..8: y += C[j] * broadcast(x[i + j])
+    s1 = b2*x[i+6] - a2*y[6] + b1*x[i+7] - a1*y[7]
+    s2 = b2*x[i+7] - a2*y[7]
+    store(out + i, y)
+```
+
 ### CMSIS-DSP ea8a5b28 2019-11-26 · `Source/FilteringFunctions/arm_biquad_cascade_df1_f32.c` · `arm_biquad_cascade_df1_f32`
 Signal: An IIR filter loop that produces one output per iteration, where each output depends on the previous one or two outputs through feedback coefficients.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/ea8a5b28 (Apache-2.0)
@@ -2255,6 +2315,22 @@ while (sample > 0U) {
 ```
 
 ## cmsisdsp-035 — Pack filter delay state into one vector updated by fused multiply-adds
+
+### Generic form
+Before:
+```text
+y = b0*x + s1
+s1 = s2 + b1*x - a1*y
+s2 = b2*x - a2*y
+```
+After:
+```text
+# B = [b0, b1, b2, 0], A = [0, a1, a2, 0], S = [s1, s2, 0, 0]
+T = S + B * broadcast(x)
+y = T[0]
+T = T - A * broadcast(y)
+S = shift_lanes_down(T, 1)               # zero enters at the top
+```
 
 ### CMSIS-DSP 3d5fb837 2022-08-10 · `Source/FilteringFunctions/arm_biquad_cascade_df2T_f64.c` · `arm_biquad_cascade_df2T_f64`
 Signal: a per-sample IIR loop that updates two scalar delay variables with separate multiply-adds of input and output against pairs of coefficients.
@@ -2383,6 +2459,23 @@ while (blkCnt > 0U) {
 
 ## cmsisdsp-037 — Compute several independent FFT butterflies per iteration in SIMD lanes
 
+### Generic form
+Before:
+```text
+for j in 0..m:                 # one butterfly at a time
+    a, b, c, d = x[j], x[j+m], x[j+2*m], x[j+3*m]
+    x[j], x[j+m], x[j+2*m], x[j+3*m] = radix4(a, b, c, d, tw[j])
+```
+After:
+```text
+# re and im in separate vectors; lane k is butterfly j + k
+for j in 0..m step LANES:      # m >= LANES
+    a, b, c, d = load(x + j), load(x + j+m), load(x + j+2*m), load(x + j+3*m)
+    a, b, c, d = radix4_vector(a, b, c, d, load(tw + j))
+    store(x + j, a); store(x + j+m, b); store(x + j+2*m, c); store(x + j+3*m, d)
+# stages with m < LANES: same, plus a register transpose around the butterfly
+```
+
 ### CMSIS-DSP 4404d3e6 2024-12-09 · `Ne10/NE10_fft_float32.neonintrinsic.c` · `ne10_radix8x4_neon`
 Signal: an FFT butterfly loop that indexes interleaved complex arrays as data[2*i] and data[2*i+1] and computes one butterfly per iteration with scalar adds and multiplies.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/4404d3e6 (Apache-2.0)
@@ -2470,6 +2563,23 @@ while (blkCnt > 0U) {
 ```
 
 ## cmsisdsp-039 — Transpose matrices in tiles instead of element-at-a-time strided stores
+
+### Generic form
+Before:
+```text
+for r in 0..rows:
+    for c in 0..cols:
+        out[c*rows + r] = in[r*cols + c]
+```
+After:
+```text
+for r in 0..rows step 4:
+    for c in 0..cols step 4:
+        v0..v3 = load 4 elements from in rows r..r+3 at column c
+        v0..v3 = transpose_4x4(v0..v3)       # in registers
+        store v0..v3 to out rows c..c+3 at column r
+# leftover rows and columns: element by element
+```
 
 ### CMSIS-DSP b7c214ce 2025-06-12 · `Source/MatrixFunctions/_arm_mat_trans_neon.c` · `arm_mat_trans_q15`
 Signal: a matrix transpose that copies one element at a time from a row into a destination pointer advanced by the number of rows after every store.

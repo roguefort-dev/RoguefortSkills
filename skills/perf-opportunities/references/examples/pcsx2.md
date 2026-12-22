@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (8 cards)
+# Before/after examples for pcsx2 cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -53,6 +53,23 @@ read():      byte = buffer[read_pos & mask];   read_pos += 1
 used = write_pos - read_pos                   // nothing is ever moved
 ```
 
+## pcsx2-054 — Stream large one-shot writes past the cache, then fence once
+
+### Generic form
+Before:
+```text
+for i in 0..n step W:
+    store(dst + i, compute(i))         # fetches each line first
+```
+After:
+```text
+if n_bytes < STREAM_LIMIT:             # small: keep it cached
+    for i in 0..n step W: store(dst + i, compute(i))
+else:                                  # dst aligned to the vector
+    for i in 0..n step W: stream_store(dst + i, compute(i))
+    store_fence()                      # once, before hand-over
+```
+
 ## pcsx2-099 — Precompute ownership instead of dividing per query
 
 ### Generic form
@@ -67,6 +84,28 @@ when threads or id change:
     for k in 0..K: owner[k] = ((k mod threads) == id)
 for each query s:
     mine = owner[s >> SH]          // one byte load, no divide
+```
+
+## pcsx2-125 — One large read instead of a read and seek per record
+
+### Generic form
+Before:
+```text
+p = 0
+while read_at(p, header) returns a full header:
+    use(header);  p += HEADER + header.length        // a call per record
+```
+After:
+```text
+base = 0;  off = 0
+loop:
+    n = read_at(base, chunk of 1 MB)
+    while off + HEADER <= n:
+        use(header at chunk[off])
+        off += HEADER + its length                   // may pass the chunk end
+    if n < 1 MB: stop
+    base += off;  off = 0                            // next unread record
+// pays for small records; for bodies of many KB read only the headers
 ```
 
 ## pcsx2-139 — Compare against a shadow copy before re-uploading
@@ -210,6 +249,23 @@ void celt_fir_c(const opus_val16 *x, const opus_val16 *num, opus_val16 *y,
 }
 ```
 
+## pcsx2-200 — Skip the zero taps in polyphase filters
+
+### Generic form
+Before:
+```text
+# up[] holds a sample every L positions, zeros between
+for t in 0..taps:
+    acc += up[pos - t] * h[t]
+```
+After:
+```text
+j = pos / L                              # integer division
+for t in (pos mod L)..taps step L:       # taps that meet a real sample
+    acc += x[j] * h[t]
+    j -= 1
+```
+
 ## pcsx2-202 — Search a dense array of key-and-pointer pairs
 
 ### Generic form
@@ -248,4 +304,21 @@ for i in 0..n:
     b = signed_min(b, HI)            # caps positives, negatives pass
     b = unsigned_min(b, LO)          # caps negatives, positives pass
     out[i] = bits_to_float(b)
+```
+
+## pcsx2-290 — Use a single-producer ring with indices on separate cache lines
+
+### Generic form
+Before:
+```text
+ring = { head, tail, buf }           // both indices on one cache line
+index = position mod CAP
+```
+After:
+```text
+ring = { head, padding, tail, padding, buf }   // CAP is a power of two
+producer: wait while tail - load_acquire(head) == CAP
+          buf[tail & (CAP-1)] = v;  store_release(tail, tail + 1)
+consumer: wait while load_acquire(tail) == head
+          v = buf[head & (CAP-1)];  store_release(head, head + 1)
 ```

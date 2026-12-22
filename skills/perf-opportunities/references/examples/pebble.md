@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (4 cards)
+# Before/after examples for pebble cards (7 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -76,4 +76,68 @@ for run in runs:                         // filter built once per immutable run
     if binary_search(run, key) found: return it
 return none
 // smaller than a bloom filter; a one-line blocked bloom usually probes faster
+```
+
+## pebble-166 — Push iteration bounds to the leaves and elide them where a whole unit is inside
+
+### Generic form
+Before:
+```text
+for each block, for each entry:
+    if key < lower: skip
+    if key >= upper: stop
+    visit(entry)
+```
+After:
+```text
+for each block:
+    if block is empty or its last key < lower: skip the block
+    if its first key >= upper: stop
+    check_lower = first key < lower
+    check_upper = last key >= upper
+    if neither: visit every entry        // no comparisons at all
+    else for each entry:
+        if check_lower and key < lower: skip
+        if check_upper and key >= upper: stop
+        visit(entry)
+```
+
+## pebble-169 — Cache the current covering range, and open each per-file sub-iterator at most once
+
+### Generic form
+Before:
+```text
+for p in sorted points:
+    r = binary search for the first range with end > p
+    if r exists and r.start <= p: p is covered
+```
+After:
+```text
+i = 0;  start = end = none
+for p in sorted points:
+    if no range is cached yet or p >= end:
+        i = first index >= i with range[i].end > p       // search the rest only
+        (start, end) = range[i], or (infinity, infinity) if none left
+    if p >= start: p is covered
+// pays when several points in a row fall before the same range end
+```
+
+## pebble-171 — Cache decoded entries to iterate backward over forward-only encodings
+
+### Generic form
+Before:
+```text
+previous(i):
+    decode forward from the restart point before entry i, up to i
+// a whole backward walk decodes each entry many times
+```
+After:
+```text
+for each restart interval, last to first:
+    key_bytes = empty;  cache = empty
+    decode every entry of the interval once, forward:
+        push (offset in key_bytes, key length, value) on cache
+        append the full key to key_bytes
+    while cache is not empty:
+        visit pop(cache)                 // entries come out in reverse
 ```

@@ -1,4 +1,4 @@
-# Lens: amortization (122 techniques)
+# Lens: amortization (124 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -52,6 +52,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-041 | Bulk-load state through one reader, in write batches, with load-tuned storage settings | When rebuilding state from a log, restore all stores together, write records in large batches, and put the storage engine into a bulk-load mode, compacting once at the end.
 - kafka-042 | Lease blocks of identifiers from a central allocator | Have workers request a block of ids in one round trip and hand them out locally, prefetching the next block asynchronously before the current one runs out. (also: Varnish)
 - kafka-043 | Debounce bursts of triggers into one expensive reaction | When many events each trigger the same costly recomputation (rebalance, propagation, assignment), coalesce them: set a flag, wait for a quiet period or a maximum interval, and react once.
+- kfr-011 | Maintain sorted order on insert instead of sorting for each query | If queries need order statistics after nearly every insertion, insert each value in its place by binary search.
 - liquiddsp-021 | Precompute per-element correction factors that depend only on configuration | When every block multiplies element i by a factor that depends only on i and setup-time parameters (a phase rotation, a ratio of two calibration arrays, a normalization constant), compute that factor once…
 - liquiddsp-023 | Keep sliding-window reads contiguous with an oversized buffer and rare memmove | Implement a sliding window over an array longer than the window, append at an advancing offset, and move the tail back with one memmove only when the end is reached, so every read is a contiguous pointer with… (also: FFmpeg)
 - liquiddsp-024 | Prepare filter coefficients once in a kernel-specific object | Instead of calling a dot-product routine with raw coefficient pointers for every output, create a kernel object at filter construction that copies the coefficients into the layout the vector kernel wants…
@@ -81,6 +82,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-030 | Hand large or conflicting bulk inputs over as whole immutable units instead of copying or flushing first | When a write is too large for the in-memory buffer, or an ingest overlaps buffered data, queue it as its own immutable unit in the flush pipeline.
 - pebble-032 | Accumulate operands and combine once at the end | When folding many partial updates into one value, collect the operands and do the expensive combine or serialize step once in a finish call.
 - pebble-033 | Amortize full snapshots against accumulated deltas | For a log of edits that is periodically compacted into a fresh snapshot, trigger the rewrite when the accumulated edit volume is comparable to the snapshot size.
+- pffft-004 | Compute loop geometry once at setup, not on every call | Counts and strides that depend only on the configured size should be stored in the plan object.
 - postgresql-060 | Replace one query per object with one query for all objects | When a client needs data about many objects, fetch it with one set-based query (or batches of a tuned size) and match it locally, instead of one round trip or lookup per object; replace many point probes with… (also: Kafka)
 - postgresql-063 | Pay setup once per batch, plan or command, not per item | Expensive per-operation setup (opening a table's indexes, building a deparse context, creating helper objects, constructing invariant output prefixes) should be done once for the whole batch and reused for… (also: FFmpeg)
 - redis-025 | Grow capacity geometrically, never by a constant step | A buffer, array or queue that grows by a constant amount (or reallocs on every append) costs O(N²) copying in total. (also: Aeron, memcached, FFmpeg)

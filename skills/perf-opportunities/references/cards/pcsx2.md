@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (284)
+# PCSX2 — technique cards (275)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -361,14 +361,6 @@ Why it is faster: —
 Applies elsewhere: video encoder presets, database isolation levels, floating-point strict versus fast modes, image-resampling quality settings.
 Watch out: —
 Seen in PCSX2: Clamping added to `iVUmicroUpper.cpp` runs only under `CHECK_VU_EXTRA_OVERFLOW` because it slowed games down. superVU's `SUPERVU_X86CACHING`, labeled “faster”, was turned off after measurement showed it was much slower (Persona 4, Tekken 5). A five-level VU cycle-stealing slider (`VUCycleHack`) speeds up 3D geometry at increasing risk. af89808f8 2009-02 “Disabled a superVU optimization that slowed down VU intense games lots” · 1f01b4583 2009-02 “calmping code added in r579 is enabled only in "extra" setting or above, because it slows down some games” · 4d2adcae9 2009-04 “New speed hack mainly targeting 3D geometry” • Also seen in ares (ares-009): bsnes v068 shipped accuracy, compatibility and performance cores. The performance core has a new range-tested S-CPU, a scanline PPU and blargg's DSP. The changelog lists 58 / 172 / 274 fps for asnes / bsnes / csnes. Later, cycle-exact SA-1 sync became an opt-in `ACCURATE_SA1` define, because enabling it cost 51% in SA-1 games. a59ecb3dd 2010-08 “Include all the code from the bsnes v068 tarball.” · 1a32ed7cf 2010-10 “Updated to 20100813 release.” · a3e0f6da2 2018-09 “Update to v106r60 release.” • Also seen in ares (ares-068): The SNES PPU stopped choosing `ppu-performance` with a `#if defined(PROFILE_PERFORMANCE)`. `PPUBase` now holds an `Implementation*` with virtual `load`/`power`/`serialize` methods, both PPUs are compiled, and a "pixel accurate" setting selects one. The performance renderers for MD, SFC and PCE were deleted and then restored by a revert. The PCE performance VDP sets `renderingCycle` to 128 or 32 instead of 512 for a handful of named games. The WonderSwan gained a "Pixel Accuracy" option that switches to per-scanline rendering. 3be1ced3e 2022-03 “sfc: runtime pixel accurate PPU setting” · dc5ff13b5 2022-02 “ares: remove performance renderers” · c78d931e2 2022-02 “Revert "ares: remove performance renderers"” · 7e48079a4 2022-08 “pce: performance vdp timing overrides” · 6b70091f6 2022-12 “ws: support pixel inaccuracy mode…”
-
-### pcsx2-048 — Pick the fastest compression level for interactive snapshots
-Lens: io · Source: PCSX2
-Principle: When the user is waiting for a save to finish, compression time matters far more than a few percent of file size. Set the compressor to its fastest level.
-Why it is faster: —
-Applies elsewhere: `gzip -1`/zstd level 1 for logs and checkpoints, LZ4 for VM snapshots, fast compression for HTTP on dynamic responses.
-Watch out: —
-Seen in PCSX2: Savestate writing calls `gzsetparams(m_file, Z_BEST_SPEED, Z_DEFAULT_STRATEGY)` after opening the gzip stream, a “big speedup for when making savestates”. e9d722ba1 2009-03 “Set zlib to use fast compression for savestate”
 
 ### pcsx2-049 — Park idle worker threads on a semaphore instead of spinning
 Lens: concurrency · Source: PCSX2
@@ -874,14 +866,6 @@ Applies elsewhere: tile binning in GPU and software rasterisers, routing events 
 Watch out: —
 Seen in PCSX2: `GSRasterizerList::Queue` computes `bbox = data->bbox.rintersect(data->scissor)` and calls `r->Queue(data)` only if `r->IsOneOfMyScanlines(bbox.top, bbox.bottom)`. The old per-thread reject check at the top of `DrawTriangle` was removed. b86e3ebd1 2011-12 “GSdx: Polished the recent changes a bit. … everything needed is packed and copied for the worker threads”
 
-### pcsx2-115 — Spin while work is flowing, block when idle
-Lens: concurrency · Source: PCSX2
-Principle: Waking a sleeping thread through the kernel can cost more than a small job takes to run. Workers that spin briefly with `pause` while jobs keep arriving respond fastest. Fall back to a condition variable or event only when the queue stays empty, and measure the trade-off.
-Why it is faster: —
-Applies elsewhere: adaptive mutexes, `SpinWait` before `WaitOne` in .NET, busy-polling NIC drivers (DPDK) under load, futex-based locks that spin before parking.
-Watch out: —
-Seen in PCSX2: The old `GSRasterizerMT::ThreadProc` carried the comment “once we are running it is better to spin, jobs can be smaller than the cost of waking up every time”. The rework added Vista-and-later condition variables and SRW locks (with a `GetProcAddress` fallback). It then moved queue filling to its own thread so that a spin loop could become an event, and measured the cost at “about -5% fps”. 2421c68be 2011-12 “GSdx: Saving the conditional var update (vista or better)…” · d5dbe7e7e 2011-12 “GSdx: Moved filling up rendering threads on a new thread, to not block the main… Using events results in about -5% fps”
-
 ### pcsx2-116 — Cap how far the producer can run ahead
 Lens: concurrency · Source: PCSX2
 Principle: An unbounded queue between a fast producer and a slow consumer improves throughput numbers but makes latency grow without limit, so input feels laggy. Keep a hard cap on queued frames even when other throttles are off, and make the cap configurable for people running benchmarks.
@@ -969,14 +953,6 @@ Why it is faster: —
 Applies elsewhere: io_uring or IOCP prefetch in databases, video players reading ahead of the decode position, OS readahead tuned by `posix_fadvise(SEQUENTIAL)`.
 Watch out: —
 Seen in PCSX2: The async-iso branch added an `AsyncFileReader` interface with `BeginRead`/`FinishRead`. `FlatFileReaderWindows` opens files with `FILE_FLAG_SEQUENTIAL_SCAN | FILE_FLAG_OVERLAPPED`, and Linux got a libaio implementation. `InputIsoFile::BeginRead2` reads `ReadUnit` sectors at once and skips the read if `lsn` is already buffered. A follow-up passes `cdvd.nSectors` through a new `notifyReadLength` plugin hook as a read-ahead hint. 568e74f0e 2012-12 “async-iso: Current state of the code.” · d2f3b4a7f 2012-12 “async-iso: First iteration of the experimental read-ahead system.”
-
-### pcsx2-127 — Rename instead of copy for backups
-Lens: io · Source: PCSX2
-Principle: If the old file is about to be replaced anyway, renaming it to the backup name is a metadata-only operation. A copy has to read and write every byte. The rename is also atomic, which makes it more robust if the process is interrupted.
-Why it is faster: —
-Applies elsewhere: write a temp file and `rename()` it over the original for config saves, log rotation by rename, atomic deploys by swapping a symlink.
-Watch out: —
-Seen in PCSX2: `StateCopy_SaveToSlot` replaced `wxCopyFile(file, copy)` with `wxRenameFile(file, copy)` before writing the new savestate. Because the backup became that cheap, it was also turned on by default. dcb7c08a5 2011-08 “SaveState backup: 1. Now enabled by default. 2. Now uses rename instead of copy (faster, more resilient to corruptions)”
 
 ### pcsx2-128 — Yield before low-priority background I/O
 Lens: concurrency · Source: PCSX2
@@ -1266,30 +1242,6 @@ Applies elsewhere: keycode translation tables. HTTP status-to-text arrays. Chara
 Watch out: —
 Seen in PCSX2: `TranslateVKToWXK` in `WinKeyCodes.cpp` was a large `switch`. It is now a lazily initialised `static int vk2wx[256]`, filled by `initTable()` through `addTx(VK_*, WXK_*)`. a76914a4b 2015-10 “gui: kb shortcuts win: faster VK to WX translation with a table”
 
-### pcsx2-167 — Use relaxed and acquire/release atomics for single-writer indices
-Lens: concurrency · Source: PCSX2
-Principle: In a single-producer, single-consumer ring, each index has exactly one writer. The owner can read its own index with a relaxed load. The other side needs acquire on read and release on publish. Full sequentially consistent operations and exchanges add fences that aren't needed.
-Why it is faster: —
-Applies elsewhere: SPSC queues in audio threads and network packet rings. Rust's `Ordering::Relaxed`/`Acquire`/`Release` in lock-free crates.
-Watch out: —
-Seen in PCSX2: In `MTGS.cpp`, `m_ReadPos` and `m_WritePos` became `std::atomic`, replacing the `volatize()` casts. The GS thread reads `m_ReadPos.load(memory_order_relaxed)` and `m_WritePos.load(memory_order_acquire)`. `MTVU.cpp` replaced `AtomicExchange(write_pos, …)` with `write_pos.store(…, memory_order_release)`. The `readAmount` fetch_add and fetch_sub calls use `acq_rel`. 5913ff1bd 2016-07 “MTGS: port read/write pointer to full atomic + optimize atomic access” · 3f0655c82 2016-07 “MTVU: port write pointer to atomic and optimize atomic access” · 24c780c88 2017-01 “MTVU/GS: try to relax the readAmount atomic operation”
-
-### pcsx2-168 — Replace a mutex-guarded deque with a lock-free SPSC ring
-Lens: concurrency · Source: PCSX2
-Principle: For one producer and one consumer, a bounded ring buffer with atomic head and tail never blocks either side and doesn't allocate per element. A mutex around a `std::deque` pays for locking, and sometimes for heap allocation, on every push and pop.
-Why it is faster: —
-Applies elsewhere: logging pipelines (producer threads to a writer). Audio callback queues. Disruptor-style event buses.
-Watch out: —
-Seen in PCSX2: In `Gif_Unit.h`, the MTVU path's `Mutex gsPackMutex` plus `std::deque<GS_Packet> gsPackQueue` became `ringbuffer_base<GS_Packet, RingBufferSize/2>` from `boost_spsc_queue.hpp`. `push`, `front`, `pop` and `size` no longer take a lock. 7b3984059 2017-01 “MTVU/MTGS: use a mutex free ring buffer”
-
-### pcsx2-169 — Put each thread's hot atomic on its own cache line
-Lens: concurrency · Source: PCSX2
-Principle: When indices written by different threads share a cache line, every write invalidates the other core's copy. This is false sharing. Pad the struct so each thread's hot atomic sits on a separate line.
-Why it is faster: —
-Applies elsewhere: `alignas(std::hardware_destructive_interference_size)` on queue heads and tails. `@Contended` in Java. Per-CPU counters in kernels.
-Watch out: —
-Seen in PCSX2: `boost_spsc_queue.hpp` adds `char padding2[padding_size]` to separate the consumer's read index from the producer-side fields. e4f4350bb 2017-01 “boost ring queue: dedicate cache line for atomic variable”
-
 ### pcsx2-170 — Spin or yield for short waits instead of blocking
 Lens: concurrency · Source: PCSX2
 Principle: Taking a lock or sleeping on a semaphore to wait for a short-lived condition costs a context switch, and wake-up latency can be far longer than the wait itself. Yielding or spinning keeps latency low at the cost of CPU time, so make it an option where power matters.
@@ -1305,14 +1257,6 @@ Why it is faster: —
 Applies elsewhere: `chunksize` in Python `multiprocessing.map`. OpenMP `schedule(dynamic, N)`. Tile sizes in parallel image filters.
 Watch out: —
 Seen in PCSX2: `GSRasterizer` replaced `#define THREAD_HEIGHT 4` with `m_thread_height` from `extrathreads_height` (log2 rows per band, 1–8, default 4). The commit notes that small values add overhead and large ones add wait latency. Extra software-rendering threads now default to 2. e642bbc42 2016-07 “gsdx sw: add extrathreads_height to control the quantity of pixels processed by a thread” · 0c4b25bce 2015-12 “gsdx: defaulting extra rendering threads to 2”
-
-### pcsx2-172 — Move slow encoding or I/O to a worker thread
-Lens: concurrency · Source: PCSX2
-Principle: Compressing and writing files on the main loop stalls it. Copy the data into a job and push it onto a worker queue, so the main thread continues right away. Wait for the queue to drain only at shutdown.
-Why it is faster: —
-Applies elsewhere: background thumbnail generation. Async log or metrics flushers. Off-main-thread image encoding in mobile apps.
-Watch out: —
-Seen in PCSX2: On Linux, `GSCapture::DeliverFrame` now pushes a `GSPng::Transaction` (which owns an aligned copy of the frame) to a `GSPng::Worker` instead of calling `GSPng::Save` inline. `EndCapture` calls `m_worker->Wait()`. cff168e00 2015-05 “gsdx-linux-recorder: implement multithread to save the image”
 
 ### pcsx2-173 — Commit virtual memory in large blocks and let the OS do lazy paging
 Lens: allocation · Source: PCSX2
@@ -1578,14 +1522,6 @@ Applies elsewhere: condition-variable loops that check the predicate before wait
 Watch out: —
 Seen in PCSX2: In `MTGS.cpp`, the XGKICK wait was `busy.PartialRelease(); semaXGkick.WaitWithoutYield(); busy.PartialAcquire();`. It is now guarded by `if (!vu1Thread.semaXGkick.TryWait())`. The commit says the GS thread was spending about 8% of its time waking the VU thread for nothing. 85f1acb7b 2021-03 “MTGS: Don't unlock mutex if you're just going to lock it again”
 
-### pcsx2-209 — Spin briefly before sleeping on a work queue
-Lens: concurrency · Source: PCSX2
-Principle: When producer and consumer hand off work at high frequency, sleeping on a kernel object after every item makes threads ping-pong through the scheduler. Spin for a bounded time (microseconds) with pause instructions first. Encode running, spinning and sleeping in one atomic state word, so a producer signals the kernel only when the worker is really asleep.
-Why it is faster: —
-Applies elsewhere: adaptive mutexes in glibc and the JVM, game-engine job systems, low-latency message queues such as LMAX Disruptor wait strategies.
-Watch out: —
-Seen in PCSX2: The software renderer's `GSJobQueue` worker now keeps draining while `waited < SPIN_TIME_NS`, accumulating `ShortSpin()`, and `Wait()` spins on `IsEmpty()` before blocking. `Threading::WorkSema` has states `STATE_SPINNING`/`SLEEPING`/`RUNNING_N` and `WaitForWorkWithSpin`. It replaced `Semaphore` plus two ring-buffer mutexes in MTGS and `SysThreadBase`. c3e5b4225 2021-03 “GSdx:SW: Prevent thread ping-pong in software renderer sync” · d73373095 2022-03 “Common: Add WorkSema” · 1a0a0423e 2022-03 “Core: Switch MTGS and SysThreadBase to WorkSema”
-
 ### pcsx2-210 — Poll with a short sleep, not yield
 Lens: concurrency · Source: PCSX2
 Principle: `yield()` returns at once when no other thread is runnable, so a yield-based polling loop burns a whole core and competes with the threads doing real work. Sleeping for 1 ms frees the core at the cost of slightly more latency.
@@ -1793,14 +1729,6 @@ Why it is faster: —
 Applies elsewhere: image blits that detect tightly packed rows, ORM dirty checks over POD structs, packet header comparison.
 Watch out: —
 Seen in PCSX2: `StringUtil::StrideMemCpy`/`StrideMemCmp` gained the fast path `if (src_stride == dst_stride && src_stride == copy_size) memcpy(dst, src, src_stride * count)`. `GSVector2T::operator==` changed from `x == v.x && y == v.y` to `memcmp(this, &v, sizeof(*this)) == 0`. 325542283 2022-03 “Common/StringUtil: Optimize equal stride copy case” · f2e6c61bf 2022-09 “GS: Use memcmp for GSVector2 comparisons”
-
-### pcsx2-236 — Track the file position yourself
-Lens: io · Source: PCSX2
-Principle: Querying file length or position in a loop condition can hide syscalls (`Length()` is seek-to-end, tell, seek-back). Read the length once and advance your own counter on each read.
-Why it is faster: —
-Applies elsewhere: log and archive parsers, binary file readers in any language that call `tell()` or `stat()` per record.
-Watch out: —
-Seen in PCSX2: The `GSDumpDialog` loader did `while (m_dump_file->Tell() < m_dump_file->Length())` per packet. It now caches `length` and updates `pos` through a `READ_FROM_DUMP_FILE` macro, which the commit says saves several seconds on large dumps. c192ecf6b 2021-12 “GSDumpDialog: Cache length instead of querying every packet”
 
 ### pcsx2-237 — Keep connections open and batch commands
 Lens: io · Source: PCSX2
@@ -2211,12 +2139,12 @@ Watch out: —
 Seen in PCSX2: In the VIF unpack JIT cache, `HashBucket::find` loops `chainpos++` comparing `key0`/`key1` until it reaches `startPtr == 0`. `add()` grows the array with `pcsx2_aligned_realloc(..., 64, ...)`, and the source comment says "64B align to reduce cache miss penalty in `find`". current code: pcsx2/Vif_HashBucket.h
 
 ### pcsx2-290 — Use a single-producer ring with indices on separate cache lines
-Lens: concurrency · Source: PCSX2
+Lens: concurrency · Source: PCSX2 · Also: KFR, mGBA, ares
 Principle: To stream commands from one thread to another, use a power-of-two ring buffer. The producer owns the write index and the consumer owns the read index, each on its own cache line to avoid false sharing. Acquire/release ordering on those indices replaces locks.
 Why it is faster: —
 Applies elsewhere: the LMAX Disruptor, io_uring submission and completion queues, and audio callback FIFOs.
 Watch out: —
-Seen in PCSX2: MTGS declares `alignas(__cachelinesize) std::atomic<unsigned int> s_ReadPos` and `s_WritePos`, and its consumer loop runs `while (s_ReadPos.load(relaxed) != s_WritePos.load(acquire))`. MTVU uses the same pattern: a 16 MB `buffer[]` whose size must be a power of two, with `m_ato_read_pos`, `m_ato_write_pos` and a thread-local `m_read_pos`, each cache-line aligned. current code: pcsx2/MTGS.cpp, pcsx2/MTVU.h
+Seen in PCSX2: MTGS declares `alignas(__cachelinesize) std::atomic<unsigned int> s_ReadPos` and `s_WritePos`, and its consumer loop runs `while (s_ReadPos.load(relaxed) != s_WritePos.load(acquire))`. MTVU uses the same pattern: a 16 MB `buffer[]` whose size must be a power of two, with `m_ato_read_pos`, `m_ato_write_pos` and a thread-local `m_read_pos`, each cache-line aligned. current code: pcsx2/MTGS.cpp, pcsx2/MTVU.h • Also seen in KFR (kfr-048): da1d09a 2017-04-04 Added a single-producer single-consumer ring with padding between cursors and block copies in at most two parts. • dba19ac 2026-08-06 Switched to 64-bit cursors with explicit cache-line alignment, and expressed ordering as acquire loads and release stores on the cursors instead of separate fences. • Also seen in mGBA (mgba-234): `RingFIFO` moves its pointers with `ATOMIC_LOAD_PTR`/`ATOMIC_STORE_PTR`. It carries the threaded video proxy's register, VRAM and OAM writes, and the `mVideoProxyBackend` commands. current code: src/util/ring-fifo.c, src/feature/video-logger.c, src/gba/extra/proxy.c • Also seen in ares (ares-159): `queue_spsc<T[Size]>`: `size() = (_write - _read) % (2*Size)`, and the write index cycles through [2·Size, 4·Size). `await_read`/`await_write` spin with `spinloop()`. The PS1 GPU renderer thread consumes `queue_spsc<Render[65536]>`. current code: nall/nall/queue/spsc.hpp
 
 ### pcsx2-291 — Build a spin-then-sleep work semaphore on one atomic state word
 Lens: concurrency · Source: PCSX2
@@ -2224,7 +2152,7 @@ Principle: Keep the worker's spinning, sleeping or running state and a pending-w
 Why it is faster: —
 Applies elsewhere: futex-based mutexes, and Go's runtime parking with a spinning phase.
 Watch out: —
-Seen in PCSX2: In `WorkSema`, `NotifyOfWork()` is `if (m_state.fetch_add(2, release) == STATE_SLEEPING) m_sema.Post();`. The states are `SPINNING = -2`, `SLEEPING = -1` and `RUNNING_N >= 0`, with a `STATE_FLAG_WAITING_EMPTY` bit. A comment says to "optimize states for fast NotifyOfWork". `WaitForEmptyWithSpin()` calls `ShortSpin()` until `SPIN_TIME_NS` passes and then sleeps on `m_empty_sema`. current code: common/Threading.h, common/Semaphore.cpp
+Seen in PCSX2: In `WorkSema`, `NotifyOfWork()` is `if (m_state.fetch_add(2, release) == STATE_SLEEPING) m_sema.Post();`. The states are `SPINNING = -2`, `SLEEPING = -1` and `RUNNING_N >= 0`, with a `STATE_FLAG_WAITING_EMPTY` bit. A comment says to "optimize states for fast NotifyOfWork". `WaitForEmptyWithSpin()` calls `ShortSpin()` until `SPIN_TIME_NS` passes and then sleeps on `m_empty_sema`. current code: common/Threading.h, common/Semaphore.cpp • Also seen in PCSX2 (pcsx2-209): The software renderer's `GSJobQueue` worker now keeps draining while `waited < SPIN_TIME_NS`, accumulating `ShortSpin()`, and `Wait()` spins on `IsEmpty()` before blocking. `Threading::WorkSema` has states `STATE_SPINNING`/`SLEEPING`/`RUNNING_N` and `WaitForWorkWithSpin`. It replaced `Semaphore` plus two ring-buffer mutexes in MTGS and `SysThreadBase`. c3e5b4225 2021-03 “GSdx:SW: Prevent thread ping-pong in software renderer sync” · d73373095 2022-03 “Common: Add WorkSema” · 1a0a0423e 2022-03 “Core: Switch MTGS and SysThreadBase to WorkSema”
 
 ### pcsx2-292 — JIT one specialized function per pipeline-state key
 Lens: jit-interpreters · Source: PCSX2

@@ -1,4 +1,4 @@
-# ares — technique cards (95)
+# ares — technique cards (93)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ares-NNN " ares.md
 
@@ -24,15 +24,7 @@ Principle: Run each concurrent component as a coroutine with its own clock. Swit
 Why it is faster: —
 Applies elsewhere: discrete-event simulators, lazily synchronized actors, optimistic replication that reconciles only on reads.
 Watch out: —
-Seen in ares: The CPU core synchronizes lazily: `synchronize_ppu() { if(ppu.clock < 0) co_switch(ppu.thread); }`, and coprocessors likewise. The cost of the alternative shows up when the Game Boy core was temporarily switched to "CPU/PPU single-step now instead of sync just-in-time (~30% slower)". 9000bb408 2010-08 “Update to 20100810-2 release.” · 72b6a8b32 2016-01 “Update to v096r04 release.”
-
-### ares-006 — Run small subordinate tasks as plain calls, not coroutines
-Lens: concurrency · Source: ares
-Principle: A context switch saves and restores registers and moves to a different stack, which costs cache footprint. If a subordinate task can be written to return between steps, call it in a loop from its owner instead of giving it its own coroutine.
-Why it is faster: —
-Applies elsewhere: inlining a generator into a state machine, stackless coroutines (C++20, Rust async) instead of fibers, polling a sub-parser directly.
-Watch out: —
-Seen in ares: The fast core runs the sound CPU as a function: `synchronize_smp() { while(smp.clock < 0) smp.run(); }`, while PPU and coprocessors still use `co_switch`. Later, when designing a pixel PPU, the changelog notes that a full libco thread for the object renderer would be "horrendously slow". It asks for a stackless yielding coroutine instead. 9000bb408 2010-08 “Update to 20100810-2 release.” · 2461293ff 2017-06 “Update to v102r19 release.”
+Seen in ares: The CPU core synchronizes lazily: `synchronize_ppu() { if(ppu.clock < 0) co_switch(ppu.thread); }`, and coprocessors likewise. The cost of the alternative shows up when the Game Boy core was temporarily switched to "CPU/PPU single-step now instead of sync just-in-time (~30% slower)". 9000bb408 2010-08 “Update to 20100810-2 release.” · 72b6a8b32 2016-01 “Update to v096r04 release.” • Also seen in ares (ares-151): `Thread::synchronize(Thread& t, ...)` runs `while(t.clock() < clock() && t.handle()) co_switch(t.handle());`, a variadic template that catches up several threads in one call. The PPU's `step()` calls `Thread::synchronize(cpu)` only. current code: ares/ares/scheduler/thread.cpp
 
 ### ares-007 — Absolute timestamps with a precomputed per-thread step scale
 Lens: algorithms · Source: ares
@@ -192,7 +184,7 @@ Principle: When the main component owns the timeline, the others can be plain ob
 Why it is faster: —
 Applies elsewhere: fixed-timestep game loops (`while(accumulator >= dt) update()`), deferred-work queues drained after each request, audio mixers rendering whatever a stream is owed.
 Watch out: —
-Seen in ares: In `n64::CPU::synchronize()`, `vi`, `ai`, `rsp` and `rdp` each have a `clock` that is reduced by the CPU's elapsed clocks, followed by `while(rsp.clock < 0) rsp.main();` and so on. v120r03 also scaled everything to a common `clocks = Thread::clock * 2`, so the separate `* 3` scaling for the RSP is gone. 8c7bad148 2021-05 “Update to ares v120r03 release.”
+Seen in ares: In `n64::CPU::synchronize()`, `vi`, `ai`, `rsp` and `rdp` each have a `clock` that is reduced by the CPU's elapsed clocks, followed by `while(rsp.clock < 0) rsp.main();` and so on. v120r03 also scaled everything to a common `clocks = Thread::clock * 2`, so the separate `* 3` scaling for the RSP is gone. 8c7bad148 2021-05 “Update to ares v120r03 release.” • Also seen in ares (ares-006): The fast core runs the sound CPU as a function: `synchronize_smp() { while(smp.clock < 0) smp.run(); }`, while PPU and coprocessors still use `co_switch`. Later, when designing a pixel PPU, the changelog notes that a full libco thread for the object renderer would be "horrendously slow". It asks for a stackless yielding coroutine instead. 9000bb408 2010-08 “Update to 20100810-2 release.” · 2461293ff 2017-06 “Update to v102r19 release.”
 
 ### ares-048 — Key a compilation cache by content hash so swapped-in code is reused
 Lens: jit-interpreters · Source: ares
@@ -705,14 +697,6 @@ Why it is faster: —
 Applies elsewhere: green threads and fibers in game engines; Go-style user-mode schedulers.
 Watch out: —
 Seen in ares: `co_swap_function` is a byte array of machine code: `mov [rdx],rsp; mov rsp,[rcx]; pop rax`, followed by stores and loads of rbp/rbx/r12–r15 (plus xmm6–15 on Win64) and `jmp rax`. It is placed in `.text`, or in an mprotected page aligned to 4096 bytes. current code: libco/amd64.c
-
-### ares-151 — Synchronize lazily: switch only when the other side is behind
-Lens: concurrency · Source: ares
-Principle: A component runs ahead freely and catches the others up only when it touches state they share, and only if they are actually behind. Most accesses then cost one compare and no switch.
-Why it is faster: —
-Applies elsewhere: optimistic concurrency; conservative parallel discrete-event simulation with lookahead.
-Watch out: —
-Seen in ares: `Thread::synchronize(Thread& t, ...)` runs `while(t.clock() < clock() && t.handle()) co_switch(t.handle());`, a variadic template that catches up several threads in one call. The PPU's `step()` calls `Thread::synchronize(cpu)` only. current code: ares/ares/scheduler/thread.cpp
 
 ### ares-152 — Fixed-capacity binary heap with wraparound-safe compares
 Lens: algorithms · Source: ares

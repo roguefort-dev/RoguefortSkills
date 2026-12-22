@@ -1,4 +1,4 @@
-# Lens: platform (114 techniques)
+# Lens: platform (116 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -25,7 +25,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-086 | Pin the critical thread to dedicated cores | On big.LITTLE and mobile SoCs, the scheduler may migrate a latency-critical thread onto a slow core or share its core with background work.
 - duckstation-114 | Choose transfer paths per driver based on measurements | The "fast" upload or readback path in an API spec is not fast on every driver.
 - duckstation-117 | Hit precise deadlines by sleeping first and spinning at the end | OS sleep timers routinely wake up late by anywhere from a fraction of a millisecond to several.
-- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK)
+- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT)
 - duckstation-182 | Tell the scheduler your deadline, and throttle before presenting | On OSes that schedule by load heuristics, a periodic real-time workload gets inconsistent timeslices.
 - duckstation-191 | Compile the hot kernel once per ISA and dispatch at startup | Baseline builds can't assume AVX2. Compile the hot module several times into separate namespaces with different target flags, detect the CPU once, and install function pointers to the best variant. The cost…
 - duckstation-254 | Choose the fastest equivalent API per driver | Two API calls that do the same thing can differ several times in speed on a particular vendor's driver.
@@ -38,6 +38,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-296 | Use a compiler-native type only when the target executes it in hardware | A language-level type such as a 16-bit float compiles everywhere, but on targets without the instructions it becomes a call to a software emulation routine.
 - ffmpeg-297 | Re-measure hand-written fast paths against current compilers and CPUs and remove the losers | An assembly routine or manual unroll that beat the compiler years ago may now be slower than plain code, and hardware mitigations can invert the ranking of instruction-set variants.
 - ffmpeg-298 | Align hot code and constants and resolve branch conditions early | Give functions and constant tables cache-line-friendly alignment by default, and in unrolled loops compute the loop counter's flags several instructions before the conditional branch so they are resolved by…
+- fftw-042 | Reset the upper register halves before leaving wide-vector code | On x86, end every function that used 256- or 512-bit registers with the instruction that clears their upper parts.
 - flycast-035 | Put the FPU in fast mode and reprogram it only when the mode changes | On many CPUs, denormal operands send floating-point instructions down a slow microcode path.
 - flycast-153 | Ask the OS for the fast GPU explicitly | On hybrid-graphics laptops, the default adapter is often the integrated GPU.
 - flycast-191 | Test feature macros by value, not by existence | SDK headers often define platform macros on every target, set to 0 or 1.
@@ -94,6 +95,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-206 | A minimal setjmp/longjmp that saves only callee-saved registers | The C library's `setjmp`/`longjmp` may save signal masks, shadow stacks or SEH state, and on some platforms it unwinds frames.
 - pcsx2-240 | Pass and return wide values in registers | Returning a 64-bit or 128-bit value through a hidden pointer, or passing it by reference, forces a store to memory and a reload.
 - pcsx2-294 | Compile the hot module once per ISA and dispatch at runtime | Build the SIMD-heavy sources several times, once each for SSE4, AVX and AVX2, each copy in its own namespace.
+- pffft-033 | Pick thresholds from a per-CPU table at setup | Cutoffs for prefetching, blocking or wide registers differ by core.
 - ppsspp-045 | Suspend redraw and preallocate during bulk UI inserts | UI widgets that repaint and grow storage on every insert become quadratic when filled with thousands of rows.
 - ppsspp-075 | Sidestep target-specific pipeline penalties | Some cores punish particular patterns: unaligned loads that trap or are slow, or moving data between register files such as ARM VFP and NEON.
 - ppsspp-082 | Bind SIMD variants at compile time where you can, at runtime where you must | When the instruction set is known at build time (SSE2 on x86-64), call the optimized routine directly through a macro so it can be inlined, with no indirect call. (also: simdjson, VOLK)
@@ -104,7 +106,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-077 | Enable ISA extensions per code region, per compiler, where they help | Wrap each ISA's whole implementation in one target-attribute region so the compiler may use that ISA's instructions there (and inline helpers into each other) while the rest of the binary stays baseline; add…
 - simdjson-080 | Prefer instructions that are cheap everywhere over ones that are slow on some cores | Some instructions are fast on one microarchitecture and microcoded or costly on another; a slightly longer sequence of simple ALU ops, or a register form instead of a memory form, often wins across the fleet.
 - simdjson-081 | Do not assume the wider vector ISA is faster | When a kernel's bottleneck is moving masks from vector to scalar registers, a wider ISA with costlier cross-lane operations can lose; benchmark and default dispatch to the narrower kernel where it wins.
-- simdjson-082 | Make micro-choices per-ISA knobs instead of one global decision | Early-out branches, batch sizes and bit-iteration strategies that win on one core and lose on another should be per-target compile-time switches, adapted to whichever primitive is cheap on that ISA.
+- simdjson-082 | Make micro-choices per-ISA knobs instead of one global decision | Early-out branches, batch sizes and bit-iteration strategies that win on one core and lose on another should be per-target compile-time switches, adapted to whichever primitive is cheap on that ISA. (also: KFR)
 - simdjson-083 | Design the scalar fallback for the scalar machine, not as emulated SIMD | On targets without suitable SIMD, write a byte loop that exploits what scalar cores do well (predictable branches on rare classes, tight run-skipping loops over a classification table, SWAR on 64-bit words)…
 - simdjson-084 | Use native wide arithmetic where available, and emulate it so fast paths survive elsewhere | Feature-test for native 64x64-to-128 multiply, popcount and carry idioms; use them where present, and provide a compact emulation on 32-bit or limited targets so the same fast algorithm still runs instead of…
 - simdjson-085 | Work around per-compiler codegen weaknesses explicitly | Compilers differ in instruction selection, inlining and default tuning; use flags, explicit intrinsics and compiler-specific code paths where measurement shows a toolchain mis-compiles a hot loop, and measure…

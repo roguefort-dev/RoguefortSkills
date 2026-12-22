@@ -2018,6 +2018,20 @@ After:
 
 ## opus-056 — Keep a sliding filter window in registers and pre-add symmetric taps
 
+### Generic form
+Before:
+```text
+# h[t] == h[taps-1-t]
+for t in 0..taps: acc += x[i + t] * h[t]
+```
+After:
+```text
+for t in 0..taps / 2:
+    acc += (x[i + t] + x[i + taps-1-t]) * h[t]
+if taps is odd:
+    acc += x[i + taps/2] * h[taps/2]
+```
+
 ### Opus cc9f28c2 2012-10-24 · `celt/celt.c` · `comb_filter`
 Signal: a filter loop that multiplies x[i-k] and x[i+k] by the same coefficient separately and reloads all neighbouring delayed samples from memory on each iteration.
 Source: https://github.com/xiph/opus/commit/cc9f28c2 (BSD-3-Clause)
@@ -2841,6 +2855,25 @@ else                silk_biquad_alt_stride2( in, B_Q28, A_Q28, hp_mem, out, len 
 
 ## opus-072 — Generate sin and cos of a steadily advancing phase with a rotating phasor
 
+### Generic form
+Before:
+```text
+for i in 0..n:
+    s[i] = sin(phase + i * step)
+    c[i] = cos(phase + i * step)
+```
+After:
+```text
+x = cos(phase); y = sin(phase)
+a = cos(step);  b = sin(step)
+for i in 0..n:
+    c[i] = x; s[i] = y
+    (x, y) = (x*a - y*b, x*b + y*a)
+    if (i + 1) mod 512 == 0:           # undo magnitude drift
+        g = 1 / sqrt(x*x + y*y)
+        x = x * g; y = y * g
+```
+
 ### Opus 3eac8c12 2023-08-01 · `dnn/fwgan.c` · `pitch_embeddings`
 Signal: A loop that adds a constant increment to a phase and calls sin() and cos() on it every sample.
 Source: https://github.com/xiph/opus/commit/3eac8c12 (BSD-3-Clause)
@@ -2913,6 +2946,21 @@ vxj = _mm256_broadcastd_epi32(_mm_loadu_si32(&x[*idx++]));
 ```
 
 ## opus-074 — Add a tiny bias to float filter input to prevent denormals
+
+### Generic form
+Before:
+```text
+for x in block:
+    state = state * 0.995 + x          # silence: decays into denormals
+    emit(state)
+```
+After:
+```text
+TINY = 1e-18                           # far below audibility
+for x in block:
+    state = state * 0.995 + (x + TINY)
+    emit(state)
+```
 
 ### Opus 6b151b8b 2025-11-19 · `dnn/dred_encoder.c` · `dred_convert_to_16k`
 Signal: a loop that copies or downmixes float samples into a buffer that is then fed to a resampling or IIR filter, with no protection against values decaying toward zero.

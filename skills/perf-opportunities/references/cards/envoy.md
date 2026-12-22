@@ -1,4 +1,4 @@
-# Envoy — technique cards (121)
+# Envoy — technique cards (120)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### envoy-NNN " envoy.md
 
@@ -689,14 +689,6 @@ Why it is faster: Each `io_uring_submit` is a syscall; submitting from every com
 Applies elsewhere: Native / systems: Seastar, Glommio or custom io_uring servers: flush the SQ once per completion batch; use multishot accept/recv. • Data / databases: Storage engines and log readers doing large sequential I/O can keep reads in flight with multishot operations and growing read sizes. • Web / backend: Runtimes built on io_uring (e.g. tokio-uring) benefit from the same deferred-submit pattern in their reactors.
 Watch out: io_uring features depend on kernel version, and multishot receive needs fallback code for older kernels. Size the completion queue so it cannot overflow under bursts (Envoy uses 2x the submission queue).
 Seen in Envoy: eda458a865 2023-08-23 `IoUringWorkerImpl::onFileEvent` sets `delay_submit_` while iterating completions and submits once at the end; b408cf365b 2023-10-25 and ddcaf1cf16 2023-11-28 build an io_uring server socket on top. • bea9571318 2026-06-17 The io_uring socket interface added opt-in multishot recv with provided buffer rings (Linux 6.0+), adaptive `readv` growth up to 16x, a completion queue twice the submission queue, write backpressure, and removed a per-read and per-write allocation.
-
-### envoy-139 — Let the kernel cache routes and share ephemeral ports
-Lens: io · Source: Envoy
-Principle: Connect a UDP socket that talks to a single peer, and defer source-port selection to `connect()` when binding a specific source IP.
-Why it is faster: An unconnected UDP socket needs a destination and a route lookup on every send, receives unrelated datagrams, and pins a unique local port. `connect()` lets the kernel cache the route and filter traffic, and ports can be reused across different 4-tuples. Binding to (ip, 0) before connecting forces the kernel to reserve a unique port per source IP at bind time, exhausting ports at high fan-out; `IP_BIND_ADDRESS_NO_PORT` postpones the choice until the full 4-tuple is known.
-Applies elsewhere: Web / backend: Outbound proxies and load generators binding to specific source IPs should set `IP_BIND_ADDRESS_NO_PORT`. • Native / systems: DNS and QUIC clients should use connected UDP sockets per upstream. • Embedded: Telemetry senders talking to one collector can `connect()` their UDP socket once at boot.
-Watch out: A connected UDP socket rejects datagrams from any other address, which breaks protocols where replies come from a different port or address (some NAT traversal, original-source-IP modes).
-Seen in Envoy: 77ff21596f 2022-09-26 udp_proxy sessions call `connect(host_address)` once (unless the original source IP is used), letting the kernel cache the route and reuse ports. • 40c40ec180 2026-07-20 `upstream_bind_config` with port 0 now sets `IP_BIND_ADDRESS_NO_PORT` automatically.
 
 ### envoy-140 — Take cached timestamps at the right point in the loop
 Lens: io · Source: Envoy

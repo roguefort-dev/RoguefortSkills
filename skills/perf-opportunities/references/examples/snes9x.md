@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (6 cards)
+# Before/after examples for snes9x cards (7 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -165,6 +165,26 @@ After:
 if (v as int16) as int32 != v:           // one compare in the common case
     v = (v >> 31) xor 0x7FFF               // 0x7FFF or 0x8000 from the sign
 out = v as int16
+```
+
+## snes9x-154 — Wraparound ring buffer with split block copies
+
+### Generic form
+Before:
+```text
+for x in out:
+    x = ring[read]
+    read = (read + 1) mod size
+```
+After:
+```text
+// caller checked that length(out) items are available
+n = length(out)
+first = min(n, size - read)
+copy ring[read .. read+first] to out[0 .. first]
+copy ring[0 .. n-first] to out[first .. n]
+read += n
+if read >= size: read -= size
 ```
 
 ## snes9x-159 — Blend packed colour channels with masked multiplies

@@ -1,0 +1,134 @@
+{
+ "haproxy-109": {
+  "before": "lock(m)\ncount += 1\nunlock(m)",
+  "after": "atomic_add(count, 1, relaxed)      // no lock for one independent field\n// keep the lock when several fields must change together"
+ },
+ "haproxy-103": {
+  "before": "on event, any thread:\n    atomic_add(total, 1)             // one line bounces between all cores\nread: return total",
+  "after": "slot = array[threads], each padded to its own cache line\non event, thread t:\n    slot[t] = slot[t] + 1            // only t writes it: relaxed load + store\nread (rare): return sum of slot[t] for all t\n// loses to one shared atomic when the total is read on every event"
+ },
+ "haproxy-106": {
+  "before": "counts = array[threads] of 8-byte counters    // several threads share a line\nthread t: counts[t] += 1",
+  "after": "counts = array[threads] of { counter, padding up to 64 or 128 bytes }\nthread t: counts[t].counter += 1"
+ },
+ "haproxy-112": {
+  "before": "old = load(x)\nwhile not compare_and_swap(x, old, old + 1):\n    old = load(x)                    // retries grow with contention",
+  "after": "atomic_add(x, 1)                     // one instruction, never retries"
+ },
+ "rocksdb-172": {
+  "before": "for item in batch:\n    process(item)\n    atomic_add(shared, 1)",
+  "after": "local = 0\nfor item in items:\n    process(item)\n    local += 1\n    if local == 64:\n        atomic_add(shared, local);  local = 0\nif local > 0: atomic_add(shared, local)   // do not lose the tail"
+ },
+ "haproxy-108": {
+  "before": "atomic_or(flags, BIT)                // takes the line exclusive every time",
+  "after": "if (load(flags) & BIT) == 0:         // shared read, no line transfer\n    atomic_or(flags, BIT)\n// pays when the bit is usually set already"
+ },
+ "haproxy-118": {
+  "before": "lock(m)\nif pending > 0: take one\nunlock(m)",
+  "after": "if load(pending_hint) > 0:           // plain atomic read\n    lock(m)\n    if pending > 0:                  // re-check under the lock\n        take one\n        store(pending_hint, pending)\n    unlock(m)\n// producers update pending and pending_hint under the lock"
+ },
+ "haproxy-114": {
+  "before": "lock(m)\nv = expensive(input)\nresult = combine(result, v)\nunlock(m)",
+  "after": "v = expensive(input)                 // depends on no shared state\nlock(m)\nresult = combine(result, v)\nunlock(m)"
+ },
+ "dolphin-298": {
+  "before": "push: lock(m); queue.push(v); unlock(m)\npop:  lock(m); v = queue.pop(); unlock(m)",
+  "after": "// one producer, one consumer; head and tail only grow\npush(v):\n    while tail - load_acquire(head) == CAP: wait\n    buf[tail mod CAP] = v\n    store_release(tail, tail + 1)\npop():\n    while load_acquire(tail) == head: wait\n    v = buf[head mod CAP]\n    store_release(head, head + 1)"
+ },
+ "pcsx2-290": {
+  "before": "ring = { head, tail, buf }           // both indices on one cache line\nindex = position mod CAP",
+  "after": "ring = { head, padding, tail, padding, buf }   // CAP is a power of two\nproducer: wait while tail - load_acquire(head) == CAP\n          buf[tail & (CAP-1)] = v;  store_release(tail, tail + 1)\nconsumer: wait while load_acquire(tail) == head\n          v = buf[head & (CAP-1)];  store_release(head, head + 1)"
+ },
+ "seastar-106": {
+  "before": "for v in items:\n    ring.push(v)                     // one index write per item",
+  "after": "producer:\n    local.append(v)\n    if local is full, or going idle:\n        wait until the ring has room for local\n        copy local into the ring slots\n        store_release(tail, tail + local.size);  local.clear()\nconsumer:\n    n = load_acquire(tail) - head\n    copy n items out;  store_release(head, head + n)\n    process the n copies"
+ },
+ "dolphin-324": {
+  "before": "loop:\n    lock(m); v = shared.pop(); unlock(m)      // one lock per item\n    process(v)",
+  "after": "loop:\n    if private is empty:\n        lock(m); swap(private, shared); unlock(m)\n    for v in private: process(v)\n    private.clear()"
+ },
+ "jemalloc-112": {
+  "before": "push: lock(m); list.append(node); unlock(m)\npop:  lock(m); node = list.pop(); unlock(m)",
+  "after": "push(node):                          // any thread\n    node.next = load(top)\n    while not cas_release(top, node.next, node):\n        node.next = load(top)\ndrain():                             // the single consumer\n    n = exchange_acquire(top, null)\n    reverse the chain n              // restores arrival order\n    process every node"
+ },
+ "postgresql-153": {
+  "before": "read:  lock(m); copy = data; unlock(m)\nwrite: lock(m); data = new; unlock(m)",
+  "after": "write (writers serialised by a lock):\n    store(seq, seq + 1);  release_fence()    // odd: in progress\n    store the words of data, relaxed atomic\n    store_release(seq, seq + 1)              // even again\nread:\n    repeat:\n        s = load_acquire(seq);  if s is odd: retry\n        copy = the words of data, relaxed atomic\n        acquire_fence()\n    until load(seq) == s\n    use copy"
+ },
+ "h2o-087": {
+  "before": "read: lock(m); v = shared_config; unlock(m); use(v)",
+  "after": "read:\n    if load_acquire(version) != my_version:\n        lock(m)\n        my_copy = shared_config;  my_version = version\n        unlock(m)\n    use(my_copy)\nwrite:\n    lock(m);  shared_config = new;  add_release(version, 1);  unlock(m)"
+ },
+ "dolphin-297": {
+  "before": "mutex_lock(m)\na few instructions\nmutex_unlock(m)",
+  "after": "while exchange_acquire(flag, true): cpu_pause()\na few instructions\nstore_release(flag, false)\n// only for rare contention: with many contending threads the mutex wins"
+ },
+ "haproxy-124": {
+  "before": "while exchange_acquire(flag, true): pass     // every try steals the line",
+  "after": "delay = 4\nwhile exchange_acquire(flag, true):\n    while load(flag):                // plain read, line stays shared\n        repeat delay times: cpu_pause()\n        if delay > 512: yield_thread()\n        delay = min(delay * 2, 1024)"
+ },
+ "rocksdb-173": {
+  "before": "while not ready: sleep on the kernel object   // full sleep and wake every time",
+  "after": "wait:\n    for i in 0..SPINS:\n        if load_acquire(ready): return\n        cpu_pause()\n    while not ready:\n        store(waiting, true)         // sequentially consistent\n        if ready and exchange(waiting, false): return\n        kernel_wait()                // semaphore\npost:\n    store(ready, true)               // sequentially consistent\n    if exchange(waiting, false): kernel_post()"
+ },
+ "mgba-038": {
+  "before": "for i in 0..n:\n    publish(item[i])\n    signal(consumer)",
+  "after": "for i in 0..n:\n    publish(item[i])\n    if i mod 16 == 15 or i == n-1:   // always signal after the last one\n        signal(consumer)\n// the consumer drains everything published on each wake-up"
+ },
+ "tokio-016": {
+  "before": "post: publish(item);  kernel_post()           // even if the peer is running",
+  "after": "post:\n    publish(item)                    // sequentially consistent\n    if exchange(parked, false): kernel_post()\nconsumer, when it finds nothing:\n    store(parked, true)              // sequentially consistent\n    if still nothing published:\n        kernel_wait()\n    else if not exchange(parked, false):\n        kernel_wait()                // a post is on its way: consume it"
+ },
+ "flycast-077": {
+  "before": "for i in 0..n: out[i] = f(in[i])\n// or: one queued task per item",
+  "after": "run on every thread t of T:\n    for i in n*t/T .. n*(t+1)/T:     // no shared state while running\n        out[i] = f(in[i])\njoin\n// best when all items cost about the same"
+ },
+ "zstd-128": {
+  "before": "thread t handles n*t/T .. n*(t+1)/T   // one slow slice delays the join",
+  "after": "chunk = max(1, n / (T * 8))\nrun on every thread:\n    loop:\n        a = atomic_add(next, chunk)  // returns the old value\n        if a >= n: break\n        for i in a .. min(a + chunk, n): f(i)\njoin"
+ },
+ "duckdb-133": {
+  "before": "run on every thread:\n    for row in my rows:\n        lock(m);  table[row.key] += row.value;  unlock(m)",
+  "after": "run on every thread:\n    local = empty table\n    for row in my rows: local[row.key] += row.value\n    lock(m);  merge local into table;  unlock(m)     // once per thread\n// best with few groups"
+ },
+ "duckdb-134": {
+  "before": "each thread aggregates all its keys;  tables are merged by one thread at a time",
+  "after": "phase 1, thread t: for row in my rows:\n    parts[t][partition(hash(row.key))].append(row)\nbarrier\nphase 2, thread p:                   // only p sees these keys\n    for t in threads:\n        for row in parts[t][p]: table[p][row.key] += row.value\n// best with many groups"
+ },
+ "haproxy-104": {
+  "before": "lock(m);  table[key] += v;  unlock(m)",
+  "after": "s = hash(key) >> (bits - SHARD_BITS)\nlock(shard[s].m)                     // each shard on its own cache line\nshard[s].table[key] += v\nunlock(shard[s].m)"
+ },
+ "netty-015": {
+  "before": "timers = ordered tree;  reset(t): remove t, insert t       // O(log n)",
+  "after": "bucket = array[W] of linked lists, W a power of two\nreset(t, deadline):\n    unlink t if linked               // O(1)\n    t.deadline = deadline\n    link t into bucket[deadline & (W-1)]\ntick(now):                           // run for every tick, skipping none\n    for t in bucket[now & (W-1)]:\n        if t.deadline <= now: unlink t; fire(t)   // others are in a later round"
+ },
+ "netty-016": {
+  "before": "cancel(t): search the heap array for t, then remove it     // O(n)",
+  "after": "every move inside the heap also stores t.pos = its new index\ncancel(t):\n    i = t.pos;  last = heap.pop_back();  t.pos = none\n    if last != t:\n        heap[i] = last;  last.pos = i\n        sift_up(i);  sift_down(last.pos)"
+ },
+ "haproxy-019": {
+  "before": "on activity: remove t from the timer queue;  insert t at now + timeout",
+  "after": "on activity:\n    t.deadline = now + timeout\n    if t is not queued or t.deadline < t.key: requeue t with key = t.deadline\nexpiry, for the earliest t with t.key <= now:\n    remove t\n    if t.deadline > now: insert t with key = t.deadline   // was extended\n    else: fire(t)"
+ },
+ "h2o-103": {
+  "before": "timers = ordered tree;  reset(t): remove t, insert t at now + D",
+  "after": "// every timer in this list has the same duration D\nreset(t):\n    unlink t if linked\n    t.deadline = now + D\n    append t at the tail             // the list stays sorted by itself\nexpire(now):\n    while list not empty and head.deadline <= now:\n        t = head;  unlink t;  fire(t)"
+ },
+ "h2o-106": {
+  "before": "best = scan all runnable tasks for the lowest priority number",
+  "after": "push(t):  bucket[t.prio].append(t);  mask |= 1 << t.prio\npop():                               // mask != 0\n    p = count_trailing_zeros(mask)\n    t = bucket[p].pop_front()\n    if bucket[p] is empty: mask &= ~(1 << p)\n    return t"
+ },
+ "netty-020": {
+  "before": "for item in batch:\n    now = read_clock()\n    handle(item, now)",
+  "after": "now = read_clock()\nfor item in batch:\n    handle(item, now)\n// read again after a slow step or every few dozen items"
+ },
+ "duckstation-324": {
+  "before": "each time work appears:\n    th = create_thread(job)\n    join(th)",
+  "after": "at start: th = create_thread(worker)\nworker:\n    loop:\n        lock(m)\n        while queue empty and not stop: wait(cv, m)\n        if queue empty: unlock(m); return    // stopping, all work done\n        job = queue.pop();  unlock(m)\n        run(job)\neach time work appears:\n    lock(m); queue.push(job); unlock(m); signal(cv)"
+ },
+ "dolphin-014": {
+  "before": "th = start job on another thread\nwait for th                          // caller does nothing meanwhile",
+  "after": "run job on the calling thread"
+ }
+}

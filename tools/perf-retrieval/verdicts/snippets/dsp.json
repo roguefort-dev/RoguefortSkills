@@ -1,0 +1,86 @@
+{
+ "liquiddsp-026": {
+  "before": "function reverse32(x):\n    r = 0\n    repeat 32 times:\n        r = (r << 1) | (x & 1)\n        x = x >> 1\n    return r",
+  "after": "# once: REV[b] = bit-reversed byte b, 256 entries\nfunction reverse32(x):\n    return REV[x & 255] << 24\n         | REV[(x >> 8) & 255] << 16\n         | REV[(x >> 16) & 255] << 8\n         | REV[x >> 24]"
+ },
+ "volk-001": {
+  "before": "function reverse32(x):\n    r = 0\n    repeat 32 times:\n        r = (r << 1) | (x & 1)\n        x = x >> 1\n    return r",
+  "after": "function reverse32(x):                 # unsigned 32-bit\n    x = ((x >> 1) & 0x55555555) | ((x & 0x55555555) << 1)\n    x = ((x >> 2) & 0x33333333) | ((x & 0x33333333) << 2)\n    x = ((x >> 4) & 0x0F0F0F0F) | ((x & 0x0F0F0F0F) << 4)\n    return byte_swap(x)\n# only shifts and masks, so a loop over it vectorises"
+ },
+ "opus-072": {
+  "before": "for i in 0..n:\n    s[i] = sin(phase + i * step)\n    c[i] = cos(phase + i * step)",
+  "after": "x = cos(phase); y = sin(phase)\na = cos(step);  b = sin(step)\nfor i in 0..n:\n    c[i] = x; s[i] = y\n    (x, y) = (x*a - y*b, x*b + y*a)\n    if (i + 1) mod 512 == 0:           # undo magnitude drift\n        g = 1 / sqrt(x*x + y*y)\n        x = x * g; y = y * g"
+ },
+ "volk-030": {
+  "before": "(x, y) = (cos(phase), sin(phase))\nfor i in 0..n:\n    out[i] = in[i] * complex(x, y)\n    (x, y) = (x*a - y*b, x*b + y*a)    # serial chain",
+  "after": "# W lanes; lane k starts at phase + k * step\nP = [unit(phase + k * step) for k in 0..W]\nR = unit(W * step)                     # advances every lane\nfor block in blocks of 512 items:\n    for i in block step W:\n        m = min(W, items left)\n        store_first(out, i, load_first(in, i, m) * P, m)\n        P = P * R\n    P = P / abs(P)                     # renormalise per block"
+ },
+ "volk-049": {
+  "before": "for i in 0..n:\n    y[i] = library_sin(x[i])           # call per element",
+  "after": "for each vector v of x:\n    q = round(v * 2/PI)                # integer lanes\n    r = v - q * PIO2_HIGH - q * PIO2_LOW\n    r2 = r * r\n    s = r * poly(r2, SIN_COEF)\n    c = poly(r2, COS_COEF)\n    t = select((q AND 1) != 0, c, s)\n    t = select((q AND 2) != 0, -t, t)\n    store(y, t)"
+ },
+ "opus-074": {
+  "before": "for x in block:\n    state = state * 0.995 + x          # silence: decays into denormals\n    emit(state)",
+  "after": "TINY = 1e-18                           # far below audibility\nfor x in block:\n    state = state * 0.995 + (x + TINY)\n    emit(state)"
+ },
+ "liquiddsp-037": {
+  "before": "index = (index + step) mod size        # division every time",
+  "after": "# requires 0 <= step <= size\nindex = index + step\nif index >= size: index = index - size"
+ },
+ "cmsisdsp-003": {
+  "before": "for j in 0..m step W:\n    for leg in 1..R:\n        w = gather(root, [(j + k) * leg * stride for k in 0..W])\n        x[leg][j..] = x[leg][j..] * w",
+  "after": "# set-up: one table per stage, in read order\nt = 0\nfor j in 0..m step W:\n    for leg in 1..R:\n        table[t] = [root[(j + k) * leg * stride] for k in 0..W]\n        t += 1\n# run: sequential whole-vector loads\nt = 0\nfor j in 0..m step W:\n    for leg in 1..R:\n        x[leg][j..] = x[leg][j..] * table[t]; t += 1"
+ },
+ "liquiddsp-049": {
+  "before": "for i in 0..n:\n    seq[i] = power_mod(g, i, p)        # a full loop per index",
+  "after": "value = 1\nfor i in 0..n:\n    seq[i] = value\n    value = (value * g) mod p          # wide enough product\n# for floating-point factors, restart from an exact\n# value every few hundred steps"
+ },
+ "pcsx2-054": {
+  "before": "for i in 0..n step W:\n    store(dst + i, compute(i))         # fetches each line first",
+  "after": "if n_bytes < STREAM_LIMIT:             # small: keep it cached\n    for i in 0..n step W: store(dst + i, compute(i))\nelse:                                  # dst aligned to the vector\n    for i in 0..n step W: stream_store(dst + i, compute(i))\n    store_fence()                      # once, before hand-over"
+ },
+ "tigerbeetle-164": {
+  "before": "on sample(v): append(samples, v)       # grows forever\non report(q):\n    sort(samples)\n    return samples[round(q * (count - 1))]",
+  "after": "bins = zeros(LIMIT + 1)                # last bin: overflow\non sample(v):\n    bins[min(bucket(v), LIMIT)] += 1\n    count += 1\non report(q):\n    rank = round(q * (count - 1)); seen = 0\n    for b in 0..=LIMIT:\n        seen += bins[b]\n        if seen > rank: return value_of(b)"
+ },
+ "cmsisdsp-037": {
+  "before": "for j in 0..m:                 # one butterfly at a time\n    a, b, c, d = x[j], x[j+m], x[j+2*m], x[j+3*m]\n    x[j], x[j+m], x[j+2*m], x[j+3*m] = radix4(a, b, c, d, tw[j])",
+  "after": "# re and im in separate vectors; lane k is butterfly j + k\nfor j in 0..m step LANES:      # m >= LANES\n    a, b, c, d = load(x + j), load(x + j+m), load(x + j+2*m), load(x + j+3*m)\n    a, b, c, d = radix4_vector(a, b, c, d, load(tw + j))\n    store(x + j, a); store(x + j+m, b); store(x + j+2*m, c); store(x + j+3*m, d)\n# stages with m < LANES: same, plus a register transpose around the butterfly"
+ },
+ "liquiddsp-011": {
+  "before": "for k in 0..p:                 # p prime\n    X[k] = sum(x[n] * w(n*k mod p) for n in 0..p)",
+  "after": "# setup: g is a primitive root of p; e[q] = g^q mod p, inv[q] = g^-q mod p\nW = fft([w(inv[q]) for q in 0..p-1]) / (p-1)\n# run\nA = fft([x[e[q]] for q in 0..p-1])\nc = inverse_fft_unscaled(A * W)\nX[0] = sum(x)\nfor q in 0..p-1: X[inv[q]] = x[0] + c[q]"
+ },
+ "cmsisdsp-039": {
+  "before": "for r in 0..rows:\n    for c in 0..cols:\n        out[c*rows + r] = in[r*cols + c]",
+  "after": "for r in 0..rows step 4:\n    for c in 0..cols step 4:\n        v0..v3 = load 4 elements from in rows r..r+3 at column c\n        v0..v3 = transpose_4x4(v0..v3)       # in registers\n        store v0..v3 to out rows c..c+3 at column r\n# leftover rows and columns: element by element"
+ },
+ "liquiddsp-007": {
+  "before": "for i in 0..n:\n    out[i] = sum(h[t] * x[i - t] for t in 0..taps)",
+  "after": "H = fft(pad(h, N)) / N                  # once\nhop = N - taps + 1\nout = zeros\nfor p in 0..n step hop:\n    y = inverse_fft_unscaled(fft(pad(x[p .. min(p+hop, n)], N)) * H)\n    for k in 0..min(N, n - p): out[p + k] += y[k]\n# streaming: carry the last taps-1 values into the next call"
+ },
+ "cmsisdsp-021": {
+  "before": "# rev = reversed taps, x starts taps-1 samples early\nfor i in 0..n:\n    out[i] = sum(x[i + t] * rev[t] for t in 0..taps)",
+  "after": "for i in 0..n step LANES:               # lanes are outputs\n    acc = 0\n    for t in 0..taps:\n        acc += load(x + i + t) * broadcast(rev[t])\n    store(out + i, acc)"
+ },
+ "opus-056": {
+  "before": "# h[t] == h[taps-1-t]\nfor t in 0..taps: acc += x[i + t] * h[t]",
+  "after": "for t in 0..taps / 2:\n    acc += (x[i + t] + x[i + taps-1-t]) * h[t]\nif taps is odd:\n    acc += x[i + taps/2] * h[taps/2]"
+ },
+ "liquiddsp-023": {
+  "before": "ring[cursor] = sample; cursor = (cursor + 1) mod T\nlinear = copy of ring in time order      # every sample\nout = dot(taps, linear)",
+  "after": "# buf holds T + slack samples, starts with T zeros, end = T\nif end == length(buf):\n    move(buf, from = end - (T-1), count = T-1)\n    end = T - 1\nbuf[end] = sample; end += 1\nout = dot(taps, buf + end - T)           # always contiguous"
+ },
+ "cmsisdsp-034": {
+  "before": "for i in 0..n:\n    y = b0*x[i] + s1\n    s1 = s2 + b1*x[i] - a1*y\n    s2 = b2*x[i] - a2*y\n    out[i] = y",
+  "after": "# setup: C[j] = the 8 outputs caused by a unit in input j (j < 8),\n#        in s1 (j = 8) or in s2 (j = 9)\nfor i in 0..n step 8:\n    y = C[8]*broadcast(s1) + C[9]*broadcast(s2)\n    for j in 0..8: y += C[j] * broadcast(x[i + j])\n    s1 = b2*x[i+6] - a2*y[6] + b1*x[i+7] - a1*y[7]\n    s2 = b2*x[i+7] - a2*y[7]\n    store(out + i, y)"
+ },
+ "cmsisdsp-035": {
+  "before": "y = b0*x + s1\ns1 = s2 + b1*x - a1*y\ns2 = b2*x - a2*y",
+  "after": "# B = [b0, b1, b2, 0], A = [0, a1, a2, 0], S = [s1, s2, 0, 0]\nT = S + B * broadcast(x)\ny = T[0]\nT = T - A * broadcast(y)\nS = shift_lanes_down(T, 1)               # zero enters at the top"
+ },
+ "pcsx2-200": {
+  "before": "# up[] holds a sample every L positions, zeros between\nfor t in 0..taps:\n    acc += up[pos - t] * h[t]",
+  "after": "j = pos / L                              # integer division\nfor t in (pos mod L)..taps step L:       # taps that meet a real sample\n    acc += x[j] * h[t]\n    j -= 1"
+ }
+}

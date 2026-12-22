@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (5 cards)
+# Before/after examples for h2o cards (8 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -227,4 +227,59 @@ static inline float fast_atan2f(float y, float x) {
 /* ... */
    angle = (.5/M_PI)*fast_atan2f(X1i, X1r);
    angle2 = (.5/M_PI)*fast_atan2f(X2i, X2r);
+```
+
+## h2o-087 — Version-stamped thread-local copies of read-mostly shared state
+
+### Generic form
+Before:
+```text
+read: lock(m); v = shared_config; unlock(m); use(v)
+```
+After:
+```text
+read:
+    if load_acquire(version) != my_version:
+        lock(m)
+        my_copy = shared_config;  my_version = version
+        unlock(m)
+    use(my_copy)
+write:
+    lock(m);  shared_config = new;  add_release(version, 1);  unlock(m)
+```
+
+## h2o-103 — Make timer bookkeeping O(1) and minimal per object
+
+### Generic form
+Before:
+```text
+timers = ordered tree;  reset(t): remove t, insert t at now + D
+```
+After:
+```text
+// every timer in this list has the same duration D
+reset(t):
+    unlink t if linked
+    t.deadline = now + D
+    append t at the tail             // the list stays sorted by itself
+expire(now):
+    while list not empty and head.deadline <= now:
+        t = head;  unlink t;  fire(t)
+```
+
+## h2o-106 — O(1) priority scheduling with a few buckets and an occupancy bitmap or cursor
+
+### Generic form
+Before:
+```text
+best = scan all runnable tasks for the lowest priority number
+```
+After:
+```text
+push(t):  bucket[t.prio].append(t);  mask |= 1 << t.prio
+pop():                               // mask != 0
+    p = count_trailing_zeros(mask)
+    t = bucket[p].pop_front()
+    if bucket[p] is empty: mask &= ~(1 << p)
+    return t
 ```

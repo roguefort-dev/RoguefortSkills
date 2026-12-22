@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (3 cards)
+# Before/after examples for kafka cards (4 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -52,4 +52,23 @@ for key in keys:
     if key >= a[tail]: pos = tail + binary_search(a[tail..n], key)
     else:              pos = binary_search(a[0..tail], key)
 // modest gain: helps large arrays whose lookups cluster at the end
+```
+
+## kafka-132 — Navigate stored data by fixed-size headers and load bodies only when needed
+
+### Generic form
+Before:
+```text
+p = 0
+while read_at(p, header):
+    read_at(p + HEADER, body of header.length)       // copied, then ignored
+    check(header);  p += HEADER + header.length
+```
+After:
+```text
+p = 0
+while read_at(p, header) returns a full header:
+    if check(header) says found: stop
+    p += HEADER + header.length                      // jump over the body
+// pays when bodies are large; for bodies of a few KB or less read big chunks
 ```

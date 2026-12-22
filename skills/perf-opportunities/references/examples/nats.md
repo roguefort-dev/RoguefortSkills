@@ -1,6 +1,6 @@
-# Before/after examples for nats cards (1 cards)
+# Before/after examples for nats cards (3 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
 
 ## nats-065 — Allocate only on the path that needs it
@@ -70,4 +70,42 @@ if( psEnc->sCmn.LBRR_enabled && psEnc->sCmn.speech_activity_Q8 > SILK_FIX_CONST(
     /* ... */
 }
 RESTORE_STACK;
+```
+
+## nats-153 — Per-segment key summaries to skip segments (zone maps)
+
+### Generic form
+Before:
+```text
+for each segment, for each record from position from:
+    if record.key == key: count += 1
+```
+After:
+```text
+// each segment keeps: key -> (count, first position, last position)
+for each segment:
+    if the segment ends before from: continue
+    s = segment.summary[key];  if none: continue
+    if s.last < from: continue
+    if s.first >= from: count += s.count                 // no record is read
+    else: scan only the records from .. s.last
+```
+
+## nats-166 — Skip over announced payloads and bulk-copy them
+
+### Generic form
+Before:
+```text
+in payload state, for each byte:
+    append byte to payload
+    if length(payload) == announced: next state
+```
+After:
+```text
+in payload state:
+    n = min(announced - length(payload), bytes left in input)
+    append n input bytes with one copy
+    i += n
+    if length(payload) == announced: next state
+// when the announced length is 0, skip the payload state
 ```

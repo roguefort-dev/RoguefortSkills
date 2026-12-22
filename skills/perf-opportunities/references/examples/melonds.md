@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (7 cards)
+# Before/after examples for melonds cards (8 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -242,4 +242,19 @@ fprintf(file, "allocCache%d_%d_%d,\t/* bits */\n", mode->Fs, mode->mdctSize, mod
    compute_alloc_cache(mode);
 #endif
 mdct_init(&mode->mdct, 2*mode->mdctSize);
+```
+
+## melonds-129 — Serialise into a memory buffer, then write once
+
+### Generic form
+Before:
+```text
+for field in fields: write(file, field)
+```
+After:
+```text
+buffer = growable bytes
+for field in fields: append field to buffer
+write(file, buffer)                          // one call
+// memory grows with the state; the same buffer serves in-memory snapshots
 ```

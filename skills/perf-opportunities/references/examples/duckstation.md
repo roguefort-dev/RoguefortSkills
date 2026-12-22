@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (12 cards)
+# Before/after examples for duckstation cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -602,4 +602,27 @@ c = min(max(v, MIN), MAX)                // conditional moves, no branch
 flag |= (c != v)
 v = c
 // keep the branchy form where saturation is rare and predictable
+```
+
+## duckstation-324 — Keep a persistent worker thread instead of starting and stopping it
+
+### Generic form
+Before:
+```text
+each time work appears:
+    th = create_thread(job)
+    join(th)
+```
+After:
+```text
+at start: th = create_thread(worker)
+worker:
+    loop:
+        lock(m)
+        while queue empty and not stop: wait(cv, m)
+        if queue empty: unlock(m); return    // stopping, all work done
+        job = queue.pop();  unlock(m)
+        run(job)
+each time work appears:
+    lock(m); queue.push(job); unlock(m); signal(cv)
 ```

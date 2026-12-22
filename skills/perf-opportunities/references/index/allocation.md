@@ -1,4 +1,4 @@
-# Lens: allocation (393 techniques)
+# Lens: allocation (394 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -142,6 +142,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-059 | Copy on first write when deriving a new result from an old one, and keep the sharing path reachable | When a recomputed result usually equals the previous one with a few changes, start from references to the old sub-structures.
 - kafka-062 | Unregister completed or obsolete work from every index that references it | An item reachable from several registries (watch keys, timer wheels, snapshot lists, version histories) stays alive until every reference is gone.
 - kafka-063 | Never allocate from a declared size until you have checked it, and bound memory in bytes | Lengths, element counts and claimed decompressed sizes read from input are untrusted.
+- kfr-047 | Make allocation bookkeeping optional and leave it off by default | Headers, reference counts and statistics attached to each allocation cost every user, though few need them.
 - libuv-029 | Allocate I/O buffers only when data is known to be ready, and let the consumer supply them | Ask the consumer for a buffer through a callback right before a read that will succeed; on completion-based APIs, wait for readiness with a zero-byte operation instead of posting a full buffer per idle…
 - libuv-030 | Borrow the caller's memory for synchronous calls; copy only when the operation outlives the call | When the same request type serves synchronous and asynchronous calls, keep pointers to the caller's arguments in the synchronous case and copy only for asynchronous execution.
 - libuv-032 | Read small system data into a stack buffer with raw calls instead of allocating library layers | For small, bounded inputs (pseudo-files, kernel records), read once into a stack buffer and parse in place, rather than going through stdio or heavyweight libraries that allocate and buffer.
@@ -291,7 +292,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-236 | Use non-owning string views for parsing and lookups | Passing `const std::string&` forces callers with literals or substrings to allocate a temporary.
 - ppsspp-252 | Keep append-heavy buffers allocation-free and reuse their capacity | If a hot loop appends through a `push_back` the compiler won't inline, each append costs a call.
 - ppsspp-273 | Iterate parsed data in place instead of materializing copies | Converting a parsed section into a map of owned strings, or taking `const std::string&` keys, forces an allocation per item even when the caller only reads.
-- redis-083 | Start temporaries on the stack or inline; spill to the heap only on overflow | Short-lived containers, iterators and scratch arrays whose typical size is small should start in a fixed stack, static or embedded buffer and allocate on the heap only when they outgrow it. (also: Aeron, Envoy, H2O, libuv, NATS, simdjson)
+- redis-083 | Start temporaries on the stack or inline; spill to the heap only on overflow | Short-lived containers, iterators and scratch arrays whose typical size is small should start in a fixed stack, static or embedded buffer and allocate on the heap only when they outgrow it. (also: Aeron, Envoy, H2O, libuv, NATS, simdjson, KFR, FFTW)
 - redis-084 | Keep and reuse per-call scratch objects, buffers and nodes instead of allocating each time | Allocate hot-path temporaries (argv arrays, key buffers, fake clients, list nodes, command objects) once, clear and refill them on each use, grow only when needed, and release them when the owner goes idle. (also: Aeron, Netty)
 - redis-085 | Pre-size hash tables and pick the final representation when the size is known | If the final element count is known (loading, converting, bulk insert, copy), allocate the right bucket count once; if that count already exceeds the compact-encoding threshold, build the scalable structure…
 - redis-086 | Size byte buffers right the first time: good first guess, exact length, reserve then shrink | Avoid both retry-with-doubling formatting and append-grow loops: estimate a good initial size, use the formatter's returned length to grow exactly once, reserve predictable capacity up front, allocate exactly…

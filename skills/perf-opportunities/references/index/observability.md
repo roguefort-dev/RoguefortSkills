@@ -1,4 +1,4 @@
-# Lens: observability (165 techniques)
+# Lens: observability (169 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -41,6 +41,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-299 | Keep logging and polling out of per-item paths | A log call, console poll or status check inside a loop that runs per macroblock or per frame costs far more than the work it accompanies.
 - ffmpeg-300 | Measure small kernels with serialized timestamps, outlier-aware statistics and a per-function test bench | Read the cycle counter with a serializing instruction so out-of-order execution cannot move the measured code outside the window; record the distribution, not just a mean; and keep a tool that runs every…
 - ffmpeg-301 | Make generators, exhaustive tests and logging cheap enough to run constantly | Treat build-time generators and exhaustive test sweeps as code to optimise: run enumeration across threads, reuse expensive fixtures across test cases, skip generating data a test does not inspect, take the…
+- fftw-043 | Calibrate measurements with work like the work being measured | Find the shortest reliable interval by timing a kernel of the real type, not an artificial loop.
 - h2o-152 | Decide "trace this connection?" once, then check a cached bit | Make the sampling or filter decision once per connection (a random draw against a ratio, or an address/SNI match), store the verdict on the connection, and have every later event check that bit before doing…
 - h2o-153 | Filter and shrink trace events at the source | Generate specialized filter code from the user's filters and run it where events are produced (in the kernel BPF program), submit only the bytes each event type uses, attach costly probes only on request, and…
 - h2o-154 | Keep the tracer's own output path cheap | In the code that formats trace output, avoid iostreams and format-string parsing, write known-length literals with `fwrite`, skip escaping for keys known to be safe, replace locale-aware classifiers with tiny…
@@ -69,6 +70,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-176 | Bound the memory of metrics: expire idle sensors, shrink buffers, share strings | Expire per-entity sensors after inactivity, size histogram buffers to the precision actually needed, and compute per-connection metric names once instead of per instance.
 - kafka-177 | Build a microbenchmark harness, and make sure benchmarks and load tools measure the system, not themselves | Give the project a standard benchmark module, keep setup work (key generation, payload creation) out of the timed loop, and check that the load generator is not the bottleneck. (also: NATS)
 - kafka-179 | Instrument the performance mechanisms you add | When you add a buffer cache, a batching linger, an admission limit or a slow background step, expose its effect (effective linger, flush rate, blocked time, cache size, discards, duration) as a metric or log.
+- kfr-060 | Make generic fallbacks report themselves in a diagnostic build | Code with specialised versions and a slow generic version silently uses the latter when nothing matches.
+- kfr-061 | Build optional per-stage timers into a staged pipeline | Where a pipeline is a list of stage objects, let each accumulate its own time if a build option is set.
 - memcached-145 | Log by writing compact binary records into per-thread buffers drained by a background formatter | Workers append small fixed-shape binary records to their own ring buffer.
 - memcached-147 | Fan out by rendering once and copying into a buffer per consumer | For several filtered consumers, render each record once into scratch space and memcpy it into a private buffer for each matching consumer.
 - memcached-148 | Maintain statistics incrementally instead of scanning on demand | Update a histogram on insert and remove while tracking is enabled, so queries cost O(buckets) rather than a full scan under locks.
@@ -93,6 +96,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-172 | Randomly disable fast paths in test builds | Under invariant or test builds, take the slow path at random even when the fast path applies.
 - pebble-173 | Use the cheapest clock that answers the question | For durations and latency measurements, read a raw monotonic counter rather than the full wall clock.
 - pebble-174 | Benchmark the whole path, keep benchmarks quiet, and revert on evidence | Measure end to end, including FFI and wrapper costs, not just the function you changed.
+- pffft-035 | Benchmark at several code alignments and keep the fastest batches | Moving unchanged code by a few bytes can alter its speed.
 - postgresql-215 | Make instrumentation cheap enough to leave on | Measure the cost of your own telemetry and drive it toward zero.
 - postgresql-217 | Keep telemetry in memory and persist it rarely, on demand | Store statistics in shared memory instead of a collector process that rewrites files.
 - postgresql-218 | Benchmark the worst case and the losing workloads, and revert when they lose | Every optimization trades something. Measure the cases it can hurt (small inputs, other CPUs, cached data, contrived worst cases) as carefully as the case it helps, choose limits just below where the losses…
@@ -141,7 +145,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-161 | Split event-loop time into kernel wait and callback CPU | Account separately for time spent waiting in the kernel and time spent running callbacks, and plot queue depths and cache hit rates.
 - tigerbeetle-162 | Log only slow sections, with a stack trace | Wrap suspect code in a timer that stays silent unless the section exceeds a threshold, and can print a backtrace when it does.
 - tigerbeetle-163 | Keep metrics and logging overhead bounded | Format metrics into one shared fixed buffer and skip an emission if the previous send is still in flight, emit on a coarse interval, index metric tables densely, and avoid locks the logger does not need.
-- tigerbeetle-164 | Use a fixed-memory histogram for latency percentiles | Record latencies into bounded buckets instead of storing every sample.
+- tigerbeetle-164 | Use a fixed-memory histogram for latency percentiles | Record latencies into bounded buckets instead of storing every sample. (also: KFR)
 - tigerbeetle-165 | Find hidden copies and code bloat in the compiler's IR | Parse the compiler's intermediate representation to list functions containing large constant-size memcpys and to count generic instantiations.
 - tigerbeetle-166 | Use deterministic simulation as a performance instrument | Run the deterministic simulator in a mode with most randomness removed, so it produces comparable performance statistics, and with fast storage and network when only convergence matters.
 - tigerbeetle-167 | Make simulators and fuzzers fast so they find more per hour | Treat test infrastructure as hot code: build once and run many seeds, initialize simulated storage lazily, use reference models with the right data structures, and size fixtures to need.

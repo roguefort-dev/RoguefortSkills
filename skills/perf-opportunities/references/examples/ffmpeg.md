@@ -619,23 +619,6 @@ probe: parse only the frame-header marker, skip the rest
 ### Generic form
 Before:
 ```text
-decode(packet):
-  frame = make_writable(previous_frame)     # copies if shared
-  if packet has no changes: return frame
-  apply_changes(frame, packet)
-```
-After:
-```text
-decode(packet):
-  if packet has no changes:
-    return reference(previous_frame)
-  frame = make_writable(previous_frame)
-  apply_changes(frame, packet)
-```
-
-### Generic form
-Before:
-```text
 for each inter frame:
     out = duplicate(reference)                # full copy
     apply motion and residual (all zero)
@@ -2813,17 +2796,6 @@ if fast_mode: filter inside each slice only          # slices fully independent
 ### Generic form
 Before:
 ```text
-threads = min(cpu_count, 16)             # global limit inherited from another codec
-```
-After:
-```text
-units = tile_columns(width) * (row_parallel ? 2 : 1)
-threads = min(cpu_count, units, 64)
-```
-
-### Generic form
-Before:
-```text
 threads = user_setting or 1
 ```
 After:
@@ -3102,22 +3074,6 @@ surface2 = device_scale(surface)     # same device, no transfer
 device_encode(surface2)
 # if host access is needed:
 view = map(surface)   # or: import page-aligned host buffer on the device
-```
-
-### Generic form
-Before:
-```text
-frame = decode on GPU
-host  = download(frame)
-tensor = upload(convert(host))
-result = infer(tensor)
-```
-After:
-```text
-frame = decode on GPU
-tensor = wrap device pointer of frame (strides from the frame's line size)
-result = infer(tensor)            # conversion done by a device shader
-# CPU analogue: keep a reference to the packet instead of copying its bytes
 ```
 
 ## ffmpeg-245 — Submit transfers asynchronously and rotate over every available command queue

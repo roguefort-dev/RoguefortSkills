@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (12 cards)
+# Before/after examples for duckdb cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -227,6 +227,66 @@ for i in 0..n:
     visit(blob[offsets[i] .. offsets[i+1]])   // length = difference of offsets
 ```
 
+## duckdb-070 — Bitpack integers with frame-of-reference and delta modes
+
+### Generic form
+Before:
+```text
+for v in values: emit v as a variable-length integer    // branch per byte
+```
+After:
+```text
+for each group of up to 32 values:
+    base = min(group)                   // delta mode: value before the group
+    d[i] = group[i] - base              // delta mode: group[i] - previous value
+    width = bits needed for the OR of all d
+    store base, width, then 32 fields of width bits (pad a short group with 0)
+decode group:
+    unpack[width](packed, d)            // one fixed loop per width, no branches
+    out[i] = d[i] + base                // delta mode: running sum from base
+    copy only the values that exist in a short last group
+```
+
+## duckdb-072 — Encode runs, constants and sparse bitmaps compactly
+
+### Generic form
+Before:
+```text
+store every value;  decode by copying or decoding each one
+```
+After:
+```text
+encode:
+    for v in values:
+        if there is a last run and last.value == v: last.count += 1
+        else: append run (v, 1)
+decode:
+    i = 0
+    for (v, count) in runs:
+        fill out[i .. i+count] with v;  i += count
+// larger than raw when values rarely repeat: compare sizes per block, pick one
+```
+
+## duckdb-073 — Push filters and row selections into the decoder
+
+### Generic form
+Before:
+```text
+decode every row
+for each row: if test(value): emit row
+```
+After:
+```text
+run-length data:
+    row = 0
+    for (v, count) in runs:
+        if test(v): emit rows row .. row+count
+        row += count
+dictionary data:
+    pass[c] = test(dictionary[c]) for each entry c
+    for each row: if pass[code[row]]: emit row
+```
+
 ## duckdb-080 — Use fixed-size slab allocators and block pools for uniform objects
 
 ### Generic form
@@ -408,4 +468,40 @@ while v >= 100:
     p -= 2; out[p..p+2] = PAIRS[2r .. 2r+2]  // written straight into final buffer
 write last one or two digits at out[0]
 return k
+```
+
+## duckdb-133 — Morsel-driven parallelism: thread-local state, merge once
+
+### Generic form
+Before:
+```text
+run on every thread:
+    for row in my rows:
+        lock(m);  table[row.key] += row.value;  unlock(m)
+```
+After:
+```text
+run on every thread:
+    local = empty table
+    for row in my rows: local[row.key] += row.value
+    lock(m);  merge local into table;  unlock(m)     // once per thread
+// best with few groups
+```
+
+## duckdb-134 — Partition by key hash so every shared piece has exactly one owner
+
+### Generic form
+Before:
+```text
+each thread aggregates all its keys;  tables are merged by one thread at a time
+```
+After:
+```text
+phase 1, thread t: for row in my rows:
+    parts[t][partition(hash(row.key))].append(row)
+barrier
+phase 2, thread p:                   // only p sees these keys
+    for t in threads:
+        for row in parts[t][p]: table[p][row.key] += row.value
+// best with many groups
 ```

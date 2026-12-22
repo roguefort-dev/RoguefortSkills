@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (11 cards)
+# Before/after examples for mgba cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -57,6 +57,24 @@ on sync():
         b = lowest_set_bit(dirty_bits); clear it
         copy dst[block b] = src[block b]
 // slower than one full copy when nearly every block is dirty
+```
+
+## mgba-038 — Wake consumers per batch, not per item
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    publish(item[i])
+    signal(consumer)
+```
+After:
+```text
+for i in 0..n:
+    publish(item[i])
+    if i mod 16 == 15 or i == n-1:   // always signal after the last one
+        signal(consumer)
+// the consumer drains everything published on each wake-up
 ```
 
 ## mgba-078 — Store deadlines as absolute timestamps, not countdowns

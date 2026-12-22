@@ -1,4 +1,4 @@
-# Lens: memory-layout (427 techniques)
+# Lens: memory-layout (438 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -44,7 +44,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-285 | Reserve big, commit on touch, and reset by remapping | A zero-initialised region that is large but mostly untouched can be reserved as anonymous virtual memory: the OS hands out zero pages on first access.
 - dolphin-305 | Shrink small value types to 16 bytes so they travel in registers | On common 64-bit ABIs, a trivially copyable struct of 16 bytes or less is passed and returned in two registers, while a larger one goes through memory.
 - dolphin-306 | Bit-pack cache keys | Keys that get hashed, compared and stored by the thousand should hold only information that is needed and cannot be derived, packed into the smallest bitfields.
-- dolphin-315 | Process whole blocks straight from the input buffer | In block-based hashing or cipher code, copy into the staging block only to complete a partial block. (also: FFmpeg)
+- dolphin-315 | Process whole blocks straight from the input buffer | In block-based hashing or cipher code, copy into the staging block only to complete a partial block. (also: FFmpeg, KFR)
 - duckdb-058 | Represent a filtered subset as an index list, not a copy | After filtering, keep the original data where it is and pass along a small array of surviving positions.
 - duckdb-059 | Point at existing bytes instead of copying them (views and shared buffers) | When the source bytes already have the layout you need, hand out a pointer or view plus a reference that keeps the source alive. (also: FFmpeg, Mesen2)
 - duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes.
@@ -109,6 +109,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-193 | Restructure nested loops so the inner loop walks memory sequentially | When an index formula makes the inner loop hop between distant addresses, or a blocked loop revisits the same rows once per column strip, reorder the loops (or unroll by the hop period) so that each stream is…
 - ffmpeg-196 | Shrink scratch arrays to the narrowest element type and the real block width | Size temporary tables for the value range they actually hold (flags and small levels as bytes, coefficients as 16-bit when they fit) and give scratch buffers a stride matching the block, not the maximum frame.
 - ffmpeg-198 | Have the producer store data in the order the SIMD kernel consumes it | If a transform's first step is a transpose or interleave of its input, move that permutation into the code that fills the block: write each coefficient directly to its permuted position using a permuted scan…
+- fftw-027 | Copy strided data into a small contiguous buffer before working on it | For columns or other large-stride access, copy a batch into a compact buffer, run the kernel there and copy back.
+- fftw-028 | Space buffers off the power of two | When several working arrays are used together, choose the distance between them so that it is not a multiple of a large power of two.
+- fftw-029 | Transpose in tiles, through a buffer when strides conflict | Split a transpose or strided copy into square tiles whose source and target fit in cache together.
+- fftw-030 | Reorder loops and tables together so both are read sequentially | If one loop order makes data sequential but the coefficient table strided, swap the loops and regenerate the table in the new order.
 - flycast-011 | Evict cache entries by age, a few per frame | Store a "last dirtied" timestamp (a frame number) instead of a boolean in each cache entry.
 - flycast-012 | Track cache invalidation with page write-protection | A cache derived from memory that can change, such as decoded textures, can be invalidated without checking or hashing on every lookup.
 - flycast-031 | Pre-expand data into the layout the inner loop consumes | If every sample needs a neighbourhood, such as the 2×2 texels for bilinear filtering, store each sample with its neighbours already decoded and laid out next to each other in aligned memory.
@@ -151,6 +155,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-049 | Order composite keys so the dominant operation touches one contiguous range | In an ordered store, the order of key components decides which operations are contiguous.
 - kafka-051 | Flatten value objects: hold primitive fields directly instead of wrapping another object | A value type that wraps another object pays two headers and an indirection.
 - kafka-052 | Carry lifecycle state in the record header, not in external file metadata | If a background process decides what to do with a record (expire it, drop it) from side metadata such as a file mtime, stamp the deciding value into the record's own header the first time it is processed.
+- kfr-040 | Fold a reordering pass into the pass that already loads and stores the data | If a computation pass is followed by a pure permutation, let the computation write its results straight to their final positions. (also: PFFFT)
+- kfr-042 | Decide at plan time which buffer each stage reads so no final copy is needed | A chain of stages alternating between output and scratch can end in the wrong one.
+- kfr-043 | Handle a circular buffer as at most two linear runs | Any span in a ring buffer consists of one run up to the end and one from the start.
+- kfr-044 | Follow permutation cycles with a small bitmap to transpose in place | A rectangular matrix can be permuted in place by walking each cycle and moving elements along it.
+- kfr-045 | Store two-dimensional data in one flat block | Replace an array of separately allocated rows by one contiguous array with a shape.
 - libuv-020 | Store booleans as bits in one flags word, and overlap bits whose meanings are mutually exclusive | Represent each boolean state as a bit in a shared flags integer; when the word fills up, let bits that only apply to one subtype reuse the same positions across subtypes.
 - libuv-024 | Lay out your public buffer type to be binary-identical to the OS structure | Define the library's buffer or descriptor type with exactly the field order and types of the native scatter/gather struct on each platform, so arrays can be handed to the kernel without conversion.
 - libuv-025 | Remove an index table whose mapping is always the identity | If an indirection array maps slot i to entry i, fill it once at setup or eliminate it entirely, instead of rewriting or reading through it on every operation.
@@ -278,6 +287,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-045 | Put small block-wide summaries in the header to unlock fast paths | Record facts about the whole block when writing it, such as the maximum key length or "all suffixes are of type X".
 - pebble-047 | Keep the field each comparison needs inline in the node, already decoded | Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links.
 - pebble-048 | Shrink objects that exist in large numbers | For structs held by the hundreds of thousands (cache entries, file metadata, per-block metadata, decoded entries), remove dead fields, narrow types and replace slices with 32-bit offsets.
+- pffft-026 | Buffer each output stream until a whole cache line can be written | When a loop scatters small vectors to several output streams, collect enough results per stream to fill a full cache line and store them back to back.
+- pffft-027 | Handle the edge cases of a row while the row is still in cache | Kernels often do the first element, the middle and the last element of every row in three separate loops over all rows.
 - postgresql-067 | Give the hottest struct a hard size budget | When one struct is touched on every step of a hot loop, such as an interpreter instruction, keep it within one cache line. (also: Varnish)
 - postgresql-068 | Compute addresses from layout instead of storing pointers | If an object always sits at a known offset (base + index*size, or right after its header), compute its address rather than storing a pointer or a pointer table. (also: memcached)
 - postgresql-069 | Size headers and arrays to the actual value | Most variable-length values are small, so give them a short header.

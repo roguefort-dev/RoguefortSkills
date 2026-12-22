@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (2 cards)
+# Before/after examples for mesen2 cards (4 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -102,4 +102,41 @@ for(i=0;i<N4;i++)
    yp[2*rev] = yi;
    xp1+=2*stride; xp2-=2*stride;
 }
+```
+
+## mesen2-072 — Skip the write when serialized output hasn't changed
+
+### Generic form
+Before:
+```text
+save: data = serialize(state);  write_file(data)
+```
+After:
+```text
+load: last = read_file();  state = parse(last)
+save:
+    data = serialize(state)
+    if data != last:
+        write_file(data)
+        last = data
+```
+
+## mesen2-100 — Scan text in place instead of splitting it into a vector of strings
+
+### Generic form
+Before:
+```text
+lines = split(text, newline)             // one string per line
+for line in copies of lines: parse(line)
+```
+After:
+```text
+line = empty reusable string
+p = 0
+loop:
+    e = position of next newline from p, or end of text
+    clear line;  append text[p .. e]     // keeps its capacity
+    parse(line)
+    if e == end of text: stop
+    p = e + 1
 ```

@@ -1,0 +1,197 @@
+[
+ {
+  "dup": "duckstation-036",
+  "canonical": "duckstation-120",
+  "why": "same full preload of the data set into RAM"
+ },
+ {
+  "dup": "mgba-214",
+  "canonical": "duckstation-120",
+  "why": "same read-everything-at-startup preload"
+ },
+ {
+  "dup": "mgba-119",
+  "canonical": "duckstation-120",
+  "why": "same full load during setup so the hot path only touches memory"
+ },
+ {
+  "dup": "mgba-105",
+  "canonical": "duckstation-120",
+  "why": "same full preload instead of demand paging"
+ },
+ {
+  "dup": "dolphin-054",
+  "canonical": "melonds-139",
+  "why": "same on-disk cache of compiler output keyed by input"
+ },
+ {
+  "dup": "duckstation-014",
+  "canonical": "melonds-139",
+  "why": "same on-disk shader binary cache keyed by source hash"
+ },
+ {
+  "dup": "ppsspp-125",
+  "canonical": "ppsspp-149",
+  "why": "same persisted list of compile keys, rebuilt early on the next run"
+ },
+ {
+  "dup": "melonds-103",
+  "canonical": "duckstation-037",
+  "why": "same dirty flag plus delayed single write"
+ },
+ {
+  "dup": "mgba-173",
+  "canonical": "duckstation-037",
+  "why": "same write after a quiet period"
+ },
+ {
+  "dup": "snes9x-155",
+  "canonical": "duckstation-037",
+  "why": "same dirty flag and countdown before saving"
+ },
+ {
+  "dup": "pcsx2-048",
+  "canonical": "duckstation-181",
+  "why": "same lower compression level for interactive snapshots"
+ },
+ {
+  "dup": "melonds-117",
+  "canonical": "dolphin-214",
+  "why": "same handle kept open instead of reopened per use"
+ },
+ {
+  "dup": "mesen2-145",
+  "canonical": "mesen2-072",
+  "why": "same comparison with last saved bytes before writing"
+ },
+ {
+  "dup": "ppsspp-124",
+  "canonical": "ppsspp-090",
+  "why": "same block cache with background read-ahead over a slow reader"
+ },
+ {
+  "dup": "dolphin-049",
+  "canonical": "ppsspp-089",
+  "why": "same single request for a run of consecutive blocks"
+ },
+ {
+  "dup": "mgba-169",
+  "canonical": "redis-153",
+  "why": "same user-space buffer instead of one call per tiny item"
+ },
+ {
+  "dup": "duckstation-122",
+  "canonical": "ppsspp-175",
+  "why": "same use of listing attributes instead of a stat per entry"
+ },
+ {
+  "dup": "ppsspp-207",
+  "canonical": "ppsspp-175",
+  "why": "same single listing query replacing per-file lookups"
+ },
+ {
+  "dup": "redis-159",
+  "canonical": "nginx-121",
+  "why": "same combined syscalls (accept4) and removal of redundant ones"
+ },
+ {
+  "dup": "mgba-118",
+  "canonical": "sqlite-167",
+  "why": "same file fact kept in memory instead of queried"
+ },
+ {
+  "dup": "pcsx2-236",
+  "canonical": "sqlite-167",
+  "why": "same file length and position tracked in memory"
+ },
+ {
+  "dup": "mgba-195",
+  "canonical": "curl-144",
+  "why": "same TCP_NODELAY for request/response traffic"
+ },
+ {
+  "dup": "redis-155",
+  "canonical": "haproxy-143",
+  "why": "same attempt first, register for readiness only after would-block"
+ },
+ {
+  "dup": "envoy-139",
+  "canonical": "aeron-118",
+  "why": "same connected UDP socket; its port part is seastar-149"
+ },
+ {
+  "dup": "redis-164",
+  "canonical": "nginx-118",
+  "why": "same per-connection work cap per loop turn, then yield"
+ },
+ {
+  "dup": "duckdb-117",
+  "canonical": "rocksdb-140",
+  "why": "same collected ranges merged across small gaps into large reads"
+ },
+ {
+  "dup": "haproxy-155",
+  "canonical": "rocksdb-144",
+  "why": "same sequential access hint to the kernel"
+ },
+ {
+  "dup": "redis-177",
+  "canonical": "rocksdb-146",
+  "why": "same incremental writeback behind the writer"
+ },
+ {
+  "dup": "pcsx2-127",
+  "canonical": "postgresql-190",
+  "why": "same rename instead of a file copy"
+ },
+ {
+  "dup": "kafka-133",
+  "canonical": "kafka-121",
+  "why": "same bounded, clean-shutdown-aware, parallel recovery from the same commits"
+ },
+ {
+  "dup": "dolphin-141",
+  "canonical": "duckstation-085",
+  "why": "same suppression of sends that repeat the last value"
+ },
+ {
+  "dup": "aeron-134",
+  "canonical": "aeron-114",
+  "why": "same shared-memory channel instead of loopback networking"
+ },
+ {
+  "dup": "nginx-130",
+  "canonical": "haproxy-162",
+  "why": "same delayed, merged and piggybacked acknowledgements"
+ },
+ {
+  "dup": "nginx-138",
+  "canonical": "haproxy-164",
+  "why": "same smaller TLS records for early bytes"
+ },
+ {
+  "dup": "seastar-141",
+  "canonical": "netty-141",
+  "why": "same copy of small fragments below a size threshold"
+ },
+ {
+  "dup": "haproxy-161",
+  "canonical": "netty-140",
+  "why": "same high and low water marks that pause producers"
+ },
+ {
+  "dup": "seastar-135",
+  "canonical": "netty-135",
+  "why": "same queued writes flushed once per batch"
+ },
+ {
+  "dup": "kafka-144",
+  "canonical": "rocksdb-138",
+  "why": "same issue of all independent reads before waiting"
+ },
+ {
+  "dup": "mgba-103",
+  "canonical": "sqlite-171",
+  "why": "same grouping of many writes in one transaction"
+ }
+]

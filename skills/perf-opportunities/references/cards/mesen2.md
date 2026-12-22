@@ -1,4 +1,4 @@
-# Mesen2 — technique cards (145)
+# Mesen2 — technique cards (143)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
 
@@ -315,12 +315,12 @@ Watch out: —
 Seen in Mesen2: The PCE CPU's `GetOPCode`, `ReadByte`, `MemoryRead`, `ProcessCpuCycle` and every addressing-mode helper (`GetAbsXAddr`, `GetIndYAddr`, ...) became `__forceinline`, and `FetchOperand` now writes straight into `_operand` instead of returning a value. `PceVdc`'s `ProcessSpriteEvaluation`, `LoadSpriteTiles` and `LoadBackgroundTiles` were changed from `__noinline` to `__forceinline` because each has one unconditional caller. `DebugHud::AddCommand` moved into the header as `__forceinline`. 509d67c5 2022-04 “Performance improvements” · 2c0c5511 2022-04 “PCE performance tweaks” · e2672e36 2022-08 “PCE: Inline functions that are only called once uncondtionally to improve performance” · 8d7f12ef 2022-07 “Debugger: Lua - Performance fixes, naming fixes/changes”
 
 ### mesen2-051 — Split cold paths out of a hot function
-Lens: compiler-build · Source: Mesen2
+Lens: compiler-build · Source: Mesen2 · Also: PFFFT
 Principle: Move large, rarely taken blocks (end-of-line processing, DMA transfers, slow modes) into separate non-inlined functions. The hot function becomes a short test-and-call that fits in fewer cache lines and inlines cleanly into its callers, and the cold code stays out of the instruction cache.
 Why it is faster: —
 Applies elsewhere: putting error formatting behind a `[[gnu::cold]]` function, the fast-path/slow-path split in allocators and lock implementations, a network receive loop that handles the common packet inline and sends everything else to a handler.
 Watch out: —
-Seen in Mesen2: `PcePpu::Exec` had the whole h-blank and end-of-scanline logic inline. It now reads `switch(_state.HClock) { case 999: ProcessHBlankStart(); break; case ClockPerScanline: ProcessEndOfScanline(); break; }`, and the SATB DMA moved to `ProcessSatbTransfer()`. In `PceMemoryManager`, `ExecFast` is force-inlined and `ExecSlow` is `__declspec(noinline)`. The later `PceVdc` template change also marked `LoadSpriteTiles` as `__noinline` so that it would not bloat the specialized scanline loops. 2c0c5511 2022-04 “PCE performance tweaks” · 509d67c5 2022-04 “Performance improvements” · d18e5312 2022-05 “PCE: Minor memory manager tweaks” · 6d254cd4 2022-08 “PCE: Optimize DrawScanline using template”
+Seen in Mesen2: `PcePpu::Exec` had the whole h-blank and end-of-scanline logic inline. It now reads `switch(_state.HClock) { case 999: ProcessHBlankStart(); break; case ClockPerScanline: ProcessEndOfScanline(); break; }`, and the SATB DMA moved to `ProcessSatbTransfer()`. In `PceMemoryManager`, `ExecFast` is force-inlined and `ExecSlow` is `__declspec(noinline)`. The later `PceVdc` template change also marked `LoadSpriteTiles` as `__noinline` so that it would not bloat the specialized scanline loops. 2c0c5511 2022-04 “PCE performance tweaks” · 509d67c5 2022-04 “Performance improvements” · d18e5312 2022-05 “PCE: Minor memory manager tweaks” · 6d254cd4 2022-08 “PCE: Optimize DrawScanline using template” • Also seen in PFFFT (pffft-018): e392851 2026-11-19 Marked the kernels as non-inlined: cycles fell 13.7% at 32 points and 13.8% at 128 for float. • ba2c89e 2026-11-26 The driver shrank from 837 to 501 instructions and from 14 to 9 saved registers, recovering a 2-4% loss. • 4580964 2026-12-11 Did the same for MSVC, 2-3%. • c5d348e 2026-12-11 Moved the case without a caller-supplied buffer into its own function, removing stack probes and dynamic allocation from the normal path.
 
 ### mesen2-052 — Gather bits from two lanes with one mask
 Lens: simd · Source: Mesen2
@@ -480,7 +480,7 @@ Principle: Remember the bytes last read or written. If a fresh serialization pro
 Why it is faster: —
 Applies elsewhere: build tools that skip rewriting identical generated files to preserve timestamps, config sync agents that compare content hashes, React's bailout when state is `Object.is`-equal.
 Watch out: —
-Seen in Mesen2: `Configuration.Deserialize` now keeps the file contents in `_fileData`. `Save()` serializes to `cfgData` and calls `File.WriteAllText` only when `_fileData != cfgData`. This fixed the slowdown when closing the event viewer. Separately, startup stopped calling `Config.Save()` right after applying defaults. 8f96e612 2022-01 “Debugger: Fixed performance issue when closing event viewer + minor refactoring” · 68d2447f 2022-07 “UI: Small tweaks to startup code...”
+Seen in Mesen2: `Configuration.Deserialize` now keeps the file contents in `_fileData`. `Save()` serializes to `cfgData` and calls `File.WriteAllText` only when `_fileData != cfgData`. This fixed the slowdown when closing the event viewer. Separately, startup stopped calling `Config.Save()` right after applying defaults. 8f96e612 2022-01 “Debugger: Fixed performance issue when closing event viewer + minor refactoring” · 68d2447f 2022-07 “UI: Small tweaks to startup code...” • Also seen in Mesen2 (mesen2-145): The PC Engine CD-ROM keeps `_orgSaveRam`, which is filled with `memcpy` right after the battery file is loaded. `SaveBattery` now writes only `if(memcmp(_orgSaveRam, _saveRam, _saveRamSize) != 0)`, so a game that never touches save RAM never gets a .sav file. 2aa9cc59 2024-09 “PCE: ... only create .sav file if game actually writes to save ram”
 
 ### mesen2-074 — Precompute reflection metadata once per type
 Lens: lookup-tables · Source: Mesen2 · Also: Pebble
@@ -827,12 +827,12 @@ Watch out: —
 Seen in Mesen2: A Linux workaround for blank SDL output set `LIBGL_ALWAYS_INDIRECT=true` and relaunched the process. It was removed because "it causes it to have much higher CPU usage than normal". Users were pointed to the new software renderer option instead. 1d7285d5 2023-12 “Linux: Remove LIBGL_ALWAYS_INDIRECT patch…”
 
 ### mesen2-122 — Turn a runtime mode flag into a template parameter
-Lens: compiler-build · Source: Mesen2
+Lens: compiler-build · Source: Mesen2 · Also: PFFFT
 Principle: If a hot function takes a boolean that its caller always knows at compile time, make it a template parameter instead. Each instantiation then compiles with the flag as a constant, so dead branches disappear and the remaining code can be scheduled tightly.
 Why it is faster: —
 Applies elsewhere: a pixel blitter with `blend<bool premultiplied>`, a serializer with `write<bool pretty>`, a DSP routine with `process<bool stereo>`.
 Watch out: —
-Seen in Mesen2: `GbPpu::Exec(bool singleStep)` ran on every Game Boy PPU tick and checked the flag at run time. It became `template<bool singleStep> void Exec()`, and the call sites call `_ppu->Exec<true>()` or `Exec<false>()`. The same commit force-inlined `ProcessNextCycleStart` and `ExecTimerDmaSerial`, the per-cycle helpers around it. 36d23cc4 2024-01 “GB: Performance tweaks”
+Seen in Mesen2: `GbPpu::Exec(bool singleStep)` ran on every Game Boy PPU tick and checked the flag at run time. It became `template<bool singleStep> void Exec()`, and the call sites call `_ppu->Exec<true>()` or `Exec<false>()`. The same commit force-inlined `ProcessNextCycleStart` and `ExecTimerDmaSerial`, the per-cycle helpers around it. 36d23cc4 2024-01 “GB: Performance tweaks” • Also seen in PFFFT (pffft-017): b7b20e5 2026-11-24 Multiplies and fused operations per kernel dropped from 14 to 4; 0.7-2.1% for float and 1.9-6.0% for double. • 6126f22 2026-11-24 Same change in another pass: 1.0-2.5% float, 1.5-4.1% double on M2. • 5ffaad7 2026-11-24 Applied it to the radix-3 and radix-5 passes, between -0.1% and +1.9%. • 183d52c 2026-11-24 Passed an even/odd length flag as a constant; testing it inside the loop had been up to 1.8% slower.
 
 ### mesen2-123 — Cache "is this hook overridden?" as a plain flag
 Lens: branching-fast-paths · Source: Mesen2
@@ -906,14 +906,6 @@ Applies elsewhere: histogramming flags in a columnar database, counting set perm
 Watch out: —
 Seen in Mesen2: The CDL statistics loop used `if(IsCode(i)) codeSize++; else if(IsData(i)) dataSize++;`. It now does `isCode = d & Code; isData = (d & Data) >> 1; codeSize += isCode; dataSize += isData; bothSize += isCode & isData;` and subtracts `bothSize` from `dataSize` at the end. This made it cheap enough to recompute the stats on every refresh while the game runs. be41cdea 2024-12 “Debugger: ... Optimize CDL stats calculation”
 
-### mesen2-136 — Coalesce UI refresh requests while one is pending
-Lens: concurrency · Source: Mesen2
-Principle: If a producer posts refresh jobs to a UI thread faster than the UI can run them, the queue grows without limit and the UI freezes. Keep a "refresh pending" flag. While a refresh is queued, drop new requests, because the queued one will show the latest state anyway.
-Why it is faster: —
-Applies elsewhere: `requestAnimationFrame` debouncing in browsers, coalescing `setNeedsDisplay`, and throttling websocket-driven re-renders.
-Watch out: —
-Seen in Mesen2: The event viewer, sprite viewer, tile viewer and tilemap viewer each gained `_refreshPending`. `RefreshUi` returns early if it is set. Otherwise it sets the flag and posts work to `Dispatcher.UIThread`, and the posted work clears the flag when it finishes. The event viewer's list view was already rate-limited to one refresh every 66 ms. 8ad34343 2024-12 “Debugger: Prevent UI freeze when viewer updates pile up...”
-
 ### mesen2-137 — Dispatch once to loop variants specialized on invariant flags
 Lens: compiler-build · Source: Mesen2
 Principle: If loop-invariant booleans are tested inside a tight nested loop, branch on them once outside the loop and call a version of the loop compiled for each combination. Also move each subexpression up to the outermost loop level where its inputs stop changing.
@@ -969,14 +961,6 @@ Why it is faster: —
 Applies elsewhere: raise the dispatcher priority of WPF or Avalonia input timers, schedule input handling at user-blocking priority on the web, and give an input thread higher RTOS priority in embedded systems.
 Watch out: —
 Seen in Mesen2: The mouse and light-gun polling timer changed from `new DispatcherTimer()`, which defaults to background priority, to `new DispatcherTimer(DispatcherPriority.Normal)`. ed4d97b3 2024-06 “Input: Improve responsiveness for mouse/light gun input devices”
-
-### mesen2-145 — Write a file only if its contents changed
-Lens: io · Source: Mesen2
-Principle: Keep a snapshot of the data as it was loaded and compare it with the current data before saving. Unchanged data then causes no disk writes, no file creation and no flash wear.
-Why it is faster: —
-Applies elsewhere: build tools that skip rewriting identical outputs to keep timestamps stable, config editors that save only when the content is dirty, and EEPROM drivers that compare before writing.
-Watch out: —
-Seen in Mesen2: The PC Engine CD-ROM keeps `_orgSaveRam`, which is filled with `memcpy` right after the battery file is loaded. `SaveBattery` now writes only `if(memcmp(_orgSaveRam, _saveRam, _saveRamSize) != 0)`, so a game that never touches save RAM never gets a .sav file. 2aa9cc59 2024-09 “PCE: ... only create .sav file if game actually writes to save ram”
 
 ### mesen2-146 — Advance subsystems lazily, but sync before anyone looks
 Lens: laziness · Source: Mesen2

@@ -1,0 +1,127 @@
+[
+ {
+  "dup": "duckstation-185",
+  "canonical": "duckstation-080",
+  "why": "same subsystem split behind a lock-free ring of variable-sized commands"
+ },
+ {
+  "dup": "mgba-234",
+  "canonical": "pcsx2-290",
+  "why": "same single-producer ring with one owned index per side"
+ },
+ {
+  "dup": "pcsx2-168",
+  "canonical": "dolphin-298",
+  "why": "same replacement of a mutex-guarded queue by a single-producer ring"
+ },
+ {
+  "dup": "pcsx2-167",
+  "canonical": "duckstation-241",
+  "why": "same relaxed own index, release publish, acquire consume"
+ },
+ {
+  "dup": "duckstation-240",
+  "canonical": "seastar-107",
+  "why": "same grouping of fields by owning thread on separate cache lines"
+ },
+ {
+  "dup": "duckstation-188",
+  "canonical": "seastar-107",
+  "why": "same grouping by writing thread, padding only between groups"
+ },
+ {
+  "dup": "pcsx2-169",
+  "canonical": "haproxy-106",
+  "why": "same separate cache lines for queue indices"
+ },
+ {
+  "dup": "dolphin-016",
+  "canonical": "haproxy-109",
+  "why": "same atomic add instead of a lock around one counter"
+ },
+ {
+  "dup": "mgba-067",
+  "canonical": "dolphin-183",
+  "why": "same atomic exchange instead of a mutex-guarded flag"
+ },
+ {
+  "dup": "mgba-193",
+  "canonical": "haproxy-114",
+  "why": "same copies and private work moved outside the lock"
+ },
+ {
+  "dup": "mgba-058",
+  "canonical": "rocksdb-158",
+  "why": "same release of the lock before slow work"
+ },
+ {
+  "dup": "ppsspp-049",
+  "canonical": "haproxy-118",
+  "why": "same cheap unlocked rejection test before locking"
+ },
+ {
+  "dup": "ppsspp-118",
+  "canonical": "sqlite-173",
+  "why": "same flag that bypasses locking when only one thread exists"
+ },
+ {
+  "dup": "pcsx2-209",
+  "canonical": "pcsx2-291",
+  "why": "same spin-then-sleep with worker state in one atomic word"
+ },
+ {
+  "dup": "pcsx2-115",
+  "canonical": "rocksdb-173",
+  "why": "same bounded spin before blocking on a condition variable"
+ },
+ {
+  "dup": "snes9x-017",
+  "canonical": "dolphin-226",
+  "why": "same event wait instead of a polling loop"
+ },
+ {
+  "dup": "pcsx2-172",
+  "canonical": "duckstation-189",
+  "why": "same encoding and writing queued to a persistent worker"
+ },
+ {
+  "dup": "duckstation-081",
+  "canonical": "dolphin-017",
+  "why": "same copy of the data, slow write on a worker thread"
+ },
+ {
+  "dup": "mgba-131",
+  "canonical": "mgba-038",
+  "why": "same consumer wake-up per batch instead of per item"
+ },
+ {
+  "dup": "mesen2-136",
+  "canonical": "dolphin-281",
+  "why": "same pending flag that coalesces queued refreshes"
+ },
+ {
+  "dup": "melonds-167",
+  "canonical": "melonds-024",
+  "why": "same row-by-row pipeline with a counting semaphore"
+ },
+ {
+  "dup": "ares-151",
+  "canonical": "ares-005",
+  "why": "same lazy switch only when the other side is behind"
+ },
+ {
+  "dup": "ares-006",
+  "canonical": "ares-046",
+  "why": "same catch-up call loop instead of a coroutine"
+ },
+ {
+  "dup": "dolphin-282",
+  "canonical": "netty-012",
+  "why": "same direct call when already on the target thread"
+ },
+ {
+  "dup": "haproxy-119",
+  "canonical": "rocksdb-172",
+  "why": "same local accumulation with one publish per batch"
+ }
+]

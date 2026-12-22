@@ -1,4 +1,4 @@
-# Lens: storage-engine (192 techniques)
+# Lens: storage-engine (189 techniques)
 
 Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery.
 
@@ -30,7 +30,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-130 | Let the page cache absorb writes and batch fsync; get durability from replicas | Do not fsync per write. Flush after N records or T milliseconds, skip the call when nothing changed, and fsync only on the members whose durability the commit rule actually counts. (also: NATS)
 - kafka-131 | Move fsync off the request path and out from under hot locks | Write the bytes synchronously but hand the fsync to a background thread.
 - kafka-132 | Navigate stored data by fixed-size headers and load bodies only when needed | When scanning a file of length-prefixed batches, read just the small header, decide from the cheapest field, jump by the length, and stop as soon as the target or the byte budget is reached.
-- kafka-133 | Bound crash recovery: validate only after the last durable point, skip it after a clean shutdown, and parallelize it | Checkpoint the first offset not yet known to be flushed, revalidate only data beyond it, skip validation entirely when a clean-shutdown marker exists, and run the remaining recovery on one thread pool per disk.
 - kafka-134 | Treat checkpoint files as batched, scoped writes and cached reads | When many items share a checkpoint file, apply all changes and write the file once per batch, touch only the files the change affects, read a shared file once per operation, flush only after enough has…
 - kafka-135 | Coalesce directory fsyncs into one per batch of file creations or renames | Crash-safe file creation needs the parent directory synced, but sync it once after a batch of creates or renames, only if new files exist, rather than once per file.
 - kafka-136 | Delete files by rename, then unlink later in the background | Remove the file from the in-memory map under the lock, rename it to a tombstone suffix, and let a scheduler unlink it after a delay; clean up leftovers at startup. (also: NATS)
@@ -40,7 +39,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-141 | Carry retention state inside the data, not in file metadata | Stamp expiry or delete-horizon information into the record header the first time it is processed, so later passes decide from the data itself, and bound empty placeholder writes by the true visibility limit.
 - kafka-142 | Tune embedded storage engines to the data's real role, and test that the tuning applies | Disable the engine's own WAL and explicit flushes when an outer log already provides durability, give tiny metadata tables small settings, and assert in tests that each option actually takes effect.
 - kafka-143 | Answer from the fast tier first, and stop re-listing the slow tier once validated | If the data a query needs also exists locally, serve it locally; compute totals from local metadata; and after a full validation pass, rely on the computed result instead of listing remote objects again.
-- kafka-144 | Issue all slow-tier reads of a request at once | When one request touches several remote objects, launch every read in parallel and complete the request when all finish, instead of serving one remote read per request.
 - kafka-145 | Delay moving data to the cold tier while it still lives in the hot tier | Make data eligible for upload only after a time or byte lag, so most of it lives in exactly one tier at a time.
 - kafka-146 | Derive related file names from the primary key instead of scanning directories | Name side-car files deterministically after the file they belong to, and create and delete them together, so no operation ever needs to list a directory.
 - kafka-147 | Give diagnostic tools a byte cap on production data | Let inspection tools read only a slice of large files instead of the whole thing.
@@ -122,7 +120,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-213 | Leave headroom on bulk-built pages, and don't build side structures for tiny objects | When building a structure in bulk, fill pages only partway so the first updates don't split them.
 - redis-175 | Group commit: one write and one fsync per loop iteration, before any reply | Append every mutation of one event-loop iteration to an in-memory buffer, write and flush it once just before the loop sleeps, and only then let replies go out.
 - redis-176 | Make durability tunable, and keep fsync off the critical thread | Offer explicit durability levels (always, every second, never) so users trade a bounded loss window for throughput. (also: PostgreSQL)
-- redis-177 | Flush large sequential writes incrementally, overlapping writeback with work | When writing a big file, sync every few megabytes instead of once at the end.
 - redis-178 | Don't dirty shared pages while a fork snapshot is running | `fork()` gives a free point-in-time snapshot by sharing pages copy-on-write.
 - redis-179 | Persist the in-memory encoding as-is instead of re-serializing element by element | If a structure is already a flat, position-independent byte blob, write that blob to disk or the wire in one piece and load it back as a plain buffer.
 - redis-180 | Store a compact snapshot followed by a log tail | A command log is durable but slow to replay and large; a binary snapshot is compact and fast to load but misses recent writes.

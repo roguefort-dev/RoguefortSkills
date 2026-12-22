@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (5 cards)
+# Before/after examples for tigerbeetle cards (8 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -129,4 +129,75 @@ i=0; do {
    } while (++j<N0);
    collapse_mask |= (tmp!=0)<<i;
 } while (++i<B);
+```
+
+## tigerbeetle-130 — Track free space with a two-level bitmap sized to the configured limit
+
+### Generic form
+Before:
+```text
+allocate:
+    for i in 0..words:                  // rescans the full part every time
+        if free[i] != 0: take its lowest set bit
+```
+After:
+```text
+// summary bit s is set when shard s (8 words) has a free block
+allocate:
+    for i in 0..summary_words:
+        if summary[i] == 0: continue
+        s = i*64 + lowest_set_bit(summary[i])
+        find the first nonzero word in shard s and clear its lowest set bit
+        if shard s is now all zero: clear summary bit s
+        return the block number
+    return none
+release(block): set its free bit and its shard's summary bit
+```
+
+## tigerbeetle-136 — Merge over resident slices, not through per-value iterators
+
+### Generic form
+Before:
+```text
+while true:
+    check both inputs are ready          // calls per value
+    x = a.peek();  y = b.peek()
+    if both ended: stop
+    emit the smaller;  advance its iterator
+```
+After:
+```text
+x = empty;  y = empty                    // resident slices
+loop:
+    if x is empty: load the next block of a into x
+    if y is empty: load the next block of b into y
+    if either input has ended: copy all that is left of the other in bulk;  stop
+    i = 0;  j = 0
+    while i < length(x) and j < length(y):      // no calls, no I/O checks
+        if x[i] <= y[j]: emit x[i];  i += 1
+        else:            emit y[j];  j += 1
+    x = x[i..];  y = y[j..]
+```
+
+## tigerbeetle-164 — Use a fixed-memory histogram for latency percentiles
+
+### Generic form
+Before:
+```text
+on sample(v): append(samples, v)       # grows forever
+on report(q):
+    sort(samples)
+    return samples[round(q * (count - 1))]
+```
+After:
+```text
+bins = zeros(LIMIT + 1)                # last bin: overflow
+on sample(v):
+    bins[min(bucket(v), LIMIT)] += 1
+    count += 1
+on report(q):
+    rank = round(q * (count - 1)); seen = 0
+    for b in 0..=LIMIT:
+        seen += bins[b]
+        if seen > rank: return value_of(b)
 ```

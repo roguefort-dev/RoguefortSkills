@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (7 cards)
+# Before/after examples for netty cards (11 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -25,6 +25,59 @@ loop:
         if fast is none: return NO_CYCLE
         if fast == slow: return CYCLE
     slow = next(slow)
+```
+
+## netty-015 — Hashed timing wheels for huge numbers of mostly-cancelled timeouts
+
+### Generic form
+Before:
+```text
+timers = ordered tree;  reset(t): remove t, insert t       // O(log n)
+```
+After:
+```text
+bucket = array[W] of linked lists, W a power of two
+reset(t, deadline):
+    unlink t if linked               // O(1)
+    t.deadline = deadline
+    link t into bucket[deadline & (W-1)]
+tick(now):                           // run for every tick, skipping none
+    for t in bucket[now & (W-1)]:
+        if t.deadline <= now: unlink t; fire(t)   // others are in a later round
+```
+
+## netty-016 — Indexed heaps and eager removal for cancellable scheduled tasks
+
+### Generic form
+Before:
+```text
+cancel(t): search the heap array for t, then remove it     // O(n)
+```
+After:
+```text
+every move inside the heap also stores t.pos = its new index
+cancel(t):
+    i = t.pos;  last = heap.pop_back();  t.pos = none
+    if last != t:
+        heap[i] = last;  last.pos = i
+        sift_up(i);  sift_down(last.pos)
+```
+
+## netty-020 — Read the clock once per batch, not once per item
+
+### Generic form
+Before:
+```text
+for item in batch:
+    now = read_clock()
+    handle(item, now)
+```
+After:
+```text
+now = read_clock()
+for item in batch:
+    handle(item, now)
+// read again after a slow step or every few dozen items
 ```
 
 ## netty-046 — Grow geometrically, cap the step, and use the slack you already have
@@ -201,4 +254,24 @@ void compute_gru_a_input(float *output, const float *input, int N, const Embeddi
                            + layer3->embedding_weights[val3*layer3->dim + i];
    }
 }
+```
+
+## netty-152 — Parse wire formats with index scans, not regexes, splits or temporary strings
+
+### Generic form
+Before:
+```text
+for pair in split(query, '&'):
+    parts = split(pair, '=')             // array and strings per pair
+    use(parts[0], parts[1])
+```
+After:
+```text
+start = 0;  eq = none
+for i in 0..=length(query):
+    if i == length(query) or query[i] == '&':
+        k = eq if set, else i
+        use(query[start .. k], k < i ? query[k+1 .. i] : empty)     // views
+        start = i + 1;  eq = none
+    else if query[i] == '=' and eq is none: eq = i
 ```

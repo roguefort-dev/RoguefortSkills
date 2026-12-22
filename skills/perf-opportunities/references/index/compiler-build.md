@@ -1,4 +1,4 @@
-# Lens: compiler-build (228 techniques)
+# Lens: compiler-build (233 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -19,7 +19,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-038 | Replace a virtual stream reader with an inline pointer bump | A virtual `Read8()`/`Read32()` interface costs an indirect call per field and blocks inlining.
 - dolphin-044 | Compile out debug checks in release builds | Breakpoint lookups, memory watchpoints and checked iterators each add work to every operation.
 - dolphin-063 | Compile diagnostic checks out of release builds | Error polling and return-code logging that is cheap to write can be expensive to run, especially when it forces a synchronous round trip such as `glGetError`, which can stall a driver's pipeline.
-- dolphin-089 | Template-unroll small variable-count loops behind a function table | A loop whose count is small and varies at run time (1 to 16) pays for loop control and per-element calls.
+- dolphin-089 | Template-unroll small variable-count loops behind a function table | A loop whose count is small and varies at run time (1 to 16) pays for loop control and per-element calls. (also: KFR)
 - dolphin-090 | Force-inline tiny stream readers used from templates | The compiler's inlining heuristics can give up on small helpers once they are reached through layers of templates, which leaves a real call for every byte read.
 - dolphin-149 | Skip computing outputs that are overwritten before anyone reads them | Run a backward liveness pass over a block.
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one.
@@ -47,7 +47,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-103 | Specialize hot loops with templates, but limit how many variants you create | Turning runtime flags into template parameters takes per-pixel branches out of the inner loop, and a table of function pointers picks the variant once per call.
 - duckstation-104 | Hide symbols and drop unused language runtime features | With default visibility, a shared object's calls to its own functions go through the PLT and cannot be inlined, because ELF allows another library to interpose those symbols.
 - duckstation-105 | Mark leaf classes final so calls can be devirtualized | The compiler can turn a virtual call into a direct (and inlinable) call only if it can prove nothing overrides the method.
-- duckstation-106 | Make hot-path assertions debug-only and force-inline only in release builds | An always-on assertion inside a per-instruction or per-sample function costs a compare, a branch and a call to a cold panic path, and it can stop the function from being inlined.
+- duckstation-106 | Make hot-path assertions debug-only and force-inline only in release builds | An always-on assertion inside a per-instruction or per-sample function costs a compare, a branch and a call to a cold panic path, and it can stop the function from being inlined. (also: KFR)
 - duckstation-147 | Turn a runtime selector into a template parameter | When a function branches on an enum argument throughout its body, instantiate it once per enum value.
 - duckstation-184 | Turn off unused language runtime features | RTTI and exception support add type-info tables, unwind data and code-size overhead, and can inhibit some optimizations.
 - duckstation-197 | Stop specializing on a flag when code size costs more than the branch | Each bool template parameter doubles the number of instantiations. (also: TigerBeetle, zstd)
@@ -72,6 +72,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-145 | Express a data conversion as a list of primitive operations and optimise the list before running it | Instead of hand-writing one routine per format pair, describe a conversion as a short program of primitive ops (read, convert type, linear transform, dither, clamp, swizzle, write) with per-component…
 - ffmpeg-146 | Enumerate every kernel variant the pipeline can request and generate exactly those | Rather than guessing which specialisations to hand-write, run the pipeline builder over all supported inputs, record the set of distinct kernel signatures, and generate one specialised kernel per signature…
 - ffmpeg-147 | Enable autovectorisation and feed the compiler the facts it needs | Turn the vectoriser on for the code base, then give it no-alias guarantees, alignment and value-range facts, and write reference kernels as simple loops over small fixed arrays.
+- fftw-020 | Generate straight-line kernels and simplify them symbolically | Write a small program that evaluates the algorithm on symbols, builds an expression graph, simplifies it and prints code.
+- fftw-021 | Order straight-line code by cutting its dependency graph in halves | For long blocks without branches, split the dependency graph into an input half and an output half, order each half recursively and emit one after the other.
+- fftw-022 | Stop a compiler rewrite that makes generated code slower | If the compiler turns a kernel into something slower, block that one rewrite.
 - flycast-007 | Use the ABI that passes floats in FP registers | On soft-float ABIs every float argument and return value moves between FPU and integer registers at each call.
 - flycast-008 | Ship with aggressive optimization flags and without debug info | For hot numeric code, compile at `-O3` with vectorization, the frame pointer freed for use as a general register, no exceptions and no RTTI.
 - flycast-020 | Fully unroll loops whose trip count is a compile-time constant | When the iteration count is a template parameter, expand the loop body with macros into a chain of guarded calls.
@@ -88,6 +91,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-211 | Spill the register whose next use is furthest away | When registers run out, evicting the value needed latest minimises reloads.
 - flycast-212 | Recognise a long idiom and replace it with one operation | Guest compilers emit fixed instruction sequences for operations the guest CPU lacks.
 - flycast-215 | Specialise the parser per record type and continue through a function pointer | Use template parameters for the record layout so each vertex format compiles to straight-line code.
+- kfr-033 | Search for the shortest instruction sequence at build time | When a fixed transformation must be composed of a small set of cheap primitives, let a build-time search find the minimum chain.
 - liquiddsp-052 | Make the build select hand-vectorized kernel sources per target ISA | When a project ships hand-vectorized implementations of a kernel, the build system must choose the variant matching the target (including every target name that has the ISA, and the widest available) instead…
 - liquiddsp-053 | Detect SIMD support at configure time with header and compile tests | Probe the toolchain at configure time, by checking intrinsic headers or compiling a small intrinsic test program, and enable the vectorized code paths automatically when the test passes, rather than…
 - liquiddsp-055 | Enable instruction sets per source file when dispatching at runtime | When a binary contains kernels for several ISAs selected at runtime, enable each extension only in the file that implements it, using a target pragma or attribute, instead of adding every ISA flag to the…
@@ -115,7 +119,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-021 | Compile validation checks out of release builds | Defensive checks on internal invariants cost a compare, a branch and exception-handling code on every call.
 - mesen2-044 | Lift loop-invariant mode flags into template parameters | If an inner loop tests flags that cannot change for the whole call, branch once outside the loop and call a version compiled for that exact combination.
 - mesen2-050 | Force-inline tiny hot helpers and single-call-site functions | The compiler's inliner works from heuristics and often leaves small accessors and once-called stage functions out of line, especially across translation units.
-- mesen2-051 | Split cold paths out of a hot function | Move large, rarely taken blocks (end-of-line processing, DMA transfers, slow modes) into separate non-inlined functions.
+- mesen2-051 | Split cold paths out of a hot function | Move large, rarely taken blocks (end-of-line processing, DMA transfers, slow modes) into separate non-inlined functions. (also: PFFFT)
 - mesen2-059 | Turn off runtime hardening in the hot module and default to LTO | Stack-cookie checks and control-flow-guard instrumentation add work to every function call and indirect call.
 - mesen2-060 | Make the PGO training run look like real use | Profile-guided optimization only knows the code paths the training run exercised.
 - mesen2-061 | Compile out development-only checks in release builds | Invariant checks that insert into a set or hash a string on every call help during development but are pure overhead once the code is stable.
@@ -124,7 +128,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-090 | Turn off safety instrumentation and frame pointers in release builds | Compiler security checks (MSVC `/sdl`), inlining limited to explicitly marked functions, and kept frame pointers each cost a little on every call.
 - mesen2-091 | Turn a runtime constant into a template parameter and pick the instance once | If a value such as a scale factor is fixed for the lifetime of an object but read in the innermost loop, make it a template parameter.
 - mesen2-092 | Pass call-site facts as template flags to strip branches from shared hooks | When one hook function serves several callers and each caller already knows which subset of the work applies, add a compile-time flag parameter with a default value.
-- mesen2-122 | Turn a runtime mode flag into a template parameter | If a hot function takes a boolean that its caller always knows at compile time, make it a template parameter instead.
+- mesen2-122 | Turn a runtime mode flag into a template parameter | If a hot function takes a boolean that its caller always knows at compile time, make it a template parameter instead. (also: PFFFT)
 - mesen2-124 | Put hot helper bodies in the header so they can inline | The compiler can only inline a function whose body it can see.
 - mesen2-126 | Reselect a specialized function pointer when the mode changes | If a hot operation takes a parameter that changes rarely, such as a speed setting, generate one unrolled version per value.
 - mesen2-127 | Put a hot loop and its callees in the same translation unit | If a driver loop lives in one source file and the per-step functions live in another, every step is an opaque call.
@@ -169,6 +173,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-233 | Allow the compiler to fuse multiply-add | Some compilers keep `a*b+c` as two rounded operations by default.
 - pcsx2-234 | Build constant tables at compile time | Tables filled by an `InitVectors()` call at startup cost init time, depend on init order, and cannot live in read-only memory.
 - pcsx2-287 | Run a backward liveness pass and fold known constants before emitting code | Before generating code for a block, walk it backwards and record, per instruction, which registers are used later and where each is last used.
+- pffft-019 | Reshape a kernel when the compiler runs out of registers | If a kernel is much slower than its instruction count suggests, look for spills in the compiled code.
 - ppsspp-008 | Compile a format descriptor into a step-function list, and cache it | Interpreting a format description per element means re-testing the same flags millions of times. (also: memcached)
 - ppsspp-035 | Normalize cache keys so irrelevant bits don't create variants | If a cache key includes fields that have no effect in the current mode, you get duplicate entries and repeated expensive builds.
 - ppsspp-046 | Make sure the optimizer and fast paths are actually on | Build settings fail silently: an `-O2` that never reaches the compiler, or a library's fast path gated on GCC-only macros that MSVC never defines. (also: liquid-dsp, Opus, CMSIS-DSP)

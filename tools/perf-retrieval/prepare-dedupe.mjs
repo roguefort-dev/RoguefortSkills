@@ -19,7 +19,9 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'ffmpeg', prefix: 'ffmpeg', name: 'FFmpeg', url: 'https://github.com/FFmpeg/FFmpeg', license: 'LGPL-2.1-or-later' },
+  { repo: 'kfr', prefix: 'kfr', name: 'KFR', url: 'https://github.com/kfrlib/kfr', license: 'GPL-2.0-or-later' },
+  { repo: 'fftw', prefix: 'fftw', name: 'FFTW', url: 'https://github.com/FFTW/fftw3', license: 'GPL-2.0-or-later' },
+  { repo: 'pffft', prefix: 'pffft', name: 'PFFFT', url: 'https://github.com/marton78/pffft', license: 'BSD-style (FFTPACK)' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 
