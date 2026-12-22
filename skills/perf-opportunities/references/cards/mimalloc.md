@@ -83,12 +83,12 @@ Watch out: Every adaptive rule can oscillate or lock in. Clamp it, let it decay,
 Seen in mimalloc: d8a81d3b4f 2026-09-18 Adds the score per page queue: +16 when a cross-thread free revives a full page, -1 otherwise, maximum 256, and score >> 5 as a bonus of up to 8 extra retained pages. • 902849a6ea 2026-09-28 Changes the increment to 8.
 
 ### mimalloc-018 — Recycle rare heavy objects through a few atomic slots
-Lens: caching · Source: mimalloc
+Lens: caching · Source: mimalloc · Also: QuestDB
 Principle: Keep a small fixed array of pointers. To release an object, put it in an empty slot with compare-and-swap; to acquire one, take it out of a full slot in the same way. If no slot fits, use the normal slow path.
 Why it is faster: Objects such as thread metadata are expensive to create (system call, page faults) but needed at a low rate. A list would need protection against the ABA problem; with single slots there are no links to protect. The plain load before the atomic makes the scan cheap, and the array bounds the memory kept.
 Applies elsewhere: Web / backend: Keep a handful of spare workers, canvases or large ArrayBuffers for reuse. • Native / systems: Thread stacks, big scratch buffers, compression contexts, regular-expression match data. • Audio / DSP / graphics: Reuse FFT plans or convolution engines when voices start and stop. • Embedded: A few spare task control blocks or DMA descriptors.
-Watch out: This suits a low rate only, because all threads scan the same slots from the start. A wider per-thread cache of whole segments was put behind an option that was off by default (b86c851cca) and later removed (6c91c75b14), so check that a cache really earns its memory.
-Seen in mimalloc: 6e5788d076 2022-04-07 Adds an 8-entry cache of thread metadata for programs that create and destroy many OS threads. • 0174d19af3 2023-04-15 Raises it to 16 entries. • f17ddc3395 2024-06-03 Raises it to 32 entries.
+Watch out: This suits a low rate only, because all threads scan the same slots from the start. A wider per-thread cache of whole segments was put behind an option that was off by default (b86c851cca) and later removed (6c91c75b14), so check that a cache really earns its memory. Objects can stay in place with an owner field that changes from free to the own number; leaks show, further arrays can be linked.
+Seen in mimalloc: 6e5788d076 2022-04-07 Adds an 8-entry cache of thread metadata for programs that create and destroy many OS threads. • 0174d19af3 2023-04-15 Raises it to 16 entries. • f17ddc3395 2024-06-03 Raises it to 32 entries. • Also seen in QuestDB (questdb-085): 285c9ffd4d 2017-10-13 The pool of table readers keeps 32 places for each entry, takes one with a compare-and-swap on an array of owners, and links another entry when all are taken.
 
 ### mimalloc-020 — Index small keys directly to the object, not to the bucket
 Lens: lookup-tables · Source: mimalloc

@@ -1,4 +1,4 @@
-# Lens: caching (285 techniques)
+# Lens: caching (287 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -9,7 +9,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-030 | Do not invalidate a cache for a key that cannot exist | A lookup that misses often refreshes its source in case it is stale.
 - aeron-064 | Copy invariant values and OS query results into the hot object | If a value never changes after setup (a configuration limit, an initial id, a socket option, an environment variable), read it once and store it in a final field of the object that uses it on the hot path. (also: PCSX2, NATS, Faiss)
 - aeron-065 | Let a single writer keep derived state locally and update it incrementally | When one thread is the only mutator of a structure, it can keep its own copies of derived values (current partition, term base position, offset) and update them by known deltas on rare events, instead of… (also: crossbeam)
-- aeron-066 | Check against a local snapshot of another thread's value, and refresh it only when exhausted | Instead of reading a counter another core writes on every check, keep a local copy (the last limit seen, the last status message sent) and validate against it. (also: Folly, Valkey)
+- aeron-066 | Check against a local snapshot of another thread's value, and refresh it only when exhausted | Instead of reading a counter another core writes on every check, keep a local copy (the last limit seen, the last status message sent) and validate against it. (also: Folly, Valkey, QuestDB)
 - aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt, LuaJIT)
 - brotli-032 | Use the previous block's model for the next block instead of building one first | When neighbouring blocks have similar statistics, process a block with the model derived from the block before it while collecting counts for the next.
 - brotli-033 | Cache the result of accessors that return a fresh copy on each call | Some language features look like field reads but clone an array every time, such as listing the values of an enum.
@@ -126,7 +126,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-065 | Keep the cache warm across restarts with a file-backed arena and one-pass pointer fixup | Place the item arena in a shared mmap of a memory-backed file.
 - mesen2-098 | Memoize per-key match results, and skip empty ranges in bulk | When each item has to be checked against a long rule list, and the same items come up again and again, cache the list of matching rules per item key, including "no matches".
 - mimalloc-017 | Let a saturating score decide how much to keep warm | Raise a small counter by several points when keeping an entry paid off and lower it by one when it did not.
-- mimalloc-018 | Recycle rare heavy objects through a few atomic slots | Keep a small fixed array of pointers. To release an object, put it in an empty slot with compare-and-swap; to acquire one, take it out of a full slot in the same way. If no slot fits, use the normal slow path.
+- mimalloc-018 | Recycle rare heavy objects through a few atomic slots | Keep a small fixed array of pointers. To release an object, put it in an empty slot with compare-and-swap; to acquire one, take it out of a full slot in the same way. If no slot fits, use the normal slow path. (also: QuestDB)
 - nats-071 | Private per-thread caches invalidated by a global generation counter | Give each reader its own lock-free cache. (also: libvips)
 - nats-072 | Know when a cache does not pay: skip negatives, opt out under churn, drop unbounded memos | Cache only results likely to be reused. Do not cache negative results for sprayed keys, let high-churn or low-hit structures disable caching, remove memoization keyed by unbounded input when recomputing is…
 - nats-073 | Evict before inserting, evict minimally, recycle the evicted entry, and let one pruner run | When a bounded cache is full, evict first and then insert, so the new entry cannot be its own victim.
@@ -194,6 +194,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-116 | Precompute at build or plan time what execution keeps asking | Turn repeated questions into precomputed answers: membership bitmaps, flags discovered by an earlier pass, and invariant output prefixes, computed once before the hot phase.
 - postgresql-117 | Persist a snapshot of hot cache entries for warm starts | Save a file with the cache entries every new process needs, and load it at startup instead of rebuilding them from source tables.
 - postgresql-118 | Carry hot reference data with the object that needs it | Embed small, frequently consulted data in the object that is checked against it, such as a snapshot holding its live subtransaction IDs, so checks don't reach into a shared or on-disk structure.
+- questdb-041 | Join dictionary columns by translating the codes, not by comparing text | Two tables can hold the same text under different codes.
+- questdb-042 | Keep the bounds of the last time bucket and test them first | When rows come nearly in time order, the next one usually falls in the same day, month or hour as the last.
 - re2-038 | When a rebuildable cache fills up, drop all of it and keep only the live entries | If every entry can be recomputed and the working set shifts over time, skip per-entry recency tracking.
 - re2-040 | Cache the set-up result per small context, not per call | If the initial state of a computation depends only on a handful of context bits, index a small table by those bits and fill each slot on first use.
 - redis-103 | Precompute frequent output fragments once and reference them | Very common outputs (status replies, small integers, length headers such as `$3\r\n` and `*2\r\n`, frequently emitted commands) should be built once at startup and copied or referenced, not formatted per reply. (also: Aeron, NATS, Netty)
@@ -245,7 +247,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-084 | Keep a small bounded cache of parsed or compiled objects, keyed by input identity | When the same input is parsed, compiled or opened repeatedly, keep the last few results in a tiny cache with LRU replacement.
 - sqlite-085 | Cache large reassembled values, with invalidation scoped as narrowly as possible | When an expensive-to-build value (a large blob gathered from many pages) is often read more than once, cache the last one keyed by its location, only above a size threshold, and restrict the cache to cases…
 - sqlite-086 | Guess with a tiny hint, verify cheaply, fall back to the full search | Put a very small hint structure in front of an expensive lookup: a cached list of positions from an earlier walk, a likely next position, or a 16-entry hash-indexed array of likely slots. (also: LuaJIT, EnTT)
-- sqlite-087 | Validate a cache with a cheap version stamp instead of discarding it | Attach a change counter or generation number to cached data. (also: PostgreSQL, mGBA)
+- sqlite-087 | Validate a cache with a cheap version stamp instead of discarding it | Attach a change counter or generation number to cached data. (also: PostgreSQL, mGBA, QuestDB)
 - sqlite-088 | Invalidate narrowly, and not at all when nothing relevant changed | Scope invalidation to the data actually affected, and skip it when an update provably leaves cached results valid (the value is unchanged, or the change cannot affect the cached result). (also: PostgreSQL)
 - sqlite-089 | Delete caches whose upkeep costs more than recomputation | Every cache taxes the writers that keep it valid and adds code and bugs. (also: jemalloc, FFmpeg, esbuild)
 - sqlite-090 | Make cache eviction aware of write cost and memory pressure | When choosing a victim, prefer entries that are clean or cheap to drop.
@@ -254,7 +256,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-041 | Keep the automaton states of the shared prefix | When an automaton runs over sorted, prefix-compressed keys, keep the state after each byte in a stack.
 - tigerbeetle-065 | Cache only data that gets re-read, and allow zero-size caches | Rank data types by temporal locality and expected hit rate.
 - tigerbeetle-066 | Store both fence keys and checksums for every child in the index block | Make one index block list, for each data block, its address, checksum, minimum key and maximum key.
-- tigerbeetle-067 | Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it | If you need a Bloom filter, use a split-block design (all bits for a key in one 256-bit block, tested with one vector op). (also: ClickHouse)
+- tigerbeetle-067 | Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it | If you need a Bloom filter, use a split-block design (all bits for a key in one 256-bit block, tested with one vector op). (also: ClickHouse, QuestDB)
 - tigerbeetle-068 | Probe cached state synchronously, go async only on a miss, and resume where the probe stopped | Before scheduling asynchronous I/O, walk the lookup path using only what is already in memory (object cache, key range, memtable, cached index, filter and data blocks).
 - tigerbeetle-070 | Cache whole objects once, at the layer that understands them, with an eviction stash | Put one fixed-size cache at the object level, above all the internal trees, instead of a cache per tree.
 - tigerbeetle-071 | Don't let a cache duplicate data that is already held elsewhere | If recent writes already sit in an in-memory buffer, look there first instead of copying every write into the cache too.

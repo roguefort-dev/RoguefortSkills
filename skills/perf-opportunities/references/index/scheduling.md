@@ -1,4 +1,4 @@
-# Lens: scheduling (194 techniques)
+# Lens: scheduling (196 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -147,6 +147,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - polars-104 | Divide the last pieces of work among all threads | With one large task per thread, the final tasks leave most threads idle.
 - polars-105 | Ask for memory before starting work, and wait for relief in progress | Operators reserve memory for state that cannot be spilled from one shared pool, before allocating.
 - polars-107 | Apply trivial steps inside the neighbouring stage | Renaming, reordering or adding constants does not deserve its own pipeline stage.
+- questdb-087 | Let the requesting thread wait briefly before it takes tasks back | A thread that split its query into tasks can also run them.
+- questdb-089 | Give the queue slot back before you run the task | If results may arrive in any order, a worker needs the queue slot only to learn what to do.
 - rayon-061 | Split work a little at first and split again only when a piece gets stolen | Give a parallel loop a small splitting budget, about one piece per worker, that halves at each split. (also: oneTBB)
 - rayon-062 | Let callers bound the piece length from below and above | Automatic splitting cannot see how much one item costs.
 - rayon-064 | Wake only as many sleepers as the awake idle threads cannot cover | When new jobs arrive, compare their number with the threads that are awake and already searching. (also: Eigen)

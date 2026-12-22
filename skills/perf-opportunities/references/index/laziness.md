@@ -1,4 +1,4 @@
-# Lens: laziness (435 techniques)
+# Lens: laziness (437 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -68,7 +68,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-312 | Pass the cheap handle, build the expensive object only on the slow path | If a function's fast path returns early without using a derived descriptor, pass the raw inputs and construct the descriptor only after the early return.
 - dragonfly-020 | Register a lock only when another task could see it | Work that starts at once and ends without a pause needs no entry in the lock table.
 - dragonfly-025 | Skip expensive storage for entries that expire soon | Before you move, compress or replicate an entry, look at its remaining life.
-- duckdb-049 | Evaluate each later step only on the rows still undecided | For `A AND B AND C`, evaluate B only on rows that passed A.
+- duckdb-049 | Evaluate each later step only on the rows still undecided | For `A AND B AND C`, evaluate B only on rows that passed A. (also: QuestDB)
 - duckdb-050 | Skip work whose result cannot change the output | Detect computations that are ignored or redundant (no-op updates, checks already done, reorders whose effect is never observed, re-renders of identical output), and choose a cheaper equivalent semantics when… (also: Seastar)
 - duckdb-051 | Skip pipeline phases whose output will not be used | Requests that only need metadata (describe, bind-only), objects that already exist, and re-executions of prepared plans should bypass the planning, binding or optimization phases they cannot benefit from.
 - duckdb-052 | Keep summary flags so one check stands for many items | Track per-block facts such as "nothing deleted here" or "all rows written by the same transaction". (also: Dragonfly)
@@ -328,6 +328,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-253 | Record a summary while producing data, and skip passes it rules out | If later passes each act on only a few kinds of element, have the producer OR a bitmask of the kinds it emitted. (also: FFmpeg, Mesen2, zstd)
 - ppsspp-258 | Re-validate cached results by hash only when the invalidation is ambiguous | Store a cheap hash of the source each cached artifact was derived from.
 - ppsspp-277 | Cache expensive layout results, and look them up without allocating | Word wrapping measures every prefix, so re-running it every frame is wasteful.
+- questdb-026 | Read minimum, maximum, first and last of a sorted column from its ends | If a column is stored in order, its minimum is the first value and its maximum the last one.
+- questdb-027 | Scan backward when only the last rows are wanted | A request for the last N matching rows can read from the end, stop after N matches, and then turn the result around.
 - re2-033 | Build a huge transition table one visited edge at a time | When a state machine could have exponentially many states but any one input visits few of them, start with an empty table and compute an edge the first time it is followed.
 - re2-036 | Drop laziness for facts that are cheap or always needed | A lazy field costs a guard and a check at every access.
 - redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown, HAProxy, Varnish, ripgrep, Folly, Jolt Physics, Box2D, PPSSPP, fmt, Faiss, Valkey)

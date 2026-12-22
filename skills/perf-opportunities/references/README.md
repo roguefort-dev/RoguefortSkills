@@ -1,24 +1,24 @@
 # Technique library
 
-6655 distinct optimization techniques mined from the commit histories of 93 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (4718 cross-project duplicates folded).
+6678 distinct optimization techniques mined from the commit histories of 94 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (4795 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 929 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 435 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
-| amortization | 183 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 285 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| algorithms | 939 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 437 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| amortization | 185 | Batching, bulk operations, incremental work spread over time, growth policies. |
+| caching | 287 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 148 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 250 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 674 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| branching-fast-paths | 251 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 676 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 217 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 327 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 572 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| simd | 328 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 573 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 409 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 481 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 194 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| scheduling | 196 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 285 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 199 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
@@ -103,6 +103,7 @@
 | Polars | polars | 38 |
 | PostgreSQL | postgresql | 124 |
 | PPSSPP | ppsspp | 192 |
+| QuestDB | questdb | 23 |
 | Rayon | rayon | 46 |
 | RE2 | re2 | 58 |
 | Redis | redis | 164 |

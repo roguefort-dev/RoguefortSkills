@@ -19,12 +19,12 @@ Watch out: Only for one constant window and an idempotent operation or careful n
 Seen in Polars: 5eaa754176 2026-10-26 Rolling min and max without weights use a van Herk style block scan, with prefix and suffix results per window-sized block, instead of a deque of candidates.
 
 ### polars-004 — Keep a queue of candidates for windows that only move forward
-Lens: algorithms · Source: Polars
+Lens: algorithms · Source: Polars · Also: QuestDB
 Principle: When window starts and ends never move backwards but sizes vary, keep indices of values that can still win, in winning order. Drop beaten candidates when a value enters and expired ones when the window moves.
 Why it is faster: Every index is pushed once and popped at most once, so all windows together cost linear time even if they overlap heavily. Rescanning costs the sum of the window sizes.
 Applies elsewhere: Web / backend: Rate-limit or latency windows bounded by time stamps instead of counts. • Native / systems: Sliding-window minimum RTT, scheduler deadline windows. • Audio / DSP / graphics: Envelope followers with variable look-ahead; scanline depth ranges. • Embedded: Bounded ring buffer version: the queue never exceeds the largest window.
 Watch out: If any start or stop moves backwards the result is silently wrong, so check or sort first. NaN must have a fixed place in the order. Measured for this catalogue on a Ryzen 9 7900X: for fixed windows, block scans were 1.5x to 5x faster from width 16 on; for changing windows over random data, rescanning when the minimum left was 1.1x to 1.9x faster.
-Seen in Polars: a71ebb2ba4 2025-03-15 Rolling min and max use a monotonic deque of indices, giving linear time, including input with nulls. • 99f0e433d4 2026-01-20 The same structure returns the position instead of the value for grouped `arg_min` and `arg_max`. • 3dab4c47fa 2026-06-30 Extended to picking a value by the extremum of another column; the stated precondition is that window starts and ends never decrease.
+Seen in Polars: a71ebb2ba4 2025-03-15 Rolling min and max use a monotonic deque of indices, giving linear time, including input with nulls. • 99f0e433d4 2026-01-20 The same structure returns the position instead of the value for grouped `arg_min` and `arg_max`. • 3dab4c47fa 2026-06-30 Extended to picking a value by the extremum of another column; the stated precondition is that window starts and ends never decrease. • Also seen in QuestDB (questdb-017): 3066500151 2024-11-26 Window functions for `max` and `min` keep a queue of ordered candidates in a ring buffer for frames that begin at a fixed distance, in place of a scan of the frame.
 
 ### polars-005 — Find order statistics by sampling a bracket and copying only what falls in it
 Lens: algorithms · Source: Polars · Also: Dragonfly
@@ -179,12 +179,12 @@ Watch out: Decide what infinity should give: here it yields NaN, while a direct 
 Seen in Polars: 5ae1a1cdd1 2025-10-29 Rolling variance and higher moments insert 0.0 for non-finite values and count them, so a NaN leaving the window no longer forces a full recomputation; the output is NaN while the count is above zero.
 
 ### polars-070 — Widen small integers inside the loop and select zero for missing values
-Lens: simd · Source: Polars
+Lens: simd · Source: Polars · Also: QuestDB
 Principle: Sum 8- and 16-bit values straight into a wide accumulator, and turn a missing value into the neutral element with a select. No converted copy of the input is made, and there is no branch on validity.
 Why it is faster: Converting the column first writes and then reads a temporary several times the input's size. The compiler vectorises the widening add directly, and the select keeps the loop free of unpredictable branches.
 Applies elsewhere: Web / backend: Totals over byte or short typed arrays without mapping to a new array. • Native / systems: Histogram totals, byte-frequency sums, checksum loops. • Audio / DSP / graphics: Energy of 16-bit PCM into 64 bits; sum of absolute differences on 8-bit pixels. • Embedded: Average 12-bit ADC readings straight from the DMA buffer.
-Watch out: The slot under a missing value is still read, so it must be readable memory. For float data use a real select, because multiplying by zero turns NaN or infinity into NaN. Measured for this catalogue on a Ryzen 9 7900X: without wide vector instructions it only tied with a test per value, 0.8x to 1.4x, unless validity was random; at 99% missing, walking the set bits was far faster.
-Seen in Polars: e79f01007f 2026-06-25 Sums of small integer columns are folded straight into 64-bit integers, upcasting in the loop, and nulls select zero instead of taking a branch.
+Watch out: The slot under a missing value is still read, so it must be readable memory. For float data use a real select, because multiplying by zero turns NaN or infinity into NaN. Measured for this catalogue on a Ryzen 9 7900X: without wide vector instructions it only tied with a test per value, 0.8x to 1.4x, unless validity was random; at 99% missing, walking the set bits was far faster. For a minimum select the largest value of the type, for a maximum the smallest one.
+Seen in Polars: e79f01007f 2026-06-25 Sums of small integer columns are folded straight into 64-bit integers, upcasting in the loop, and nulls select zero instead of taking a branch. • Also seen in QuestDB (questdb-044): 8d15e315e5 2020-03-23 The vectorised sum, average, minimum and maximum over whole columns choose a neutral value for null lanes and count the other lanes from the mask. • 5cc1777f0e 2026-11-26 The plain C++ versions add a selected value. For floating point the neutral value is negative zero, which leaves every sum unchanged, and the select stays out of the chain of additions.
 
 ### polars-071 — Compute values and the validity mask in two separate loops
 Lens: simd · Source: Polars
@@ -195,12 +195,12 @@ Watch out: The value under a cleared bit must still be defined if anyone compare
 Seen in Polars: a1ff7ee8ba 2024-05-25 Numeric forward and backward fill scan plain values first, then build the bitmap from the number of leading nulls as one constant run plus a run of ones.
 
 ### polars-072 — Count UTF-8 characters by counting non-continuation bytes
-Lens: simd · Source: Polars
+Lens: simd · Source: Polars · Also: QuestDB
 Principle: The number of code points equals the number of bytes that are not of the form 10xxxxxx. Count those in bulk instead of decoding, using byte-wide counters per block.
 Why it is faster: Decoding branches on each lead byte. The byte test is one signed comparison, so a full vector of bytes is handled per step, and 8-bit counters keep the most lanes. Blocks shorter than 256 bytes cannot overflow a byte counter.
 Applies elsewhere: Web / backend: Enforce a character limit on UTF-8 bodies before decoding. • Native / systems: Column positions in compilers and editors, cursor movement in terminals. • Audio / DSP / graphics: Lay out captions: count glyph-bearing bytes before shaping. • Embedded: Truncate text for a display at a character boundary with no tables.
 Watch out: This counts code points, not user-perceived characters. On invalid UTF-8 the two methods disagree. Measured for this catalogue on a Ryzen 9 7900X: for strings of about 12 ASCII bytes it ran at 0.85x to 1.01x of stepping by character; counting in 8-byte words was faster there.
-Seen in Polars: e8663dd2d1 2026-10-15 `len_chars` subtracts continuation bytes, summing 8-bit lanes in blocks of 128, then words of 8, then the overlapping last 8 bytes; short inline strings are done with one 128-bit mask and a bit count. • c6dfa94b3f 2026-01-21 Turning a character index into a byte index counts code point starts 16 bytes at a time and skips the bulk loop when the index is small; an index at or past the byte length returns at once.
+Seen in Polars: e8663dd2d1 2026-10-15 `len_chars` subtracts continuation bytes, summing 8-bit lanes in blocks of 128, then words of 8, then the overlapping last 8 bytes; short inline strings are done with one 128-bit mask and a bit count. • c6dfa94b3f 2026-01-21 Turning a character index into a byte index counts code point starts 16 bytes at a time and skips the bulk loop when the index is small; an index at or past the byte length returns at once. • Also seen in QuestDB (questdb-061): dcd021bb30 2024-04-26 Computes the length of a text column value by testing eight bytes in one word. • 7805cf5970 2024-11-25 Returns the byte length at once when the ASCII flag of the value is set.
 
 ### polars-077 — Edit the shared byte buffer directly when lengths do not change
 Lens: memory-layout · Source: Polars · Also: ClickHouse

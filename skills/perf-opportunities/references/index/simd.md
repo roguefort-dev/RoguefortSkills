@@ -1,10 +1,10 @@
-# Lens: simd (327 techniques)
+# Lens: simd (328 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. (also: Folly, hashbrown, Jolt Physics, Dragonfly)
+- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. (also: Folly, hashbrown, Jolt Physics, Dragonfly, QuestDB)
 - abseil-082 | Choose sentinel byte values so every state test is one instruction | When a byte array encodes several states, pick the bit patterns from the tests you will run on it, not from an enum counter. (also: hashbrown)
 - abseil-083 | Search eight bytes with integer arithmetic and accept rare false hits | Finding the bytes equal to a value inside a word needs only XOR, subtract and AND. (also: hashbrown)
 - abseil-084 | Change letter case with one range check and an XOR so compilers can vectorize it | Upper and lower case differ in one bit. Subtract an offset that moves the 26 letters to the bottom of the signed byte range, do a single signed compare, and XOR the case bit where it is true.
@@ -148,7 +148,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-069 | Split a vector into both output sides with one permute and two overlapping full-width stores | A partition usually packs the accepted lanes for one output and the rejected lanes for the other.
 - highway-070 | Sort small arrays as a matrix: sort the columns with a network, then merge the rows | Treat a short array as rows of vector width.
 - highway-072 | Let sloppy vector stores overrun into a small staging buffer, then bulk-copy to the exact destination | Fast variable-length output writes a full vector and advances by the number of valid lanes. (also: Embree)
-- highway-073 | Count matches in narrow lanes and widen only just before they can overflow | A vector comparison produces all-ones, which is -1 as an integer. (also: simdutf, CRoaring, Embree)
+- highway-073 | Count matches in narrow lanes and widen only just before they can overflow | A vector comparison produces all-ones, which is -1 as an integer. (also: simdutf, CRoaring, Embree, QuestDB)
 - highway-074 | Find the position of an extreme value by tracking a block number per lane | To find the index of the minimum, keep the best value and the number of the block that supplied it in each lane.
 - highway-075 | Build the offset-by-one vector from two registers instead of loading it again | Comparing each element with its neighbour needs the vector at i and the one at i+1. (also: simdutf)
 - highway-076 | Pack two results into one horizontal sum by giving each lane a combined weight | A horizontal sum is linear, so one sum can return several facts if they occupy separate bit ranges.
@@ -237,9 +237,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pffft-020 | Vectorise across independent subproblems instead of inside one | Split the input into as many interleaved subproblems as there are SIMD lanes, run the plain scalar algorithm with every variable replaced by a vector, then combine with one transpose-and-merge step.
 - pffft-021 | Use wider registers by pairing two rows, keeping the narrow layout | To benefit from registers twice as wide without changing the data format, load two consecutive narrow vectors, or a real and imaginary pair, into one register and run the same kernel on both. (also: BLAKE3, OpenBLAS)
 - pffft-022 | Move register halves through load and store ports, not the shuffle port | Rearranging data between vectors can often be done by loading or storing half-registers at the right addresses.
-- polars-070 | Widen small integers inside the loop and select zero for missing values | Sum 8- and 16-bit values straight into a wide accumulator, and turn a missing value into the neutral element with a select.
+- polars-070 | Widen small integers inside the loop and select zero for missing values | Sum 8- and 16-bit values straight into a wide accumulator, and turn a missing value into the neutral element with a select. (also: QuestDB)
 - polars-071 | Compute values and the validity mask in two separate loops | Instead of producing optional results one at a time, write all plain values in one loop and build the validity bits in another, using what you know about their shape.
-- polars-072 | Count UTF-8 characters by counting non-continuation bytes | The number of code points equals the number of bytes that are not of the form 10xxxxxx.
+- polars-072 | Count UTF-8 characters by counting non-continuation bytes | The number of code points equals the number of bytes that are not of the form 10xxxxxx. (also: QuestDB)
 - ppsspp-015 | SWAR: process several small values in one machine word | When data elements are 8 or 16 bits wide, load two or four of them into a 32-bit register and apply shifts and masks that act on every lane at once.
 - ppsspp-057 | Keep short vectors in SIMD registers and move them whole | Programs that work on 2–4-wide vectors should hold each vector in one SIMD register and load or store it with one wide or multi-register transfer.
 - ppsspp-103 | SIMD for bulk sample and pixel format conversion | Format conversion loops (integer↔float, bit-field unpacking, scaling) apply the same few operations to every element. (also: DuckStation, Opus, VOLK)
@@ -257,6 +257,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-260 | Multiply by lane to keep a matrix in four registers | Splatting every matrix element into its own vector needs 16 registers for a 4x4 matrix, more than many targets can keep live, so the compiler spills and reloads every iteration.
 - ppsspp-276 | Shape coefficient vectors so results land in storage order | Shuffles can easily cost more than the arithmetic they feed.
 - ppsspp-293 | Pack color channels with multiply-add instead of shifts | To narrow packed channels, mask them, then use a 16-bit multiply-add whose constants shift and combine two fields in one instruction.
+- questdb-065 | Test a set of prefixes as pairs of mask and value | To ask whether a code begins with one of several prefixes, shift each prefix to its place and store it with a mask of the bits that count.
 - rayon-028 | Offer a byte-level scan for the ASCII-only case | Splitting text on Unicode whitespace has to decode characters and consult a property table.
 - re2-056 | While in the resting state, jump to the next interesting byte with a bulk search | If only one input value can leave the initial state, there is no point stepping through the others.
 - redis-130 | Process a word at a time (SWAR) and skip uniform words | Without vector instructions, ordinary 32/64-bit registers can still process 4-8 bytes per operation ("SIMD within a register").

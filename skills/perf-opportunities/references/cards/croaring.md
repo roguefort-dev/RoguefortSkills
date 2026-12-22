@@ -179,12 +179,12 @@ Watch out: Junk lanes are written past the valid values. Reserve slack or stop i
 Seen in CRoaring: a923b4ad40 2016-02-03 Prototype of the table decoder. • 8444c99d92 2016-02-03 Uses it for dense bitmaps, from 8192 values, "multiplying the decoding speed". • 51954635f7 2016-02-03 Keeps the bit loop beside it for bitmaps below that heuristic limit.
 
 ### croaring-035 — Narrow a search to one small block, then compare the whole block at once
-Lens: branching-fast-paths · Source: CRoaring
+Lens: branching-fast-paths · Source: CRoaring · Also: QuestDB
 Principle: Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left. Then find the position inside the block with a vector compare or a short counted loop. The array must be sorted.
 Why it is faster: The final halving steps of a binary search are coin flips for the branch predictor yet cover data in one cache line. A block compare replaces them with a fixed amount of work. Splitting in four halves the number of dependent rounds, since the three probes can load in parallel.
 Applies elsewhere: Web / backend: Sorted typed arrays used as compact maps benefit from ending the search with a short linear scan. • Native / systems: B-tree nodes: choose node size so the in-node search is one or two vector compares. • Audio / DSP / graphics: Breakpoint lookup in envelopes and lookup tables with 8 to 32 entries needs only the block compare. • Embedded: Even without SIMD, a counted loop over the last few entries avoids the unpredictable tail of the search.
 Watch out: The partial block at the end needs its own handling. Reading a full vector there runs past the array. Measured for this catalogue on a Ryzen 9 7900X: from 4096 to 65,536 keys, a plain branch-free search was 1.1x to 1.5x faster; this won clearly, 1.6x to 2.1x, only at 4 million keys in native builds.
-Seen in CRoaring: 4234f13f8d 2026-04-24 Reworked the membership search to end with 16 elements read in groups of four: about 33% faster on the membership benchmark and about 8% on real bitmaps. • 4ecb1ed5b6 2026-04-27 Halves over the last elements of blocks of 16, then compares the whole block at once, with vector or plain 64-bit code. • 77e42806fd 2026-04-29 Further rework of the membership test, titled "SIMD Quad". • e1a876949c 2026-05-01 The general binary search uses blocks of 16 and probes the quarter points.
+Seen in CRoaring: 4234f13f8d 2026-04-24 Reworked the membership search to end with 16 elements read in groups of four: about 33% faster on the membership benchmark and about 8% on real bitmaps. • 4ecb1ed5b6 2026-04-27 Halves over the last elements of blocks of 16, then compares the whole block at once, with vector or plain 64-bit code. • 77e42806fd 2026-04-29 Further rework of the membership test, titled "SIMD Quad". • e1a876949c 2026-05-01 The general binary search uses blocks of 16 and probes the quarter points. • Also seen in QuestDB (questdb-011): 6141f92657 2021-04-26 The search over 64-bit time stamps halves the range while it is longer than 65 elements and then scans up or down. • c8c0c8ccd7 2021-12-08 Fixed the treatment of equal values and of the ends of the range in this search.
 
 ### croaring-037 — Advance both merge cursors with comparison results
 Lens: branching-fast-paths · Source: CRoaring · Also: Rayon
@@ -243,12 +243,12 @@ Watch out: The carry between words is easy to lose when blocks are skipped. An a
 Seen in CRoaring: 1eccf090e4 2026-12-12 Uses the formula in vector form to count runs, for the decision between the bitmap and the run form. • 1d466abb51 2026-12-01 The scalar version with the same formula, checking a limit once per eight words.
 
 ### croaring-051 — Extract runs of ones by filling and clearing with add and subtract
-Lens: cpu-microopt · Source: CRoaring
+Lens: cpu-microopt · Source: CRoaring · Also: QuestDB
 Principle: To read intervals from a bitmap, find the first set bit, fill the zeros below it with `w | (w - 1)`, and find the first clear bit of that. Then `w & (w + 1)` removes the finished run. Full words are skipped while the run continues.
 Why it is faster: Each run costs two trailing-zero counts and a few arithmetic operations, regardless of its length. Carry propagation does the job of a loop over the bits.
 Applies elsewhere: Web / backend: Turn a selection bitmap into ranges for a virtual list or a range query. • Native / systems: Turn dirty-page or free-block bitmaps into extents for one I/O per run. • Audio / DSP / graphics: Convert coverage bits of a scanline into spans to fill. • Embedded: Convert a sector-changed bitmap into the fewest erase or write commands.
 Watch out: After skipping full words, the fill step does not need repeating, because the next word's low ones already belong to the run. Measured for this catalogue on a Ryzen 9 7900X: with runs of about 2 bits in a native build, visiting the set bits of the word XOR its shifted copy was 1.4x faster.
-Seen in CRoaring: a6d3ecfe06 2016-01-28 Introduced this extraction in the conversion from a bitmap to a run list.
+Seen in CRoaring: a6d3ecfe06 2016-01-28 Introduced this extraction in the conversion from a bitmap to a run list. • Also seen in QuestDB (questdb-064): b0f976f0d1 2026-01-28 Skips whole packs and whole bytes of bit-packed levels in place of decoding them one by one. • 5c98ed51fc 2026-03-04 The Parquet decoder walks the bitmap of definition levels by runs from trailing ones and zeros, copies or fills each run, and uses a bit count for skipped rows.
 
 ### croaring-052 — Precompute one word of a periodic pattern and stamp it
 Lens: cpu-microopt · Source: CRoaring

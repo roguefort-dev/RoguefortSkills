@@ -19,7 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'scylladb', prefix: 'scylladb', name: 'ScyllaDB', url: 'https://github.com/scylladb/scylladb', license: 'AGPL-3.0' },
+  { repo: 'questdb', prefix: 'questdb', name: 'QuestDB', url: 'https://github.com/questdb/questdb', license: 'Apache-2.0' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

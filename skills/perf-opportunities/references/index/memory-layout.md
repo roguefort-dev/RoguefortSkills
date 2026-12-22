@@ -1,4 +1,4 @@
-# Lens: memory-layout (572 techniques)
+# Lens: memory-layout (573 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -77,7 +77,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-062 | Do not store an allocator pointer in every small container | If all containers of a thread use the same allocator, get it from a thread-local variable.
 - dragonfly-066 | Separate the links of a graph from its large vectors | Store the neighbour lists together with a pointer to the vector.
 - duckdb-058 | Represent a filtered subset as an index list, not a copy | After filtering, keep the original data where it is and pass along a small array of surviving positions. (also: Polars)
-- duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes. (also: Polars, ClickHouse, Dragonfly)
+- duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes. (also: Polars, ClickHouse, Dragonfly, QuestDB)
 - duckdb-061 | Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid" | Track missing values in a side bitmap, not inside the values, and don't allocate the bitmap until the first NULL appears. (also: ClickHouse)
 - duckdb-062 | Use row-major layout for data accessed by key; give each row one contiguous heap area | Scans favour columns, but hash tables, sort payloads and spill buffers are accessed one key at a time.
 - duckdb-063 | Store variable-length values as one byte blob plus an offsets array; derive what you can | Lay variable-length items out back to back in a single buffer, with a separate array of end offsets. (also: NATS, Folly, Dragonfly)
@@ -254,7 +254,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-069 | Order matrix multiply loops so the innermost loop is unit-stride | For row-major matrices, use the i-k-j loop order: broadcast one element of the left matrix and accumulate it times a contiguous row of the right matrix into a contiguous output row, instead of a dot product… (also: CMSIS-DSP, OpenBLAS)
 - lmdb-029 | Write a length-prefixed slice from the middle of an array without copying | A record format wants a count followed by values, and the values already lie in a larger array. (also: uWebSockets)
 - lmdb-032 | Keep small offsets in key order and let the items lie in any order | Divide a page into an array of offsets that grows from the front and items that are added from the back.
-- lmdb-033 | Drop offsets and headers when all entries have the same size | If every key in a table has the same size and there is no separate value, store the keys as a plain array and keep the size once per table.
+- lmdb-033 | Drop offsets and headers when all entries have the same size | If every key in a table has the same size and there is no separate value, store the keys as a plain array and keep the size once per table. (also: QuestDB)
 - luajit-094 | Count events in a small table indexed by a hash of the address | To find hot spots, hash the address of the site into a small fixed array of narrow counters instead of storing one counter per site.
 - luajit-096 | Store the pointer the hot path needs and derive the others from it | If a record holds a reference to an object and the hot path always follows it to reach a second address, store that second address instead.
 - luajit-097 | Store the type tag inside the unused bit patterns of a double | A double has a huge number of not-a-number patterns, and hardware produces only one of them.
@@ -427,6 +427,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-225 | Flat layouts for compiler bookkeeping: arenas and flag arrays | Put variable-length records into one contiguous arena and refer to them by offset.
 - ppsspp-237 | Block-linked byte queue with per-block scanning | A byte queue made of linked fixed-size blocks appends and consumes in bulk without moving existing data.
 - ppsspp-284 | Shadow array indexed by address for block lookup | Mirror the guest address space with a parallel array of block handles, one slot per instruction.
+- questdb-068 | Use a table made for the exact key width, with zero as the empty mark | If the key fits into 2, 4 or 8 bytes, store key and value side by side in the slot and compare keys as one integer.
 - rayon-030 | Write parallel results straight into disjoint slices of the final buffer | If the result length is known, reserve the final buffer once and hand each worker the slice that matches its input range.
 - rayon-031 | Iterate over a view of the storage instead of a temporary list of references | If a container keeps its elements in one contiguous array, expose that array read-only and split it directly.
 - rayon-032 | Swap the roles of source and scratch buffer at each merge level | Instead of merging into scratch and copying back at each level, let every level merge from one buffer into the other.
@@ -482,7 +483,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-072 | Use a separate, flat format for data that lives entirely in memory | Formats built for disk (compressed blocks, restart points, a block cache) waste CPU when the data is fully RAM-resident.
 - scylladb-067 | Store only what can differ, and rebuild the rest | A general type often has a field that is the same for every entry of a certain table.
 - seastar-039 | Pack the discriminant into values the payload can never take | If a field's legal values leave gaps (null, small integers that are never valid pointers, low bits that alignment leaves zero, padding), store the variant tag or a flag in those gaps instead of a separate… (also: memcached, Varnish, Tokio, hashbrown)
-- seastar-040 | Link metadata with 32-bit indices instead of pointers | Inside a single array or arena, refer to other elements by a 32-bit index rather than a 64-bit pointer. (also: mimalloc, meshoptimizer, LuaJIT, Polars)
+- seastar-040 | Link metadata with 32-bit indices instead of pointers | Inside a single array or arena, refer to other elements by a 32-bit index rather than a 64-bit pointer. (also: mimalloc, meshoptimizer, LuaJIT, Polars, QuestDB)
 - seastar-042 | Keep big objects off small stacks, and size stacks to their need | In fiber or green-thread runtimes, give each stack only what its code needs, and move large buffers out of stack frames into members or one shared heap object. (also: ares)
 - simdjson-021 | Make readable slack past the end of the input part of the contract | Require (or guarantee) that a buffer is readable some fixed number of bytes past its logical end, so every wide load, word compare and block copy can over-read without a bounds check or a scalar tail loop.
 - simdjson-022 | Store a tree as one flat array of tagged fixed-width words in document order | Represent a nested structure as a single preallocated array of 64-bit words, each with a small type tag in the top bits and a payload (value, offset or index) below, written and read sequentially. (also: Tantivy)
@@ -528,7 +529,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-066 | Index only the entries that have data | A start-offset array with one entry per row is wasteful when most rows are empty.
 - tantivy-068 | Hold short lists fully decoded instead of giving each a block cursor | A streaming cursor over a compressed list carries decode buffers of a fixed size.
 - tantivy-069 | Choose the counting structure from the known key range | When the largest key is known before the scan, choose the container by it: replicated counters for a handful of keys, a flat array for thousands, a paged array for millions, and a hash map beyond that.
-- tantivy-070 | Allocate a direct-index table page by page | Split a large key range into pages of a fixed power-of-two size, and keep a directory of page pointers. (also: EnTT)
+- tantivy-070 | Allocate a direct-index table page by page | Split a large key range into pages of a fixed power-of-two size, and keep a directory of page pointers. (also: EnTT, QuestDB)
 - tantivy-071 | Use one collector with group numbers instead of an object per group | Nested grouping often clones a tree of collector objects for every group.
 - tantivy-072 | Buffer pairs by partition before touching per-group state | When rows hit many groups in random order, do not update the group state at once.
 - tantivy-073 | Start with a hash set and switch to a bitmap once it is dense | For a set of small integers with a known maximum, begin with a hash set.

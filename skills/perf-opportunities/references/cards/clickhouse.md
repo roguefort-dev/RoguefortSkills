@@ -3,12 +3,12 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### clickhouse-NNN " clickhouse.md
 
 ### clickhouse-002 — Presize before inserting one hash table into another in slot order
-Lens: algorithms · Source: ClickHouse
+Lens: algorithms · Source: ClickHouse · Also: QuestDB
 Principle: Walking table B in slot order and inserting into A sends keys to A in increasing hash order. If A must grow on the way, the keys crowd at the insertion front and chains get very long. Estimate how many keys of B are new from a small sample and grow A first.
 Why it is faster: With the same hash function, neighbouring slots of B map to neighbouring slots of A, so growth happens at the worst moment, when one part of A is dense and the rest empty. Checking 256 keys gives a good estimate of the final size without assuming that nothing overlaps.
 Applies elsewhere: Web / backend: Combining per-worker sets of ids. • Native / systems: Set union in compilers and linkers; any open-addressing table filled from another one. • Embedded: Merging two Robin Hood tables in fixed memory.
-Watch out: A different seed per table avoids the clustering too, but then hashes cannot be reused. The first cells of B are a fair sample only because hash order is random with respect to the keys. Measured for this catalogue on a Ryzen 9 7900X: for tables of one size it gained only 1.0-1.1x, 0.8x at 1,000 keys all in both; adding the smaller table to a 100 times larger one was 2.3x faster
-Seen in ClickHouse: 4ad5968c3b 2026-10-23 `HashSet::merge` samples up to 256 cells of the right side and resizes the left table to the expected size before inserting. The changelog reports that merging large `uniqExact` states became several times faster.
+Watch out: A different seed per table avoids the clustering too, but then hashes cannot be reused. The first cells of B are a fair sample only because hash order is random with respect to the keys. Measured for this catalogue on a Ryzen 9 7900X: in half-full tables of one size it ran at 0.97-1.12x from 100,000 keys and at 0.77-0.98x with 1,000; in tables up to 7/8 full whose keys are not all in both it was 3.75-361x as fast; adding the smaller table to a 100 times larger one was 1.89-2.83x as fast as this. If the target cannot grow first, take blocks of the source in a scattered order; this breaks the clusters too.
+Seen in ClickHouse: 4ad5968c3b 2026-10-23 `HashSet::merge` samples up to 256 cells of the right side and resizes the left table to the expected size before inserting. The changelog reports that merging large `uniqExact` states became several times faster. • Also seen in QuestDB (questdb-070): 5cc1777f0e 2026-11-26 Partial group maps are merged block by block, with the block position multiplied by a 64-bit golden-ratio constant and masked by the block count.
 
 ### clickhouse-003 — Merge partial counts only until no unseen group can reach the top k
 Lens: algorithms · Source: ClickHouse
@@ -275,12 +275,12 @@ Watch out: If the call throws, the slot stays empty, so restore it or discard th
 Seen in ClickHouse: 8e28f07661 2026-12-09 `ExpressionActions` moves columns to the function's arguments and back, except when a lazy function keeps them or a column is passed twice. The changelog gives about 8% for queries on small blocks with 16 threads.
 
 ### clickhouse-080 — Reserve a hash table from the size it reached last time
-Lens: allocation · Source: ClickHouse
+Lens: allocation · Source: ClickHouse · Also: QuestDB
 Principle: A recurring job usually produces about as many distinct keys as it did before. Store the final size under a hash of the job's shape and reserve that much on the next run, within a cap.
 Why it is faster: Growing by doubling moves every entry several times and touches fresh pages at each step. One reservation removes all of it. The lookup of the old size costs one small cache access per job.
 Applies elsewhere: Web / backend: Response buffers and result maps keyed by route or query template. • Native / systems: Compiler symbol tables per file, sized from the previous build. • Audio / DSP / graphics: Particle or voice pools sized from the previous scene load.
-Watch out: A stale hint over-allocates, so cap it and overwrite it after every run. A limit that stops the job early makes the reservation wasteful: skip it there. Measured for this catalogue on a Ryzen 9 7900X: with 8 rows per key it gained 0.98-1.27x; a remembered size ten times too large ran at 0.28-0.8x from 100,000 keys
-Seen in ClickHouse: 30f2a942c5 2022-03-30 Collects the sizes of `GROUP BY` hash tables in `HashTablesStatistics` and reserves them for later runs of the same query, also for two-level tables, with settings for the number of entries and the largest preallocation. • 006fdd32d4 2023-01-09 Uses the prediction only when the cached size is large enough, since preallocating for small tables did not pay. • 2797514bd2 2026-08-24 Streams the plan step straight into the hash for the statistics key; before, a copy of every large literal was built only to be hashed.
+Watch out: A stale hint over-allocates, so cap it and overwrite it after every run. A limit that stops the job early makes the reservation wasteful: skip it there. Measured for this catalogue on a Ryzen 9 7900X: with 8 rows per key it gained 0.98-1.27x; a remembered size ten times too large ran at 0.28-0.8x from 100,000 keys. With parallel parts, the median of their sizes is a hint that one odd part cannot spoil.
+Seen in ClickHouse: 30f2a942c5 2022-03-30 Collects the sizes of `GROUP BY` hash tables in `HashTablesStatistics` and reserves them for later runs of the same query, also for two-level tables, with settings for the number of entries and the largest preallocation. • 006fdd32d4 2023-01-09 Uses the prediction only when the cached size is large enough, since preallocating for small tables did not pay. • 2797514bd2 2026-08-24 Streams the plan step straight into the hash for the statistics key; before, a copy of every large literal was built only to be hashed. • Also seen in QuestDB (questdb-035): 67a2b481c6 2024-05-17 Parallel `GROUP BY` stores the median size of the partial maps and the merged size of each shard, and sizes the maps of the next run by them, within limits.
 
 ### clickhouse-081 — Destroy large result sets on several threads, and only if they own anything
 Lens: allocation · Source: ClickHouse

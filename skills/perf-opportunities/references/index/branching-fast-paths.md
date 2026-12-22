@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (250 techniques)
+# Lens: branching-fast-paths (251 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -21,7 +21,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - capnp-022 | Mark list positions with permanent dummy nodes instead of nullable pointers | A doubly linked list that always contains dummy nodes at its head, its tail and any named insertion point never has a null neighbour.
 - clickhouse-041 | Compare the field that differed last time first | When you only need to know whether two records differ, the order of the fields is free.
 - cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape. (also: Eigen)
-- croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left.
+- croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left. (also: QuestDB)
 - croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors. (also: Rayon)
 - croaring-038 | Compare whole blocks before merging element by element | Before single steps, test whether four values of one list all lie below the other list's next value, or whether the next four are equal on both sides.
 - croaring-042 | Duplicate a loop body so the branch history tells the cases apart | If a hard-to-predict branch depends on what happened in the last round, write one copy of the body for each previous outcome and jump between the copies.
@@ -88,7 +88,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fnl-010 | Turn a sign test into a +1/-1 factor and a mask with integer conversion | For a fraction with a known small range, truncating a shifted value to an integer gives 0 or -1.
 - folly-042 | Compare directly when a container holds at most one element | If a hash table has zero or one entries, answer a lookup by comparing with that entry and never compute the hash.
 - folly-043 | Let the find-first-set result double as the emptiness test | Counting trailing zeros of an empty mask can be defined to give the word width.
-- folly-044 | Choose branching or branch-free search by predictability and cache state | A branch-free binary search avoids mispredictions but makes each load wait for the previous comparison.
+- folly-044 | Choose branching or branch-free search by predictability and cache state | A branch-free binary search avoids mispredictions but makes each load wait for the previous comparison. (also: QuestDB)
 - folly-045 | Merge several validity checks into one compare | If a fast path has to verify initialisation, presence and bounds, keep one cached value whose default fails every check.
 - folly-047 | Check and copy short strings in one pass into stack space | For short inputs that nearly always need no change, copy while collecting a "found something special" flag.
 - folly-048 | Try a simple strict parser first and fall back to the general one | Handle the usual syntax with a small, direct parser.
@@ -196,6 +196,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT)
 - ppsspp-283 | Chain directly into the next compiled block inside the interpreter | Returning to an outer loop after every basic block costs a call, a lookup and a return.
 - ppsspp-287 | Generate the decoder as nested switches from the opcode tables | Table-driven decoding chases a pointer per level.
+- questdb-047 | Put the source of a merged row in the top bit of its index | A merge plan says for each output row where it comes from.
 - rayon-016 | Move the field every variant updates out of the variant | If all variants of an object do the same work most of the time and differ only in a rare final step, lift the shared part into a common field.
 - rayon-017 | Start reductions from an identity value instead of "nothing yet" | If an operation has a neutral element, such as 0 for sums or minus infinity for maxima, start each piece with it.
 - rayon-018 | Partition in small blocks by recording offsets without branching | Split partitioning into two steps for blocks of about a hundred elements.

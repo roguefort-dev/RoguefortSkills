@@ -211,12 +211,12 @@ Watch out: Older bit-scan instructions leave the result undefined for zero. The 
 Seen in Folly: ed5aad38cf 2026-03-06 F14 folded the slot mask into the branch as `firstSet < 14`: 1.49% faster finds on average, with inserts 0.51% slower. • 018c4904ee 2026-06-30 Cached the count in the mask iterator, so the following step does not compute it again.
 
 ### folly-044 — Choose branching or branch-free search by predictability and cache state
-Lens: branching-fast-paths · Source: Folly
+Lens: branching-fast-paths · Source: Folly · Also: QuestDB
 Principle: A branch-free binary search avoids mispredictions but makes each load wait for the previous comparison. A branching search speculates ahead. Offer both and pick by data: branch-free for hot, random lookups, and branching for cold or predictable ones.
 Why it is faster: A conditional move turns control dependence into data dependence. In cache, that saves about half a misprediction per level. Out of cache, speculation acts as a prefetcher and the branching form overlaps misses.
 Applies elsewhere: Web / backend: Skewed key popularity makes branches predictable and favours the plain form. • Native / systems: Provide a tag or parameter at the call site rather than a global switch. • Audio / DSP / graphics: Table lookups with slowly moving inputs are predictable. • Embedded: Cores without speculation always gain from fewer branches.
-Watch out: Benchmarks with uniformly random keys in a small hot array favour one side only. Test cold arrays and real key sequences too.
-Seen in Folly: 6426634a77 2026-11-30 Made branch-free search the default in the sorted vector types; a random lookup among 256 entries had cost about 5 mispredictions. • 68eba3ec57 2026-12-14 Restored the branching default two weeks later, because probe loads serialise for cold or predictable lookups; the branch-free form stayed as an option.
+Watch out: Benchmarks with uniformly random keys in a small hot array favour one side only. Test cold arrays and real key sequences too. Halve a length and move only the base, so the number of steps depends on the length alone.
+Seen in Folly: 6426634a77 2026-11-30 Made branch-free search the default in the sorted vector types; a random lookup among 256 entries had cost about 5 mispredictions. • 68eba3ec57 2026-12-14 Restored the branching default two weeks later, because probe loads serialise for cold or predictable lookups; the branch-free form stayed as an option. • Also seen in QuestDB (questdb-046): f88b088598 2021-07-09 Added branch-free lower and upper bounds with prefetch of both next middles for searches in index blocks and row lists.
 
 ### folly-045 — Merge several validity checks into one compare
 Lens: branching-fast-paths · Source: Folly

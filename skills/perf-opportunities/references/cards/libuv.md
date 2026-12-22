@@ -323,12 +323,12 @@ Watch out: Mixing synchronous and batched ops on the same object needs care abou
 Seen in libuv: 3ecce91410 2024-03-21 `EPOLL_CTL_DEL` reverted to a direct `epoll_ctl` call in `uv__platform_invalidate_fd` and in the stale-event path; `uv__epoll_ctl_prep` now asserts the op is ADD or MOD.
 
 ### libuv-096 — Make one read syscall per request and return the partial result
-Lens: io · Source: libuv
+Lens: io · Source: libuv · Also: QuestDB
 Principle: Do not loop inside a read primitive until every buffer is full. Issue exactly one read and report what it returned; the caller must handle short reads anyway.
 Why it is faster: Internal retry loops add syscalls that usually return EAGAIN or a tiny amount, and they hide progress from the caller. One syscall per request keeps latency predictable. Writes are different: they keep looping because ordering must be preserved.
 Applies elsewhere: Web / backend: Async file APIs (Node `fs.read`) returning bytes read rather than insisting on a full buffer. • Embedded: DMA receive handing partial frames upward instead of waiting for a full buffer. • Native / systems: Network read loops that return what is available.
 Watch out: APIs whose callers assume full reads will break; document short-read semantics.
-Seen in libuv: 60abdbaed6 2018-02-13 fs READ calls `uv__fs_read` once instead of `uv__fs_buf_iter`, clamps `nbufs` to the iovec limit, frees the iovec copy early and no longer retries on EINTR. • 087c461ee9 2019-06-20 The no-`preadv` fallback fills all buffers with sequential `pread`, matching the vectored semantics.
+Seen in libuv: 60abdbaed6 2018-02-13 fs READ calls `uv__fs_read` once instead of `uv__fs_buf_iter`, clamps `nbufs` to the iovec limit, frees the iovec copy early and no longer retries on EINTR. • 087c461ee9 2019-06-20 The no-`preadv` fallback fills all buffers with sequential `pread`, matching the vectored semantics. • Also seen in QuestDB (questdb-094): baa43bdc21 2022-01-27 Removes the retry counters for empty reads and writes from the PostgreSQL wire protocol; the connection leaves the loop when the socket is not ready.
 
 ### libuv-102 — Recompute the remaining timeout from real elapsed time after an interrupted wait
 Lens: scheduling · Source: libuv
