@@ -167,7 +167,7 @@ Lens: branching-fast-paths · Source: Opus
 Principle: Instead of guarding every sample against NaN or out-of-range values, compute one cheap aggregate over the block (a sum of squares, a min/max during an existing pass) and run the corrective or stricter path only when the aggregate shows a problem.
 Why it is faster: Bad input is rare, so per-element tests cost a branch per sample for nothing; one reduction is cheap and vectorises, and a flag from an existing pass can skip a later rescan entirely.
 Applies elsewhere: Audio / DSP: soft clipping that skips the search when all samples are in range • ML / numerics: NaN checks on whole tensors • Data / databases: column-level min/max stats to skip per-row validation
-Watch out: The aggregate must be conservative; a NaN can hide in a sum unless the test is written as !(sum < limit).
+Watch out: The aggregate must be conservative; a NaN can hide in a sum unless the test is written as !(sum < limit). Measured: with one bad value per 100 and blocks of 256, it ran at 0.51-0.86x of per-element checks.
 Seen in Opus: c94e4bb1 2013-12-08 The per-sample `if (!(x==x)) x = 0;` in `celt_preemphasis()` is removed; `opus_encode_native()` now sums squares of the frame (float API only) and clears it if `!(sum < 1e9)`, and `celt_encode_with_ec()` only requests clipping when `st->clip && sample_max>65536.f`, enabling the fast path; no measurement given. • a41a344a 2024-10-03 `opus_pcm_soft_clip` in `src/opus.c` now calls `opus_limit2_checkwithin1`, whose Neon version `opus_limit2_checkwithin1_neon` in `celt/arm/celt_neon_intr.c` tracks vector min/max, only rewrites samples if beyond +/-2, and returns whether all samples lie in [-1,1]; when true the per-channel search loop is replaced by `i = N`. The message says the search loop "is slow". No measurement given.
 
 ### opus-031 — Peel the first argmax iteration and mark the update branch unlikely
@@ -215,7 +215,7 @@ Lens: cpu-microopt · Source: Opus · Also: VOLK
 Principle: Write halving and quartering of non-negative values as shifts, or use unsigned types so the compiler can do it. Compute ceiling division of a nonzero value by a power of two as ((v-1)>>s)+1.
 Why it is faster: Signed division by a power of two needs extra instructions to round toward zero; unsigned or shift forms are one instruction. The ceiling form removes a mask and a second shift.
 Applies elsewhere: Native / systems: alignment and round-up helpers • Embedded: fixed-point scaling • Data / databases: page and block index calculations
-Watch out: Shifting a negative signed value rounds differently from division; only apply where the value is provably non-negative.
+Watch out: Shifting a negative signed value rounds differently from division; only apply where the value is provably non-negative. Measured: the shift beat signed division 1.5-1.75x, but the ((v-1)>>s)+1 ceiling form only tied with mask-and-shift (1.02-1.05x).
 Seen in Opus: a536f772 2008-03-22 Changed `/2` and `/4` to `>>1` and `>>2` in `compute_mdcts`, `compute_inv_mdcts`, `celt_encode`, `celt_decode` (`libcelt/celt.c`), `mdct_init`/`mdct_forward`/`mdct_backward` (`libcelt/mdct.c`), `find_spectral_pitch`, `compute_masking` and `intra_fold`; no measurement given. • 66d429ab 2012-07-24 In `log2_frac` in `celt/cwrs.c`, `(val>>(l-16))+(((val&((1<<(l-16))-1))+(1<<(l-16))-1)>>(l-16))` became `((val-1)>>(l-16))+1`. No measurement given. • 348e6946 2015-08-04 In `align()` in `src/opus_private.h`, changes `int alignment` to `unsigned int alignment` so `((i + alignment - 1) / alignment) * alignment` loses its signed-division overhead; no measurement given. • Also seen in VOLK (volk-010): 126186d 2011-01-21 In `volk_16ic_deinterleave_real_8i_a16_generic` and the SSSE3 tail loop, `*complexVectorPtr++ / 256` became `*complexVectorPtr++ >> 8`; commit says "Small changes to speed things up"; no measurement given.
 
 ### opus-043 — Unroll by two to remove a per-element parity branch
@@ -231,7 +231,7 @@ Lens: cpu-microopt · Source: Opus
 Principle: When searching a table of known power-of-two size, run exactly log2(size) bisection steps instead of looping until the bounds meet.
 Why it is faster: A constant trip count lets the compiler unroll and removes the data-dependent loop exit.
 Applies elsewhere: Native / systems: branchless lower_bound on small fixed arrays • Data / databases: in-node search in B-tree pages • Audio / DSP: lookup of quantiser levels
-Watch out: The table size must stay a power of two or be padded with sentinels.
+Watch out: The table size must stay a power of two or be padded with sentinels. Measured: the step must compile to a conditional move; as a branch it ran at 0.32-0.88x of a conditional-move search with moving bounds.
 Seen in Opus: 0de9d8ab 2008-03-24 `bits2pulses` in `libcelt/rate.c` replaced `while (hi-lo != 1)` with `for (i=0;i<LOG_MAX_PULSES;i++)` (`LOG_MAX_PULSES 6` in `libcelt/rate.h`); the code comment says "we use a fixed number of iterations because it should be faster", no measurement given.
 
 ### opus-045 — Rewrite a linear blend as base plus fraction times difference
@@ -255,7 +255,7 @@ Lens: cpu-microopt · Source: Opus
 Principle: When a precondition guarantees at least one iteration, write the loop as do-while, backed by an assertion, so the compiler drops the entry test.
 Why it is faster: A for loop compiles to an entry test plus a bottom test; do-while needs only the bottom test. For short loops entered many times, such as a loop over one or two channels around a large body, this removes a branch per entry on compilers that cannot prove the count is nonzero.
 Applies elsewhere: Audio / DSP: loops over a channel count that is always 1 or 2 • Embedded: older or simple compilers that do not infer trip counts • Native / systems: bit-by-bit square root or division loops whose start index guarantees one pass
-Watch out: If the precondition is ever false the body runs on invalid input; keep the assertion.
+Watch out: If the precondition is ever false the body runs on invalid input; keep the assertion. Measured: no gain on loops of 1-2 iterations (0.86-1.17x, 1.01x typical).
 Seen in Opus: fed97d58 2008-03-26 In `alg_quant` and `intra_prediction` in `libcelt/vq.c`, the hot search loops `for (j=0;j<N;j++)` became `j=0; do { ... } while (++j<N); /* Promises we loop at least once */`, with `OPT:` comments asking for conditional moves on the best-candidate update. No measurement given. • 558c50eb 2008-04-16 In `libcelt/cwrs.c`, `unext32`, `unext64`, `uprev32`, `uprev64`, `ncwrs_unext32` and `ncwrs_unext64` converted `for(j=1;j<_n;j++)` to `j=1; do { ... } while (++j<_n);`, with `celt_assert(_n>=2)` added. No measurement given. • ba829524 2008-04-18 In `pulse2comb()` the per-position expansion loop runs only for non-zero `_y[j]`, so `n>=1` is guaranteed; the `for(;n-->0;k++)` loop was rewritten as `do {...} while (--n>0)`. Commit message: "one less conditional branch in pulse2comb()"; no measurement given. • 6391fe82 2009-05-26 In `isqrt32()` the `for(;bshift>=0;bshift--)` loop was rewritten as `do{ ... bshift--; } while(bshift>=0);`. Commit: "Minor optimisation"; no measurement given. • 9743bf38 2010-11-04 Channel loops in `compute_band_energies`, `normalise_bands`, `denormalise_bands`, `folding_decision` (`libcelt/bands.c`), `compute_mdcts`, `compute_inv_mdcts`, `deemphasis` (`libcelt/celt.c`) and `libcelt/quant_bands.c` changed from `for (c=0;c<C;c++)` to `c=0; do { ... } while (++c<C);`. The commit says this "should also produce faster code on at least some architectures"; no measurement given.
 
 ### opus-049 — Compare ratio scores by cross-multiplication instead of dividing
@@ -271,7 +271,7 @@ Lens: cpu-microopt · Source: Opus
 Principle: Write decibel and other base-10 conversions as exp(k*x) and k*log(x) with the scale constant premultiplied, using single-precision literals.
 Why it is faster: pow has to handle arbitrary bases and is usually slower than exp; log10 is often implemented as log times a constant anyway. Folding the constant in removes a multiply and keeps the expression in float.
 Applies elsewhere: Audio / DSP: dB to amplitude and back in meters and gain stages • ML / numerics: log-scale feature extraction • Games / graphics: exposure and tone-mapping curves
-Watch out: Results differ in the last bits from the pow form; check tests that compare exact values.
+Watch out: Results differ in the last bits from the pow form; check tests that compare exact values. Measured: exp for pow was 2.5-4x faster, but ln times a constant only 1.04-1.09x faster than log10.
 Seen in Opus: 58b3727f 2008-08-30 In `quant_bands.c`, `dB2Amp()` changed from `pow(10, .05*dB)-.3` to `exp(0.115129f*dB)-.3f` and `amp2dB()` from `20*log10(.3+amp)` to `8.68589f*log(.3f+amp)`. Commit: "exp() and log() are faster than pow() and log10() for dB conversion"; no measurement given.
 
 ### opus-054 — Use the native float-to-int conversion instruction for rounding
@@ -311,7 +311,7 @@ Lens: cpu-microopt · Source: Opus
 Principle: For a 16x32 multiply followed by a right shift of 16, shift the 16-bit operand left by 16 first and take the high 32 bits of the 64-bit product.
 Why it is faster: On a 32-bit CPU the high word comes from one register read, while a shift by 16 across a 64-bit product needs several instructions; one commit shows the sequence going from 6 instructions to 3.
 Applies elsewhere: Embedded: 32-bit MIPS or ARM without DSP extensions • Audio / DSP: fixed-point gain and filter macros • Native / systems: fixed-point math libraries
-Watch out: The low bit of rounding can differ from the original formulation; confirm bit-exactness requirements.
+Watch out: The low bit of rounding can differ from the original formulation; confirm bit-exactness requirements. Measured: on x86-64 the pre-shifted form ran at 0.72-0.93x of shifting the 64-bit product.
 Seen in Opus: ee90c140 2025-08-22 Added a non-DSP MIPS32 `MULT16_32_Q16` in `celt/mips/fixed_generic_mipsr1.h` computing `SHR((opus_int64)(SHL32(a,16))*b, 32)`; the message shows the old sequence as 6 instructions (`mult, mflo, mfhi, srl, sll, or`) versus 3 (`sll, mult, mfhi`). • 247aa220 2025-08-24 Added a non-DSP MIPS32 `silk_SMULWB` in `silk/mips/macros_mipsr1.h` computing `(long long)a * (int)(b << 16) >> 32`, and enabled the header for any `__mips` in `silk/macros.h`. No measurement given. • 15a34cba 2025-08-27 Added a non-DSP MIPS32 `silk_SMLAWB` in `silk/mips/macros_mipsr1.h` returning `a + ((long long)b * (int)(c << 16) >> 32)`. No measurement given.
 
 ### opus-060 — Accumulate products at full width and shift once after the loop

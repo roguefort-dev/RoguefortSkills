@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (32 cards)
+# Before/after examples for rocksdb cards (34 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -343,6 +343,24 @@ key = (flags, items)
 s = cache.get_or_build(key)
 ```
 
+## rocksdb-118 — Remove unpredictable branches and needless control dependencies
+
+### Generic form
+Before:
+```text
+function f(xs, hist):                // bit 8 says whether to count the byte
+    for x in xs:
+        if (x & 0x100) != 0: hist[x & 0xFF] += 1
+```
+After:
+```text
+function f(xs, hist):
+    for x in xs:
+        hist[x & 0xFF] += (x >> 8) & 1         // always load, add 0 or 1, store
+// 2-8x when the condition is unpredictable
+// slower (0.5-0.7x) when it is almost always false; the store must be harmless
+```
+
 ## rocksdb-120 — Use hardware checksum instructions, dispatched once, with independent streams
 
 ### Generic form
@@ -415,6 +433,30 @@ After:
 for batch in queries, 16 at a time:
     for key in batch: prefetch(table.slot_address(key))
     for key in batch: sum += table.probe(key)
+```
+
+## rocksdb-134 — Prefetch addresses you know before you need them
+
+### Generic form
+Before:
+```text
+function f(T, keys, state):
+    for key in keys:
+        state = long_work(state, key)          // does not need T
+        state = state xor T[slot(T, key)]      // the miss starts only here
+    return state
+```
+After:
+```text
+function f(T, keys, state):
+    for key in keys:
+        i = slot(T, key)             // depends on the key alone
+        prefetch(address_of(T, i))   // the miss now overlaps the work
+        state = long_work(state, key)
+        state = state xor T[i]
+    return state
+// 128 MB table, 43 ns of work: 1.6-1.8x in one build, only 1.04x in another
+// nothing in cache; out-of-order CPUs already overlap short work, so measure
 ```
 
 ## rocksdb-135 — Bound each lookup to one cache line

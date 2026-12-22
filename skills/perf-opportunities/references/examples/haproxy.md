@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (35 cards)
+# Before/after examples for haproxy cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -746,6 +746,63 @@ function is_info_marker(m):
     return m < BASE ? false : MARKER_TABLE[m & 255]
 function hex_value(c):
     return HEX_TABLE[c]                  # 255 means "not a hex digit"
+```
+
+## haproxy-099 — Format hot output without printf, and parse numbers without per-digit multiplies
+
+### Generic form
+Before:
+```text
+function parse8(s):                  // exactly 8 characters
+    v = 0
+    for i in 0..8:
+        d = s[i] - 48
+        if d < 0 or d > 9: return none
+        v = v * 10 + d
+    return v
+```
+After:
+```text
+function parse8(s):
+    w = load_le64(s, 0)              // unsigned 64-bit throughout; first digit in the low byte
+    high = 0xF0F0F0F0F0F0F0F0
+    if ((w & high) | ((u64(w + 0x0606060606060606) & high) >> 4)) != 0x3333333333333333: return none
+    w = w - 0x3030303030303030
+    w = u64(w * 10) + (w >> 8)       // pairs, in bytes 0, 2, 4, 6
+    a = u64((w & 0x000000FF000000FF) * 0x000F424000000064)
+    b = u64(((w >> 16) & 0x000000FF000000FF) * 0x0000271000000001)
+    return u64(a + b) >> 32
+// 1.5-1.9x over a digit loop; the same idea on "HH:MM:SS" gave 3.1-3.5x
+```
+
+## haproxy-100 — Replace several running counters with one pointer and a precomputed limit
+
+### Generic form
+Before:
+```text
+function f(data, batch):             // batch >= 1
+    left = length(data);  total = 0;  in_batch = 0;  p = 0;  c = 0;  ends = []
+    while left > 0:
+        c = mix(c, data[p])
+        p += 1;  left -= 1;  total += 1;  in_batch += 1        // four counters per byte
+        if in_batch == batch:
+            ends.append(total)
+            in_batch = 0
+    return (c, ends)
+```
+After:
+```text
+function f(data, batch):
+    n = length(data);  p = 0;  c = 0;  ends = []
+    while p < n:
+        stop = min(p + batch, n)     // nearest point where something must happen
+        full = (stop - p) == batch
+        while p < stop:              // one pointer, one compare
+            c = mix(c, data[p])
+            p += 1
+        if full: ends.append(p)      // total and bytes left follow from p
+    return (c, ends)
+// 2x with batches of 256
 ```
 
 ## haproxy-103 — Give each thread its own copy; combine only on the rare read

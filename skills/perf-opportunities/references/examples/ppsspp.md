@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (38 cards)
+# Before/after examples for ppsspp cards (40 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -520,6 +520,34 @@ for i in 0..n:
   q[i] = (abs(coef[i]) * recip) >> k
 ```
 
+## ppsspp-062 — Precompute shift/mask pairs for table-driven decoding
+
+### Generic form
+Before:
+```text
+function decode(levels, T, op):      // level: shift, bits, base; LEAF marks a final entry
+    k = 0
+    while true:
+        L = levels[k]
+        e = T[L.base + ((op >> L.shift) & ((1 << L.bits) - 1))]
+        if (e & LEAF) != 0: return e & ~LEAF
+        k = e
+```
+After:
+```text
+function prepare(levels):            // once
+    for L in levels: L.mask = (1 << L.bits) - 1
+function decode(levels, T, op):
+    k = 0
+    while true:
+        L = levels[k]
+        e = T[L.base + ((op >> L.shift) & L.mask)]
+        if (e & LEAF) != 0: return e & ~LEAF
+        k = e
+// 1.06-1.1x with AVX-512, 1.1-1.3x in a baseline x86-64 build
+// if all levels together use about 12 bits, one flat table was 1.7-4.6x faster than nested ones
+```
+
 ## ppsspp-082 — Bind SIMD variants at compile time where you can, at runtime where you must
 
 ### Generic form
@@ -537,6 +565,27 @@ build-time choice:
   elif runtime detection available: find = call through pointer
   elif target guarantees BASIC:     find = find_basic
   else:                             find = find_scalar
+```
+
+## ppsspp-083 — Prefer branch-free arithmetic to a large lookup table
+
+### Generic form
+Before:
+```text
+// WIDE = array of 65536 32-bit floats (256 KB), one per half-float
+function to_f32(WIDE, h):
+    return WIDE[h]
+```
+After:
+```text
+function to_f32(h):                  // h: unsigned 16-bit half-float
+    v = f32_from_bits((h & 0x7FFF) << 13)
+    v = v * TWO_POW_112              // rebias the exponent; also normalises subnormals
+    bits = bits_of_f32(v)
+    if v >= 65536.0: bits = bits | 0x7F800000        // infinity or NaN: a select, no branch
+    return f32_from_bits(bits | ((h & 0x8000) << 16))
+// 3.3-5x over a warm table with AVX-512, 0.9-1.6x in a baseline x86-64 build
+// needs subnormal inputs enabled (no denormals-are-zero mode)
 ```
 
 ## ppsspp-084 — Extract bit fields a word at a time

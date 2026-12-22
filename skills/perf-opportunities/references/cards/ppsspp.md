@@ -559,7 +559,7 @@ Lens: lookup-tables · Source: PPSSPP
 Principle: A lookup table looks free, but a big one evicts useful data from cache and gathers poorly into SIMD lanes. When a few vector instructions can compute the value, such as half-float to float with a magic-number multiply, arithmetic often wins.
 Why it is faster: —
 Applies elsewhere: sRGB or gamma conversion with polynomial approximations, popcount via bit tricks instead of a 64 KB table, CRC with carry-less multiply instead of tables.
-Watch out: —
+Watch out: Measured: in a baseline x86-64 build, on random halves including subnormals, arithmetic only tied with a warm 256 KB table (0.86-1.02x).
 Seen in PPSSPP: For the VFPU `vh2f` op, the x86 JIT prototyped both a lookup-table decoder and an SSE2 translation of a known `half_to_float` routine (a `magic = (254-15)<<23` multiply). The table version was deleted the same day. The comment had questioned its cache impact. 7ca6d73857 2013-09 “Two approaches to vh2f (half-float to float): lookuptable and fast SSE” · 20174d9410 2013-09 “Delete the lookup table version of vh2f”
 
 ### ppsspp-084 — Extract bit fields a word at a time

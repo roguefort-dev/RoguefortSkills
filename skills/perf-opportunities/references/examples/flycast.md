@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (12 cards)
+# Before/after examples for flycast cards (14 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -66,6 +66,25 @@ for y in 0..H: for x in 0..W:
 sample(u, v):
     return blend(quad[y][x], fraction(u), fraction(v))          // one load
 // 8 times the memory of a 16-bit texture: random access into a large one can lose the gain
+```
+
+## flycast-034 — Compare and range-check floats as integers
+
+### Generic form
+Before:
+```text
+function f(x, y):                    // 32-bit floats, no NaN and no negative zero
+    return x >= 0.0 and y >= 0.0 and x <= 1024.0 and y <= 1024.0
+```
+After:
+```text
+function f(x, y):
+    a = signed_bits_of_f32(x)        // non-negative floats order like their signed bits
+    b = signed_bits_of_f32(y)
+    return ((a | b) >= 0) and (max(a, b) <= 0x44800000)        // bits of 1024.0
+// 1.2-1.6x with AVX-512 or unpredictable outcomes
+// slower (0.8x) in a baseline x86-64 build when outcomes are predictable
+// negative zero counts as negative here
 ```
 
 ## flycast-071 — Use a minimal shader for depth-only passes
@@ -161,6 +180,29 @@ switch_mode(new_mode):
         clear(index)
         index_positions(stored_history())
     mode = new_mode
+```
+
+## flycast-115 — Collapse a family of lookup tables into one
+
+### Generic form
+Before:
+```text
+// one table per axis and size: XT[k][x], YT[k][y], 64 KB
+function build():
+    XT = [[spread(x) << 1 for x in 0..1024] for k in 0..11]
+    YT = [[spread(y) for y in 0..1024] for k in 0..11]
+    return (XT, YT)
+function offset(XT, YT, k, x, y):    // x and y below 2^k
+    return XT[k][x] + YT[k][y]
+```
+After:
+```text
+function build():                    // spread(v): bit i of v moves to bit 2i
+    return [spread(v) for v in 0..1024]        // 4 KB, serves both axes and all sizes
+function offset(S, x, y):
+    return (S[x] << 1) | S[y]
+// mixing 8 sizes: 1.3x with AVX-512, 2x there with cold tables
+// slower (0.7-0.8x) in a baseline build with warm tables; no gain with a single size
 ```
 
 ## flycast-137 — Pool large per-frame objects and recycle idle ones

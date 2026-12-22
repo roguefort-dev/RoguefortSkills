@@ -23,7 +23,7 @@ Lens: branching-fast-paths · Source: melonDS
 Principle: If a hot loop updates N units and most are usually disabled, maintain a bitmask of the active ones whenever their configuration changes. The hot path then tests one cached byte per unit and never reads each unit's control register.
 Why it is faster: —
 Applies elsewhere: dirty-flag sets in UI frameworks, a bitmap of runnable queues in OS schedulers, enabled-channel masks in audio mixers and DMA engines.
-Watch out: —
+Watch out: Measured: in a baseline x86-64 build with all 16 units active, iterating the mask ran at 0.72-0.74x of testing every unit.
 Seen in melonDS: `RunTimingCriticalDevices` called `RunTimer` for all four timers of each CPU, and each call checked `(timer->Cnt & 0x84) != 0x80`. Now `TimerStart` keeps `TimerCheckMask[cpu]` up to date, and the loop runs `if (timermask & 0x1) RunTimer(...)` and so on, from one register-held mask. `TimerCheckMask` is still part of `NDS` and its savestates. 9eb68c2e 2017-04 “misc optimizations”
 
 ### melonds-007 — Update each component only as often as its precision requires
@@ -95,7 +95,7 @@ Lens: branching-fast-paths · Source: melonDS
 Principle: "If feature X is on, test `v <= ref`; otherwise test `v == 0`" turns into a single comparison once the threshold is precomputed as `ref` when the feature is on and as the neutral value when it is off. Recompute the threshold whenever its inputs are written, which is rare, and keep the per-element path branch-free.
 Why it is faster: —
 Applies elsewhere: a log-level filter stored as a single minimum level, with "disabled" mapped to a level above the maximum. A rate limit set to `INT_MAX` when it is off.
-Watch out: —
+Watch out: Measured: no gain in a loop where the flag cannot change (0.85-1.03x); 1.5-2.7x when tested in a separate call per element.
 Seen in melonDS: The per-pixel alpha test was `if (DispCnt & (1<<2)) { if (alpha <= AlphaRef) continue; } else { if (alpha == 0) continue; }`. Register writes now keep `AlphaRef = (DispCnt & (1<<2)) ? AlphaRefVal : 0;`, so the pixel loop runs just `if (alpha <= AlphaRef) continue;`. 9eb68c2e 2017-04 “misc optimizations”
 
 ### melonds-022 — Give reduced-requirement variants their own stripped-down path
@@ -167,7 +167,7 @@ Lens: branching-fast-paths · Source: melonDS · Also: mGBA
 Principle: With a power-of-two size, a coordinate is out of range exactly when it has bits set above the size bits. Negative values in two's complement have those bits set as well. So `(x | y) & ~(size-1)` checks both axes and both directions in one test. A mask of 0 turns the check off when the coordinates should wrap instead.
 Why it is faster: —
 Applies elsewhere: tilemap and texture addressing, ring buffers with power-of-two capacity, spatial hashing grids.
-Watch out: —
+Watch out: Measured: with unpredictable coordinates the gain over four compares was only 1.05-1.07x; 1.04-1.38x when nearly all were inside.
 Seen in melonDS: For rotscale/extended BGs, `overflowmask = (bgcnt & 0x2000) ? 0 : ~(coordmask | 0x7FF)`, and each pixel does `if (!((rotX|rotY) & overflowmask))` followed by `(rotX & coordmask)` for indexing. Four comparisons become one AND, and wrapping needs no separate code path. 4b3f635c 2017-02 “fixes to tiled extended BGs. support for 256color/direct bitmap BGs.” • Also seen in mGBA (mgba-012): `x<0||y<0||x>=size||y>=size` became `(x|y) & ~(size-1)`. The 16-bit rotate dropped its mask and became `(v>>r)|(v<<(16-r))`. 9253eeba2 2013-11 “Optimize range check in mode 2 rendering”; 72ef1643c 2013-10 “Rotate 16-bit without using AND”
 
 ### melonds-032 — Replace per-element modulo with a wrapping counter
@@ -319,7 +319,7 @@ Lens: branching-fast-paths · Source: melonDS
 Principle: If a scale factor is always 1, 2, 4 and so on, store log2 of it. Indexing becomes `i << s`, buffer sizes become `n << (2*s)`, and the compiler never has to emit a multiply by a runtime value.
 Why it is faster: —
 Applies elsewhere: mipmap levels, page-size shifts in allocators, ring buffers sized as `1 << order`, texture atlases with power-of-two cells.
-Watch out: —
+Watch out: Measured: in a loop vectorised with AVX-512, shift and multiply tied (0.8-1.06x); the shift was 2x faster in a dependent chain.
 Seen in melonDS: `GPU2D::LineScale` went from a multiplier (1 or 2) to a log2 value (0 or 1). `i*LineScale` became `i << LineScale` in the scanline and capture loops, and `GPU::SetFramebufferScale` sizes buffers as `(256*192) << (scale*2)`. The same commit replaced big per-call stack arrays (`u32 linebuf[1024*2+64]`, `spritebuf[256]`) with member buffers (`BGOBJLine`, `OBJLine`, `WindowMask`), so they are no longer threaded through every call as parameters. 2a0bc4e7 2019-05 “make GPU2D somewhat more flexible. change LineScale to be log2.”
 
 ### melonds-056 — Let the toolchain optimize across files, and debug with -Og
@@ -391,7 +391,7 @@ Lens: branching-fast-paths · Source: melonDS · Also: jemalloc
 Principle: If a budget counts up toward a limit, you need a compare against the limit. Load the budget and subtract from it instead. The subtraction sets the sign flag when the budget runs out, so the exit check costs only a conditional jump on that flag.
 Why it is faster: —
 Applies elsewhere: `dec/jnz` loop counters, interpreter "ticks until yield" in Lua and Erlang reductions, token-bucket rate limiters with a decrementing balance.
-Watch out: —
+Watch out: Measured: no gain in compiled code; counting down ran at 0.75-1.01x of counting up to a limit.
 Seen in melonDS: Every `ADD [RCPU+Cycles], n` in the x64 JIT became `SUB [RCPU+Cycles], n`. `Execute` seeds `Cycles` with the time remaining before the target, so a linked block exit does `SUB ..., ConstantCycles; J_CC(CC_S) → return`, with no separate compare. 3787bab1 2020-04 “implement block linking + some refactoring” • Also seen in jemalloc (jemalloc-079): 9998000b2b 2016-02-02 `ticker.h` down-counters with `ticker_ticks(n)`; c87ab25d18 2016-02-02 uses one for incremental tcache GC instead of `ev_cnt++ == TCACHE_GC_INCR`. • dd7e283b6f 2018-02-02 Makes `ticker_fixup` NOINLINE on GCC/x86 so `tick -= n; if (tick < 0)` compiles to `subq; js`. 0ec656eb71 2018-10-16 adds `ticker_trytick`, leaving the reset to the slow path. • 997d86acc6 2018-10-09 Makes `bytes_until_sample` an `int64_t` so the sampling check is a subtract plus a flags test.
 
 ### melonds-070 — Put a small lossy cache in front of an authoritative map
@@ -519,7 +519,7 @@ Lens: lookup-tables · Source: melonDS
 Principle: When keys are addresses inside a few known, bounded regions, a hash map spends time hashing and probing. Give each region a flat array indexed by `(addr - regionBase) / alignment`, so a lookup is a shift, a load and a tag compare. Size the coarse first-level table to the real granularity of the address map so it stays small.
 Why it is faster: —
 Applies elsewhere: CPU page tables and TLBs, Linux's `struct page` array (vmemmap), file descriptor tables, interrupt vector tables, and sparse-set ECS component storage.
-Watch out: —
+Watch out: Measured: a flat open-addressed table was 5-8x faster than a library hash map; the direct array was 2-12x faster still.
 Seen in melonDS: The first block cache used `AddrMapping[cpu][0x4000]` 16 KB slices pointing into per-region arrays. `4deecc7d` templated the lookup on CPU (`LookUpBlock<0>`) and gave ARM9 a 0x2000-entry table of 32 KB slices, matching its larger regions. In the current code, `FastBlockLookupITCM/MainRAM/SWRAM/...` are `u64` arrays with one entry per halfword. `LookUpBlock` checks `*entry >> 32 == (addr | num)` and returns the code offset in the low 32 bits. 4deecc7d 2019-07 “jit: decrease blockcache AddrMapping size for ARM9”
 
 ### melonds-093 — Widen the register pool by also using caller-saved registers

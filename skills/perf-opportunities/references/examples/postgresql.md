@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (13 cards)
+# Before/after examples for postgresql cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -265,29 +265,84 @@ st->bitrev = (celt_int16*)KISS_FFT_MALLOC(sizeof(celt_int16)*nfft);
 compute_bitrev_table(0, st->bitrev, 1, 1, st->factors, st);
 ```
 
+## postgresql-123 — Remove branches from tiny hot code: dead checks, dummy targets, branchless arithmetic
+
+### Generic form
+Before:
+```text
+function count_matches(ids, table, lowest, want):  // ids below lowest are not valid
+    n = 0
+    for i in ids:
+        if i >= lowest and table[i] == want: n += 1
+    return n
+```
+After:
+```text
+// entry 0 is a dummy that never holds a wanted value
+function count_matches(ids, table, lowest, want):
+    n = 0
+    for i in ids:
+        j = select(i >= lowest, i, 0)          // conditional move, not a branch
+        n += to_integer(table[j] == want)      // always loads, always adds
+    return n
+// 2-5x when validity is unpredictable
+// slower (0.8-0.96x) when 99% are valid
+```
+
 ## postgresql-125 — Vector-scan for rare special bytes and bulk-copy the clean chunks
 
 ### Generic form
 Before:
 ```text
-for i in 0..n
-    if i >= 2 and src[i] <= 3 and dst[p-2] == 0 and dst[p-1] == 0
-        dst[p] = 3; p += 1
-    dst[p] = src[i]; p += 1
+function copy_plain(src):            // copy up to the first quote or backslash
+    out = [];  i = 0
+    while i < length(src) and src[i] != 34 and src[i] != 92:
+        out.append(src[i])
+        i += 1
+    return out
 ```
 After:
 ```text
-// dst has room for the worst case of n * 3 / 2 bytes
-i = 0; p = 0
-while i < n
-    // two neighbouring zeros, the last one before the end of the block, can trigger an escape
-    if i >= 2 and i + 16 <= n and no k in i-2 .. i+13 has src[k] == 0 and src[k+1] == 0
-        copy 16 bytes from src + i to dst + p
-        i += 16; p += 16
-    else
-        if i >= 2 and src[i] <= 3 and dst[p-2] == 0 and dst[p-1] == 0
-            dst[p] = 3; p += 1
-        dst[p] = src[i]; p += 1; i += 1
+function copy_plain(src):            // the output needs room for length(src) bytes
+    out = [];  i = 0
+    while i + 16 <= length(src):
+        lanes = src[i .. i + 16]               // load 16 lanes, store them all
+        hit = equal_mask(lanes, 34) | equal_mask(lanes, 92)
+        if hit != 0: return out + list(lanes[0 .. count_trailing_zeros(hit)])
+        out.extend(lanes)
+        i += 16
+    while i < length(src) and src[i] != 34 and src[i] != 92:
+        out.append(src[i])
+        i += 1
+    return out
+// 1.2x at 8 bytes, 3.9x at 40, 13-14x at 1000
+```
+
+## postgresql-126 — SIMD linear search over small arrays (often instead of a hash table)
+
+### Generic form
+Before:
+```text
+function find(keys, key):
+    for i in 0..length(keys):
+        if keys[i] == key: return i
+    return none
+```
+After:
+```text
+function find(keys, key):            // 32-bit keys
+    i = 0
+    while i + 16 <= length(keys):    // four 4-lane compares, one branch
+        hit = 0
+        for r in 0..4: hit = hit | (equal_mask(keys[i + 4 * r .. i + 4 * r + 4], key) << (4 * r))
+        if hit != 0: return i + count_trailing_zeros(hit)
+        i += 16
+    while i < length(keys):
+        if keys[i] == key: return i
+        i += 1
+    return none
+// 3.5-8x from 32 keys up; slower (0.6-0.97x) at 4 keys
+// from 256 keys a hash table was 5-65x faster still
 ```
 
 ## postgresql-129 — Inline the small case before dispatch, and delete micro-optimizations that no longer pay
@@ -307,6 +362,26 @@ inline function find(data, n, key):  // plain code, inlines in callers
 
 function find_wide(data, n, key):    // compiled for WIDE
   ... wide vector loop ...
+```
+
+## postgresql-133 — Avoid hardware division and checked arithmetic in hot loops
+
+### Generic form
+Before:
+```text
+function f(xs, d):                   // d is a run-time value, usually one of a few
+    out = []
+    for x in xs: out.append(x mod d)
+    return out
+```
+After:
+```text
+function f(xs, d):                   // test d once, outside the loop
+    if d == 1000: return [x mod 1000 for x in xs]     // multiply and shift
+    if d == 1024: return [x mod 1024 for x in xs]     // a mask, for unsigned x
+    if d == 60: return [x mod 60 for x in xs]
+    return [x mod d for x in xs]     // rare divisors keep the division
+// unsigned 32-bit: 2.8-14x for 1000, 8-34x for 1024; no gain for a divisor not listed
 ```
 
 ## postgresql-153 — Use change counters: lock-free readers and reuse of unchanged results
@@ -330,4 +405,27 @@ read:
         acquire_fence()
     until load(seq) == s
     use copy
+```
+
+## postgresql-169 — Avoid dependent loads: compute addresses and keep chased fields in locals
+
+### Generic form
+Before:
+```text
+function f(ctx, xs, out):            // out may alias memory reached from ctx
+    for i in 0..length(xs):
+        if xs[i] < ctx.scan.range.limit:       // two hops, reloaded after every store
+            out[i] = xs[i] + ctx.scan.range.base
+        else: out[i] = 0
+```
+After:
+```text
+function f(ctx, xs, out):
+    limit = ctx.scan.range.limit     // read once: fixed for the whole loop
+    base = ctx.scan.range.base
+    for i in 0..length(xs):
+        if xs[i] < limit: out[i] = xs[i] + base
+        else: out[i] = 0
+// 2.6x in a baseline x86-64 build, 10x with AVX-512, because the loop now vectorises
+// in the same way, computing base + i * size beat a table of pointers 1.4-2x
 ```

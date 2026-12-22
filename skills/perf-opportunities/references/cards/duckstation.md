@@ -391,7 +391,7 @@ Lens: branching-fast-paths · Source: DuckStation
 Principle: If two branches run the same arithmetic with different constants, select the constant (which compiles to a cmov) and run the arithmetic once. Compute min and max as a pair rather than with two independent comparisons.
 Why it is faster: —
 Applies elsewhere: `rate = isPal ? 50 : 60` before a shared formula, `std::minmax`, SIMD blend/select instead of an if/else per lane.
-Watch out: —
+Watch out: Measured: no gain (1.00x) on random or fixed conditions; the compiler already merged the two copies.
 Seen in DuckStation: `GPU::SystemTicksToCRTCTicks` had two copies of the 64-bit multiply, divide and modulo for NTSC and PAL. It is now `mul *= !m_console_is_pal ? 715909 : 709379;` followed by a single divide and modulo. Polygon bounding-box code uses a `MinMax()` helper that returns both values from one comparison. f5f12fd76 2020-12 “Small optimization to GPU::SystemTicksToCRTCTicks” · 92975b2e8 2020-08 “GPU/HW: Tiny performance optimization in polygon loading”
 
 ### duckstation-070 — Convert every primitive type to triangles so draws batch together
@@ -823,7 +823,7 @@ Lens: lookup-tables · Source: DuckStation
 Principle: Replace a cascade of range comparisons (`if addr < X … else if …`) with an array of function pointers indexed by `addr >> PAGE_SHIFT`. Each access then costs one shift, one load and one indirect call. Swapping the whole table changes behaviour for every page at once.
 Why it is faster: —
 Applies elsewhere: MMIO dispatch in device simulators, URL routers that index by the first path segment, syscall tables, opcode dispatch tables.
-Watch out: —
+Watch out: Measured: calling through the page table ran at 0.4-1.33x of a compare chain with direct calls to 8 tiny handlers.
 Seen in DuckStation: The 2000-line hand-written decode tree in `bus.cpp` was replaced by `g_memory_handlers`, a LUT allocated in the same shared-memory block as RAM and BIOS. `CPU::GetMemoryReadHandler()` does `return base[address >> Bus::MEMORY_LUT_PAGE_SHIFT];`. A second table, `g_memory_handlers_isc`, serves the cache-isolated mode, and `UpdateMemoryPointers()` swaps between them when the status register changes. 56fc207af 2023-10 “CPU: Use lookup tables for memory access”
 
 ### duckstation-134 — Store pre-biased pointers in a translation table
@@ -1719,7 +1719,7 @@ Lens: lookup-tables · Source: DuckStation
 Principle: When each case of a switch just reads or writes a different variable, and maybe applies a mask, put that variable's address and its mask in a constexpr table indexed by the selector. One indexed load replaces a multi-way branch, and a null pointer marks the rare invalid entries.
 Why it is faster: —
 Applies elsewhere: memory-mapped register files in device drivers, CSR access in RISC-V simulators, and generic property get/set by numeric ID in game engines.
-Watch out: —
+Watch out: Measured: inlined in a loop over unchanged registers, the table ran at 0.17-0.94x of the switch; 1.0-5.5x when called per access.
 Seen in DuckStation: The interpreter's `mfc0` handling was a long `switch (Cop0Reg)`. It now uses `s_cop0_table`, a `std::array<std::pair<u32*, u32>, 32>` of register pointer and write mask: `if (const u32* value = GetCop0RegPtr(reg)) [[likely]] WriteRegDelayed(rt, *value);`. c660f8532 2026-06 “CPU: Use table lookup for mfc0”
 
 ### duckstation-279 — Put per-opcode metadata next to the handler pointer in a constexpr table

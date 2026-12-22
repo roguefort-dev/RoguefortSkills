@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (27 cards)
+# Before/after examples for pcsx2 cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -210,19 +210,23 @@ for i in 0..n:
 ### Generic form
 Before:
 ```text
-m = ordered_map()
-for (id, v) in pairs:         // ids in 0..n
-  m[id] = m.get(id, 0) + v
-for (id, total) in m:
-  if total != 0: use(id, total)
+function get(cache, key, make):      // cache: hash map; key has only 5 bits
+    v = cache.get(key)
+    if v is none:
+        v = make(key)
+        cache[key] = v
+    return v
 ```
 After:
 ```text
-a = new int[n] filled with 0
-for (id, v) in pairs:
-  a[id] = a[id] + v
-for id in 0..n:
-  if a[id] != 0: use(id, a[id])
+function get(cache, key, make):      // cache = array(32, none): one slot per possible key
+    v = cache[key]
+    if v is none:
+        v = make(key)
+        cache[key] = v
+    return v
+// 16-57x per lookup over a library hash map (4096 slots, 32-bit values)
+// memory grows with 2^bits, used or not
 ```
 
 ## pcsx2-125 — One large read instead of a read and seek per record
@@ -319,6 +323,32 @@ function f(head, next, blocks):
 // update owner[] when a chain changes
 // 20000 blocks: 4x at 16 lookups including the build, 1000x at 4096
 // for a single lookup the build cost more than the walk (0.4x)
+```
+
+## pcsx2-176 — Use scalar compares for short early-exit searches
+
+### Generic form
+Before:
+```text
+function find(keys, key):            // hits are nearly always in the first one or two entries
+    i = 0
+    while i + 4 <= length(keys):     // load, compare, move mask to a register, test
+        hit = equal_mask(keys[i .. i + 4], key)
+        if hit != 0: return i + count_trailing_zeros(hit)
+        i += 4
+    while i < length(keys):
+        if keys[i] == key: return i
+        i += 1
+    return none
+```
+After:
+```text
+function find(keys, key):
+    for i in 0..length(keys):
+        if keys[i] == key: return i  // compare and branch fuse into one operation
+    return none
+// 1.3-1.65x over 16 lanes per step when the predictor learns where the hit is
+// if it moves unpredictably between the first two, 0.8-1.1x
 ```
 
 ## pcsx2-186 — Share one constant table across threads, allocated low in memory

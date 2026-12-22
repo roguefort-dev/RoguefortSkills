@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (8 cards)
+# Before/after examples for nats cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -180,6 +180,32 @@ if( psEnc->sCmn.LBRR_enabled && psEnc->sCmn.speech_activity_Q8 > SILK_FIX_CONST(
     /* ... */
 }
 RESTORE_STACK;
+```
+
+## nats-094 — Drop modulo and random draws from selection loops when they are not needed
+
+### Generic form
+Before:
+```text
+function f(items, start, count):     // items is not empty
+    out = []
+    n = length(items)
+    for i in 0..count:
+        out.append(items[(start + i) mod n])
+    return out
+```
+After:
+```text
+function f(items, start, count):     // items is not empty
+    out = []
+    n = length(items)
+    i = start mod n                  // one division, before the loop
+    for k in 0..count:
+        out.append(items[i])
+        i += 1
+        if i == n: i = 0
+    return out
+// 1.3-1.8x
 ```
 
 ## nats-110 — Run small work inline; hand off past a size, count or time budget

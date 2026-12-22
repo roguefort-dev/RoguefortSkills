@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (11 cards)
+# Before/after examples for pebble cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -164,6 +164,26 @@ for run in runs:                         // filter built once per immutable run
     if binary_search(run, key) found: return it
 return none
 // smaller than a bloom filter; a one-line blocked bloom usually probes faster
+```
+
+## pebble-106 — Shape branches and arithmetic for the common case
+
+### Generic form
+Before:
+```text
+function entry(offsets, i):          // 16-bit little-endian offsets, i + 1 also present
+    start = load_le16(offsets, 2 * i)
+    end = load_le16(offsets, 2 * i + 2)
+    return (start, end - start)
+```
+After:
+```text
+function entry(offsets, i):
+    w = load_le32(offsets, 2 * i)    // both neighbours in one load
+    start = w & 0xFFFF
+    return (start, (w >> 16) - start)
+// 1.9-2.15x with random i
+// a load that begins just after one of the two was stored must wait for the store
 ```
 
 ## pebble-166 — Push iteration bounds to the leaves and elide them where a whole unit is inside

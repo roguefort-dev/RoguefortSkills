@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (40 cards)
+# Before/after examples for redis cards (41 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -799,6 +799,29 @@ unsigned short int hamming128_enc_gentab[256] = {
 
 m0 = hamming128_enc_gentab[s0];
 m1 = hamming128_enc_gentab[s1];
+```
+
+## redis-114 — Replace general-purpose formatting and parsing with specialised number routines
+
+### Generic form
+Before:
+```text
+function append_number(out, v):
+    append_formatted(out, "%u", v)   // interprets a format string on every call
+```
+After:
+```text
+function append_number(out, v):      // v unsigned 64-bit
+    tmp = array(20)                  // 2^64 - 1 has 20 digits
+    p = 20
+    while true:
+        p -= 1
+        tmp[p] = 48 + (v mod 10)     // a constant divisor becomes a multiply
+        v = v div 10
+        if v == 0: break             // after the store, so 0 gives "0"
+    out.extend(tmp[p..20])
+// 2-3.5x; writing two digits at a time from a "00".."99" table gave 2.8-3.9x
+// signed values: write "-", then the magnitude as unsigned
 ```
 
 ## redis-116 — Break long dependency chains into independent streams

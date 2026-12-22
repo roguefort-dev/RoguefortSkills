@@ -199,7 +199,7 @@ Lens: lookup-tables · Source: liquid-dsp
 Principle: When a decoder tests each single-bit error position by building the error pattern and computing its syndrome, store all those syndromes in a constant table and compare the received syndrome against it, stopping at the first match.
 Why it is faster: Recomputing a matrix-vector product for every candidate at every decode repeats constant work; a table scan with early exit costs one comparison per candidate.
 Applies elsewhere: Embedded: SECDED ECC on memory controllers • Native / systems: error-correction routines in storage stacks • Data / databases: checksum-based error locate routines
-Watch out: The table must be regenerated if the parity-check matrix changes; derive it from the matrix in a generator or test.
+Watch out: The table must be regenerated if the parity-check matrix changes; derive it from the matrix in a generator or test. Measured: scanning the table ran at 0.48-2x of recomputing, which the compiler hoisted; a table indexed by syndrome was 1-14x faster.
 Seen in liquid-dsp: 8ca0f5fd5 2011-10-25 `fec_secded7264_decode_symbol` in `src/fec/src/fec_secded.c` replaces the per-candidate syndrome computation (marked "TODO : these can be pre-computed") with a scan of the new `secded7264_syndrome_w1[72]` table plus `break`. No measurement given. • c10b99f49 2011-11-01 `fec_secded2216_decode_symbol` in `src/fec/src/fec_secded2216.c` fills the previously zeroed `secded2216_syndrome_w1[22]` table and compares `s` against it instead of calling `fec_secded2216_compute_syndrome(e_test)`; the sandbox test was modified to print the table. No measurement given.
 
 ### liquiddsp-032 — Map small alphabets through a precomputed output table behind the dispatcher
@@ -295,7 +295,7 @@ Lens: cpu-microopt · Source: liquid-dsp
 Principle: When only the squared magnitude of a complex value is needed, compute re*re + im*im instead of x*conj(x), reuse the value instead of recomputing it, and simplify chains such as 1/sqrt(a/n) squared to n/a.
 Why it is faster: A full complex multiply does four multiplies and two adds and then discards the imaginary part; the component form does two multiplies and one add. Removing a square root and reciprocal that cancel saves expensive operations. One change gave about 7 percent speedup.
 Applies elsewhere: Audio / DSP: power and energy estimation in AGC and detectors • Games / graphics: comparing squared vector lengths • ML / numerics: norms in complex-valued networks
-Watch out: Algebraic simplification can change rounding and behaviour at zero; guard divisions explicitly.
+Watch out: Algebraic simplification can change rounding and behaviour at zero; guard divisions explicitly. Measured: no gain (1.00-1.03x) for re*re+im*im; the compiler already drops the unused part. Removing the cancelled square root gave 3.7-3.95x.
 Seen in liquid-dsp: 186ca669a 2011-08-09 `AGC(_estimate_input_energy)` and `AGC(_estimate_gain_true)` in `src/agc/src/agc.c` replace `crealf(_x * conj(_x))` with component products, and the buffer store reuses `x2`; commit says "speedup by about 7%". • 7e93c67ad 2011-10-20 `ofdmframesync_execute_seekplcp` in `src/multicarrier/src/ofdmframesync.c` accumulates component squares and replaces `g = 1/sqrtf(g/M); g = g*g;` with `g = M / g`; commit says "faster computation of initial gain estimate". No measurement given.
 
 ### liquiddsp-047 — Search for maxima with cheap monotone keys and cache the best key

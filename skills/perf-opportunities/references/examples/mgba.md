@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (29 cards)
+# Before/after examples for mgba cards (33 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -23,6 +23,32 @@ for each tick:
             if e.time == now: fire(e);  e.time += e.period
         next = min(e.time for e in events)
 // also recompute next when an event is added or moved
+```
+
+## mgba-009 — Normalize switch keys into a dense range
+
+### Generic form
+Before:
+```text
+function f(addr):                    // sparse register addresses, 4 apart
+    if addr == 0x100: return "a"
+    if addr == 0x104: return "b"
+    if addr == 0x108: return "c"
+    if addr == 0x10C: return "d"
+    return "other"
+```
+After:
+```text
+function f(addr):                    // unsigned 32-bit
+    k = rotate_right_32(u32(addr - 0x100), 2)      // 0, 1, 2, ...; unaligned addresses become huge
+    switch k:                        // one range check and one table jump
+        case 0: return "a"
+        case 1: return "b"
+        case 2: return "c"
+        case 3: return "d"
+    return "other"
+// many compilers do this themselves: no gain in a baseline x86-64 build
+// 4-19x with 10 cases where dense keys let the loop vectorise
 ```
 
 ## mgba-011 — Count bits with SWAR arithmetic and check what intrinsics compile to
@@ -143,6 +169,55 @@ for i in 0..n:
     if i mod 16 == 15 or i == n-1:   // always signal after the last one
         signal(consumer)
 // the consumer drains everything published on each wake-up
+```
+
+## mgba-044 — Power-of-two range checks as masks; replicate bits by doubling
+
+### Generic form
+Before:
+```text
+function fill(x):                    // repeat a 4-bit value through 64 bits
+    v = 0
+    for i in 0..16:
+        v = v | (x << (4 * i))
+    return v
+```
+After:
+```text
+function fill(x):                    // x below 16, unsigned 64-bit
+    v = x | (x << 4)                 // each step doubles the span
+    v = v | (v << 8)
+    v = v | (v << 16)
+    return v | (v << 32)
+// 2.3-3.1x; x * 0x1111111111111111 gave 3.7-3.8x where a 64-bit multiply is fast
+```
+
+## mgba-074 — Unroll to the natural group size; handle the ragged edges separately
+
+### Generic form
+Before:
+```text
+function row(map, tiles, x, n):      // 8 pixels of 4 bits per 32-bit tile row
+    out = []
+    for i in 0..n:
+        t = tiles[map[(x + i) >> 3]]
+        out.append((t >> (4 * ((x + i) & 7))) & 15)
+    return out
+```
+After:
+```text
+function row(map, tiles, x, n):
+    out = [];  end = x + n
+    while x < end and (x & 7) != 0:            // ragged start
+        out.append((tiles[map[x >> 3]] >> (4 * (x & 7))) & 15);  x += 1
+    while x + 8 <= end:
+        t = tiles[map[x >> 3]]                 // both lookups once per tile
+        for k in 0..8: out.append((t >> (4 * k)) & 15)         // written out, constant shifts
+        x += 8
+    while x < end:                             // ragged end
+        out.append((tiles[map[x >> 3]] >> (4 * (x & 7))) & 15);  x += 1
+    return out
+// 2.4x in a baseline x86-64 build, 6x with AVX-512
 ```
 
 ## mgba-078 — Store deadlines as absolute timestamps, not countdowns
@@ -671,4 +746,33 @@ init(width)                                   // once per thread
     scratch = aligned_alloc(64, max(filter_bytes(width), measure_bytes(width)))
 filter_row(width):  run_filter(scratch)
 measure_row(width): run_measure(scratch)
+```
+
+## mgba-231 — Load packed sub-word data a word at a time and unpack with constant shifts
+
+### Generic form
+Before:
+```text
+function unpack(packed, palette, n): // 2-bit pixels, lowest bits first; n a multiple of 8
+    out = []
+    for i in 0..n:
+        out.append(palette[(packed[i >> 2] >> (2 * (i & 3))) & 3])
+    return out
+```
+After:
+```text
+function unpack(packed, palette, n):
+    out = []
+    for i in 0..n div 8:
+        w = load_le16(packed, 2 * i)           // 8 pixels in one load
+        out.append(palette[w & 3])
+        out.append(palette[(w >> 2) & 3])
+        out.append(palette[(w >> 4) & 3])
+        out.append(palette[(w >> 6) & 3])
+        out.append(palette[(w >> 8) & 3])
+        out.append(palette[(w >> 10) & 3])
+        out.append(palette[(w >> 12) & 3])
+        out.append(palette[w >> 14])
+    return out
+// 2.3-2.7x; other lengths need a tail loop
 ```

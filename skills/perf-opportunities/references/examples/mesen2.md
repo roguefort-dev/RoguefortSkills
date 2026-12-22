@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (16 cards)
+# Before/after examples for mesen2 cards (21 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -280,6 +280,29 @@ for x in 0..n:
 // no gain on rows without sprites, or when sprites cover most of the row
 ```
 
+## mesen2-049 — Coarse presence table in front of an expensive lookup
+
+### Generic form
+Before:
+```text
+function read(handlers, addr):       // hash map; a handful of addresses have a handler
+    h = handlers.get(addr)
+    return h if h is not none else DEFAULT
+```
+After:
+```text
+function mark(handlers):             // again whenever a handler is added
+    page = array(256, false)         // one flag per 256 addresses of a 16-bit space
+    for addr in handlers: page[addr >> 8] = true
+    return page
+function read(handlers, page, addr):
+    if not page[addr >> 8]: return DEFAULT     // most accesses end here
+    h = handlers.get(addr)
+    return h if h is not none else DEFAULT
+// 16-17x when 1 page in 256 has handlers
+// costs 6-8% when every access falls in a marked page
+```
+
 ## mesen2-051 — Split cold paths out of a hot function
 
 ### Generic form
@@ -298,6 +321,49 @@ tick():                                  // small enough to inline everywhere
 end_of_line():  never inlined, marked cold
     ... 60 lines of end-of-line work ...
 // no gain in a small test loop; it matters when the hot code fills the instruction cache
+```
+
+## mesen2-053 — Flatten multi-step decode into tables indexed by a combined key
+
+### Generic form
+Before:
+```text
+function delta(STEP, code):          // 6-bit code: bits 0..=2 index, bit 3 sign, bits 4..=5 scale
+    s = code >> 4
+    d = (STEP[code & 7] << s) + (1 << s)
+    if (code & 8) != 0: d = -d
+    return d
+```
+After:
+```text
+function build(STEP):                // once, or at compile time: 64 signed values
+    T = []
+    for code in 0..64:
+        s = code >> 4
+        d = (STEP[code & 7] << s) + (1 << s)
+        T.append(-d if (code & 8) != 0 else d)
+    return T
+function delta(T, code):
+    return T[code]
+// 1.8x with AVX-512, 3.4x in a baseline x86-64 build
+```
+
+## mesen2-054 — Answer "anything pending?" with a single mask test
+
+### Generic form
+Before:
+```text
+function any_pending(sources):       // asked on every step
+    for s in sources:
+        if s.active and not s.disabled: return true
+    return false
+```
+After:
+```text
+// one bit per source in two integers, updated when a flag changes
+function any_pending(active, disabled):
+    return (active & ~disabled) != 0
+// 4-55x with 8 sources
 ```
 
 ## mesen2-072 — Skip the write when serialized output hasn't changed
@@ -375,6 +441,33 @@ loop:
     p = e + 1
 ```
 
+## mesen2-135 — Count with bit arithmetic instead of if/else
+
+### Generic form
+Before:
+```text
+function count(xs):                  // flags: bit 0 = N, bit 1 = Z
+    n = 0;  z = 0;  both = 0
+    for x in xs:
+        if (x & 3) == 3:
+            n += 1;  z += 1;  both += 1
+        else if (x & 1) != 0: n += 1
+        else if (x & 2) != 0: z += 1
+    return (n, z, both)
+```
+After:
+```text
+function count(xs):
+    n = 0;  z = 0;  both = 0
+    for x in xs:
+        p = x & 1
+        q = (x >> 1) & 1
+        n += p;  z += q;  both += p & q
+    return (n, z, both)
+// 1.2-5.6x on random flags
+// slower (0.4x) in a baseline x86-64 build when all elements are alike
+```
+
 ## mesen2-157 — Use static polymorphism (CRTP) for hot customization points
 
 ### Generic form
@@ -415,4 +508,25 @@ for t in stamps:                               // only ticks where something cha
         emit(t, m - previous);  previous = m
 clear stamps
 // slower than the full scan when most ticks carry a change, because of the sort
+```
+
+## mesen2-166 — Replace number-to-text conversion with a 256-entry string table
+
+### Generic form
+Before:
+```text
+function append_hex(out, data):
+    for b in data: append_formatted(out, "%02x", b)
+```
+After:
+```text
+// PAIR = "000102...fdfeff": the two characters of byte b start at 2 * b
+function append_hex(out, data):
+    p = length(out)
+    grow(out, 2 * length(data))      // reserve once
+    for b in data:
+        out[p .. p + 2] = PAIR[2 * b .. 2 * b + 2]   // one 2-byte copy
+        p += 2
+// 45-52x over formatting, about 2x over two lookups in "0123456789abcdef"
+// arithmetic (n + 48, plus 39 if n > 9) in a vectorisable loop was 2.5-9x faster still
 ```

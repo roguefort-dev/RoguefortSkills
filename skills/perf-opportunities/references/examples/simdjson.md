@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (14 cards)
+# Before/after examples for simdjson cards (16 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -38,6 +38,65 @@ for n in lengths:
   if n <= 16: copy16(dst + o, src + i)     # always 16 bytes
   else: copyExact(dst + o, src + i, n)     # rare
   o = o + n;  i = i + n                    # true count
+```
+
+## simdjson-045 — Let the adder's carry chain do sequential run processing
+
+### Generic form
+Before:
+```text
+function escaped(words):             // bit i set: byte i is a backslash
+    out = [];  esc = false
+    for w in words:
+        e = 0
+        for i in 0..64:
+            if esc:
+                e = e | (1 << i);  esc = false
+            else if ((w >> i) & 1) != 0: esc = true
+        out.append(e)
+    return out
+```
+After:
+```text
+ODD = 0xAAAAAAAAAAAAAAAA
+function escaped(words):             // all unsigned 64-bit, wrapping
+    out = [];  carry = 0             // 1 if the next word's first byte is escaped
+    for w in words:
+        starts = w & u64(~carry)
+        maybe = u64(starts << 1)
+        runs = u64((maybe | ODD) - starts) xor ODD             // the borrow runs along each run
+        out.append(runs xor (w | carry))
+        carry = (runs & w) >> 63
+    return out
+// 27-34x, dense or sparse
+```
+
+## simdjson-046 — Compute "inside paired delimiters" as a prefix XOR of the delimiter mask
+
+### Generic form
+Before:
+```text
+function inside(words):              // bit i set: byte i is an unescaped quote
+    out = [];  state = 0
+    for w in words:
+        m = 0
+        for i in 0..64:
+            state = state xor ((w >> i) & 1)
+            m = m | (state << i)
+        out.append(m)                // opening quote included, closing quote not
+    return out
+```
+After:
+```text
+function inside(words):              // unsigned 64-bit
+    out = [];  state = 0             // 0 or all ones
+    for w in words:
+        for s in [1, 2, 4, 8, 16, 32]: w = w xor u64(w << s)   // written out: six steps
+        w = w xor state
+        out.append(w)
+        state = 0xFFFFFFFFFFFFFFFF if (w >> 63) != 0 else 0    // arithmetic shift by 63
+    return out
+// 18-21x; one carry-less multiply by all ones replaces the six steps: 35-43x
 ```
 
 ## simdjson-050 — Make loads match the width of the stores that fed them

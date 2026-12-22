@@ -31,7 +31,7 @@ Lens: branching-fast-paths · Source: Snes9x · Also: zstd
 Principle: `&&` and `||` require a conditional jump per operand. When every operand is a cheap, side-effect-free comparison, `&` and `|` compute them all and combine the results without branching. That removes mispredictions on data-dependent conditions in hot paths.
 Why it is faster: —
 Applies elsewhere: bounds checks in image kernels (`(x>=0) & (x<w)`). Collision tests in game loops. Packet-filter predicates.
-Watch out: —
+Watch out: Measured: no gain on four range tests (0.98-1.00x, once 0.52x); the compiler had already merged the short-circuit form.
 Seen in Snes9x: `S9xCheckInterrupts` in `cpuexec.h` runs after every CPU instruction. Its compound tests were rewritten from `&&`/`||` to `&`/`|`, for example `if (CPU.PrevCycles >= htimepos | CPU.Cycles < htimepos)`. The commit reports an 11% speedup on x64. 2cbb3f6c 2018-03 “11% performance boost on x64 by reducing branches” • Also seen in zstd (zstd-082): a419777eb1 2017-03-01 `HUF_validateCTable` accumulates `bad |= (count[s] != 0) & (CTable[s].nbBits == 0)` over all symbols. Validation takes about 55 ns, down from 90 ns. • 3f457264d1 2017-11-19 Replaces `&&` with `&` where both sides are cheap, for example in the lazy catch-up loop `((start > anchor) & (start - … > base))` and the repcode loop `((ip <= ilimit) & (offset_2>0))`. • a101721f4e 2019-09-14 One `strstr` over a concatenated suffix list replaces up to five `strcmp` calls. • 718f00ff6f 2019-11-25 The four interleaved Huffman streams combine their reload statuses with `&` into one loop condition. cb2abc3dbe folded them into a single `LIKELY(a & b & c & d)`. • 68c14bdff2 2020-12-04 `*hasZeroWeights = (rankVal[0] > 0)` replaces `|= (w == 0)` in the fill loop: about 1-2% faster. • 5e9a6c2fe4 2024-05-29 `ZSTD_index_overlap_check` returns `(U32)((prefixLowestIndex-1) - repIndex) >= 3`, one unsigned compare in place of two compares and two branches.
 
 ### snes9x-007 — Rebuild derived data at the writer, not with a check in the reader
@@ -159,7 +159,7 @@ Lens: lookup-tables · Source: Snes9x
 Principle: When a costly function (sqrt of a weighted sum) depends only on a few small integer inputs, tabulate it for every input once at startup. A 16 M-entry float table indexed by the packed per-channel difference replaces the maths with one load. The xBRZ authors measured 30% faster.
 Why it is faster: —
 Applies elsewhere: gamma and tone-curve LUTs in image pipelines, precomputed CRC tables, sine tables on microcontrollers, colour-distance tables in palette quantizers.
-Watch out: —
+Watch out: Measured: the 64 MB table ran at 0.15-0.64x of computing the square root in a vectorised loop.
 Seen in Snes9x: The vendored xBRZ filter (updated to 1.2) added `struct DistYCbCrBuffer`. It is filled with `sqrt(y² + cb² + cr²)` for all 256³ channel-difference combinations, and the comment notes “30% perf boost compared to distYCbCr()”. It also notes that an early `pix1 == pix2` test was 8% slower. 1d140638 2015-01 “Win32: update xbrz to 1.2”
 
 ### snes9x-027 — Store snapshots as XOR deltas in a power-of-two ring buffer
@@ -631,7 +631,7 @@ Lens: lookup-tables · Source: Snes9x
 Principle: If a variable-length item might straddle a buffer boundary, look up its length in a table and test the boundary once before decoding. The decoder can then read every byte with an unchecked pointer access.
 Why it is faster: —
 Applies elsewhere: network packet parsers that check `remaining >= header_len[type]` once; UTF-8 decoders that look up the sequence length from the lead byte and bounds-check once.
-Watch out: —
+Watch out: Measured: no gain (0.92-0.99x) with items of 1-4 bytes in 4 KB blocks.
 Seen in Snes9x: Each mode has a 256-entry `S9xOpLengths*` table. The main loop tests `(Registers.PCw & MEMMAP_MASK) + ICPU.S9xOpLengths[Op] >= MEMMAP_BLOCK_SIZE`. Only in that rare case does it re-resolve `PCBase` and switch to the slow table. current code: cpuexec.cpp, sa1cpu.cpp, globals.cpp
 
 ### snes9x-104 — Store flag inputs, derive the flags on demand
@@ -735,7 +735,7 @@ Lens: lookup-tables · Source: Snes9x
 Principle: To turn bit-planar data into packed per-pixel values, precompute a table that maps each 4-bit nibble to four bytes with that plane's bit in the right position. Each pixel row is then built from a few table ORs, not 8×planes bit extractions.
 Why it is faster: —
 Applies elsewhere: 1-bpp bitmap font expansion to 8-bit masks; Morton/bit-interleave encoders; converting packed bitsets into byte arrays for SIMD.
-Watch out: —
+Watch out: Measured: with AVX-512, the nibble table ran at 0.14x of the plain bit loop, which the compiler vectorised; 1.5x in a baseline build.
 Seen in Snes9x: `S9xInitTileRenderer()` fills `pixbit[8][16]`, where each entry places nibble bits in four bytes, shifted by the plane index, with endianness handled at init. `DOBIT(n, i)` then does `p1 |= pixbit[i][pix >> 4]; p2 |= pixbit[i][pix & 0xf];` and skips zero bytes. `hrbit_odd`/`hrbit_even` pre-split even and odd pixels for hi-res. current code: tile.cpp
 
 ### snes9x-124 — Policy templates for pixel kernels, picked once per batch
@@ -783,7 +783,7 @@ Lens: lookup-tables · Source: Snes9x · Also: Flycast
 Principle: When an operation on a packed 16-bit value is hard to express branch-free, precompute its result for all 65536 inputs (or for a small sum range) once. Each use becomes a single indexed load.
 Why it is faster: —
 Applies elsewhere: gamma tables for 8/16-bit images; CRC byte tables; 16-bit RGB→YUV tables in video converters.
-Watch out: —
+Watch out: Measured: a 128 KB table ran at 0.28-0.65x of the vectorised per-channel arithmetic, and no faster with the table evicted (0.8-1.0x).
 Seen in Snes9x: `S9xGraphicsInit()` builds `GFX.ZERO[0x10000]`, which clears every channel whose high bit is unset. `COLOR_SUB::fn1_2` uses it as `GFX.ZERO[((C1 | RGB_HI_BITS_MASKx2) - (C2 & RGB_REMOVE_LOW_BITS_MASK)) >> 1]`. `brightness_cap[64]` clamps channel sums to the current brightness ceiling in `COLOR_ADD_BRIGHTNESS`. current code: gfx.cpp (S9xGraphicsInit), gfx.h, ppu.cpp (S9xFixColourBrightness) • Also seen in Flycast (flycast-030): `decoded_colors[3][65536]` in `softrend.cpp` is filled once for 565, 1555 and 4444 using `REP_32/REP_64/REP_16` bit replication. The texture path reads `decoded_colors[textype][pdata[u+v*width]]`. e6a9d3e66 2015-08 “softrend: Resembling a pixel pipeline, textures, sort, cull”
 
 ### snes9x-137 — Start in the cheap representation, upgrade retroactively
@@ -935,7 +935,7 @@ Lens: lookup-tables · Source: Snes9x
 Principle: Precompute a costly per-colour transform (RGB to YUV) for every input value, packed into one integer. A similarity test is then one table load per pixel plus masked lane comparisons, and the equal-pixel case is skipped before any lookup.
 Why it is faster: —
 Applies elsewhere: perceptual image diffing; colour quantization with cached Lab values; packed feature vectors in similarity search.
-Watch out: —
+Watch out: Measured: with AVX-512, the 256 KB table ran at 0.4-0.6x of computing YUV per pixel; 0.66x baseline on 65536 random pairs.
 Seen in Snes9x: `hq2x.cpp` fills `yuvtable[65536]` as `(y << 16) + (u << 8) + v`. `yuv_diff` tests `ABSDIFF(yuv1 & YMASK, yuv2 & YMASK) > (48 << 16) || ...`. Pattern building checks `w[4] != w[0] ? yuv_diff(...) : 0` first. xBRZ's `distYCbCrBuffered` goes further with a 16 M-entry float table of colour distances ("30% perf boost"). current code: filter/hq2x.cpp, filter/xbrz.cpp (distYCbCrBuffered)
 
 ### snes9x-161 — Exploit symmetry: one kernel, permuted inputs

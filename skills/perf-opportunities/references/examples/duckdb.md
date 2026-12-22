@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (49 cards)
+# Before/after examples for duckdb cards (55 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -883,6 +883,25 @@ for( iter = 0; ; iter++ ) {
 
 ## duckdb-099 — Strength reduction and closed-form arithmetic
 
+### Generic form
+Before:
+```text
+function f(xs, d):                   // unsigned 32-bit values, divisor known only at run time
+    return [x mod d for x in xs]
+```
+After:
+```text
+function f(xs, d):                   // 1 <= d < 2^32
+    m = u64((2^64 - 1) div d + 1)    // once per divisor; unsigned 64-bit, wraps to 0 for d = 1
+    out = []
+    for x in xs:
+        low = u64(m * x)             // low 64 bits: the fraction x/d
+        out.append((low * d) >> 64)  // high half of a 64 x 64 -> 128-bit product
+    return out
+// 2.6-3.5x, exact for every unsigned 32-bit x
+// a divisor fixed in the source is reduced by the compiler, up to 4x faster still
+```
+
 ### Opus ec5d01cb 2014-01-20 · `celt/entcode.h` · `celt_udiv`
 Signal: an unsigned integer division `n / d` in a hot path where d is known to be small (a few hundred at most) and the target has no fast divide instruction.
 Source: https://github.com/xiph/opus/commit/ec5d01cb (BSD-3-Clause)
@@ -934,6 +953,81 @@ ebits[j] = celt_udiv(ebits[j], den)>>BITRES;
 depth = celt_udiv(1+pulses[i], (m->eBands[i+1]-m->eBands[i]))>>LM;
 ```
 
+## duckdb-100 — Precomputed lookup tables instead of computation or comparison chains
+
+### Generic form
+Before:
+```text
+function date_of(day):               // days since 1970-01-01, day >= 0
+    y = 1970
+    while day >= days_in_year(y):
+        day -= days_in_year(y)
+        y += 1
+    m = 1
+    while day >= days_in_month(y, m):
+        day -= days_in_month(y, m)
+        m += 1
+    return (y, m, day + 1)
+```
+After:
+```text
+function build(slow, count):         // once; 29585 days (1970 to 2050) is 118 KB packed
+    return [slow(d) for d in 0..count]
+function date_of(T, slow, day):
+    if day >= 0 and day < length(T): return T[day]
+    return slow(day)                 // the general formula, for the rest
+// 40-65x over the loop, 2.2x-25x over a closed formula
+// with the table evicted: 1.75-3.9x over the loop, 0.55-2.3x of the formula
+```
+
+## duckdb-101 — Use the full machine word: bit-parallel logic over 64 elements at a time
+
+### Generic form
+Before:
+```text
+function count_both(a, b):           // two arrays of booleans, one byte each
+    n = 0
+    for i in 0..length(a):
+        if a[i] != 0 and b[i] != 0: n += 1
+    return n
+```
+After:
+```text
+function count_both(a, b, bits):     // the same flags packed in unsigned 64-bit words
+    n = 0
+    whole = bits div 64
+    for i in 0..whole: n += popcount(a[i] & b[i])
+    rest = bits & 63
+    if rest != 0:                    // mask the unused bits of the last word
+        n += popcount(a[whole] & b[whole] & ((1 << rest) - 1))
+    return n
+// 18-365x, and 8x less memory
+// testing packed bits one by one was slower than bytes
+```
+
+## duckdb-102 — Specialize copies on fixed widths and coalesce adjacent copies
+
+### Generic form
+Before:
+```text
+function gather(src, width, rows):   // width known only at run time
+    out = []
+    for r in rows:
+        out.append(copy_bytes(src, r * width, width))          // library call, branches on size
+    return out
+```
+After:
+```text
+function gather(src, width, rows):   // choose once, outside the loop
+    if width == 4: return [load_le32(src, r * 4) for r in rows]
+    if width == 8: return [load_le64(src, r * 8) for r in rows]
+    if width == 16: return [load_fixed(src, r * 16, 16) for r in rows]
+    if width == 32: return [load_fixed(src, r * 32, 32) for r in rows]
+    return gather_general(src, width, rows)
+// 7-12x at 4 and 8 bytes, 4-7x at 16, 2.6-6x at 32
+// one loop per width: code grows, so list only the widths that occur
+```
+
 ## duckdb-104 — Fast number formatting and wide-word arbitrary-precision arithmetic
 
 ### Generic form
@@ -950,6 +1044,59 @@ while v >= 100:
     p -= 2; out[p..p+2] = PAIRS[2r .. 2r+2]  // written straight into final buffer
 write last one or two digits at out[0]
 return k
+```
+
+## duckdb-105 — Detect the easy input class once, then take a cheaper byte-level path (ASCII)
+
+### Generic form
+Before:
+```text
+function count_chars(s):             // code points in valid UTF-8
+    n = 0;  i = 0
+    while i < length(s):
+        c = s[i]
+        i += 1 if c < 0x80 else 2 if c < 0xE0 else 3 if c < 0xF0 else 4
+        n += 1
+    return n
+```
+After:
+```text
+function count_chars(s):
+    any = 0
+    for c in s: any = any | c        // vectorises
+    if any < 0x80: return length(s)  // all ASCII: one byte per character
+    return count_general(s)
+// 25-55x on ASCII; no gain with 1% other characters, down to 0.6x with half
+// counting the bytes with (c & 0xC0) != 0x80 was 1.3-11x faster than decoding on any text
+```
+
+## duckdb-106 — Unroll stubborn search loops by hand, and make the unrolled body cover whole blocks
+
+### Generic form
+Before:
+```text
+function next_set(words, start):      // index of the first set bit at or after "start"
+    i = start
+    while i < 64 * length(words):
+        if ((words[i div 64] >> (i & 63)) & 1) != 0: return i
+        i += 1
+    return none
+```
+After:
+```text
+function next_set(words, start):      // unsigned 64-bit words; start < 64 * length(words)
+    w = start div 64;  n = length(words)
+    first = words[w] & u64(ALL_ONES << (start & 63))
+    if first != 0: return 64 * w + count_trailing_zeros(first)
+    w += 1
+    while w + 4 <= n:                // four words, one branch
+        if (words[w] | words[w + 1] | words[w + 2] | words[w + 3]) != 0: break
+        w += 4
+    while w < n:
+        if words[w] != 0: return 64 * w + count_trailing_zeros(words[w])
+        w += 1
+    return none
+// 95-270x when the next bit is far; the unrolled part gave 1.5-4x of that, nothing if it is near
 ```
 
 ## duckdb-108 — Process data a cache-sized batch at a time, and keep batches full
@@ -1079,6 +1226,35 @@ for i in 0..n: rank[i] = trailing_zeros(h[i] >> 6) + 1    // vectorises
 for i in 0..n:
     if valid[i]: reg[h[i] & 63] = max(reg[h[i] & 63], rank[i])
 // only a few percent here; building a list of valid rows first was slower
+```
+
+## duckdb-116 — Overlap cache misses: touch or prefetch a batch of addresses before the dependent loop
+
+### Generic form
+Before:
+```text
+function probe_all(T, keys):         // open addressing, EMPTY ends a search
+    out = []
+    for key in keys:
+        i = slot(T, key)
+        while T[i] != EMPTY and T[i] != key: i = (i + 1) & (length(T) - 1)
+        out.append(T[i] == key)
+    return out
+```
+After:
+```text
+AHEAD = 12
+function probe_all(T, keys):
+    out = []
+    for j in 0..length(keys):
+        if j + AHEAD < length(keys):
+            prefetch(address_of(T, slot(T, keys[j + AHEAD])))
+        i = slot(T, keys[j])
+        while T[i] != EMPTY and T[i] != keys[j]: i = (i + 1) & (length(T) - 1)
+        out.append(T[i] == keys[j])
+    return out
+// 2-2.1x at 128 MB; slower (0.8-1.0x) in cache: enable by table size
+// a separate pass that only reads the first slot of each of 256 keys gave 1.3-1.46x
 ```
 
 ## duckdb-133 — Morsel-driven parallelism: thread-local state, merge once

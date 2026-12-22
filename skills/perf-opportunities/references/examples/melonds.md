@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (28 cards)
+# Before/after examples for melonds cards (34 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -42,6 +42,28 @@ next(): best = END; m = active
         k = lowest_set_bit(m); m = m & (m-1)
         if deadline[k] < best: best = deadline[k]; who = k
 // for a few dozen kinds at most
+```
+
+## melonds-006 — Keep an active-set bitmask to skip idle units
+
+### Generic form
+Before:
+```text
+function tick(units):                // every step; most units are off
+    for u in units:
+        if (u.control & 0x84) == 0x80: run(u)
+```
+After:
+```text
+function on_control_write(active, i, control):     // rare: keep the mask up to date
+    bit = 1 << i
+    return (active | bit) if (control & 0x84) == 0x80 else (active & ~bit)
+function tick(units, active):
+    while active != 0:
+        run(units[count_trailing_zeros(active)])
+        active = active & (active - 1)
+// 12-39x with 1 of 16 active
+// with all 16 active: 2.8x with AVX-512, 0.7x in a baseline build
 ```
 
 ## melonds-015 — Compute the expensive interpolation weight once, reuse it for every attribute
@@ -153,6 +175,25 @@ for interior pixels: read 9 neighbours from three row pointers
 for border pixels: checked path
 ```
 
+## melonds-020 — Fold an enable flag into a threshold so one compare covers both cases
+
+### Generic form
+Before:
+```text
+function visible(v, enabled, ref):   // called per element; v is unsigned
+    if enabled: return v > ref
+    return v != 0
+```
+After:
+```text
+function set_threshold(enabled, ref):          // when enabled or ref is written
+    return ref if enabled else 0
+function visible(v, threshold):
+    return v > threshold
+// 1.5-2.7x per call
+// no gain in a loop where the compiler can hoist the test on "enabled"
+```
+
 ## melonds-028 — Pack a multi-field ordering into one integer key
 
 ### Generic form
@@ -204,6 +245,21 @@ for layer in layers:
         if mask[x] has layer and src[layer][x] is opaque: out[x] = src[layer][x]
 ```
 
+## melonds-031 — Check several coordinates against power-of-two bounds with one OR and mask
+
+### Generic form
+Before:
+```text
+function inside(x, y, n):            // signed 32-bit x and y, size n
+    return x >= 0 and y >= 0 and x < n and y < n
+```
+After:
+```text
+function inside(x, y, n):            // n must be a power of two
+    return ((x | y) & ~(n - 1)) == 0           // negative values have the high bits set
+// 1.04-1.38x when most points are inside, 1.05-1.2x with random points
+```
+
 ## melonds-032 — Replace per-element modulo with a wrapping counter
 
 ### Generic form
@@ -240,6 +296,22 @@ row = WAVE[duty and 7]                         // picked when the duty register 
 for each output sample:
     out = row[(pos >> 16) and 7]
     pos += step
+```
+
+## melonds-042 — Overlay several exit flags on one word and test them together
+
+### Generic form
+Before:
+```text
+function must_stop(cpu):             // tested in the hot loop
+    return cpu.halted != 0 or cpu.irq != 0 or cpu.idle != 0 or cpu.reset != 0
+```
+After:
+```text
+// store the four byte flags side by side in one aligned 32-bit word
+function must_stop(flags):           // flags: the 4 bytes
+    return load_le32(flags, 0) != 0  // which one fired is worked out only after leaving
+// 3x
 ```
 
 ## melonds-050 — Swap buffer pointers instead of copying buffers
@@ -335,6 +407,28 @@ for k in outputs
     used += size[k]
 wait_for_device()
 for (dst, off, len) in pending: copy(dst, staging + off, len)
+```
+
+## melonds-055 — Store power-of-two scale factors as shift counts
+
+### Generic form
+Before:
+```text
+function hash_steps(xs, scale):      // scale is 1, 2, 4, 8, ... at run time
+    p = 1
+    for x in xs:
+        p = u32((p xor x) * scale)
+    return p
+```
+After:
+```text
+function hash_steps(xs, shift):      // store shift = log2(scale) instead
+    p = 1
+    for x in xs:
+        p = u32((p xor x) << shift)  // 1 cycle where a multiply takes 3
+    return p
+// 2x where each step waits for the last, 1.4-1.8x in a baseline x86-64 vector loop
+// no gain in a loop vectorised with AVX-512
 ```
 
 ## melonds-065 — Speculate on the region observed at first execution, with a cheap guard
@@ -438,6 +532,30 @@ After:
 if branch is taken and now < next_event:
     passes = ceil((next_event - now) / loop_cost)
     now += passes * loop_cost            // nothing can change before the event
+```
+
+## melonds-092 — Direct-mapped lookup tables instead of hashing for dense keys
+
+### Generic form
+Before:
+```text
+function build(entries): return hash_map(entries)
+function find(map, addr):
+    return map.get(addr)             // none if absent
+```
+After:
+```text
+// all keys lie in one region [BASE, BASE + SIZE), aligned to 2^SHIFT bytes
+function build(entries):
+    T = array(SIZE >> SHIFT, none)
+    for (addr, value) in entries: T[(addr - BASE) >> SHIFT] = value
+    return T
+function find(T, addr):
+    off = addr - BASE
+    if off < 0 or off >= SIZE or (off & ((1 << SHIFT) - 1)) != 0: return none
+    return T[off >> SHIFT]
+// 16-57x over a library hash map, 2-12x over a flat open-addressed table, with 4096 slots
+// one test covers both ends if off is an unsigned value that wraps
 ```
 
 ## melonds-096 — Hoist runtime-invariant choices out of hot loops with templates

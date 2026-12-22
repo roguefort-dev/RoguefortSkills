@@ -959,6 +959,29 @@ for( iter = 0; ; iter++ ) {
 
 ## opus-020 — Precompute a bounded two-parameter recurrence into a constant table
 
+### Generic form
+Before:
+```text
+function choose(n, k):               // 0 <= k <= n
+    row = array(k + 1);  row[0] = 1
+    for i in 0..n:
+        for j in reversed(1..=k):
+            row[j] += row[j - 1]
+    return row[k]
+```
+After:
+```text
+function build(limit):               // once, or as a generated constant table
+    C = [array(limit, 0) for n in 0..limit]
+    for n in 0..limit:
+        C[n][0] = 1
+        for k in 1..=n: C[n][k] = C[n - 1][k - 1] + C[n - 1][k]
+    return C
+function choose(C, n, k): return C[n][k]
+// 115-144x for n below 30, 4 KB of 32-bit values
+// 27-31x over the product formula; 32 bits hold every value up to n = 34
+```
+
 ### Opus 006273c5 2013-05-21 · `celt/cwrs.c` · `icwrs`
 Signal: an encode/decode routine that allocates a scratch row and advances it with a recurrence step each iteration to obtain counts that depend only on two small bounded integers.
 Source: https://github.com/xiph/opus/commit/006273c5 (BSD-3-Clause)
@@ -1254,6 +1277,30 @@ static OPUS_INLINE float fast_atan2f(float y, float x) {
 ```
 
 ## opus-030 — Replace per-element range checks with one block-level test
+
+### Generic form
+Before:
+```text
+function f(xs):                      // halve; replace anything outside -1..=1 (or NaN)
+    out = []
+    for x in xs:
+        if not (abs(x) <= 1.0): out.append(repair(x))
+        else: out.append(x * 0.5)
+    return out
+```
+After:
+```text
+function f(xs):
+    out = []
+    for i in 0..length(xs) step 256:
+        block = xs[i .. min(i + 256, length(xs))]
+        bad = false
+        for x in block: bad = bad | (not (abs(x) <= 1.0))      // no exit; NaN sets bad
+        if not bad: out.extend([x * 0.5 for x in block])       // vectorises
+        else: out.extend([repair(x) if not (abs(x) <= 1.0) else x * 0.5 for x in block])
+    return out
+// 1.2-3.4x on clean data; slower (0.5-0.9x) with one bad value per 100
+```
 
 ### Opus c94e4bb1 2013-12-08 · `celt/celt_encoder.c` · `celt_preemphasis`
 Signal: a per-sample loop that tests every input value for NaN or out-of-range and always runs a clipping pass, even though bad input is rare and detectable with one block-level reduction.
@@ -1605,6 +1652,20 @@ for(;i<N/8;i++) {
 
 ## opus-042 — Use shifts for power-of-two division on values known non-negative
 
+### Generic form
+Before:
+```text
+function f(xs):                      // signed 32-bit values, known to be >= 0
+    return [truncating_divide(x, 8) for x in xs]
+```
+After:
+```text
+function f(xs):
+    return [x >> 3 for x in xs]      // no correction for negative values
+// 1.5-1.75x in a vectorised loop
+// differs for negative x: -1 divided by 8 is 0, but -1 >> 3 is -1
+```
+
 ### Opus 348e6946 2015-08-04 · `src/opus_private.h` · `align`
 Signal: a round-up-to-multiple expression using division and multiplication with a signed int divisor that is always a power of two.
 Source: https://github.com/xiph/opus/commit/348e6946 (BSD-3-Clause)
@@ -1651,6 +1712,29 @@ if(val&(val-1)){
 ```
 
 ## opus-043 — Unroll by two to remove a per-element parity branch
+
+### Generic form
+Before:
+```text
+function dot(packed, x):             // two 4-bit values per byte, high half first
+    s = 0
+    for i in 0..length(x):
+        if (i & 1) == 0: v = packed[i >> 1] >> 4
+        else: v = packed[i >> 1] & 15
+        s += v * x[i]
+    return s
+```
+After:
+```text
+function dot(packed, x):
+    s = 0;  n = length(x)
+    for i in 0..(n & ~1) step 2:     // whole pairs only
+        w = packed[i >> 1]           // one load per pair
+        s += (w >> 4) * x[i] + (w & 15) * x[i + 1]
+    if (n & 1) != 0: s += (packed[n >> 1] >> 4) * x[n - 1]     // odd last value
+    return s
+// 1.7-2.2x
+```
 
 ### Opus 7cf79a7a 2008-03-24 · `libcelt/quant_pitch.c` · `vq_index`
 Signal: an inner loop over packed two-per-word values that tests `i & 1` on every element to choose which half of the word to extract.
@@ -2000,6 +2084,21 @@ for (i=0;i<max_pos*B;i+=B) {
 
 ## opus-053 — Replace base-10 pow and log10 with exp and log times a constant
 
+### Generic form
+Before:
+```text
+function gain(db):
+    return pow(10.0, db / 20.0)
+```
+After:
+```text
+K = 0.11512925464970228              // ln(10) / 20
+function gain(db):
+    return exp(K * db)               // single-precision exp for single-precision data
+// 2.5-4x; the last bits differ
+// 20 * log10(x) as 8.685889638 * ln(x) gave only 1.04-1.09x
+```
+
 ### Opus 58b3727f 2008-08-30 · `libcelt/quant_bands.c` · `dB2Amp`
 Signal: Decibel or base-10 conversions written as pow(10, k*x) or k*log10(x) inside per-band or per-sample code.
 Source: https://github.com/xiph/opus/commit/58b3727f (BSD-3-Clause)
@@ -2035,6 +2134,21 @@ static inline celt_word16_t amp2dB(celt_ener_t amp)
 ```
 
 ## opus-054 — Use the native float-to-int conversion instruction for rounding
+
+### Generic form
+Before:
+```text
+function to_int(x):                  // 32-bit float to nearest integer
+    return truncate(floor(x + 0.5))
+```
+After:
+```text
+function to_int(x):
+    return convert_f32_to_i32(x)     // one instruction; uses the current rounding mode
+// 1.8x with AVX-512, 5x in a baseline x86-64 build, where floor is a call
+// exact halves go to the even neighbour (2.5 -> 2), not up (3)
+// out-of-range values and NaN give one fixed bad value on x86
+```
 
 ### Opus cd159fd1 2016-08-13 · `celt/float_cast.h` · `float2int`
 Signal: a hot float-to-integer rounding helper implemented with lrintf, lrint or a manual rounding expression on a target that has a native SSE conversion instruction.
@@ -2685,6 +2799,28 @@ After:
 
 ## opus-065 — Move overflow detection out of the inner loop
 
+### Generic form
+Before:
+```text
+function energy(xs):                 // signed 16-bit; none if the sum exceeds LIMIT = 2^31 - 1
+    s = 0
+    for x in xs:
+        t = s + ((x * x) >> 16)
+        if t > LIMIT: return none    // a test and an exit per sample
+        s = t
+    return s
+```
+After:
+```text
+function energy(xs):
+    s = 0                            // unsigned 64-bit: cannot overflow for any real length
+    for x in xs:
+        s += (x * x) >> 16           // no exit, so the loop vectorises
+    return s if s <= LIMIT else none // one test at the end
+// 4.3x in a baseline x86-64 build, 13x with AVX-512, when nothing overflows
+// loses if overflow is common and comes early
+```
+
 ### Opus 7c645606 2016-02-19 · `silk/sum_sqr_shift.c` · `silk_sum_sqr_shift`
 Signal: a sum-of-squares loop that tests the accumulator for overflow on every iteration and rescales and increments a shift when it does.
 Source: https://github.com/xiph/opus/commit/7c645606 (BSD-3-Clause)
@@ -2856,6 +2992,33 @@ j=0; do {
 
 ## opus-070 — Process stereo channels jointly in recursive filter loops
 
+### Generic form
+Before:
+```text
+function filter(x, state, k):        // interleaved stereo; state = one value per channel
+    for ch in 0..2:
+        s = state[ch]
+        for i in 0..length(x) div 2:
+            t = x[2 * i + ch] + s
+            s = k * t                // the next sample waits for this one
+            x[2 * i + ch] = t
+        state[ch] = s
+```
+After:
+```text
+function filter(x, state, k):
+    left = state[0];  right = state[1]         // in locals
+    for i in 0..length(x) div 2:
+        a = x[2 * i] + left          // two independent chains overlap
+        b = x[2 * i + 1] + right
+        left = k * a
+        right = k * b
+        x[2 * i] = a
+        x[2 * i + 1] = b
+    state[0] = left;  state[1] = right
+// 1.9x: both channels in the time of one
+```
+
 ### Opus 11dba8d9 2016-08-14 · `celt/celt_decoder.c` · `deemphasis_stereo_simple`
 Signal: an outer loop over channels wrapping an inner sample loop that runs a recursive filter whose state depends on the previous sample.
 Source: https://github.com/xiph/opus/commit/11dba8d9 (BSD-3-Clause)
@@ -2994,14 +3157,19 @@ static void pitch_embeddings(float *pembed, float *phase, double w0) {
 ### Generic form
 Before:
 ```text
-v = 0
-for i in 0..4:
-    v |= bytes[p + i] << (8 * i)
+function read(buf, p):               // unsigned 32-bit big-endian value, any alignment
+    v = 0
+    for i in 0..4:
+        v = (v << 8) | buf[p + i]
+    return v
 ```
 After:
 ```text
-v = copy_4_bytes_into_uint32(bytes, p)    # one load
-if machine is big endian: v = byte_swap(v)
+function read(buf, p):
+    w = load_le32(buf, p)            // fixed-size 4-byte copy into a local: one load
+    return byte_swap_32(w)           // leave this out if the data has the machine's order
+// 1.3x in a baseline x86-64 build, 5x with AVX-512, where the byte form did not vectorise
+// p + 4 must not pass the end of the buffer
 ```
 
 ### Opus 59dc75fa 2024-02-22 · `celt/x86/x86cpu.h` · `OP_CVTEPI8_EPI32_M32`

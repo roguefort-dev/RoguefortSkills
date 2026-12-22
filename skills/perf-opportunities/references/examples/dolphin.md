@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (36 cards)
+# Before/after examples for dolphin cards (38 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -149,6 +149,29 @@ on sync():
             transfer(src[b])
 // for cheap in-memory copies the compare costs as much as the copy;
 // use it when the transfer is expensive or writes cannot be intercepted
+```
+
+## dolphin-065 — Replace per-call reciprocal math with a constant table
+
+### Generic form
+Before:
+```text
+function f(xs, shifts):
+    out = []
+    for i in 0..length(xs):
+        out.append(xs[i] * (1.0 / (1 << shifts[i])))           // convert and divide
+    return out
+```
+After:
+```text
+SCALE = [1.0 / (1 << n) for n in 0..32]        // compile-time constants, 128 bytes
+function f(xs, shifts):
+    out = []
+    for i in 0..length(xs):
+        out.append(xs[i] * SCALE[shifts[i]])
+    return out
+// 1.3x in a baseline x86-64 build
+// slower (0.2-0.25x) where AVX-512 vectorises the division and the table needs a gather
 ```
 
 ## dolphin-078 — Use a fixed-capacity stack array instead of a growable vector on hot paths
@@ -613,6 +636,31 @@ After:
 ```text
 draw<Op>(dst, src, n, op: Op):               // the callable's own type is the parameter
     for i in 0..n: dst[i] = op(src[i])       // direct and inlinable
+```
+
+## dolphin-267 — Replace per-field conditionals with bit arithmetic
+
+### Generic form
+Before:
+```text
+function size(flags):                // one more field for each of bits 0..=8
+    n = 0
+    if (flags & 1) != 0: n += 1
+    if (flags & 2) != 0: n += 1
+    if (flags & 4) != 0: n += 1
+    if (flags & 8) != 0: n += 1
+    if (flags & 16) != 0: n += 1
+    if (flags & 32) != 0: n += 1
+    if (flags & 64) != 0: n += 1
+    if (flags & 128) != 0: n += 1
+    if (flags & 256) != 0: n += 1
+    return n
+```
+After:
+```text
+function size(flags):
+    return popcount(flags & 0x1FF)
+// 1.8x without a population-count instruction, 4.6x with one
 ```
 
 ## dolphin-284 — Direct-mapped table over a sparse key space, backed by lazily committed memory

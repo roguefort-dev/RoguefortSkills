@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (43 cards)
+# Before/after examples for zstd cards (46 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -661,6 +661,27 @@ function call(kind, args):
 # measure both: a pointer to a fixed target can be just as fast
 ```
 
+## zstd-079 — Record errors and check once after the loop
+
+### Generic form
+Before:
+```text
+function valid(xs, limit):
+    for x in xs:
+        if x >= limit: return false  // one exit edge per element
+    return true
+```
+After:
+```text
+function valid(xs, limit):
+    bad = false
+    for x in xs:
+        bad = bad | (x >= limit)     // no exit, so the loop vectorises
+    return not bad
+// 8-18x on valid input, 1.1-1.8x where each step also does a table lookup and a store
+// slower (0.2-0.6x) if an error comes early; work after the error must be harmless
+```
+
 ## zstd-081 — Choose a branch or a conditional move by how predictable the condition is, and pin the instruction
 
 ### Generic form
@@ -748,6 +769,56 @@ After:
 if target == affected and compiler == affected:
   copyLoop, decode: optimisation level 2
 # everything else keeps the highest level
+```
+
+## zstd-106 — Decode ahead into a small ring and prefetch each item's far memory before executing it
+
+### Generic form
+Before:
+```text
+function run(items, window):         // each item leads to a far, unpredictable address
+    state = START;  out = []
+    for item in items:
+        state = next_address(state, item)
+        out.append(use(window[state]))         // likely a cache miss
+    return out
+```
+After:
+```text
+AHEAD = 16                           // power of two
+function run(items, window):
+    ring = array(AHEAD);  state = START;  out = [];  n = length(items)
+    for i in 0..n + AHEAD:
+        if i >= AHEAD and i - AHEAD < n:
+            out.append(use(window[ring[i & (AHEAD - 1)]]))     // the oldest: loaded by now
+        if i < n:
+            state = next_address(state, items[i])
+            ring[i & (AHEAD - 1)] = state
+            prefetch(address_of(window, state))
+    return out
+// 1.3-1.5x with a 128 MB window
+// slower (0.85-0.9x) when the window fits in cache: choose by window size
+```
+
+## zstd-109 — Prefetch per cache line, at the right cache level, and far enough ahead
+
+### Generic form
+Before:
+```text
+function warm(buf, p, n):
+    for i in 0..n:
+        prefetch(address_of(buf, p + i))       // 64 requests for the same line
+```
+After:
+```text
+LINE = 64
+function warm(buf, p, n):            // n >= 1
+    first = p - (address_of(buf, p) mod LINE)  // start of the line that holds byte p
+    for q in first..p + n step LINE:
+        prefetch(address_of(buf, q))
+// 1.1x on 256-byte blocks scattered over 256 MB, 2-3x when closer to the CPU
+// but no prefetch at all was as fast there (0.94-1.11x), and on a sequential scan:
+// keep it only where a measurement shows a gain
 ```
 
 ## zstd-110 — Split a mixed token stream into homogeneous sub-streams, each with its own model

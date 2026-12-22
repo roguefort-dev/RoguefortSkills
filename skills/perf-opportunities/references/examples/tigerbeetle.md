@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (18 cards)
+# Before/after examples for tigerbeetle cards (21 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -348,6 +348,78 @@ i=0; do {
    } while (++j<N0);
    collapse_mask |= (tmp!=0)<<i;
 } while (++i<B);
+```
+
+## tigerbeetle-079 — Make the comparator primitive: native operators, no callbacks, no short-circuit
+
+### Generic form
+Before:
+```text
+function compare(a, b):              // two unsigned keys
+    if a[0] < b[0]: return -1
+    if a[0] > b[0]: return 1
+    if a[1] < b[1]: return -1
+    if a[1] > b[1]: return 1
+    return 0
+function less(a, b): return compare(a, b) < 0
+```
+After:
+```text
+function less(a, b):                 // only the relation the caller needs
+    return (a[0] < b[0]) | ((a[0] == b[0]) & (a[1] < b[1]))    // no short circuit
+// 1.25-1.3x in a branch-free merge; 0.97-1.3x where the merge itself branches on the result
+```
+
+## tigerbeetle-080 — Software-prefetch every possible next address in pointer-free searches
+
+### Generic form
+Before:
+```text
+function upper(T, key):              // length(T) is a power of two
+    base = 0
+    half = length(T) div 2
+    while half > 0:
+        base = select(T[base + half - 1] <= key, base + half, base)
+        half = half div 2
+    return base + to_integer(T[base] <= key)
+```
+After:
+```text
+function upper(T, key):
+    base = 0
+    half = length(T) div 2
+    while half > 0:
+        next = half div 2
+        prefetch(address_of(T, base + next))           // probe if this step goes low
+        prefetch(address_of(T, base + half + next))    // probe if it goes high
+        base = select(T[base + half - 1] <= key, base + half, base)
+        half = next
+    return base + to_integer(T[base] <= key)
+// 1.12-1.18x at 64 MB, where every step can miss
+// slower (0.59-0.74x) up to 1 MB: enable by table size
+```
+
+## tigerbeetle-085 — Compare many small fingerprints with one vector instruction
+
+### Generic form
+Before:
+```text
+function find(set, key):             // 16 slots; key is unsigned 32-bit
+    for i in 0..16:
+        if set.keys[i] == key: return i
+    return none
+```
+After:
+```text
+function find(set, key):             // set.tags[i] = top byte of keys[i], 16 bytes together
+    hits = equal_mask(set.tags, key >> 24)     // one vector compare, 16-bit mask
+    while hits != 0:
+        i = count_trailing_zeros(hits)
+        if set.keys[i] == key: return i        // a tag match is only a hint
+        hits = hits & (hits - 1)
+    return none
+// 1.9-3x, half the lookups being misses
+// comparing the tags in a scalar loop was slower than comparing the keys (0.6-0.8x)
 ```
 
 ## tigerbeetle-100 — Do not pay for locks you do not need: skip unused mutexes, test before swapping

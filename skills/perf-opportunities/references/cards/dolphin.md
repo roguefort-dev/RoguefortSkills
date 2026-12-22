@@ -367,7 +367,7 @@ Lens: lookup-tables · Source: Dolphin
 Principle: A value that depends on a small integer, such as `1.0f / (1 << n)`, costs an int-to-float conversion and a divide each time it is computed. A `static const` table indexed by `n` turns that into one load, and making it constant at compile time also removes the setup loop.
 Why it is faster: —
 Applies elsewhere: fixed-point to float conversion in audio codecs, and mip-level scale factors in renderers.
-Watch out: —
+Watch out: Measured: in a vectorised AVX-512 loop the table ran at 0.21-0.25x of the division; 1.32x faster in a baseline x86-64 build.
 Seen in Dolphin: `VertexLoader::RunVertices` computed `tcScale[i] = 1.0f / float(1 << Frac)` and `posScale` the same way for every batch. The first change filled a `texCoordFrac[32]` table in the constructor. The second replaced it with a compile-time `static const float fractionTable[32]` used for both positions and texture coordinates. 5cf491af64 2010-06 “VideoCommon: A minor speed up.” · 08b999dbfa 2010-09 “VideoCommon: A minor optimization.”
 
 ### dolphin-066 — Evict the register whose value is needed furthest in the future
@@ -415,7 +415,7 @@ Lens: branching-fast-paths · Source: Dolphin
 Principle: When the address regions you need to catch are marked by specific high bits, one `TEST addr, MASK` plus one branch replaces a chain of compares and jumps. The common case then costs one predictable branch.
 Why it is faster: —
 Applies elsewhere: pointer tagging in JavaScript engines (one AND to tell a small integer from a pointer), and permission bitmasks checked with a single AND.
-Watch out: —
+Watch out: Measured: no steady gain over three tests (0.81-1.34x); 0.99-1.01x when most addresses took the common path.
 Seen in Dolphin: `SafeLoadRegToEAX`/`SafeWriteRegToReg` emitted `CMP 0xf0000000`, `TEST 0x20000000` and `TEST 0x0C000000`, each with its own branch. They now emit a single `TEST(reg, ADDR_MASK_HW_ACCESS | ADDR_MASK_MEM1)`. `Read_Opcode` and `DoJit` replaced five `(addr >> 28) != X` compares with `addr & ADDR_MASK_MEM1`. fe0f25c737 2010-08 “Optimised the memory bounds check in MMU and MMU speed hack games.” · ea7004ffa7 2010-08 “Optimised the JIT cache lookup in JIT and JITIL.”
 
 ### dolphin-073 — Specialize generated code to the configuration at generation time
@@ -1247,7 +1247,7 @@ Lens: branching-fast-paths · Source: Dolphin
 Principle: If an exceptional input always produces an exceptional output (NaN in gives NaN out), compute first and check the inputs only when the output is exceptional. The common path keeps a single check.
 Why it is faster: —
 Applies elsewhere: overflow checking by testing the result's sign instead of pre-checking operands, and validating a decoded value only when the checksum fails.
-Watch out: —
+Watch out: Measured: in a loop of plain multiplies without NaNs, checking the result first ran at 0.74-0.88x; the input checks compiled without branches.
 Seen in Dolphin: The interpreter's `NI_add/sub/mul/madd` used to test `a != a` and `b != b` before every operation. Those checks now run only inside `if (result != result)`, mirroring `Jit64::HandleNaNs()`. c7544719e2 2015-06 “Interpreter: optimize NaN checks”
 
 ### dolphin-207 — Detect spin loops and jump time forward

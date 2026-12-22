@@ -3368,20 +3368,29 @@ while(clen && !result) { /* until end of path content */
 ### Generic form
 Before:
 ```text
-for i in 0..n
-    if not is_valid(in[i]): return ERROR     // several range checks
-    out[i] = convert(in[i])
+function decode(s):                  // hex text; none if any character is not a digit
+    out = []
+    for i in 0..length(s) div 2:
+        hi = digit_by_compares(s[2 * i])       // three range tests; -1 if invalid
+        if hi < 0: return none
+        lo = digit_by_compares(s[2 * i + 1])
+        if lo < 0: return none
+        out.append((hi << 4) | lo)
+    return out
 ```
 After:
 ```text
-// table[c] is the 6-bit value, or 0x80 if c is invalid
-for s in 0..n step BLOCK
-    bad = 0
-    for i in s..min(s + BLOCK, n)
-        v = table[in[i] & 127]
-        bad = bad | v | in[i]                // non-ASCII sets bit 7 as well
-        out[i] = v
-    if bad & 0x80: return ERROR              // out may hold garbage
+// V = array(256, 0x80), then 0..=15 at '0'-'9', 'a'-'f', 'A'-'F'; index with an unsigned byte
+function decode(V, s):
+    out = []
+    for i in 0..length(s) div 2:
+        hi = V[s[2 * i]]
+        lo = V[s[2 * i + 1]]
+        if ((hi | lo) & 0x80) != 0: return none      // one well-predicted test per output byte
+        out.append((hi << 4) | lo)
+    return out
+// 13x when digits and letters mix unpredictably, 2.6-3x when predicted; base64 the same
+// 32 digits with the table evicted: still 1.2-1.6x
 ```
 
 ### curl f1f8acb3b9 2023-01-31 · `lib/escape.c` · `Curl_urldecode`
@@ -3498,6 +3507,34 @@ while(alloc) {
 
 ## curl-091 — Branch-light digit loops: one table, combined bounds, hoisted overflow checks
 
+### Generic form
+Before:
+```text
+function parse(s, base):             // unsigned 64-bit; none on overflow
+    v = 0
+    for c in s:
+        d = digit_by_compares(c)     // a letter or digit value, or 99
+        if d >= base: break
+        if v > (MAX64 - d) div base: return none     // a division per digit
+        v = v * base + d
+    return v
+```
+After:
+```text
+// D = array(256, 99), then the value of each digit and letter
+function parse(D, s, base):
+    safe = (MAX64 - (base - 1)) div base       // once: no digit can overflow up to here
+    v = 0
+    for c in s:
+        d = D[c]
+        if d >= base: break
+        if v > safe and v > (MAX64 - d) div base: return none  // exact test only near the limit
+        v = v * base + d
+    return v
+// 2.2-3.9x for a base known at run time
+// for a fixed base 10 the limit alone gave 1.0-1.3x
+```
+
 ### curl ad700a0917 2025-02-17 · `lib/strparse.c` · `str_num_base`
 Signal: an integer-parsing loop that, for each digit, evaluates a chain of base-dependent character-class tests, converts the digit through a conditional macro with a case-fold call, and performs both a division-based overflow check against the type maximum and a separate comparison against the caller's limit
 Source: https://github.com/curl/curl/commit/ad700a0917 (curl)
@@ -3590,6 +3627,27 @@ After:
 ```
 
 ## curl-095 — Strip redundant branches from comparison loops; try the exact match first
+
+### Generic form
+Before:
+```text
+function same(a, b):                 // byte strings, ASCII case ignored
+    if length(a) != length(b): return false
+    for i in 0..length(a):
+        if lower(a[i]) != lower(b[i]): return false
+    return true
+```
+After:
+```text
+function same(a, b):
+    if a == b: return true           // library compare, many bytes at a time
+    if length(a) != length(b): return false
+    for i in 0..length(a):
+        if lower(a[i]) != lower(b[i]): return false
+    return true
+// 2x at 8 equal bytes, 12x at 64
+// costs up to 7% when strings differ only in case
+```
 
 ### curl 9ebcfe9dff 2002-04-12 · `lib/hash.c` · `_hash_key_compare`
 Signal: a hash-table key comparison that dispatches on a key-type tag stored in each entry and then compares strings over the shorter of the two lengths, without first rejecting keys of different length

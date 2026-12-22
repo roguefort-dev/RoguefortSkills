@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (44 cards)
+# Before/after examples for sqlite cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -699,6 +699,55 @@ inline write_block(b, coef, n)
         write_block_values(coef, n)    // not inlined; writes flag and values
 ```
 
+## sqlite-099 — Run a cheap test before an expensive comparison
+
+### Generic form
+Before:
+```text
+function find(names, key):           // ASCII names, case ignored; key is not empty
+    for i in 0..length(names):
+        if equal_ignoring_case(names[i], key): return i        // a call per candidate
+    return none
+```
+After:
+```text
+function find(names, key):
+    first = key[0] | 32              // lower-case bit; also maps some symbols together
+    for i in 0..length(names):
+        s = names[i]
+        if length(s) != length(key) or (s[0] | 32) != first: continue
+        if equal_ignoring_case(s, key): return i               // still decides
+    return none
+// 1.9-3.4x when most candidates differ; no gain when they all match
+```
+
+## sqlite-100 — Classify characters with lookup tables, and switch on the class
+
+### Generic form
+Before:
+```text
+function class_of(c):                // c is an unsigned byte
+    if c == 32 or (c >= 9 and c <= 13): return SPACE
+    if (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95: return NAME
+    if c >= 48 and c <= 57: return DIGIT
+    if c >= 128: return NAME
+    return OTHER
+```
+After:
+```text
+function build():                    // at compile time
+    T = array(256, OTHER)
+    for c in 128..256: T[c] = NAME
+    for c in 65..=90:
+        T[c] = NAME;  T[c + 32] = NAME
+    for c in 48..=57: T[c] = DIGIT
+    for c in 9..=13: T[c] = SPACE
+    T[95] = NAME;  T[32] = SPACE
+    return T
+function class_of(T, c): return T[c]           // c unsigned: a signed byte would index below T
+// 1.7-7.5x on random bytes; 0.86-0.97x on plain text, where the compares predict well
+```
+
 ## sqlite-103 — Use sentinels and always-valid objects so loops and fast paths need no extra tests
 
 ### Generic form
@@ -913,6 +962,35 @@ count = new_count
 // requires used >= 0
 ```
 
+## sqlite-111 — Take an ASCII fast path, and test several bytes per operation inside a register
+
+### Generic form
+Before:
+```text
+function count_chars(s):             // code points in valid UTF-8
+    n = 0;  i = 0
+    while i < length(s):
+        c = s[i]
+        i += 1 if c < 0x80 else 2 if c < 0xE0 else 3 if c < 0xF0 else 4
+        n += 1
+    return n
+```
+After:
+```text
+function count_chars(s):
+    n = 0;  i = 0
+    while i < length(s):
+        if i + 8 <= length(s) and (load_le64(s, i) & 0x8080808080808080) == 0:
+            i += 8;  n += 8          // 8 ASCII bytes with one test
+            continue
+        c = s[i]
+        i += 1 if c < 0x80 else 2 if c < 0xE0 else 3 if c < 0xF0 else 4
+        n += 1
+    return n
+// 2.7-5.3x on ASCII, 2.6-4.3x with 1% other characters
+// slower (0.27-0.83x) with half the characters multi-byte
+```
+
 ## sqlite-112 — Decode variable-length integers with an inline one-byte fast path, unrolling and branch-light tricks
 
 ### Generic form
@@ -1080,6 +1158,102 @@ load(p, n):                        # 0 <= n <= 8, little-endian
   return load64(p) & (ALL_ONES_64 >> (64 - 8 * n))
 ```
 
+## sqlite-118 — Use masks instead of division and instead of up-front validation
+
+### Generic form
+Before:
+```text
+function slot(h, n):                 // h unsigned
+    return h mod n
+```
+After:
+```text
+function round_size(want):           // once: smallest power of two >= want
+    n = 1
+    while n < want: n = n << 1
+    return n
+function slot(h, n):                 // n must be a power of two
+    return h & (n - 1)
+// 8-35x over a run-time modulo when the loop vectorises
+// uses only the low bits of h, so h must be well mixed
+```
+
+## sqlite-120 — Prefer unconditional cheap work to conditional avoidance
+
+### Generic form
+Before:
+```text
+function pack(fields, present):      // keep only the 4-byte fields that are present
+    out = [];  p = 0
+    for i in 0..length(present):
+        if present[i]:
+            out[p .. p + 4] = fields[4 * i .. 4 * i + 4]
+            p += 4
+    return out
+```
+After:
+```text
+function pack(fields, present):      // the output has 4 spare bytes at the end
+    out = array(length(fields) + 4);  p = 0
+    for i in 0..length(present):
+        out[p .. p + 4] = fields[4 * i .. 4 * i + 4]           // always copy
+        p += 4 * to_integer(present[i])        // but advance only if it counts
+    return out[0..p]
+// 4-6x when presence is unpredictable, 1.1-1.4x when it is not
+// 5.6-11x over a copy with a run-time length of 0 or 4
+```
+
+## sqlite-122 — Replace a width switch with one wide load or store plus a table-driven shift
+
+### Generic form
+Before:
+```text
+function read_int(buf, p, width):    // big-endian, signed, width 1..=8
+    v = i8(buf[p])
+    for i in 1..width:
+        v = (v << 8) | buf[p + i]
+    return v
+```
+After:
+```text
+SHIFT = [0, 56, 48, 40, 32, 24, 16, 8, 0]
+function read_int(buf, p, width):    // 8 bytes from p must be readable: pad the buffer
+    return i64(load_be64(buf, p)) >> SHIFT[width]    // arithmetic shift extends the sign
+function write_int(buf, p, width, v):          // 8 bytes from p must be writable
+    store_be64(buf, p, u64(v << SHIFT[width]))
+// 2.2-3.2x, 3.7-4.9x for the write
+// a switch on the width ran at 0.35-0.45x of the byte loop on unpredictable widths
+```
+
+## sqlite-123 — Write narrow number parsers that classify as they go
+
+### Generic form
+Before:
+```text
+function parse(s):                   // digits, optional point, digits
+    v = 0.0;  places = 0;  seen = false
+    for c in s:
+        if c == 46: seen = true      // '.'
+        else:
+            v = v * 10.0 + (c - 48)  // floating multiply and add per digit
+            if seen: places += 1
+    return v / POW10[places]
+```
+After:
+```text
+function parse(s):
+    m = 0;  places = 0;  seen = false          // m: unsigned 64-bit
+    for c in s:
+        if c == 46: seen = true
+        else:
+            m = m * 10 + (c - 48)
+            if seen: places += 1
+    if m > 2^53 or places > 22: return slow_parse(s)
+    return m / POW10[places]         // one conversion, one division: correctly rounded
+// 1.05-1.35x, 2.8-3.1x over a library parser; pass on numbers of more than 19 digits first
+// "no point seen" also tells the caller that the value is an integer
+```
+
 ## sqlite-124 — Format numbers without a general formatter: dedicated routines, two digits at a time, bulk fills
 
 ### Generic form
@@ -1097,6 +1271,23 @@ while v >= 100:
     p -= 2; tmp[p..p+2] = PAIRS[2r .. 2r+2]   // "00".."99" table
 write last one or two digits
 copy tmp[p..end] to out
+```
+
+## sqlite-125 — Treat floating-point values as integers when testing or splitting them
+
+### Generic form
+Before:
+```text
+function exponent(x):                // finite 64-bit float, x > 0
+    return floor(log2(x))
+```
+After:
+```text
+function exponent(x):                // normal numbers only: zero and subnormals give -1023
+    return ((bits_of_f64(x) >> 52) & 0x7FF) - 1023             // the sign bit is masked off
+// 46-100x
+// also exact just below a power of two, where log2 rounds up
+// for "is it NaN", x != x was as fast or up to 2x faster than masking the bits
 ```
 
 ## sqlite-127 — Prefer a register-based virtual machine over a stack machine

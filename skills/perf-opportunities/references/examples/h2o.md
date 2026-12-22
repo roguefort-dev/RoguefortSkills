@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (9 cards)
+# Before/after examples for h2o cards (11 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -134,6 +134,57 @@ for (i=0;i<rows;i+=8)
    vst1q_f32(&_out[i], vmulq_f32(scale_1, vcvtq_f32_s32(acc0)));
    vst1q_f32(&_out[i+4], vmulq_f32(scale_1, vcvtq_f32_s32(acc1)));
 }
+```
+
+## h2o-070 — Hoist bounds checks out of fixed-width fields and unroll the parse
+
+### Generic form
+Before:
+```text
+function seconds(s):                 // "HH:MM:SS"
+    part = [0, 0, 0];  k = 0
+    for i in 0..length(s):
+        if s[i] == 58: k += 1        // ':'
+        else if is_digit(s[i]): part[k] = part[k] * 10 + (s[i] - 48)
+        else: return none
+    return part[0] * 3600 + part[1] * 60 + part[2]
+```
+After:
+```text
+function seconds(s):
+    if length(s) < 8: return none    // one length test for the whole field
+    if s[2] != 58 or s[5] != 58: return none
+    for i in [0, 1, 3, 4, 6, 7]:     // written out: six compares
+        if not is_digit(s[i]): return none
+    h = (s[0] - 48) * 10 + (s[1] - 48)
+    m = (s[3] - 48) * 10 + (s[4] - 48)
+    return h * 3600 + m * 60 + (s[6] - 48) * 10 + (s[7] - 48)
+// 1.9-2.3x; accepts only two-digit fields
+// a streaming caller must report "need more input", not "bad", when the text is short
+```
+
+## h2o-075 — Defer modular reduction: accumulate unreduced products, reduce once per batch
+
+### Generic form
+Before:
+```text
+function dot_mod(a, b, p):           // values below p, p < 2^31
+    s = 0
+    for i in 0..length(a):
+        s = (s + a[i] * b[i]) mod p  // one division per element
+    return s
+```
+After:
+```text
+function dot_mod(a, b, p):
+    lo = 0;  hi = 0                  // unsigned 64-bit
+    for i in 0..length(a):
+        q = a[i] * b[i]              // unsigned 64-bit product
+        lo += q & 0xFFFFFFFF
+        hi += q >> 32
+    return ((hi << 32) + lo) mod p   // one reduction, in 128 bits
+// lo and hi each hold 2^32 terms before they can overflow
+// 5-20x; one 128-bit accumulator gave 6-14x
 ```
 
 ## h2o-080 — Replace a slow libm call on a hot path with a bounded-error polynomial

@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (5 cards)
+# Before/after examples for aeron cards (6 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -112,4 +112,28 @@ bits = WORD_BITS - leading_zeros(v | 1)
 guess = (bits * 1233) >> 12          // bits * log10(2)
 digits = guess + 1
 if v < pow10[guess]: digits -= 1
+```
+
+## aeron-078 — Use branch-free integer idioms: leading-zero counts and wrap-safe comparisons
+
+### Generic form
+Before:
+```text
+function digits(x):                  // decimal digits of an unsigned 32-bit value
+    n = 1
+    while x >= 10:
+        x = x div 10
+        n += 1
+    return n
+```
+After:
+```text
+P10 = [0, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000]
+function digits(x):
+    bits = 32 - count_leading_zeros_32(x | 1)     // "| 1" gives 0 one digit
+    t = (bits * 1233) >> 12          // bits * log10(2), rounded down
+    if x >= P10[t]: t += 1           // compiles to an add of the compare
+    return t
+// 2-19x with mixed lengths
+// slower (0.5-0.9x) when every value has one digit
 ```

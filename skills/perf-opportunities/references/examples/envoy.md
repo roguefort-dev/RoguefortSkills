@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (15 cards)
+# Before/after examples for envoy cards (16 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -169,6 +169,23 @@ if i not found:
     recent[i] = (key, make(key))
 rotate recent[0..i] right by one     // entry i moves to the front
 return recent[0].value
+```
+
+## envoy-098 — Pick cheaper instructions: integers over floats, adds over modulo, counters over RNGs
+
+### Generic form
+Before:
+```text
+function less(a, b, c, d):           // is a/b < c/d?  32-bit unsigned, b and d not 0
+    return to_f64(a) / to_f64(b) < to_f64(c) / to_f64(d)
+```
+After:
+```text
+function less(a, b, c, d):
+    return a * d < c * b             // unsigned 64-bit products of 32-bit values cannot overflow
+// 2-2.2x
+// exact, where the divided form can call two different ratios equal
+// signed values: only while b and d are positive
 ```
 
 ## envoy-136 — Don't make per-operation system queries whose answer nobody uses

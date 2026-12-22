@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (39 cards)
+# Before/after examples for duckstation cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -189,6 +189,30 @@ insert(key, value):
   store(root[h] + key * ENTRY, value)
 lookup(key):                       # shift, two loads, no mask
   return load(root[key >> LEAF_BITS] + key * ENTRY)
+```
+
+## duckstation-101 — Decode addresses with masks instead of a switch
+
+### Generic form
+Before:
+```text
+function word_index(addr):           // unsigned 32-bit address
+    p = addr & 0x1FFFFFFF
+    if (addr >> 24) in [0x00, 0x80, 0xA0]:
+        if p < 0x800000: return (p mod 0x200000) >> 2
+    else if (addr >> 24) in [0x1F, 0x9F]:
+        if p >= 0x1F800000 and p <= 0x1F8003FF: return 0x80000 + ((p - 0x1F800000) >> 2)
+    return none
+```
+After:
+```text
+function word_index(addr):
+    p = addr & 0x1FFFFFFF            // drops the mirror bits
+    if (p & ~0x3FF) == 0x1F800000: return 0x80000 + ((p & 0x3FF) >> 2)     // 1 KB region
+    if p < 0x800000: return (p & 0x1FFFFF) >> 2                            // 2 MB, mirrored
+    return none
+// 1.2-2.3x; regions must be aligned powers of two
+// here it also accepts mirrors that the switch left out (0x20..., 0xBF...)
 ```
 
 ## duckstation-106 — Make hot-path assertions debug-only and force-inline only in release builds
@@ -1081,6 +1105,29 @@ function run_draw(driver, r):
     return aligned_size(r)
 ```
 
+## duckstation-278 — Replace a register-select switch with a table of (pointer, mask) pairs
+
+### Generic form
+Before:
+```text
+function read(regs, sel):            // out-of-line, called once per access
+    if sel == 0: return regs[12]
+    if sel == 1: return regs[3] & 0xFF
+    if sel == 2: return regs[8]
+    if sel == 3: return regs[1] & 0xF0F0
+    return 0                         // sel is below 8
+```
+After:
+```text
+ALL = 0xFFFFFFFF
+FIELD = [(12, ALL), (3, 0xFF), (8, ALL), (1, 0xF0F0), (0, 0), (0, 0), (0, 0), (0, 0)]
+function read(regs, sel):
+    (index, mask) = FIELD[sel]       // one entry for every possible sel
+    return regs[index] & mask        // mask 0 makes unused selectors read as 0
+// 1-5.5x per call with 10 cases
+// slower (0.2-0.9x) if the switch can be inlined in a loop where the registers do not change
+```
+
 ## duckstation-292 — Use 16-bit multiply-add when value bounds prove it cannot overflow
 
 ### Generic form
@@ -1141,6 +1188,32 @@ c = min(max(v, MIN), MAX)                // conditional moves, no branch
 flag |= (c != v)
 v = c
 // keep the branchy form where saturation is rare and predictable
+```
+
+## duckstation-312 — Early-out when an increment doesn't cross any threshold
+
+### Generic form
+Before:
+```text
+function add(t, ticks):              // t: count, target, raised; count <= 0xFFFF
+    old = t.count
+    new = old + ticks
+    if new >= t.target and old < t.target: t.raised += 1
+    if new > 0xFFFF:
+        t.raised += 256
+        new = new & 0xFFFF
+    t.count = new
+```
+After:
+```text
+function add(t, ticks):
+    old = t.count
+    new = old + ticks
+    if new <= 0xFFFF and (new < t.target or old >= t.target):  // crosses nothing
+        t.count = new
+        return
+    cross(t, old, new)               // the full checks, out of line
+// 2.1-3.1x with small steps, 1.1-1.3x when steps often cross
 ```
 
 ## duckstation-324 — Keep a persistent worker thread instead of starting and stopping it

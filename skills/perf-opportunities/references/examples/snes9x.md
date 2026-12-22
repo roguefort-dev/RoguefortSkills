@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (22 cards)
+# Before/after examples for snes9x cards (26 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -131,6 +131,28 @@ render(scene, target = pyramid.level0)
 buildLevels(pyramid)
 ```
 
+## snes9x-064 — Use count-leading-zeros instead of a shift loop to normalise
+
+### Generic form
+Before:
+```text
+function normalise(v):               // v is unsigned 32-bit
+    if v == 0: return (0, 0)
+    s = 0
+    while (v & 0x80000000) == 0:
+        v = v << 1
+        s += 1
+    return (v, s)
+```
+After:
+```text
+function normalise(v):               // v is unsigned 32-bit
+    if v == 0: return (0, 0)         // a shift by 32 is undefined on many machines
+    s = count_leading_zeros_32(v)
+    return (u32(v << s), s)
+// 6-95x; most where the shift count is unpredictable
+```
+
 ## snes9x-065 — Make local lookup tables static const
 
 ### Generic form
@@ -242,6 +264,36 @@ for i in 0..n
 if acc != 0: process(out)
 ```
 
+## snes9x-123 — Spread bits with a nibble lookup table
+
+### Generic form
+Before:
+```text
+function row(planes):                // 4 bytes, one bit plane each -> 8 pixel bytes
+    out = array(8)
+    for x in 0..8:
+        for k in 0..4:
+            out[x] = out[x] | (((planes[k] >> (7 - x)) & 1) << k)
+    return out
+```
+After:
+```text
+function build():                    // T[k][n]: 4 pixel bytes packed into 32 bits, little-endian
+    T = [array(16, 0) for k in 0..4]
+    for k in 0..4:
+        for n in 0..16:
+            for x in 0..4: T[k][n] |= ((n >> (3 - x)) & 1) << (k + 8 * x)
+    return T
+function row(T, planes):
+    left = 0;  right = 0
+    for k in 0..4:
+        left = left | T[k][planes[k] >> 4]
+        right = right | T[k][planes[k] & 15]
+    return bytes_le32(left) + bytes_le32(right)
+// 1.5x in a baseline x86-64 build (2.7x with 256-entry tables, 8 KB)
+// far slower (0.14x) than the plain loop where AVX-512 vectorises it
+```
+
 ## snes9x-124 — Policy templates for pixel kernels, picked once per batch
 
 ### Generic form
@@ -290,7 +342,48 @@ for layer in layers:
         if allow has layer: draw src[layer][l..r]          // no window test per pixel
 ```
 
+## snes9x-144 — Split bit permutations into per-byte lookup tables
+
+### Generic form
+Before:
+```text
+function permute(x, target):         // bit i of a 32-bit word moves to bit target[i]
+    r = 0
+    for i in 0..32:
+        r = r | (((x >> i) & 1) << target[i])
+    return r
+```
+After:
+```text
+function build(target):              // once per permutation: 4 tables of 256 words, 4 KB
+    T = [array(256, 0) for b in 0..4]
+    for b in 0..4:
+        for v in 0..256:
+            for i in 0..8: T[b][v] |= ((v >> i) & 1) << target[8 * b + i]
+    return T
+function permute(T, x):
+    return (T[0][x & 255] | T[1][(x >> 8) & 255]
+          | T[2][(x >> 16) & 255] | T[3][x >> 24])
+// 2.7x with AVX-512, 9x in a baseline build; still 1.5-2x for 16 words with the tables evicted
+```
+
 ## snes9x-148 — Fixed-point trig from quantized angle tables
+
+### Generic form
+Before:
+```text
+function step(angle):                // angle: 0..=255 for a full turn
+    return round(sin(angle * PI / 128) * 16384)
+```
+After:
+```text
+function build():                    // 256 signed 16-bit values, 512 bytes
+    return [round(sin(a * PI / 128) * 16384) for a in 0..256]
+function step(T, angle):
+    return T[angle & 255]            // angles wrap for free
+// 14-54x
+// only for angles that are already whole steps; cosine is T[(angle + 64) & 255]
+```
 
 ### liquid-dsp 53bfc4c11 2009-09-21 · `src/nco/src/nco.c` · `nco_compute_sincos`
 Signal: an oscillator that calls sin and cos on its phase accumulator for every output sample where table precision would be acceptable.
@@ -480,6 +573,29 @@ rb = (((a & 0xF81F)*wa + (b & 0xF81F)*wb) >> 4) & 0xF81F   // red+blue in one mu
 g  = (((a & 0x07E0)*wa + (b & 0x07E0)*wb) >> 4) & 0x07E0
 out = rb | g
 // valid while weights sum to <= 2^shift so blue cannot carry into red
+```
+
+## snes9x-160 — Pack derived values into one word and compare lanes
+
+### Generic form
+Before:
+```text
+function differ(p, q):               // two 16-bit colours
+    (y1, u1, v1) = to_yuv(p);  (y2, u2, v2) = to_yuv(q)
+    return abs(y1 - y2) > 48 or abs(u1 - u2) > 7 or abs(v1 - v2) > 6
+```
+After:
+```text
+function build():                    // once: 65536 words, 256 KB; each part is 0..=255
+    return [(y << 16) | (u << 8) | v for (y, u, v) in [to_yuv(p) for p in 0..65536]]
+function differ(T, p, q):
+    if p == q: return false          // the common case, no lookup
+    a = T[p];  b = T[q]
+    return (abs((a & 0xFF0000) - (b & 0xFF0000)) > (48 << 16)
+         or abs((a & 0x00FF00) - (b & 0x00FF00)) > (7 << 8)
+         or abs((a & 0x0000FF) - (b & 0x0000FF)) > 6)
+// 3.1-3.6x in a baseline x86-64 build when 80% of pairs are equal
+// slower (0.4-0.6x) where AVX-512 vectorises the arithmetic; 0.66x on 65536 random pairs
 ```
 
 ## snes9x-163 — Fixed scale factor → constant weights, separable passes

@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (14 cards)
+# Before/after examples for volk cards (16 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -48,6 +48,59 @@ function detect(data, key):
 
 function find(data, key):
   return implementation(data, key)
+```
+
+## volk-005 — Turn sign-threshold slicing into compare masks narrowed to bytes
+
+### Generic form
+Before:
+```text
+function slice(xs):
+    out = array(length(xs))
+    for i in 0..length(xs):
+        if xs[i] >= 0.0: out[i] = 1
+        else: out[i] = 0
+    return out
+```
+After:
+```text
+function slice(xs):
+    out = array(length(xs))
+    for i in 0..length(xs):
+        out[i] = to_integer(xs[i] >= 0.0)      // one unconditional store of the compare
+    return out
+// 5-18x, 55x with AVX-512 on random signs; NaN gives 0 in both
+```
+
+## volk-006 — Replace per-element conditional updates with compare masks and bitwise selects
+
+### Generic form
+Before:
+```text
+function f(xs):                      // wrapped neighbour differences
+    out = [];  wraps = 0;  prev = 0.0
+    for x in xs:
+        d = x - prev
+        prev = x
+        if d > 0.5:
+            d -= 1.0;  wraps += 1
+        else if d < -0.5:
+            d += 1.0;  wraps += 1
+        out.append(d)
+    return (out, wraps)
+```
+After:
+```text
+function f(xs):
+    out = [];  wraps = 0
+    for i in 0..length(xs):
+        d = xs[i] - (xs[i - 1] if i > 0 else 0.0)  // overlapping load, no carried value
+        up = to_integer(d > 0.5)               // 0 or 1
+        down = to_integer(d < -0.5)
+        out.append(d - up + down)              // in lanes: AND an all-ones mask with 1.0
+        wraps += up + down
+    return (out, wraps)
+// 1.2-4.6x on random or constant conditions, because the loop vectorises
 ```
 
 ## volk-011 — Evaluate vector polynomials in Horner form with broadcast coefficients and FMA

@@ -1,0 +1,414 @@
+{
+ "liquiddsp-027": {
+  "before": "function parity(x):                  // x is known to fit in 12 bits\n    n = 0\n    for i in 0..32:\n        n += (x >> i) & 1\n    return n & 1",
+  "after": "ODD = [popcount(b) & 1 for b in 0..256]        // constant byte table\nfunction parity(x):                  // two lookups cover bits 0..=15\n    return ODD[x & 255] xor ODD[(x >> 8) & 255]\n// wrong if any bit above 15 can be set: mask first\n// 4.5-11x over the bit loop, 1.8-2x over looking up all four bytes\n// loses 8-11x to a hardware population count in a vectorised loop"
+ },
+ "jemalloc-078": {
+  "before": "function f(x):                       // positions of set bits; x is unsigned 64-bit\n    out = []\n    for i in 0..64:\n        if ((x >> i) & 1) != 0: out.append(i)\n    return out",
+  "after": "function f(x):\n    out = []\n    while x != 0:\n        out.append(count_trailing_zeros(x))    // x is not 0 here\n        x = x & (x - 1)              // clears the lowest set bit without waiting for the count\n    return out\n// 1.4-3x with half the bits set, 9-50x when sparse\n// x = x xor (1 << i) makes each step wait for the count: usually 1.2-1.8x slower than x & (x - 1)"
+ },
+ "snes9x-064": {
+  "before": "function normalise(v):               // v is unsigned 32-bit\n    if v == 0: return (0, 0)\n    s = 0\n    while (v & 0x80000000) == 0:\n        v = v << 1\n        s += 1\n    return (v, s)",
+  "after": "function normalise(v):               // v is unsigned 32-bit\n    if v == 0: return (0, 0)         // a shift by 32 is undefined on many machines\n    s = count_leading_zeros_32(v)\n    return (u32(v << s), s)\n// 6-95x; most where the shift count is unpredictable"
+ },
+ "aeron-078": {
+  "before": "function digits(x):                  // decimal digits of an unsigned 32-bit value\n    n = 1\n    while x >= 10:\n        x = x div 10\n        n += 1\n    return n",
+  "after": "P10 = [0, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000]\nfunction digits(x):\n    bits = 32 - count_leading_zeros_32(x | 1)     // \"| 1\" gives 0 one digit\n    t = (bits * 1233) >> 12          // bits * log10(2), rounded down\n    if x >= P10[t]: t += 1           // compiles to an add of the compare\n    return t\n// 2-19x with mixed lengths\n// slower (0.5-0.9x) when every value has one digit"
+ },
+ "duckdb-099": {
+  "before": "function f(xs, d):                   // unsigned 32-bit values, divisor known only at run time\n    return [x mod d for x in xs]",
+  "after": "function f(xs, d):                   // 1 <= d < 2^32\n    m = u64((2^64 - 1) div d + 1)    // once per divisor; unsigned 64-bit, wraps to 0 for d = 1\n    out = []\n    for x in xs:\n        low = u64(m * x)             // low 64 bits: the fraction x/d\n        out.append((low * d) >> 64)  // high half of a 64 x 64 -> 128-bit product\n    return out\n// 2.6-3.5x, exact for every unsigned 32-bit x\n// a divisor fixed in the source is reduced by the compiler, up to 4x faster still"
+ },
+ "postgresql-133": {
+  "before": "function f(xs, d):                   // d is a run-time value, usually one of a few\n    out = []\n    for x in xs: out.append(x mod d)\n    return out",
+  "after": "function f(xs, d):                   // test d once, outside the loop\n    if d == 1000: return [x mod 1000 for x in xs]     // multiply and shift\n    if d == 1024: return [x mod 1024 for x in xs]     // a mask, for unsigned x\n    if d == 60: return [x mod 60 for x in xs]\n    return [x mod d for x in xs]     // rare divisors keep the division\n// unsigned 32-bit: 2.8-14x for 1000, 8-34x for 1024; no gain for a divisor not listed"
+ },
+ "sqlite-118": {
+  "before": "function slot(h, n):                 // h unsigned\n    return h mod n",
+  "after": "function round_size(want):           // once: smallest power of two >= want\n    n = 1\n    while n < want: n = n << 1\n    return n\nfunction slot(h, n):                 // n must be a power of two\n    return h & (n - 1)\n// 8-35x over a run-time modulo when the loop vectorises\n// uses only the low bits of h, so h must be well mixed"
+ },
+ "nats-094": {
+  "before": "function f(items, start, count):     // items is not empty\n    out = []\n    n = length(items)\n    for i in 0..count:\n        out.append(items[(start + i) mod n])\n    return out",
+  "after": "function f(items, start, count):     // items is not empty\n    out = []\n    n = length(items)\n    i = start mod n                  // one division, before the loop\n    for k in 0..count:\n        out.append(items[i])\n        i += 1\n        if i == n: i = 0\n    return out\n// 1.3-1.8x"
+ },
+ "opus-042": {
+  "before": "function f(xs):                      // signed 32-bit values, known to be >= 0\n    return [truncating_divide(x, 8) for x in xs]",
+  "after": "function f(xs):\n    return [x >> 3 for x in xs]      // no correction for negative values\n// 1.5-1.75x in a vectorised loop\n// differs for negative x: -1 divided by 8 is 0, but -1 >> 3 is -1"
+ },
+ "melonds-055": {
+  "before": "function hash_steps(xs, scale):      // scale is 1, 2, 4, 8, ... at run time\n    p = 1\n    for x in xs:\n        p = u32((p xor x) * scale)\n    return p",
+  "after": "function hash_steps(xs, shift):      // store shift = log2(scale) instead\n    p = 1\n    for x in xs:\n        p = u32((p xor x) << shift)  // 1 cycle where a multiply takes 3\n    return p\n// 2x where each step waits for the last, 1.4-1.8x in a baseline x86-64 vector loop\n// no gain in a loop vectorised with AVX-512"
+ },
+ "seastar-085": {
+  "before": "function checksum(b):                // ones'-complement sum of 16-bit words; even length\n    s = 0\n    for i in 0..length(b) step 2:\n        s += load_le16(b, i)\n        if s > 0xFFFF: s = s - 0xFFFF          // end-around carry on every word\n    return s",
+  "after": "function checksum(b):                // length a multiple of 4 (pad with zeros)\n    s = 0                            // unsigned 64-bit: room for 2^32 words\n    for i in 0..length(b) step 4:\n        s += load_le32(b, i)         // no carry test, so the loop vectorises\n    while s > 0xFFFF:\n        s = (s & 0xFFFF) + (s >> 16)           // fold once at the end\n    return s\n// 1.7-1.9x at 64 bytes, 8-26x from 4 KB"
+ },
+ "h2o-075": {
+  "before": "function dot_mod(a, b, p):           // values below p, p < 2^31\n    s = 0\n    for i in 0..length(a):\n        s = (s + a[i] * b[i]) mod p  // one division per element\n    return s",
+  "after": "function dot_mod(a, b, p):\n    lo = 0;  hi = 0                  // unsigned 64-bit\n    for i in 0..length(a):\n        q = a[i] * b[i]              // unsigned 64-bit product\n        lo += q & 0xFFFFFFFF\n        hi += q >> 32\n    return ((hi << 32) + lo) mod p   // one reduction, in 128 bits\n// lo and hi each hold 2^32 terms before they can overflow\n// 5-20x; one 128-bit accumulator gave 6-14x"
+ },
+ "melonds-031": {
+  "before": "function inside(x, y, n):            // signed 32-bit x and y, size n\n    return x >= 0 and y >= 0 and x < n and y < n",
+  "after": "function inside(x, y, n):            // n must be a power of two\n    return ((x | y) & ~(n - 1)) == 0           // negative values have the high bits set\n// 1.04-1.38x when most points are inside, 1.05-1.2x with random points"
+ },
+ "duckstation-101": {
+  "before": "function word_index(addr):           // unsigned 32-bit address\n    p = addr & 0x1FFFFFFF\n    if (addr >> 24) in [0x00, 0x80, 0xA0]:\n        if p < 0x800000: return (p mod 0x200000) >> 2\n    else if (addr >> 24) in [0x1F, 0x9F]:\n        if p >= 0x1F800000 and p <= 0x1F8003FF: return 0x80000 + ((p - 0x1F800000) >> 2)\n    return none",
+  "after": "function word_index(addr):\n    p = addr & 0x1FFFFFFF            // drops the mirror bits\n    if (p & ~0x3FF) == 0x1F800000: return 0x80000 + ((p & 0x3FF) >> 2)     // 1 KB region\n    if p < 0x800000: return (p & 0x1FFFFF) >> 2                            // 2 MB, mirrored\n    return none\n// 1.2-2.3x; regions must be aligned powers of two\n// here it also accepts mirrors that the switch left out (0x20..., 0xBF...)"
+ },
+ "mgba-009": {
+  "before": "function f(addr):                    // sparse register addresses, 4 apart\n    if addr == 0x100: return \"a\"\n    if addr == 0x104: return \"b\"\n    if addr == 0x108: return \"c\"\n    if addr == 0x10C: return \"d\"\n    return \"other\"",
+  "after": "function f(addr):                    // unsigned 32-bit\n    k = rotate_right_32(u32(addr - 0x100), 2)      // 0, 1, 2, ...; unaligned addresses become huge\n    switch k:                        // one range check and one table jump\n        case 0: return \"a\"\n        case 1: return \"b\"\n        case 2: return \"c\"\n        case 3: return \"d\"\n    return \"other\"\n// many compilers do this themselves: no gain in a baseline x86-64 build\n// 4-19x with 10 cases where dense keys let the loop vectorise"
+ },
+ "duckstation-278": {
+  "before": "function read(regs, sel):            // out-of-line, called once per access\n    if sel == 0: return regs[12]\n    if sel == 1: return regs[3] & 0xFF\n    if sel == 2: return regs[8]\n    if sel == 3: return regs[1] & 0xF0F0\n    return 0                         // sel is below 8",
+  "after": "ALL = 0xFFFFFFFF\nFIELD = [(12, ALL), (3, 0xFF), (8, ALL), (1, 0xF0F0), (0, 0), (0, 0), (0, 0), (0, 0)]\nfunction read(regs, sel):\n    (index, mask) = FIELD[sel]       // one entry for every possible sel\n    return regs[index] & mask        // mask 0 makes unused selectors read as 0\n// 1-5.5x per call with 10 cases\n// slower (0.2-0.9x) if the switch can be inlined in a loop where the registers do not change"
+ },
+ "flycast-034": {
+  "before": "function f(x, y):                    // 32-bit floats, no NaN and no negative zero\n    return x >= 0.0 and y >= 0.0 and x <= 1024.0 and y <= 1024.0",
+  "after": "function f(x, y):\n    a = signed_bits_of_f32(x)        // non-negative floats order like their signed bits\n    b = signed_bits_of_f32(y)\n    return ((a | b) >= 0) and (max(a, b) <= 0x44800000)        // bits of 1024.0\n// 1.2-1.6x with AVX-512 or unpredictable outcomes\n// slower (0.8x) in a baseline x86-64 build when outcomes are predictable\n// negative zero counts as negative here"
+ },
+ "dolphin-267": {
+  "before": "function size(flags):                // one more field for each of bits 0..=8\n    n = 0\n    if (flags & 1) != 0: n += 1\n    if (flags & 2) != 0: n += 1\n    if (flags & 4) != 0: n += 1\n    if (flags & 8) != 0: n += 1\n    if (flags & 16) != 0: n += 1\n    if (flags & 32) != 0: n += 1\n    if (flags & 64) != 0: n += 1\n    if (flags & 128) != 0: n += 1\n    if (flags & 256) != 0: n += 1\n    return n",
+  "after": "function size(flags):\n    return popcount(flags & 0x1FF)\n// 1.8x without a population-count instruction, 4.6x with one"
+ },
+ "melonds-020": {
+  "before": "function visible(v, enabled, ref):   // called per element; v is unsigned\n    if enabled: return v > ref\n    return v != 0",
+  "after": "function set_threshold(enabled, ref):          // when enabled or ref is written\n    return ref if enabled else 0\nfunction visible(v, threshold):\n    return v > threshold\n// 1.5-2.7x per call\n// no gain in a loop where the compiler can hoist the test on \"enabled\""
+ },
+ "opus-030": {
+  "before": "function f(xs):                      // halve; replace anything outside -1..=1 (or NaN)\n    out = []\n    for x in xs:\n        if not (abs(x) <= 1.0): out.append(repair(x))\n        else: out.append(x * 0.5)\n    return out",
+  "after": "function f(xs):\n    out = []\n    for i in 0..length(xs) step 256:\n        block = xs[i .. min(i + 256, length(xs))]\n        bad = false\n        for x in block: bad = bad | (not (abs(x) <= 1.0))      // no exit; NaN sets bad\n        if not bad: out.extend([x * 0.5 for x in block])       // vectorises\n        else: out.extend([repair(x) if not (abs(x) <= 1.0) else x * 0.5 for x in block])\n    return out\n// 1.2-3.4x on clean data; slower (0.5-0.9x) with one bad value per 100"
+ },
+ "zstd-079": {
+  "before": "function valid(xs, limit):\n    for x in xs:\n        if x >= limit: return false  // one exit edge per element\n    return true",
+  "after": "function valid(xs, limit):\n    bad = false\n    for x in xs:\n        bad = bad | (x >= limit)     // no exit, so the loop vectorises\n    return not bad\n// 8-18x on valid input, 1.1-1.8x where each step also does a table lookup and a store\n// slower (0.2-0.6x) if an error comes early; work after the error must be harmless"
+ },
+ "mesen2-135": {
+  "before": "function count(xs):                  // flags: bit 0 = N, bit 1 = Z\n    n = 0;  z = 0;  both = 0\n    for x in xs:\n        if (x & 3) == 3:\n            n += 1;  z += 1;  both += 1\n        else if (x & 1) != 0: n += 1\n        else if (x & 2) != 0: z += 1\n    return (n, z, both)",
+  "after": "function count(xs):\n    n = 0;  z = 0;  both = 0\n    for x in xs:\n        p = x & 1\n        q = (x >> 1) & 1\n        n += p;  z += q;  both += p & q\n    return (n, z, both)\n// 1.2-5.6x on random flags\n// slower (0.4x) in a baseline x86-64 build when all elements are alike"
+ },
+ "volk-005": {
+  "before": "function slice(xs):\n    out = array(length(xs))\n    for i in 0..length(xs):\n        if xs[i] >= 0.0: out[i] = 1\n        else: out[i] = 0\n    return out",
+  "after": "function slice(xs):\n    out = array(length(xs))\n    for i in 0..length(xs):\n        out[i] = to_integer(xs[i] >= 0.0)      // one unconditional store of the compare\n    return out\n// 5-18x, 55x with AVX-512 on random signs; NaN gives 0 in both"
+ },
+ "volk-006": {
+  "before": "function f(xs):                      // wrapped neighbour differences\n    out = [];  wraps = 0;  prev = 0.0\n    for x in xs:\n        d = x - prev\n        prev = x\n        if d > 0.5:\n            d -= 1.0;  wraps += 1\n        else if d < -0.5:\n            d += 1.0;  wraps += 1\n        out.append(d)\n    return (out, wraps)",
+  "after": "function f(xs):\n    out = [];  wraps = 0\n    for i in 0..length(xs):\n        d = xs[i] - (xs[i - 1] if i > 0 else 0.0)  // overlapping load, no carried value\n        up = to_integer(d > 0.5)               // 0 or 1\n        down = to_integer(d < -0.5)\n        out.append(d - up + down)              // in lanes: AND an all-ones mask with 1.0\n        wraps += up + down\n    return (out, wraps)\n// 1.2-4.6x on random or constant conditions, because the loop vectorises"
+ },
+ "jemalloc-081": {
+  "before": "function less(a, b):                 // a pair of unsigned 32-bit keys\n    if a[0] < b[0]: return true\n    if a[0] > b[0]: return false\n    return a[1] < b[1]",
+  "after": "function less(a, b):\n    pa = (a[0] << 32) | a[1]         // unsigned 64-bit, first key in the high half\n    pb = (b[0] << 32) | b[1]\n    return pa < pb                   // one compare, no branch\n// 1.35x in a branch-free merge, 0.9-1.3x in a branchy one\n// for signed keys, flip the sign bit before packing"
+ },
+ "tigerbeetle-079": {
+  "before": "function compare(a, b):              // two unsigned keys\n    if a[0] < b[0]: return -1\n    if a[0] > b[0]: return 1\n    if a[1] < b[1]: return -1\n    if a[1] > b[1]: return 1\n    return 0\nfunction less(a, b): return compare(a, b) < 0",
+  "after": "function less(a, b):                 // only the relation the caller needs\n    return (a[0] < b[0]) | ((a[0] == b[0]) & (a[1] < b[1]))    // no short circuit\n// 1.25-1.3x in a branch-free merge; 0.97-1.3x where the merge itself branches on the result"
+ },
+ "rocksdb-118": {
+  "before": "function f(xs, hist):                // bit 8 says whether to count the byte\n    for x in xs:\n        if (x & 0x100) != 0: hist[x & 0xFF] += 1",
+  "after": "function f(xs, hist):\n    for x in xs:\n        hist[x & 0xFF] += (x >> 8) & 1         // always load, add 0 or 1, store\n// 2-8x when the condition is unpredictable\n// slower (0.5-0.7x) when it is almost always false; the store must be harmless"
+ },
+ "sqlite-099": {
+  "before": "function find(names, key):           // ASCII names, case ignored; key is not empty\n    for i in 0..length(names):\n        if equal_ignoring_case(names[i], key): return i        // a call per candidate\n    return none",
+  "after": "function find(names, key):\n    first = key[0] | 32              // lower-case bit; also maps some symbols together\n    for i in 0..length(names):\n        s = names[i]\n        if length(s) != length(key) or (s[0] | 32) != first: continue\n        if equal_ignoring_case(s, key): return i               // still decides\n    return none\n// 1.9-3.4x when most candidates differ; no gain when they all match"
+ },
+ "curl-095": {
+  "before": "function same(a, b):                 // byte strings, ASCII case ignored\n    if length(a) != length(b): return false\n    for i in 0..length(a):\n        if lower(a[i]) != lower(b[i]): return false\n    return true",
+  "after": "function same(a, b):\n    if a == b: return true           // library compare, many bytes at a time\n    if length(a) != length(b): return false\n    for i in 0..length(a):\n        if lower(a[i]) != lower(b[i]): return false\n    return true\n// 2x at 8 equal bytes, 12x at 64\n// costs up to 7% when strings differ only in case"
+ },
+ "sqlite-100": {
+  "before": "function class_of(c):                // c is an unsigned byte\n    if c == 32 or (c >= 9 and c <= 13): return SPACE\n    if (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95: return NAME\n    if c >= 48 and c <= 57: return DIGIT\n    if c >= 128: return NAME\n    return OTHER",
+  "after": "function build():                    // at compile time\n    T = array(256, OTHER)\n    for c in 128..256: T[c] = NAME\n    for c in 65..=90:\n        T[c] = NAME;  T[c + 32] = NAME\n    for c in 48..=57: T[c] = DIGIT\n    for c in 9..=13: T[c] = SPACE\n    T[95] = NAME;  T[32] = SPACE\n    return T\nfunction class_of(T, c): return T[c]           // c unsigned: a signed byte would index below T\n// 1.7-7.5x on random bytes; 0.86-0.97x on plain text, where the compares predict well"
+ },
+ "seastar-076": {
+  "before": "function copy(dst, src):             // tagged value: tag plus three words\n    dst.tag = src.tag\n    if src.tag == FULL: dst.words = src.words\n    else if src.tag == SMALL: dst.words[0] = src.words[0]",
+  "after": "function copy(dst, src):             // plain bytes only, 32 in all\n    copy_fixed(dst, src, 32)         // constant size: one or two vector moves, no branch\n// 6-7x with mixed tags, 1.1-1.7x when the tag is always the same\n// only for types with no owner or destructor; also copies stale bytes of unused fields"
+ },
+ "duckstation-312": {
+  "before": "function add(t, ticks):              // t: count, target, raised; count <= 0xFFFF\n    old = t.count\n    new = old + ticks\n    if new >= t.target and old < t.target: t.raised += 1\n    if new > 0xFFFF:\n        t.raised += 256\n        new = new & 0xFFFF\n    t.count = new",
+  "after": "function add(t, ticks):\n    old = t.count\n    new = old + ticks\n    if new <= 0xFFFF and (new < t.target or old >= t.target):  // crosses nothing\n        t.count = new\n        return\n    cross(t, old, new)               // the full checks, out of line\n// 2.1-3.1x with small steps, 1.1-1.3x when steps often cross"
+ },
+ "melonds-006": {
+  "before": "function tick(units):                // every step; most units are off\n    for u in units:\n        if (u.control & 0x84) == 0x80: run(u)",
+  "after": "function on_control_write(active, i, control):     // rare: keep the mask up to date\n    bit = 1 << i\n    return (active | bit) if (control & 0x84) == 0x80 else (active & ~bit)\nfunction tick(units, active):\n    while active != 0:\n        run(units[count_trailing_zeros(active)])\n        active = active & (active - 1)\n// 12-39x with 1 of 16 active\n// with all 16 active: 2.8x with AVX-512, 0.7x in a baseline build"
+ },
+ "mesen2-054": {
+  "before": "function any_pending(sources):       // asked on every step\n    for s in sources:\n        if s.active and not s.disabled: return true\n    return false",
+  "after": "// one bit per source in two integers, updated when a flag changes\nfunction any_pending(active, disabled):\n    return (active & ~disabled) != 0\n// 4-55x with 8 sources"
+ },
+ "melonds-042": {
+  "before": "function must_stop(cpu):             // tested in the hot loop\n    return cpu.halted != 0 or cpu.irq != 0 or cpu.idle != 0 or cpu.reset != 0",
+  "after": "// store the four byte flags side by side in one aligned 32-bit word\nfunction must_stop(flags):           // flags: the 4 bytes\n    return load_le32(flags, 0) != 0  // which one fired is worked out only after leaving\n// 3x"
+ },
+ "postgresql-123": {
+  "before": "function count_matches(ids, table, lowest, want):  // ids below lowest are not valid\n    n = 0\n    for i in ids:\n        if i >= lowest and table[i] == want: n += 1\n    return n",
+  "after": "// entry 0 is a dummy that never holds a wanted value\nfunction count_matches(ids, table, lowest, want):\n    n = 0\n    for i in ids:\n        j = select(i >= lowest, i, 0)          // conditional move, not a branch\n        n += to_integer(table[j] == want)      // always loads, always adds\n    return n\n// 2-5x when validity is unpredictable\n// slower (0.8-0.96x) when 99% are valid"
+ },
+ "nginx-096": {
+  "before": "function find(node, key):            // walks to the last node on the key's path\n    last = none\n    while node is not none:\n        last = node\n        if key < node.key: node = node.left\n        else: node = node.right\n    return last",
+  "after": "function find(node, key):            // the two children are stored as child[0], child[1]\n    last = none\n    while node is not none:\n        last = node\n        node = node.child[to_integer(key >= node.key)]         // index, no branch\n    return last\n// 3.9x at 1000 nodes, 2.2x at 1M, for unpredictable keys\n// slower (0.5-0.75x) when the same paths repeat, because every load then waits for the compare"
+ },
+ "ppsspp-083": {
+  "before": "// WIDE = array of 65536 32-bit floats (256 KB), one per half-float\nfunction to_f32(WIDE, h):\n    return WIDE[h]",
+  "after": "function to_f32(h):                  // h: unsigned 16-bit half-float\n    v = f32_from_bits((h & 0x7FFF) << 13)\n    v = v * TWO_POW_112              // rebias the exponent; also normalises subnormals\n    bits = bits_of_f32(v)\n    if v >= 65536.0: bits = bits | 0x7F800000        // infinity or NaN: a select, no branch\n    return f32_from_bits(bits | ((h & 0x8000) << 16))\n// 3.3-5x over a warm table with AVX-512, 0.9-1.6x in a baseline x86-64 build\n// needs subnormal inputs enabled (no denormals-are-zero mode)"
+ },
+ "snes9x-144": {
+  "before": "function permute(x, target):         // bit i of a 32-bit word moves to bit target[i]\n    r = 0\n    for i in 0..32:\n        r = r | (((x >> i) & 1) << target[i])\n    return r",
+  "after": "function build(target):              // once per permutation: 4 tables of 256 words, 4 KB\n    T = [array(256, 0) for b in 0..4]\n    for b in 0..4:\n        for v in 0..256:\n            for i in 0..8: T[b][v] |= ((v >> i) & 1) << target[8 * b + i]\n    return T\nfunction permute(T, x):\n    return (T[0][x & 255] | T[1][(x >> 8) & 255]\n          | T[2][(x >> 16) & 255] | T[3][x >> 24])\n// 2.7x with AVX-512, 9x in a baseline build; still 1.5-2x for 16 words with the tables evicted"
+ },
+ "snes9x-123": {
+  "before": "function row(planes):                // 4 bytes, one bit plane each -> 8 pixel bytes\n    out = array(8)\n    for x in 0..8:\n        for k in 0..4:\n            out[x] = out[x] | (((planes[k] >> (7 - x)) & 1) << k)\n    return out",
+  "after": "function build():                    // T[k][n]: 4 pixel bytes packed into 32 bits, little-endian\n    T = [array(16, 0) for k in 0..4]\n    for k in 0..4:\n        for n in 0..16:\n            for x in 0..4: T[k][n] |= ((n >> (3 - x)) & 1) << (k + 8 * x)\n    return T\nfunction row(T, planes):\n    left = 0;  right = 0\n    for k in 0..4:\n        left = left | T[k][planes[k] >> 4]\n        right = right | T[k][planes[k] & 15]\n    return bytes_le32(left) + bytes_le32(right)\n// 1.5x in a baseline x86-64 build (2.7x with 256-entry tables, 8 KB)\n// far slower (0.14x) than the plain loop where AVX-512 vectorises it"
+ },
+ "flycast-115": {
+  "before": "// one table per axis and size: XT[k][x], YT[k][y], 64 KB\nfunction build():\n    XT = [[spread(x) << 1 for x in 0..1024] for k in 0..11]\n    YT = [[spread(y) for y in 0..1024] for k in 0..11]\n    return (XT, YT)\nfunction offset(XT, YT, k, x, y):    // x and y below 2^k\n    return XT[k][x] + YT[k][y]",
+  "after": "function build():                    // spread(v): bit i of v moves to bit 2i\n    return [spread(v) for v in 0..1024]        // 4 KB, serves both axes and all sizes\nfunction offset(S, x, y):\n    return (S[x] << 1) | S[y]\n// mixing 8 sizes: 1.3x with AVX-512, 2x there with cold tables\n// slower (0.7-0.8x) in a baseline build with warm tables; no gain with a single size"
+ },
+ "opus-020": {
+  "before": "function choose(n, k):               // 0 <= k <= n\n    row = array(k + 1);  row[0] = 1\n    for i in 0..n:\n        for j in reversed(1..=k):\n            row[j] += row[j - 1]\n    return row[k]",
+  "after": "function build(limit):               // once, or as a generated constant table\n    C = [array(limit, 0) for n in 0..limit]\n    for n in 0..limit:\n        C[n][0] = 1\n        for k in 1..=n: C[n][k] = C[n - 1][k - 1] + C[n - 1][k]\n    return C\nfunction choose(C, n, k): return C[n][k]\n// 115-144x for n below 30, 4 KB of 32-bit values\n// 27-31x over the product formula; 32 bits hold every value up to n = 34"
+ },
+ "duckdb-100": {
+  "before": "function date_of(day):               // days since 1970-01-01, day >= 0\n    y = 1970\n    while day >= days_in_year(y):\n        day -= days_in_year(y)\n        y += 1\n    m = 1\n    while day >= days_in_month(y, m):\n        day -= days_in_month(y, m)\n        m += 1\n    return (y, m, day + 1)",
+  "after": "function build(slow, count):         // once; 29585 days (1970 to 2050) is 118 KB packed\n    return [slow(d) for d in 0..count]\nfunction date_of(T, slow, day):\n    if day >= 0 and day < length(T): return T[day]\n    return slow(day)                 // the general formula, for the rest\n// 40-65x over the loop, 2.2x-25x over a closed formula\n// with the table evicted: 1.75-3.9x over the loop, 0.55-2.3x of the formula"
+ },
+ "dolphin-065": {
+  "before": "function f(xs, shifts):\n    out = []\n    for i in 0..length(xs):\n        out.append(xs[i] * (1.0 / (1 << shifts[i])))           // convert and divide\n    return out",
+  "after": "SCALE = [1.0 / (1 << n) for n in 0..32]        // compile-time constants, 128 bytes\nfunction f(xs, shifts):\n    out = []\n    for i in 0..length(xs):\n        out.append(xs[i] * SCALE[shifts[i]])\n    return out\n// 1.3x in a baseline x86-64 build\n// slower (0.2-0.25x) where AVX-512 vectorises the division and the table needs a gather"
+ },
+ "snes9x-148": {
+  "before": "function step(angle):                // angle: 0..=255 for a full turn\n    return round(sin(angle * PI / 128) * 16384)",
+  "after": "function build():                    // 256 signed 16-bit values, 512 bytes\n    return [round(sin(a * PI / 128) * 16384) for a in 0..256]\nfunction step(T, angle):\n    return T[angle & 255]            // angles wrap for free\n// 14-54x\n// only for angles that are already whole steps; cosine is T[(angle + 64) & 255]"
+ },
+ "melonds-092": {
+  "before": "function build(entries): return hash_map(entries)\nfunction find(map, addr):\n    return map.get(addr)             // none if absent",
+  "after": "// all keys lie in one region [BASE, BASE + SIZE), aligned to 2^SHIFT bytes\nfunction build(entries):\n    T = array(SIZE >> SHIFT, none)\n    for (addr, value) in entries: T[(addr - BASE) >> SHIFT] = value\n    return T\nfunction find(T, addr):\n    off = addr - BASE\n    if off < 0 or off >= SIZE or (off & ((1 << SHIFT) - 1)) != 0: return none\n    return T[off >> SHIFT]\n// 16-57x over a library hash map, 2-12x over a flat open-addressed table, with 4096 slots\n// one test covers both ends if off is an unsigned value that wraps"
+ },
+ "pcsx2-110": {
+  "before": "function get(cache, key, make):      // cache: hash map; key has only 5 bits\n    v = cache.get(key)\n    if v is none:\n        v = make(key)\n        cache[key] = v\n    return v",
+  "after": "function get(cache, key, make):      // cache = array(32, none): one slot per possible key\n    v = cache[key]\n    if v is none:\n        v = make(key)\n        cache[key] = v\n    return v\n// 16-57x per lookup over a library hash map (4096 slots, 32-bit values)\n// memory grows with 2^bits, used or not"
+ },
+ "mesen2-049": {
+  "before": "function read(handlers, addr):       // hash map; a handful of addresses have a handler\n    h = handlers.get(addr)\n    return h if h is not none else DEFAULT",
+  "after": "function mark(handlers):             // again whenever a handler is added\n    page = array(256, false)         // one flag per 256 addresses of a 16-bit space\n    for addr in handlers: page[addr >> 8] = true\n    return page\nfunction read(handlers, page, addr):\n    if not page[addr >> 8]: return DEFAULT     // most accesses end here\n    h = handlers.get(addr)\n    return h if h is not none else DEFAULT\n// 16-17x when 1 page in 256 has handlers\n// costs 6-8% when every access falls in a marked page"
+ },
+ "snes9x-160": {
+  "before": "function differ(p, q):               // two 16-bit colours\n    (y1, u1, v1) = to_yuv(p);  (y2, u2, v2) = to_yuv(q)\n    return abs(y1 - y2) > 48 or abs(u1 - u2) > 7 or abs(v1 - v2) > 6",
+  "after": "function build():                    // once: 65536 words, 256 KB; each part is 0..=255\n    return [(y << 16) | (u << 8) | v for (y, u, v) in [to_yuv(p) for p in 0..65536]]\nfunction differ(T, p, q):\n    if p == q: return false          // the common case, no lookup\n    a = T[p];  b = T[q]\n    return (abs((a & 0xFF0000) - (b & 0xFF0000)) > (48 << 16)\n         or abs((a & 0x00FF00) - (b & 0x00FF00)) > (7 << 8)\n         or abs((a & 0x0000FF) - (b & 0x0000FF)) > 6)\n// 3.1-3.6x in a baseline x86-64 build when 80% of pairs are equal\n// slower (0.4-0.6x) where AVX-512 vectorises the arithmetic; 0.66x on 65536 random pairs"
+ },
+ "ppsspp-062": {
+  "before": "function decode(levels, T, op):      // level: shift, bits, base; LEAF marks a final entry\n    k = 0\n    while true:\n        L = levels[k]\n        e = T[L.base + ((op >> L.shift) & ((1 << L.bits) - 1))]\n        if (e & LEAF) != 0: return e & ~LEAF\n        k = e",
+  "after": "function prepare(levels):            // once\n    for L in levels: L.mask = (1 << L.bits) - 1\nfunction decode(levels, T, op):\n    k = 0\n    while true:\n        L = levels[k]\n        e = T[L.base + ((op >> L.shift) & L.mask)]\n        if (e & LEAF) != 0: return e & ~LEAF\n        k = e\n// 1.06-1.1x with AVX-512, 1.1-1.3x in a baseline x86-64 build\n// if all levels together use about 12 bits, one flat table was 1.7-4.6x faster than nested ones"
+ },
+ "mesen2-053": {
+  "before": "function delta(STEP, code):          // 6-bit code: bits 0..=2 index, bit 3 sign, bits 4..=5 scale\n    s = code >> 4\n    d = (STEP[code & 7] << s) + (1 << s)\n    if (code & 8) != 0: d = -d\n    return d",
+  "after": "function build(STEP):                // once, or at compile time: 64 signed values\n    T = []\n    for code in 0..64:\n        s = code >> 4\n        d = (STEP[code & 7] << s) + (1 << s)\n        T.append(-d if (code & 8) != 0 else d)\n    return T\nfunction delta(T, code):\n    return T[code]\n// 1.8x with AVX-512, 3.4x in a baseline x86-64 build"
+ },
+ "nginx-097": {
+  "before": "// BIG = 256 entries of 32 bits, 16 cache lines\nfunction crc32(BIG, data):\n    c = 0xFFFFFFFF\n    for b in data: c = BIG[(c xor b) & 255] xor (c >> 8)\n    return c xor 0xFFFFFFFF",
+  "after": "// SMALL = [the 16 remainders of a 4-bit step], 64 bytes aligned to one cache line\nfunction crc32(SMALL, BIG, data, big_is_cold):\n    if length(data) > 16 or not big_is_cold: return crc32_big(BIG, data)\n    c = 0xFFFFFFFF\n    for b in data:\n        c = c xor b\n        c = SMALL[c & 15] xor (c >> 4)         // two short steps per byte\n        c = SMALL[c & 15] xor (c >> 4)\n    return c xor 0xFFFFFFFF\n// 1.17x on 16 bytes with both tables evicted\n// from 64 bytes up it only tied or lost, and with warm tables ran at 0.53x"
+ },
+ "curl-090": {
+  "before": "function decode(s):                  // hex text; none if any character is not a digit\n    out = []\n    for i in 0..length(s) div 2:\n        hi = digit_by_compares(s[2 * i])       // three range tests; -1 if invalid\n        if hi < 0: return none\n        lo = digit_by_compares(s[2 * i + 1])\n        if lo < 0: return none\n        out.append((hi << 4) | lo)\n    return out",
+  "after": "// V = array(256, 0x80), then 0..=15 at '0'-'9', 'a'-'f', 'A'-'F'; index with an unsigned byte\nfunction decode(V, s):\n    out = []\n    for i in 0..length(s) div 2:\n        hi = V[s[2 * i]]\n        lo = V[s[2 * i + 1]]\n        if ((hi | lo) & 0x80) != 0: return none      // one well-predicted test per output byte\n        out.append((hi << 4) | lo)\n    return out\n// 13x when digits and letters mix unpredictably, 2.6-3x when predicted; base64 the same\n// 32 digits with the table evicted: still 1.2-1.6x"
+ },
+ "curl-091": {
+  "before": "function parse(s, base):             // unsigned 64-bit; none on overflow\n    v = 0\n    for c in s:\n        d = digit_by_compares(c)     // a letter or digit value, or 99\n        if d >= base: break\n        if v > (MAX64 - d) div base: return none     // a division per digit\n        v = v * base + d\n    return v",
+  "after": "// D = array(256, 99), then the value of each digit and letter\nfunction parse(D, s, base):\n    safe = (MAX64 - (base - 1)) div base       // once: no digit can overflow up to here\n    v = 0\n    for c in s:\n        d = D[c]\n        if d >= base: break\n        if v > safe and v > (MAX64 - d) div base: return none  // exact test only near the limit\n        v = v * base + d\n    return v\n// 2.2-3.9x for a base known at run time\n// for a fixed base 10 the limit alone gave 1.0-1.3x"
+ },
+ "redis-114": {
+  "before": "function append_number(out, v):\n    append_formatted(out, \"%u\", v)   // interprets a format string on every call",
+  "after": "function append_number(out, v):      // v unsigned 64-bit\n    tmp = array(20)                  // 2^64 - 1 has 20 digits\n    p = 20\n    while true:\n        p -= 1\n        tmp[p] = 48 + (v mod 10)     // a constant divisor becomes a multiply\n        v = v div 10\n        if v == 0: break             // after the store, so 0 gives \"0\"\n    out.extend(tmp[p..20])\n// 2-3.5x; writing two digits at a time from a \"00\"..\"99\" table gave 2.8-3.9x\n// signed values: write \"-\", then the magnitude as unsigned"
+ },
+ "mesen2-166": {
+  "before": "function append_hex(out, data):\n    for b in data: append_formatted(out, \"%02x\", b)",
+  "after": "// PAIR = \"000102...fdfeff\": the two characters of byte b start at 2 * b\nfunction append_hex(out, data):\n    p = length(out)\n    grow(out, 2 * length(data))      // reserve once\n    for b in data:\n        out[p .. p + 2] = PAIR[2 * b .. 2 * b + 2]   // one 2-byte copy\n        p += 2\n// 45-52x over formatting, about 2x over two lookups in \"0123456789abcdef\"\n// arithmetic (n + 48, plus 39 if n > 9) in a vectorisable loop was 2.5-9x faster still"
+ },
+ "haproxy-099": {
+  "before": "function parse8(s):                  // exactly 8 characters\n    v = 0\n    for i in 0..8:\n        d = s[i] - 48\n        if d < 0 or d > 9: return none\n        v = v * 10 + d\n    return v",
+  "after": "function parse8(s):\n    w = load_le64(s, 0)              // unsigned 64-bit throughout; first digit in the low byte\n    high = 0xF0F0F0F0F0F0F0F0\n    if ((w & high) | ((u64(w + 0x0606060606060606) & high) >> 4)) != 0x3333333333333333: return none\n    w = w - 0x3030303030303030\n    w = u64(w * 10) + (w >> 8)       // pairs, in bytes 0, 2, 4, 6\n    a = u64((w & 0x000000FF000000FF) * 0x000F424000000064)\n    b = u64(((w >> 16) & 0x000000FF000000FF) * 0x0000271000000001)\n    return u64(a + b) >> 32\n// 1.5-1.9x over a digit loop; the same idea on \"HH:MM:SS\" gave 3.1-3.5x"
+ },
+ "h2o-070": {
+  "before": "function seconds(s):                 // \"HH:MM:SS\"\n    part = [0, 0, 0];  k = 0\n    for i in 0..length(s):\n        if s[i] == 58: k += 1        // ':'\n        else if is_digit(s[i]): part[k] = part[k] * 10 + (s[i] - 48)\n        else: return none\n    return part[0] * 3600 + part[1] * 60 + part[2]",
+  "after": "function seconds(s):\n    if length(s) < 8: return none    // one length test for the whole field\n    if s[2] != 58 or s[5] != 58: return none\n    for i in [0, 1, 3, 4, 6, 7]:     // written out: six compares\n        if not is_digit(s[i]): return none\n    h = (s[0] - 48) * 10 + (s[1] - 48)\n    m = (s[3] - 48) * 10 + (s[4] - 48)\n    return h * 3600 + m * 60 + (s[6] - 48) * 10 + (s[7] - 48)\n// 1.9-2.3x; accepts only two-digit fields\n// a streaming caller must report \"need more input\", not \"bad\", when the text is short"
+ },
+ "varnish-095": {
+  "before": "function append_time(out, us):       // microseconds since the epoch, unsigned 64-bit\n    append_formatted(out, \"%.6f\", us / 1000000.0)",
+  "after": "// PAIR = \"000102...9899\"\nfunction append_time(out, us):\n    append_number(out, us div 1000000)         // integer to digits, no format string\n    f = us mod 1000000\n    out.append(46)                   // '.'\n    for part in [f div 10000, (f div 100) mod 100, f mod 100]:\n        out.extend(PAIR[2 * part .. 2 * part + 2])\n// 5.4-6.1x; integer formatting with \"%u.%06u\" gave 1.9-2.1x\n// also exact beyond 2^53, where a 64-bit float is not"
+ },
+ "varnish-094": {
+  "before": "function log(out, format, args):\n    format_into(out, format, args)   // walks the format even if nothing needs converting",
+  "after": "function log(out, format, args):\n    if format == \"%s\": out.extend(args[0])\n    else if not contains(format, \"%\"): out.extend(format)\n    else: format_into(out, format, args)\n// 2-2.9x with short literal texts\n// a format known at compile time should call the plain append directly"
+ },
+ "sqlite-123": {
+  "before": "function parse(s):                   // digits, optional point, digits\n    v = 0.0;  places = 0;  seen = false\n    for c in s:\n        if c == 46: seen = true      // '.'\n        else:\n            v = v * 10.0 + (c - 48)  // floating multiply and add per digit\n            if seen: places += 1\n    return v / POW10[places]",
+  "after": "function parse(s):\n    m = 0;  places = 0;  seen = false          // m: unsigned 64-bit\n    for c in s:\n        if c == 46: seen = true\n        else:\n            m = m * 10 + (c - 48)\n            if seen: places += 1\n    if m > 2^53 or places > 22: return slow_parse(s)\n    return m / POW10[places]         // one conversion, one division: correctly rounded\n// 1.05-1.35x, 2.8-3.1x over a library parser; pass on numbers of more than 19 digits first\n// \"no point seen\" also tells the caller that the value is an integer"
+ },
+ "sqlite-122": {
+  "before": "function read_int(buf, p, width):    // big-endian, signed, width 1..=8\n    v = i8(buf[p])\n    for i in 1..width:\n        v = (v << 8) | buf[p + i]\n    return v",
+  "after": "SHIFT = [0, 56, 48, 40, 32, 24, 16, 8, 0]\nfunction read_int(buf, p, width):    // 8 bytes from p must be readable: pad the buffer\n    return i64(load_be64(buf, p)) >> SHIFT[width]    // arithmetic shift extends the sign\nfunction write_int(buf, p, width, v):          // 8 bytes from p must be writable\n    store_be64(buf, p, u64(v << SHIFT[width]))\n// 2.2-3.2x, 3.7-4.9x for the write\n// a switch on the width ran at 0.35-0.45x of the byte loop on unpredictable widths"
+ },
+ "opus-073": {
+  "before": "function read(buf, p):               // unsigned 32-bit big-endian value, any alignment\n    v = 0\n    for i in 0..4:\n        v = (v << 8) | buf[p + i]\n    return v",
+  "after": "function read(buf, p):\n    w = load_le32(buf, p)            // fixed-size 4-byte copy into a local: one load\n    return byte_swap_32(w)           // leave this out if the data has the machine's order\n// 1.3x in a baseline x86-64 build, 5x with AVX-512, where the byte form did not vectorise\n// p + 4 must not pass the end of the buffer"
+ },
+ "netty-096": {
+  "before": "function write_record(out, id, len): // 16-bit id, 32-bit length, CR LF\n    out.append(id >> 8)              // every append tests capacity and moves the index\n    out.append(id & 255)\n    out.append(len >> 24)\n    out.append((len >> 16) & 255)\n    out.append((len >> 8) & 255)\n    out.append(len & 255)\n    out.append(13)\n    out.append(10)",
+  "after": "function write_record(out, id, len): // id and len unsigned\n    p = length(out)\n    grow(out, 8)                     // one capacity test\n    store_be64(out, p, (id << 48) | (len << 16) | 0x0D0A)      // unsigned 64-bit\n// 5.2-5.4x\n// if the byte stores go through a plain pointer, the compiler merges them by itself"
+ },
+ "nginx-090": {
+  "before": "function put(out, state, code, bits):          // most significant bit first; out starts zeroed\n    for i in reversed(0..=bits - 1):\n        out[state.pos >> 3] |= ((code >> i) & 1) << (7 - (state.pos & 7))\n        state.pos += 1",
+  "after": "// state: acc (unsigned 64-bit), free = 64, at = 0; code < 2^bits, 1 <= bits <= 32\nfunction put(out, state, code, bits):\n    if bits < state.free:\n        state.acc = u64(state.acc << bits) | code\n        state.free -= bits\n        return\n    rest = bits - state.free         // bits that do not fit\n    high = 0 if state.free == 64 else u64(state.acc << state.free)\n    store_be64(out, state.at, high | (code >> rest))\n    state.at += 8\n    state.acc = code                 // its already written high bits are shifted out later\n    state.free = 64 - rest\n// 12-19x; flushing a byte at a time from the same accumulator gave 5-6.5x\n// at the end, shift acc left by free and write the bytes in use"
+ },
+ "netty-098": {
+  "before": "WORDS = [\"GET \", \"POST\", \"PUT \", \"HEAD\"]\nfunction method(buf, p):\n    for k in 0..4:\n        i = 0\n        while i < 4 and buf[p + i] == byte(WORDS[k], i): i += 1\n        if i == 4: return k\n    return none",
+  "after": "// constants are the 4 bytes read in little-endian order, worked out at compile time\nfunction method(buf, p):             // p + 4 <= length(buf)\n    w = load_le32(buf, p)\n    switch w:\n        case 0x20544547: return 0    // \"GET \"\n        case 0x54534F50: return 1    // \"POST\"\n        case 0x20545550: return 2    // \"PUT \"\n        case 0x44414548: return 3    // \"HEAD\"\n    return none                      // other methods and other letter case: general path\n// 1.4-3.3x with 7 tokens; when one token dominates, a chain of 4-byte compares\n// in order of frequency was 1.4-2x faster than the switch"
+ },
+ "netty-097": {
+  "before": "function mask(data, key):            // repeating 4-byte key\n    for i in 0..length(data):\n        data[i] = data[i] xor key[i & 3]",
+  "after": "function mask(data, key):\n    k = load_le32(key, 0)\n    k = k | (k << 32)                // the key twice, unsigned 64-bit\n    i = 0\n    while i + 8 <= length(data):\n        store_le64(data, i, load_le64(data, i) xor k)\n        i += 8\n    while i < length(data):          // up to 7 bytes; i is a multiple of 8, so the key lines up\n        data[i] = data[i] xor key[i & 3]\n        i += 1\n// 1.25-1.4x at 13 bytes, 13-23x from 1 KB\n// when resuming in the middle of a frame, rotate the key by the offset first"
+ },
+ "varnish-096": {
+  "before": "function cacheable(method):          // compares text on every test\n    return method == \"GET\" or method == \"HEAD\" or method == \"DELETE\"",
+  "after": "GET = 1;  HEAD = 2;  POST = 4;  DELETE = 8;  OTHER_METHOD = 16\nfunction classify(method):           // once, when the request is parsed or changed\n    if method == \"GET\": return GET\n    if method == \"HEAD\": return HEAD\n    if method == \"POST\": return POST\n    if method == \"DELETE\": return DELETE\n    return OTHER_METHOD\nfunction cacheable(bit):\n    return (bit & (GET | HEAD | DELETE)) != 0\n// 3-19x per test, not counting the one classification"
+ },
+ "envoy-098": {
+  "before": "function less(a, b, c, d):           // is a/b < c/d?  32-bit unsigned, b and d not 0\n    return to_f64(a) / to_f64(b) < to_f64(c) / to_f64(d)",
+  "after": "function less(a, b, c, d):\n    return a * d < c * b             // unsigned 64-bit products of 32-bit values cannot overflow\n// 2-2.2x\n// exact, where the divided form can call two different ratios equal\n// signed values: only while b and d are positive"
+ },
+ "sqlite-125": {
+  "before": "function exponent(x):                // finite 64-bit float, x > 0\n    return floor(log2(x))",
+  "after": "function exponent(x):                // normal numbers only: zero and subnormals give -1023\n    return ((bits_of_f64(x) >> 52) & 0x7FF) - 1023             // the sign bit is masked off\n// 46-100x\n// also exact just below a power of two, where log2 rounds up\n// for \"is it NaN\", x != x was as fast or up to 2x faster than masking the bits"
+ },
+ "opus-054": {
+  "before": "function to_int(x):                  // 32-bit float to nearest integer\n    return truncate(floor(x + 0.5))",
+  "after": "function to_int(x):\n    return convert_f32_to_i32(x)     // one instruction; uses the current rounding mode\n// 1.8x with AVX-512, 5x in a baseline x86-64 build, where floor is a call\n// exact halves go to the even neighbour (2.5 -> 2), not up (3)\n// out-of-range values and NaN give one fixed bad value on x86"
+ },
+ "opus-053": {
+  "before": "function gain(db):\n    return pow(10.0, db / 20.0)",
+  "after": "K = 0.11512925464970228              // ln(10) / 20\nfunction gain(db):\n    return exp(K * db)               // single-precision exp for single-precision data\n// 2.5-4x; the last bits differ\n// 20 * log10(x) as 8.685889638 * ln(x) gave only 1.04-1.09x"
+ },
+ "liquiddsp-041": {
+  "before": "function above(samples, limit_db):   // complex samples as (re, im)\n    n = 0\n    for (re, im) in samples:\n        if 10.0 * log10(re * re + im * im) > limit_db: n += 1\n    return n",
+  "after": "function above(samples, limit_db):\n    limit = pow(10.0, limit_db / 10.0)         // once, or whenever the setting changes\n    n = 0\n    for (re, im) in samples:\n        if re * re + im * im > limit: n += 1\n    return n\n// 7.6-25x; values within rounding error of the limit may change sides\n// zero power needs no special case"
+ },
+ "liquiddsp-042": {
+  "before": "function phase_error(re, im, ref_re, ref_im):  // both of unit size, small angle between\n    p = re * ref_re + im * ref_im\n    q = im * ref_re - re * ref_im\n    return atan2(q, p)",
+  "after": "function phase_error(re, im, ref_re, ref_im):\n    return im * ref_re - re * ref_im           // sine of the angle: close to it when small\n// 7-13x\n// error is angle^3 / 6: 0.0002 at 0.1 rad, 0.02 at 0.5 rad; scales with both amplitudes\n// folds back beyond a quarter turn, so a loop far from lock pulls in more slowly"
+ },
+ "liquiddsp-046": {
+  "before": "function weights(power, n):          // power[i] > 0\n    out = []\n    for a in power:\n        g = 1.0 / sqrt(a / n)\n        out.append(g * g)            // the square root cancels\n    return out",
+  "after": "function weights(power, n):\n    return [n / a for a in power]\n// 3.7-3.95x; the last bits differ\n// re * re + im * im instead of z * conj(z) gave nothing: the compiler drops the unused part"
+ },
+ "opus-043": {
+  "before": "function dot(packed, x):             // two 4-bit values per byte, high half first\n    s = 0\n    for i in 0..length(x):\n        if (i & 1) == 0: v = packed[i >> 1] >> 4\n        else: v = packed[i >> 1] & 15\n        s += v * x[i]\n    return s",
+  "after": "function dot(packed, x):\n    s = 0;  n = length(x)\n    for i in 0..(n & ~1) step 2:     // whole pairs only\n        w = packed[i >> 1]           // one load per pair\n        s += (w >> 4) * x[i] + (w & 15) * x[i + 1]\n    if (n & 1) != 0: s += (packed[n >> 1] >> 4) * x[n - 1]     // odd last value\n    return s\n// 1.7-2.2x"
+ },
+ "mgba-231": {
+  "before": "function unpack(packed, palette, n): // 2-bit pixels, lowest bits first; n a multiple of 8\n    out = []\n    for i in 0..n:\n        out.append(palette[(packed[i >> 2] >> (2 * (i & 3))) & 3])\n    return out",
+  "after": "function unpack(packed, palette, n):\n    out = []\n    for i in 0..n div 8:\n        w = load_le16(packed, 2 * i)           // 8 pixels in one load\n        out.append(palette[w & 3])\n        out.append(palette[(w >> 2) & 3])\n        out.append(palette[(w >> 4) & 3])\n        out.append(palette[(w >> 6) & 3])\n        out.append(palette[(w >> 8) & 3])\n        out.append(palette[(w >> 10) & 3])\n        out.append(palette[(w >> 12) & 3])\n        out.append(palette[w >> 14])\n    return out\n// 2.3-2.7x; other lengths need a tail loop"
+ },
+ "mgba-074": {
+  "before": "function row(map, tiles, x, n):      // 8 pixels of 4 bits per 32-bit tile row\n    out = []\n    for i in 0..n:\n        t = tiles[map[(x + i) >> 3]]\n        out.append((t >> (4 * ((x + i) & 7))) & 15)\n    return out",
+  "after": "function row(map, tiles, x, n):\n    out = [];  end = x + n\n    while x < end and (x & 7) != 0:            // ragged start\n        out.append((tiles[map[x >> 3]] >> (4 * (x & 7))) & 15);  x += 1\n    while x + 8 <= end:\n        t = tiles[map[x >> 3]]                 // both lookups once per tile\n        for k in 0..8: out.append((t >> (4 * k)) & 15)         // written out, constant shifts\n        x += 8\n    while x < end:                             // ragged end\n        out.append((tiles[map[x >> 3]] >> (4 * (x & 7))) & 15);  x += 1\n    return out\n// 2.4x in a baseline x86-64 build, 6x with AVX-512"
+ },
+ "duckdb-105": {
+  "before": "function count_chars(s):             // code points in valid UTF-8\n    n = 0;  i = 0\n    while i < length(s):\n        c = s[i]\n        i += 1 if c < 0x80 else 2 if c < 0xE0 else 3 if c < 0xF0 else 4\n        n += 1\n    return n",
+  "after": "function count_chars(s):\n    any = 0\n    for c in s: any = any | c        // vectorises\n    if any < 0x80: return length(s)  // all ASCII: one byte per character\n    return count_general(s)\n// 25-55x on ASCII; no gain with 1% other characters, down to 0.6x with half\n// counting the bytes with (c & 0xC0) != 0x80 was 1.3-11x faster than decoding on any text"
+ },
+ "sqlite-111": {
+  "before": "function count_chars(s):             // code points in valid UTF-8\n    n = 0;  i = 0\n    while i < length(s):\n        c = s[i]\n        i += 1 if c < 0x80 else 2 if c < 0xE0 else 3 if c < 0xF0 else 4\n        n += 1\n    return n",
+  "after": "function count_chars(s):\n    n = 0;  i = 0\n    while i < length(s):\n        if i + 8 <= length(s) and (load_le64(s, i) & 0x8080808080808080) == 0:\n            i += 8;  n += 8          // 8 ASCII bytes with one test\n            continue\n        c = s[i]\n        i += 1 if c < 0x80 else 2 if c < 0xE0 else 3 if c < 0xF0 else 4\n        n += 1\n    return n\n// 2.7-5.3x on ASCII, 2.6-4.3x with 1% other characters\n// slower (0.27-0.83x) with half the characters multi-byte"
+ },
+ "nginx-093": {
+  "before": "function to_lower(s):                // appends byte by byte, even if nothing changes\n    out = []\n    for c in s: out.append(c + 32 if c >= 65 and c <= 90 else c)\n    return out",
+  "after": "function to_lower(s):\n    i = 0\n    while i < length(s) and (s[i] < 65 or s[i] > 90): i += 1   // read only\n    if i == length(s): return s                // unchanged: no copy at all\n    out = list(s[0..i])\n    for k in i..length(s): out.append(s[k] + 32 if s[k] >= 65 and s[k] <= 90 else s[k])\n    return out\n// 1.8-2.5x when little or nothing changes\n// a vectorised loop that rewrites every byte into a sized buffer was 7-21x faster than this scan,\n// so scan by words or vectors"
+ },
+ "duckdb-102": {
+  "before": "function gather(src, width, rows):   // width known only at run time\n    out = []\n    for r in rows:\n        out.append(copy_bytes(src, r * width, width))          // library call, branches on size\n    return out",
+  "after": "function gather(src, width, rows):   // choose once, outside the loop\n    if width == 4: return [load_le32(src, r * 4) for r in rows]\n    if width == 8: return [load_le64(src, r * 8) for r in rows]\n    if width == 16: return [load_fixed(src, r * 16, 16) for r in rows]\n    if width == 32: return [load_fixed(src, r * 32, 32) for r in rows]\n    return gather_general(src, width, rows)\n// 7-12x at 4 and 8 bytes, 4-7x at 16, 2.6-6x at 32\n// one loop per width: code grows, so list only the widths that occur"
+ },
+ "netty-104": {
+  "before": "function copy_plain(src):            // copy up to the first quote or backslash\n    out = [];  i = 0\n    while i < length(src) and src[i] != 34 and src[i] != 92:\n        out.append(src[i])           // the store keeps the loop byte by byte\n        i += 1\n    return out",
+  "after": "function copy_plain(src):\n    i = 0                            // loop 1 only searches, 8 bytes at a time\n    while i + 8 <= length(src):\n        w = load_le64(src, i)\n        if (has_zero(w xor 0x2222222222222222) | has_zero(w xor 0x5C5C5C5C5C5C5C5C)) != 0: break\n        i += 8\n    while i < length(src) and src[i] != 34 and src[i] != 92: i += 1\n    return list(src[0..i])           // step 2 is one bulk copy\nfunction has_zero(x):                // unsigned 64-bit; not 0 if some byte of x is 0\n    return u64(x - 0x0101010101010101) & u64(~x) & 0x8080808080808080\n// 2.8x at 40 bytes, 4.8x at 1000, no gain at 8\n// fusing two passes that both vectorise (copy, then check) gave 0.76-1.9x"
+ },
+ "postgresql-125": {
+  "before": "function copy_plain(src):            // copy up to the first quote or backslash\n    out = [];  i = 0\n    while i < length(src) and src[i] != 34 and src[i] != 92:\n        out.append(src[i])\n        i += 1\n    return out",
+  "after": "function copy_plain(src):            // the output needs room for length(src) bytes\n    out = [];  i = 0\n    while i + 16 <= length(src):\n        lanes = src[i .. i + 16]               // load 16 lanes, store them all\n        hit = equal_mask(lanes, 34) | equal_mask(lanes, 92)\n        if hit != 0: return out + list(lanes[0 .. count_trailing_zeros(hit)])\n        out.extend(lanes)\n        i += 16\n    while i < length(src) and src[i] != 34 and src[i] != 92:\n        out.append(src[i])\n        i += 1\n    return out\n// 1.2x at 8 bytes, 3.9x at 40, 13-14x at 1000"
+ },
+ "duckdb-101": {
+  "before": "function count_both(a, b):           // two arrays of booleans, one byte each\n    n = 0\n    for i in 0..length(a):\n        if a[i] != 0 and b[i] != 0: n += 1\n    return n",
+  "after": "function count_both(a, b, bits):     // the same flags packed in unsigned 64-bit words\n    n = 0\n    whole = bits div 64\n    for i in 0..whole: n += popcount(a[i] & b[i])\n    rest = bits & 63\n    if rest != 0:                    // mask the unused bits of the last word\n        n += popcount(a[whole] & b[whole] & ((1 << rest) - 1))\n    return n\n// 18-365x, and 8x less memory\n// testing packed bits one by one was slower than bytes"
+ },
+ "tigerbeetle-080": {
+  "before": "function upper(T, key):              // length(T) is a power of two\n    base = 0\n    half = length(T) div 2\n    while half > 0:\n        base = select(T[base + half - 1] <= key, base + half, base)\n        half = half div 2\n    return base + to_integer(T[base] <= key)",
+  "after": "function upper(T, key):\n    base = 0\n    half = length(T) div 2\n    while half > 0:\n        next = half div 2\n        prefetch(address_of(T, base + next))           // probe if this step goes low\n        prefetch(address_of(T, base + half + next))    // probe if it goes high\n        base = select(T[base + half - 1] <= key, base + half, base)\n        half = next\n    return base + to_integer(T[base] <= key)\n// 1.12-1.18x at 64 MB, where every step can miss\n// slower (0.59-0.74x) up to 1 MB: enable by table size"
+ },
+ "postgresql-126": {
+  "before": "function find(keys, key):\n    for i in 0..length(keys):\n        if keys[i] == key: return i\n    return none",
+  "after": "function find(keys, key):            // 32-bit keys\n    i = 0\n    while i + 16 <= length(keys):    // four 4-lane compares, one branch\n        hit = 0\n        for r in 0..4: hit = hit | (equal_mask(keys[i + 4 * r .. i + 4 * r + 4], key) << (4 * r))\n        if hit != 0: return i + count_trailing_zeros(hit)\n        i += 16\n    while i < length(keys):\n        if keys[i] == key: return i\n        i += 1\n    return none\n// 3.5-8x from 32 keys up; slower (0.6-0.97x) at 4 keys\n// from 256 keys a hash table was 5-65x faster still"
+ },
+ "pcsx2-176": {
+  "before": "function find(keys, key):            // hits are nearly always in the first one or two entries\n    i = 0\n    while i + 4 <= length(keys):     // load, compare, move mask to a register, test\n        hit = equal_mask(keys[i .. i + 4], key)\n        if hit != 0: return i + count_trailing_zeros(hit)\n        i += 4\n    while i < length(keys):\n        if keys[i] == key: return i\n        i += 1\n    return none",
+  "after": "function find(keys, key):\n    for i in 0..length(keys):\n        if keys[i] == key: return i  // compare and branch fuse into one operation\n    return none\n// 1.3-1.65x over 16 lanes per step when the predictor learns where the hit is\n// if it moves unpredictably between the first two, 0.8-1.1x"
+ },
+ "tigerbeetle-085": {
+  "before": "function find(set, key):             // 16 slots; key is unsigned 32-bit\n    for i in 0..16:\n        if set.keys[i] == key: return i\n    return none",
+  "after": "function find(set, key):             // set.tags[i] = top byte of keys[i], 16 bytes together\n    hits = equal_mask(set.tags, key >> 24)     // one vector compare, 16-bit mask\n    while hits != 0:\n        i = count_trailing_zeros(hits)\n        if set.keys[i] == key: return i        // a tag match is only a hint\n        hits = hits & (hits - 1)\n    return none\n// 1.9-3x, half the lookups being misses\n// comparing the tags in a scalar loop was slower than comparing the keys (0.6-0.8x)"
+ },
+ "simdjson-045": {
+  "before": "function escaped(words):             // bit i set: byte i is a backslash\n    out = [];  esc = false\n    for w in words:\n        e = 0\n        for i in 0..64:\n            if esc:\n                e = e | (1 << i);  esc = false\n            else if ((w >> i) & 1) != 0: esc = true\n        out.append(e)\n    return out",
+  "after": "ODD = 0xAAAAAAAAAAAAAAAA\nfunction escaped(words):             // all unsigned 64-bit, wrapping\n    out = [];  carry = 0             // 1 if the next word's first byte is escaped\n    for w in words:\n        starts = w & u64(~carry)\n        maybe = u64(starts << 1)\n        runs = u64((maybe | ODD) - starts) xor ODD             // the borrow runs along each run\n        out.append(runs xor (w | carry))\n        carry = (runs & w) >> 63\n    return out\n// 27-34x, dense or sparse"
+ },
+ "simdjson-046": {
+  "before": "function inside(words):              // bit i set: byte i is an unescaped quote\n    out = [];  state = 0\n    for w in words:\n        m = 0\n        for i in 0..64:\n            state = state xor ((w >> i) & 1)\n            m = m | (state << i)\n        out.append(m)                // opening quote included, closing quote not\n    return out",
+  "after": "function inside(words):              // unsigned 64-bit\n    out = [];  state = 0             // 0 or all ones\n    for w in words:\n        for s in [1, 2, 4, 8, 16, 32]: w = w xor u64(w << s)   // written out: six steps\n        w = w xor state\n        out.append(w)\n        state = 0xFFFFFFFFFFFFFFFF if (w >> 63) != 0 else 0    // arithmetic shift by 63\n    return out\n// 18-21x; one carry-less multiply by all ones replaces the six steps: 35-43x"
+ },
+ "duckdb-106": {
+  "before": "function next_set(words, start):      // index of the first set bit at or after \"start\"\n    i = start\n    while i < 64 * length(words):\n        if ((words[i div 64] >> (i & 63)) & 1) != 0: return i\n        i += 1\n    return none",
+  "after": "function next_set(words, start):      // unsigned 64-bit words; start < 64 * length(words)\n    w = start div 64;  n = length(words)\n    first = words[w] & u64(ALL_ONES << (start & 63))\n    if first != 0: return 64 * w + count_trailing_zeros(first)\n    w += 1\n    while w + 4 <= n:                // four words, one branch\n        if (words[w] | words[w + 1] | words[w + 2] | words[w + 3]) != 0: break\n        w += 4\n    while w < n:\n        if words[w] != 0: return 64 * w + count_trailing_zeros(words[w])\n        w += 1\n    return none\n// 95-270x when the next bit is far; the unrolled part gave 1.5-4x of that, nothing if it is near"
+ },
+ "opus-070": {
+  "before": "function filter(x, state, k):        // interleaved stereo; state = one value per channel\n    for ch in 0..2:\n        s = state[ch]\n        for i in 0..length(x) div 2:\n            t = x[2 * i + ch] + s\n            s = k * t                // the next sample waits for this one\n            x[2 * i + ch] = t\n        state[ch] = s",
+  "after": "function filter(x, state, k):\n    left = state[0];  right = state[1]         // in locals\n    for i in 0..length(x) div 2:\n        a = x[2 * i] + left          // two independent chains overlap\n        b = x[2 * i + 1] + right\n        left = k * a\n        right = k * b\n        x[2 * i] = a\n        x[2 * i + 1] = b\n    state[0] = left;  state[1] = right\n// 1.9x: both channels in the time of one"
+ },
+ "pebble-106": {
+  "before": "function entry(offsets, i):          // 16-bit little-endian offsets, i + 1 also present\n    start = load_le16(offsets, 2 * i)\n    end = load_le16(offsets, 2 * i + 2)\n    return (start, end - start)",
+  "after": "function entry(offsets, i):\n    w = load_le32(offsets, 2 * i)    // both neighbours in one load\n    start = w & 0xFFFF\n    return (start, (w >> 16) - start)\n// 1.9-2.15x with random i\n// a load that begins just after one of the two was stored must wait for the store"
+ },
+ "mgba-044": {
+  "before": "function fill(x):                    // repeat a 4-bit value through 64 bits\n    v = 0\n    for i in 0..16:\n        v = v | (x << (4 * i))\n    return v",
+  "after": "function fill(x):                    // x below 16, unsigned 64-bit\n    v = x | (x << 4)                 // each step doubles the span\n    v = v | (v << 8)\n    v = v | (v << 16)\n    return v | (v << 32)\n// 2.3-3.1x; x * 0x1111111111111111 gave 3.7-3.8x where a 64-bit multiply is fast"
+ },
+ "sqlite-120": {
+  "before": "function pack(fields, present):      // keep only the 4-byte fields that are present\n    out = [];  p = 0\n    for i in 0..length(present):\n        if present[i]:\n            out[p .. p + 4] = fields[4 * i .. 4 * i + 4]\n            p += 4\n    return out",
+  "after": "function pack(fields, present):      // the output has 4 spare bytes at the end\n    out = array(length(fields) + 4);  p = 0\n    for i in 0..length(present):\n        out[p .. p + 4] = fields[4 * i .. 4 * i + 4]           // always copy\n        p += 4 * to_integer(present[i])        // but advance only if it counts\n    return out[0..p]\n// 4-6x when presence is unpredictable, 1.1-1.4x when it is not\n// 5.6-11x over a copy with a run-time length of 0 or 4"
+ },
+ "opus-065": {
+  "before": "function energy(xs):                 // signed 16-bit; none if the sum exceeds LIMIT = 2^31 - 1\n    s = 0\n    for x in xs:\n        t = s + ((x * x) >> 16)\n        if t > LIMIT: return none    // a test and an exit per sample\n        s = t\n    return s",
+  "after": "function energy(xs):\n    s = 0                            // unsigned 64-bit: cannot overflow for any real length\n    for x in xs:\n        s += (x * x) >> 16           // no exit, so the loop vectorises\n    return s if s <= LIMIT else none // one test at the end\n// 4.3x in a baseline x86-64 build, 13x with AVX-512, when nothing overflows\n// loses if overflow is common and comes early"
+ },
+ "haproxy-100": {
+  "before": "function f(data, batch):             // batch >= 1\n    left = length(data);  total = 0;  in_batch = 0;  p = 0;  c = 0;  ends = []\n    while left > 0:\n        c = mix(c, data[p])\n        p += 1;  left -= 1;  total += 1;  in_batch += 1        // four counters per byte\n        if in_batch == batch:\n            ends.append(total)\n            in_batch = 0\n    return (c, ends)",
+  "after": "function f(data, batch):\n    n = length(data);  p = 0;  c = 0;  ends = []\n    while p < n:\n        stop = min(p + batch, n)     // nearest point where something must happen\n        full = (stop - p) == batch\n        while p < stop:              // one pointer, one compare\n            c = mix(c, data[p])\n            p += 1\n        if full: ends.append(p)      // total and bytes left follow from p\n    return (c, ends)\n// 2x with batches of 256"
+ },
+ "postgresql-169": {
+  "before": "function f(ctx, xs, out):            // out may alias memory reached from ctx\n    for i in 0..length(xs):\n        if xs[i] < ctx.scan.range.limit:       // two hops, reloaded after every store\n            out[i] = xs[i] + ctx.scan.range.base\n        else: out[i] = 0",
+  "after": "function f(ctx, xs, out):\n    limit = ctx.scan.range.limit     // read once: fixed for the whole loop\n    base = ctx.scan.range.base\n    for i in 0..length(xs):\n        if xs[i] < limit: out[i] = xs[i] + base\n        else: out[i] = 0\n// 2.6x in a baseline x86-64 build, 10x with AVX-512, because the loop now vectorises\n// in the same way, computing base + i * size beat a table of pointers 1.4-2x"
+ },
+ "zstd-106": {
+  "before": "function run(items, window):         // each item leads to a far, unpredictable address\n    state = START;  out = []\n    for item in items:\n        state = next_address(state, item)\n        out.append(use(window[state]))         // likely a cache miss\n    return out",
+  "after": "AHEAD = 16                           // power of two\nfunction run(items, window):\n    ring = array(AHEAD);  state = START;  out = [];  n = length(items)\n    for i in 0..n + AHEAD:\n        if i >= AHEAD and i - AHEAD < n:\n            out.append(use(window[ring[i & (AHEAD - 1)]]))     // the oldest: loaded by now\n        if i < n:\n            state = next_address(state, items[i])\n            ring[i & (AHEAD - 1)] = state\n            prefetch(address_of(window, state))\n    return out\n// 1.3-1.5x with a 128 MB window\n// slower (0.85-0.9x) when the window fits in cache: choose by window size"
+ },
+ "duckdb-116": {
+  "before": "function probe_all(T, keys):         // open addressing, EMPTY ends a search\n    out = []\n    for key in keys:\n        i = slot(T, key)\n        while T[i] != EMPTY and T[i] != key: i = (i + 1) & (length(T) - 1)\n        out.append(T[i] == key)\n    return out",
+  "after": "AHEAD = 12\nfunction probe_all(T, keys):\n    out = []\n    for j in 0..length(keys):\n        if j + AHEAD < length(keys):\n            prefetch(address_of(T, slot(T, keys[j + AHEAD])))\n        i = slot(T, keys[j])\n        while T[i] != EMPTY and T[i] != keys[j]: i = (i + 1) & (length(T) - 1)\n        out.append(T[i] == keys[j])\n    return out\n// 2-2.1x at 128 MB; slower (0.8-1.0x) in cache: enable by table size\n// a separate pass that only reads the first slot of each of 256 keys gave 1.3-1.46x"
+ },
+ "rocksdb-134": {
+  "before": "function f(T, keys, state):\n    for key in keys:\n        state = long_work(state, key)          // does not need T\n        state = state xor T[slot(T, key)]      // the miss starts only here\n    return state",
+  "after": "function f(T, keys, state):\n    for key in keys:\n        i = slot(T, key)             // depends on the key alone\n        prefetch(address_of(T, i))   // the miss now overlaps the work\n        state = long_work(state, key)\n        state = state xor T[i]\n    return state\n// 128 MB table, 43 ns of work: 1.6-1.8x in one build, only 1.04x in another\n// nothing in cache; out-of-order CPUs already overlap short work, so measure"
+ },
+ "zstd-109": {
+  "before": "function warm(buf, p, n):\n    for i in 0..n:\n        prefetch(address_of(buf, p + i))       // 64 requests for the same line",
+  "after": "LINE = 64\nfunction warm(buf, p, n):            // n >= 1\n    first = p - (address_of(buf, p) mod LINE)  // start of the line that holds byte p\n    for q in first..p + n step LINE:\n        prefetch(address_of(buf, q))\n// 1.1x on 256-byte blocks scattered over 256 MB, 2-3x when closer to the CPU\n// but no prefetch at all was as fast there (0.94-1.11x), and on a sequential scan:\n// keep it only where a measurement shows a gain"
+ }
+}

@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (20 cards)
+# Before/after examples for netty cards (23 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -338,6 +338,84 @@ function log2_floor(v):              # v is 32-bit
 slot = hash & (table_size - 1)
 ```
 
+## netty-096 — Write multi-byte constants and integers with one wide store
+
+### Generic form
+Before:
+```text
+function write_record(out, id, len): // 16-bit id, 32-bit length, CR LF
+    out.append(id >> 8)              // every append tests capacity and moves the index
+    out.append(id & 255)
+    out.append(len >> 24)
+    out.append((len >> 16) & 255)
+    out.append((len >> 8) & 255)
+    out.append(len & 255)
+    out.append(13)
+    out.append(10)
+```
+After:
+```text
+function write_record(out, id, len): // id and len unsigned
+    p = length(out)
+    grow(out, 8)                     // one capacity test
+    store_be64(out, p, (id << 48) | (len << 16) | 0x0D0A)      // unsigned 64-bit
+// 5.2-5.4x
+// if the byte stores go through a plain pointer, the compiler merges them by itself
+```
+
+## netty-097 — Word-wide bit processing: XOR masks and bit buffers per 32 or 64 bits
+
+### Generic form
+Before:
+```text
+function mask(data, key):            // repeating 4-byte key
+    for i in 0..length(data):
+        data[i] = data[i] xor key[i & 3]
+```
+After:
+```text
+function mask(data, key):
+    k = load_le32(key, 0)
+    k = k | (k << 32)                // the key twice, unsigned 64-bit
+    i = 0
+    while i + 8 <= length(data):
+        store_le64(data, i, load_le64(data, i) xor k)
+        i += 8
+    while i < length(data):          // up to 7 bytes; i is a multiple of 8, so the key lines up
+        data[i] = data[i] xor key[i & 3]
+        i += 1
+// 1.25-1.4x at 13 bytes, 13-23x from 1 KB
+// when resuming in the middle of a frame, rotate the key by the offset first
+```
+
+## netty-098 — Match short known tokens as packed integer constants
+
+### Generic form
+Before:
+```text
+WORDS = ["GET ", "POST", "PUT ", "HEAD"]
+function method(buf, p):
+    for k in 0..4:
+        i = 0
+        while i < 4 and buf[p + i] == byte(WORDS[k], i): i += 1
+        if i == 4: return k
+    return none
+```
+After:
+```text
+// constants are the 4 bytes read in little-endian order, worked out at compile time
+function method(buf, p):             // p + 4 <= length(buf)
+    w = load_le32(buf, p)
+    switch w:
+        case 0x20544547: return 0    // "GET "
+        case 0x54534F50: return 1    // "POST"
+        case 0x20545550: return 2    // "PUT "
+        case 0x44414548: return 3    // "HEAD"
+    return none                      // other methods and other letter case: general path
+// 1.4-3.3x with 7 tokens; when one token dominates, a chain of 4-byte compares
+// in order of frequency was 1.4-2x faster than the switch
+```
+
 ## netty-103 — Decode variable-length integers branch-free, a word at a time
 
 ### Generic form
@@ -358,6 +436,32 @@ p += len
 ```
 
 ## netty-104 — Shape loops by hand: fuse passes the compiler will not merge, split loops that defeat it
+
+### Generic form
+Before:
+```text
+function copy_plain(src):            // copy up to the first quote or backslash
+    out = [];  i = 0
+    while i < length(src) and src[i] != 34 and src[i] != 92:
+        out.append(src[i])           // the store keeps the loop byte by byte
+        i += 1
+    return out
+```
+After:
+```text
+function copy_plain(src):
+    i = 0                            // loop 1 only searches, 8 bytes at a time
+    while i + 8 <= length(src):
+        w = load_le64(src, i)
+        if (has_zero(w xor 0x2222222222222222) | has_zero(w xor 0x5C5C5C5C5C5C5C5C)) != 0: break
+        i += 8
+    while i < length(src) and src[i] != 34 and src[i] != 92: i += 1
+    return list(src[0..i])           // step 2 is one bulk copy
+function has_zero(x):                // unsigned 64-bit; not 0 if some byte of x is 0
+    return u64(x - 0x0101010101010101) & u64(~x) & 0x8080808080808080
+// 2.8x at 40 bytes, 4.8x at 1000, no gain at 8
+// fusing two passes that both vectorise (copy, then check) gave 0.76-1.9x
+```
 
 ### Opus 3d152a5d 2008-04-15 · `libcelt/vq.c` · `alg_quant`
 Signal: A function prologue containing several consecutive loops over the same N that each set or read one array.

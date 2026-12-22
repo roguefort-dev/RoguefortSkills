@@ -1262,6 +1262,25 @@ unsigned int msb_index(unsigned int _x)
 
 ## liquiddsp-027 — Count bits or parity only over the bytes a narrow value can occupy
 
+### Generic form
+Before:
+```text
+function parity(x):                  // x is known to fit in 12 bits
+    n = 0
+    for i in 0..32:
+        n += (x >> i) & 1
+    return n & 1
+```
+After:
+```text
+ODD = [popcount(b) & 1 for b in 0..256]        // constant byte table
+function parity(x):                  // two lookups cover bits 0..=15
+    return ODD[x & 255] xor ODD[(x >> 8) & 255]
+// wrong if any bit above 15 can be set: mask first
+// 4.5-11x over the bit loop, 1.8-2x over looking up all four bytes
+// loses 8-11x to a hardware population count in a vectorised loop
+```
+
 ### liquid-dsp aec57f140 2010-06-25 · `src/fec/src/fec_hamming128.c` · `fec_hamming128_encode_symbol`
 Signal: a parity or bit-count helper invoked through a generic out-of-line function over a full word when the operands are known to fit in one or two bytes.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/aec57f140 (MIT)
@@ -1825,6 +1844,27 @@ _q->phase -= (1<<24);
 
 ## liquiddsp-041 — Compare levels against thresholds in the linear domain, not in decibels
 
+### Generic form
+Before:
+```text
+function above(samples, limit_db):   // complex samples as (re, im)
+    n = 0
+    for (re, im) in samples:
+        if 10.0 * log10(re * re + im * im) > limit_db: n += 1
+    return n
+```
+After:
+```text
+function above(samples, limit_db):
+    limit = pow(10.0, limit_db / 10.0)         // once, or whenever the setting changes
+    n = 0
+    for (re, im) in samples:
+        if re * re + im * im > limit: n += 1
+    return n
+// 7.6-25x; values within rounding error of the limit may change sides
+// zero power needs no special case
+```
+
 ### liquid-dsp a3bb038d3 2010-04-28 · `src/agc/src/agc.c` · `AGC(_execute_squelch)`
 Signal: a per-sample or per-block path that converts a measured power to decibels with a logarithm only to compare it against a constant threshold.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/a3bb038d3 (MIT)
@@ -1894,6 +1934,23 @@ for (i=0; i<_n; i++) {
 ```
 
 ## liquiddsp-042 — Use the imaginary part of a conjugate product as a small-angle phase error
+
+### Generic form
+Before:
+```text
+function phase_error(re, im, ref_re, ref_im):  // both of unit size, small angle between
+    p = re * ref_re + im * ref_im
+    q = im * ref_re - re * ref_im
+    return atan2(q, p)
+```
+After:
+```text
+function phase_error(re, im, ref_re, ref_im):
+    return im * ref_re - re * ref_im           // sine of the angle: close to it when small
+// 7-13x
+// error is angle^3 / 6: 0.0002 at 0.1 rad, 0.02 at 0.5 rad; scales with both amplitudes
+// folds back beyond a quarter turn, so a loop far from lock pulls in more slowly
+```
 
 ### liquid-dsp f4b7a692a 2009-12-18 · `src/modem/src/modem_demodulate.c` · `modem_demodulate_qam`
 Signal: a per-symbol phase-error computation that calls atan2/carg on the product of a sample and a conjugated reference, where only a small-angle error signal is needed.
@@ -2036,6 +2093,24 @@ void FFT(_execute_dft_7)(FFT(plan) _q)
 ```
 
 ## liquiddsp-046 — Compute squared magnitudes from components and simplify the algebra
+
+### Generic form
+Before:
+```text
+function weights(power, n):          // power[i] > 0
+    out = []
+    for a in power:
+        g = 1.0 / sqrt(a / n)
+        out.append(g * g)            // the square root cancels
+    return out
+```
+After:
+```text
+function weights(power, n):
+    return [n / a for a in power]
+// 3.7-3.95x; the last bits differ
+// re * re + im * im instead of z * conj(z) gave nothing: the compiler drops the unused part
+```
 
 ### liquid-dsp 186ca669a 2011-08-09 · `src/agc/src/agc.c` · `AGC(_estimate_gain_true)`
 Signal: a per-sample computation of the real part of a complex value multiplied by its own conjugate, possibly evaluated twice in the same function.

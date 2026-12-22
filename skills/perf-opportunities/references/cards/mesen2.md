@@ -263,7 +263,7 @@ Lens: lookup-tables · Source: Mesen2
 Principle: When only a few keys in a large space have a handler, keep a small boolean array indexed by a coarse part of the key, such as the high bits. One array load rejects the common case before any virtual call or hash lookup happens.
 Why it is faster: —
 Applies elsewhere: a Bloom filter in front of a disk lookup, a per-page "has watchpoint" bit in a debugger, an HTTP router with a first-character table ahead of its regex routes.
-Watch out: —
+Watch out: Measured: where every key fell in a marked page, the extra test cost 6-8% (0.92-0.94x).
 Seen in Mesen2: PCE reads and writes called `_mapper->Read/Write` whenever any mapper existed. `IPceMapper` now has `bool _mappedBanks[0x100]`, which the SF2 mapper and the Arcade Card fill with the banks they handle, and the memory manager tests `_mapper && _mapper->IsBankMapped(bank)`. The cheat engine uses the same idea: per-CPU `_hasCheats[cpu]` and `_bankHasCheats[cpu][addr >> GetBankShift(cpu)]` run before the `unordered_map` lookup. f8209045 2022-09 “PCE: Reduce performance overhead of SF2 mapper/arcade card” · a79a13ec 2022-03 “Cheats: Added UI and implemented cheats in core”
 
 ### mesen2-050 — Force-inline tiny hot helpers and single-call-site functions
@@ -807,7 +807,7 @@ Lens: branching-fast-paths · Source: Mesen2
 Principle: When you count elements by category, extract each flag as a 0 or 1 value and add it. Correct for overlaps with a separate AND count. The loop then has no data-dependent branches, so it runs at a steady rate and the compiler can vectorize it.
 Why it is faster: —
 Applies elsewhere: histogramming flags in a columnar database, counting set permission bits across records, and computing per-category statistics over large byte arrays.
-Watch out: —
+Watch out: Measured: in a baseline x86-64 build, bit arithmetic ran at 0.38-0.40x of if/else when all elements were in one category.
 Seen in Mesen2: The CDL statistics loop used `if(IsCode(i)) codeSize++; else if(IsData(i)) dataSize++;`. It now does `isCode = d & Code; isData = (d & Data) >> 1; codeSize += isCode; dataSize += isData; bothSize += isCode & isData;` and subtracts `bothSize` from `dataSize` at the end. This made it cheap enough to recompute the stats on every refresh while the game runs. be41cdea 2024-12 “Debugger: ... Optimize CDL stats calculation”
 
 ### mesen2-138 — Size a container in one step instead of growing it element by element
@@ -983,7 +983,7 @@ Lens: lookup-tables · Source: Mesen2
 Principle: Formatting bytes as hex in a hot loop with general-purpose formatting is slow. A table of the 256 two-character strings turns each byte into one index plus a short copy. Build output in a fixed stack buffer instead of a growing heap string.
 Why it is faster: —
 Applies elsewhere: hex dump tools, UUID formatting, and fast integer-to-string routines that use two-digit tables.
-Watch out: —
+Watch out: Measured: arithmetic nibble-to-hex in a vectorisable loop was 2.5-9x faster than the 256-entry pair table.
 Seen in Mesen2: `HexUtilities` holds `_hexCache`, a `vector<string>` of "00" through "FF", and `constexpr const char* _hexCharCache[256]`. `FastString` writes into a `char _buffer[1000]` with `memcpy`, and is used by the disassembler and trace text output. current code: Utilities/HexUtilities.cpp, Utilities/FastString.h
 
 ### mesen2-167 — Precompute a full color-space conversion table

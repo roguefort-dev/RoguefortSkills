@@ -55,7 +55,7 @@ Lens: branching-fast-paths · Source: mGBA
 Principle: Shift or scale sparse case constants down to small consecutive integers so the compiler emits a bounds check plus a jump table instead of a chain of comparisons.
 Why it is faster: —
 Applies elsewhere: `switch (status/100)`, dispatching on `(addr >> 12)` page numbers in an MMIO decoder.
-Watch out: —
+Watch out: Measured: in a baseline x86-64 build, dense keys ran at 0.43-1.01x of the sparse switch; with AVX-512 the loop vectorised, 4-19x faster.
 Seen in mGBA: `switch (address & ~OFFSET_MASK)` with sparse cases like `0x08000000` became `switch (address >> BASE_OFFSET)` with cases `REGION_*` 0–15. a825c6e4a 2014-08 “Use bitshift instead of bitmask for determining load/store region”
 
 ### mgba-010 — Batch operations that share a dispatch decision
@@ -151,7 +151,7 @@ Lens: branching-fast-paths · Source: mGBA
 Principle: When the fill value isn't a repeated byte, partially unroll the store loop so loop overhead drops by the unroll factor and stores pipeline better.
 Why it is faster: —
 Applies elsewhere: initializing a sentinel array, `Int32Array.fill()`, `std::fill` on words.
-Watch out: —
+Watch out: Measured: unrolling a 32-bit fill by 4 gave no steady gain (0.79-1.38x); the compiler already vectorised the plain loop.
 Seen in mGBA: The per-scanline `spriteLayer[x] = FLAG_UNWRITTEN` loop now does 4 stores per iteration. f08e466fc 2014-01 “Partially unroll video clearing loop”
 
 ### mgba-024 — Hand-tuned bulk-transfer and SIMD kernels for weak targets

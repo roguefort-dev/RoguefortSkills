@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (6 cards)
+# Before/after examples for seastar cards (8 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -50,6 +50,24 @@ take():
     return pop(h.free)
 ```
 
+## seastar-076 — Reduce generic state handling to byte copies and constructions the compiler can see through
+
+### Generic form
+Before:
+```text
+function copy(dst, src):             // tagged value: tag plus three words
+    dst.tag = src.tag
+    if src.tag == FULL: dst.words = src.words
+    else if src.tag == SMALL: dst.words[0] = src.words[0]
+```
+After:
+```text
+function copy(dst, src):             // plain bytes only, 32 in all
+    copy_fixed(dst, src, 32)         // constant size: one or two vector moves, no branch
+// 6-7x with mixed tags, 1.1-1.7x when the tag is always the same
+// only for types with no owner or destructor; also copies stale bytes of unused fields
+```
+
 ## seastar-082 — Software-prefetch a batch of pointers ahead of processing
 
 ### Generic form
@@ -63,6 +81,30 @@ After:
 for i in 0..n:
     if i + D < n: prefetch(table.slot_address(q[i + D]))   // D tuned, here 8
     sum += table.probe(q[i])
+```
+
+## seastar-085 — Accumulate in a wider type to take carry handling out of the inner loop
+
+### Generic form
+Before:
+```text
+function checksum(b):                // ones'-complement sum of 16-bit words; even length
+    s = 0
+    for i in 0..length(b) step 2:
+        s += load_le16(b, i)
+        if s > 0xFFFF: s = s - 0xFFFF          // end-around carry on every word
+    return s
+```
+After:
+```text
+function checksum(b):                // length a multiple of 4 (pad with zeros)
+    s = 0                            // unsigned 64-bit: room for 2^32 words
+    for i in 0..length(b) step 4:
+        s += load_le32(b, i)         // no carry test, so the loop vectorises
+    while s > 0xFFFF:
+        s = (s & 0xFFFF) + (s >> 16)           // fold once at the end
+    return s
+// 1.7-1.9x at 64 bytes, 8-26x from 4 KB
 ```
 
 ## seastar-087 — Delete checks and fast paths that cannot matter

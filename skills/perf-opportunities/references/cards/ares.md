@@ -79,7 +79,7 @@ Lens: lookup-tables · Source: ares
 Principle: Replace a search over mapped ranges with a precomputed table indexed by the full address, storing a handler id and a translated offset. Each access then costs two loads and an indirect call, and you pay for it in memory.
 Why it is faster: —
 Applies elsewhere: page tables, URL router tries compiled to arrays, opcode dispatch tables, IP lookup tables.
-Watch out: —
+Watch out: Measured: over 16 MB of addresses the full table was 2-7x slower than a 32-entry page table, and 0.37-0.67x of compares within one region.
 Seen in ares: `Bus::read` used to walk `rdpage[addr >> 13]` testing `addr - lo < hi` for each mapping. It became `return reader[lookup[addr]](target[addr]);`, with 16 MB of `lookup` and 64 MB of `target` filled at map time for the 24-bit bus. The changelog raised the minimum RAM to 128 MB. This followed a WIP that moved to bound function callbacks and measured them as slower than virtual calls (−4.5% to −15%). 2d7308656 2011-01 “Update to v074r03 release.” · 1a065bafb 2011-01 “Update to v074r06 release.”
 
 ### ares-020 — Range checks as a compile-time mask compare
@@ -87,7 +87,7 @@ Lens: branching-fast-paths · Source: ares
 Principle: For power-of-two aligned ranges, "lo ≤ x ≤ hi" reduces to `(x & mask) == lo`, with the mask computed at compile time. That is one AND and one compare, and it inlines everywhere.
 Why it is faster: —
 Applies elsewhere: MMIO decoding in firmware, IP subnet membership tests, page-aligned pointer checks.
-Watch out: —
+Watch out: Measured: no gain (1.00x); the compiler already turns the two bounds tests into one compare.
 Seen in ares: An `alwaysinline` helper `template<unsigned lo, unsigned hi> bool within(addr) { static const unsigned mask = ~(hi ^ lo); return (addr & mask) == lo; }` replaced hand-written range tests, e.g. `if(within<0x4000, 0x7fff>(addr))` in cartridge mappers. 054bdd409 2011-01 “Update to v074r10 release.”
 
 ### ares-021 — Remove type-erased callbacks from hot paths
@@ -103,7 +103,7 @@ Lens: branching-fast-paths · Source: ares
 Principle: When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison. A descending `switch` with fall-through makes one jump and then runs straight-line code.
 Why it is faster: —
 Applies elsewhere: Duff's-device style unrolling, protocol version upgrades applying migrations in sequence, tiered feature initialization.
-Watch out: —
+Watch out: Measured: with AVX-512, no gain (0.98x); baseline, 0.39-0.5x when the lowest mode dominated, 1.25-1.74x when the highest did.
 Seen in ares: `Background::get_tile()` and `get_tile_color()` replaced `if(mode >= BPP2)… if(mode >= BPP4)… if(mode >= BPP8)` with `switch(regs.mode) { case BPP8: … case BPP4: … case BPP2: … }`. This took 94.5 fps back to 97.0 after an accuracy fix had cost speed. 7a96321e7 2012-02 “Update to v086r03 release.”
 
 ### ares-023 — Index registers by array instead of switching on the number

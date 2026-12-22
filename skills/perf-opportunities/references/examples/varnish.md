@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (7 cards)
+# Before/after examples for varnish cards (10 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -99,6 +99,67 @@ copy(out, o, word, 0, n)
 o = o + n
 copy(out, o, sep, 0, m)
 o = o + m
+```
+
+## varnish-094 — Don't run printf machinery when nothing needs formatting
+
+### Generic form
+Before:
+```text
+function log(out, format, args):
+    format_into(out, format, args)   // walks the format even if nothing needs converting
+```
+After:
+```text
+function log(out, format, args):
+    if format == "%s": out.extend(args[0])
+    else if not contains(format, "%"): out.extend(format)
+    else: format_into(out, format, args)
+// 2-2.9x with short literal texts
+// a format known at compile time should call the plain append directly
+```
+
+## varnish-095 — Format and convert numbers and dates with integer arithmetic and tables
+
+### Generic form
+Before:
+```text
+function append_time(out, us):       // microseconds since the epoch, unsigned 64-bit
+    append_formatted(out, "%.6f", us / 1000000.0)
+```
+After:
+```text
+// PAIR = "000102...9899"
+function append_time(out, us):
+    append_number(out, us div 1000000)         // integer to digits, no format string
+    f = us mod 1000000
+    out.append(46)                   // '.'
+    for part in [f div 10000, (f div 100) mod 100, f mod 100]:
+        out.extend(PAIR[2 * part .. 2 * part + 2])
+// 5.4-6.1x; integer formatting with "%u.%06u" gave 1.9-2.1x
+// also exact beyond 2^53, where a 64-bit float is not
+```
+
+## varnish-096 — Turn strings and enums into small integers, bits or pointers, then dispatch by table
+
+### Generic form
+Before:
+```text
+function cacheable(method):          // compares text on every test
+    return method == "GET" or method == "HEAD" or method == "DELETE"
+```
+After:
+```text
+GET = 1;  HEAD = 2;  POST = 4;  DELETE = 8;  OTHER_METHOD = 16
+function classify(method):           // once, when the request is parsed or changed
+    if method == "GET": return GET
+    if method == "HEAD": return HEAD
+    if method == "POST": return POST
+    if method == "DELETE": return DELETE
+    return OTHER_METHOD
+function cacheable(bit):
+    return (bit & (GET | HEAD | DELETE)) != 0
+// 3-19x per test, not counting the one classification
 ```
 
 ## varnish-108 — Accept approximate answers to stay off the lock: trylock-or-skip, rate-limited updates

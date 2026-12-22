@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (13 cards)
+# Before/after examples for nginx cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -313,6 +313,58 @@ loop:
 after loop: if position > limit: error     # once
 ```
 
+## nginx-090 — Work a machine word at a time instead of a byte at a time
+
+### Generic form
+Before:
+```text
+function put(out, state, code, bits):          // most significant bit first; out starts zeroed
+    for i in reversed(0..=bits - 1):
+        out[state.pos >> 3] |= ((code >> i) & 1) << (7 - (state.pos & 7))
+        state.pos += 1
+```
+After:
+```text
+// state: acc (unsigned 64-bit), free = 64, at = 0; code < 2^bits, 1 <= bits <= 32
+function put(out, state, code, bits):
+    if bits < state.free:
+        state.acc = u64(state.acc << bits) | code
+        state.free -= bits
+        return
+    rest = bits - state.free         // bits that do not fit
+    high = 0 if state.free == 64 else u64(state.acc << state.free)
+    store_be64(out, state.at, high | (code >> rest))
+    state.at += 8
+    state.acc = code                 // its already written high bits are shifted out later
+    state.free = 64 - rest
+// 12-19x; flushing a byte at a time from the same accumulator gave 5-6.5x
+// at the end, shift acc left by free and write the bytes in use
+```
+
+## nginx-093 — Scan read-only until the first change, and write only from there
+
+### Generic form
+Before:
+```text
+function to_lower(s):                // appends byte by byte, even if nothing changes
+    out = []
+    for c in s: out.append(c + 32 if c >= 65 and c <= 90 else c)
+    return out
+```
+After:
+```text
+function to_lower(s):
+    i = 0
+    while i < length(s) and (s[i] < 65 or s[i] > 90): i += 1   // read only
+    if i == length(s): return s                // unchanged: no copy at all
+    out = list(s[0..i])
+    for k in i..length(s): out.append(s[k] + 32 if s[k] >= 65 and s[k] <= 90 else s[k])
+    return out
+// 1.8-2.5x when little or nothing changes
+// a vectorised loop that rewrites every byte into a sized buffer was 7-21x faster than this scan,
+// so scan by words or vectors
+```
+
 ## nginx-095 — Write primitives specialised to your data (ASCII, short lengths, binary keys)
 
 ### Generic form
@@ -330,4 +382,55 @@ for c in text:
      and (c < '0' or c > '9') and c != '_':
     out.push(BACKSLASH)
   out.push(c)
+```
+
+## nginx-096 — Remove branches with bit tricks and conditional selects
+
+### Generic form
+Before:
+```text
+function find(node, key):            // walks to the last node on the key's path
+    last = none
+    while node is not none:
+        last = node
+        if key < node.key: node = node.left
+        else: node = node.right
+    return last
+```
+After:
+```text
+function find(node, key):            // the two children are stored as child[0], child[1]
+    last = none
+    while node is not none:
+        last = node
+        node = node.child[to_integer(key >= node.key)]         // index, no branch
+    return last
+// 3.9x at 1000 nodes, 2.2x at 1M, for unpredictable keys
+// slower (0.5-0.75x) when the same paths repeat, because every load then waits for the compare
+```
+
+## nginx-097 — Pick the lookup-table size by cache footprint and input length
+
+### Generic form
+Before:
+```text
+// BIG = 256 entries of 32 bits, 16 cache lines
+function crc32(BIG, data):
+    c = 0xFFFFFFFF
+    for b in data: c = BIG[(c xor b) & 255] xor (c >> 8)
+    return c xor 0xFFFFFFFF
+```
+After:
+```text
+// SMALL = [the 16 remainders of a 4-bit step], 64 bytes aligned to one cache line
+function crc32(SMALL, BIG, data, big_is_cold):
+    if length(data) > 16 or not big_is_cold: return crc32_big(BIG, data)
+    c = 0xFFFFFFFF
+    for b in data:
+        c = c xor b
+        c = SMALL[c & 15] xor (c >> 4)         // two short steps per byte
+        c = SMALL[c & 15] xor (c >> 4)
+    return c xor 0xFFFFFFFF
+// 1.17x on 16 bytes with both tables evicted
+// from 64 bytes up it only tied or lost, and with warm tables ran at 0.53x
 ```

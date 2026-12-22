@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (22 cards)
+# Before/after examples for jemalloc cards (24 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -367,6 +367,49 @@ if as_unsigned(x + t) > 2 * t: q = x * scale ...
 if (x & ~255) != 0:                    # rarely true
     x = (x < 0) ? 0 : 255
 y = x
+```
+
+## jemalloc-078 — Use hardware bit instructions and keep bit-loop dependency chains short
+
+### Generic form
+Before:
+```text
+function f(x):                       // positions of set bits; x is unsigned 64-bit
+    out = []
+    for i in 0..64:
+        if ((x >> i) & 1) != 0: out.append(i)
+    return out
+```
+After:
+```text
+function f(x):
+    out = []
+    while x != 0:
+        out.append(count_trailing_zeros(x))    // x is not 0 here
+        x = x & (x - 1)              // clears the lowest set bit without waiting for the count
+    return out
+// 1.4-3x with half the bits set, 9-50x when sparse
+// x = x xor (1 << i) makes each step wait for the count: usually 1.2-1.8x slower than x & (x - 1)
+```
+
+## jemalloc-081 — Make multi-key comparators branchless
+
+### Generic form
+Before:
+```text
+function less(a, b):                 // a pair of unsigned 32-bit keys
+    if a[0] < b[0]: return true
+    if a[0] > b[0]: return false
+    return a[1] < b[1]
+```
+After:
+```text
+function less(a, b):
+    pa = (a[0] << 32) | a[1]         // unsigned 64-bit, first key in the high half
+    pb = (b[0] << 32) | b[1]
+    return pa < pb                   // one compare, no branch
+// 1.35x in a branch-free merge, 0.9-1.3x in a branchy one
+// for signed keys, flip the sign bit before packing
 ```
 
 ## jemalloc-112 — Hand off work through a lock-free MPSC queue with one CAS per batch
