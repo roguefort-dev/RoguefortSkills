@@ -179,12 +179,12 @@ Watch out: The addition may overflow when the run reaches the top bit; with unsi
 Seen in mimalloc: 7931678899 2025-02-06 "further optimize mi_bchunk_try_find_and_clearNX": iterates over candidate runs in a word this way; a comment works through an example.
 
 ### mimalloc-033 — Fuse a counter update with its zero test
-Lens: compiler-build · Source: mimalloc
+Lens: compiler-build · Source: mimalloc · Also: LuaJIT
 Principle: Write the decrement and the comparison as one expression, so that the flags or the register of the update serve as the test. Do not read the counter again.
 Why it is faster: The subtraction already sets the condition flags. A separate read forces a reload (or at least a second compare) and takes registers in a path of only a handful of instructions.
 Applies elsewhere: Web / backend: Reference-count style completion counters: use the value returned by the decrement, never a second read. • Native / systems: Loop counters, latch counts and semaphore values. With atomics this is also required for correctness. • Audio / DSP / graphics: Count samples down to the next event instead of comparing an index with a stored target. • Embedded: Down-counting loops use the flags of the subtract on nearly every MCU core.
-Watch out: The gain is an instruction or two, so it matters only in very short, very hot paths. Compiler versions differ; check the assembly before keeping a less readable form.
-Seen in mimalloc: 44d030ba9d 2020-09-24 "fuse used decrement with test for slightly better codegen". • d08b4219e9 2024-03-18 Rewrites the same decrement again for better generated code in v3. • 5e1d08b03c 2026-07-21 Comparing the old value with 1 gave better code with clang on arm64, comparing the new value with 0 is used elsewhere.
+Watch out: The gain is an instruction or two, so it matters only in very short, very hot paths. Compiler versions differ; check the assembly before keeping a less readable form. Run a loop from n down to zero, if the order is free, to drop its separate comparison.
+Seen in mimalloc: 44d030ba9d 2020-09-24 "fuse used decrement with test for slightly better codegen". • d08b4219e9 2024-03-18 Rewrites the same decrement again for better generated code in v3. • 5e1d08b03c 2026-07-21 Comparing the old value with 1 gave better code with clang on arm64, comparing the new value with 0 is used elsewhere. • Also seen in LuaJIT (luajit-053): 55b1695971 2009-12-08 The x86 back end drops the test instruction when the preceding arithmetic has already set the flags, and the interpreter's hot counters branch on the result of the subtraction.
 
 ### mimalloc-038 — Give compile-time constants an inline entry that folds the dispatch
 Lens: compiler-build · Source: mimalloc · Also: mold

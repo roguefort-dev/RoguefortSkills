@@ -11,12 +11,12 @@ Watch out: The truncated constant is wrong in the last bit for some inputs. Prov
 Seen in fmt: 4e4b8570e5 2018-05-28 Implemented the Grisu algorithm, which finds the shortest digits with 64-bit integers and cached powers. • 0c8ffe9b0f 2020-09-18 Integrated Dragonbox for shortest output; the documentation puts it at up to 20 to 30 times faster than common `ostringstream` and `sprintf` implementations on dtoa-benchmark. • c8d3d7984f 2026-11-16 Replaced Dragonbox with zmij, which needs a single wide multiplication for most values.
 
 ### fmt-003 — Try a cheap approximation that knows when it may be wrong
-Lens: algorithms · Source: fmt
+Lens: algorithms · Source: fmt · Also: LuaJIT
 Principle: Compute with limited precision and carry an error bound. When the whole error interval leads to the same answer, return it; otherwise run the exact, slow method. It pays when undecided inputs are rare.
 Why it is faster: Almost all inputs finish on the short path, so the average cost is that of the approximation plus one test. The slow method keeps the result correct and can be written for simplicity.
 Applies elsewhere: Web / backend: Bloom filters or approximate indexes in front of an exact lookup. • Native / systems: Geometric predicates in floating point with an exact retry. • Audio / DSP / graphics: Collision or intersection tests with conservative bounds. • Embedded: Quick range decisions from a coarse sensor reading.
-Watch out: The error bound has to be conservative. Adversarial inputs can force the slow path on every call, so its cost must be acceptable too. Test the fallback with chosen inputs, because random ones seldom reach it.
-Seen in fmt: a97757736b 2019-02-23 Used Grisu with an error bound for a given precision and fell back to the exact path when rounding was undecided. • 0f42c17d85 2023-01-14 Added an algorithm for small given precision that takes its digits from one wide product and calls the big-number code only when more digits are needed. • 9eb7a099c6 2026-12-16 Used zmij for a given precision in place of the previous fallback algorithm.
+Watch out: The error bound has to be conservative. Adversarial inputs can force the slow path on every call, so its cost must be acceptable too. Test the fallback with chosen inputs, because random ones seldom reach it. Formatting a slightly lower and a slightly higher value and comparing the digits is a simple form of the test.
+Seen in fmt: a97757736b 2019-02-23 Used Grisu with an error bound for a given precision and fell back to the exact path when rounding was undecided. • 0f42c17d85 2023-01-14 Added an algorithm for small given precision that takes its digits from one wide product and calls the big-number code only when more digits are needed. • 9eb7a099c6 2026-12-16 Used zmij for a given precision in place of the previous fallback algorithm. • Also seen in LuaJIT (luajit-074): 18f6aa97fd 2016-02-26 The number formatter rescales the input for low precisions, converts it from 2 units in the last place below, compares with 2 above, and restarts with exact arithmetic when they disagree.
 
 ### fmt-004 — Remove a large factor first, then continue in a narrower type
 Lens: algorithms · Source: fmt
@@ -99,12 +99,12 @@ Watch out: The table takes cache space from other data; about 650 exponents need
 Seen in fmt: 028a422eef 2026-11-16 Took over zmij with an optional table of exponent strings that holds text and length in eight bytes per exponent.
 
 ### fmt-021 — Store a tiny lookup table inside an integer constant
-Lens: lookup-tables · Source: fmt
+Lens: lookup-tables · Source: fmt · Also: LuaJIT
 Principle: A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer. Index it by shifting and masking. The key must be bounded so that the shift stays inside the word.
 Why it is faster: The table is part of the instruction stream or one constant load, with no separate cache line. Shift and mask are single-cycle operations.
 Applies elsewhere: Web / backend: Character class tests in validators. • Native / systems: Decoding instruction lengths from opcode bits. • Audio / DSP / graphics: Step patterns and small permutations packed in a word. • Embedded: Avoids a table in RAM or a slow flash read.
-Watch out: On 32-bit machines a 64-bit variable shift takes several instructions. Values larger than the field width silently spill into the next entry. Measured for this catalogue on a Ryzen 9 7900X: it only tied with a 32-entry byte table, 0.98x to 1.13x; on mostly ASCII text a predicted branch was 3.3x to 6x faster than either.
-Seen in fmt: d9bc5f1320 2023-03-03 Replaced the string-literal table for the length of a UTF-8 sequence by a packed 64-bit constant.
+Watch out: On 32-bit machines a 64-bit variable shift takes several instructions. Values larger than the field width silently spill into the next entry. Measured for this catalogue on a Ryzen 9 7900X: it only tied with a 32-entry byte table, 0.98x to 1.13x; on mostly ASCII text a predicted branch was 3.3x to 6x faster than either. Sixteen results of four bits fit in one 64-bit constant, which can replace a switch on a type.
+Seen in fmt: d9bc5f1320 2023-03-03 Replaced the string-literal table for the length of a UTF-8 sequence by a packed 64-bit constant. • Also seen in LuaJIT (luajit-034): 5140b40b44 2010-10-11 lua_type() maps internal tags to public type numbers with one 64-bit constant on 64-bit machines, instead of choosing between two 32-bit halves.
 
 ### fmt-022 — Encode a sparse yes/no table as run lengths and exceptions
 Lens: lookup-tables · Source: fmt
@@ -155,12 +155,12 @@ Watch out: A shift by the word size or more is undefined or wraps, so bound t fi
 Seen in fmt: a73a9b6a84 2022-12-30 Built named bit sets of argument types and validated format specifiers with one test each.
 
 ### fmt-033 — Call the grow routine only after an inline comparison
-Lens: branching-fast-paths · Source: fmt
+Lens: branching-fast-paths · Source: fmt · Also: LuaJIT
 Principle: Compare the free space with the need in line, and enter the reserve function only if it is too small. After growth, take what the sink offers and loop for the rest. This lets fixed-size and flushing sinks share the code.
 Why it is faster: The usual append is one subtraction, one comparison and a copy. The unconditional call, and a second comparison after it, vanish from the hot path.
 Applies elsewhere: Web / backend: Writing large bodies into a chunked transfer buffer. • Native / systems: Ring buffers, arenas and bit writers. • Audio / DSP / graphics: Splitting a render request at the end of a circular buffer. • Embedded: Filling a transmit FIFO in as many bytes as fit.
 Watch out: If the sink makes no progress the loop never ends, so a full sink must discard or stop. Recompute pointers after every growth, because the storage may have moved.
-Seen in fmt: 4cce5f458d 2025-09-22 Restructured the append loop this way. • d870468159 2020-07-11 Introduced appending in pieces, so that buffers of fixed size work with the same function. • 9197f51593 2026-10-02 Applied the same loop to padding, filling as much as fits per step. • 4afd0e498e 2026-10-04 Computed the fill pointer after the resize and cached the size per step.
+Seen in fmt: 4cce5f458d 2025-09-22 Restructured the append loop this way. • d870468159 2020-07-11 Introduced appending in pieces, so that buffers of fixed size work with the same function. • 9197f51593 2026-10-02 Applied the same loop to padding, filling as much as fits per step. • 4afd0e498e 2026-10-04 Computed the fill pointer after the resize and cached the size per step. • Also seen in LuaJIT (luajit-082): c5ebfa0c67 2013-05-29 Buffer growth is split into helpers that are marked as never inlined, behind inline functions that only check the space left. • 29bc1f04ac 2021-07-19 Writing one character gets a direct store when there is room, and a separate function for the full buffer.
 
 ### fmt-036 — Peek one token ahead for the usual short form
 Lens: branching-fast-paths · Source: fmt

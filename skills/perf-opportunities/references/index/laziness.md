@@ -1,4 +1,4 @@
-# Lens: laziness (422 techniques)
+# Lens: laziness (426 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -149,6 +149,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-017 | Ask only for the data you will use | When an API can return optional outputs (peer address, extra metadata), pass NULL or pick the narrowest variant, so the provider never computes or copies them.
 - libuv-018 | Stream results in caller-sized batches instead of materializing everything | Instead of an API that reads, allocates and sorts every result before returning, offer an iterator that fills a caller-provided array of N entries per call.
 - liquiddsp-019 | Skip expensive per-sample stages until the state machine needs them | Keep updating cheap history buffers on every sample, but run costly computations such as a full correlation or a frequency-correction mixer only when the current state uses their output, for example after…
+- luajit-014 | Keep memory pre-initialised instead of clearing it at each use | Initialise a stack or pool once when it is created or grown, and define what stale content is allowed.
+- luajit-015 | Borrow input memory and copy only on the first write | Let a buffer refer to existing immutable data with a "borrowed" mark.
+- luajit-017 | Save only the slots that differ from what is already stored | For each point where execution may need to be restored, keep a sparse list of (slot, value) pairs for slots that were changed.
+- luajit-018 | Remove a guard when nobody needs what it protects | Mark guards that only protect a result, such as an overflow check, as removable.
 - lz4-014 | Cap the output of a speculative transform at the size where it stops being useful | A transform that is only kept if it shrinks the data should receive an output limit of just under the input size.
 - lz4-015 | Skip saving state for a successor that will not come | Streaming code saves its history after each unit for the benefit of the next.
 - melonds-047 | Store an index, resolve it at the last moment | If you resolve a lookup, such as a palette entry or a string intern, early, then you pay for it on every write, even for values that are later overwritten or hidden.

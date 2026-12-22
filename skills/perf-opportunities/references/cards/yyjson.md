@@ -107,12 +107,12 @@ Watch out: Duplicated states need duplicated fixes. In languages without goto us
 Seen in yyjson: e6a8caae2b 2020-10-08 The document readers consist of labels such as arr_val_begin, arr_val_end, obj_key_begin, obj_key_end and obj_val_begin, joined by goto. The writer uses val_begin and ctn_end in the same way. • 315a2ef482 2025-01-15 The incremental reader keeps this form and stores a label number only when it must suspend.
 
 ### yyjson-024 — Keep spare slots at the end so that a group of items needs one capacity check
-Lens: branching-fast-paths · Source: yyjson
+Lens: branching-fast-paths · Source: yyjson · Also: LuaJIT
 Principle: If items are appended in small groups, place the "full" mark a few slots before the real end. After one check at the first item, the rest of the group can be written without checks.
 Why it is faster: It removes a compare and branch, and the reload of the limit, for each extra item. The cost is a few unused slots.
 Applies elsewhere: Web / backend: Append name and value pairs to a flat array in a native module. • Native / systems: Emitters that write an opcode and its operands; event recorders. • Audio / DSP / graphics: Vertex writers that append a whole quad after one check. • Embedded: Ring buffers that check space once per frame, not once per byte.
 Watch out: Document how many slots one check covers. A later change that appends a third item silently breaks the margin.
-Seen in yyjson: e6a8caae2b 2020-10-08 val_end is placed two slots before the end of the block, commented "padding for key-value pair reading". The key step runs the check and the value step only increments.
+Seen in yyjson: e6a8caae2b 2020-10-08 val_end is placed two slots before the end of the block, commented "padding for key-value pair reading". The key step runs the check and the value step only increments. • Also seen in LuaJIT (luajit-050): 55b1695971 2009-12-08 The assembler uses "Sparse limit checks using a red zone before the actual limit", with a zone of 64 bytes.
 
 ### yyjson-027 — Always write the separator and repair the last one at the end
 Lens: branching-fast-paths · Source: yyjson
@@ -163,12 +163,12 @@ Watch out: The array bound must cover the longest accepted input after truncatio
 Seen in yyjson: e6a8caae2b 2020-10-08 bigint_set_buf collects 19 digits before it multiplies. bigint_mul_u64 skips leading zero words, and bigint_mul_pow2 moves whole words and shifts the rest.
 
 ### yyjson-041 — Cut off excess precision and keep one sticky digit for what was lost
-Lens: cpu-microopt · Source: yyjson
+Lens: cpu-microopt · Source: yyjson · Also: LuaJIT
 Principle: A rounding decision depends on a limited number of leading digits plus one fact: whether anything non-zero follows. Cut the input at the limit, and force the last kept digit to be non-zero if the rest is not zero.
 Why it is faster: The work is bounded by a constant, whatever the input length. A number with a million digits costs a scan, not a million-digit multiplication.
 Applies elsewhere: Web / backend: Bound the cost of hostile numeric input in request bodies. • Native / systems: Software floating point: shift right and OR the lost bits into the lowest bit. • Audio / DSP / graphics: Fixed-point rounding with a sticky bit after a long accumulation. • Embedded: Keeps worst-case time and memory constant.
-Watch out: The limit must come from the target format, not from a guess. Removing trailing zeros first is essential, otherwise an exact tie is turned into a round-up.
-Seen in yyjson: e6a8caae2b 2020-10-08 The big-integer path removes trailing zeros first, keeps at most F64_MAX_DEC_DIG + 1 digits and sets the last one to be non-zero, commented "for correct rounding".
+Watch out: The limit must come from the target format, not from a guess. Removing trailing zeros first is essential, otherwise an exact tie is turned into a round-up. For hexadecimal or binary input, OR the mark into the lowest kept bit.
+Seen in yyjson: e6a8caae2b 2020-10-08 The big-integer path removes trailing zeros first, keeps at most F64_MAX_DEC_DIG + 1 digits and sets the last one to be non-zero, commented "for correct rounding". • Also seen in LuaJIT (luajit-076): 4c882fe714 2012-08-25 The scanner limits the number of digits it processes and folds all others into the lowest bit, with the comment "Summarize rounding-effect of excess digits."
 
 ### yyjson-042 — Let the compiler run the check when the argument is a constant
 Lens: compiler-build · Source: yyjson
@@ -203,12 +203,12 @@ Watch out: Check the size computation for overflow. Many small documents with a 
 Seen in yyjson: e6a8caae2b 2020-10-08 Reader: input length divided by 6 (compact) or 16 (indented). Writer: 18 or 32 bytes for each value. Growth is by one half. • 6936ec0544 2023-03-23 "Optimize yyjson_mut_write performance": the writer of mutable documents sums the sizes of the pool chunks to estimate the value count, instead of starting with a minimal buffer. • 99a4fe96ca 2026-11-16 Lets a build override the ratios. • 03b048d748 2026-12-19 Guards the multiplication against overflow, after a wrapped size could have led to an undersized buffer.
 
 ### yyjson-053 — Let output grow up and the work stack grow down in one buffer
-Lens: allocation · Source: yyjson
+Lens: allocation · Source: yyjson · Also: LuaJIT
 Principle: Put two growing regions at opposite ends of one block: data from the start, a stack from the end. The block is full only when they meet, so one comparison protects both.
 Why it is faster: One allocation serves two purposes, and neither needs its own limit. Free space is shared, so no split has to be guessed.
 Applies elsewhere: Web / backend: Page formats with a slot directory at one end and rows at the other. • Native / systems: Arena allocators with permanent data from one side and temporary data from the other. • Audio / DSP / graphics: Per-frame arena shared by vertex and scratch data. • Embedded: The classic heap and stack layout; useful for protocol buffers in a small static block.
-Watch out: Moves can overlap, so use an overlap-safe copy. The stack side needs its own alignment. Freed stack space must not be read after output has passed it.
-Seen in yyjson: e6a8caae2b 2020-10-08 The writer keeps the output cursor and the stack of open containers in one buffer. On growth the stack part is moved to the new end. Each stack entry packs the remaining count and an "is object" bit in one word. • 1d3f49c212 2026-06-16 Tells the compiler that the stack pointer never lies past the end, so the size difference is known to be non-negative. • b01620fc18 2026-11-16 Aligns the end of a caller-supplied buffer down, since the stack entries start there.
+Watch out: Moves can overlap, so use an overlap-safe copy. The stack side needs its own alignment. Freed stack space must not be read after output has passed it. It also suits machine code and its constants, which then stay within short addressing range.
+Seen in yyjson: e6a8caae2b 2020-10-08 The writer keeps the output cursor and the stack of open containers in one buffer. On growth the stack part is moved to the new end. Each stack entry packs the remaining count and an "is object" bit in one word. • 1d3f49c212 2026-06-16 Tells the compiler that the stack pointer never lies past the end, so the size difference is known to be non-negative. • b01620fc18 2026-11-16 Aligns the end of a caller-supplied buffer down, since the stack entries start there. • Also seen in LuaJIT (luajit-114): 55b1695971 2009-12-08 The intermediate code buffer holds constants that grow downward and instructions that grow upward from a common base index, and can shift its content when one side runs out.
 
 ### yyjson-055 — Take a parent and its known children with one allocation
 Lens: allocation · Source: yyjson

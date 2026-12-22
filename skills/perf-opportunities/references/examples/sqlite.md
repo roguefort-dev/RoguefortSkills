@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (79 cards)
+# Before/after examples for sqlite cards (81 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -503,6 +503,31 @@ for o in offsets: sum += read_u16_unchecked(page, o)
 // checks that depend on the offset stay in the loop; with no offsets at all the check now still runs
 ```
 
+## sqlite-049 — Split big maintenance jobs into bounded, resumable steps
+
+### Generic form
+Before:
+```text
+function allocate(size):
+    used += size
+    if used > limit: collect_everything()     // long pause
+    return new_block(size)
+```
+After:
+```text
+function allocate(size):
+    used += size
+    if used > threshold: maintenance_step()
+    return new_block(size)
+
+function maintenance_step():
+    budget = STEP_COST
+    while budget > 0:
+        budget -= run_one_unit(state)   // returns its cost
+        if state is FINISHED: threshold = next_cycle_start(); return
+    threshold = used + STEP_SIZE
+```
+
 ## sqlite-050 — Maintain aggregates and membership incrementally instead of scanning
 
 ### Generic form
@@ -585,6 +610,26 @@ next():
     word = state[pos];  pos += 1
     return word
 # a different, equally valid sequence: all words of a round are used
+```
+
+## sqlite-054 — Shrink hot structs: group fields by size and put hot fields first
+
+### Generic form
+Before:
+```text
+struct Object:          // 32 bytes on a 64-bit machine
+    flag: 8-bit         // 7 bytes of padding
+    next: 64-bit
+    kind: 8-bit         // 7 bytes of padding
+    data: 64-bit
+```
+After:
+```text
+struct Object:          // 24 bytes
+    next: 64-bit
+    data: 64-bit
+    flag: 8-bit
+    kind: 8-bit         // 6 bytes left for later fields
 ```
 
 ## sqlite-059 — Choose array-of-structs or struct-of-arrays by access pattern

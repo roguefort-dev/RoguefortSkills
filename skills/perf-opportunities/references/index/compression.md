@@ -1,4 +1,4 @@
-# Lens: compression (85 techniques)
+# Lens: compression (87 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -29,7 +29,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-265 | Choose lookup-table index width by measurement on each target | A multi-level decode table trades first-level size against how often a second lookup is needed.
 - ffmpeg-267 | Test for the most frequent symbol before entering the general decoder | In a variable-length decoder, one outcome (zero, "same as above", end of run) usually dominates.
 - ffmpeg-268 | Decode several variable-length symbols per table lookup | Index a table with a fixed-width chunk of the bitstream and let each entry hold every complete symbol found in that chunk plus the leftover state.
-- ffmpeg-269 | Prove the worst case fits once, then run the inner loop unchecked | Replace a per-symbol end-of-input test with one check before the loop that the remaining buffer covers the maximum the loop could consume. (also: meshoptimizer, x264)
+- ffmpeg-269 | Prove the worst case fits once, then run the inner loop unchecked | Replace a per-symbol end-of-input test with one check before the loop that the remaining buffer covers the maximum the loop could consume. (also: meshoptimizer, x264, LuaJIT)
 - ffmpeg-270 | Search for a byte pattern a word or vector at a time, with a rare slow path | To find a marker or escape sequence, test many bytes per step for "could a match start here" using word-wide or vector comparisons, and drop to byte-exact handling only when the test fires.
 - ffmpeg-271 | Decode a run of raw arithmetic-coder bits with one division | In a binary arithmetic decoder, each equiprobable (bypass) bit doubles the offset and conditionally subtracts the range, which is one step of long division.
 - ffmpeg-272 | Refill bit and byte readers in large units and read whole values with one bounds check | A reader that fetches or checks one byte at a time pays a refill test per byte. (also: dav1d)
@@ -47,6 +47,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-077 | Read virtual zeros past the end and check for overread once | A decoder with lookahead often asks for more bits than remain, even in valid input.
 - libdeflate-079 | Compute the exact output size first, then write without checks | The size of an encoded block follows from symbol counts and code lengths, before any byte is written.
 - libdeflate-080 | Limit the largest item so more items fit in one batch | Choose format parameters so that several worst-case items fit in one machine word.
+- luajit-122 | Test or gather a property of all bytes with one multiplication | Pick one bit from each byte with a mask, then use a multiplication to spread or collect those bits.
+- luajit-123 | Encode small numbers in one byte and dispatch on the first byte | Use a prefix code in which the first byte tells the whole length: small values directly, a middle range in two bytes, and the rest in a marker plus a fixed 32-bit field.
 - lz4-069 | Pack two usually small fields into one byte, with an escape for large values | When two numbers are nearly always small, give each half a byte and reserve the top value to mean "more bytes follow".
 - meshopt-095 | Pack small groups at a fixed bit width and escape outliers with a sentinel | Split a byte stream into small fixed groups and give each group the narrowest width that suits most of its values.
 - meshopt-099 | Encode references against a short ring of recent items and an expected next value | If references mostly repeat something recent or continue an increasing sequence, spend a few bits on "next in sequence" or "k steps back in a small ring".

@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (78 cards)
+# Before/after examples for redis cards (79 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -1144,6 +1144,22 @@ for s in sketches:
     for i in 0..n: max[i] = maximum(max[i], get6(s, i))
 for i in 0..n: set6(result, i, max[i])       // only when the packed form is needed again
 // 16,384 registers, without the packing step: 2.2-2.4x for one sketch, 1.7-3.2x for 3, 2.3x for 20
+```
+
+## redis-085 — Pre-size hash tables and pick the final representation when the size is known
+
+### Generic form
+Before:
+```text
+t = new_table()
+for i in 0..n:
+    t.append(value(i))            // repeated growth
+```
+After:
+```text
+t = new_table(array_size = n, hash_size = 0)
+for i in 0..n:
+    t.append(value(i))
 ```
 
 ## redis-086 — Size byte buffers right the first time: good first guess, exact length, reserve then shrink

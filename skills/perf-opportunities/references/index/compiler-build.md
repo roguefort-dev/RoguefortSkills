@@ -1,4 +1,4 @@
-# Lens: compiler-build (241 techniques)
+# Lens: compiler-build (251 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -18,7 +18,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-067 | Cache compiler output across rebuilds | Rebuilding unchanged translation units is pure waste.
 - ares-094 | Batch ticks with compile-time counts and unswitch loops | If an inner routine runs N times in a row with the same enable flags, pass N and the per-instance constants as template arguments.
 - ares-108 | Raise the ISA baseline and check it before startup | Targeting a newer, widely available instruction-set level lets the compiler use better instructions everywhere. (also: TigerBeetle, mimalloc)
-- ares-109 | Unity builds for whole-module optimization | Compiling each module as a single translation unit, one file that includes all its sources, lets the compiler inline and optimize across file boundaries without depending on LTO. (also: mimalloc)
+- ares-109 | Unity builds for whole-module optimization | Compiling each module as a single translation unit, one file that includes all its sources, lets the compiler inline and optimize across file boundaries without depending on LTO. (also: mimalloc, LuaJIT)
 - ares-110 | ThinLTO with an incremental cache | Full LTO re-optimizes the whole program on every link.
 - ares-111 | Keep frequently changing constants out of widely included headers | A value that changes every release, if it is defined in a header everything includes, forces a full rebuild each time it changes. (also: H2O)
 - ares-134 | Resolve argument moves as a parallel copy | When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other.
@@ -35,7 +35,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one. (also: melonDS)
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
 - dolphin-159 | Let liveness drive register-cache spills and loads | A register allocator that knows which values are still needed can write a dead value back once, at its last use, rather than at every branch.
-- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt)
+- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT)
 - dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse. (also: FidelityFX, xxHash, LZ4, yyjson)
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant. (also: speexdsp)
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly. (also: Folly)
@@ -119,6 +119,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-052 | Make the build select hand-vectorized kernel sources per target ISA | When a project ships hand-vectorized implementations of a kernel, the build system must choose the variant matching the target (including every target name that has the ISA, and the widest available) instead…
 - liquiddsp-053 | Detect SIMD support at configure time with header and compile tests | Probe the toolchain at configure time, by checking intrinsic headers or compiling a small intrinsic test program, and enable the vectorized code paths automatically when the test passes, rather than… (also: speexdsp)
 - liquiddsp-055 | Enable instruction sets per source file when dispatching at runtime | When a binary contains kernels for several ISAs selected at runtime, enable each extension only in the file that implements it, using a target pragma or attribute, instead of adding every ISA flag to the…
+- luajit-080 | Write the small helper on the caller's side of the language boundary | If the hot loop is in one language and calls a tiny function in another, move that function, or the loop, to the same side.
+- luajit-081 | Merge neighbouring initialisations into one range operation | When statements each set one slot of a consecutive range to the same value, extend the previous operation instead of emitting another.
+- luajit-083 | Fuse a producer into its only consumer | If a temporary result is created only to be passed to the next operation, replace the pair with a combined operation.
+- luajit-084 | Assign registers while emitting code backwards | Walk the operations from last to first and give a value a register at its last use, which is the first time you meet it.
+- luajit-085 | Specialise straight-line code for the path that really runs | Find hot loops with counters, record the operations of one actual iteration across all calls, and compile this linear sequence.
+- luajit-086 | Extend the fast path where its exits are taken often | Count how often each guard fails. When one exit becomes hot, compile a path that starts with the state at that exit, and patch the exit to jump there directly.
+- luajit-087 | Split a fast region around an unsupported operation | If a hot region contains one operation the fast path cannot handle, run that operation in the general path and continue with a second fast region behind it.
+- luajit-088 | Peel one iteration so that the rest can reuse its results | Run the first iteration separately, before the loop.
+- luajit-089 | Detect variables that are never reassigned and treat them as constants | Mark captured or global variables that are never written after their initialisation.
+- luajit-091 | Cache the namespace, not each function, when the engine resolves constants | Before you copy a function into a local variable to save lookups, check whether the engine resolves lookups on a constant object at compile time.
 - melonds-003 | Generate one specialised handler per operand variant | If an operation has a few orthogonal variants (addressing mode, shift kind, whether flags are set), produce a separate small function for each combination with macros or templates. (also: Snes9x)
 - melonds-011 | Replace mode-flag parameters with dedicated entry points | A function that takes a flags argument and branches on it inside makes every caller pay for that branch, even though the call site already knows which flag it is passing.
 - melonds-035 | Move small hot containers into header templates | A tiny container whose methods live in a `.cpp` file costs a real call for every push and pop unless link-time optimisation is on.
@@ -161,7 +171,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-217 | Flatten recursive metaprogramming for common arities | Deeply recursive macro or template expansion costs compile time and can hit compiler limits.
 - mgba-226 | Force shared helpers out of line when they would be inlined into many specializations | When a helper would otherwise be inlined into hundreds of generated variants, marking it noinline keeps the code footprint small and the instruction cache warm.
 - mgba-236 | Ship release builds with LTO and offer profile-guided optimization | Link-time optimization allows inlining across translation units.
-- mimalloc-033 | Fuse a counter update with its zero test | Write the decrement and the comparison as one expression, so that the flags or the register of the update serve as the test.
+- mimalloc-033 | Fuse a counter update with its zero test | Write the decrement and the comparison as one expression, so that the flags or the register of the update serve as the test. (also: LuaJIT)
 - mimalloc-038 | Give compile-time constants an inline entry that folds the dispatch | Offer a small inline function for arguments known at compile time. (also: mold)
 - opus-077 | Make configuration values compile-time constants in specialised builds | Access parameters like channel count through a macro that becomes a literal in specialised builds, and derive sizes from constants inside functions rather than passing them as arguments.
 - opus-080 | Let the compiler vectorise simple kernels with targeted flags | When simple numeric loops are meant to be compiler-vectorised, enable the vectorizer for that file or region with pragmas, and offer an opt-in fast-math option for builds that already accept approximate float… (also: SoundTouch)
@@ -179,12 +189,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-233 | Allow the compiler to fuse multiply-add | Some compilers keep `a*b+c` as two rounded operations by default.
 - pcsx2-287 | Run a backward liveness pass and fold known constants before emitting code | Before generating code for a block, walk it backwards and record, per instruction, which registers are used later and where each is last used.
 - pffft-019 | Reshape a kernel when the compiler runs out of registers | If a kernel is much slower than its instruction count suggests, look for spills in the compiled code.
-- ppsspp-008 | Compile a format descriptor into a step-function list, and cache it | Interpreting a format description per element means re-testing the same flags millions of times. (also: memcached)
+- ppsspp-008 | Compile a format descriptor into a step-function list, and cache it | Interpreting a format description per element means re-testing the same flags millions of times. (also: memcached, LuaJIT)
 - ppsspp-035 | Normalize cache keys so irrelevant bits don't create variants | If a cache key includes fields that have no effect in the current mode, you get duplicate entries and repeated expensive builds. (also: PCSX2, Dolphin, Flycast, Filament)
 - ppsspp-046 | Make sure the optimizer and fast paths are actually on | Build settings fail silently: an `-O2` that never reaches the compiler, or a library's fast path gated on GCC-only macros that MSVC never defines. (also: liquid-dsp, Opus, CMSIS-DSP)
 - ppsspp-065 | Write code the compiler can keep in registers | Writing through a member pointer or into struct fields inside a loop makes the compiler assume aliasing and reload or store every iteration.
 - ppsspp-098 | Specialize generated code for common constant values | When generating code (shaders, queries, JIT output) from runtime parameters, detect common special values and emit a cheaper variant for them.
-- ppsspp-101 | Turn divisions into multiplies and constant divisors | Division is many times slower than multiplication. (also: libuv)
+- ppsspp-101 | Turn divisions into multiplies and constant divisors | Division is many times slower than multiplication. (also: libuv, LuaJIT)
 - ppsspp-145 | Move tiny hot methods into the header so they inline | Small functions defined in a .cpp file can't be inlined across translation units without LTO, so every call pays call and return overhead and blocks optimizations around it. (also: simdjson, ares, Opus, Mesen2, curl)
 - ppsspp-157 | Hoist invariant products and use the smallest matrix that does the job | In nested loops, compute a product that only depends on the outer index once per outer iteration.
 - ppsspp-164 | Remove hidden copies: auto by value, pop-by-value, read-modify-write | Writing `auto x = getVector()` copies the whole container.

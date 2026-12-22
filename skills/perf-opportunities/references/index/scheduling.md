@@ -1,4 +1,4 @@
-# Lens: scheduling (161 techniques)
+# Lens: scheduling (163 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -83,6 +83,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-102 | Recompute the remaining timeout from real elapsed time after an interrupted wait | When a timed wait returns early (signal, spurious wakeup, chunked timeout), subtract the time actually elapsed from the deadline rather than restarting or subtracting the requested amount.
 - libuv-103 | Stop early timed-wait returns from turning into spin loops | If the clock is coarser than the wait primitive, credit the requested timeout to loop time when the wait timed out; if an API keeps returning slightly early, grow the residual timeout instead of re-waiting…
 - libuv-104 | Collect expired timers before running any callback | Move every currently expired timer out of the timer structure into a ready list, then run the callbacks from that list.
+- luajit-118 | Raise the retry cost after a failure, add randomness, then give up | After a failed attempt at an expensive optimisation, increase the number of events needed for the next attempt and add a few random bits.
+- luajit-119 | Weight the triggers so that the better candidate fires first | When several events compete to start an optimisation and one gives better results, let it count faster.
 - lz4-064 | Hand work to others before doing your own share of the bookkeeping | When a thread has both something to delegate and something to do itself, delegate first.
 - lz4-065 | Process the complete items of an unfinished block as they arrive | Waiting for a full block delays the first result by the time it takes to receive it.
 - memcached-098 | Move housekeeping to background threads and keep a bounded inline fallback | Run maintenance such as rehashing, list balancing, reclaim and flushing on dedicated threads so request threads rarely do it.

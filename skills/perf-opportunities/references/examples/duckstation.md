@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (70 cards)
+# Before/after examples for duckstation cards (71 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -1858,6 +1858,26 @@ function apply_patch(mem, blocks):
     return mem
 // 3.9-8.0x when the writes form runs of 12
 // 0.7-0.8x when no two of them are neighbours
+```
+
+## duckstation-338 — Place the JIT code buffer near the executable so calls stay short
+
+### Generic form
+Before:
+```text
+area = map_memory(size)               // anywhere
+// calls: load the 64-bit address, then call indirectly
+```
+After:
+```text
+hint = align(static_code_address, 65536)
+for attempt in 0..MAX_ATTEMPTS:
+    area = map_memory_at(hint, size)  // the hint may be ignored
+    if area exists and in_jump_range(area, static_code_address):
+        return area
+    if area exists: unmap(area)
+    hint = next_candidate(attempt)    // linear, then random
+return FAILURE
 ```
 
 ## duckstation-339 — Two-level page tables of function pointers for address-keyed dispatch

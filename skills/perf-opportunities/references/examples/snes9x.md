@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (51 cards)
+# Before/after examples for snes9x cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -419,6 +419,27 @@ After:
 for p in 0..S: W[p] = round(256 * kernel((p + 0.5) / S))
 for y in 0..h * S: for x in 0..w * S:
     out[y][x] = blend 4 source pixels with W[x mod S] and W[y mod S]      // integers, >> 8
+```
+
+## snes9x-099 — Swap the whole dispatch table when a mode bit changes
+
+### Generic form
+Before:
+```text
+function run(op, args):
+    if hooks_enabled:           // tested on every operation
+        call_hook(op)
+    return handlers[op](args)
+```
+After:
+```text
+function run(op, args):
+    return active[op](args)     // no test
+
+function set_hooks(on):
+    for op in 0..OP_COUNT:
+        active[op] = on ? hook_wrappers[op] : handlers[op]
+// hook_wrappers[op] calls call_hook(op), then handlers[op]
 ```
 
 ## snes9x-104 — Store flag inputs, derive the flags on demand

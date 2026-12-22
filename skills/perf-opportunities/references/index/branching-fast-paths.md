@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (218 techniques)
+# Lens: branching-fast-paths (223 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -26,7 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-045 | Stop a scan at a sentinel instead of checking every slot | Scanning a fixed-size array and testing each slot for "used" visits every slot even when only one or two are filled.
 - dolphin-047 | Test the common case first and let rare cases fall through | Checking for NaN on every float compare before the ordinary <, >, == tests puts the rare case on the hot path.
 - dolphin-072 | Fold several range checks into one mask test | When the address regions you need to catch are marked by specific high bits, one `TEST addr, MASK` plus one branch replaces a chain of compares and jumps.
-- dolphin-099 | Dispatch on CPU features once, outside the loop | Checking a capability flag inside a per-pixel or per-vertex loop adds a load and a branch to every iteration, and the branch can stop the compiler from keeping constants in registers. (also: SoundTouch, Highway, zlib-ng, libjpeg-turbo)
+- dolphin-099 | Dispatch on CPU features once, outside the loop | Checking a capability flag inside a per-pixel or per-vertex loop adds a load and a branch to every iteration, and the branch can stop the compiler from keeping constants in registers. (also: SoundTouch, Highway, zlib-ng, libjpeg-turbo, LuaJIT)
 - dolphin-118 | Guard an expensive slow path with cheap state tests | Leaving the fast path unconditionally "just in case" (for instance, to check for pending interrupts) costs the full exit every time.
 - dolphin-145 | Pair calls with returns so the CPU's return predictor works | CPUs predict `RET` targets with a hardware return-stack buffer, but only when every `RET` matches a `CALL`.
 - dolphin-148 | Store the result itself, not the flags derived from it | If several flags are cheap to derive from a value (zero, positive, negative), store the value lazily in a form where each flag test is a single instruction, rather than computing and packing flags with…
@@ -68,7 +68,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-027 | Index a table of layouts instead of branching on the shape | When outputs differ only in where the pieces go, describe each shape by a few offsets in a table.
 - fmt-029 | Collect all rare cases behind a single test | Find one condition that is true for all ordinary inputs, and test only that on the hot path.
 - fmt-032 | Test membership in a small set with a shift and a mask | If the candidates are small integers below the word size, represent the set as a constant bit mask.
-- fmt-033 | Call the grow routine only after an inline comparison | Compare the free space with the need in line, and enter the reserve function only if it is too small.
+- fmt-033 | Call the grow routine only after an inline comparison | Compare the free space with the need in line, and enter the reserve function only if it is too small. (also: LuaJIT)
 - fmt-036 | Peek one token ahead for the usual short form | Within a parser, check whether the next characters form the most frequent complete construct, and finish it on the spot.
 - fmt-037 | Decode variable-length items with tables of masks and shifts | Read the maximum length at once, look the actual length up from the first byte, and use it to index masks and shifts.
 - fnl-005 | Branch once on the region and evaluate only the neighbours that region needs | When the region a sample falls in decides which neighbours matter, test the region first and write each case with its own constant offsets.
@@ -101,6 +101,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-033 | Test for the minimum useful run with one word compare | If only runs of at least four count, compare four bytes at once with a word filled with the first byte.
 - libdeflate-035 | Write separate loops for finding the first hit and for improving it | A search has two phases with different tests: get any hit, then beat it.
 - libdeflate-036 | Skip alignment and set-up work for short input | Preparation such as aligning a pointer costs the same for every call but pays back per byte.
+- luajit-039 | Predict the common case from the source, run a fast version, revert if wrong | When the shape of the code strongly suggests which case will occur, emit an operation specialised for it.
+- luajit-043 | Test at the bottom of the loop and enter through one check | Turn "while" loops into one guard before the loop plus a test at the end of the body.
+- luajit-048 | Return to the general path when a rare phase needs full state | If a specialised path would need a lot of extra code to support a rare event, let it leave to the general implementation, which already handles the event.
+- luajit-049 | Index two related arrays around one midpoint | Put items of kind A below a fixed bias and items of kind B above it in one index space.
+- luajit-052 | Pass on what an earlier stage has already checked | Let each stage record the highest limit it has verified.
 - lz4-028 | Peel the first iteration out of a loop that usually runs once | When a loop most often ends at its first test, write that first step as straight code with its own branch, and keep the loop for the rest.
 - lz4-029 | Select between two memory regions with a conditional move | When an index falls unpredictably into one of two regions, compute the base address with a data selection and do one load, instead of branching to two copies of the code. (also: zlib-ng)
 - lz4-030 | Skip a validity check on the path whose own condition already implies it | A fast path often tests something stricter than the general validity rule.
@@ -170,7 +175,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-205 | Cheap pre-check before the expensive path | Put an inexpensive test first that settles the common case. (also: fmt)
 - ppsspp-226 | Tighten an interpreter's dispatch loop | In an interpreter's hottest loop, every instruction counts.
 - ppsspp-268 | Route to the vectorized general path when the scalar fast path won't apply | A "fast" special-case routine is often fast only for a narrow set of states and falls back to slow per-element work otherwise.
-- ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly.
+- ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT)
 - ppsspp-283 | Chain directly into the next compiled block inside the interpreter | Returning to an outer loop after every basic block costs a call, a lookup and a return.
 - ppsspp-287 | Generate the decoder as nested switches from the opcode tables | Table-driven decoding chases a pointer per level.
 - re2-043 | Give special states the smallest values so one comparison catches them all | When a hot loop must notice several rare conditions carried in the same variable, number them so they all fall below one threshold.
@@ -189,7 +194,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-043 | Return early on writes that change nothing | If writing a control register sets off expensive recomputation (rescheduling timers, rebuilding derived state), compare the new value with the stored one and return when they match. (also: FFmpeg)
 - snes9x-059 | Give hot, narrow access paths their own accessor | If a generic read or write routine checks for special regions (I/O, overlays), every access pays for those checks even when the address can never land there.
 - snes9x-064 | Use count-leading-zeros instead of a shift loop to normalise | Normalising a fixed-point number (shifting left until the top bit is set and counting the shifts) is a data-dependent loop.
-- snes9x-099 | Swap the whole dispatch table when a mode bit changes | If a few rarely-changing mode flags alter what many handlers do, build one specialized handler table per mode combination and switch a single table pointer when a flag changes.
+- snes9x-099 | Swap the whole dispatch table when a mode bit changes | If a few rarely-changing mode flags alter what many handlers do, build one specialized handler table per mode combination and switch a single table pointer when a flag changes. (also: LuaJIT)
 - snes9x-101 | Pair every fast handler with a general fallback | Write each operation twice: a fast version that assumes the common preconditions hold, and a slow version that checks everything.
 - snes9x-111 | Classify by bit tests instead of range comparisons | When the region boundaries line up with bit patterns, classify an address with a few AND masks (and an add that turns a range into one bit) instead of a table or chained range comparisons.
 - snes9x-122 | Remember "empty" so whole items can be skipped | While decoding or building an item, OR all of its data together and record whether the result was zero. (also: x264)
@@ -216,7 +221,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - yyjson-019 | Skip overflow checks for as many steps as can never overflow | Work out how many digits (or items) always fit the accumulator.
 - yyjson-022 | Sniff the layout from a few bytes and dispatch to a loop tuned for it | Data often comes in two or three layouts, such as compact and pretty-printed.
 - yyjson-023 | Encode parser state as the place in the code, not as a variable | Write each parser state as its own block with direct jumps to the next blocks.
-- yyjson-024 | Keep spare slots at the end so that a group of items needs one capacity check | If items are appended in small groups, place the "full" mark a few slots before the real end.
+- yyjson-024 | Keep spare slots at the end so that a group of items needs one capacity check | If items are appended in small groups, place the "full" mark a few slots before the real end. (also: LuaJIT)
 - yyjson-027 | Always write the separator and repair the last one at the end | Write the separator after every element without asking whether another one follows.
 - yyjson-028 | Derive alternating roles from the parity of a counter | If items alternate between two roles, such as key and value, the remaining count already tells which one is next.
 - yyjson-029 | Detect values that are really simple and send them down the cheap path | Data in a general type is often of a simple kind, such as whole numbers stored as floating point.

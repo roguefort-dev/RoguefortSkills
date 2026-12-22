@@ -1,4 +1,4 @@
-# Lens: lookup-tables (136 techniques)
+# Lens: lookup-tables (137 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -48,7 +48,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-224 | Full-width opcode dispatch table and timeslice batching | With 16-bit opcodes, a 65,536-entry table of handler pointers decodes any instruction with one load.
 - fmt-018 | Fold a threshold comparison into one addition with carry | To compute a base value plus one when a number reaches a threshold, store `(base << 32) - threshold` style constants.
 - fmt-020 | Precompute complete encoded pieces for a small domain | When a value has only a few hundred possible outcomes, store the final bytes for each one, padded to a register width.
-- fmt-021 | Store a tiny lookup table inside an integer constant | A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer.
+- fmt-021 | Store a tiny lookup table inside an integer constant | A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer. (also: LuaJIT)
 - fmt-022 | Encode a sparse yes/no table as run lengths and exceptions | A predicate over a large domain is mostly long runs of equal answers with isolated exceptions.
 - fmt-024 | Build a sparse lookup table at compile time | When all keys are known at build time but sparse, generate an open-addressed hash table as constant data.
 - folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99". (also: yyjson)
@@ -66,6 +66,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-028 | Precompute transform twiddle factors into a table at plan time | The complex exponentials used in a direct DFT or a small transform depend only on the size and the index product, so compute them once when the plan is created and index the table (for example by (i*k) mod N)… (also: Opus)
 - liquiddsp-031 | Store precomputed syndromes of candidate error patterns in a table | When a decoder tests each single-bit error position by building the error pattern and computing its syndrome, store all those syndromes in a constant table and compare the received syndrome against it,…
 - liquiddsp-032 | Map small alphabets through a precomputed output table behind the dispatcher | For an encoder or modulator with a small fixed alphabet, compute every output point once at construction and have the generic entry point return the table entry when a flag says a table exists, bypassing the…
+- luajit-036 | Match rewrite rules through a hash table computed at build time | Encode the pattern of each rule (operation and operand kinds) as an integer key.
 - melonds-034 | Tabulate small periodic waveforms | If a signal's value is a simple function of a small phase index and a small parameter, store every combination in a table.
 - melonds-070 | Put a small lossy cache in front of an authoritative map | A flat array indexed by every possible key is fast but huge.
 - melonds-092 | Direct-mapped lookup tables instead of hashing for dense keys | When keys are addresses inside a few known, bounded regions, a hash map spends time hashing and probing.

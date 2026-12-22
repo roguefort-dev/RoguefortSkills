@@ -595,12 +595,12 @@ Watch out: —
 Seen in Snes9x: In qt/src/EmuApplication.cpp, `poll_input_timer->setInterval(4)` became `setInterval(1)`. 2462dc98 2026-06 “Qt: Poll joysticks more often.”
 
 ### snes9x-099 — Swap the whole dispatch table when a mode bit changes
-Lens: branching-fast-paths · Source: Snes9x
+Lens: branching-fast-paths · Source: Snes9x · Also: LuaJIT
 Principle: If a few rarely-changing mode flags alter what many handlers do, build one specialized handler table per mode combination and switch a single table pointer when a flag changes. Each handler then runs straight-line code with no per-call test of the mode.
 Why it is faster: —
 Applies elsewhere: a parser that swaps its token-handler table when it enters a string or comment state; a codec with separate inner loops for 8- and 16-bit samples, picked once per stream.
-Watch out: Measured: 0.70-0.92x for handlers of one operation, with rare and with frequent mode changes.
-Seen in Snes9x: The 65c816 has emulation mode plus 8/16-bit accumulator (M) and index (X) widths. `cpuops.cpp` defines five 256-entry tables (`S9xOpcodesE1`, `M1X1`, `M1X0`, `M0X1`, `M0X0`), and `S9xFixCycles()` in `cpuexec.h` repoints `ICPU.S9xOpcodes` and `ICPU.S9xOpLengths` only when P changes. Handlers like `Op69M1` just call `ADC(Immediate8(READ))`, with no width check at run time. current code: cpuops.cpp, cpuexec.h (S9xFixCycles), globals.cpp (S9xOpLengths*)
+Watch out: Measured: 0.70-0.92x for handlers of one operation, with rare and with frequent mode changes. For tracing or debugging, point the entries at wrappers that call the hook and then the normal handler.
+Seen in Snes9x: The 65c816 has emulation mode plus 8/16-bit accumulator (M) and index (X) widths. `cpuops.cpp` defines five 256-entry tables (`S9xOpcodesE1`, `M1X1`, `M1X0`, `M0X1`, `M0X0`), and `S9xFixCycles()` in `cpuexec.h` repoints `ICPU.S9xOpcodes` and `ICPU.S9xOpLengths` only when P changes. Handlers like `Op69M1` just call `ADC(Immediate8(READ))`, with no width check at run time. current code: cpuops.cpp, cpuexec.h (S9xFixCycles), globals.cpp (S9xOpLengths*) • Also seen in LuaJIT (luajit-038): 8e38231f9e 2010-02-14 Call hooks become zero-cost when they are disabled, because the function entry goes through the dispatch table. • 2a2f8ed6a1 2010-02-14 The same for return hooks. • c93138b59e 2010-02-13 The prerequisite: function headers are dispatched like any other instruction, so that entering a function can be redirected too.
 
 ### snes9x-101 — Pair every fast handler with a general fallback
 Lens: branching-fast-paths · Source: Snes9x

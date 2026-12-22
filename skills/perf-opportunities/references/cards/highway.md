@@ -235,12 +235,12 @@ Watch out: In long loops over independent data, out-of-order execution already o
 Seen in Highway: 015d9bf00a 2026-03-03 Uses the tree form for the interval-index polynomial. • 314f4b0c52 2026-03-19 Regroups a degree-4 polynomial so that x^4 is no longer needed, which removes one multiply without lengthening the critical path. • 9df94b32db 2026-12-13 Restructures the error function so that two factors no longer depend on each other: 1 - exp(-x^2) * Q(x) in place of 1 - exp(-x^2 + P(x)).
 
 ### highway-041 — Zero the destination of instructions that merge into their old output
-Lens: cpu-microopt · Source: Highway
+Lens: cpu-microopt · Source: Highway · Also: LuaJIT
 Principle: Some instructions write only part of their destination or merge under a mask. The CPU then waits for the previous value even if it is never used. Clear the register first, and check that the compiler does not remove the clearing.
 Why it is faster: Without it, loop iterations that are logically independent form a chain, so long-latency operations such as gathers execute one after another. A zeroing idiom costs no execution unit.
 Applies elsewhere: Web / backend: Hot loops with gather, population count or int-to-float conversion on older x86. • Native / systems: Partial-register updates in hand-written code. • Audio / DSP / graphics: Interpolated table lookups with gathers. • Embedded: Rarely an issue for in-order cores.
 Watch out: Depends on compiler and CPU generation. Look at the machine code or a pipeline simulator. An opaque barrier can also block useful optimisation.
-Seen in Highway: a4628e51f5 2021-07-16 For predicated vector code, chooses the "inactive lanes do not matter" form, which avoids an additional move that preserves the old value. • 278be1b674 2026-10-27 GCC recognised the all-ones mask and dropped the zeroed source, which brought back the dependency on the previous result. Hiding the mask from the optimiser keeps the zeroing.
+Seen in Highway: a4628e51f5 2021-07-16 For predicated vector code, chooses the "inactive lanes do not matter" form, which avoids an additional move that preserves the old value. • 278be1b674 2026-10-27 GCC recognised the all-ones mask and dropped the zeroed source, which brought back the dependency on the previous result. Hiding the mask from the optimiser keeps the zeroing. • Also seen in LuaJIT (luajit-057): 55b1695971 2009-12-08 The x86 code generator emits an exclusive-or of the register with itself before partial writes, with the comment "Avoid partial register stall."
 
 ### highway-042 — Move a value between register files directly instead of through a store and reload
 Lens: cpu-microopt · Source: Highway

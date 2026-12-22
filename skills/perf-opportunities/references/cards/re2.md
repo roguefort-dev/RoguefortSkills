@@ -155,12 +155,12 @@ Watch out: Factoring is easy to get subtly wrong: priority between alternatives,
 Seen in RE2: 9760347 2010-07-15 Factors common literal prefixes out of alternations. • 55add0f 2015-06-20 Removes an earlier merging step that sometimes prevented the factoring. • d20bad9 2016-01-07 Fixes wrong matches caused by factoring out complex prefixes. • cdcd94b 2016-01-12 Allows zero-width operators at the front again after that restriction. • ed5be2c 2017-10-11 Sorts the patterns of a set before compiling, to bring common prefixes together. • 39173d4 2017-12-08 Removes a factoring round that flattening the bytecode had made redundant. • 0ff0fab 2024-02-19 Fixes an old bug in which factoring lost the encoding flag of the prefix.
 
 ### re2-022 — Give expansion and analysis passes a hard work budget
-Lens: algorithms · Source: RE2
+Lens: algorithms · Source: RE2 · Also: LuaJIT
 Principle: Compact input can describe exponentially large output, as nested repetition does. Compute or count the expanded size as you go and stop with an error or a conservative answer at the limit.
 Why it is faster: The worst case becomes a constant chosen by you. Checking costs one counter or a small multiplication along the nesting path, far less than the expansion it prevents.
 Applies elsewhere: Web / backend: Limit query depth and expanded cost in public APIs; bound decompression output. • Native / systems: Inlining, unrolling and template expansion budgets. • Audio / DSP / graphics: Cap recursion in procedural geometry or modulation graphs. • Embedded: Check loop counts in downloaded scripts before running them.
 Watch out: Set the limit from legitimate use, and return a clear error. If the pass returns a default instead, callers must treat it as "unknown", not as a result.
-Seen in RE2: 0a38cba 2010-03-02 The first release limits tree walks that may be exponential by a maximum number of visits, after which the walker returns a safe default. • b57cac0 2015-04-02 Rejects nested repetitions whose combined count exceeds 1000 copies of the innermost item; the message says this is a port of the check in the Go package.
+Seen in RE2: 0a38cba 2010-03-02 The first release limits tree walks that may be exponential by a maximum number of visits, after which the walker returns a safe default. • b57cac0 2015-04-02 Rejects nested repetitions whose combined count exceeds 1000 copies of the innermost item; the message says this is a port of the check in the Go package. • Also seen in LuaJIT (luajit-120): a01602a826 2022-01-13 "Limit work done in SINK pass": the dependency check stops after 64 steps and pretends that a dependency exists. • 5c8f1f2594 2010-03-19 The bounded search for conflicts when merging a load into its user is raised from 15 to 31 instructions.
 
 ### re2-023 — Combine many patterns into one machine and scan the input once
 Lens: algorithms · Source: RE2 · Also: mold

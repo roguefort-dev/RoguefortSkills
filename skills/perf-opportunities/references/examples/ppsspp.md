@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (83 cards)
+# Before/after examples for ppsspp cards (85 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -354,6 +354,27 @@ elif address - SCRATCH_START < SCRATCH_SIZE:     // unsigned compare
 else:
     v = load_helper(address)
 // when regions are mixed at random, a page table of base pointers is faster
+```
+
+## ppsspp-039 — Keep hot globals next to a pointer already held in a register
+
+### Generic form
+Before:
+```text
+// five unrelated globals, five addresses to load
+op = code[pc]
+handler = dispatch_table[op]
+hot_counters[pc & 63] -= 1
+vm_state = RUNNING
+```
+After:
+```text
+// one block; g stays in a register for the whole loop
+g = engine
+op = code[pc]
+handler = g.dispatch[op]
+g.hot[pc & 63] -= 1
+g.vm_state = RUNNING
 ```
 
 ## ppsspp-046 — Make sure the optimizer and fast paths are actually on
@@ -2096,6 +2117,33 @@ else:
 // 1 MB: 4.3-4.6x on 4 threads, 6.3x on 12; 64 MB: 1.2x and 1.9x; 16 KB: 0.2-1.0x
 // starting new threads for it: 0.2x at 1 MB, 1.25x at 64 MB
 // measure the threshold; the 256 KB here lies between the sizes tested
+```
+
+## ppsspp-282 — Threaded dispatch with computed goto
+
+### Generic form
+Before:
+```text
+loop:
+    op = code[pc]; pc += 1
+    switch op:                 // one shared, hard to predict jump
+        ADD: add(); continue
+        LOAD: load(); continue
+        STOP: return
+```
+After:
+```text
+// every handler ends with its own jump through the table
+handler ADD:
+    add()
+    op = code[pc]; pc += 1
+    jump handlers[op]
+handler LOAD:
+    load()
+    op = code[pc]; pc += 1
+    jump handlers[op]
+handler STOP:
+    return
 ```
 
 ## ppsspp-284 — Shadow array indexed by address for block lookup

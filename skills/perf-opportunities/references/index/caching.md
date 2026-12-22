@@ -1,4 +1,4 @@
-# Lens: caching (244 techniques)
+# Lens: caching (251 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -10,17 +10,17 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-064 | Copy invariant values and OS query results into the hot object | If a value never changes after setup (a configuration limit, an initial id, a socket option, an environment variable), read it once and store it in a final field of the object that uses it on the hot path. (also: PCSX2)
 - aeron-065 | Let a single writer keep derived state locally and update it incrementally | When one thread is the only mutator of a structure, it can keep its own copies of derived values (current partition, term base position, offset) and update them by known deltas on rare events, instead of…
 - aeron-066 | Check against a local snapshot of another thread's value, and refresh it only when exhausted | Instead of reading a counter another core writes on every check, keep a local copy (the last limit seen, the last status message sent) and validate against it. (also: Folly)
-- aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt)
+- aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt, LuaJIT)
 - curl-071 | Pool expensive-to-create resources by destination key and reuse them | Keep finished connections (or any costly handle) in a cache keyed by everything that makes two of them interchangeable, and hand them to later requests with a matching key.
 - curl-072 | Share caches across independent clients in the same process | Let every client in a process consult one DNS cache, connection pool, TLS session cache and policy cache, instead of each warming a private copy.
 - curl-073 | Memoize slow lookups with a TTL; check staleness on hit and sweep off the hot path | Cache lookup results for a bounded lifetime, check only the hit entry's age on access, run full sweeps rarely (per operation, or only once a tracked earliest-expiry time has passed), and cap the entry count…
 - curl-074 | Cache handshake results (TLS sessions) and keep the cache honest | Store session tickets or credential handles per peer and resume them on new connections; evict entries the server rejects, expire them, and hold several when tickets are single-use. (also: H2O)
 - curl-075 | Validate cached entries optimistically and rate-limit expensive liveness checks | Assume a cached connection is alive, recover from the rare failure by retrying on a fresh one, filter on cheap flags first, and run costly probes and prunes at most once per interval, while keeping any check…
-- curl-076 | Shadow remote and OS state; skip commands and system calls that change nothing | Remember the last state you established on a connection or in the kernel (directory, mailbox, transfer mode, socket flags, signal disposition) and skip the command when the wanted state already holds;…
+- curl-076 | Shadow remote and OS state; skip commands and system calls that change nothing | Remember the last state you established on a connection or in the kernel (directory, mailbox, transfer mode, socket flags, signal disposition) and skip the command when the wanted state already holds;… (also: LuaJIT)
 - curl-078 | Size pools and caches from demand, with headroom and burst tolerance | Derive cache capacity from the number of attached consumers rather than a constant or the count currently active; grow with slack, keep a floor, and evict only entries idle for a minimum time.
 - curl-079 | On a cache hit, skip every step the cached object already embodies | When reusing a connection or other cached object, short-circuit the setup it already completed: name resolution, address choice, per-connection info, protocol handler selection.
 - curl-083 | Seed the cache and hard-wire well-known answers | Let callers pre-populate cache entries and answer fixed names locally, so no lookup happens at all.
-- curl-085 | Cache the iterator position so sequential enumeration is linear | An API that returns "the next item after X" should remember where the previous call ended instead of walking from the head again.
+- curl-085 | Cache the iterator position so sequential enumeration is linear | An API that returns "the next item after X" should remember where the previous call ended instead of walking from the head again. (also: LuaJIT)
 - dolphin-083 | Record a command stream once, replay the compiled result | If the same command list is submitted over and over, interpret it once and record the expensive outputs, such as decoded vertex data and register writes.
 - dolphin-223 | Reuse partial results and skip repeated work by identity | If a composite key is built as base ⊕ extra, store the base part too so a later variant can reuse it without rehashing.
 - duckdb-091 | Cache parsed file metadata, keyed by file identity and validated cheaply | Keep parsed footers, schemas and file stats in a process-wide cache keyed by path. (also: curl)
@@ -82,6 +82,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-016 | Skip rebuilding derived tables that are already loaded | If a mode uses fixed tables, build them the first time and set a flag.
 - libdeflate-018 | Reorder steps so one computed statistic serves them all | Look for steps that scan the same data for the same counts.
 - libuv-040 | Resolve optional entry points and load heavyweight libraries once, then keep them | Look up dynamically loaded functions (`GetProcAddress`, `dlsym`, framework bundles) once, under a once-guard, store the pointers, and keep the libraries loaded for the process lifetime.
+- luajit-022 | Keep one copy of each string and compare by address | Look up each new string in a global table and reuse the existing object if it is there.
+- luajit-024 | Remember that an optional entry is missing | If a lookup for an optional feature usually finds nothing, cache the absence in a bit on the object.
+- luajit-028 | Store the compiled form of a source file | Save the output of the parsing step in a compact binary format, and load that instead of parsing the source again.
+- luajit-030 | Give equal constants the same index | Look up a constant in a list of existing ones before you add it, and return the existing index.
+- luajit-031 | Recompute a cheap value instead of saving and reloading it | When storage runs short, prefer to drop values that can be recreated from constants with one or two instructions.
+- luajit-032 | Widen the specialisation key when variants multiply | Specialise on the exact object at first.
+- luajit-033 | Remember recent results of a recursive analysis in a few slots | When a recursive function visits a graph in which parts are shared, store recent answers in a small fixed array that is overwritten in turn.
 - lz4-022 | Record resume points at a minimum spacing while reading, to make backward seeks cheap | A stream that can only be decoded forwards still has places where decoding can restart.
 - memcached-056 | Use a segmented LRU with lazy, flag-based promotion | Split the recency list into segments (hot, warm, cold).
 - memcached-058 | Keep one eviction list per size class | When memory is partitioned by size class, evicting the global LRU victim may free a chunk of the wrong size.
@@ -205,7 +212,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-083 | Maintain cheap summary flags so the common "nothing to do" case skips work | Keep a precomputed bit or count that answers "does any item of this kind exist?" (listeners, special cursors, NOT NULL columns, shared caches, hooks), updated where items are added or the configuration… (also: Mesen2, PPSSPP)
 - sqlite-084 | Keep a small bounded cache of parsed or compiled objects, keyed by input identity | When the same input is parsed, compiled or opened repeatedly, keep the last few results in a tiny cache with LRU replacement.
 - sqlite-085 | Cache large reassembled values, with invalidation scoped as narrowly as possible | When an expensive-to-build value (a large blob gathered from many pages) is often read more than once, cache the last one keyed by its location, only above a size threshold, and restrict the cache to cases…
-- sqlite-086 | Guess with a tiny hint, verify cheaply, fall back to the full search | Put a very small hint structure in front of an expensive lookup: a cached list of positions from an earlier walk, a likely next position, or a 16-entry hash-indexed array of likely slots.
+- sqlite-086 | Guess with a tiny hint, verify cheaply, fall back to the full search | Put a very small hint structure in front of an expensive lookup: a cached list of positions from an earlier walk, a likely next position, or a 16-entry hash-indexed array of likely slots. (also: LuaJIT)
 - sqlite-087 | Validate a cache with a cheap version stamp instead of discarding it | Attach a change counter or generation number to cached data. (also: PostgreSQL, mGBA)
 - sqlite-088 | Invalidate narrowly, and not at all when nothing relevant changed | Scope invalidation to the data actually affected, and skip it when an update provably leaves cached results valid (the value is unchanged, or the change cannot affect the cached result). (also: PostgreSQL)
 - sqlite-089 | Delete caches whose upkeep costs more than recomputation | Every cache taxes the writers that keep it valid and adds code and bugs. (also: jemalloc, FFmpeg)

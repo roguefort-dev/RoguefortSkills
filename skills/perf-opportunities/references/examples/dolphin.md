@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (86 cards)
+# Before/after examples for dolphin cards (87 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -813,6 +813,31 @@ on_fault(code_position):                     // rare
     cpu.pc = side_table[code_position - block.code_start]
 // 1.4-1.5x for a loop of plain stores
 // every instruction that can fault needs an entry; code that is moved or patched needs its table updated
+```
+
+## dolphin-144 — Move cold paths out of line, away from hot code
+
+### Generic form
+Before:
+```text
+function add(a, b):
+    if both_small_int(a, b):
+        r = a + b
+        if overflowed(r):
+            r = to_float(a) + to_float(b)   // rare, in the middle
+        return r
+    find_overload(a, b); convert(a, b)      // rare, long
+    return call_overload(a, b)
+```
+After:
+```text
+function add(a, b):
+    if not both_small_int(a, b): return add_generic(a, b)
+    r = a + b
+    if overflowed(r): return add_as_float(a, b)
+    return r
+// add_generic and add_as_float: marked cold, never inlined,
+// placed in another section
 ```
 
 ## dolphin-158 — Narrow the slow path to exactly the inputs that need it

@@ -3012,6 +3012,23 @@ static CURLcode create_conn(struct SessionHandle *data, ...)
 
 ## curl-076 — Shadow remote and OS state; skip commands and system calls that change nothing
 
+### Generic form
+Before:
+```text
+function begin_write(area): set_protection(area, READ_WRITE)
+function end_write(area): set_protection(area, READ_EXECUTE)
+```
+After:
+```text
+function protect(area, mode):
+    if area.mode != mode:
+        set_protection(area, mode)    // system call
+        area.mode = mode
+
+function begin_write(area): protect(area, READ_WRITE)
+function end_write(area): protect(area, READ_EXECUTE)
+```
+
 ### curl bf51f05a50 2004-11-25 · `lib/ftp.c` · `ftp_cwd_and_create_path`
 Signal: each request on a persistent session re-issues the full series of change-directory commands, and re-tries optional commands the server already rejected, without remembering the state left by the previous request.
 Source: https://github.com/curl/curl/commit/bf51f05a50 (curl)

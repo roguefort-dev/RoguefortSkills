@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (37 cards)
+# Before/after examples for pebble cards (38 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -771,6 +771,26 @@ function lower_bound(v, key):
     return a
 // 3.9-4.4x at 16 to 4,096 integers, 1.6x at 1,048,576; 1.2-2.0x with wide-vector code generation
 // a typed loop that the compiler builds with branches gained 1.2-1.6x, or lost (0.5-0.9x): check the code
+```
+
+## pebble-103 — Shape loops so the compiler can prove indexes in range (bounds-check elimination)
+
+### Generic form
+Before:
+```text
+for i in start..stop:
+    if i + k < 0 or i + k >= size: fail()
+    use(array[i + k])
+```
+After:
+```text
+if start < stop and start + k >= 0 and stop - 1 + k < size:
+    for i in start..stop:
+        use(array[i + k])             // no check needed
+else:
+    for i in start..stop:             // the before version
+        if i + k < 0 or i + k >= size: fail()
+        use(array[i + k])
 ```
 
 ## pebble-106 — Shape branches and arithmetic for the common case

@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (68 cards)
+# Before/after examples for haproxy cards (69 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -653,6 +653,25 @@ function receive(conn, size):
 // 64 KB buffer: 6.2-6.8x for a 100-byte read, 1.5x when filled; 1.3x for 4 KB filled
 // no gain at 4 MB, where a fresh allocation is zeroed by the operating system anyway
 // never let the bytes after len reach a peer or a file: they hold old data
+```
+
+## haproxy-067 — Reuse per-thread scratch space instead of allocating per call
+
+### Generic form
+Before:
+```text
+function render(parts):
+    buf = new_buffer()             // allocated, grown, discarded
+    for p in parts: buf.append(p)
+    return buf.to_string()
+```
+After:
+```text
+scratch = new_buffer()             // one per thread
+function render(parts):
+    scratch.used = 0
+    for p in parts: scratch.append(p)
+    return scratch.to_string()     // copies the content
 ```
 
 ## haproxy-068 — Move data by swapping buffer ownership, not by copying

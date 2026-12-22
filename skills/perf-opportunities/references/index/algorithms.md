@@ -1,4 +1,4 @@
-# Lens: algorithms (715 techniques)
+# Lens: algorithms (724 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -65,7 +65,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-218 | Compare POD keys with memcmp | A member-wise `operator<` built with `std::tie` compiles into a long, branchy chain, and it runs on every map lookup.
 - dolphin-243 | Parse the query once, then scan with a prebuilt predicate | If a search re-parses its input for every element it tests, most of the work is redundant parsing. (also: simdjson, memchr)
 - dolphin-245 | Simplify operations whose operands are the same | When both inputs of a binary operation are the same value, many operations reduce to a constant or to a copy: `x ^ x = 0`, `x & x = x`, `~(x | x) = ~x`.
-- dolphin-248 | Replace division by a constant with multiply and shift | Integer division takes tens of cycles. Dividing by a known constant d equals multiplying by a precomputed "magic" reciprocal and then shifting, with a small sign fix-up. Powers of two need only a bias,…
+- dolphin-248 | Replace division by a constant with multiply and shift | Integer division takes tens of cycles. Dividing by a known constant d equals multiplying by a precomputed "magic" reciprocal and then shifting, with a small sign fix-up. Powers of two need only a bias,… (also: LuaJIT)
 - dolphin-261 | Use a hash map of sets for a reverse index with frequent deletes | A `multimap` (a red-black tree) makes "remove this one value under key K" an O(n) scan over K's range, plus tree rebalancing.
 - dolphin-286 | Replace hash sets of addresses with a flat bitmap and word-wide range ops | For integer keys from a dense, bounded domain, a bitmap indexed by key makes membership a shift and an AND, with no hashing, no node allocation and no pointer chasing.
 - dolphin-288 | After a local change, re-check locally instead of rescanning from the start | If swapping two adjacent elements can only create a new opportunity involving one of them, step back one position after each swap rather than starting another full pass.
@@ -88,7 +88,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-014 | Update state incrementally as a window slides instead of recomputing it | For moving or running aggregates, add the entering values to the previous frame's state and remove the leaving ones. (also: liquid-dsp, Opus)
 - duckdb-015 | Answer arbitrary range queries with precomputed trees | Pre-aggregate the input into a segment tree (aggregates), a merge-sort tree (order statistics, distinct counts) or a skip list (ordered insert and delete).
 - duckdb-017 | Use small probabilistic sketches for counts and heavy hitters | When an estimate is good enough, a fixed-size sketch replaces exact state: HyperLogLog for distinct counts, Space-Saving with a counting filter for top-k.
-- duckdb-018 | Drive substring search with memchr and recognize pattern shapes | Jump to candidate positions of the needle's first byte with the platform's vectorized `memchr`, then verify with a word-sized compare and a `memcmp` tail.
+- duckdb-018 | Drive substring search with memchr and recognize pattern shapes | Jump to candidate positions of the needle's first byte with the platform's vectorized `memchr`, then verify with a word-sized compare and a `memcmp` tail. (also: LuaJIT)
 - duckdb-019 | Build indexes bulk-wise from (approximately) sorted input | Instead of inserting rows one by one into a shared tree, sort locally, bulk-construct sub-trees bottom-up per thread, and merge them. (also: PostgreSQL)
 - duckdb-021 | Partition a batch with counting sort into one selection array | To scatter rows into P partitions, count per partition, prefix-sum into offsets, fill one index array in a single pass, and then append each partition's contiguous slice.
 - duckdb-022 | Compute a position directly instead of walking to it | If an offset can be derived arithmetically (bit-packed skips, fixed-width units, cumulative segment counts), compute it in closed form or seek with metadata. (also: TigerBeetle)
@@ -173,7 +173,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-146 | Do shared work once in the producer, not in every consumer | If several back ends each sort or reorganize the same input, move that step into the common stage that builds the data and store the result there.
 - flycast-149 | Hoist per-state decoding out of per-item loops | If a value derived from state (an unpacked color, a decoded flag) changes only when the state changes, compute it at that moment and keep the result.
 - fmt-002 | Replace arbitrary-precision arithmetic with a bounded fixed-point computation | Work out how many bits an exact or provably sufficient answer needs in the worst case.
-- fmt-003 | Try a cheap approximation that knows when it may be wrong | Compute with limited precision and carry an error bound.
+- fmt-003 | Try a cheap approximation that knows when it may be wrong | Compute with limited precision and carry an error bound. (also: LuaJIT)
 - fmt-004 | Remove a large factor first, then continue in a narrower type | When repeated steps strip factors from a number, test for one large power first.
 - fmt-005 | Stop computing where the input holds no more information | Find the largest amount of output that can differ from a constant, and compute only that much.
 - fmt-006 | Compute a power by squaring and take out the factors of two | Exponentiation by squaring needs a number of multiplications proportional to the bit length of the exponent.
@@ -193,7 +193,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-002 | Intern well-known strings once, then compare by identity | At the input boundary, map each known name (header, keyword, symbol) to a unique static object. (also: Netty, mold)
 - h2o-005 | Replace expensive arithmetic with cheaper exact or approximate forms | Swap slow operations on hot paths for cheaper ones: a hardware bit-scan for log2, an integer threshold for a float probability, a value precomputed once per rare event for a per-event transcendental, a…
 - h2o-006 | Pick the timer structure from the timeout distribution | If every timer in a group has the same duration, a FIFO list is already sorted by expiry, so every operation is O(1).
-- h2o-008 | Dictionary-code repetitive keys, with a bounded table and selective admission | Replace repeated fields with small indexes into a static or dynamic dictionary.
+- h2o-008 | Dictionary-code repetitive keys, with a bounded table and selective admission | Replace repeated fields with small indexes into a static or dynamic dictionary. (also: LuaJIT)
 - h2o-009 | Decode bit streams with precomputed state tables, and fold validation into the lookup | Replace bit-at-a-time decoding with a finite-state table that consumes a nibble or byte per step.
 - h2o-011 | Summarize a large set as a compact probabilistic digest | To tell a peer "which items I already have" cheaply, send a Golomb-coded set (or Bloom filter) of truncated hashes.
 - h2o-013 | Keep interval sets in a B+-tree with an inline first leaf and an append fast path | Store received byte ranges in a B+-tree so heavy reordering stays O(log n).
@@ -222,7 +222,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-010 | Offer a reduced finalisation when the caller needs less than the full guarantee | Separate the guarantees of a primitive and let the caller name the one they need.
 - highway-011 | Split a full node unevenly when inserts arrive in order | If the node that overflows is the last one and the new key is the largest, leave the old node full and move only the new key to the new node. (also: Abseil)
 - highway-013 | Visit items in a different pseudo-random order per worker with one addition and a modulo | If a step size is coprime to n, then repeatedly adding it modulo n visits each index exactly once.
-- jemalloc-001 | Replace one ordered container with an array of per-class buckets, a non-empty bitmap and cached minima | When searches are "smallest adequate item", keep one small container per size class, mark non-empty classes in a bitmap, and cache each bucket's minimum key in a flat array, so a search is a bit-scan plus a…
+- jemalloc-001 | Replace one ordered container with an array of per-class buckets, a non-empty bitmap and cached minima | When searches are "smallest adequate item", keep one small container per size class, mark non-empty classes in a bitmap, and cache each bucket's minimum key in a flat array, so a search is a bit-scan plus a… (also: LuaJIT)
 - jemalloc-002 | Track free slots with word-wide bit scans; add summary levels only when the bitmap is large | A bitmap plus a hardware find-first-set instruction finds the lowest free slot in one instruction per machine word; a hierarchical summary is only worth its extra writes when the bitmap spans many words. (also: TigerBeetle)
 - jemalloc-003 | Drain many free slots per bitmap word, searching and propagating once per word | When you need N free slots, find a non-empty word once, take all its set bits with popcount and clear-lowest-set-bit, and write back counters and summary state once per word rather than once per slot.
 - jemalloc-004 | Use a pairing heap when you only need insert, delete and find-min | If you never iterate in order or search for neighbours, a pairing heap gives O(1) insert and cheap first() with far fewer memory touches than a balanced tree; keep its lazy merge work bounded and done by the…
@@ -288,6 +288,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-016 | Use a denser polyphase bank instead of interpolating between branches | In a polyphase resampler, evaluate the single nearest branch from a sufficiently dense filter bank for each output instead of evaluating two adjacent branches and linearly interpolating between them.
 - liquiddsp-017 | Size prototype filters as exact multiples of the polyphase branch count | When splitting a prototype filter into M polyphase branches, choose a length that is an exact multiple of M so no branch is rounded up with a zero-padded tap.
 - liquiddsp-018 | Prefer closed-form coefficient design over iterative optimal design in constructors | When an object designs its coefficients at construction, default to a closed-form method (such as a windowed design) instead of an iterative optimal exchange algorithm, accepting a slightly less optimal…
+- luajit-001 | Hash a fixed number of samples from a long key | Build the hash from the length and a few words taken at fixed relative positions (start, end, middle, quarter).
+- luajit-002 | Use a cheap hash first and a strong one only for crowded buckets | Start with a fast hash. When one bucket grows past a limit, mark it and rehash only its entries with a slower hash that reads the whole key and is seeded with a secret.
+- luajit-003 | Find free slots with one pointer that only moves down | In a hash table that chains collisions through free slots of the same array, keep a "last free" pointer that starts at the end and only moves down.
+- luajit-004 | Choose an array size from a power-of-two histogram of the keys | For a container with a dense array part and a hash part, count the integer keys per power-of-two range.
+- luajit-008 | Search only items of the same kind, and stop where no match can be | Link all items of the same kind from newest to oldest.
+- luajit-009 | Generate in reverse so that unused work never appears | If operations refer only to earlier ones, process them from last to first and mark operands as needed.
+- luajit-011 | Assume the common case and redo the pass when it fails | If a pass rarely needs extra space or a different layout, run it without provision for that.
+- luajit-012 | Use simple facts to prove that two accesses are independent | Before you treat an earlier write as a conflict, test cheap facts: different constant keys, different field sizes at fixed offsets, or a freshly created object that has not been stored anywhere.
+- luajit-013 | Look up before you insert if the insert may be redirected | If a write might end up elsewhere, for example in a handler or a parent container, search for an existing entry first without changing anything.
 - lz4-001 | Copy a repeating pattern by doubling the already-written span | To repeat a pattern over a long range, copy everything written so far instead of one period at a time.
 - lz4-002 | Hash a little more than the minimum key length when wide registers make it free | An index keyed on the shortest acceptable match returns many poor candidates.
 - lz4-004 | Try the successor of the previous hit before a full lookup | Repeated content tends to continue. After a hit, the most likely location of the next one is right after it, so test that place directly, and only search when it fails. (also: zlib-ng)
@@ -376,7 +385,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-146 | Accumulate raw counts in the loop and scale once at the end | Keep the inner loop to the minimum state change plus counting. (also: PPSSPP)
 - mgba-168 | Grow hash tables geometrically; move keys during rehash | A fixed-size hash table degrades to O(n) chains.
 - mgba-186 | Producer writes native-rate data into a ring; consumer resamples on pull with a precomputed kernel | Doing rate conversion on the producer's hot thread charges it for every sample, including ones nobody plays.
-- mgba-197 | Put a tiny bloom-style bitset in front of a membership scan | If a hot path asks "is X in this set?" and the answer is almost always no, a few fixed-size words, each hashed from a different slice of the key, reject most queries with some shifts and ANDs.
+- mgba-197 | Put a tiny bloom-style bitset in front of a membership scan | If a hot path asks "is X in this set?" and the answer is almost always no, a few fixed-size words, each hashed from a different slice of the key, reject most queries with some shifts and ANDs. (also: LuaJIT)
 - mgba-216 | Add an index together with every new lookup key | A new query predicate without an index turns each lookup into a full table scan.
 - mgba-232 | Store history as reversible XOR deltas, diffed word-wide | Keeping a full snapshot for every history entry wastes memory.
 - mgba-235 | Store the full hash with each entry; grow geometrically with a fresh seed | Comparing the cached full hash before comparing keys skips most string compares.
@@ -525,7 +534,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-019 | Nest optional steps so that failing one skips the rest | "Up to k more" can be written as k independent optional steps or as one optional step containing the next.
 - re2-020 | Normalise the description before compiling it | Apply cheap algebraic identities to the high-level form first: merge repeated neighbours, collapse nested operators, drop no-ops, cap repetition of steps that consume nothing.
 - re2-021 | Factor shared prefixes out of alternatives, sorting them first if order is free | When many alternatives start alike, test the common part once and branch afterwards, recursively.
-- re2-022 | Give expansion and analysis passes a hard work budget | Compact input can describe exponentially large output, as nested repetition does.
+- re2-022 | Give expansion and analysis passes a hard work budget | Compact input can describe exponentially large output, as nested repetition does. (also: LuaJIT)
 - re2-023 | Combine many patterns into one machine and scan the input once | Instead of running each of k matchers over the same input, merge them into one automaton whose final states carry the ids of the patterns that match. (also: mold)
 - re2-024 | Record a result where it occurs instead of carrying a marker along | If a marker is passed from state to state only so that it can be read at the end, store the information in the one state in which it arises.
 - re2-025 | Derive a cheap necessary condition and run the full test only where it holds | For each expensive rule, compute something that must be present for it to match, such as a literal substring.

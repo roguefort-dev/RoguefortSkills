@@ -1442,5 +1442,57 @@
  "varnish-030": {
   "before": "parallel for v in nodes:\n  if done[v]:\n    next[v] = digest[v]\n    continue\n  next[v] = combine(digest, edges[v])\n  if next[v] == digest[v]:            // extra read and compare\n    done[v] = true",
   "after": "parallel for v in nodes:\n  // for a done node this recomputes the same value\n  next[v] = combine(digest, edges[v])"
+ },
+ "h2o-008": {
+  "before": "write_string(out, key)             // length and all bytes\n// decoder: read the bytes, hash them, create or find the string",
+  "after": "// DICT is identical on both sides, prepared once\ni = dict_index.find(key)\nif i is not NONE: write_ref(out, i)\nelse: write_string(out, key)\n// decoder: key = DICT[i]"
+ },
+ "curl-076": {
+  "before": "function begin_write(area): set_protection(area, READ_WRITE)\nfunction end_write(area): set_protection(area, READ_EXECUTE)",
+  "after": "function protect(area, mode):\n    if area.mode != mode:\n        set_protection(area, mode)    // system call\n        area.mode = mode\n\nfunction begin_write(area): protect(area, READ_WRITE)\nfunction end_write(area): protect(area, READ_EXECUTE)"
+ },
+ "ppsspp-282": {
+  "before": "loop:\n    op = code[pc]; pc += 1\n    switch op:                 // one shared, hard to predict jump\n        ADD: add(); continue\n        LOAD: load(); continue\n        STOP: return",
+  "after": "// every handler ends with its own jump through the table\nhandler ADD:\n    add()\n    op = code[pc]; pc += 1\n    jump handlers[op]\nhandler LOAD:\n    load()\n    op = code[pc]; pc += 1\n    jump handlers[op]\nhandler STOP:\n    return"
+ },
+ "snes9x-099": {
+  "before": "function run(op, args):\n    if hooks_enabled:           // tested on every operation\n        call_hook(op)\n    return handlers[op](args)",
+  "after": "function run(op, args):\n    return active[op](args)     // no test\n\nfunction set_hooks(on):\n    for op in 0..OP_COUNT:\n        active[op] = on ? hook_wrappers[op] : handlers[op]\n// hook_wrappers[op] calls call_hook(op), then handlers[op]"
+ },
+ "pebble-103": {
+  "before": "for i in start..stop:\n    if i + k < 0 or i + k >= size: fail()\n    use(array[i + k])",
+  "after": "if start < stop and start + k >= 0 and stop - 1 + k < size:\n    for i in start..stop:\n        use(array[i + k])             // no check needed\nelse:\n    for i in start..stop:             // the before version\n        if i + k < 0 or i + k >= size: fail()\n        use(array[i + k])"
+ },
+ "dolphin-144": {
+  "before": "function add(a, b):\n    if both_small_int(a, b):\n        r = a + b\n        if overflowed(r):\n            r = to_float(a) + to_float(b)   // rare, in the middle\n        return r\n    find_overload(a, b); convert(a, b)      // rare, long\n    return call_overload(a, b)",
+  "after": "function add(a, b):\n    if not both_small_int(a, b): return add_generic(a, b)\n    r = a + b\n    if overflowed(r): return add_as_float(a, b)\n    return r\n// add_generic and add_as_float: marked cold, never inlined,\n// placed in another section"
+ },
+ "ppsspp-039": {
+  "before": "// five unrelated globals, five addresses to load\nop = code[pc]\nhandler = dispatch_table[op]\nhot_counters[pc & 63] -= 1\nvm_state = RUNNING",
+  "after": "// one block; g stays in a register for the whole loop\ng = engine\nop = code[pc]\nhandler = g.dispatch[op]\ng.hot[pc & 63] -= 1\ng.vm_state = RUNNING"
+ },
+ "sqlite-054": {
+  "before": "struct Object:          // 32 bytes on a 64-bit machine\n    flag: 8-bit         // 7 bytes of padding\n    next: 64-bit\n    kind: 8-bit         // 7 bytes of padding\n    data: 64-bit",
+  "after": "struct Object:          // 24 bytes\n    next: 64-bit\n    data: 64-bit\n    flag: 8-bit\n    kind: 8-bit         // 6 bytes left for later fields"
+ },
+ "duckstation-338": {
+  "before": "area = map_memory(size)               // anywhere\n// calls: load the 64-bit address, then call indirectly",
+  "after": "hint = align(static_code_address, 65536)\nfor attempt in 0..MAX_ATTEMPTS:\n    area = map_memory_at(hint, size)  // the hint may be ignored\n    if area exists and in_jump_range(area, static_code_address):\n        return area\n    if area exists: unmap(area)\n    hint = next_candidate(attempt)    // linear, then random\nreturn FAILURE"
+ },
+ "redis-085": {
+  "before": "t = new_table()\nfor i in 0..n:\n    t.append(value(i))            // repeated growth",
+  "after": "t = new_table(array_size = n, hash_size = 0)\nfor i in 0..n:\n    t.append(value(i))"
+ },
+ "haproxy-067": {
+  "before": "function render(parts):\n    buf = new_buffer()             // allocated, grown, discarded\n    for p in parts: buf.append(p)\n    return buf.to_string()",
+  "after": "scratch = new_buffer()             // one per thread\nfunction render(parts):\n    scratch.used = 0\n    for p in parts: scratch.append(p)\n    return scratch.to_string()     // copies the content"
+ },
+ "sqlite-049": {
+  "before": "function allocate(size):\n    used += size\n    if used > limit: collect_everything()     // long pause\n    return new_block(size)",
+  "after": "function allocate(size):\n    used += size\n    if used > threshold: maintenance_step()\n    return new_block(size)\n\nfunction maintenance_step():\n    budget = STEP_COST\n    while budget > 0:\n        budget -= run_one_unit(state)   // returns its cost\n        if state is FINISHED: threshold = next_cycle_start(); return\n    threshold = used + STEP_SIZE"
+ },
+ "rocksdb-149": {
+  "before": "chunk = array of 4096 bytes\nloop:\n    n = read(file, chunk, 4096)\n    if n == 0: break\n    buf.append(chunk, n)           // second copy",
+  "after": "loop:\n    space, room = buf.reserve(4096)    // room >= 4096\n    n = read(file, space, room)\n    if n == 0: break\n    buf.commit(n)"
  }
 }

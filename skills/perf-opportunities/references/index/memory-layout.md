@@ -1,4 +1,4 @@
-# Lens: memory-layout (504 techniques)
+# Lens: memory-layout (509 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -207,6 +207,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-025 | Remove an index table whose mapping is always the identity | If an indirection array maps slot i to entry i, fill it once at setup or eliminate it entirely, instead of rewriting or reading through it on every operation.
 - libuv-026 | Size static tables to what is actually accessed | Audit statically allocated tables: reserve only the entries the access pattern touches, and keep a static first segment for the common case rather than the worst case.
 - liquiddsp-069 | Order matrix multiply loops so the innermost loop is unit-stride | For row-major matrices, use the i-k-j loop order: broadcast one element of the left matrix and accumulate it times a contiguous row of the right matrix into a contiguous output row, instead of a dot product… (also: CMSIS-DSP)
+- luajit-094 | Count events in a small table indexed by a hash of the address | To find hot spots, hash the address of the site into a small fixed array of narrow counters instead of storing one counter per site.
+- luajit-096 | Store the pointer the hot path needs and derive the others from it | If a record holds a reference to an object and the hot path always follows it to reach a second address, store that second address instead.
+- luajit-097 | Store the type tag inside the unused bit patterns of a double | A double has a huge number of not-a-number patterns, and hardware produces only one of them.
+- luajit-101 | Store many small records as one flat typed array | Replace an array of small objects by a single block of fixed-layout records with the narrowest suitable field types.
+- luajit-104 | Carry neighbouring values across iterations in locals | If an iteration reads an element that the previous one has read or written, keep it in a local variable.
 - lz4-048 | Use narrower table entries when the input is small enough to allow it | If every position in the input fits in 16 bits, store 16-bit entries and use the same memory for twice as many slots.
 - lz4-049 | Store links as short distances in a ring sized to the window | If only the last W items can ever be referenced, a chain needs no absolute positions: store, in a ring of W entries, how far back the previous item with the same key lies.
 - lz4-051 | Copy a small input next to its history so that one contiguous loop suffices | Working with history in one buffer and new input in another needs a two-region loop.
@@ -301,7 +306,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-036 | Embed owned sub-objects and co-locate parts in one block sized to the allocator's classes | If an object always owns exactly one sub-object, embed it instead of pointing to a separate allocation.
 - nginx-037 | Put payload into alignment padding | Alignment leaves holes in structs. Small fields placed in those holes cost nothing, and a field can be widened for free if the extra bytes were padding anyway.
 - nginx-038 | Key on compact binary forms, not text, and store only what the index does not already hold | Use the native binary form of a key (a 4-byte IPv4 address, a 16-byte digest) instead of its text form.
-- nginx-039 | Use the free low bits of aligned pointers as tags | Aligned pointers always have zero low bits. (also: jemalloc, Redis, Highway, Folly)
+- nginx-039 | Use the free low bits of aligned pointers as tags | Aligned pointers always have zero low bits. (also: jemalloc, Redis, Highway, Folly, LuaJIT)
 - nginx-040 | Use length-counted string slices and end-pointer-returning writers | Represent strings as `{len, ptr}` views into existing buffers, not NUL-terminated copies.
 - nginx-041 | Align exactly as much as the data needs | Pay for alignment only where the type requires it. (also: H2O)
 - nginx-042 | Store append-only collections as chunked arrays (an unrolled list) | For collections that mostly grow and are iterated in order, use a chain of fixed-size arrays rather than a single array that must be reallocated, or a list with one node per element. (also: Folly)
@@ -333,7 +338,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-283 | Use the pointer's sign bit to mark entries that need a handler | A software page table can store host pointers and handler IDs in the same word.
 - pebble-034 | Store records column by column inside each block, with a pluggable key schema | Inside a page or block, keep each field of the records in its own contiguous array instead of interleaving whole rows.
 - pebble-036 | Two-level prefix compression that keeps O(1) random access | Store one prefix shared by the whole block.
-- pebble-037 | Frame-of-reference integers: one base plus the narrowest fixed-width deltas | Encode an integer array as a base value plus deltas of 0, 1, 2, 4 or 8 bytes, using the smallest width that holds max minus min.
+- pebble-037 | Frame-of-reference integers: one base plus the narrowest fixed-width deltas | Encode an integer array as a base value plus deltas of 0, 1, 2, 4 or 8 bytes, using the smallest width that holds max minus min. (also: LuaJIT)
 - pebble-038 | Fixed-width offset tables for positional lookup instead of searchable key/value blocks | When lookups are always by a dense integer ID, store a fixed-width tuple array (widths sized to the maximum values) and find entry K at K × width.
 - pebble-039 | Bit-pack k-bit codes and read them with one unaligned word load | Pack k-bit values (4, 10, 12 bits) tightly.
 - pebble-040 | Give degenerate columns (all-zero, no-null, constant) a zero-byte encoding | Reserve an encoding tag meaning "every value is zero / absent / constant". (also: meshoptimizer)
@@ -367,7 +372,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-014 | Replace element-wise copy loops with one bulk copy | Copying arrays field by field in a loop leaves speed on the table compared with `memcpy`, which uses the widest moves and prefetch-friendly patterns.
 - ppsspp-017 | Ping-pong between scratch buffers to avoid in-place shuffling | Expanding data in place forces backwards iteration and temporary blocks to avoid overwriting unread input.
 - ppsspp-028 | Write the first contributor instead of clearing and then accumulating | Zeroing a buffer and then adding every source into it costs one extra full pass.
-- ppsspp-047 | Reset state by copying a prebuilt template | If an object goes back to the same initial state over and over, build that state once and restore it with a single `memcpy`. (also: x264)
+- ppsspp-047 | Reset state by copying a prebuilt template | If an object goes back to the same initial state over and over, build that state once and restore it with a single `memcpy`. (also: x264, LuaJIT)
 - ppsspp-059 | Hold rarely used heavy members behind a pointer | An embedded container in every element of a large array costs construction, destruction and memory for every element, even when it is almost always empty. (also: H2O, memcached, Pebble, curl, Netty)
 - ppsspp-069 | Let the consumer read with a stride instead of repacking | If data sits inside a wider buffer, many APIs (GL unpack row length, `memcpy2D`, image views) can read it in place with a pitch.
 - ppsspp-106 | Open-addressing hash map with a separate state array | Node-based hash maps chase pointers and allocate on every insert. (also: Netty, Aeron)
@@ -427,7 +432,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-071 | Encode a sorted key set as a succinct trie | Represent index keys as a level-ordered bitmap trie with rank/select support, dense bitmaps near the root and sparse label arrays below, so seeks work directly on the compact encoding.
 - rocksdb-072 | Use a separate, flat format for data that lives entirely in memory | Formats built for disk (compressed blocks, restart points, a block cache) waste CPU when the data is fully RAM-resident.
 - seastar-039 | Pack the discriminant into values the payload can never take | If a field's legal values leave gaps (null, small integers that are never valid pointers, low bits that alignment leaves zero, padding), store the variant tag or a flag in those gaps instead of a separate… (also: memcached, Varnish, Tokio)
-- seastar-040 | Link metadata with 32-bit indices instead of pointers | Inside a single array or arena, refer to other elements by a 32-bit index rather than a 64-bit pointer. (also: mimalloc, meshoptimizer)
+- seastar-040 | Link metadata with 32-bit indices instead of pointers | Inside a single array or arena, refer to other elements by a 32-bit index rather than a 64-bit pointer. (also: mimalloc, meshoptimizer, LuaJIT)
 - seastar-042 | Keep big objects off small stacks, and size stacks to their need | In fiber or green-thread runtimes, give each stack only what its code needs, and move large buffers out of stack frames into members or one shared heap object.
 - simdjson-021 | Make readable slack past the end of the input part of the contract | Require (or guarantee) that a buffer is readable some fixed number of bytes past its logical end, so every wide load, word compare and block copy can over-read without a bounds check or a scalar tail loop.
 - simdjson-022 | Store a tree as one flat array of tagged fixed-width words in document order | Represent a nested structure as a single preallocated array of 64-bit words, each with a small type tag in the top bits and a payload (value, offset or index) below, written and read sequentially.
@@ -460,7 +465,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-048 | Pass the summary the reader needs instead of the raw data | Before copying an array between components, look at what the receiver does with it.
 - speexdsp-049 | Size each history buffer by how far back it is really read | Give each delay line the length of its furthest look-back plus one block, instead of one generous common size.
 - speexdsp-050 | Keep high precision for updating and a narrow copy for reading | State that is built from many tiny increments needs many bits, but the loop that applies it may not.
-- sqlite-054 | Shrink hot structs: group fields by size and put hot fields first | Order fields so the compiler inserts no padding, put the fields the hot path touches (or copies, or must initialize) at the front, and move build-time-only or rarely used fields out of runtime objects. (also: NATS, DuckStation)
+- sqlite-054 | Shrink hot structs: group fields by size and put hot fields first | Order fields so the compiler inserts no padding, put the fields the hot path touches (or copies, or must initialize) at the front, and move build-time-only or rarely used fields out of runtime objects. (also: NATS, DuckStation, LuaJIT)
 - sqlite-055 | Overlap mutually exclusive fields and move rare fields to side objects | If two fields are never valid at the same time, store them in a union with a tag. (also: libuv, jemalloc, TigerBeetle, curl)
 - sqlite-056 | Pack booleans into a flag word and size each field to its range | Store related booleans as bits of one integer, use the narrowest integer type that holds the field's real range, and group flags that are copied together so one assignment moves them. (also: curl, DuckStation)
 - sqlite-057 | Encode each stored value in the fewest bytes, and omit what can be inferred | Offer enough size classes that each value uses the smallest width that holds it, store sorted IDs as deltas, and leave out bytes the reader can reconstruct (terminators, counts, trailing defaults).

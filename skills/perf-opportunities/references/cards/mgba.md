@@ -1179,12 +1179,12 @@ Watch out: —
 Seen in mGBA: Debugger modules now receive `paused(module, timeoutMs)`. The CLI backend gained `poll(timeoutMs)`, and `GDBStubUpdate(stub, timeoutMs)` replaced the old blocking `shouldBlock` mode. `mDebuggerRun` uses a 50 ms timeout. 257122796 2023-05 “Debugger: Add debugger polling to avoid blocking”
 
 ### mgba-197 — Put a tiny bloom-style bitset in front of a membership scan
-Lens: algorithms · Source: mGBA
+Lens: algorithms · Source: mGBA · Also: LuaJIT
 Principle: If a hot path asks "is X in this set?" and the answer is almost always no, a few fixed-size words, each hashed from a different slice of the key, reject most queries with some shifts and ANDs. Rebuild the bitset whenever the set changes, and fall back to the exact check on a hit.
 Why it is faster: —
 Applies elsewhere: per-SSTable bloom filters in LSM trees, URL blocklist prefilters, and negative caches for "user not found".
-Watch out: Measured: with 1000 keys the four 64-bit words fill up; a plain hash map was then 25-50x faster.
-Seen in mGBA: `ARMDebugger.bpBloom[4]` sets bit `(addr >> (4j+1)) & 0x3F` in word j for each enabled breakpoint, and is rebuilt on set, clear or toggle. Once there are more than 3 breakpoints, `ARMDebuggerCheckBreakpoints` returns early whenever any of the four slices misses. 3c80a0842 2025-12 “ARM Debugger: Add a simple bloom filter to speed up breakpoint check”
+Watch out: Measured: with 1000 keys the four 64-bit words fill up; a plain hash map was then 25-50x faster. If a false hit is harmless, the exact check can be left out completely.
+Seen in mGBA: `ARMDebugger.bpBloom[4]` sets bit `(addr >> (4j+1)) & 0x3F` in word j for each enabled breakpoint, and is rebuilt on set, clear or toggle. Once there are more than 3 breakpoints, `ARMDebuggerCheckBreakpoints` returns early whenever any of the four slices misses. 3c80a0842 2025-12 “ARM Debugger: Add a simple bloom filter to speed up breakpoint check” • Also seen in LuaJIT (luajit-010): 55b1695971 2009-12-08 State restoration builds a filter from the renamed registers: "There are very few renames (often none)", which "makes it suitable for negative filtering". • 33e3f4badf 2021-03-23 A search through a snapshot at each rename is replaced by a test against two filter words.
 
 ### mgba-198 — Hoist invariant masks and unroll small fixed trip counts
 Lens: branching-fast-paths · Source: mGBA

@@ -1,4 +1,4 @@
-# Lens: amortization (146 techniques)
+# Lens: amortization (148 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -67,6 +67,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-023 | Keep sliding-window reads contiguous with an oversized buffer and rare memmove | Implement a sliding window over an array longer than the window, append at an advancing offset, and move the tail back with one memmove only when the end is reached, so every read is a contiguous pointer with… (also: FFmpeg)
 - liquiddsp-024 | Prepare filter coefficients once in a kernel-specific object | Instead of calling a dot-product routine with raw coefficient pointers for every output, create a kernel object at filter construction that copies the coefficients into the layout the vector kernel wants…
 - liquiddsp-025 | Build sub-plans, tables and scratch buffers at plan creation, not per execute | When a transform needs auxiliary data that depends only on its configuration (index permutations, the spectrum of a fixed kernel, sub-transform plans and their work buffers), create it once when the plan is… (also: speexdsp)
+- luajit-020 | Swap the meaning of a mark instead of clearing all marks | Use two values for "not visited in this round" and alternate between them.
+- luajit-021 | Record the changed container once, not each stored value | When an incremental scan must notice later changes, mark the whole container as "scan again" at its first write.
 - lz4-018 | Choose between clearing and reusing a table from the job size | Reusing a dirty table is free up front and costs something per lookup; clearing has a fixed cost and makes each lookup cheaper.
 - lz4-020 | Pack several small results into one buffer before handing it to the next stage | If each item passed between threads or to the system costs the same whatever its size, let small results share a buffer up to a limit, with a short list that describes the slices inside.
 - memcached-014 | Collect work from all ready sources in one loop pass, then submit once per destination | Don't flush after each client or request.
@@ -125,7 +127,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-020 | Coalesce many small appends into one checked write | Each append carries a fixed cost (capacity check, call, small copy).
 - speexdsp-017 | Apply a costly correction to one part per step, in rotation | If each of M parts drifts slowly out of a constraint, you do not have to correct all of them on every step.
 - sqlite-048 | Write immutable batches and merge them, instead of updating large structures in place | Collect new entries into small sorted segments and merge segments into larger ones over time, rather than rewriting a big structure on every insert.
-- sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later.
+- sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later. (also: LuaJIT)
 - sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x, Folly)
 - sqlite-051 | Check rare conditions periodically, not on every step | Poll for interrupts, progress callbacks and rare error flags only at loop back-edges or every N units of work.
 - sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg, mold)

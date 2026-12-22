@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (23 cards)
+# Before/after examples for h2o cards (24 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -50,6 +50,23 @@ function level(size, max_level):
     return min(bit_length(size) - 1, max_level)     // one instruction, no loop
 // 19x, and 119x where the compiler turned the bit scan into vector code
 // integer threshold in place of a floating-point probability test: 1.2-1.4x
+```
+
+## h2o-008 — Dictionary-code repetitive keys, with a bounded table and selective admission
+
+### Generic form
+Before:
+```text
+write_string(out, key)             // length and all bytes
+// decoder: read the bytes, hash them, create or find the string
+```
+After:
+```text
+// DICT is identical on both sides, prepared once
+i = dict_index.find(key)
+if i is not NONE: write_ref(out, i)
+else: write_string(out, key)
+// decoder: key = DICT[i]
 ```
 
 ## h2o-009 — Decode bit streams with precomputed state tables, and fold validation into the lookup
