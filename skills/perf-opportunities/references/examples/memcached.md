@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (7 cards)
+# Before/after examples for memcached cards (8 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -87,6 +87,28 @@ on evict():
     e = pop_back(cold)
     if e.active: e.active = 0; push_front(warm, e); retry
     return e
+```
+
+## memcached-081 — Use atomics to avoid a lock, but drop them once a lock already covers the field
+
+### Generic form
+Before:
+```text
+lock(item.lock)
+item.finished = true
+unlock(item.lock)
+lock(global_lock)
+atomic_decrement(remaining)
+schedule_next()
+unlock(global_lock)
+```
+After:
+```text
+lock(global_lock)              // protects finished + remaining
+item.finished = true
+remaining -= 1
+schedule_next()
+unlock(global_lock)
 ```
 
 ## memcached-129 — Tokenize once, in place, into a compact offset index

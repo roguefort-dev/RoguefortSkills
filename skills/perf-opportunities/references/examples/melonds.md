@@ -64,21 +64,6 @@ for x in 0..n:
 // t is rounded: a 20-bit attribute was off by up to 8 steps
 ```
 
-## melonds-016 — Multiply by a precomputed reciprocal instead of dividing
-
-### Generic form
-Before:
-```text
-for i in 0..n:
-    out[i] = x[i] / d            // d fixed for the loop, known at run time
-```
-After:
-```text
-r = floor((2^64 - 1) / d) + 1     // once per divisor, d >= 2
-for i in 0..n:
-    out[i] = high_64_bits(x[i] * r)   // exact for 32-bit unsigned x
-```
-
 ## melonds-017 — Split a loop by region so classification happens once per region
 
 ### Generic form
@@ -146,6 +131,26 @@ if(_k>_n){
   else for(;p>_i;p=row[_k])_k--;
 }
 for(;p>_i;p=CELT_PVQ_U_ROW[_k][_n])_k--;
+```
+
+## melonds-018 — Clamp loop bounds up front instead of bounds-checking each iteration
+
+### Generic form
+Before:
+```text
+for each state s:
+    for each previous state p in 0..N:
+        if abs(s - p) > MAX_DELTA: continue     # state index = scale factor - base
+        relax(s, p)
+for each pixel: for each of 9 neighbours: if inside(n): read via address computation
+```
+After:
+```text
+for each state s:
+    lo = max(0, s - MAX_DELTA); hi = min(N, s + MAX_DELTA + 1)
+    for p in lo..hi: relax(s, p)
+for interior pixels: read 9 neighbours from three row pointers
+for border pixels: checked path
 ```
 
 ## melonds-030 — Precompute a per-row mask and test bits in the inner loops
@@ -300,6 +305,26 @@ else:
 // helps when a site keeps hitting one region; mixed sites mispredict the guard
 ```
 
+## melonds-076 — Specialize hot functions on a small compile-time parameter
+
+### Generic form
+Before:
+```text
+function pass(data, sign):
+    for i in 0..n:
+        im = sign * (a[i] - b[i])
+        out[i] = im * w[i]
+```
+After:
+```text
+inline function pass_body(data, const FORWARD):
+    for i in 0..n:
+        im = (a[i] - b[i]) if FORWARD else (b[i] - a[i])
+        out[i] = im * w[i]
+function pass_forward(data):  pass_body(data, true)
+function pass_backward(data): pass_body(data, false)
+```
+
 ## melonds-079 — Eliminate dead side-effect computation with a backward liveness pass
 
 ### Generic form
@@ -378,31 +403,6 @@ draw<WRITE>(dst, src, n):                    // compile-time function parameter
     for i in 0..n: WRITE(dst, i, src[i])
 if mode == A: draw<write_a>(dst, src, n)     // one branch per batch
 else:         draw<write_b>(dst, src, n)
-```
-
-## melonds-101 — Machine-word bitsets with count-trailing-zeros iteration
-
-### Generic form
-Before:
-```text
-flags = array of N bytes
-for i in 0..N:
-  if flags[i] != 0:
-    handle(i)
-```
-After:
-```text
-words = array of ceil(N / 64) 64-bit words, all 0
-set(i): words[i >> 6] |= 1 << (i & 63)      # 64-bit shift
-
-for w in 0..word_count:
-  bits = words[w]
-  while bits != 0:
-    handle(w * 64 + trailing_zeros(bits))
-    bits = bits & (bits - 1)                # clear the lowest
-# same ascending order; bits that handle() sets in the word
-# being visited are missed, because `bits` is a copy
-# no gain when nearly every bit is set
 ```
 
 ## melonds-108 — Precompute fixed-point weight tables for interpolation

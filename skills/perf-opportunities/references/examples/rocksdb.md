@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (21 cards)
+# Before/after examples for rocksdb cards (27 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -107,24 +107,6 @@ for i in 0..k:
 return maybe
 ```
 
-## rocksdb-048 — Run the cheap or selective check first, and do expensive preparation only after it passes
-
-### Generic form
-Before:
-```text
-for i in 0..n:
-    prepared = expensive(c[i])
-    if prepared.ok and a[i] < x and b[i] < y:
-        emit(i)
-```
-After:
-```text
-for i in 0..n:
-    if a[i] < x and b[i] < y:            // cheap, selective tests first
-        if expensive(c[i]).ok:
-            emit(i)
-```
-
 ## rocksdb-058 — Separate what you search from what you return (struct of arrays)
 
 ### Generic form
@@ -159,18 +141,23 @@ on each call:
     if buffer is not small: free(buffer)
 ```
 
-## rocksdb-077 — Reserve when you know the size; grow in chunks when you don't
+## rocksdb-078 — Hand out pinned views of cached data instead of copies
 
 ### Generic form
 Before:
 ```text
-out = empty array
-for x in input: out.append(f(x))              // regrows and copies as it goes
+for each unit in packet:
+  buf = allocate(unit.size + padding)
+  copy_block(buf, unit.data, unit.size)
+  emit(buf)
 ```
 After:
 ```text
-out = empty array with capacity reserved for input.count
-for x in input: out.append(f(x))              // one allocation, no copies
+for each unit in packet:
+  if unit needs no rewriting:
+    emit(reference(packet.buffer), offset = unit.offset, size = unit.size)
+  else:
+    buf = allocate(...); rewrite into buf; emit(buf)
 ```
 
 ## rocksdb-088 — Compute derived values when their inputs change, not on every read
@@ -216,6 +203,24 @@ on evict():
     return victim
 ```
 
+## rocksdb-105 — Remember misses and recent results, not only hits
+
+### Generic form
+Before:
+```text
+for each packet:
+    value = find_option(ctx, "metadata")   # walks every option table, finds nothing
+    if value: apply(value)
+```
+After:
+```text
+for each packet:
+    if not ctx.option_absent:
+        result = find_option(ctx, "metadata")
+        if result.found: apply(result.value)
+        ctx.option_absent = (result is NOT_FOUND)
+```
+
 ## rocksdb-120 — Use hardware checksum instructions, dispatched once, with independent streams
 
 ### Generic form
@@ -257,6 +262,24 @@ on first_write(i):
 // a plain clear is faster when a large share of slots is used
 ```
 
+## rocksdb-127 — Make thread-local access a plain load
+
+### Generic form
+Before:
+```text
+# general model, or a key-value API
+state = tls_get_address(module, offset)      # function call
+state = get_thread_specific(key)             # function call
+```
+After:
+```text
+# build option:  tls-model = initial-exec
+state = load(thread_register + CONST_OFFSET)
+# where a slot is documented or reserved:
+state = load(thread_register + slot * WORD)
+if state == NULL: state = slow_init()        # outlined
+```
+
 ## rocksdb-133 — Software-pipeline batched probes: prefetch all, then probe
 
 ### Generic form
@@ -270,6 +293,32 @@ After:
 for batch in queries, 16 at a time:
     for key in batch: prefetch(table.slot_address(key))
     for key in batch: sum += table.probe(key)
+```
+
+## rocksdb-135 — Bound each lookup to one cache line
+
+### Generic form
+Before:
+```text
+function insert(hash):
+    a = hash mod TOTAL_BITS
+    b = rehash(hash) mod TOTAL_BITS
+    present = bits[a] and bits[b]      # two unrelated cache lines
+    bits[a] = 1; bits[b] = 1
+    return present
+```
+After:
+```text
+# bits is aligned to 64 bytes
+function insert(hash):
+    h = finalMix(hash)
+    line = bits + LINE_BITS * ((h >> 16) mod LINE_COUNT)
+    a = h mod LINE_BITS
+    b = (h >> 8) mod LINE_BITS
+    present = line[a] and line[b]      # one cache line
+    line[a] = 1; line[b] = 1
+    return present
+# false positives differ; an inserted hash is always found in both
 ```
 
 ## rocksdb-140 — Sort pending reads by offset and merge neighbours into fewer, larger I/Os
@@ -293,6 +342,39 @@ while i < count:
     i = j
 ```
 
+## rocksdb-158 — Hold the lock only to snapshot or publish state; do I/O and heavy work outside it
+
+### Generic form
+Before:
+```text
+lock(m)
+v = expensive(input)
+result = combine(result, v)
+unlock(m)
+```
+After:
+```text
+v = expensive(input)                 // depends on no shared state
+lock(m)
+result = combine(result, v)
+unlock(m)
+```
+
+## rocksdb-161 — Shard contended state, and choose the shard without creating new contention
+
+### Generic form
+Before:
+```text
+lock(m);  table[key] += v;  unlock(m)
+```
+After:
+```text
+s = hash(key) >> (bits - SHARD_BITS)
+lock(shard[s].m)                     // each shard on its own cache line
+shard[s].table[key] += v
+unlock(shard[s].m)
+```
+
 ## rocksdb-162 — Give each independently written hot variable its own cache line
 
 ### Generic form
@@ -310,6 +392,21 @@ struct Slot aligned to LINE:
 counters = array of N Slot
 bump(i):
     counters[i].value += 1
+```
+
+## rocksdb-166 — Use the weakest atomic operation that is still correct
+
+### Generic form
+Before:
+```text
+store(found, true, ordering = sequentially_consistent)
+if load(found, ordering = sequentially_consistent): ...
+```
+After:
+```text
+# "found" publishes no other data; threads are joined before exit
+store(found, true, ordering = relaxed)
+if load(found, ordering = relaxed): ...
 ```
 
 ## rocksdb-169 — Let writers insert into a shared structure in parallel, or buffer privately and merge once
@@ -377,23 +474,48 @@ post:
     if exchange(waiting, false): kernel_post()
 ```
 
-## rocksdb-186 — Accumulate statistics locally per operation and publish once
+## rocksdb-174 — Wake only the waiters who can proceed, and skip signalling when nothing changed
 
 ### Generic form
 Before:
 ```text
-for item in items:
-    process(item)
-    atomic_add(shared_count, 1)
+finish(job):
+  lock; job.done = true; condition.wakeAll(); unlock
+push(job):
+  lock; queue.add(job); condition.wakeAll(); unlock
 ```
 After:
 ```text
-local = 0
-for item in items:
-    process(item)
-    local += 1
-atomic_add(shared_count, local)          // once per operation
-// long operations should also publish every N items, or readers see old values
+finish(job):
+  lock; job.done = true
+  if job.waiters > 0: waiterCondition.wakeAll()
+  unlock
+push(job):
+  lock; queue.add(job)
+  if sleepingWorkers > 0: workerCondition.wakeOne()
+  unlock
+// sleepers check, register and wait under the same lock,
+// and check again after each wake-up
+```
+
+## rocksdb-180 — Pipeline CPU-heavy stages across threads with ordered output, but only when the work is big enough
+
+### Generic form
+Before:
+```text
+for j in 0..total:
+  write(work(j))                          # one core
+```
+After:
+```text
+head = 0;  tail = 0
+while head < total:
+  if tail < total and tail - head < SLOTS:
+    slot[tail mod SLOTS] = submit(work, tail)
+    tail = tail + 1
+  else:                                   # full, or no input left
+    write(wait(slot[head mod SLOTS]))     # oldest first
+    head = head + 1
 ```
 
 ## rocksdb-187 — Keep counters per thread or per core and sum them on read

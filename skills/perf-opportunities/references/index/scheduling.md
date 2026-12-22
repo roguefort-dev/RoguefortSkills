@@ -1,4 +1,4 @@
-# Lens: scheduling (153 techniques)
+# Lens: scheduling (149 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -69,14 +69,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-026 | Wake exactly the thread that has work, and let one waker do the broadcasting | When handing work to a sleeping thread, signal only that thread through its own wake channel, and when many producers would wake the same subscribers, let one thread at a time own the wake-up duty.
 - haproxy-027 | Make wakeups readiness-driven, not speculative | Instead of waking a consumer "just in case", let it subscribe: if the resource is already ready, schedule it immediately, otherwise arm the event; skip wakeups for consumers that declared they will not…
 - haproxy-028 | Spread periodic and background work across threads and time; desynchronize it | Avoid having all threads (or all instances) act at the same moment or on the same target: keep periodic tasks bound but migrate them toward a randomly sampled less-loaded thread, randomize start points, and… (also: NATS)
-- haproxy-029 | Give each periodic maintenance task an owner thread instead of a run-anywhere janitor | Bind each instance of a periodic task (expiry, purge, sync) to one thread and rotate the assignment across instances, or run one janitor per thread over that thread's own data.
 - haproxy-030 | Admit expensive operations through a bounded, load-aware queue | Limit how many CPU-heavy operations run concurrently per thread, queue the rest in order, and shrink the concurrency you offer to new clients when a smoothed load metric exceeds a target.
 - haproxy-031 | Sleep until the moment work becomes possible, instead of polling or re-waking | Compute when a limit lifts, a pacing credit refills or a retry is likely to succeed, and arm a timer for that moment; drop periodic wakeups whose reason is gone. (also: H2O, curl)
 - kfr-050 | Split a long computation into steps the caller can spread over time | If a computation consists of stages with clear intermediate states, expose start and step functions besides the complete call.
 - libuv-010 | Report synchronous completions through a pending phase, not on the caller's stack | When an async operation finishes immediately, queue its completion for a dedicated "pending" phase of the loop instead of invoking the callback inline.
 - libuv-011 | Order loop phases deliberately and do each one once per turn | Decide once where each class of work runs in an iteration (I/O, then special watchers, then timers) and avoid running a phase twice per turn.
 - libuv-012 | Expose the loop's wait handle and timeout so another loop can drive it | Hand out the single kernel object the loop waits on (epoll/kqueue/port fd) plus the computed next timeout.
-- libuv-101 | Use the cheapest clock source that meets the needed resolution | For loop time and timeouts, use a coarse millisecond clock served without a syscall; keep the precise clock for explicit high-resolution requests, and make each read free of per-call conversion setup.
 - libuv-102 | Recompute the remaining timeout from real elapsed time after an interrupted wait | When a timed wait returns early (signal, spurious wakeup, chunked timeout), subtract the time actually elapsed from the deadline rather than restarting or subtracting the requested amount.
 - libuv-103 | Stop early timed-wait returns from turning into spin loops | If the clock is coarser than the wait primitive, credit the requested timeout to loop time when the wait timed out; if an API keeps returning slightly early, grow the residual timeout instead of re-waiting…
 - libuv-104 | Collect expired timers before running any callback | Move every currently expired timer out of the timer structure into a ready list, then run the callbacks from that list.
@@ -98,7 +96,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.
 - netty-016 | Indexed heaps and eager removal for cancellable scheduled tasks | If scheduled tasks can be cancelled, store each element's heap index inside the element so removal is O(log n), remove cancelled tasks promptly, and skip cancelled entries before they reach the run queue.
 - netty-018 | Order work inside an iteration so it frees resources first | Within one loop turn, run the step that releases memory or unblocks others before the step that creates more work: I/O before queued tasks, draining writes before reading new input.
-- netty-019 | Spin (busy-poll) before blocking, as an opt-in latency mode | When pending work is likely to appear within microseconds, poll without blocking (with a CPU pause hint) instead of sleeping in the kernel and paying for a wakeup.
+- netty-019 | Spin (busy-poll) before blocking, as an opt-in latency mode | When pending work is likely to appear within microseconds, poll without blocking (with a CPU pause hint) instead of sleeping in the kernel and paying for a wakeup. (also: HAProxy)
 - netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv)
 - netty-021 | Schedule a per-key serial runner only on the empty-to-non-empty transition | For ordered execution per key (per connection, per entity), give each key a queue.
 - netty-022 | Size and choose event-loop threads from measurement, and let them scale | Pick the number of I/O threads by measuring, not by assumption.
@@ -123,7 +121,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-025 | Do the work on the caller's task instead of handing it to a background worker | When a hand-off queue plus a background fiber exists only to serialize work, chain the work directly from the caller when it's uncontended, and keep just enough bookkeeping for cancellation.
 - seastar-026 | Push unavoidable preparatory work onto idle-priority threads | Work that must happen eventually but not on the critical path (page faulting, hugepage collapse) should run ahead of time on low-priority background threads, so latency-critical code never pays for it.
 - seastar-027 | Bound every queue and make producers pay for overflow | Cap in-flight work at each stage (per-destination queues, cross-core requests, batching stages), and when a cap is hit make the producer wait or do the flushing itself, instead of buffering without limit.
-- snes9x-028 | Sample input as late as possible in the frame | Where the main loop yields to read input decides how stale that input is when the next frame is computed.
 - snes9x-029 | Force a GPU sync after present, touching as little data as possible | Drivers queue several frames ahead, which adds latency.
 - tokio-008 | Private per-worker queues plus one shared injection queue, with an atomic length in front of its lock | Give each worker a private run queue for work it creates, and send work from outside the pool to a single shared queue that any free worker drains.
 - tokio-009 | Same-thread submissions skip synchronization | If the code scheduling work is already running on the thread that owns the target queue, push to an unsynchronized local structure.
@@ -149,7 +146,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-110 | Quantize time to integer ticks at the API edge | Convert wall-clock or monotonic instants into coarse integer ticks once, when a timer is created or reset.
 - tokio-111 | Guard a rarely used time mode with a global "ever used" flag | If an expensive alternative clock (paused or mocked time) is almost never enabled, record its first use in a static atomic.
 - tokio-112 | When firing everything, walk occupied slots directly instead of simulating time | A hierarchical timer structure normally advances level by level, cascading entries downward.
-- varnish-121 | Sleep until the next deadline or an explicit kick, never on a fixed poll | A background thread should wait on a condition variable with a timeout equal to its next known deadline.
 - varnish-122 | One thread owns the timer structure; everyone else posts to an inbox | Instead of every request locking a shared priority queue to insert or re-key, have requests append to a small inbox under a tiny lock.
 - varnish-123 | A background pre-evaluator keeps lazily checked work short, and bounds it when it falls behind | If invalidation rules are checked lazily at lookup time, the rule list grows with time.
 - varnish-124 | Background work yields to foreground: trylock, defer contested items, hold off briefly | A background scanner that needs locks also used by request threads should never block them.

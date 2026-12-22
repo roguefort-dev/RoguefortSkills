@@ -16,6 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { loadLibrary, REFS } from './library.mjs';
 import { NEW_PROJECTS } from './prepare-dedupe.mjs';
 
+const HERE = dirname(fileURLToPath(import.meta.url));
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DEDUPE = join(ROOT, '.cache', 'work', 'dedupe');
 const dry = process.argv.includes('--dry');
@@ -108,11 +110,24 @@ function main() {
   const titleOf = (id) => (existing.get(id) ?? freshById.get(id)).title;
   const blocks = new Map(); // canonical id -> [text]
   const unshipped = new Map();
+  const inheritedPath = join(HERE, 'verdicts', 'snippets', 'aa-inherited.json');
+  const inherited = existsSync(inheritedPath) ? JSON.parse(readFileSync(inheritedPath, 'utf8')) : {};
+  const hasGeneric = (id) => {
+    const path = join(REFS, 'examples', `${id.slice(0, id.lastIndexOf('-'))}.md`);
+    if (!existsSync(path)) return false;
+    const part = readFileSync(path, 'utf8').split(/^(?=## [a-z0-9]+-\d+ —)/m).find((x) => x.startsWith(`## ${id} `));
+    return !!part && part.includes('\n### Generic form');
+  };
   for (const c of fresh) {
     const p = NEW_PROJECTS.find((x) => x.prefix === c.prefix);
     const canon = exampleHome.get(c.id);
-    // A card folded into an existing card leaves that card's examples file alone (it is not rewritten here).
-    if (existing.has(canon)) continue;
+    // A card folded into an existing card leaves that card's examples file alone. Its generic snippet is
+    // recorded in verdicts/snippets/aa-inherited.json when that card has none; prune.mjs then writes it.
+    if (existing.has(canon)) {
+      const g = c.examples.find((e) => e.generic);
+      if (g && !inherited[canon] && !hasGeneric(canon)) inherited[canon] = { before: g.before, after: g.after };
+      continue;
+    }
     for (const e of c.examples) {
       // One generic form per card: the canonical card keeps its own.
       if (e.generic && canon !== c.id) continue;
@@ -143,6 +158,7 @@ function main() {
     'the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card\'s examples with:\n' +
     `awk '/^## ${prefix}-NNN /{p=1;print;next} /^## /{p=0} p' ${prefix}.md\n\n`;
   for (const [prefix, parts] of exampleFiles(blocks)) writes.set(join(REFS, 'examples', `${prefix}.md`), header(prefix, parts.length) + parts.join('\n\n') + '\n');
+  writes.set(inheritedPath, JSON.stringify(inherited, null, 1) + '\n');
   const unshippedDir = join(ROOT, '.cache', 'work', 'examples-unshipped');
   for (const [prefix, parts] of exampleFiles(unshipped)) writes.set(join(unshippedDir, `${prefix}.md`), header(prefix, parts.length) + parts.join('\n\n') + '\n');
 

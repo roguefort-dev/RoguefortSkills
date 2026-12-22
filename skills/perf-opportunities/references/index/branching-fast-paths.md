@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (168 techniques)
+# Lens: branching-fast-paths (156 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -20,19 +20,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-043 | Check rare conditions once per slice, not every step | Testing for an external interrupt or pause request before every simulated instruction puts a load and branch in the innermost loop, though the condition changes rarely.
 - dolphin-045 | Stop a scan at a sentinel instead of checking every slot | Scanning a fixed-size array and testing each slot for "used" visits every slot even when only one or two are filled.
 - dolphin-047 | Test the common case first and let rare cases fall through | Checking for NaN on every float compare before the ordinary <, >, == tests puts the rare case on the hot path.
-- dolphin-057 | Test for the dominant case first in a generic slow path | When one specific input reaches a general handler far more often than the others, check for it first with an exact compare and return. (also: PCSX2)
 - dolphin-072 | Fold several range checks into one mask test | When the address regions you need to catch are marked by specific high bits, one `TEST addr, MASK` plus one branch replaces a chain of compares and jumps.
 - dolphin-099 | Dispatch on CPU features once, outside the loop | Checking a capability flag inside a per-pixel or per-vertex loop adds a load and a branch to every iteration, and the branch can stop the compiler from keeping constants in registers.
 - dolphin-118 | Guard an expensive slow path with cheap state tests | Leaving the fast path unconditionally "just in case" (for instance, to check for pending interrupts) costs the full exit every time.
 - dolphin-145 | Pair calls with returns so the CPU's return predictor works | CPUs predict `RET` targets with a hardware return-stack buffer, but only when every `RET` matches a `CALL`.
 - dolphin-148 | Store the result itself, not the flags derived from it | If several flags are cheap to derive from a value (zero, positive, negative), store the value lazily in a form where each flag test is a single instruction, rather than computing and packing flags with…
 - dolphin-158 | Narrow the slow path to exactly the inputs that need it | If an expensive fallback is needed only for a small, easily identified input class, test for that class with a couple of integer ops and send everything else down the fast path.
-- dolphin-194 | Range check with one unsigned compare | `lo <= x && x < hi` needs two compares and two branches. (also: DuckStation, FidelityFX, dav1d)
 - dolphin-205 | Test for rare inputs only when the result is rare | If an exceptional input always produces an exceptional output (NaN in gives NaN out), compute first and check the inputs only when the output is exceptional.
 - dolphin-267 | Replace per-field conditionals with bit arithmetic | "If bit i is set, add 1" over many flags is just a popcount of a mask.
 - dolphin-289 | Don't re-check on entry what the caller already checked | If every path into a routine has already tested a condition, a second test at the callee's entry is pure overhead.
 - dolphin-304 | Null object instead of null checks | If a pointer may be "nothing", install a do-nothing implementation instead of null.
-- dolphin-329 | Mirror guest calls with host call/return so the return predictor works | A JIT translating guest calls to plain jumps defeats the host's return-stack predictor.
 - duckstation-026 | Count up toward a deadline instead of updating two counters | Maintaining both "elapsed" and "remaining" counters doubles the stores on a very hot path.
 - duckstation-027 | Check rare conditions only where they can arise | A validity check on every iteration costs a compare and a branch each time.
 - duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one.
@@ -42,7 +39,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-101 | Decode addresses with masks instead of a switch | When address regions are aligned powers of two, a lookup can be done with AND, compare and shift.
 - duckstation-148 | Tell the compiler which branches are cold or impossible | Marking error and edge paths `[[unlikely]]` makes the compiler lay them out of line, so the hot path falls straight through and stays dense in the instruction cache. (also: Seastar)
 - duckstation-195 | Skip the read in read-modify-write when nothing will be kept | If the new value fully overwrites the destination (no blending, no masking, no partial lanes), the load of the old value is wasted bandwidth.
-- duckstation-277 | Make a dense switch provably exhaustive so it drops its bounds check | A switch over a small integer usually compiles to a jump table guarded by a range check plus a branch to `default`.
 - duckstation-290 | Guard expensive calls with the cheapest condition that makes them pointless | Before calling an eligibility check or bookkeeping hook, test the trivial condition under which its result can't matter.
 - duckstation-301 | Go branchless where the outcome is data-dependent and unpredictable | A saturation branch costs nothing when it's almost always taken one way, and about 15 cycles each time it mispredicts.
 - duckstation-312 | Early-out when an increment doesn't cross any threshold | The slow path in an accumulate-then-check routine is only needed when the new value crosses a boundary.
@@ -52,7 +48,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-079 | Compute with flag bits and comparison results instead of branching on them | Treat booleans as 0/1 integers: multiply or mask a constant by a condition, add comparison results into an index, OR several flag words before one test, and combine cheap side-effect-free tests with bitwise…
 - ffmpeg-081 | Test the loop's exit condition every N iterations, then back up to the exact point | When the termination test is a noticeable part of a tight iteration and overshooting is harmless and reversible, run N iterations unconditionally, test once, and on exit replay or rewind to find the exact…
 - ffmpeg-085 | Write unclamped results while OR-ing them together; redo with clamping only if a high bit appeared | When out-of-range values are rare, run the loop without saturation, accumulate the bitwise OR of all results, and test the accumulator once per row.
-- ffmpeg-086 | Clamp with min/max and saturating instructions instead of compares and widening | Express clipping as native min/max or saturating add/subtract, and place the clamp where it is cheapest: saturate the result once rather than limiting the input, and stay in the narrow element width rather… (also: dav1d)
+- ffmpeg-086 | Clamp with min/max and saturating instructions instead of compares and widening | Express clipping as native min/max or saturating add/subtract, and place the clamp where it is cheapest: saturate the result once rather than limiting the input, and stay in the narrow element width rather… (also: dav1d, Opus)
 - fftw-016 | Remove index wrapping from the inner loop | If a loop steps through a table with a stride and wraps around, first make the wrap branch-free.
 - ffx-016 | Accumulate a cheap indicator while loading and skip the heavy loop if it is zero | When a loop's result is the neutral value unless some input is non-zero, load all inputs first and add them up.
 - ffx-017 | Mirror the sampling order so the needed subset is always at the same place | If the relevant part of a neighbourhood depends on which side of the centre the sample falls, flip the order of rows and columns when loading.
@@ -83,21 +79,17 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-069 | Count budgets down so the sign flag is your exit test | If a budget counts up toward a limit, you need a compare against the limit. (also: jemalloc)
 - melonds-107 | Early-out for units that can't produce output | In a loop over many components, check cheaply whether each one can affect the result this tick, because it is disabled, powered down or degenerate, and skip it before any per-tick work.
 - melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. (also: Mesen2)
-- melonds-164 | Instruction dispatch through a table indexed by extracted opcode bits | Decoding an instruction with nested ifs and switches costs several dependent branches.
 - memchr-011 | Combine hit masks first, then extract a single position | To find the first position where any of several conditions holds, OR their bitmasks and count trailing zeros once.
 - memchr-012 | Choose the strategy once and store its function next to its data | When an object picks one of several algorithms at construction, store a function pointer together with an untagged union of the algorithm states.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.
-- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite)
+- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament)
 - mesen2-018 | Shape hot-loop control flow around the common case | Put the frequent case in the first branch, move rare code into a separate non-inlined function, and hoist calls that every branch makes.
 - mesen2-048 | Occupancy map to skip empty positions | If every output position has to search a small list of objects for one that covers it, mark the covered positions in a byte array once per row.
 - mesen2-054 | Answer "anything pending?" with a single mask test | If a status check loops over sources or calls a general query with a wildcard argument, store the state as bitmasks and test `active & ~disabled` directly.
-- mesen2-056 | Per-category "any?" flags before scanning a list | If a hook runs on every operation but only does something when a matching rule exists, keep a precomputed boolean for each operation category, or one summary flag over all fields of a request struct.
 - mesen2-084 | Move an optional effect from every producer into one post-pass | If every output path carries an "if effect enabled" branch inside its pixel loop, take the effect out into a single pass that runs after the main output and returns immediately when the effect is off.
 - mesen2-093 | Hoist loop-invariant mode checks out of pixel loops | A condition that cannot change during a loop, such as "brightness is at its default", should select between two copies of the loop instead of being tested per element.
 - mesen2-123 | Cache "is this hook overridden?" as a plain flag | A virtual hook that most subclasses leave empty still costs an indirect call on every invocation.
 - mesen2-135 | Count with bit arithmetic instead of if/else | When you count elements by category, extract each flag as a 0 or 1 value and add it.
-- mesen2-150 | Make instrumentation hooks cost one null check when disabled | Put tracing and debug hooks in force-inline wrappers that test a single pointer or flag before doing anything.
-- mesen2-154 | Keep one "next event" deadline and compare against it | Don't check many timers on every tick. Keep only the timestamp of the soonest pending event. The per-tick cost is one comparison, and the event handler sets the next deadline. (also: jemalloc, TigerBeetle)
 - mesen2-164 | Pre-filter conditional checks by category, and precompile the conditions | Keep one flag per operation type that says whether any rule could apply, and bail out right away when it is false.
 - mgba-002 | Hard-code the dominant case and check it first | Write separate code paths per mode instead of reading mode-dependent function pointers and variables on every step, and test the most common case with a single predictable branch before any general handling.
 - mgba-004 | Inline the step and unswitch the hot loop | Inline the per-iteration function, skip work an iteration won't use, and move invariant tests out of the loop by writing one loop per case.
@@ -109,7 +101,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-048 | Cheapest decisive test first; clamp rare limits after the loop | Order short-circuit conditions so the cheap, usually decisive test runs first.
 - mgba-074 | Unroll to the natural group size; handle the ragged edges separately | When data comes in fixed-size groups, split the loop into an unaligned prefix, an aligned unrolled body and a suffix.
 - mgba-076 | Batch known no-op steps; fall back to fine stepping only near a deadline | A state machine that steps through idle sub-states wastes a dispatch on each one.
-- mgba-091 | Let the common case exit before the general computation | Order the branches so the most frequent, cheap case returns before you enter loops or clamps that only rarer cases need.
 - mgba-120 | Remove checks that a later stage repeats | Go through inner loops looking for tests that something downstream already performs, and delete them.
 - mgba-126 | Compute shared expressions once and test before fetching | Compute a common subexpression a single time.
 - mgba-140 | Make calls before computing values you need afterwards | Any value that is live across a function call has to sit in a callee-saved register or be spilled to the stack.
@@ -125,7 +116,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-002 | Gate values with an AND mask instead of multiplying by 0 or 1 | If a per-channel on/off switch is stored as 0 or 1 and applied by multiplication, every sample pays for an integer multiply.
 - pcsx2-090 | Drop redundant masking when the address width already bounds it | If an address or index is already limited by its type or by the lookup that follows, an extra `& mask` with a conditional choice of mask adds a compare, a select and an AND to every access for nothing.
 - pcsx2-105 | Dedicated handler for the most frequent input shape | Measure which input format dominates, and give it a straight-line handler that decodes the whole record at once instead of going through per-field generic dispatch.
-- pcsx2-136 | Keep diagnostics out of release hot paths | A check that runs once per item multiplies its cost by the item count, even when it never fires. (also: TigerBeetle, FFmpeg)
 - pcsx2-176 | Use scalar compares for short early-exit searches | A SIMD compare, movemask and test sequence has latency and blocks compare/branch fusion.
 - pcsx2-178 | Inline small helpers so duplicate checks merge | A helper that returns a sentinel, followed by a caller that tests the sentinel, does the same check twice.
 - pcsx2-252 | Inline a rare-case check as a branchless compare | Calling a helper only to test whether two inputs match a magic pair costs a call, argument setup and register saves on every execution.
@@ -152,19 +142,17 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-034 | Pick the specialized routine once, outside the hot loop | If a slower general case is needed only under some condition, keep the fast routine as the default and switch to the slower one when the condition holds, choosing once per batch (per frame or per scanline).
 - snes9x-043 | Return early on writes that change nothing | If writing a control register sets off expensive recomputation (rescheduling timers, rebuilding derived state), compare the new value with the stored one and return when they match. (also: FFmpeg)
 - snes9x-059 | Give hot, narrow access paths their own accessor | If a generic read or write routine checks for special regions (I/O, overlays), every access pays for those checks even when the address can never land there.
-- snes9x-063 | Replace a periodic modulo with a counter that resets | If a counter is only ever incremented in one place, "every Nth time" can be tested with `++n == N` followed by `n = 0`, not with `n % N == 0`.
 - snes9x-064 | Use count-leading-zeros instead of a shift loop to normalise | Normalising a fixed-point number (shifting left until the top bit is set and counting the shifts) is a data-dependent loop.
 - snes9x-099 | Swap the whole dispatch table when a mode bit changes | If a few rarely-changing mode flags alter what many handlers do, build one specialized handler table per mode combination and switch a single table pointer when a flag changes.
 - snes9x-101 | Pair every fast handler with a general fallback | Write each operation twice: a fast version that assumes the common preconditions hold, and a slow version that checks everything.
 - snes9x-111 | Classify by bit tests instead of range comparisons | When the region boundaries line up with bit patterns, classify an address with a few AND masks (and an add that turns a range into one bit) instead of a table or chained range comparisons.
-- snes9x-117 | Detect idle spin loops and skip to the next event | Programs often busy-wait by re-reading a memory location in a tight loop.
 - snes9x-122 | Remember "empty" so whole items can be skipped | While decoding or building an item, OR all of its data together and record whether the result was zero.
 - snes9x-129 | Swap the lookup table instead of testing a flag per element | If a mode only changes what a per-element lookup returns, point the lookup at a different table (for example an all-black palette) instead of testing the mode for each element.
 - snes9x-138 | Skip passes whose output cannot be seen | Before running an expensive stage, check cheaply whether its result can affect the output, and skip it if not.
 - snes9x-140 | Resumable unrolled loops via switch-into-loop | When a loop body is a fixed cycle of N steps that may stop at any step and resume later, unroll the cycle inside a `do` loop and jump into it with a `switch` on the saved step index (Duff's device).
 - snes9x-151 | Branch-free clamp to a signed 16-bit range | Check for overflow by casting to the narrow type and comparing.
 - volk-005 | Turn sign-threshold slicing into compare masks narrowed to bytes | When a loop writes 1 or 0 depending on a comparison, store the comparison result directly instead of branching between two stores.
-- volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant.
+- volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant. (also: PCSX2, DuckStation)
 - wgn-004 | Rank a few values by counting pairwise comparisons instead of sorting them | For a handful of items, item k's rank is the number of others it exceeds. (also: FastNoiseLite)
 - wgn-005 | Get the opposite mask and the sign from values already computed | Two complementary conditions need one comparison: the other mask is one minus the first.
 - wgn-006 | Find the two smallest values with lane-wise min and max instead of a sort | To extract the smallest and second-smallest of several vectors, take lane-wise minima and maxima to discard values that cannot be either, then finish with a few swaps within the last vector.

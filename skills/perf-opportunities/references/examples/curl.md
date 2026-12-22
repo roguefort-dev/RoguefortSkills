@@ -1,4 +1,4 @@
-# Before/after examples for curl cards (98 cards)
+# Before/after examples for curl cards (95 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
@@ -1816,6 +1816,59 @@ all-local:
 	@@PERL@ $(top_srcdir)/lib/checksrc.pl -D$(top_srcdir)/lib $(CSOURCES) $(HHEADERS)
 ```
 
+### curl 2100d9fde2 2023-10-05 · `CMake/Platforms/WindowsCache.cmake`
+Signal: the build configuration step runs a compile-and-link feature probe for every header, function and type, even on a platform where the answers are fixed and well known, so each run pays seconds per probe
+Source: https://github.com/curl/curl/commit/2100d9fde2 (curl)
+Before:
+```cmake
+# CMakeLists.txt: probes run on Windows too
+check_include_file_concat("windows.h"      HAVE_WINDOWS_H)
+check_include_file_concat("ws2tcpip.h"     HAVE_WS2TCPIP_H)
+check_include_file_concat("idn2.h"         HAVE_IDN2_H)
+check_symbol_exists(getaddrinfo  "${CURL_INCLUDES}" HAVE_GETADDRINFO)
+check_symbol_exists(inet_pton    "${CURL_INCLUDES}" HAVE_INET_PTON)
+/* ... */
+
+# WindowsCache.cmake: only a partial set pre-filled
+if(MINGW)
+  set(HAVE_SNPRINTF 1)
+  set(HAVE_UNISTD_H 1)
+  set(HAVE_INTTYPES_H 1)
+endif()
+```
+After:
+```cmake
+# WindowsCache.cmake: known answers pre-filled, probes then skip them
+if(MINGW)
+  set(HAVE_SNPRINTF 1)
+  set(HAVE_UNISTD_H 1)
+  set(HAVE_LIBGEN_H 1)
+  set(HAVE_STDINT_H 1)
+  set(HAVE_STDBOOL_H 1)
+  set(HAVE_STRCASECMP 1)
+  set(HAVE_GETTIMEOFDAY 1)
+  /* ... */
+endif()
+set(HAVE_SOCKETPAIR 0)
+set(HAVE_PIPE 0)
+set(HAVE_IF_NAMETOINDEX 0)
+set(HAVE_GETPEERNAME 1)
+/* ... */
+
+# CMakeLists.txt: OS-version-dependent answers derived once
+if(HAVE_WIN32_WINNT STRLESS "0x0600")
+  set(HAVE_INET_NTOP 0)
+  set(HAVE_INET_PTON 0)
+else()
+  set(HAVE_INET_NTOP 1)
+  set(HAVE_INET_PTON 1)
+endif()
+# idn2.h only probed when the library was found
+if(HAVE_LIBIDN2)
+  check_include_file_concat("idn2.h" HAVE_IDN2_H)
+endif()
+```
+
 ## curl-048 — Drop per-node pointers no operation needs; store small indices or tags instead
 
 ### curl 069f9d066e 2025-02-16 · `lib/hash.c` · `Curl_hash_pick`
@@ -1991,113 +2044,6 @@ void Curl_expire(struct Curl_easy *data, time_t milli, expire_id id)
     /* ... */
   }
 }
-```
-
-## curl-053 — Grow buffers geometrically, with a hard ceiling
-
-### Generic form
-Before:
-```text
-append(data):
-    need = length + data.size
-    if need > capacity: reallocate(need)      // copies everything on each append
-```
-After:
-```text
-append(data):
-    need = length + data.size
-    if need > MAX: fail
-    if need > capacity: reallocate(min(MAX, max(need, capacity * 2)))
-```
-
-### curl d3f9b2a490 2000-10-03 · `lib/sendf.c` · `add_buffer`
-Signal: a request is emitted as many small formatted writes straight to the socket, one per header or field, with no growable buffer to collect them.
-Source: https://github.com/curl/curl/commit/d3f9b2a490 (curl)
-Before:
-```c
-sendf(data->firstsocket, data,
-      "%s %s HTTP/1.0\r\n%s%s%s%s%s%s%s%s%s",
-      request, ppath, /* ... header strings ... */);
-
-while(co) {
-  if(co->value && strlen(co->value)) {
-    if(0 == count)
-      sendf(data->firstsocket, data, "Cookie:");
-    sendf(data->firstsocket, data,
-          "%s%s=%s", count?"; ":"", co->name, co->value);
-    count++;
-  }
-  co = co->next;
-}
-if(count)
-  sendf(data->firstsocket, data, "\r\n");
-```
-After:
-```c
-req_buffer = add_buffer_init();
-add_bufferf(req_buffer,
-            "%s %s HTTP/1.0\r\n%s%s%s%s%s%s%s%s%s",
-            request, ppath, /* ... header strings ... */);
-while(co) {
-  /* ... */
-  add_bufferf(req_buffer,
-              "%s%s=%s", count?"; ":"", co->name, co->value);
-  co = co->next;
-}
-if(count)
-  add_buffer(req_buffer, "\r\n", 2);
-/* ... later: add_buffer_send(sockfd, conn, req_buffer) in one shot */
-
-CURLcode add_buffer(send_buffer *in, void *inptr, size_t size)
-{
-  if(size > 0) {
-    if(!in->buffer ||
-       ((in->size_used + size) > (in->size_max - 1))) {
-      new_size = (in->size_used+size)*2;
-      if(in->buffer)
-        new_rb = (char *)realloc(in->buffer, new_size);
-      else
-        new_rb = (char *)malloc(new_size);
-      if(!new_rb)
-        return CURLE_OUT_OF_MEMORY;
-      in->buffer = new_rb;
-      in->size_max = new_size;
-    }
-    memcpy(&in->buffer[in->size_used], inptr, size);
-    in->size_used += size;
-  }
-  return CURLE_OK;
-}
-```
-
-### curl 3acd1146f9 2008-09-05 · `lib/sendf.c` · `Curl_client_write`
-Signal: an accumulating buffer grows on every append by allocating a new block of the exact new size, copying all old contents into it and freeing the old block.
-Source: https://github.com/curl/curl/commit/3acd1146f9 (curl)
-Before:
-```c
-newlen = len + data->state.tempwritesize;
-newptr = malloc(newlen);
-if(!newptr)
-  return CURLE_OUT_OF_MEMORY;
-/* copy the previously held data to the new area */
-memcpy(newptr, data->state.tempwrite, data->state.tempwritesize);
-/* copy the new data to the end of the new area */
-memcpy(newptr + data->state.tempwritesize, ptr, len);
-/* free the old data */
-free(data->state.tempwrite);
-data->state.tempwrite = newptr;
-data->state.tempwritesize = newlen;
-```
-After:
-```c
-newlen = len + data->state.tempwritesize;
-newptr = realloc(data->state.tempwrite, newlen);
-if(!newptr)
-  return CURLE_OUT_OF_MEMORY;
-/* copy the new data to the end of the new area */
-memcpy(newptr + data->state.tempwritesize, ptr, len);
-data->state.tempwrite = newptr;
-data->state.tempwritesize = newlen;
 ```
 
 ## curl-060 — Retain capacity across uses; release on idle only when memory, not CPU, is the constraint
@@ -3222,6 +3168,26 @@ copy_header_external(hs, index, amount, pick, &data->state.headerout[1]);
 
 ## curl-088 — Move data in runs, not one byte at a time
 
+### Generic form
+Before:
+```text
+while src < end:
+  b = read_byte(src)
+  write_byte(dst, b)
+  if b == MARKER: handle_escape()
+```
+After:
+```text
+run_start = src
+while src < end:
+  if peek(src) == MARKER:
+    src += 1
+    copy_block(dst, run_start, src - run_start)   # run includes the marker
+    handle_escape(); run_start = src
+  else: src += 1
+copy_block(dst, run_start, src - run_start)
+```
+
 ### curl 48e196426b 2026-09-01 · `lib/escape.c` · `curl_easy_escape`
 Signal: a string encode/decode loop handles one byte per iteration, appending each byte through a growable-buffer call even when long stretches need no transformation.
 Source: https://github.com/curl/curl/commit/48e196426b (curl)
@@ -3538,38 +3504,6 @@ After:
       (amount/(span_ms/1000.0));
   else
     data->progress.current_speed = amount*1000/span_ms;
-}
-```
-
-## curl-093 — Inline one-load helpers across translation units
-
-### curl bb8ec5eb65 2026-08-25 · `lib/strcase.h` · `Curl_raw_toupper`
-Signal: a helper whose whole body is one lookup in a file-private table, defined out of line in another source file and called per byte from comparison loops elsewhere
-Source: https://github.com/curl/curl/commit/bb8ec5eb65 (curl)
-Before:
-```c
-/* strcase.c */
-static const unsigned char touppermap[256] = { /* ... */ };
-
-char Curl_raw_toupper(char in)
-{
-  return (char)touppermap[(unsigned char)in];
-}
-
-/* strcase.h */
-char Curl_raw_toupper(char in);
-```
-After:
-```c
-/* strcase.c */
-const unsigned char Curl_touppermap[256] = { /* ... */ };
-
-/* strcase.h */
-extern const unsigned char Curl_touppermap[256];
-
-static CURL_INLINE char Curl_raw_toupper(char in)
-{
-  return (char)Curl_touppermap[(unsigned char)in];
 }
 ```
 
@@ -3931,6 +3865,24 @@ static int http_should_fail(struct connectdata *conn)
 ```
 
 ## curl-110 — Compile out diagnostic strings and the work that only feeds them
+
+### Generic form
+Before:
+```text
+log(ctx, format, args):
+  if not ctx.logging: return
+  ...
+log(ctx, "bad size %d", compute_size(x))   // still computed
+```
+After:
+```text
+if BUILD_LOGGING:
+  log(ctx, format, args) = real implementation
+else:
+  macro log(...) = nothing        // arguments vanish
+  default_callback = null
+// arguments must have no side effects
+```
 
 ### curl 710e370c34 2004-11-11 · `lib/sendf.h` · `curl_easy_strerror`
 Signal: verbose logging calls and large error-message switch tables compiled into every build, with no option to drop the strings and argument evaluation in minimal builds
@@ -4320,61 +4272,6 @@ After:
     flags_opt_all="-O -O0 -O1 -O2 -Os -O3 -O4"
     flags_opt_yes="-O2"
     flags_opt_off="-O0"
-```
-
-## curl-120 — Make configuration and builds fast: seed known answers, probe less, compile once, batch tools
-
-### curl 2100d9fde2 2023-10-05 · `CMake/Platforms/WindowsCache.cmake`
-Signal: the build configuration step runs a compile-and-link feature probe for every header, function and type, even on a platform where the answers are fixed and well known, so each run pays seconds per probe
-Source: https://github.com/curl/curl/commit/2100d9fde2 (curl)
-Before:
-```cmake
-# CMakeLists.txt: probes run on Windows too
-check_include_file_concat("windows.h"      HAVE_WINDOWS_H)
-check_include_file_concat("ws2tcpip.h"     HAVE_WS2TCPIP_H)
-check_include_file_concat("idn2.h"         HAVE_IDN2_H)
-check_symbol_exists(getaddrinfo  "${CURL_INCLUDES}" HAVE_GETADDRINFO)
-check_symbol_exists(inet_pton    "${CURL_INCLUDES}" HAVE_INET_PTON)
-/* ... */
-
-# WindowsCache.cmake: only a partial set pre-filled
-if(MINGW)
-  set(HAVE_SNPRINTF 1)
-  set(HAVE_UNISTD_H 1)
-  set(HAVE_INTTYPES_H 1)
-endif()
-```
-After:
-```cmake
-# WindowsCache.cmake: known answers pre-filled, probes then skip them
-if(MINGW)
-  set(HAVE_SNPRINTF 1)
-  set(HAVE_UNISTD_H 1)
-  set(HAVE_LIBGEN_H 1)
-  set(HAVE_STDINT_H 1)
-  set(HAVE_STDBOOL_H 1)
-  set(HAVE_STRCASECMP 1)
-  set(HAVE_GETTIMEOFDAY 1)
-  /* ... */
-endif()
-set(HAVE_SOCKETPAIR 0)
-set(HAVE_PIPE 0)
-set(HAVE_IF_NAMETOINDEX 0)
-set(HAVE_GETPEERNAME 1)
-/* ... */
-
-# CMakeLists.txt: OS-version-dependent answers derived once
-if(HAVE_WIN32_WINNT STRLESS "0x0600")
-  set(HAVE_INET_NTOP 0)
-  set(HAVE_INET_PTON 0)
-else()
-  set(HAVE_INET_NTOP 1)
-  set(HAVE_INET_PTON 1)
-endif()
-# idn2.h only probed when the library was found
-if(HAVE_LIBIDN2)
-  check_include_file_concat("idn2.h" HAVE_IDN2_H)
-endif()
 ```
 
 ## curl-121 — Profile and fix the test harness like production code

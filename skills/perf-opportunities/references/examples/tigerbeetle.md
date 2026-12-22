@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (9 cards)
+# Before/after examples for tigerbeetle cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -23,6 +23,24 @@ while key != END:
     while n > 0:                         // log2(K) compares, always
         if loser_key[n] < key: swap (key, id) with (loser_key[n], loser_id[n])   // branch-free
         n = n / 2
+```
+
+## tigerbeetle-005 — Sort fixed-width integer keys with an LSD radix sort that skips trivial passes
+
+### Generic form
+Before:
+```text
+sort(items, compare_by_key)                # n log n indirect calls
+```
+After:
+```text
+count[4][256] = 0
+for it in items:
+    for b in 0..4: count[b][byte b of it.key] += 1
+turn each count[b] into starting offsets
+for b in 0..4:                             # 4 stable scatter passes
+    for it in src: dst[offset[b][byte b of it.key]++] = it
+    swap(src, dst)
 ```
 
 ## tigerbeetle-011 — Eytzinger (BFS-order) search layouts, and deleting them when a simpler scan catches up
@@ -96,6 +114,31 @@ return none
 // no benefit when every run spans the whole key range
 ```
 
+## tigerbeetle-035 — Process whole blocks in tight loops, and emit only full blocks
+
+### Generic form
+Before:
+```text
+while true:
+    check both inputs are ready          // calls per value
+    x = a.peek();  y = b.peek()
+    if both ended: stop
+    emit the smaller;  advance its iterator
+```
+After:
+```text
+x = empty;  y = empty                    // resident slices
+loop:
+    if x is empty: load the next block of a into x
+    if y is empty: load the next block of b into y
+    if either input has ended: copy all that is left of the other in bulk;  stop
+    i = 0;  j = 0
+    while i < length(x) and j < length(y):      // no calls, no I/O checks
+        if x[i] <= y[j]: emit x[i];  i += 1
+        else:            emit y[j];  j += 1
+    x = x[i..];  y = y[j..]
+```
+
 ## tigerbeetle-067 — Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it
 
 ### Generic form
@@ -161,6 +204,19 @@ i=0; do {
 } while (++i<B);
 ```
 
+## tigerbeetle-100 — Do not pay for locks you do not need: skip unused mutexes, test before swapping
+
+### Generic form
+Before:
+```text
+allocator = create()           // locks per call
+```
+After:
+```text
+allocator = create(EXTERNALLY_SYNCHRONIZED)
+// all calls come from the owning thread
+```
+
 ## tigerbeetle-130 — Track free space with a two-level bitmap sized to the configured limit
 
 ### Generic form
@@ -184,29 +240,20 @@ allocate:
 release(block): set its free bit and its shard's summary bit
 ```
 
-## tigerbeetle-136 — Merge over resident slices, not through per-value iterators
+## tigerbeetle-142 — Batch at the edge with a time-or-count window
 
 ### Generic form
 Before:
 ```text
-while true:
-    check both inputs are ready          // calls per value
-    x = a.peek();  y = b.peek()
-    if both ended: stop
-    emit the smaller;  advance its iterator
+on each outgoing packet: http_post(packet)
 ```
 After:
 ```text
-x = empty;  y = empty                    // resident slices
-loop:
-    if x is empty: load the next block of a into x
-    if y is empty: load the next block of b into y
-    if either input has ended: copy all that is left of the other in bulk;  stop
-    i = 0;  j = 0
-    while i < length(x) and j < length(y):      // no calls, no I/O checks
-        if x[i] <= y[j]: emit x[i];  i += 1
-        else:            emit y[j];  j += 1
-    x = x[i..];  y = y[j..]
+on each outgoing packet:
+    pending.append(packet); count += 1
+    if count >= flush_interval (default 10) or packet must go out now:
+        http_post(pending); pending.clear(); count = 0
+on close: if count > 0: http_post(pending)
 ```
 
 ## tigerbeetle-164 — Use a fixed-memory histogram for latency percentiles

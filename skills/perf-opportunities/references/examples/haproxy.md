@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (26 cards)
+# Before/after examples for haproxy cards (32 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -22,6 +22,24 @@ b = random(0..n-1)
 if b >= a: b += 1               # two distinct draws
 return b if load[b] < load[a] else a
 # near-minimal load, not always the minimum
+```
+
+## haproxy-007 — Engineer hash tables: measured multipliers, short probes, per-key probe steps
+
+### Generic form
+Before:
+```text
+i = digest[0] mod size
+while occupied(i) and key(i) != k:
+    i = (i + 1) mod size
+```
+After:
+```text
+i    = digest[0] mod size          # size is prime
+step = 1 + digest[1] mod (size - 1)
+while occupied(i) and key(i) != k:
+    i = i + step
+    if i >= size: i = i - size
 ```
 
 ## haproxy-009 — Look up fixed key sets with a perfect hash or a length-bucketed table
@@ -75,6 +93,31 @@ expiry, for the earliest t with t.key <= now:
     else: fire(t)
 ```
 
+## haproxy-023 — Give long operations a per-call budget and make them yield
+
+### Generic form
+Before:
+```text
+function on_frame():
+    if settings_changed:
+        for y in 0..height: compute_row(y)     # blocks the interface
+        upload(image)
+        settings_changed = false
+```
+After:
+```text
+function on_frame():
+    if settings_changed:
+        next_row = 0; running = true; settings_changed = false
+    if not running: return
+    start = now()
+    while next_row < height:
+        compute_row(next_row); next_row += 1
+        if next_row % 8 == 0 and now() - start >= 80 ms: break
+    if next_row == height:
+        upload(image); running = false
+```
+
 ## haproxy-036 — Derive values when read instead of maintaining them on every write
 
 ### Generic form
@@ -93,6 +136,26 @@ on write(v):
 on read(i):
     return derive(source[i], input)   // compute just the value asked for
 // best when one value can be derived without building the whole table
+```
+
+## haproxy-037 — Order checks by cost: cheap rejection before expensive work
+
+### Generic form
+Before:
+```text
+for entry in entries:
+    info = stat(entry)                        # I/O for every entry
+    if info.size > limit: continue
+    if ignored_by_name(entry.name): continue
+    process(entry)
+```
+After:
+```text
+for entry in entries:
+    if ignored_by_name(entry.name): continue  # memory only
+    info = stat(entry)
+    if info.size > limit: continue
+    process(entry)
 ```
 
 ## haproxy-042 — Pay once at ingest: index, canonicalize and parse a single time
@@ -165,6 +228,26 @@ struct CELTMode {
 };
 ```
 
+## haproxy-051 — Size storage to what is actually used: unions, real bounds, no worst-case arrays
+
+### Generic form
+Before:
+```text
+struct Worker:
+  pointer levels        // separate heap blocks
+  pointer edge_pixels
+  pointer blend_input
+```
+After:
+```text
+struct Worker:
+  union scratch aligned(64):
+    struct { levels }                 // parse step
+    struct { edge_pixels, filtered }  // predict step
+    struct { blend_input, mask }      // combine step
+// each step initialises what it reads
+```
+
 ## haproxy-059 — Typed free-list pools, with pools of similar size merged
 
 ### Generic form
@@ -180,6 +263,145 @@ get():
     p = free_head;  free_head = p.next        // link lives in the freed object
     return p
 put(p): p.next = free_head;  free_head = p
+```
+
+## haproxy-070 — Produce directly into the final destination; remove intermediate buffers
+
+### Generic form
+Before:
+```text
+size = decode(block, staging)
+copy(dst, o, staging, 0, size)          # every byte moves twice
+o = o + size
+```
+After:
+```text
+if room >= MAX_BLOCK:
+  o = o + decodeAt(block, dst, o)       # final location
+else:
+  size = decode(block, staging)
+  copy(dst, o, staging, 0, size)        # flushed in parts if needed
+  o = o + size
+```
+
+### liquid-dsp aeb381fcf 2011-10-25 · `src/fec/src/fec_secded.c` · `fec_secded7264_decode_symbol`
+Signal: a per-item routine that computes a full intermediate array, copies part of it to a second temporary array, then copies that to the output.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/aeb381fcf (MIT)
+Before:
+```c
+// compute estimated transmit vector
+v_hat[0] = _sym_enc[0] ^ e_hat[0];
+v_hat[1] = _sym_enc[1] ^ e_hat[1];
+v_hat[2] = _sym_enc[2] ^ e_hat[2];
+// estimated original message (last 64 bits)
+m_hat[0] = v_hat[1];
+m_hat[1] = v_hat[2];
+// copy and return
+_sym_dec[0] = m_hat[0];
+_sym_dec[1] = m_hat[1];
+```
+After:
+```c
+// first element holds the parity bits, so skip it
+_sym_dec[0] = _sym_enc[1] ^ e_hat[1];
+_sym_dec[1] = _sym_enc[2] ^ e_hat[2];
+```
+
+### liquid-dsp 5980d7fc4 2012-04-17 · `sandbox/fft_recursive_test.c` · `fft_recursion`
+Signal: a loop that writes results row-wise into a temporary matrix, immediately followed by a nested loop whose only job is to copy that matrix transposed into the output.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/5980d7fc4 (MIT)
+Before:
+```c
+for (i=0; i<p; i++) {
+    for (k=0; k<q; k++) t0[k] = _x[q*i+k];
+    fft_recursion(q, t0, t1, _dir);
+    // copy
+    for (k=0; k<q; k++)
+        _x[q*i+k] = t1[k];
+}
+
+// transpose...
+for (i=0; i<p; i++) {
+    for (k=0; k<q; k++)
+        _y[k*p+i] = _x[i*q+k];
+}
+```
+After:
+```c
+for (i=0; i<p; i++) {
+    for (k=0; k<q; k++) t0[k] = _x[q*i+k];
+    fft_recursion(q, t0, t1, _dir);
+    // copy and transpose
+    for (k=0; k<q; k++)
+        _y[k*p+i] = t1[k];
+}
+```
+
+### Opus dbeb86fd 2011-08-15 · `libcelt/celt.c` · `compute_inv_mdcts`
+Signal: A loop that copies every B-th element of an interleaved buffer into a temporary array solely to pass that temporary to a function that then reads it sequentially once.
+Source: https://github.com/xiph/opus/commit/dbeb86fd (BSD-3-Clause)
+Before:
+```c
+ALLOC(tmp, N, opus_val32);
+for (b=0;b<B;b++)
+{
+   /* De-interleaving the sub-frames */
+   for (j=0;j<N2;j++)
+      tmp[j] = X[(j*B+b)+c*N2*B];
+   clt_mdct_backward(&mode->mdct, tmp, x+N2*b, mode->window, overlap, shift);
+}
+/* in clt_mdct_backward pre-rotate: */
+const kiss_fft_scalar *xp1 = in;
+const kiss_fft_scalar *xp2 = in+N2-1;
+for (i=0;i<N4;i++) { /* ... use *xp1, *xp2 ... */ xp1+=2; xp2-=2; }
+```
+After:
+```c
+for (b=0;b<B;b++)
+{
+   /* IMDCT on the interleaved the sub-frames */
+   clt_mdct_backward(&mode->mdct, &X[b+c*N2*B], x+N2*b, mode->window, overlap, shift, B);
+}
+/* in clt_mdct_backward pre-rotate: */
+const kiss_fft_scalar *xp1 = in;
+const kiss_fft_scalar *xp2 = in+stride*(N2-1);
+for (i=0;i<N4;i++) { /* ... use *xp1, *xp2 ... */ xp1+=2*stride; xp2-=2*stride; }
+```
+
+### Opus 783ad767 2016-06-16 · `celt/celt_lpc.c` · `celt_fir_c`
+Signal: a filter function that allocates a temporary buffer each call, copies saved state and the whole input into it, and copies the tail back out to the state array.
+Source: https://github.com/xiph/opus/commit/783ad767 (BSD-3-Clause)
+Before:
+```c
+void celt_fir_c(const opus_val16 *_x, const opus_val16 *num, opus_val16 *_y,
+                int N, int ord, opus_val16 *mem, int arch)
+{
+   VARDECL(opus_val16, x);
+   ALLOC(x, N+ord, opus_val16);
+   for(i=0;i<ord;i++) x[i] = mem[ord-i-1];
+   for (i=0;i<N;i++)  x[i+ord] = _x[i];
+   for(i=0;i<ord;i++) mem[i] = _x[N-i-1];
+   for (i=0;i<N-3;i+=4) {
+      opus_val32 sum[4]={0,0,0,0};
+      xcorr_kernel(rnum, x+i, sum, ord, arch);
+      _y[i] = SATURATE16(ADD32(EXTEND32(_x[i]), PSHR32(sum[0], SIG_SHIFT)));
+      /* ... */
+   }
+}
+```
+After:
+```c
+/* caller guarantees x[-ord..-1] holds the history */
+void celt_fir_c(const opus_val16 *x, const opus_val16 *num, opus_val16 *y,
+                int N, int ord, int arch)
+{
+   for (i=0;i<N-3;i+=4) {
+      opus_val32 sum[4]={0,0,0,0};
+      xcorr_kernel(rnum, x+i-ord, sum, ord, arch);
+      y[i] = SATURATE16(ADD32(EXTEND32(x[i]), PSHR32(sum[0], SIG_SHIFT)));
+      /* ... */
+   }
+}
 ```
 
 ## haproxy-076 — Create hot-path resources at startup instead of lazily under a lock
@@ -257,6 +479,27 @@ for key in keys:
     use(last_val)
 on remove(key): if key == last_key: last_key = none
 // pays off for runs of equal keys; no gain when keys alternate
+```
+
+## haproxy-085 — Lay out branches for the common case, and verify hints by measurement
+
+### Generic form
+Before:
+```text
+while k < n:
+  if a[k] == b[k]:
+    k = k + 1
+    continue              # some compilers read this as "unlikely"
+  return k
+return n
+```
+After:
+```text
+while k < n:
+  if a[k] != b[k]:        # the exit is the branch
+    return k
+  k = k + 1               # the common path falls through
+return n
 ```
 
 ## haproxy-086 — Scan several bytes per instruction with SWAR word tricks
@@ -389,87 +632,41 @@ while (colCnt > 0u) {
 }
 ```
 
-## haproxy-093 — Keep values in locals so the compiler can keep them in registers
+## haproxy-091 — Move small, fixed-size data with direct loads and stores, not generic calls
 
-### Opus c8ce2ef3 2012-10-25 · `celt/celt.c` · `deemphasis`
-Signal: a hot loop that stores through one pointer and reads constants through another pointer parameter on every iteration.
-Source: https://github.com/xiph/opus/commit/c8ce2ef3 (BSD-3-Clause)
+### Generic form
 Before:
-```c
-static void deemphasis(celt_sig *in[], opus_val16 *pcm, int N, int C,
-      int downsample, const opus_val16 *coef, celt_sig *mem, celt_sig *scratch)
-{
-   /* ... */
-   for (j=0;j<N;j++)
-   {
-      celt_sig tmp = x[j] + m;
-      m = MULT16_32_Q15(coef[0], tmp)
-        - MULT16_32_Q15(coef[1], x[j]);
-      tmp = SHL32(MULT16_32_Q15(coef[3], tmp), 2);
-      scratch[j] = tmp;
-   }
-}
+```text
+block_copy(window + 512, window, 32 floats)          # call, size dispatch
+for i in 0..len: dst[i] = dst[i - distance]          # LZ match, byte by byte
 ```
 After:
-```c
-static void deemphasis(celt_sig *in[], opus_val16 *pcm, int N, int C,
-      int downsample, const opus_val16 *coef, celt_sig *mem, celt_sig *scratch)
-{
-   opus_val16 coef0 = coef[0], coef1 = coef[1];
-   /* ... */
-   opus_val16 coef3 = coef[3];
-   for (j=0;j<N;j++)
-   {
-      celt_sig tmp = x[j] + m;
-      m = MULT16_32_Q15(coef0, tmp)
-        - MULT16_32_Q15(coef1, x[j]);
-      tmp = SHL32(MULT16_32_Q15(coef3, tmp), 2);
-      scratch[j] = tmp;
-   }
-}
+```text
+8 aligned 16-byte vector loads + 8 stores                # unrolled, no call
+if distance == 1: fill(dst, dst[-1], len)
+elif distance == 2 or 4: build 32-bit repeating pattern; store words
+elif distance == 3: build 12-byte repeating pattern; store three words at a time
+else (distance > 4): copy 32 bits at a time; plain loop for len < 16
 ```
 
-### Opus 86da2c8b 2011-03-11 · `libcelt/rate.c` · `compute_allocation`
-Signal: A loop body that does several read-modify-write steps on a[j] through a pointer while also reading other arrays through pointers that the compiler cannot prove are distinct.
-Source: https://github.com/xiph/opus/commit/86da2c8b (BSD-3-Clause)
+## haproxy-097 — Classify bytes with small lookup tables, and keep the tables small
+
+### Generic form
 Before:
-```c
-for (j=end;j-->start;)
-{
-   int N = m->eBands[j+1]-m->eBands[j];
-   bits1[j] = C*N*m->allocVectors[mid*len+j]<<LM>>2;
-   if (bits1[j] > 0)
-      bits1[j] = IMAX(0, bits1[j] + trim_offset[j]);
-   bits1[j] += offsets[j];
-   if (bits1[j] >= thresh[j] || done)
-   {
-      done = 1;
-      psum += IMIN(bits1[j], cap[j]);
-   } else {
-      if (bits1[j] >= C<<BITRES)
-         psum += C<<BITRES;
-   }
-}
+```text
+function is_info_marker(m):
+    if m == A or m == B or m == C or m == D or m == E: return false
+    return m > BASE
+function hex_value(c):
+    if c in '0'..'9': return c - '0'
+    if c in 'a'..'f': return c - 'a' + 10 ...
 ```
 After:
-```c
-for (j=end;j-->start;)
-{
-   int bitsj;
-   int N = m->eBands[j+1]-m->eBands[j];
-   bitsj = C*N*m->allocVectors[mid*len+j]<<LM>>2;
-   if (bitsj > 0)
-      bitsj = IMAX(0, bitsj + trim_offset[j]);
-   bitsj += offsets[j];
-   if (bitsj >= thresh[j] || done)
-   {
-      done = 1;
-      psum += IMIN(bitsj, cap[j]);
-   } else {
-      if (bitsj >= C<<BITRES)
-         psum += C<<BITRES;
-   }
-}
+```text
+function is_info_marker(m):
+    return m < BASE ? false : MARKER_TABLE[m & 255]
+function hex_value(c):
+    return HEX_TABLE[c]                  # 255 means "not a hex digit"
 ```
 
 ## haproxy-103 — Give each thread its own copy; combine only on the rare read
@@ -488,35 +685,6 @@ on event, thread t:
     slot[t] = slot[t] + 1            // only t writes it: relaxed load + store
 read (rare): return sum of slot[t] for all t
 // loses to one shared atomic when the total is read on every event
-```
-
-## haproxy-104 — Split a hot shared structure into hash-selected shards with their own locks
-
-### Generic form
-Before:
-```text
-lock(m);  table[key] += v;  unlock(m)
-```
-After:
-```text
-s = hash(key) >> (bits - SHARD_BITS)
-lock(shard[s].m)                     // each shard on its own cache line
-shard[s].table[key] += v
-unlock(shard[s].m)
-```
-
-## haproxy-106 — Give per-thread data and contended locks their own cache lines
-
-### Generic form
-Before:
-```text
-counts = array[threads] of 8-byte counters    // several threads share a line
-thread t: counts[t] += 1
-```
-After:
-```text
-counts = array[threads] of { counter, padding up to 64 or 128 bytes }
-thread t: counts[t].counter += 1
 ```
 
 ## haproxy-108 — Read before writing shared memory; write only on a real change
@@ -562,22 +730,21 @@ After:
 atomic_add(x, 1)                     // one instruction, never retries
 ```
 
-## haproxy-114 — Shrink critical sections: move slow work and side effects out of the lock
+## haproxy-113 — Use the weakest memory ordering that is still correct
 
 ### Generic form
 Before:
 ```text
-lock(m)
-v = expensive(input)
-result = combine(result, v)
-unlock(m)
+store(progress, row)             // sequentially consistent
+if load(progress) >= needed: use(rows)
+add(reference_count, 1)          // sequentially consistent
 ```
 After:
 ```text
-v = expensive(input)                 // depends on no shared state
-lock(m)
-result = combine(result, v)
-unlock(m)
+store(progress, row, release)    // rows visible before progress
+if load(progress, acquire) >= needed: use(rows)
+add(reference_count, 1, relaxed) // caller already owns one
+// the final decrement still needs acquire + release
 ```
 
 ## haproxy-118 — Decide without the lock whether you need the lock at all
@@ -598,6 +765,30 @@ if load(pending_hint) > 0:           // plain atomic read
         store(pending_hint, pending)
     unlock(m)
 // producers update pending and pending_hint under the lock
+```
+
+## haproxy-122 — Trylock, and skip or defer when someone else holds the lock
+
+### Generic form
+Before:
+```text
+process(items):
+  for x in items:
+    while state(x) == BUSY: yield()     # may wait for a sleeping thread
+    finish(x)
+```
+After:
+```text
+process(items):                       # returns true if all were done
+  all_done = true
+  for x in items:
+    tries = 0
+    while state(x) == BUSY and tries < 4:
+      yield(); tries += 1
+    if state(x) == BUSY:
+      put_back(x); all_done = false   # next heartbeat tries again
+    else: finish(x)
+  return all_done
 ```
 
 ## haproxy-124 — Back off when spinning: pause, wait for release, grow the delay, randomise

@@ -1,7 +1,43 @@
-# Before/after examples for nats cards (4 cards)
+# Before/after examples for nats cards (5 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
+
+## nats-002 — Route events through an index of interested parties instead of scanning all of them
+
+### Generic form
+Before:
+```text
+for h in all_handlers:
+    if h.accepts(problem):       # most refuse
+        consider(h, problem)
+```
+After:
+```text
+on register(h): by_kind[h.kind].append(h)
+for h in by_kind[problem.kind]:
+    if h.accepts(problem):
+        consider(h, problem)
+```
+
+## nats-006 — Keep per-segment key summaries and a global first/last-segment index to skip data
+
+### Generic form
+Before:
+```text
+for each segment, for each record from position from:
+    if record.key == key: count += 1
+```
+After:
+```text
+// each segment keeps: key -> (count, first position, last position)
+for each segment:
+    if the segment ends before from: continue
+    s = segment.summary[key];  if none: continue
+    if s.last < from: continue
+    if s.first >= from: count += s.count                 // no record is read
+    else: scan only the records from .. s.last
+```
 
 ## nats-065 — Allocate only on the path that needs it
 
@@ -91,25 +127,6 @@ process(items):
     for item in items:
         pool.submit(handle, item)
     pool.wait_all()
-```
-
-## nats-153 — Per-segment key summaries to skip segments (zone maps)
-
-### Generic form
-Before:
-```text
-for each segment, for each record from position from:
-    if record.key == key: count += 1
-```
-After:
-```text
-// each segment keeps: key -> (count, first position, last position)
-for each segment:
-    if the segment ends before from: continue
-    s = segment.summary[key];  if none: continue
-    if s.last < from: continue
-    if s.first >= from: count += s.count                 // no record is read
-    else: scan only the records from .. s.last
 ```
 
 ## nats-166 — Skip over announced payloads and bulk-copy them

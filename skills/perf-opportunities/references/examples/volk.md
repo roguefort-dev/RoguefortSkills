@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (9 cards)
+# Before/after examples for volk cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -23,6 +23,31 @@ function reverse32(x):                 # unsigned 32-bit
     x = ((x >> 4) & 0x0F0F0F0F) | ((x & 0x0F0F0F0F) << 4)
     return byte_swap(x)
 # only shifts and masks, so a loop over it vectorises
+```
+
+## volk-003 — Resolve a dispatched function pointer on first call, then call directly
+
+### Generic form
+Before:
+```text
+function find(data, key):
+  if cpu_supports(WIDE): return find_wide(data, key)
+  if cpu_supports(BASIC): return find_basic(data, key)
+  return find_scalar(data, key)
+```
+After:
+```text
+implementation = detect            // global, relaxed atomic
+
+function detect(data, key):
+  best = find_scalar
+  if cpu_supports(BASIC): best = find_basic
+  if cpu_supports(WIDE): best = find_wide
+  implementation = best
+  return best(data, key)
+
+function find(data, key):
+  return implementation(data, key)
 ```
 
 ## volk-018 — Map elementwise array operations onto full-width vector instructions with a scalar tail
@@ -109,6 +134,30 @@ for (; i<_n; i++)
 ```
 
 ## volk-022 — Multiply interleaved complex vectors with duplicated parts, pair swap and addsub
+
+### Generic form
+Before:
+```text
+re = 0;  im = 0                        // a, b: n complex values as re, im, re, im ..
+for k in 0 .. n-1:
+    re += a[2k] * b[2k]   - a[2k+1] * b[2k+1]
+    im += a[2k] * b[2k+1] + a[2k+1] * b[2k]
+```
+After:
+```text
+P = Q = zero vectors of W floats       // W even
+i = 0
+while i + W <= 2n:
+    x = a[i .. i+W-1];  y = b[i .. i+W-1]
+    P += x * duplicate_even_lanes(y)   // ar*br, ai*br
+    Q += x * duplicate_odd_lanes(y)    // ar*bi, ai*bi
+    i += W
+s = subtract_even_add_odd(P, swap_pairs(Q))      // even: P - Q', odd: P + Q'
+re = sum of even lanes of s;  im = sum of odd lanes of s
+finish pairs i/2 .. n-1 with the scalar loop, adding to re and im
+// the sums are reordered, so the last bits differ from the scalar loop
+// for a plain elementwise product, compilers often vectorise the scalar loop as well
+```
 
 ### liquid-dsp 815d8829f 2025-06-27 · `src/vector/src/vectorcf_mul.neon.c` · `liquid_vectorcf_mul`
 Signal: a loop that multiplies two arrays of interleaved complex floats element by element using scalar complex arithmetic.
@@ -264,6 +313,100 @@ for i in 0..n (vector lanes):
 # skip the step when 12 bits are enough
 ```
 
+### CMSIS-DSP dcf079cb 2019-10-03 · `Source/ComplexMathFunctions/arm_cmplx_mag_f32.c` · `arm_cmplx_mag_f32`
+Signal: a loop that computes a sum of squares per element and then calls a scalar square-root function on each result.
+Source: https://github.com/ARM-software/CMSIS-DSP/commit/dcf079cb (Apache-2.0)
+Before:
+```c
+blkCnt = numSamples;
+while (blkCnt > 0U) {
+    real = *pSrc++;
+    imag = *pSrc++;
+    arm_sqrt_f32((real * real) + (imag * imag), pDst++);
+    blkCnt--;
+}
+```
+After:
+```c
+blkCnt = blockSize >> 2;
+while (blkCnt > 0U) {
+    vecSrc = vld2q(pSrc); pSrc += 8;
+    sum = vmulq(vecSrc.val[0], vecSrc.val[0]);
+    sum = vfmaq(sum, vecSrc.val[1], vecSrc.val[1]);
+    newtonStartVec = vdupq_n_s32(0x5f3759df) - vshrq((q31x4_t) sum, 1);
+    sumHalf = sum * 0.5f;
+    /* each step: x = x * (1.5f - xHalf * x * x) */
+    INVSQRT_NEWTON_MVE_F32(invSqrt, sumHalf, (f32x4_t) newtonStartVec);
+    INVSQRT_NEWTON_MVE_F32(invSqrt, sumHalf, invSqrt);
+    INVSQRT_NEWTON_MVE_F32(invSqrt, sumHalf, invSqrt);
+    invSqrt = vdupq_m(invSqrt, 0.0f, vcmpltq(invSqrt, 0.0f));
+    sum = vmulq(sum, invSqrt);
+    vst1q(pDst, sum); pDst += 4;
+    blkCnt--;
+}
+/* scalar tail calls arm_sqrt_f32 */
+```
+
+### CMSIS-DSP 5792f80c 2019-04-17 · `Include/arm_math.h` · `__arm_vec_sqrt_f32_neon`
+Signal: a loop that calls a scalar square-root function once per element of an array.
+Source: https://github.com/ARM-software/CMSIS-DSP/commit/5792f80c (Apache-2.0)
+Before:
+```c
+while (blkCnt > 0U) {
+  real = *pSrc++;
+  imag = *pSrc++;
+  arm_sqrt_f32((real * real) + (imag * imag), pDst++);
+  blkCnt--;
+}
+```
+After:
+```c
+#define FLT_MIN 1E-37
+static inline float32x4_t __arm_vec_sqrt_f32_neon(float32x4_t x)
+{
+  float32x4_t x1 = vmaxq_f32(x, vdupq_n_f32(FLT_MIN));
+  float32x4_t e = vrsqrteq_f32(x1);
+  e = vmulq_f32(vrsqrtsq_f32(vmulq_f32(x1, e), e), e);
+  e = vmulq_f32(vrsqrtsq_f32(vmulq_f32(x1, e), e), e);
+  return vmulq_f32(x, e);
+}
+/* ... */
+vst1q_f32(pDst, __arm_vec_sqrt_f32_neon(vMagSqA));
+```
+
+### Opus 189acec5 2008-03-26 · `libcelt/pitch.c` · `find_spectral_pitch`
+Signal: A per-bin or per-sample expression computing a reciprocal of a square root as two nested function calls.
+Source: https://github.com/xiph/opus/commit/189acec5 (BSD-3-Clause)
+Before:
+```c
+for (i=1;i<n2;i++) {
+   celt_word16_t n;
+   n = ROUND16(celt_rcp(celt_sqrt(EPSILON+curve[i])),16);
+   X[2*i] = MULT16_32_Q15(n, ADD32(MULT16_16(X[2*i],Y[2*i]), MULT16_16(X[2*i+1],Y[2*i+1])));
+   /* ... */
+}
+```
+After:
+```c
+static inline celt_word32_t celt_rsqrt(celt_word32_t x)
+{
+   int k; celt_word16_t n; celt_word32_t rt;
+   const celt_word16_t C[5] = {23126, -11496, 9812, -9097, 4100};
+   k = celt_ilog2(x)>>1;
+   x = VSHR32(x, (k-7)<<1);
+   n = x-32768;
+   rt = ADD16(C[0], MULT16_16_Q15(n, ADD16(C[1], MULT16_16_Q15(n, ADD16(C[2],
+              MULT16_16_Q15(n, ADD16(C[3], MULT16_16_Q15(n, (C[4])))))))));
+   return VSHR32(rt,k);
+}
+for (i=1;i<n2;i++) {
+   celt_word16_t n;
+   n = celt_rsqrt(EPSILON+curve[i]);
+   X[2*i] = MULT16_32_Q15(n, ADD32(MULT16_16(X[2*i],Y[2*i]), MULT16_16(X[2*i+1],Y[2*i+1])));
+   /* ... */
+}
+```
+
 ## volk-046 — Compute logarithms from exponent bits plus a mantissa polynomial
 
 ### Generic form
@@ -321,4 +464,43 @@ for each vector v of x:
     t = select((q AND 1) != 0, c, s)
     t = select((q AND 2) != 0, -t, t)
     store(y, t)
+```
+
+## volk-052 — Provide unaligned-load twins so misaligned buffers keep the widest vector path
+
+### Generic form
+Before:
+```text
+kernel(dst, src, n):
+    for i in 0..n step 16: unaligned_load; process; unaligned_store
+```
+After:
+```text
+kernel(dst, src, n):
+    if ((address(dst) | address(src)) & 15) == 0: kernel_aligned(dst, src, n)
+    else:                                           kernel_unaligned(dst, src, n)
+buffers allocated with 32-byte alignment once 256-bit kernels exist
+```
+
+## volk-054 — Store the original pointer in a header before an aligned block
+
+### Generic form
+Before:
+```text
+state = allocate(size)                # maybe only 8 or 16 byte aligned
+use unaligned vector loads, or crash with aligned ones
+free(state)
+```
+After:
+```text
+function allocateAligned(size, A):     # A is a power of two, at most 128
+    base = allocate(size + A)
+    if base is null: return null
+    offset = A - (base mod A)          # 1..A, so there is always a byte in front
+    memory[base + offset - 1] = offset
+    return base + offset
+
+function freeAligned(p):
+    if p is null: return
+    free(p - memory[p - 1])
 ```

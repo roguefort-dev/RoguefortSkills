@@ -1002,6 +1002,27 @@ out = saturating_sub(saturating_add(pixels, pos), neg)   # stays 8 bit
 # scalar: v = min(max(v, lo), hi) using native min/max
 ```
 
+### Opus 05d3e794 2015-11-20 · `celt/arm/fixed_arm64.h` · `SIG2WORD16`
+Signal: a per-sample conversion that shifts a 32-bit value then clamps it with max/min to the 16-bit range before truncating.
+Source: https://github.com/xiph/opus/commit/05d3e794 (BSD-3-Clause)
+Before:
+```c
+static OPUS_INLINE opus_val16 SIG2WORD16_generic(celt_sig x)
+{
+   x = PSHR32(x, SIG_SHIFT);
+   x = MAX32(x, -32768);
+   x = MIN32(x, 32767);
+   return EXTRACT16(x);
+}
+#define SIG2WORD16(x) (SIG2WORD16_generic(x))
+```
+After:
+```c
+#include <arm_neon.h>
+#undef SIG2WORD16
+#define SIG2WORD16(x) (vqmovns_s32(PSHR32((x), SIG_SHIFT)))
+```
+
 ## ffmpeg-088 — Reorder nested loops so the inner loop accumulates into scalars with invariant conditions hoisted
 
 ### Generic form

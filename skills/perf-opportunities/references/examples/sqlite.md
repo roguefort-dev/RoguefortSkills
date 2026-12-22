@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (27 cards)
+# Before/after examples for sqlite cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -88,6 +88,90 @@ while i < n:
     emit(key[i])
     i = first position after i with key > key[i]     // binary or tree search
 // needs long runs: in memory it lost at 64 rows per value and won at 4096
+```
+
+## sqlite-040 — Create expensive resources on first real use
+
+### Generic form
+Before:
+```text
+buffer = allocate(BLOCK);  used = 0        # always, up to megabytes
+for each c in chunks:
+  if used == 0 and size(c) == BLOCK: emit(c)
+  else: used = gather(buffer, used, c)
+```
+After:
+```text
+buffer = NONE;  used = 0
+for each c in chunks:
+  if used == 0 and size(c) == BLOCK: emit(c)
+  else:
+    if buffer == NONE: buffer = allocate(BLOCK)    # first partial piece
+    used = gather(buffer, used, c)
+```
+
+## sqlite-044 — Don't produce what nobody consumes
+
+### Generic form
+Before:
+```text
+for item in items:
+  result = process(item)
+  save_history(item, result)       // for later items
+  backup_unfiltered(item)          // for other threads
+```
+After:
+```text
+for item in items:
+  result = process(item)
+  if item.may_be_referenced:
+    save_history(item, result)
+  if worker_count > 1:
+    backup_unfiltered(item)
+// later stages see the same data in every case they look
+```
+
+## sqlite-051 — Check rare conditions periodically, not on every step
+
+### Generic form
+Before:
+```text
+for each instruction in program:
+    if stop_flag is set: return        // polled on every instruction
+    execute(instruction)
+```
+After:
+```text
+for each instruction in program:
+    execute(instruction)               // no poll in straight-line code
+    // inside backward jumps only:
+    //     if stop_flag is set: return
+    //     pc = target
+// every long run passes a backward jump, so the flag is still seen soon
+```
+
+## sqlite-052 — Reset many flags in O(1) with a generation counter
+
+### Generic form
+Before:
+```text
+reset():
+  for each entry in table:
+    entry.valid = false
+lookup(key):
+  e = table[key]
+  if not e.valid: e = compute(key); e.valid = true
+```
+After:
+```text
+reset():
+  generation += 1
+  if generation == 0:          # wrapped: do the rare real clear
+    zero(table); generation = 1
+lookup(key):
+  e = table[key]
+  if e.generation != generation:
+    e = compute(key); e.generation = generation
 ```
 
 ## sqlite-059 — Choose array-of-structs or struct-of-arrays by access pattern
@@ -205,6 +289,54 @@ st->celt_enc = celt_encoder_init(st->celt_enc, st->celt_mode, 1, NULL);
 /* destroy: */
 celt_mode_destroy(st->celt_mode);
 free(st);
+```
+
+## sqlite-070 — Zero and write only the memory that will be read before it is written
+
+### Opus 4a4a5464 2011-08-29 · `libcelt/os_support.h` · `celt_alloc`
+Signal: A generic allocation wrapper that always calls calloc even though its callers initialise the memory themselves.
+Source: https://github.com/xiph/opus/commit/4a4a5464 (BSD-3-Clause)
+Before:
+```c
+static inline void *celt_alloc (size_t size)
+{
+   return calloc(size,1);
+}
+static inline void *celt_alloc_scratch (size_t size)
+{
+   /* Scratch space doesn't need to be cleared */
+   return calloc(size,1);
+}
+```
+After:
+```c
+static inline void *celt_alloc (size_t size)
+{
+   return malloc(size);
+}
+static inline void *celt_alloc_scratch (size_t size)
+{
+   /* Scratch space doesn't need to be cleared */
+   return malloc(size);
+}
+```
+
+## sqlite-071 — Move, share or reference data instead of copying it
+
+### Generic form
+Before:
+```text
+copy(history, work[tail], overlap)           # every frame
+copy(prev_bands, cur_bands)
+filter_input = allocate_frame(); copy(filter_input, decoded_frame)
+tmp = complex_multiply(a, b); out[i] = tmp.re; out[j] = tmp.im
+```
+After:
+```text
+work buffer holds [overlap | new]; next frame reads overlap from the tail in place
+cur, prev = prev, cur                        # swap indices
+filter_input = new_reference(decoded_frame)  # refcount, release callback
+complex_multiply_into(out[i], out[j], a, b)
 ```
 
 ## sqlite-073 — Size allocations from actual need, and use all of what the allocator returns
@@ -328,25 +460,82 @@ on read(i):
 // unlike a dirty flag, many independent caches can check one counter
 ```
 
-## sqlite-101 — Replace branchy logic over a small domain with a constant table
+## sqlite-089 — Delete caches whose upkeep costs more than recomputation
 
 ### Generic form
 Before:
 ```text
-function class_of(v):                # v is a small integer
-    if v < 3: return 0
-    if v > 32: return 2
-    return 1
+ctx.split_flag[x][y] = decode_split()        # frame-sized array
+if ctx.split_flag[x][y]: recurse
+ctx.default_list = build(); list = copy(ctx.default_list); modify(list)
+coeffs = ctx.dedicated_coefficient_buffer
 ```
 After:
 ```text
-CLASS = constant table of 256 entries:
-    CLASS[v] = 0 for v < 3, 1 for 3..=32, 2 above
-function class_of(v):
-    return CLASS[v]
+split = decode_split()                        # local
+if split: recurse
+list = build(); modify(list)                  # built directly where used
+coeffs = ctx.existing_scratch_buffer          # idle during this stage
+```
+
+## sqlite-092 — Split hot and cold paths: tiny inline fast path, out-of-line slow path
+
+### Generic form
+Before:
+```text
+function decode_block(args):           # called 16-24 times per macroblock
+    if not decode_bit(has_coefficients): return 0
+    ... 100 lines of coefficient decoding ...
+```
+After:
+```text
+always_inline function decode_block(args):
+    if not decode_bit(has_coefficients): return 0
+    return decode_block_body(args)      # noinline
+```
+
+## sqlite-093 — Control inlining deliberately: force it where it pays, block it where it hurts
+
+### Generic form
+Before:
+```text
+init_tables() { ... }
+inline update_large(ctx, is_chroma) { ... }  // 6 call sites
+report_error(ctx, text) { ... }
+```
+After:
+```text
+COLD init_tables() { ... }
+COLD report_error(ctx, text) { ... }
+ALWAYS_INLINE update_large(ctx, is_chroma) { ... }
+NOINLINE NOCLONE update_luma(ctx):   update_large(ctx, false)
+NOINLINE NOCLONE update_chroma(ctx): update_large(ctx, true)
 ```
 
 ## sqlite-103 — Use sentinels and always-valid objects so loops and fast paths need no extra tests
+
+### Generic form
+Before:
+```text
+alloc(size):
+  pool = thread_pool
+  if pool == NULL: pool = init_pool()
+  region = pool.direct[size]
+  if region == NULL: return slow_alloc(size)
+  if region.free == EMPTY: return slow_alloc(size)
+  return pop(region.free)
+```
+After:
+```text
+EMPTY_REGION = { free: EMPTY }                      # constant
+EMPTY_POOL   = { direct: all entries EMPTY_REGION }  # constant
+thread_pool  = EMPTY_POOL                            # initial value
+
+alloc(size):
+  region = thread_pool.direct[size]
+  if region.free == EMPTY: return slow_alloc(size)   # also creates the pool
+  return pop(region.free)
+```
 
 ### Opus 7adca0e6 2008-04-18 · `libcelt/quant_pitch.c` · `vq_index`
 Signal: An argmin loop that checks "first iteration or smaller than best" and indexes arrays as base[2*j] and base[2*j+1] inside the inner loop.
@@ -381,6 +570,26 @@ for (i=0;i<entries;i++) {
    } while (++j<len>>1);
    if (dist<min_dist) { min_dist=dist; best_index=i; }
 }
+```
+
+## sqlite-105 — Turn checks that can no longer fire into debug-only assertions
+
+### Generic form
+Before:
+```text
+total = 0
+a0 = R - dist2(p, corner0)
+if a0 > 0: total += a0^4 * grad(corner0)
+a1 = R - dist2(p, corner1)
+if a1 > 0: total += a1^4 * grad(corner1)
+```
+After:
+```text
+# p is inside the cell, so both corners are within range
+a0 = R - dist2(p, corner0)
+total = a0^4 * grad(corner0)
+a1 = R - dist2(p, corner1)
+total += a1^4 * grad(corner1)
 ```
 
 ## sqlite-106 — Hand bulk copying and scanning to optimized library primitives
@@ -467,6 +676,54 @@ if (st->channels*(st->encoder_buffer-(frame_size+total_buffer)) > 0)
    OPUS_COPY(st->delay_buffer, &pcm_buf[(frame_size+total_buffer-st->encoder_buffer)*st->channels],
              st->encoder_buffer*st->channels);
 }
+```
+
+## sqlite-109 — Collapse several run-time conditions into one precomputed flag test
+
+### Generic form
+Before:
+```text
+function transform(p):
+    switch rotation:
+        case A: return rotate_a(p)
+        case B: return rotate_b(p)
+        default:
+            switch noise_kind:            # second decision
+                case SIMPLEX: return rotate_default(p)
+                default:      return p
+```
+After:
+```text
+function on_settings_changed():
+    mode = rotation == A ? ROT_A
+         : rotation == B ? ROT_B
+         : noise_kind == SIMPLEX ? ROT_DEFAULT : NONE
+function transform(p):
+    switch mode:                          # one decision
+        case ROT_A: return rotate_a(p)
+        case ROT_B: return rotate_b(p)
+        case ROT_DEFAULT: return rotate_default(p)
+    return p
+```
+
+## sqlite-110 — Fold range checks and small decisions into arithmetic
+
+### Generic form
+Before:
+```text
+// after the input ended, count stays negative
+new_count = count - used
+if new_count < 0 and count >= 0:
+  refill()
+count = new_count
+```
+After:
+```text
+new_count = count - used
+if as_unsigned(count) < as_unsigned(used):
+  refill()                       // negative count looks huge
+count = new_count
+// requires used >= 0
 ```
 
 ## sqlite-112 — Decode variable-length integers with an inline one-byte fast path, unrolling and branch-light tricks
@@ -716,25 +973,6 @@ After:
 limit = parse_number("500") + 1                      // once, before the loop
 for row in rows:
     if row.x < limit: emit(row)
-```
-
-## sqlite-133 — Keep rare checks out of the instruction loop: poll at back-edges, piggyback, jump to the error handler
-
-### Generic form
-Before:
-```text
-for each instruction in program:
-    if stop_flag is set: return        // polled on every instruction
-    execute(instruction)
-```
-After:
-```text
-for each instruction in program:
-    execute(instruction)               // no poll in straight-line code
-    // inside backward jumps only:
-    //     if stop_flag is set: return
-    //     pc = target
-// every long run passes a backward jump, so the flag is still seen soon
 ```
 
 ## sqlite-135 — Put a common-type fast path at the top of polymorphic opcodes

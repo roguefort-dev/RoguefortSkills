@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (13 cards)
+# Before/after examples for snes9x cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -44,6 +44,25 @@ write(row, col, v):
 // when most cells get written, the plain full clear is as fast or faster
 ```
 
+## snes9x-023 — Skip a processing pass that a later stage already performs
+
+### Generic form
+Before:
+```text
+filter = build_filter(pattern)
+search(filter, then verify with engine)
+```
+After:
+```text
+engine = compile(pattern)
+if engine.has_fast_scan and not has_known_slow_feature(pattern):
+    search(engine)
+else if pattern is only a set of plain strings:
+    search(engine)               # already a pure string search
+else:
+    search(build_filter(pattern), then verify with engine)
+```
+
 ## snes9x-032 — Fold a clamp into a small lookup table
 
 ### Generic form
@@ -62,6 +81,70 @@ for s in MIN_INPUT..=MAX_INPUT:
     table[s - MIN_INPUT] = clamp(s + bias, 0, ceiling)
 for i in 0..n:
     out[i] = table[src[i] - MIN_INPUT]
+```
+
+## snes9x-043 — Return early on writes that change nothing
+
+### Generic form
+Before:
+```text
+set_colour_details(ctx, new):
+  ctx.params = new
+  rebuild_all_tables(ctx)
+```
+After:
+```text
+set_colour_details(ctx, new):
+  if equal(ctx.params, new): return
+  ctx.params = new
+  rebuild_all_tables(ctx)
+```
+
+## snes9x-047 — Render the final pass directly to the output surface
+
+### Generic form
+Before:
+```text
+temp = render(scene)
+copy(temp -> pyramid.level0)
+buildLevels(pyramid)
+```
+After:
+```text
+render(scene, target = pyramid.level0)
+buildLevels(pyramid)
+```
+
+## snes9x-070 — Load independent assets in parallel
+
+### Generic form
+Before:
+```text
+for image in document.images:
+    pixels = decode(image.bytes)
+    upload(pixels)
+```
+After:
+```text
+slots = array(document.images.count)
+parallel for i in 0..slots.count:
+    slots[i] = decode(document.images[i].bytes)
+for i in 0..slots.count:
+    upload(slots[i])            // on the thread that owns the device
+```
+
+## snes9x-085 — Make pipeline barriers as narrow as possible
+
+### Generic form
+Before:
+```text
+submit(commands,
+       wait = imageReady at ALL_STAGES)
+```
+After:
+```text
+submit(commands,
+       wait = imageReady at FRAGMENT_STAGE)
 ```
 
 ## snes9x-093 — Precompute filter weights per output phase in fixed point
@@ -250,26 +333,6 @@ for each tick:
         if (global + offset[v.rate]) mod period[v.rate] == 0: step_envelope(v)
 // one word of state, and all users of a rate stay in phase
 // a remainder per voice costs more than 32 vectorised decrements from about 4 voices on
-```
-
-## snes9x-154 — Wraparound ring buffer with split block copies
-
-### Generic form
-Before:
-```text
-for x in out:
-    x = ring[read]
-    read = (read + 1) mod size
-```
-After:
-```text
-// caller checked that length(out) items are available
-n = length(out)
-first = min(n, size - read)
-copy ring[read .. read+first] to out[0 .. first]
-copy ring[0 .. n-first] to out[first .. n]
-read += n
-if read >= size: read -= size
 ```
 
 ## snes9x-158 — Pad the edges so the inner loop has no boundary checks

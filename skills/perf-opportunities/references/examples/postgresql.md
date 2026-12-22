@@ -1,7 +1,41 @@
-# Before/after examples for postgresql cards (8 cards)
+# Before/after examples for postgresql cards (11 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
+
+## postgresql-002 — Keep O(1) handles: tail pointers, stored lengths and back links
+
+### Generic form
+Before:
+```text
+function append(queue, item):
+    if queue.head is null: queue.head = item; return
+    node = queue.head
+    while node.next: node = node.next      # walks whole queue
+    node.next = item
+```
+After:
+```text
+function append(queue, item):
+    if queue.tail: queue.tail.next = item
+    else: queue.head = item
+    queue.tail = item
+# sorted insert: check the tail first; start from that stream's last node
+```
+
+## postgresql-011 — Make each sort comparison cheap
+
+### Generic form
+Before:
+```text
+library_sort(array, count, element_size, compare_callback)
+```
+After:
+```text
+SORT_TEMPLATE(array, count, ElementType, (a.key > b.key) - (a.key < b.key))
+# expands to an in-place quicksort with the comparison expression inlined,
+# typed swaps, median-of-3 pivot, explicit small stack, small ranges finished directly
+```
 
 ## postgresql-017 — Seek instead of scan: skip scan and skip-ahead intersection
 
@@ -104,70 +138,22 @@ emit all slots
 // groups to partitions by hash.  Sorting wins on sorted input or nearly unique keys
 ```
 
-## postgresql-075 — Embed container links in the payload allocation
+## postgresql-063 — Pay setup once per batch, plan or command, not per item
 
-### curl 09b9fc9009 2013-08-02 · `lib/multi.c` · `curl_multi_add_handle`
-Signal: a container allocates a separate tracking node for every object added to it, holding the list links and per-member state plus a pointer back to the object, although every object always gets exactly one such node.
-Source: https://github.com/curl/curl/commit/09b9fc9009 (curl)
+### Generic form
 Before:
-```c
-struct Curl_one_easy {
-  struct Curl_one_easy *next;
-  struct Curl_one_easy *prev;
-  struct SessionHandle *easy_handle;
-  struct connectdata *easy_conn;
-  CURLMstate state;
-  /* ... */
-};
-struct Curl_multi {
-  struct Curl_one_easy easy;  /* circular list sentinel */
-  /* ... */
-};
-
-/* in curl_multi_add_handle(): */
-easy = calloc(1, sizeof(struct Curl_one_easy));
-if(!easy)
-  return CURLM_OUT_OF_MEMORY;
-easy->next = &multi->easy;
-easy->prev = multi->easy.prev;
-multi->easy.prev = easy;
-easy->prev->next = easy;
-
-/* in curl_multi_remove_handle(): */
-free(easy);
+```text
+for frame in frames:
+    value = evaluate_text("expression text", variables)   # tokenises each time
+    coefs = build_filter_vectors(params); apply(coefs); free(coefs)
 ```
 After:
-```c
-struct SessionHandle {
-  struct Curl_one_easy *next;
-  struct Curl_one_easy *prev;
-  struct SessionHandle *easy_handle;
-  struct connectdata *easy_conn;
-  CURLMstate mstate;
-  /* ... rest of the handle ... */
-};
-#define Curl_one_easy SessionHandle
-struct Curl_multi {
-  struct Curl_one_easy *easyp;
-  struct Curl_one_easy *easylp; /* last node */
-  /* ... */
-};
-
-/* in curl_multi_add_handle(): */
-easy = data;
-easy->next = NULL;
-if(multi->easyp) {
-  struct Curl_one_easy *last = multi->easylp;
-  last->next = easy;
-  easy->prev = last;
-  multi->easylp = easy;
-}
-else {
-  easy->prev = NULL;
-  multi->easylp = multi->easyp = easy;
-}
-
-/* in curl_multi_remove_handle(): no free */
+```text
+compiled = parse("expression text")        # once: tree
+coefs = build_filter_vectors(params)       # once: kept in context
+for frame in frames:
+    value = evaluate(compiled, variables)
+    apply(coefs)
 ```
 
 ## postgresql-086 — Shrink static lookup tables: narrower element types, sparse storage
@@ -243,6 +229,25 @@ struct kiss_fft_state {
 /* ... */
 st->bitrev = (celt_int16*)KISS_FFT_MALLOC(sizeof(celt_int16)*nfft);
 compute_bitrev_table(0, st->bitrev, 1, 1, st->factors, st);
+```
+
+## postgresql-129 — Inline the small case before dispatch, and delete micro-optimizations that no longer pay
+
+### Generic form
+Before:
+```text
+function find(data, n, key):       // compiled for WIDE, not inlined
+  if n < 32: return find_short(data, n, key)
+  ... wide vector loop ...
+```
+After:
+```text
+inline function find(data, n, key):  // plain code, inlines in callers
+  if n < 32: return find_short(data, n, key)
+  return find_wide(data, n, key)
+
+function find_wide(data, n, key):    // compiled for WIDE
+  ... wide vector loop ...
 ```
 
 ## postgresql-153 — Use change counters: lock-free readers and reuse of unchanged results

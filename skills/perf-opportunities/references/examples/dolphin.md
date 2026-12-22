@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (22 cards)
+# Before/after examples for dolphin cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -57,6 +57,69 @@ for i in pixels:
 // same values as these tables (not as round(v * 255 / 31)), and the loop can now be vectorised
 ```
 
+## dolphin-034 — Move per-item branches to setup time
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    switch format:                     # same answer every time
+        case INT16: out[i] = read_i16(in, i) / 32767
+        case FLOAT: out[i] = read_f32(in, i)
+        ...
+```
+After:
+```text
+function convert<T>(out, in, n):
+    scale = is_integer(T) ? 1 / max_value(T) : 1
+    for i in 0..n: out[i] = read<T>(in, i) * scale
+
+switch format:
+    case INT16: convert<int16>(out, in, n)
+    case FLOAT: convert<float>(out, in, n)
+    ...
+```
+
+## dolphin-035 — Memoize expensive objects by a key of their inputs
+
+### Generic form
+Before:
+```text
+function convolve(a, b):
+    plan = build_plan(size)          # tables every call
+    return run(plan, a, b)
+```
+After:
+```text
+function get_plan(size):
+    with lock:
+        for p in plans:
+            if p.size == size: return shared(p)
+        p = build_plan(size)
+        append(plans, p)
+        return shared(p)
+function convolve(a, b):
+    return run(get_plan(size), a, b)
+```
+
+## dolphin-044 — Compile out debug checks in release builds
+
+### Generic form
+Before:
+```text
+function finish_picture(pic):
+    verify_checksum(pic)                 # always
+function read_symbol():
+    assert(state_is_consistent())        # in every call
+```
+After:
+```text
+function finish_picture(pic):
+    if options.verify_checksums: verify_checksum(pic)
+function read_symbol():
+    debug_assert(state_is_consistent())  # compiled out at default level
+```
+
 ## dolphin-048 — Replace a general math call with its special case
 
 ### Generic form
@@ -69,22 +132,23 @@ After:
 y = x * x
 ```
 
-## dolphin-061 — Drain a staging buffer by offset instead of shifting it
+## dolphin-058 — Filter redundant state uploads with a shadow copy and one memcmp
 
 ### Generic form
 Before:
 ```text
-while buffer.size >= RECORD:
-    consume(buffer[0 .. RECORD])
-    move buffer[RECORD ..] to the front       // O(n) per record
+on sync():
+    transfer(src[0..n])
 ```
 After:
 ```text
-read = 0
-while buffer.size - read >= RECORD:
-    consume(buffer[read .. read + RECORD])
-    read += RECORD
-move buffer[read ..] to the front             // once per batch
+on sync():
+    for each block b:
+        if src[b] != shadow[b]:    // wide compare
+            shadow[b] = src[b]
+            transfer(src[b])
+// for cheap in-memory copies the compare costs as much as the copy;
+// use it when the transfer is expensive or writes cannot be intercepted
 ```
 
 ## dolphin-078 — Use a fixed-capacity stack array instead of a growable vector on hot paths
@@ -141,26 +205,6 @@ for i in 0..n step 16:
 scalar loop for the tail
 ```
 
-## dolphin-100 — Hash with the hardware CRC instruction
-
-### Generic form
-Before:
-```text
-h = seed
-for each 64-bit word x in data:
-    k = x * M; k = k xor (k >> 47); k = k * M
-    h = (h xor k) * M
-return h
-```
-After:
-```text
-h = 0
-for each 64-bit word x in data:
-    h = crc32_instruction(h, x)   // one hardware op mixes 8 bytes
-return h
-// keep the software hash as fallback when the CPU lacks CRC32
-```
-
 ## dolphin-163 — Copy globals into locals inside inner loops
 
 ### Generic form
@@ -179,69 +223,146 @@ this.count += n
 // only valid when out never overlaps the object
 ```
 
-## dolphin-166 — Break a serial dependency chain with independent accumulators
+### Opus c8ce2ef3 2012-10-25 · `celt/celt.c` · `deemphasis`
+Signal: a hot loop that stores through one pointer and reads constants through another pointer parameter on every iteration.
+Source: https://github.com/xiph/opus/commit/c8ce2ef3 (BSD-3-Clause)
+Before:
+```c
+static void deemphasis(celt_sig *in[], opus_val16 *pcm, int N, int C,
+      int downsample, const opus_val16 *coef, celt_sig *mem, celt_sig *scratch)
+{
+   /* ... */
+   for (j=0;j<N;j++)
+   {
+      celt_sig tmp = x[j] + m;
+      m = MULT16_32_Q15(coef[0], tmp)
+        - MULT16_32_Q15(coef[1], x[j]);
+      tmp = SHL32(MULT16_32_Q15(coef[3], tmp), 2);
+      scratch[j] = tmp;
+   }
+}
+```
+After:
+```c
+static void deemphasis(celt_sig *in[], opus_val16 *pcm, int N, int C,
+      int downsample, const opus_val16 *coef, celt_sig *mem, celt_sig *scratch)
+{
+   opus_val16 coef0 = coef[0], coef1 = coef[1];
+   /* ... */
+   opus_val16 coef3 = coef[3];
+   for (j=0;j<N;j++)
+   {
+      celt_sig tmp = x[j] + m;
+      m = MULT16_32_Q15(coef0, tmp)
+        - MULT16_32_Q15(coef1, x[j]);
+      tmp = SHL32(MULT16_32_Q15(coef3, tmp), 2);
+      scratch[j] = tmp;
+   }
+}
+```
+
+### Opus 86da2c8b 2011-03-11 · `libcelt/rate.c` · `compute_allocation`
+Signal: A loop body that does several read-modify-write steps on a[j] through a pointer while also reading other arrays through pointers that the compiler cannot prove are distinct.
+Source: https://github.com/xiph/opus/commit/86da2c8b (BSD-3-Clause)
+Before:
+```c
+for (j=end;j-->start;)
+{
+   int N = m->eBands[j+1]-m->eBands[j];
+   bits1[j] = C*N*m->allocVectors[mid*len+j]<<LM>>2;
+   if (bits1[j] > 0)
+      bits1[j] = IMAX(0, bits1[j] + trim_offset[j]);
+   bits1[j] += offsets[j];
+   if (bits1[j] >= thresh[j] || done)
+   {
+      done = 1;
+      psum += IMIN(bits1[j], cap[j]);
+   } else {
+      if (bits1[j] >= C<<BITRES)
+         psum += C<<BITRES;
+   }
+}
+```
+After:
+```c
+for (j=end;j-->start;)
+{
+   int bitsj;
+   int N = m->eBands[j+1]-m->eBands[j];
+   bitsj = C*N*m->allocVectors[mid*len+j]<<LM>>2;
+   if (bitsj > 0)
+      bitsj = IMAX(0, bitsj + trim_offset[j]);
+   bitsj += offsets[j];
+   if (bitsj >= thresh[j] || done)
+   {
+      done = 1;
+      psum += IMIN(bitsj, cap[j]);
+   } else {
+      if (bitsj >= C<<BITRES)
+         psum += C<<BITRES;
+   }
+}
+```
+
+## dolphin-164 — Force inlining, or turn runtime flags into template parameters
 
 ### Generic form
 Before:
 ```text
-acc = 0
-for i in 0..n:
-    acc = step(acc, data[i])      // latency-bound serial chain
+shader main(settings):
+    for t in taps:
+        if settings.quality >= HIGH: detail(t)
+        if settings.scaling: resample(t)
 ```
 After:
 ```text
-a0 = a1 = a2 = a3 = 0
-for i in 0..n step 4:
-    a0 = step(a0, data[i]);   a1 = step(a1, data[i+1])
-    a2 = step(a2, data[i+2]); a3 = step(a3, data[i+3])
-acc = combine(a0, a1, a2, a3)
-for each leftover element: acc = step(acc, element)
+function body(const quality, const scaling):
+    for t in taps:
+        if quality >= HIGH: detail(t)
+        if scaling: resample(t)
+entry fast(): body(LOW, false)           # branches removed
+entry best(): body(HIGH, true)
 ```
 
-### Opus 88c8b307 2023-10-20 · `dnn/vec_neon.h` · `cgemv8x4`
-Signal: A SIMD dot-product loop where every iteration accumulates into the same one or two vector registers.
-Source: https://github.com/xiph/opus/commit/88c8b307 (BSD-3-Clause)
+## dolphin-173 — Bitsets with popcount and count-trailing-zeros iteration
+
+### Generic form
 Before:
-```c
-int32x4_t acc0, acc1;
-acc0 = vdupq_n_s32(0);
-acc1 = vdupq_n_s32(0);
-for (j=0;j<cols;j+=4)
-{
-   int8x16_t vw0, vw1, vx;
-   vx = (int8x16_t)vld1q_dup_s32((int*)(void*)&x[j]);
-   vw0 = vld1q_s8(w);
-   vw1 = vld1q_s8(&w[16]);
-   acc0 = vdotprod(acc0, vw0, vx);
-   acc1 = vdotprod(acc1, vw1, vx);
-   w += 32;
-}
+```text
+flags = array of N bytes
+for i in 0..N:
+  if flags[i] != 0:
+    handle(i)
 ```
 After:
-```c
-int32x4_t acc0, acc1, acc2, acc3;   /* all zero */
-j=0;
-for (;j<cols-4;j+=8)
-{
-   int8x16_t vw0, vw1, vw2, vw3, vx0, vx1;
-   vx0 = (int8x16_t)vld1q_dup_s32((int*)(void*)&x[j]);
-   vw0 = vld1q_s8(w);
-   vw1 = vld1q_s8(&w[16]);
-   acc0 = vdotprod(acc0, vw0, vx0);
-   acc1 = vdotprod(acc1, vw1, vx0);
-   vx1 = (int8x16_t)vld1q_dup_s32((int*)(void*)&x[j+4]);
-   vw2 = vld1q_s8(&w[32]);
-   vw3 = vld1q_s8(&w[48]);
-   acc2 = vdotprod(acc2, vw2, vx1);
-   acc3 = vdotprod(acc3, vw3, vx1);
-   w += 64;
-}
-acc0 = vaddq_s32(acc0, acc2);
-acc1 = vaddq_s32(acc1, acc3);
-for (;j<cols;j+=4) { /* original single-step loop */ }
+```text
+words = array of ceil(N / 64) 64-bit words, all 0
+set(i): words[i >> 6] |= 1 << (i & 63)      # 64-bit shift
+
+for w in 0..word_count:
+  bits = words[w]
+  while bits != 0:
+    handle(w * 64 + trailing_zeros(bits))
+    bits = bits & (bits - 1)                # clear the lowest
+# same ascending order; bits that handle() sets in the word
+# being visited are missed, because `bits` is a copy
+# no gain when nearly every bit is set
 ```
 
 ## dolphin-190 — Retire hand-tuned routines once the platform library is better
+
+### Generic form
+Before:
+```text
+s = polynomial_sin(reduce(x))         // range reduction and branches
+block = custom_pool.allocate(size)
+```
+After:
+```text
+s = sin(x)                            // native instruction
+block = heap_allocate(size)
+// results may differ by the error of the old approximation
+```
 
 ### Opus 9c50c6bc 2008-03-28 · `libcelt/fixed_c5x.h`
 Signal: Architecture-specific macro overrides that map simple arithmetic such as abs, min or max onto vendor intrinsics without a measurement showing a gain.
@@ -339,6 +460,42 @@ for each pixel:
     total += to_float(s)                 // one conversion per pixel
 ```
 
+## dolphin-243 — Parse the query once, then scan with a prebuilt predicate
+
+### Generic form
+Before:
+```text
+for line in lines:
+  if find(line, pattern) != none:  // re-analyses the pattern
+    report(line)
+```
+After:
+```text
+searcher = build_searcher(pattern)
+for line in lines:
+  if searcher.find(line) != none:
+    report(line)
+```
+
+## dolphin-249 — Choose code paths by measured speed, not only by whether a feature exists
+
+### Generic form
+Before:
+```text
+if flags & AVX2:
+  apply = apply_avx2             // uses gathers
+elif flags & SSSE3:
+  apply = apply_ssse3
+```
+After:
+```text
+if flags & SSSE3:
+  apply = apply_ssse3
+if flags & AVX2 and not (flags & SLOW_GATHER):
+  apply = apply_avx2
+// both variants give bit-identical output
+```
+
 ## dolphin-250 — Make the callable or flag a template parameter instead of a runtime value
 
 ### Generic form
@@ -405,6 +562,30 @@ pop():
     while load_acquire(tail) == head: wait
     v = buf[head mod CAP]
     store_release(head, head + 1)
+```
+
+## dolphin-315 — Process whole blocks straight from the input buffer
+
+### Generic form
+Before:
+```text
+for byte in input:
+    block[fill] = byte
+    fill += 1
+    if fill == 64:
+        process(block)
+        fill = 0
+```
+After:
+```text
+if fill > 0:
+    top up block with a block copy; advance pos and fill
+    if fill < 64: return                # input used up, keep the partial block
+    process(block)
+while remaining >= 64:
+    process(input[pos .. pos + 64])     # in place, no copy
+    pos += 64
+copy the tail into block; fill = tail length
 ```
 
 ## dolphin-324 — Drain a shared queue into a private buffer in batches

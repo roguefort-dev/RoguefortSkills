@@ -1,7 +1,25 @@
-# Before/after examples for ares cards (5 cards)
+# Before/after examples for ares cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
+
+## ares-018 — Store comparison operands in the form the hot test needs
+
+### Generic form
+Before:
+```text
+contains(c, p):
+  return p >= c.start and p < c.start + c.count * c.item_size
+```
+After:
+```text
+grow(c, n):
+  c.count += n
+  c.byte_limit = c.count * c.item_size    # updated with the count
+
+contains(c, p):
+  return unsigned(p - c.start) < c.byte_limit
+```
 
 ## ares-021 — Remove type-erased callbacks from hot paths
 
@@ -65,6 +83,58 @@ on run at entry e:
         if h not in store: store[h] = translate(block at e)
         front[e] = store[h]
     run(front[e])
+```
+
+## ares-108 — Raise the ISA baseline and check it before startup
+
+### Generic form
+Before:
+```text
+compile -O3 alloc.c
+# atomic_or -> loop: load exclusive, or, store exclusive, retry
+```
+After:
+```text
+if target == arm64 and not user_disabled:
+  flags += -march=armv8.1-a        # single-instruction atomics
+if target == x64 and user_enabled:
+  flags += -march=haswell -mavx2   # fast bit scans, vector compare
+compile -O3 flags alloc.c
+```
+
+## ares-109 — Unity builds for whole-module optimization
+
+### Generic form
+Before:
+```text
+library(name, sources = [alloc.c, free.c, page.c, arena.c, ...])
+```
+After:
+```text
+# all.c:  #include "alloc.c"  #include "free.c"  #include "page.c" ...
+if release: library(name, sources = [all.c])
+else:       library(name, sources = [alloc.c, free.c, page.c, ...])
+```
+
+## ares-138 — Overlap work and wait only when its result is consumed
+
+### Generic form
+Before:
+```text
+cull_objects()
+cull_lights()
+render_shadows()
+cells = assign_lights_to_cells()
+render_colors(cells)
+```
+After:
+```text
+lights = start(cull_lights)
+cull_objects()
+wait(lights)
+cells = start(assign_lights_to_cells)
+render_shadows()
+render_colors(wait(cells))
 ```
 
 ## ares-140 — Precompute resampling weights once

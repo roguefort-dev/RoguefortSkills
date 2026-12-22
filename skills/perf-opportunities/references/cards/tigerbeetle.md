@@ -1,4 +1,4 @@
-# TigerBeetle — technique cards (130)
+# TigerBeetle — technique cards (127)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### tigerbeetle-NNN " tigerbeetle.md
 
@@ -184,7 +184,7 @@ Principle: Acknowledge the caller right after the work it depends on completes, 
 Why it is faster: Making the response wait for downstream calls adds their latency, and their tail latency, to every request. Taking them off the critical path cuts response time to the durable work alone.
 Applies elsewhere: Web / backend: return 202 and send emails and webhooks from a queue after commit. • Data / databases: write-behind cache invalidation; asynchronous secondary updates fed from the WAL.
 Watch out: deferred side effects need their own retry and durability story (an outbox), or they are lost on crash.
-Seen in TigerBeetle: ecb18d7e8b 2020-07-17 "Move notifications out of the critical path": the 202 ACK is sent right after the batch commits, before the downstream notification POST completes.
+Seen in TigerBeetle: ecb18d7e8b 2020-07-17 "Move notifications out of the critical path": the 202 ACK is sent right after the batch commits, before the downstream notification POST completes. • Also seen in TigerBeetle (tigerbeetle-153): ecb18d7e8b 2020-07-17 "Move notifications out of the critical path": the 202 ACK is sent right after the batch commits instead of after the notification POST.
 
 ### tigerbeetle-033 — Make the batch the unit of the API, and fill it to the limit
 Lens: amortization · Source: TigerBeetle
@@ -194,21 +194,13 @@ Applies elsewhere: Web / backend: bulk endpoints (`POST /items:batch`), Redis pi
 Watch out: larger batches raise head-of-line latency and, with static allocation, multiply RAM. Choose the size where throughput gains flatten, not the maximum possible.
 Seen in TigerBeetle: f82ab7d9cb 2020-06-28 "60,000 TPS" ProtoBeetle: batches of about 1000 prepares are checksummed, written with one write+fsync, applied, and acknowledged together. • 0b2e262d67 2020-06-29 All validation runs in the state machine in a single pass over the batch, which "reduces the number of branches". • d68ff95677 2020-11-13 DESIGN.md: "batching by design ... amortized fsync across hundreds and thousands of transfers". AlphaBeetle reached 500,000 transfers/s. 958a710858 measured 14–20 ms max latency for 10,000-transfer batches. • 6f7fe4ba4c 2020-10-27 Head-of-line math: 4 MiB at 1 Gbps means 32 ms for the next request. 9faeca23de lowers `message_size_max` to 2 MiB as "a better limit for max batch latency (around 20ms)". • a2ec39eb5a 2022-05-27 The benchmark fills each request: `(message_size_max - @sizeOf(Header)) / @sizeOf(Transfer)` = 8191 transfers. 8cef29a824 raises the Go example to the maximum batch.
 
-### tigerbeetle-034 — Pay for durability once per batch or checkpoint, not per write
-Lens: amortization · Source: TigerBeetle
-Principle: Data that can be rebuilt from a durable log, or that only needs to be durable at a checkpoint, can be written buffered and synced with one fsync at the durability boundary. Keep synchronous writes only where the protocol needs them.
-Why it is faster: A per-write sync waits on device flush latency every time and blocks the writer. Deferring to a single fsync per checkpoint turns many flushes into one and lets the page cache coalesce writes. On platforms where per-write sync is especially slow (macOS), the gain is several-fold. Dropping O_DIRECT for such logs also removes sector padding.
-Applies elsewhere: Data / databases: SQLite `synchronous=NORMAL` with WAL; group commit; CDC and audit logs fsynced per checkpoint because they can be rebuilt from the main WAL. • Web / backend: buffer analytics events and flush on commit boundaries. • Embedded: sync debug logs to flash only at checkpoints.
-Watch out: deferred durability is only safe when the data really can be rebuilt. Bound the unflushed window to what the primary log can replay.
-Seen in TigerBeetle: f82ab7d9cb 2020-06-28 The earliest form: one fsync per batch of about 1000 prepares ("nice 64kb writes"). • 57f7eceaa1 2024-12-31 The append-only file goes from `O_DIRECT|O_SYNC` padded writes to buffered `writeAll` of the exact size, with `unflushed < journal_slot_count` and one async `io.fsync` per checkpoint, because entries are rebuildable from the WAL. • 1ed4b25f79 2026-08-11 Per-zone dsync: grid writes skip O_DSYNC, `flush_sectors()` fsyncs on the last compaction beat, and a comptime assertion restricts this to the grid zone. macOS went from about 30k to 200k TPS, and format time from about 1 s to 100 ms.
-
 ### tigerbeetle-035 — Process whole blocks in tight loops, and emit only full blocks
 Lens: amortization · Source: TigerBeetle
 Principle: Do not pull one value at a time through an iterator that can block on I/O mid-merge. Wait until a whole block of each input is resident, then run a branch-light loop over slices with fields hoisted into locals. On the output side, buffer across ticks and write a block only when it is full or the input is exhausted.
 Why it is faster: Per-value callbacks, readiness checks and I/O tests are paid once per block instead. With slices and locals the compiler keeps state in registers and can vectorize. When one side runs out, the remainder is one bulk copy. Emitting full blocks minimizes block count, headers and index entries, which cuts both space and later read cost.
 Applies elsewhere: Data / databases: vectorized (batch-at-a-time) query execution instead of Volcano row-at-a-time; fully filled Parquet row groups. • Web / backend: process stream chunks in batches rather than per-item async callbacks; batch log lines into 64 KiB writes. • Native / systems: merge sort over buffer-sized runs; audio DSP on frame blocks.
 Watch out: block-level waiting needs enough buffer memory for every input. Holding partial output across ticks must be bounded by a flush deadline (TigerBeetle flushes at checkpoints).
-Seen in TigerBeetle: 5def42a9d8 2022-09-19 "Gather more merged values before writing blocks": finalize only when the data block is full or the merge is empty. aaa1d355b9 syncs data, filter and index flushes. • f7f799000c 2023-03-23 Completion-based compaction "allows making merging much more efficient by operating over large batches of values" (1117+/1430−). `merge`/`copy`/`copy_drop_tombstones` copy slices into locals "to ensure a tight loop", and the tail is one `copy_disjoint`. • 7edff1d712 2024-10-03 Compaction consumes the sorted in-memory array in place, one block's worth at a time.
+Seen in TigerBeetle: 5def42a9d8 2022-09-19 "Gather more merged values before writing blocks": finalize only when the data block is full or the merge is empty. aaa1d355b9 syncs data, filter and index flushes. • f7f799000c 2023-03-23 Completion-based compaction "allows making merging much more efficient by operating over large batches of values" (1117+/1430−). `merge`/`copy`/`copy_drop_tombstones` copy slices into locals "to ensure a tight loop", and the tail is one `copy_disjoint`. • 7edff1d712 2024-10-03 Compaction consumes the sorted in-memory array in place, one block's worth at a time. • Also seen in TigerBeetle (tigerbeetle-136): f7f799000c 2023-03-23 "Make compaction completion-based instead of readiness-based… allows making merging much more efficient by operating over large batches of values" (1117+/1430−): removes `merge_iterator.zig`; `merge`/`copy`/`copy_drop_tombstones` hoist slices into locals "to ensure a tight loop" and bulk-copy with `copy_disjoint` when one side is exhausted.
 
 ### tigerbeetle-036 — Apply bulk changes as one structural edit, and coalesce adjacent ranges
 Lens: amortization · Source: TigerBeetle
@@ -720,7 +712,7 @@ Principle: Choose the cheapest mechanism that gives each piece of data exactly t
 Why it is faster: A separate fsync is an extra syscall and a full device flush. Opening with O_DSYNC folds the flush into the write. Bulk data that only has to be durable at a checkpoint can skip per-write sync entirely and take one fsync at the boundary, which matters most on platforms where per-write sync is slow. A secondary log that can be rebuilt from the primary WAL does not need synchronous writes at all.
 Applies elsewhere: Data / databases: SQLite `synchronous=NORMAL` with WAL; group commit; async replication of CDC/audit logs that can be replayed from the main WAL. • Embedded: sync debug logs only at checkpoints; use write-through flags for the one file that must survive power loss. • Web / backend: flush analytics or event buffers on commit boundaries, not per event.
 Watch out: relaxing sync is only safe if recovery can actually rebuild the unsynced data. Make the rule mechanical (TigerBeetle asserts which zone may skip sync) and bound how much unsynced data may accumulate.
-Seen in TigerBeetle: fd7bf44fa1 2020-11-11 Uses O_DSYNC instead of write+fsync for the journal: +4% throughput by removing the syscall. • 57f7eceaa1 2024-12-31 The append-only file (AOF) drops `O_DIRECT|O_SYNC` and per-entry sector padding. It writes the exact size through the page cache, caps unflushed entries at the WAL's slot count, and issues one async `io.fsync` per checkpoint. • 774d6c5ee3 2024-12-31 Merge "aof: improve efficiency". • 1ed4b25f79 2026-08-11 Per-zone sync policy: only the grid zone writes without dsync (comptime-asserted) and is fsynced on the last compaction beat; WAL and metadata stay synchronous. macOS throughput went from about 30k to 200k TPS (about 7x) and format time from about 1 s to 100 ms.
+Seen in TigerBeetle: fd7bf44fa1 2020-11-11 Uses O_DSYNC instead of write+fsync for the journal: +4% throughput by removing the syscall. • 57f7eceaa1 2024-12-31 The append-only file (AOF) drops `O_DIRECT|O_SYNC` and per-entry sector padding. It writes the exact size through the page cache, caps unflushed entries at the WAL's slot count, and issues one async `io.fsync` per checkpoint. • 774d6c5ee3 2024-12-31 Merge "aof: improve efficiency". • 1ed4b25f79 2026-08-11 Per-zone sync policy: only the grid zone writes without dsync (comptime-asserted) and is fsynced on the last compaction beat; WAL and metadata stay synchronous. macOS throughput went from about 30k to 200k TPS (about 7x) and format time from about 1 s to 100 ms. • Also seen in TigerBeetle (tigerbeetle-034): f82ab7d9cb 2020-06-28 The earliest form: one fsync per batch of about 1000 prepares ("nice 64kb writes"). • 57f7eceaa1 2024-12-31 The append-only file goes from `O_DIRECT|O_SYNC` padded writes to buffered `writeAll` of the exact size, with `unflushed < journal_slot_count` and one async `io.fsync` per checkpoint, because entries are rebuildable from the WAL. • 1ed4b25f79 2026-08-11 Per-zone dsync: grid writes skip O_DSYNC, `flush_sectors()` fsyncs on the last compaction beat, and a comptime assertion restricts this to the grid zone. macOS went from about 30k to 200k TPS, and format time from about 1 s to 100 ms.
 
 ### tigerbeetle-123 — Embed completion state in the caller and queue it intrusively
 Lens: storage-engine · Source: TigerBeetle
@@ -817,14 +809,6 @@ Why it is faster: A rule that looks neutral can create pathologies. Preferring t
 Applies elsewhere: Data / databases: GC and segment-merge victim selection in log-structured stores; tiered-storage eviction choices. • Web / backend: cache eviction tie-breaks evaluated on long-tail traffic.
 Watch out: short benchmarks will not show the problem; it only appears after the tree has grown and aged.
 Seen in TigerBeetle: 4424058f57 2024-07-03 "Prefer compacting old tables", reverted by dc86ff7fbf, whose message explains the accumulation of tiny tables on the last level; the original "first table with the lowest key" rule was restored.
-
-### tigerbeetle-136 — Merge over resident slices, not through per-value iterators
-Lens: storage-engine · Source: TigerBeetle
-Principle: Make the merge completion-based: wait until a whole block of each input is in memory, then run a tight loop over slices with no per-value callbacks or I/O checks.
-Why it is faster: A pull iterator that can block on I/O mid-merge carries readiness checks and indirect calls on every value. Operating on resident blocks lets the compiler keep indexes in registers, and when one side runs out the rest becomes one bulk copy.
-Applies elsewhere: Data / databases: vectorized (batch-at-a-time) query operators; external merge sort over buffers instead of rows. • Web / backend: stream processors that process a chunk array per callback rather than one record per callback.
-Watch out: batch granularity needs buffer memory for every input, and the control flow becomes a state machine around block arrival.
-Seen in TigerBeetle: f7f799000c 2023-03-23 "Make compaction completion-based instead of readiness-based… allows making merging much more efficient by operating over large batches of values" (1117+/1430−): removes `merge_iterator.zig`; `merge`/`copy`/`copy_drop_tombstones` hoist slices into locals "to ensure a tight loop" and bulk-copy with `copy_disjoint` when one side is exhausted.
 
 ### tigerbeetle-137 — Publish structural changes by snapshot number, not by buffering
 Lens: storage-engine · Source: TigerBeetle
@@ -929,14 +913,6 @@ Why it is faster: Each new connection costs a TCP (and often TLS) handshake and 
 Applies elsewhere: Web / backend: HTTP client pools in microservices; DNS caching. • Web / frontend: PWAs with commit-keyed caches; search-as-you-type UIs with DOMParser previews.
 Watch out: long-lived connections pin to one backend and can stale DNS; cap connection lifetime.
 Seen in TigerBeetle: 073772d320 2020-07-17 Pre-resolves the server address to avoid DNS overhead. • 70fed485bb 2020-07-21 `http.Agent({keepAlive:true, maxSockets:1000})` for notification POSTs (Node's global agent had keep-alive off). • 6a58b0f502 2025-01-08 and 4f9fe89da9 Docs search avoids `innerHTML`. • 0e6bc97331 2025-01-08 Uses `DOMParser` "to avoid loading unwanted resources". • f61a4b11e4 2025-01-08 A service worker caches every statically generated file, keyed by git commit.
-
-### tigerbeetle-153 — Reply once durable; do fan-out afterwards
-Lens: networking · Source: TigerBeetle
-Principle: Acknowledge the caller as soon as the durable work completes and perform notifications or other non-essential side effects asynchronously.
-Why it is faster: Downstream calls add their full latency, and their failures, to every request. Taking them off the critical path makes response time depend only on the work the caller needs.
-Applies elsewhere: Web / backend: send webhooks and emails from a queue after commit; return HTTP 202 then process. • Data / databases: write-behind cache invalidation.
-Watch out: async side effects need their own retry and durability, or they can be lost after the ACK.
-Seen in TigerBeetle: ecb18d7e8b 2020-07-17 "Move notifications out of the critical path": the 202 ACK is sent right after the batch commits instead of after the notification POST.
 
 ### tigerbeetle-154 — Keep connection churn O(1); do reclamation work only when needed
 Lens: networking · Source: TigerBeetle

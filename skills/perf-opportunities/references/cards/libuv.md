@@ -1,4 +1,4 @@
-# libuv — technique cards (70)
+# libuv — technique cards (67)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### libuv-NNN " libuv.md
 
@@ -194,14 +194,6 @@ Applies elsewhere: Native / systems: Test-and-test-and-set spinlocks. "Already i
 Watch out: A relaxed pre-read gives no ordering. If the flag publishes other data, the fast path needs acquire semantics, or callers must fence. libuv eventually gave up the fast path for that reason. Measure under contention: without contention the gain is small.
 Seen in libuv: c5761f72b3 2012-07-09 `uv__async_make_pending`: `if (*ptr) return 1;`, then an inline `xchgl`. The message: CMPXCHG via `__sync_val_compare_and_swap()` on i386/x86_64 is replaced by "XCHG instead, it's about four times faster". • 92151658eb 2013-02-25 An `ACCESS_ONCE` read before the `xchgl`. The comment credits the pre-read with a 1-2% gain in the heavily contended case. • 71a782b641 2022-10-01 `uv_tty_reset_mode` replaces CAS with `atomic_exchange`: "Compare-and-exchange is only useful in a loop". • cdc632c68f 2026-06-03 The other side of the trade-off: the relaxed "cheap read first" was removed from `uv_async_send` and the CAS made seq_cst. The relaxed fast path forced callers to add their own fences, which made the function "very difficult and slow to use correctly".
 
-### libuv-045 — Use the compiler's atomics and the ISA's native CAS instead of hand-written or emulated ones
-Lens: cpu-microopt · Source: libuv
-Principle: Express atomics through the language's standard atomics or compiler intrinsics, and let the compiler emit the instruction the target does best. Remove hand-written inline assembly and emulations built from weaker primitives.
-Why it is faster: Inline assembly with a `"memory"` clobber is opaque to the optimiser. It acts as a full compiler barrier and cannot be adapted to the target, for example LSE atomics on newer ARM. Emulating CAS with a separate read plus a weaker primitive adds instructions and can be wrong. Standard atomics carry explicit memory orders, so the compiler can use the cheapest correct instruction and reorder around it where that is legal. Hand-written code also breaks on every new ISA.
-Applies elsewhere: Native / systems: Use `std::atomic`, C11 atomics, Rust `std::sync::atomic` or `Interlocked*` with the weakest correct ordering. Delete `asm volatile` atomics. • Embedded: Use compiler builtins so Cortex-M0, which lacks LDREX/STREX, falls back correctly and M3+ gets exclusives. No per-chip assembly to maintain. • Data / databases: Latch and refcount code on ARM servers: with intrinsics, the compiler can emit the target's single-instruction atomics where they exist, which hand-written LL/SC assembly never will.
-Watch out: Standard atomics default to seq_cst. Choose acquire, release or relaxed on purpose where it is safe, or you may emit stronger barriers than the old assembly did.
-Seen in libuv: a3c3b37bfb 2013-10-18 The starting point: `src/unix/atomic-ops.h` with `cmpxchgi`/`cmpxchgl` as inline `lock; cmpxchg` on x86. • 841edfcd40 2016-08-21 z/OS: the emulation (`cs()`/`cds()` plus a volatile pre-read) was replaced by the native `__plo_CS`/`__plo_CSGR` builtins, which return the old value directly. • ac5180e29c 2022-07-19 Unix moved to C11 `<stdatomic.h>` and `atomic-ops.h` was removed. 2f33980a91 2023-04-12 did the same across the rest of `src`. • 454637403a 2025-07-08 On mingw, inline x86 `lock xchgb` assembly was replaced by `__sync_fetch_and_or`.
-
 ### libuv-050 — Keep read-mostly globals off cache lines that get written (tried, then reverted)
 Lens: cpu-microopt · Source: libuv
 Principle: Put globals that are read on every call but almost never written, such as feature-probe flags, in their own section or cache line, so writes to nearby data don't invalidate them in other cores' caches.
@@ -346,14 +338,6 @@ Applies elsewhere: Web / backend: Node `child_process`, Python `subprocess` (whi
 Watch out: `posix_spawn` supports only a fixed set of child-side actions (fd dup/close, chdir on newer systems, setsid). Anything else needs fork. Emulated environments may lie, so probe at runtime.
 Seen in libuv: 83efa3dd71 2022-03-02 macOS reland of `posix_spawn`, retrying on EINTR and with PATH search ported from musl. • 40d45efebf 2026-03-25 `posix_spawn` made the default everywhere. A one-time `vfork()` probe (`posix_spawn_works`) checks that the child's write is visible to the parent. `posix_spawn_file_actions_addchdir(_np)` is resolved via `dlsym`, and `POSIX_SPAWN_SETSID` is used where available.
 
-### libuv-076 — Receive child-process exit as a kernel event instead of through a signal
-Lens: platform · Source: libuv
-Principle: Where the OS can report process exit through the event-notification API, register for it directly, and don't set up the signal-handler pipeline unless something still needs it.
-Why it is faster: SIGCHLD goes through an async signal handler, a self-pipe write, a loop wakeup and a scan of every child to find which one exited. Signals can also be coalesced or, because of OS bugs, dropped. `EVFILT_PROC`/`NOTE_EXIT` delivers the specific pid's exit straight into `kevent`, with no signal and no scan. Not creating the signal pipe when it won't be used saves fds and setup.
-Applies elsewhere: Native / systems: Linux `pidfd_open` registered in epoll. Windows process handles waited on through `RegisterWaitForSingleObject` or the IOCP job-object notifications. • Web / backend: Process supervisors and worker managers (PM2-style, Gunicorn masters) watching many children. • Data / databases: Postmaster-style supervisors tracking backend processes.
-Watch out: The child may exit before registration, so handle the error that registration returns for an already-dead pid by reaping immediately. Keep the signal path for platforms without the event filter.
-Seen in libuv: d9e90857f0 2022-01-31 BSD/macOS: `EV_SET(pid, EVFILT_PROC, EV_ADD|EV_ONESHOT, NOTE_EXIT)`, and `uv__io_poll` calls `uv__wait_children` on `EVFILT_PROC`. The trigger was an xnu bug that dropped SIGCHLD. • 42cc412c4a 2023-02-01 A reap flag is fed into the backend-timeout check, and the signal pipe is not initialised when it won't be used.
-
 ### libuv-077 — Pick the cheapest flush primitive that still gives the durability or ordering you promised
 Lens: platform · Source: libuv
 Principle: Platforms offer several flush strengths (full cache flush, barrier, plain fsync, data-only sync). Use the strongest one the contract needs, fall back through weaker ones in order where it is unsupported, and don't map a cheap call onto an expensive one.
@@ -481,14 +465,6 @@ Why it is faster: The dummy approach submits an extra kernel request and, in lib
 Applies elsewhere: Native / systems: io_uring `ASYNC_CANCEL` instead of closing fds to abort. • Web / backend: `AbortController` instead of racing timeouts and ignoring late results. • Data / databases: Cancel a specific query or I/O rather than tearing down the connection.
 Watch out: Cancellation is still asynchronous; the request's memory must stay valid until its cancelled completion is reaped.
 Seen in libuv: 774f8e6ec2 2026-09-30 Windows `uv__poll_close` calls `CancelIoEx` on each request's own `OVERLAPPED` instead of an exclusive dummy AFD poll with never-freed global buffers.
-
-### libuv-101 — Use the cheapest clock source that meets the needed resolution
-Lens: scheduling · Source: libuv
-Principle: For loop time and timeouts, use a coarse millisecond clock served without a syscall; keep the precise clock for explicit high-resolution requests, and make each read free of per-call conversion setup.
-Why it is faster: Precise clocks can fall back to real syscalls (common on VMs) or read slow hardware; coarse clocks are a memory read. Per-call setup such as `mach_timebase_info` can dominate the read itself.
-Applies elsewhere: Web / backend: `CLOCK_MONOTONIC_COARSE` or cached ms clocks for rate limiters, TTLs and log timestamps. • Embedded: A free-running hardware tick or DWT cycle counter instead of an RTC driver call. • Native / systems: `rdtsc`/`cntvct_el0` in profilers, with the frequency cached once. • Data / databases: Coarse clocks for lock-timeout and statement-timeout checks.
-Watch out: Coarse clocks can lag by a tick, which makes waits return "early" (see the next entries); check resolution at runtime before trusting one.
-Seen in libuv: ca3cfbae74 2011-07-19 Windows loop time uses `GetTickCount` "for much better performance"; wraparound is handled by bumping a high word and capping poll timeouts at half the wrap period. • 21c37a7db8 2013-10-30 Linux uses `CLOCK_MONOTONIC_COARSE` for loop time if `clock_getres` reports 1 ms or better, which "should eliminate the system call on almost all systems". • 6ced8c2cc7 2014-09-09 Windows later moved loop time to `QueryPerformanceCounter`, converting with a precomputed reciprocal of the frequency. • 211bf4ec37 2014-06-19 macOS: `mach_timebase_info` "costs 90% of the total execution time of `uv_hrtime()`", so it is cached in a static. • 4776195cdf 2017-06-27 z/OS reads the TOD clock with `STCKF` instead of `gettimeofday`, "too heavy for a fast monotonic clock". • 10a9c25a12 2020-07-10 The coarse-clock decision is cached in a relaxed atomic `fast_clock_id`; 4685be236b macOS timebase and `mach_continuous_time` resolved once. • c0a61c3bb3 2024-04-14 macOS calls `mach_continuous_time()` with the timebase captured once, instead of `clock_gettime_nsec_np`, which looks up the timebase on every call.
 
 ### libuv-102 — Recompute the remaining timeout from real elapsed time after an interrupted wait
 Lens: scheduling · Source: libuv

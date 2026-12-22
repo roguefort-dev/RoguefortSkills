@@ -1,7 +1,29 @@
-# Before/after examples for mgba cards (17 cards)
+# Before/after examples for mgba cards (24 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
+
+## mgba-005 — Schedule by next deadline instead of ticking everything
+
+### Generic form
+Before:
+```text
+for each tick:
+    work()
+    for e in events:                     // every timer, every tick
+        if e.time == now: fire(e);  e.time += e.period
+```
+After:
+```text
+next = min(e.time for e in events)
+for each tick:
+    work()
+    if now == next:
+        for e in events:
+            if e.time == now: fire(e);  e.time += e.period
+        next = min(e.time for e in events)
+// also recompute next when an event is added or moved
+```
 
 ## mgba-016 — Transform at write time, not read time
 
@@ -193,6 +215,47 @@ carry = MAX_U32 - a < b                  // compiles to the carry flag
 // for add with carry-in, handle the extra 1 separately
 ```
 
+## mgba-095 — Use futex-style locks: atomics on the fast path, kernel only on contention
+
+### Generic form
+Before:
+```text
+library_mutex.lock()          // call, attribute checks, 40-byte object
+update()
+library_mutex.unlock()
+```
+After:
+```text
+// word: 0 = free, 1 = locked, 2 = locked with waiters
+if not compare_exchange(word, 0, 1):     // inlined fast path
+    while exchange(word, 2) != 0:        // slow path, out of line
+        os_wait_while_equal(word, 2)
+update()
+if exchange(word, 0) == 2: os_wake_one(word)
+```
+
+## mgba-098 — Choose cheaper algorithm variants per platform at compile time
+
+### Generic form
+Before:
+```text
+v = exact_visibility(roughness, n_dot_v, n_dot_l)
+table = read(lookup_128, uv)
+normal = accurate_normal_from_depth(p)
+```
+After:
+```text
+if QUALITY == LOW:                 // compile-time constant
+    v = fast_visibility(roughness, n_dot_v, n_dot_l)
+    table = read(lookup_64, uv)
+    normal = simple_normal_from_depth(p)
+else:
+    v = exact_visibility(roughness, n_dot_v, n_dot_l)
+    table = read(lookup_128, uv)
+    normal = accurate_normal_from_depth(p)
+// approximation: the two tiers differ slightly by design
+```
+
 ## mgba-106 — Reset state without reallocating resources that are still valid
 
 ### liquid-dsp fa4b0e033 2011-10-06 · `src/filter/src/resamp2.c` · `RESAMP2(_recreate)`
@@ -229,6 +292,47 @@ resamp2 resamp2_recreate(resamp2 _q, unsigned int _m, float _fc, float _As)
     }
     return _q;
 }
+```
+
+## mgba-121 — Record changes in a shadow copy plus dirty bits, then flush in batches
+
+### Generic form
+Before:
+```text
+for d in draws:
+  setCull(d.cull); setDepthTest(d.depthTest)
+  bindBuffer(d.buffer)
+  draw(d)
+```
+After:
+```text
+current = unknown      // reset per command buffer
+for d in draws:
+  if current.cull != d.cull: setCull(d.cull)
+  if current.depthTest != d.depthTest:
+    setDepthTest(d.depthTest)
+  if current.buffer != d.buffer: bindBuffer(d.buffer)
+  current = state(d)
+  draw(d)
+```
+
+## mgba-128 — Size buffers to the actual data and copy only the live region
+
+### Generic form
+Before:
+```text
+# valid data is buf[pos .. filled]; capacity may be huge
+move buf[pos .. capacity] to buf[0]
+filled = filled - pos
+pos = 0
+```
+After:
+```text
+# valid data is buf[pos .. filled]; capacity may be huge
+if pos < filled:
+    move buf[pos .. filled] to buf[0]
+filled = filled - pos
+pos = 0
 ```
 
 ## mgba-138 — Truth-table bitmask instead of a switch
@@ -302,6 +406,20 @@ static inline opus_int32 silk_CLZ32(opus_int32 in32)
 
 ## mgba-143 — Prefer compiler intrinsics to inline assembly
 
+### Generic form
+Before:
+```text
+macro ZERO16(p):
+    inline_asm("xor reg,reg ; store reg -> [p]")     # emitted verbatim each use
+for i in 0..n: ZERO16(block[i])                      # xor repeated every iteration
+```
+After:
+```text
+macro ZERO16(p):
+    store 16 bytes(p, zero_vector())                 # intrinsic
+for i in 0..n: ZERO16(block[i])                      # compiler zeroes the register once
+```
+
 ### Opus 1dc14e90 2025-08-17 · `celt/mips/kiss_fft_mipsr1.h` · `C_MUL_fun`
 Signal: a sequence of separate volatile inline-assembly statements that communicate through an implicit hard-coded register rather than through C variables.
 Source: https://github.com/xiph/opus/commit/1dc14e90 (BSD-3-Clause)
@@ -367,6 +485,55 @@ m = floor(2^32 / d) + 1           // once, when d changes
 for each query x:                 // exact while x*d < 2^32
     q = (x * m) >> 32
     r = x - q * d
+```
+
+## mgba-172 — Instanced drawing for many small items
+
+### Generic form
+Before:
+```text
+for d in sortedDraws:
+  bind(objectData[d.object])
+  draw(d.mesh, 1)
+```
+After:
+```text
+indices = []
+for run in groupEqualNeighbours(sortedDraws):
+  if run.length == 1:
+    emit(bind(objectData[run[0].object]))
+    emit(draw(run[0].mesh, 1))
+  else:
+    emit(drawInstanced(run[0].mesh, run.length,
+                       first = indices.length))
+    append objects of run to indices
+upload([objectData[i] for i in indices])
+```
+
+## mgba-176 — Cache per-job derived values; invalidate only on explicit events
+
+### Generic form
+Before:
+```text
+function sample(x, y):
+    total = 0; max_amp = 0; amp = 1
+    for o in 0..octaves:
+        total += amp * noise(x, y, o)
+        max_amp += |amp|
+        amp *= gain
+    return total / max_amp
+```
+After:
+```text
+function set_fractal(g, n):           # any change of either
+    gain = g; octaves = n
+    inv_max = 1 / sum(|g|^o for o in 0..octaves)
+function sample(x, y):
+    total = 0; amp = 1
+    for o in 0..octaves:
+        total += amp * noise(x, y, o)
+        amp *= gain
+    return total * inv_max
 ```
 
 ## mgba-183 — Advance bit-serial recurrences k bits at a time with a 2^k table

@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (16 cards)
+# Before/after examples for redis cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -118,50 +118,208 @@ pick(): t = random(0 .. total); p = 0
 // pays when weights change between picks
 ```
 
-## redis-063 — Make the inner loop walk memory contiguously
+## redis-025 — Grow capacity geometrically, never by a constant step
 
 ### Generic form
 Before:
 ```text
-for x in 0..width:
-    for y in 1..height:
-        img[y * width + x] += k * img[(y - 1) * width + x]   # strides a row
+append(data):
+    need = length + data.size
+    if need > capacity: reallocate(need)      // copies everything on each append
 ```
 After:
 ```text
-for y in 1..height:
-    for x in 0..width:
-        img[y * width + x] += k * img[(y - 1) * width + x]   # adjacent, vectorisable
+append(data):
+    need = length + data.size
+    if need > MAX: fail
+    if need > capacity: reallocate(min(MAX, max(need, capacity * 2)))
 ```
 
-## redis-096 — Skip zero-initialization of memory that will be fully overwritten
-
-### Opus 4a4a5464 2011-08-29 · `libcelt/os_support.h` · `celt_alloc`
-Signal: A generic allocation wrapper that always calls calloc even though its callers initialise the memory themselves.
-Source: https://github.com/xiph/opus/commit/4a4a5464 (BSD-3-Clause)
+### curl d3f9b2a490 2000-10-03 · `lib/sendf.c` · `add_buffer`
+Signal: a request is emitted as many small formatted writes straight to the socket, one per header or field, with no growable buffer to collect them.
+Source: https://github.com/curl/curl/commit/d3f9b2a490 (curl)
 Before:
 ```c
-static inline void *celt_alloc (size_t size)
-{
-   return calloc(size,1);
+sendf(data->firstsocket, data,
+      "%s %s HTTP/1.0\r\n%s%s%s%s%s%s%s%s%s",
+      request, ppath, /* ... header strings ... */);
+
+while(co) {
+  if(co->value && strlen(co->value)) {
+    if(0 == count)
+      sendf(data->firstsocket, data, "Cookie:");
+    sendf(data->firstsocket, data,
+          "%s%s=%s", count?"; ":"", co->name, co->value);
+    count++;
+  }
+  co = co->next;
 }
-static inline void *celt_alloc_scratch (size_t size)
-{
-   /* Scratch space doesn't need to be cleared */
-   return calloc(size,1);
-}
+if(count)
+  sendf(data->firstsocket, data, "\r\n");
 ```
 After:
 ```c
-static inline void *celt_alloc (size_t size)
-{
-   return malloc(size);
+req_buffer = add_buffer_init();
+add_bufferf(req_buffer,
+            "%s %s HTTP/1.0\r\n%s%s%s%s%s%s%s%s%s",
+            request, ppath, /* ... header strings ... */);
+while(co) {
+  /* ... */
+  add_bufferf(req_buffer,
+              "%s%s=%s", count?"; ":"", co->name, co->value);
+  co = co->next;
 }
-static inline void *celt_alloc_scratch (size_t size)
+if(count)
+  add_buffer(req_buffer, "\r\n", 2);
+/* ... later: add_buffer_send(sockfd, conn, req_buffer) in one shot */
+
+CURLcode add_buffer(send_buffer *in, void *inptr, size_t size)
 {
-   /* Scratch space doesn't need to be cleared */
-   return malloc(size);
+  if(size > 0) {
+    if(!in->buffer ||
+       ((in->size_used + size) > (in->size_max - 1))) {
+      new_size = (in->size_used+size)*2;
+      if(in->buffer)
+        new_rb = (char *)realloc(in->buffer, new_size);
+      else
+        new_rb = (char *)malloc(new_size);
+      if(!new_rb)
+        return CURLE_OUT_OF_MEMORY;
+      in->buffer = new_rb;
+      in->size_max = new_size;
+    }
+    memcpy(&in->buffer[in->size_used], inptr, size);
+    in->size_used += size;
+  }
+  return CURLE_OK;
 }
+```
+
+### curl 3acd1146f9 2008-09-05 · `lib/sendf.c` · `Curl_client_write`
+Signal: an accumulating buffer grows on every append by allocating a new block of the exact new size, copying all old contents into it and freeing the old block.
+Source: https://github.com/curl/curl/commit/3acd1146f9 (curl)
+Before:
+```c
+newlen = len + data->state.tempwritesize;
+newptr = malloc(newlen);
+if(!newptr)
+  return CURLE_OUT_OF_MEMORY;
+/* copy the previously held data to the new area */
+memcpy(newptr, data->state.tempwrite, data->state.tempwritesize);
+/* copy the new data to the end of the new area */
+memcpy(newptr + data->state.tempwritesize, ptr, len);
+/* free the old data */
+free(data->state.tempwrite);
+data->state.tempwrite = newptr;
+data->state.tempwritesize = newlen;
+```
+After:
+```c
+newlen = len + data->state.tempwritesize;
+newptr = realloc(data->state.tempwrite, newlen);
+if(!newptr)
+  return CURLE_OUT_OF_MEMORY;
+/* copy the new data to the end of the new area */
+memcpy(newptr + data->state.tempwritesize, ptr, len);
+data->state.tempwrite = newptr;
+data->state.tempwritesize = newlen;
+```
+
+## redis-028 — Advance a cursor; compact the buffer once per batch
+
+### Generic form
+Before:
+```text
+while buffer.size >= RECORD:
+    consume(buffer[0 .. RECORD])
+    move buffer[RECORD ..] to the front       // O(n) per record
+```
+After:
+```text
+read = 0
+while buffer.size - read >= RECORD:
+    consume(buffer[read .. read + RECORD])
+    read += RECORD
+move buffer[read ..] to the front             // once per batch
+```
+
+## redis-033 — Process a rotating slice of a large population per tick
+
+### Generic form
+Before:
+```text
+heartbeat():
+  for c in full_list:            # grows with the heap
+    collect(c)
+```
+After:
+```text
+heartbeat(force):
+  c = full_list.first; seen = 0
+  while c != NONE and (force or seen < K):
+    next = c.next
+    collect(c)
+    c = next; seen += 1
+  if c != NONE:
+    rotate_so_that_first_is(full_list, c)
+# every entry is still visited, but over several heartbeats
+```
+
+## redis-038 — Run the cheap, decisive check first and exit early
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    prepared = expensive(c[i])
+    if prepared.ok and a[i] < x and b[i] < y:
+        emit(i)
+```
+After:
+```text
+for i in 0..n:
+    if a[i] < x and b[i] < y:            // cheap, selective tests first
+        if expensive(c[i]).ok:
+            emit(i)
+```
+
+## redis-087 — Transfer ownership of buffers instead of copying, and use data in place on the common path
+
+### Generic form
+Before:
+```text
+pattern = read_pattern()           // owned buffer
+s = build_searcher(borrow pattern)
+s = s.to_owned()                   // allocates and copies
+free(pattern)
+```
+After:
+```text
+pattern = read_pattern()
+s = build_searcher_owned(move pattern)  // takes the buffer
+```
+
+## redis-090 — Update in place when the value is uniquely owned or keeps its encoded size
+
+### Generic form
+Before:
+```text
+out = allocate_like(in)
+for i in 0..n:
+    out[i] = table[in[i]]
+release(in)
+return out
+```
+After:
+```text
+if is_writable(in):
+    out = in                       # direct path
+else:
+    out = allocate_like(in)
+for i in 0..n:
+    out[i] = table[in[i]]
+if out is not in: release(in)
+return out
 ```
 
 ## redis-099 — Accumulate unbounded data in a list of fixed blocks, not one huge realloc'd buffer
@@ -266,6 +424,173 @@ else: digits = slow_path(v)
 // only helps while inputs stay inside the table's domain
 ```
 
+### liquid-dsp a2f64ec33 2011-01-12 · `src/fec/src/fec_hamming74.c` · `fec_hamming74_decode`
+Signal: a decoder loop that computes a syndrome via parity dot products for each small codeword, branches on a nonzero syndrome to flip a bit, then shifts out the data bits.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/a2f64ec33 (MIT)
+Before:
+```c
+for (i=0; i<_dec_msg_len; i++) {
+    r0 = _msg_enc[2*i+0];
+    r1 = _msg_enc[2*i+1];
+
+    // compute syndromes
+    z0 = (liquid_bdotprod_uint8(r0,0x55) << 0) |
+         (liquid_bdotprod_uint8(r0,0x33) << 1) |
+         (liquid_bdotprod_uint8(r0,0x0f) << 2);
+    z1 = fec_hamming74_compute_syndrome(r1);
+
+    if (z0) r0 ^= hamming74_bflip[z0];
+    if (z1) r1 ^= hamming74_bflip[z1];
+
+    s0 = (((0x10 & r0) >> 1) | ((0x07 & r0) >> 0));
+    s1 = (((0x10 & r1) >> 1) | ((0x07 & r1) >> 0));
+
+    _msg_dec[i] = (s0 << 4) | s1;
+}
+```
+After:
+```c
+unsigned char hamming74_dec_gentab[128] = { 0x00, 0x00, 0x00, 0x03, /* ... */ };
+
+for (i=0; i<_dec_msg_len; i++) {
+    r0 = _msg_enc[2*i+0] & 0x7f;
+    r1 = _msg_enc[2*i+1] & 0x7f;
+
+    s0 = hamming74_dec_gentab[r0];
+    s1 = hamming74_dec_gentab[r1];
+
+    _msg_dec[i] = (s0 << 4) | s1;
+}
+```
+
+### liquid-dsp c2e34500e 2011-07-27 · `src/fec/src/fec_hamming128.c` · `fec_hamming128_encode`
+Signal: a function mapping a byte to a codeword by computing several parity bits with popcount/dot products and shuffling them into place, called per byte or inside a search loop.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/c2e34500e (MIT)
+Before:
+```c
+unsigned int fec_hamming128_encode_symbol(unsigned int _sym_dec)
+{
+    if (_sym_dec >= (1<<8)) { /* error */ }
+    unsigned int p1 = liquid_bdotprod_uint16(_sym_dec, HAMMING128_M1);
+    unsigned int p2 = liquid_bdotprod_uint16(_sym_dec, HAMMING128_M2);
+    unsigned int p4 = liquid_bdotprod_uint16(_sym_dec, HAMMING128_M4);
+    unsigned int p8 = liquid_bdotprod_uint16(_sym_dec, HAMMING128_M8);
+    return ((_sym_dec & 0x000f) << 0) | ((_sym_dec & 0x0070) << 1) |
+           ((_sym_dec & 0x0080) << 2) |
+           (p1 << 11) | (p2 << 10) | (p4 << 8) | (p8 << 4);
+}
+
+m0 = fec_hamming128_encode_symbol(s0);
+m1 = fec_hamming128_encode_symbol(s1);
+```
+After:
+```c
+unsigned short int hamming128_enc_gentab[256] = {
+    0x0000, 0x0111, 0x0c12, 0x0d03, 0x0414, 0x0505, 0x0806, 0x0917,
+    /* ... */ };
+
+m0 = hamming128_enc_gentab[s0];
+m1 = hamming128_enc_gentab[s1];
+```
+
+## redis-116 — Break long dependency chains into independent streams
+
+### Generic form
+Before:
+```text
+acc = 0
+for i in 0..n:
+    acc = step(acc, data[i])      // latency-bound serial chain
+```
+After:
+```text
+a0 = a1 = a2 = a3 = 0
+for i in 0..n step 4:
+    a0 = step(a0, data[i]);   a1 = step(a1, data[i+1])
+    a2 = step(a2, data[i+2]); a3 = step(a3, data[i+3])
+acc = combine(a0, a1, a2, a3)
+for each leftover element: acc = step(acc, element)
+```
+
+### Opus 88c8b307 2023-10-20 · `dnn/vec_neon.h` · `cgemv8x4`
+Signal: A SIMD dot-product loop where every iteration accumulates into the same one or two vector registers.
+Source: https://github.com/xiph/opus/commit/88c8b307 (BSD-3-Clause)
+Before:
+```c
+int32x4_t acc0, acc1;
+acc0 = vdupq_n_s32(0);
+acc1 = vdupq_n_s32(0);
+for (j=0;j<cols;j+=4)
+{
+   int8x16_t vw0, vw1, vx;
+   vx = (int8x16_t)vld1q_dup_s32((int*)(void*)&x[j]);
+   vw0 = vld1q_s8(w);
+   vw1 = vld1q_s8(&w[16]);
+   acc0 = vdotprod(acc0, vw0, vx);
+   acc1 = vdotprod(acc1, vw1, vx);
+   w += 32;
+}
+```
+After:
+```c
+int32x4_t acc0, acc1, acc2, acc3;   /* all zero */
+j=0;
+for (;j<cols-4;j+=8)
+{
+   int8x16_t vw0, vw1, vw2, vw3, vx0, vx1;
+   vx0 = (int8x16_t)vld1q_dup_s32((int*)(void*)&x[j]);
+   vw0 = vld1q_s8(w);
+   vw1 = vld1q_s8(&w[16]);
+   acc0 = vdotprod(acc0, vw0, vx0);
+   acc1 = vdotprod(acc1, vw1, vx0);
+   vx1 = (int8x16_t)vld1q_dup_s32((int*)(void*)&x[j+4]);
+   vw2 = vld1q_s8(&w[32]);
+   vw3 = vld1q_s8(&w[48]);
+   acc2 = vdotprod(acc2, vw2, vx1);
+   acc3 = vdotprod(acc3, vw3, vx1);
+   w += 64;
+}
+acc0 = vaddq_s32(acc0, acc2);
+acc1 = vaddq_s32(acc1, acc3);
+for (;j<cols;j+=4) { /* original single-step loop */ }
+```
+
+## redis-117 — Specialise the common configuration and the common prefix
+
+### Generic form
+Before:
+```text
+function should_discard(packet):
+    for program in programs:
+        for stream in program.streams:
+            if stream.pid == packet.pid and wanted(stream): return false
+    return true
+```
+After:
+```text
+function should_discard(packet):
+    if programs.count == 1:                 # overwhelmingly common
+        s = stream_of[packet.pid]
+        return s is none or not wanted(s)
+    return general_scan(packet)
+```
+
+## redis-124 — Gate hardware-dependent fast paths per architecture
+
+### Generic form
+Before:
+```text
+fastLoop = always on
+# wide copies silently become byte copies on some targets
+```
+After:
+```text
+if user defined FAST_LOOP: keep that value
+else if target in measuredFaster: FAST_LOOP = 1
+else if target == riscv64 and compiler says misaligned is fast: FAST_LOOP = 1
+else: FAST_LOOP = 0          # plain loop, correct everywhere
+```
+
 ## redis-127 — Over-copy in fixed-size chunks inside a safety margin, then finish exactly
 
 ### Generic form
@@ -288,25 +613,23 @@ while k < count:                                 # close to the end
   o = o + len[k];  i = i + len[k];  k = k + 1
 ```
 
-## redis-132 — Unpack bit-packed fields in parallel with byte shuffles, and port kernels to every ISA
+## redis-131 — Ship wide-vector kernels with runtime CPU dispatch and size cutoffs
 
 ### Generic form
 Before:
 ```text
-# 6-bit fields, 3 packed bytes -> 4 output bytes
-for each group of 3 bytes:
-    v = b0 | b1 << 8 | b2 << 16
-    for k in 0..4: out[k] = (v >> (6 * k)) & 63
+# build option, off by default
+if compiled_with(wide_vectors): kernel = wide_kernel
+else: kernel = baseline_kernel
+run(kernel, buffer)
 ```
 After:
 ```text
-for each vector of packed groups:
-    v = byte_shuffle(load(src), SPREAD)       # one group per 32-bit lane
-    a = v & 0x3F
-    b = (v << 2) & 0x3F00
-    c = (v << 4) & 0x3F0000
-    d = (v << 6) & 0x3F000000
-    store(out, a | b | c | d)                 # one field per byte
+# once at start-up
+if cpu_supports(wide_vectors): kernel = wide_kernel
+else: kernel = baseline_kernel
+# per buffer; both kernels give the same result
+run(kernel, buffer)
 ```
 
 ## redis-136 — Prefetch the next node while working on the current one
@@ -330,6 +653,21 @@ while node != NONE:
   node = following
 return NONE
 # a loss when the comparison is trivial or the list is in cache
+```
+
+## redis-139 — Prefetch a fixed, tuned distance ahead in streaming kernels
+
+### Generic form
+Before:
+```text
+for i in 0..stripes:
+    absorb(acc, data + 64*i, key + 8*i)
+```
+After:
+```text
+for i in 0..stripes:
+    prefetchForRead(data + 64*i + PREFETCH_DISTANCE)
+    absorb(acc, data + 64*i, key + 8*i)
 ```
 
 ## redis-153 — Buffer in user space so you make one syscall per block, not per field
@@ -372,6 +710,23 @@ on input:
         start = p + 1;  scan = start
     if start > 0: remove buffer[0 .. start]  // once per batch
     scan = length(buffer)                    // never search the tail again
+```
+
+## redis-168 — Write length prefixes directly when the count is cheap to compute
+
+### Generic form
+Before:
+```text
+tmp = new growable buffer
+for block in input: append(tmp, reformat(block))
+write(length_of(tmp)); write(tmp); free(tmp)
+```
+After:
+```text
+total = 0
+for block in input: total += reformatted_size(block)   # headers only
+write(total)
+for block in input: write_reformatted(block)           # straight to output
 ```
 
 ## redis-185 — Serialize numbers in binary, not as decimal text

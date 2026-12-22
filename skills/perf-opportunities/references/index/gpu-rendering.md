@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (263 techniques)
+# Lens: gpu-rendering (260 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -11,7 +11,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-022 | Reuse resources instead of destroying and recreating them | Creating a texture or device buffer allocates driver memory, validates it and possibly syncs. (also: DuckStation)
 - dolphin-025 | Upload in the narrowest format and let the GPU build mipmaps | Expanding single-channel data to RGBA on the CPU quadruples the bytes decoded, copied and uploaded.
 - dolphin-026 | Move per-pixel decoding to a GPU compute kernel | Texture and color-format decoding is fully data-parallel: every output block depends only on its own input bytes.
-- dolphin-058 | Filter redundant state uploads with a shadow copy and one memcmp | Driver calls are expensive. Keep a shadow copy of what was last sent and skip the call when nothing changed. Do the comparison as a single `memcmp` over the whole range and the update as one `memcpy`, not as…
+- dolphin-058 | Filter redundant state uploads with a shadow copy and one memcmp | Driver calls are expensive. Keep a shadow copy of what was last sent and skip the call when nothing changed. Do the comparison as a single `memcmp` over the whole range and the update as one `memcpy`, not as… (also: PCSX2, libuv, memcached)
 - dolphin-084 | Match the upload mechanism to how often data is reused | GPU buffer objects pay for allocation, mapping and synchronization, which is worth it only when the data is drawn more than once.
 - dolphin-104 | Use the processor's native number type in hot shader math | GPUs have far more float throughput than integer throughput, and every int-to-float conversion is an extra instruction.
 - dolphin-110 | Pick the buffer-upload path per driver, and say what you will overwrite | Mapping a GPU buffer, sub-data copies and orphaning cost different amounts on different drivers. (also: DuckStation, PCSX2)
@@ -66,7 +66,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-209 | Draw and clear only the pixels that need it | Fill rate and memory bandwidth scale with the pixels touched.
 - duckstation-210 | Compare batch-break keys against current state, not derived copies | Draw batching ends a batch whenever the state key changes.
 - duckstation-249 | Skip render passes that would have no effect | An intermediate pass costs a full-screen read and write of bandwidth.
-- duckstation-250 | Don't build frames that will never be shown | When output runs faster than the display, for example during fast-forward, decide first whether this frame will be presented.
 - duckstation-251 | Don't break a render pass unless you must | On tiled GPUs and modern APIs, ending and restarting a render pass flushes tile memory and can force load and store operations.
 - duckstation-252 | Keep a small dedicated buffer for per-draw constants | Streaming a handful of per-draw constants through a big shared uniform ring brings alignment padding (often 256 bytes), map and unmap bookkeeping, and descriptor rebinding with every draw.
 - duckstation-253 | Do the CPU work before blocking on a fence, when it's safe | When the CPU must wait for submitted GPU work, check whether the next per-frame resource is already free.
@@ -160,7 +159,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-145 | Primitive restart instead of degenerate triangles | You can join triangle strips into one draw by repeating vertices to create zero-area triangles.
 - flycast-148 | Move per-vertex transforms from CPU to GPU | Multiplying every vertex by model and projection matrices is exactly the work a vertex shader does in parallel.
 - flycast-154 | Don't allocate surface buffers you never use | If all real rendering goes to offscreen framebuffers, the window's swap-chain surface needs no depth or stencil planes.
-- flycast-156 | Retire GPU resources at the frame fence | A resource the GPU may still be reading can't be freed right away, and waiting for the device to go idle stalls the pipeline.
 - flycast-170 | Let fixed-function hardware interpolate, via shader variants | Interpolating attributes by hand in the shader, with flat w and `noperspective` plus manual multiplies, or clipping on the CPU, competes with hardware built for exactly that.
 - flycast-175 | Do the indirection lookup in the shader, filter by hand | Indexed-colour images have to be expanded to full colour before the hardware can filter them.
 - flycast-176 | Present each frame once, and draw overlays only when they are visible | Full-screen copies and overlay passes cost fill rate and bandwidth even when they add nothing to the image.
@@ -186,12 +184,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-037 | Throttle and filter UI refresh notifications | A producer that can emit thousands of updates per second will swamp a UI thread that redraws on each one.
 - mesen2-038 | Use the renderer's native pixel format | If bitmaps are stored in a format other than the one the drawing backend composites in, every draw converts each pixel. (also: Snes9x)
 - mesen2-039 | Draw only the visible range, with a fast path for simple content | Virtualize a large view: ask the data source for just the visible rows, and bound the loop by row count rather than pixel height.
-- mesen2-071 | Keep long-lived device resources across sessions | Tearing down and rebuilding a renderer, connection or context on each new document repeats setup work that rarely changes.
+- mesen2-071 | Keep long-lived device resources across sessions | Tearing down and rebuilding a renderer, connection or context on each new document repeats setup work that rarely changes. (also: Snes9x)
 - mesen2-107 | Track dirtiness and skip uploads and presents when nothing changed | A render loop that wakes on a timer redraws and re-uploads overlays even when they are identical to last time.
 - mesen2-112 | Batch UI notifications during bulk changes | Each "changed" event can trigger a full re-render or re-sort of every listener.
 - mesen2-114 | Use virtualizing controls for large or growing content | Generic text boxes and repeaters build layout for the whole content, so selection, scrolling and updates cost O(total size).
 - mesen2-115 | Bind once at the container instead of walking ancestors per item | Bindings that search the visual tree for an ancestor (`$parent[...]`) are resolved per templated item and fail noisily before the tree is attached.
-- mesen2-133 | Wrap the pixel buffer in place instead of converting it | High-level image APIs often copy or convert a bitmap before drawing it.
 - mgba-033 | Write shader math in the GPU's native vector float types | Older GPUs emulate integer operations. Express the math in floats and pack paired scalar work into vec2 and dot operations so it maps onto the GPU's vector lanes.
 - mgba-053 | Offload layout transforms, copies and fills to hardware engines; fence lazily | Give memory-bound swizzles, copies and clears to the DMA engine, blitter or GPU, and wait on its completion only when you consume the result.
 - mgba-065 | Allocate textures once, update in place, describe native layout | Re-specifying a texture every frame can force the driver to reallocate. (also: Flycast)
@@ -226,7 +223,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-223 | Issue barriers only when a shader reads what it writes | GPU texture barriers serialise work and can split one draw into one draw per primitive.
 - pcsx2-224 | Use hardware modes when the emulated one is equivalent | If a general mode that needs shader emulation reduces, for the current parameters, to a mode the hardware supports natively, switch to the native mode.
 - pcsx2-225 | Pack scalar uniforms into vec4 padding | Uniform buffers are laid out in 16-byte slots, so a lone float in its own vec4 wastes 12 bytes and costs extra upload and comparison.
-- pcsx2-226 | Persist compiled shader binaries keyed by source hash | Compiling and linking shaders at runtime causes stutter and slows startup. (also: Dolphin)
+- pcsx2-226 | Persist compiled shader binaries keyed by source hash | Compiling and linking shaders at runtime causes stutter and slows startup. (also: Dolphin, Filament)
 - pcsx2-227 | Pick memory types by access direction | CPU-to-GPU upload buffers should be write-combined and coherent, so no flushes are needed. (also: Flycast)
 - pcsx2-269 | Keep several batches open and resume the one that matches | A guest that switches back and forth between a few render states forces a flush at every switch, which produces many tiny draws.
 - pcsx2-270 | Don't attach a depth buffer the draw can't observe | If depth writes are masked and the depth test provably always passes, the depth attachment has no effect except bandwidth, allocation and target growth.

@@ -1,4 +1,4 @@
-# Lens: io (335 techniques)
+# Lens: io (330 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -53,7 +53,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-119 | Cache remote bytes in fixed, aligned blocks | Cache remote file data in fixed-size, aligned blocks inside the engine's memory manager, and hand out handles into the cache instead of copies.
 - duckdb-120 | Make persistence cost proportional to what changed | On checkpoint, snapshot or save, rewrite only dirty units and point to the previous version of everything else. (also: TigerBeetle)
 - duckdb-121 | Write bulk data as it is produced; commit by linking, log pointers not payload | For large writes, persist finished blocks to their final location right away.
-- duckdb-122 | Group commit: one fsync for many committers, with I/O outside the lock | Do transaction-private I/O before taking the commit lock, append only a small marker under the lock, and let concurrent committers share one durable sync. (also: PostgreSQL)
+- duckdb-122 | Group commit: one fsync for many committers, with I/O outside the lock | Do transaction-private I/O before taking the commit lock, append only a small marker under the lock, and let concurrent committers share one durable sync. (also: PostgreSQL, Pebble, Kafka)
 - duckdb-123 | Pay for durability only where data must survive | Logging, checksums and fsync protect data across crashes and restarts.
 - duckdb-124 | Turn random point accesses into computed seeks or sorted batches | Do not reach item k by scanning items 0..k-1, and do not fetch rows one at a time in random order.
 - duckdb-125 | Open lazily: read metadata only when it is first touched | On open, read only top-level pointers. Deserialize per-table, per-column and per-segment metadata, delete info, indexes and logs on first use, and skip payloads that a pass does not need.
@@ -117,7 +117,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-150 | Size each read to what the next layer will consume in one step | Ask the kernel for exactly the amount the consumer can take at once, so the buffer ends empty (swappable, releasable) instead of leaving a remainder that forces extra small reads and copies.
 - haproxy-151 | Make frequent kernel-provided values cheap: read the clock once, use the cheapest entry path | Calls made on every loop or request (clock reads, hot syscalls) should go through the cheapest available path and be taken once per scheduling pass, not once per use. (also: Aeron, curl)
 - haproxy-152 | One event-notification instance per thread | Give each worker thread its own poller set containing only the descriptors it owns, instead of one shared set that reports every event to every thread.
-- haproxy-153 | Optional busy polling to trade CPU for wake-up latency | Instead of sleeping in the poller, spin on a zero-timeout poll so the core never enters deep idle states or gets descheduled, and make that spin loop as cheap as possible.
 - haproxy-154 | Pre-grow kernel-side tables at startup | If the kernel grows a per-process structure on demand while holding a lock, force it to its final size during initialization.
 - jemalloc-120 | Size the reusable-memory reserve by demand and let it decay over time | Keep freed memory around in proportion to recent demand, and release it gradually along a smooth time curve rather than whenever a fixed cap is crossed. (also: mimalloc)
 - jemalloc-121 | Reuse resident (dirty) memory before clean or fresh memory, with a hysteresis buffer | When several free blocks fit, prefer the one whose pages are still resident, and keep a small buffer of just-freed blocks instead of releasing them immediately.
@@ -165,7 +164,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-124 | Drive devices independently instead of striping them | Give each storage device its own active pages and route writes per device, rather than putting them behind RAID striping.
 - mesen2-030 | Match compression effort to how long the data lives | Snapshots that are thrown away within a frame shouldn't be compressed at all, and frequent short-lived ones should use the fastest level.
 - mesen2-042 | Sort and truncate by cheap metadata before reading contents | To show the top N items of a large set, rank them by cheap filesystem metadata, keep N, and open only those.
-- mesen2-043 | Sample inputs as late as possible, and sleep in short slices | For latency, read user input after the frame-pacing sleep, right before the frame that uses it, not before the sleep.
+- mesen2-043 | Sample inputs as late as possible, and sleep in short slices | For latency, read user input after the frame-pacing sleep, right before the frame that uses it, not before the sleep. (also: Snes9x)
 - mesen2-068 | Load large files in chunks on first access | Don't read a multi-hundred-megabyte file into memory at startup.
 - mesen2-069 | Page a large remote array through a windowed accessor | When code scans a large array that lives on the other side of an interop or RPC boundary, don't copy all of it up front.
 - mesen2-072 | Skip the write when serialized output hasn't changed | Remember the bytes last read or written.
@@ -180,14 +179,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-194 | Use positional I/O instead of seek, write, seek back | Writing at an offset with `lseek`/`write`/`lseek` costs three or four syscalls and races on the shared file cursor. (also: Aeron)
 - mgba-196 | Wait on event sources with a timeout instead of blocking | A loop that serves several sources should never park indefinitely in one blocking read.
 - mgba-233 | Memory-map large files and use anonymous mappings for big zeroed arenas | Mapping a file avoids copying it through read().
-- netty-135 | Coalesce writes and flush once per batch | Separate "queue this output" from "push queued output to the OS", and push only at natural batch boundaries such as the end of a read burst, so many logical writes share one syscall. (also: Envoy, memcached, NATS, FFmpeg, Seastar)
 - netty-137 | Do as much I/O as possible per readiness event | When the OS says a socket is ready, keep reading (or accepting) until it is empty or a fairness budget runs out, and stop as soon as a short read proves it is drained. (also: memcached)
 - netty-138 | Mirror kernel state in user space and skip syscalls that change nothing | Keep a cheap user-space copy of state the kernel also tracks (interest mask, connection state, pending submissions) and make the syscall only when the desired state actually differs. (also: H2O)
 - netty-140 | Bound queued output with water marks and stop reading when behind | Track bytes queued but not yet written; above a high water mark tell producers to pause (and stop reading input that would create more output), and resume below a lower mark. (also: H2O, libuv, HAProxy)
 - netty-141 | Copy small payloads, pass large ones by reference | Zero-copy paths (gathering writes, zero-copy send) have fixed per-segment costs; below a size threshold, copy into one contiguous buffer and send that, and use the zero-copy path only for large payloads. (also: H2O, Varnish, Seastar, Envoy)
 - netty-143 | Move many datagrams per syscall | Use multi-message syscalls (`sendmmsg`/`recvmmsg`) and segmentation offload (GSO/GRO) so one kernel crossing carries many UDP packets, and shape callers so batches actually form. (also: Aeron, Envoy, H2O, libuv, curl)
 - netty-145 | Program the kernel timer only when the earliest deadline moves | Remember which deadline the kernel timer is armed for and re-arm it only when a new task is due sooner; prefer a wait call that takes a precise timeout so no separate timer syscall is needed.
-- netty-146 | Predict the next read size from recent reads | Size each receive buffer from a short history of how much the previous reads returned: step up fast when reads fill the buffer, step down slowly when they do not, and use coarse size classes. (also: NATS)
 - netty-149 | Keep the accept path lean and spread it across threads | Accept connections in a non-blocking loop, defer per-socket setup to the thread that will own the socket, and let the kernel balance new connections across several listening sockets. (also: Varnish, libuv)
 - netty-151 | Schedule submissions around completions | In a submit/complete queue model, submit immediately when a producer is blocked on queued work, and submit again right after processing completions, looping until both queues are quiet.
 - nginx-115 | Move bytes kernel-to-kernel, and gather adjacent pieces into one call | Never read data into user space only to write it out again. (also: H2O, Netty)
@@ -252,7 +249,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-154 | Use a readiness event loop indexed by fd, on the best poller the OS offers | Keep per-fd event slots in an array indexed by the descriptor so registration is O(1), and use a poller whose cost scales with ready descriptors (epoll, kqueue, event ports) rather than all watched descriptors.
 - redis-156 | Gather scattered buffers into one syscall (writev) | When output is spread over several buffers (header, static buffer, list of chunks), pass them all to one scatter-gather call instead of one write per buffer or copying them together first. (also: H2O, Varnish, Kafka, Netty, Tokio)
 - redis-157 | Read straight into the parse buffer, and adopt big payloads without copying | Read from the socket directly into the growable buffer the parser uses, not into a stack buffer that is then appended.
-- redis-158 | Move blocking filesystem calls off the latency-critical thread | Calls that may block in the kernel for a long time, such as closing the last descriptor of a deleted large file, `unlink`, `rename` over an existing file, or `fsync`, should run on a background thread. (also: Aeron, PostgreSQL)
 - redis-160 | Drop write-once file data from the OS page cache | Files written or read once (snapshots, log replays, backups) should not keep evicting useful cached pages.
 - redis-161 | Seed once from the OS, then generate randomness in user space | For identifiers that must be unique and unpredictable but are produced in bulk, read a seed from the kernel once and expand it with a hash or cipher in counter mode, instead of reading `/dev/urandom` per ID.
 - ripgrep-056 | Enlarge the read buffer until refill overhead stops mattering | Each refill costs a system call, a tail move and a restart of the scan.
@@ -301,7 +297,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-096 | Ask the audio server for small, early refills | Letting the audio server pick its default request size can produce large, late callbacks, which cost latency and cause underrun spikes.
 - snes9x-097 | Poll input at a higher rate than you consume it | If input is sampled on a slow timer, a press can wait up to one full interval before the consumer sees it.
 - snes9x-139 | Specialize bulk transfers by destination | For bulk copies into a device with side effects, branch once on the destination and source kind and run a tight loop specialized for that pair.
-- snes9x-154 | Wraparound ring buffer with split block copies | For a producer/consumer FIFO, copy at most two contiguous runs per operation (up to the end of the array, then from the start) with `memcpy`, instead of moving elements one at a time with a modulo per element.
 - sqlite-154 | Pay for durability only where it is needed: fewer, weaker, better-placed syncs | Treat every flush-to-media call as the dominant cost of a commit. (also: Netty)
 - sqlite-155 | Never write or log data whose content does not matter | An undo/redo log only needs entries whose old or new content will ever be read.
 - sqlite-156 | Don't read what you will overwrite, discard, or not inspect | Before fetching a block, ask whether its current content will be used.
@@ -328,7 +323,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-099 | Pack readiness, an event tick, a slot generation and a shutdown flag into one atomic | Keep all per-resource I/O state that is checked on every operation in one machine word.
 - tokio-100 | Keep the registration path thin: owner-held handles, pointer tokens, no syscalls under locks | The poller should only need a cheap token for each registered resource.
 - tokio-102 | Turn asynchronous OS notifications into one coalesced event-loop wakeup | Inside an async signal (or interrupt) handler, do only async-safe, constant-time work: set a per-source pending flag and poke a self-pipe or eventfd registered with the event loop.
-- tokio-103 | Make child-process exit an event, not a scan | Avoid polling every child on every loop iteration.
+- tokio-103 | Make child-process exit an event, not a scan | Avoid polling every child on every loop iteration. (also: libuv)
 - varnish-130 | Keep the readiness loop thin: it only watches fds, workers do the I/O | The event thread should only detect readiness and hand the connection off; reading, parsing and callbacks run elsewhere, and one loop per pool serves every kind of idle fd.
 - varnish-131 | Keep a connection on its worker while more input is likely | After finishing a message, process already-buffered input immediately, and briefly wait on the same thread for the next keep-alive request before parking the connection in the event loop.
 - varnish-132 | Use the native readiness mechanism directly, with one-shot arming | Replace a generic event library with a small loop on kqueue/epoll/ports/poll, and arm fds one-shot so handing an fd to a worker needs no synchronous delete.

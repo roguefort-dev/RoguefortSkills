@@ -1,4 +1,4 @@
-# Lens: platform (113 techniques)
+# Lens: platform (109 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -8,7 +8,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-100 | Reference-count nested protection toggles | When code paths that each flip a global mode, such as a page's write/execute permission, can nest, keep a thread-local depth counter.
 - ares-131 | Store emulated flags in the host's bit layout | Lay out the emulated status bits to match the host register's bit positions.
 - dolphin-095 | Let the real-time callback pull data directly | An extra thread that fills a buffer the audio callback then copies adds a hop, a copy and latency.
-- dolphin-096 | Pin heavy threads to distinct physical cores | On SMT CPUs, logical cores 2n and 2n+1 often share one physical core's execution units.
 - dolphin-130 | Back shared memory mappings with a RAM filesystem | Mapping a file from a disk-backed directory to get shared memory can cause the kernel to write the pages back to disk.
 - dolphin-132 | Keep JIT tables within reach of short addressing | On x86-64, code can reach data with a 32-bit absolute or RIP-relative displacement only if the data is within about 2 GB.
 - dolphin-184 | Swap in a native primitive when the portable one is slow on a platform | Standard-library primitives vary widely in quality between implementations.
@@ -24,12 +23,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-086 | Pin the critical thread to dedicated cores | On big.LITTLE and mobile SoCs, the scheduler may migrate a latency-critical thread onto a slow core or share its core with background work.
 - duckstation-114 | Choose transfer paths per driver based on measurements | The "fast" upload or readback path in an API spec is not fast on every driver.
 - duckstation-117 | Hit precise deadlines by sleeping first and spinning at the end | OS sleep timers routinely wake up late by anywhere from a fraction of a millisecond to several. (also: Snes9x)
-- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2)
+- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2, Dolphin, FFmpeg)
 - duckstation-182 | Tell the scheduler your deadline, and throttle before presenting | On OSes that schedule by load heuristics, a periodic real-time workload gets inconsistent timeslices.
 - duckstation-254 | Choose the fastest equivalent API per driver | Two API calls that do the same thing can differ several times in speed on a particular vendor's driver.
 - duckstation-257 | Keep expensive system handles alive, and update them in place | Driver instances, audio contexts and similar handles are slow to create and sometimes leak when destroyed.
 - duckstation-268 | Poll inputs only when something consumes them | High-rate sources such as gyros, accelerometers and sensors cost CPU and bus bandwidth even when nothing reads them.
-- duckstation-309 | Compile one hot file at a higher ISA level and select it at runtime | Keep the baseline binary portable, but build the hot kernel a second time with `-mavx2` (or `/arch:AVX2`) in its own namespace.
 - duckstation-338 | Place the JIT code buffer near the executable so calls stay short | Direct branches and calls have limited range (±32 MB on ARM32, ±128 MB on ARM64, ±2 GB rel32 on x64). (also: ares, Flycast)
 - ffmpeg-293 | Skip state-transition instructions when the path taken never entered that state | Legacy vector instructions require a state reset before floating-point code runs.
 - ffmpeg-295 | Probe CPU features once at load time and branch on a cached flag | When the distribution baseline excludes an instruction-set extension that most real machines have, probe it once when the library loads, store a byte, and test that byte at each use.
@@ -52,12 +50,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-073 | Tune OS change-notification coalescing and buffer sizes to the workload | Notification APIs batch events over a latency window and into a kernel-filled buffer.
 - libuv-074 | Narrow OS event subscriptions to your own source and throttle the handler | Subscribe only to events from the process or object you care about.
 - libuv-075 | Spawn processes without copying the parent's address space | Create child processes with `posix_spawn` (vfork or `CLONE_VM` underneath) instead of `fork`+`exec`, after a one-time runtime check that the fast mechanism behaves correctly in this environment.
-- libuv-076 | Receive child-process exit as a kernel event instead of through a signal | Where the OS can report process exit through the event-notification API, register for it directly, and don't set up the signal-handler pipeline unless something still needs it.
 - libuv-077 | Pick the cheapest flush primitive that still gives the durability or ordering you promised | Platforms offer several flush strengths (full cache flush, barrier, plain fsync, data-only sync).
 - libuv-078 | Offer a memory-mapped read/write path where the OS makes buffered calls expensive | For workloads that benefit, read and write files through a file mapping, with views aligned to the OS allocation granularity and clipped to end-of-file, and with page-fault errors turned into ordinary I/O…
 - libuv-080 | Report I/O sizes that match the physical device | When your layer reports a preferred I/O size to callers, report one that matches the underlying hardware sector or page size, so their buffers are aligned with it.
 - melonds-077 | Keep hot globals in the low 2 GB so generated code can address them directly | On x86-64, a memory operand carries only a signed 32-bit displacement.
-- melonds-089 | Use page protection as a write barrier for cached derived data | If you cache something derived from memory, such as compiled code or a parsed structure, you need to know when the source changes.
+- melonds-089 | Use page protection as a write barrier for cached derived data | If you cache something derived from memory, such as compiled code or a parsed structure, you need to know when the source changes. (also: Flycast)
 - melonds-142 | Reserve address space up front, commit views on demand | To map emulated or arena memory at fixed offsets, first reserve a large contiguous virtual range with no access (`PROT_NONE` mmap, or Windows placeholders), then map file views into slots of it as needed.
 - mesen2-102 | Use the OS's native text-conversion API instead of a generic locale facet | Standard library conversion facets such as `std::wstring_convert`/`codecvt` are general, deprecated, and often slow. (also: libuv)
 - mesen2-121 | Don't route rendering through an indirect or remoted graphics path | Indirect GL rendering, which serializes every GL call through the X server, avoids some driver bugs but costs far more CPU per frame.
@@ -76,7 +73,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-126 | Pass plain numbers across the boundary: addresses, byte arrays, error codes, packed results | Native functions should take memory addresses and lengths (not managed buffer objects), return raw bytes (not formatted strings or managed objects built in C), report errors as numeric codes (format the…
 - netty-127 | Share native memory with the kernel and fill native structs directly from managed code | Let the kernel write results (epoll events) into native memory that managed code reads directly, and build kernel input structs (`struct iovec[]`, `mmsghdr[]`) in preallocated native memory with raw stores.
 - netty-128 | Preallocate native scratch memory per I/O thread, size it to the real limit, allocate it as one block | Native helper memory used on every syscall (iovecs, msghdrs, control-message buffers) should be preallocated once per event loop and passed by address, not malloc'd and freed per call.
-- netty-129 | Free native memory deterministically, and grow it with realloc | When ownership is explicit (reference counted), allocate native memory with malloc, release it with free when the count reaches zero, and resize with realloc.
 - netty-130 | Attach finalizers and cleaners only when needed, and know what native release costs on your runtime | Finalizers and phantom-reference cleaners add GC work and often a shared lock.
 - netty-131 | Tell the kernel your threading model: io_uring single-issuer, deferred task-run and registered rings | When one thread owns a ring, declare it (`SINGLE_ISSUER`, `DEFER_TASKRUN`) so the kernel skips cross-CPU signalling and locking.
 - netty-132 | Let the kernel pick buffers: multishot requests with provided buffer rings | Arm one multishot request that keeps producing completions (accept, recv, poll) instead of re-arming per event.

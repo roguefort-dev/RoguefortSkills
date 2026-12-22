@@ -1,7 +1,47 @@
-# Before/after examples for zstd cards (12 cards)
+# Before/after examples for zstd cards (29 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
+
+## zstd-008 — Bias the producer toward output that is cheap to consume
+
+### Generic form
+Before:
+```text
+for each plan in plans:
+  cost = bytes(plan)
+  if cost < best:
+    best = cost;  chosen = plan
+```
+After:
+```text
+# by design, picks another plan among those of equal size
+for each plan in plans:
+  cost = 4 * bytes(plan) + steps(plan)     # one step weighs 1/4 byte
+  if cost < best:
+    best = cost;  chosen = plan
+```
+
+## zstd-012 — Use several indexes at different key lengths
+
+### Generic form
+Before:
+```text
+node = head[hashShort(p)]              # walk one chain of short keys
+while node valid and tries > 0:
+  keepLongest(node)
+  node = next[node];  tries = tries - 1
+```
+After:
+```text
+hit = longTable[hashLong(p)]           # 7-8 byte key: rare but long
+if matches(hit, p): return hit
+hit = shortTable[hashShort(p)]         # 4 byte key: frequent but short
+if matches(hit, p):
+  better = longTable[hashLong(p + 1)]  # one cheap look ahead
+  return longer(hit, better)
+return NONE
+```
 
 ## zstd-016 — Fixed-size bucket rows filtered by small fingerprints
 
@@ -23,6 +63,26 @@ while mask != 0:
     mask = mask and (mask - 1)
     if verify(row.pos[i], key): use(row.pos[i])
 # the row keeps only the newest R candidates
+```
+
+## zstd-021 — Accelerate through barren regions
+
+### Generic form
+Before:
+```text
+while p < n:
+  if probe(p): return p
+  p = p + 1
+return NONE
+```
+After:
+```text
+tries = 64                       # may overshoot a hit, by design
+while p < n:
+  if probe(p): return p
+  p = p + (tries >> 6)           # step 1 for 64 misses, then 2, 3, ...
+  tries = tries + 1
+return NONE
 ```
 
 ## zstd-032 — Skip derived work that low-effort modes don't benefit from
@@ -87,6 +147,26 @@ if ( lpcnet != NULL && psDec->sPLC.fs_kHz == 16 ) {
 /* decoder: st->DecControl.enable_deep_plc = st->complexity >= 5; */
 ```
 
+## zstd-036 — Seek over zero runs instead of writing them
+
+### Generic form
+Before:
+```text
+for s in 0..n step SEG:
+  writeAt(s, data, s, min(s + SEG, n))     # one call per segment
+```
+After:
+```text
+start = 0                                  # first byte not written yet
+for s in 0..n step SEG:
+  e = min(s + SEG, n)
+  if allZero(data, s, e):                  # compared word by word
+    if s > start: writeAt(start, data, start, s)
+    start = e                              # leaves a hole
+if n > start: writeAt(start, data, start, n)
+setFileSize(n)                             # in case it ends with a hole
+```
+
 ## zstd-038 — Turn short-period overlapping copies into wide copies with a fix-up table
 
 ### Generic form
@@ -110,6 +190,43 @@ while o < end:
   copy8(dst, o, dst, s);  o = o + 8;  s = s + 8
 # pays most for periods 1, 2, 4, 8; for long runs of
 # periods 3, 5, 6, 7 doubling the written span is faster
+```
+
+## zstd-051 — Group state by lifetime so it can be cloned or shared as a block
+
+### Generic form
+Before:
+```text
+struct Tables: a, tmp1, b, c, tmp2, d
+save(dst, src):
+  copy(dst.a, src.a)
+  copy(dst.b, src.b)
+  copy(dst.c, src.c)
+  copy(dst.d, src.d)
+```
+After:
+```text
+struct Tables: a, b, c, d, tmp1, tmp2
+save(dst, src):
+  copy_bytes(dst, src, offset_of(Tables.tmp1))
+  // tmp1 and tmp2 are never read from a saved copy
+```
+
+## zstd-055 — Size tables and buffers to the actual input, not the configured maximum
+
+### Generic form
+Before:
+```text
+blockSize = requested                       # for example 4 MB
+buffer = allocate(blockSize)
+```
+After:
+```text
+blockSize = 65536                           # smallest standard size
+while blockSize < requested and blockSize < inputSize:
+  blockSize = blockSize * 4
+buffer = allocate(blockSize)                # still holds the input,
+                                            # or reaches the request
 ```
 
 ## zstd-056 — Make reuse cheap: invalidate by moving markers, not by clearing memory
@@ -164,6 +281,68 @@ arm_status arm_mat_mult_opt_q31(
 }
 ```
 
+## zstd-065 — Prepare shared state once, then reference it or snapshot-copy it per job
+
+### Generic form
+Before:
+```text
+# always layered: own table first, then the shared one
+for k in 0..n:
+  v = own[slot[k]]
+  if v == NONE: v = shared[slot[k]]
+  use(v)
+  own[slot[k]] = k
+```
+After:
+```text
+if n >= div(slots, 8):
+  copy(own, 0, shared, 0, slots)      # once
+  for k in 0..n:
+    use(own[slot[k]])                 # one probe, no branch
+    own[slot[k]] = k
+else:
+  for k in 0..n:
+    v = own[slot[k]]
+    if v == NONE: v = shared[slot[k]]
+    use(v)
+    own[slot[k]] = k
+```
+
+## zstd-067 — Fold everything derived from a lookup into the table entry itself
+
+### Generic form
+Before:
+```text
+code  = decode_prefix_code()
+run   = run_table[code]
+level = level_table[code]
+if code is escape: ...
+```
+After:
+```text
+entry = packed_table[peek_bits(N)]     # {level, run, length} in 4 bytes
+skip_bits(entry.length)
+run = entry.run; level = entry.level   # escape encoded as a sentinel run
+```
+
+## zstd-072 — Track validity per cached component, not with one global flag
+
+### Generic form
+Before:
+```text
+onResize():
+  framebuffers.clear()
+  renderPasses.clear()
+```
+After:
+```text
+onResize():
+  framebuffers.clear()     // refer to old images
+onShutdown():
+  framebuffers.clear()
+  renderPasses.clear()
+```
+
 ## zstd-076 — Dispatch through a switch of direct calls, not a function-pointer table
 
 ### Generic form
@@ -181,6 +360,91 @@ function call(kind, args):
         case B: return run_b(args)
         case C: return run_c(args)
 # measure both: a pointer to a fixed target can be just as fast
+```
+
+## zstd-084 — Compare and count in machine words; find the first difference with count-trailing-zeros
+
+### Generic form
+Before:
+```text
+k = 0
+while k < n and a[i + k] == b[j + k]:
+  k = k + 1
+return k
+```
+After:
+```text
+k = 0                                      # little-endian loads
+while k + 8 <= n:
+  diff = load8(a, i + k) ^ load8(b, j + k)
+  if diff != 0: return k + (countTrailingZeros(diff) >> 3)
+  k = k + 8
+while k < n and a[i + k] == b[j + k]:
+  k = k + 1
+return k
+```
+
+## zstd-087 — Put a compile-time constant in front of rare-path conditions
+
+### Generic form
+Before:
+```text
+if packet.type == ENCRYPTED and FEATURE_ENCRYPTION_ENABLED:
+    decrypt(packet)                       # reference kept, test executed
+```
+After:
+```text
+if FEATURE_ENCRYPTION_ENABLED and packet.type == ENCRYPTED:
+    decrypt(packet)                       # vanishes when the feature is off
+```
+
+## zstd-092 — Choose the unaligned-load idiom per compiler
+
+### Generic form
+Before:
+```text
+word = value of (4-byte pointer) p       # undefined or slow on some targets
+# ... repeated all over the code
+```
+After:
+```text
+function read4(p):
+  if ACCESS == 0: return block copy of 4 bytes from p     # portable default
+  if ACCESS == 1: return field of a packed structure at p
+  if ACCESS == 2: return direct load at p                 # last resort
+ACCESS = best known for (compiler, target), can be overridden
+```
+
+## zstd-102 — Block auto-vectorization where it makes the loop slower
+
+### Generic form
+Before:
+```text
+# whole library at the highest level
+copyLoop: unrolled + vectorised + preamble checks
+          # typical trip count: 1 or 2
+```
+After:
+```text
+# only the functions with short loops, only on the affected target
+if target == affected and compiler == affected:
+  copyLoop, decode: optimisation level 2
+# everything else keeps the highest level
+```
+
+## zstd-110 — Split a mixed token stream into homogeneous sub-streams, each with its own model
+
+### Generic form
+Before:
+```text
+compressed = compress(interleaved_vertices)
+```
+After:
+```text
+header.position_bytes = write(compress(all positions))
+header.tangent_bytes  = write(compress(all tangents))
+header.color_bytes    = write(compress(all colors))
+header.uv_bytes       = write(compress(all uvs))
 ```
 
 ## zstd-113 — Encode one long serial bitstream as several independently decodable streams
@@ -313,4 +577,69 @@ run on every thread:
         if a >= n: break
         for i in a .. min(a + chunk, n): f(i)
 join
+```
+
+## zstd-131 — Acquire per-job resources inside the worker, release them early, and pool uniform buffers
+
+### Generic form
+Before:
+```text
+enqueue(data):
+  h = pool.acquire()         // blocks when empty
+  queue.push(() -> work(h, data); commit(h))
+```
+After:
+```text
+enqueue(data):
+  queue.push(() ->
+    h = pool.acquire()
+    work(h, data); commit(h))
+```
+
+## zstd-143 — Benchmark the exact scenario, phase by phase, with timing that fits its scale
+
+### Generic form
+Before:
+```text
+calls = 0
+start = clock()
+while clock() - start < TARGET:       # clock read every 100 calls
+    repeat 100 times: work()
+    calls += 100
+report (clock() - start) / calls
+```
+After:
+```text
+count = conservative first guess
+best = infinity
+for round in 0..ROUNDS:
+    start = clock()
+    repeat count times: sink += work()
+    elapsed = clock() - start
+    if elapsed == 0:                   # below timer resolution
+        count = count * 100; redo this round
+    best = min(best, elapsed / count)
+    count = ceiling(TARGET / best)     # clamp to the integer range
+report best; use sink
+```
+
+## zstd-154 — Bundle every size-reducing knob into one minimal-size build profile
+
+### Generic form
+Before:
+```text
+forceInline helper(...)
+unrolled tail, separate medium-length path, prefetching
+# building for size still emits all of it
+```
+After:
+```text
+SIZE_LEVEL = user setting, else 1 if compiler optimizes for size, else 0
+
+if SIZE_LEVEL == 0:
+    forceInline helper(...); unrolled medium path; prefetch
+else:
+    plain helper(...); looped medium path; no prefetch
+if NO_STREAMING:
+    omit the incremental interface
 ```

@@ -1,4 +1,4 @@
-# Before/after examples for opus cards (75 cards)
+# Before/after examples for opus cards (71 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## opus-NNN /{p=1;print;next} /^## /{p=0} p' opus.md
@@ -375,6 +375,23 @@ for (i=0;i<FRAME_SIZE;i++) {
 
 ## opus-009 — Choose the FFT factorisation that avoids twiddle multiplications
 
+### Generic form
+Before:
+```text
+for j in 0..3: a[j] = dft2(x[j], x[j+3])
+for j in 0..3: a[j][1] *= rotation(j, 6)
+out = dft3 over columns of a
+```
+After:
+```text
+# 6 = 2 * 3, gcd = 1
+(s0, d0) = dft2(x[0], x[3])
+(s1, d1) = dft2(x[2], x[5])
+(s2, d2) = dft2(x[4], x[1])
+(out[0], out[4], out[2]) = dft3(s0, s1, s2)
+(out[3], out[1], out[5]) = dft3(d0, d1, d2)
+```
+
 ### Opus e2bcb3fe 2013-12-22 · `celt/kiss_fft.c` · `kf_bfly4`
 Signal: a generic FFT butterfly loop that multiplies by twiddle factors even when the stage's sub-transform length is 1 and every twiddle is unity.
 Source: https://github.com/xiph/opus/commit/e2bcb3fe (BSD-3-Clause)
@@ -552,6 +569,23 @@ for (i=start;i<end;i++)
 ```
 
 ## opus-012 — Skip computing outputs that are discarded or known in advance
+
+### Generic form
+Before:
+```text
+for plane in [luma, chroma_u, chroma_v, alpha]:
+    convert(plane)
+strength = compute_boundary_strength(block)
+prefetch(reference_list_0); prefetch(reference_list_1)
+```
+After:
+```text
+for plane in planes_needed_by_output:
+    convert(plane)
+if deblocking_enabled: strength = compute_boundary_strength(block)
+prefetch(reference_list_0)
+if block_uses(list_1): prefetch(reference_list_1)
+```
 
 ### Opus 3afc6fff 2013-06-16 · `celt/celt_decoder.c` · `celt_decode_with_ec`
 Signal: a code path that, for a frame known to be silent, sets gains to zero and still runs the full scaling/synthesis loop.
@@ -845,6 +879,24 @@ for(k=j=0;k<_m;k++){
 
 ## opus-019 — Memoize expensive trials keyed by their quantised parameters
 
+### Generic form
+Before:
+```text
+function search(band):
+    for candidate in candidates:
+        cost = quantize_and_measure(band, candidate.scale, candidate.codebook)
+        keep best
+```
+After:
+```text
+function cached_cost(band, scale, codebook):
+    slot = memo[band][scale & MASK]
+    if slot.generation == current and slot.key == (scale, codebook): return slot.cost
+    slot = {current, (scale, codebook), quantize_and_measure(...)}
+    return slot.cost
+# per frame: current += 1        (invalidates everything)
+```
+
 ### Opus 43a0de4a 2011-10-24 · `silk/fixed/encode_frame_FIX.c` · `silk_encode_frame_FIX`
 Signal: A bisection or secant loop that, on every iteration, runs a full encode or simulation using parameters that pass through a quantizer, without checking whether the quantized parameters equal those of a previous iteration.
 Source: https://github.com/xiph/opus/commit/43a0de4a (BSD-3-Clause)
@@ -969,6 +1021,21 @@ for (i=0;i<LOG_MAX_PSEUDO;i++) { /* ... */ }
 ```
 
 ## opus-023 — Exploit symmetry to halve trig and odd-function lookup tables
+
+### Generic form
+Before:
+```text
+table[0..256] = sin(2*pi*k/256)      # all entries
+y = table[k]
+```
+After:
+```text
+quarter[0..65] = sin(2*pi*k/256)     # 0..64 inclusive
+h = k % 128
+idx = h >= 64 ? 128 - h : h
+y = (k > 128 ? -1 : +1) * quarter[idx]
+# cos(k) = sin((k + 64) % 256)
+```
 
 ### Opus 027ff070 2012-09-14 · `src/mlp.c` · `tansig_approx`
 Signal: a lookup table for a symmetric or antisymmetric function that stores both the negative and positive halves, indexed with a fixed offset at the midpoint.
@@ -1311,41 +1378,6 @@ do {
 } while (++j<N);
 ```
 
-## opus-034 — Use approximate reciprocal and reciprocal-square-root instead of exact divide and sqrt
-
-### Opus 189acec5 2008-03-26 · `libcelt/pitch.c` · `find_spectral_pitch`
-Signal: A per-bin or per-sample expression computing a reciprocal of a square root as two nested function calls.
-Source: https://github.com/xiph/opus/commit/189acec5 (BSD-3-Clause)
-Before:
-```c
-for (i=1;i<n2;i++) {
-   celt_word16_t n;
-   n = ROUND16(celt_rcp(celt_sqrt(EPSILON+curve[i])),16);
-   X[2*i] = MULT16_32_Q15(n, ADD32(MULT16_16(X[2*i],Y[2*i]), MULT16_16(X[2*i+1],Y[2*i+1])));
-   /* ... */
-}
-```
-After:
-```c
-static inline celt_word32_t celt_rsqrt(celt_word32_t x)
-{
-   int k; celt_word16_t n; celt_word32_t rt;
-   const celt_word16_t C[5] = {23126, -11496, 9812, -9097, 4100};
-   k = celt_ilog2(x)>>1;
-   x = VSHR32(x, (k-7)<<1);
-   n = x-32768;
-   rt = ADD16(C[0], MULT16_16_Q15(n, ADD16(C[1], MULT16_16_Q15(n, ADD16(C[2],
-              MULT16_16_Q15(n, ADD16(C[3], MULT16_16_Q15(n, (C[4])))))))));
-   return VSHR32(rt,k);
-}
-for (i=1;i<n2;i++) {
-   celt_word16_t n;
-   n = celt_rsqrt(EPSILON+curve[i]);
-   X[2*i] = MULT16_32_Q15(n, ADD32(MULT16_16(X[2*i],Y[2*i]), MULT16_16(X[2*i+1],Y[2*i+1])));
-   /* ... */
-}
-```
-
 ## opus-036 — Choose fixed-point scaling so products use the native fractional multiply
 
 ### Opus d583b246 2008-04-18 · `libcelt/bands.c` · `normalise_bands`
@@ -1431,6 +1463,22 @@ if (MULT16_16(best_den, num) > MULT16_16(den, best_num)) { /* ... */ }
 
 ## opus-038 — Encode power-of-two symbol ranges with shifts or raw bits instead of division
 
+### Generic form
+Before:
+```text
+split(range, probability):       // 15-bit probability
+  return (((range >> 8) * (probability >> 6)) >> 1) + 4
+
+v = split(range, 16384)          // one half
+```
+After:
+```text
+split_half(range):
+  return ((range >> 8) << 7) + 4
+
+v = split_half(range)
+```
+
 ### Opus 45a7ab52 2008-03-27 · `libcelt/quant_bands.c` · `enc_frac`
 Signal: Calls to a generic range-coder uniform-symbol routine where the alphabet size is a runtime value that is often, or always, a small power of two.
 Source: https://github.com/xiph/opus/commit/45a7ab52 (BSD-3-Clause)
@@ -1489,65 +1537,6 @@ void ec_encode_bin(ec_enc *_this,unsigned _fl,unsigned _fh,unsigned _bits){
 }
 /* laplace */
 ec_encode_bin(enc, fl, fl+fs, 15);
-```
-
-## opus-039 — Mark non-overlapping pointer parameters and members restrict
-
-### Opus 05974935 2008-03-25 · `libcelt/pitch.c` · `find_spectral_pitch`
-Signal: two same-typed temporary arrays obtained from an allocator and then read and written together in loops, with no aliasing annotation.
-Source: https://github.com/xiph/opus/commit/05974935 (BSD-3-Clause)
-Before:
-```c
-VARDECL(celt_word16_t, X);
-VARDECL(celt_word16_t, Y);
-ALLOC(X, lag, celt_word16_t);
-/* ... */
-ALLOC(Y, lag, celt_word16_t);
-```
-After:
-```c
-VARDECL(celt_word16_t, _X);
-VARDECL(celt_word16_t, _Y);
-celt_word16_t * restrict X, * restrict Y;
-ALLOC(_X, lag, celt_word16_t);
-X = _X;
-/* ... */
-ALLOC(_Y, lag, celt_word16_t);
-Y = _Y;
-```
-
-### Opus 5607d5d1 2013-12-10 · `celt/bands.c` · `stereo_split`
-Signal: a function taking two or more plain pointers to arrays of the same type that it reads and writes in one loop, with no restrict qualifiers.
-Source: https://github.com/xiph/opus/commit/5607d5d1 (BSD-3-Clause)
-Before:
-```c
-static void stereo_split(celt_norm *X, celt_norm *Y, int N)
-{
-   int j;
-   for (j=0;j<N;j++)
-   {
-      opus_val32 r, l;
-      l = MULT16_16(QCONST16(.70710678f, 15), X[j]);
-      r = MULT16_16(QCONST16(.70710678f, 15), Y[j]);
-      X[j] = EXTRACT16(SHR32(ADD32(l, r), 15));
-      Y[j] = EXTRACT16(SHR32(SUB32(r, l), 15));
-   }
-}
-```
-After:
-```c
-static void stereo_split(celt_norm * OPUS_RESTRICT X, celt_norm * OPUS_RESTRICT Y, int N)
-{
-   int j;
-   for (j=0;j<N;j++)
-   {
-      opus_val32 r, l;
-      l = MULT16_16(QCONST16(.70710678f, 15), X[j]);
-      r = MULT16_16(QCONST16(.70710678f, 15), Y[j]);
-      X[j] = EXTRACT16(SHR32(ADD32(l, r), 15));
-      Y[j] = EXTRACT16(SHR32(SUB32(r, l), 15));
-   }
-}
 ```
 
 ## opus-041 — Apply the window inside the transform's first or last pass
@@ -1706,6 +1695,17 @@ for (i=0;i<LOG_MAX_PULSES;i++)
 ```
 
 ## opus-045 — Rewrite a linear blend as base plus fraction times difference
+
+### Generic form
+Before:
+```text
+out = (a * m + b * (64 - m) + rounding) >> shift
+```
+After:
+```text
+out = ((a - b) * m + (b << 6) + rounding) >> shift
+// a - b may be negative: use a signed type
+```
 
 ### Opus 9ce95056 2010-09-14 · `libcelt/rate.c` · `interp_bits2pulses`
 Signal: An outer search loop whose inner loop computes ((S-t)*a[j] + t*b[j]) for every element, where a[j] and b[j] do not change across outer iterations.
@@ -2355,6 +2355,25 @@ for (i=0;i<overlap;i++)
 
 ## opus-061 — Schedule hand-written assembly for in-order cores
 
+### Generic form
+Before:
+```text
+for each row:
+  v = load(p); p += stride
+  a = prepare(v)                // stalls for the load
+  sum += use(a)
+```
+After:
+```text
+if rows == 0: return
+v = load(p); p += stride
+for i in 0..rows - 1:
+  next = load(p); p += stride   // overlaps with the work
+  sum += use(prepare(v))
+  v = next
+sum += use(prepare(v))
+```
+
 ### Opus c16a96b4 2013-11-27 · `celt/arm/celt_pitch_xcorr_arm.s` · `celt_pitch_xcorr_edsp`
 Signal: an unrolled asm loop over unaligned 16-bit pairs that performs a shift each iteration to realign a value carried from the previous load.
 Source: https://github.com/xiph/opus/commit/c16a96b4 (BSD-3-Clause)
@@ -2672,44 +2691,23 @@ yp0[0] = yr;
 yp1[1] = yi;
 ```
 
-## opus-068 — Use hardware saturating instructions instead of compare-and-clamp code
+## opus-069 — Handle signs without data-dependent branches
 
 ### Generic form
 Before:
 ```text
-for i in 0..n:
-    out[i] = clamp(x[i], -32768, 32767) as int16
+value = negative ? -value : value
+
+if condition: flags |= BIT
+else:         flags &= ~BIT
 ```
 After:
 ```text
-for i in 0..n step 8:
-    a = load 4 int32 lanes from x[i];  b = load 4 int32 lanes from x[i+4]
-    store saturating_narrow_to_int16(a, b) to out[i]   // one instruction clamps and packs 8
-clamp leftovers with scalar code
-```
+// negative and condition are exactly 0 or 1
+value = (value - negative) ^ -negative
 
-### Opus 05d3e794 2015-11-20 · `celt/arm/fixed_arm64.h` · `SIG2WORD16`
-Signal: a per-sample conversion that shifts a 32-bit value then clamps it with max/min to the 16-bit range before truncating.
-Source: https://github.com/xiph/opus/commit/05d3e794 (BSD-3-Clause)
-Before:
-```c
-static OPUS_INLINE opus_val16 SIG2WORD16_generic(celt_sig x)
-{
-   x = PSHR32(x, SIG_SHIFT);
-   x = MAX32(x, -32768);
-   x = MIN32(x, 32767);
-   return EXTRACT16(x);
-}
-#define SIG2WORD16(x) (SIG2WORD16_generic(x))
+flags ^= (-condition ^ flags) & BIT
 ```
-After:
-```c
-#include <arm_neon.h>
-#undef SIG2WORD16
-#define SIG2WORD16(x) (vqmovns_s32(PSHR32((x), SIG_SHIFT)))
-```
-
-## opus-069 — Handle signs without data-dependent branches
 
 ### Opus 09b53529 2016-08-06 · `celt/vq.c` · `alg_quant`
 Signal: a per-element if/else on the sign of unpredictable data that writes different variables in each arm, such as setting a sign flag and negating in only one branch.
@@ -3085,95 +3083,23 @@ const opus_int16 mapping_matrix_twelfthoa_mixing_data[29241] = { /* ... */ };
     return OPUS_UNIMPLEMENTED;
 ```
 
-## opus-082 — Compute several correlation lags per pass over the input
-
-### Opus 559fbe8b 2013-05-24 · `celt/pitch.c` · `pitch_xcorr`
-Signal: a nested loop computing a dot product of x against y shifted by each lag i, where the inner loop reloads both arrays for every lag.
-Source: https://github.com/xiph/opus/commit/559fbe8b (BSD-3-Clause)
-Before:
-```c
-for (i=0;i<max_pitch>>2;i++)
-{
-   opus_val32 sum = 0;
-   for (j=0;j<len>>2;j++)
-      sum = MAC16_16(sum, x_lp4[j],y_lp4[i+j]);
-   xcorr[i] = MAX32(-1, sum);
-   maxcorr = MAX32(maxcorr, sum);
-}
-```
-After:
-```c
-for (i=0;i<max_pitch;i+=4)
-{
-   opus_val32 sum1=0, sum2=0, sum3=0, sum4=0;
-   const opus_val16 *y = _y+i;
-   const opus_val16 *x = _x;
-   opus_val16 y0, y1, y2, y3;
-   y0=*y++; y1=*y++; y2=*y++;
-   for (j=0;j<len;j+=4)
-   {
-      opus_val16 tmp;
-      tmp = *x++; y3=*y++;
-      sum1 = MAC16_16(sum1,tmp,y0); sum2 = MAC16_16(sum2,tmp,y1);
-      sum3 = MAC16_16(sum3,tmp,y2); sum4 = MAC16_16(sum4,tmp,y3);
-      tmp = *x++; y0=*y++;
-      sum1 = MAC16_16(sum1,tmp,y1); sum2 = MAC16_16(sum2,tmp,y2);
-      sum3 = MAC16_16(sum3,tmp,y3); sum4 = MAC16_16(sum4,tmp,y0);
-      /* ... two more rotations ... */
-   }
-   xcorr[i]=MAX32(-1, sum1);   xcorr[i+1]=MAX32(-1, sum2);
-   xcorr[i+2]=MAX32(-1, sum3); xcorr[i+3]=MAX32(-1, sum4);
-}
-```
-
-### Opus a092aa8f 2013-06-05 · `celt/x86/pitch_sse.h` · `xcorr_kernel`
-Signal: a scalar kernel that updates four accumulators per input sample with the same x value times four adjacent y values.
-Source: https://github.com/xiph/opus/commit/a092aa8f (BSD-3-Clause)
-Before:
-```c
-opus_val16 y_0, y_1, y_2, y_3;
-y_0=*y++; y_1=*y++; y_2=*y++;
-for (j=0;j<len-3;j+=4)
-{
-   opus_val16 tmp;
-   tmp = *x++; y_3=*y++;
-   sum[0] = MAC16_16(sum[0],tmp,y_0);
-   sum[1] = MAC16_16(sum[1],tmp,y_1);
-   sum[2] = MAC16_16(sum[2],tmp,y_2);
-   sum[3] = MAC16_16(sum[3],tmp,y_3);
-   tmp=*x++; y_0=*y++;
-   sum[0] = MAC16_16(sum[0],tmp,y_1);
-   /* ... */
-}
-```
-After:
-```c
-__m128 sum = _mm_loadu_ps(_sum);
-x = _mm_loadu_ps(_x);
-y = _mm_loadu_ps(_y);
-y1 = _mm_loadu_ps(_y+1);
-for (j=0;j<len-3;j+=4)
-{
-   _x+=4; _y+=4;
-   y2 = _mm_loadu_ps(_y);
-   y3 = _mm_loadu_ps(_y+1);
-   tmp = _mm_shuffle_ps(x, x, 0x00);
-   sum = _mm_add_ps(sum, _mm_mul_ps(tmp, y));
-   tmp = _mm_shuffle_ps(x, x, 0x55);
-   sum = _mm_add_ps(sum, _mm_mul_ps(tmp, y1));
-   tmp = _mm_shuffle_ps(x, x, 0xaa);
-   y = _mm_shuffle_ps(y, y2, 0x4e);
-   sum = _mm_add_ps(sum, _mm_mul_ps(tmp, y));
-   tmp = _mm_shuffle_ps(x, x, 0xff);
-   y = _mm_shuffle_ps(y1, y3, 0x4e);
-   sum = _mm_add_ps(sum, _mm_mul_ps(tmp, y));
-   x = _mm_loadu_ps(_x);
-   y = y2; y1 = y3;
-}
-_mm_storeu_ps(_sum, sum);
-```
-
 ## opus-084 — Vectorise dot products with widening multiply-accumulate and one final reduction
+
+### Generic form
+Before:
+```text
+total = 0
+for each chunk:
+    prod = multiply lanes(a_chunk, b_chunk)
+    total += horizontal_sum(prod)        # reduction every iteration
+```
+After:
+```text
+acc = zero vector
+for each chunk:
+    acc = multiply-add lanes(a_chunk, b_chunk, acc)
+total = horizontal_sum(acc)              # once
+```
 
 ### Opus c95c9a04 2014-04-30 · `celt/x86/pitch_sse.c` · `celt_inner_prod_sse2`
 Signal: a scalar loop accumulating `sum += (int32)x[i] * (int32)y[i]` over 16-bit integer arrays.

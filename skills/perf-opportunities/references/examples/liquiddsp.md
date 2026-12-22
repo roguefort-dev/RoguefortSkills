@@ -1964,6 +1964,26 @@ g = (float)(_q->M) / g;
 
 ## liquiddsp-047 — Search for maxima with cheap monotone keys and cache the best key
 
+### Generic form
+Before:
+```text
+for p in candidates:
+    d = sqrt(dx*dx + dy*dy)
+    update_two_smallest(best, second, d)
+return pick(mode, best, second)
+```
+After:
+```text
+for p in candidates:
+    d2 = dx*dx + dy*dy
+    update_two_smallest(best, second, d2)
+if metric == EUCLIDEAN and mode >= DISTANCE:
+    best = sqrt(best)
+    if mode >= SECOND_DISTANCE:
+        second = sqrt(second)
+return pick(mode, best, second)
+```
+
 ### liquid-dsp d1078bbed 2025-06-30 · `src/framing/src/qdetector.proto.c` · `QDETECTOR(_execute_seek)`
 Signal: a loop that computes the absolute value (with a square root) of every complex sample only to find the largest one.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/d1078bbed (MIT)
@@ -2382,6 +2402,23 @@ void dotprod_rrrf_execute(dotprod_rrrf _dp, float * _x, float * _r)
 
 ## liquiddsp-058 — Unroll SIMD reductions with independent accumulators and dispatch on length
 
+### Generic form
+Before:
+```text
+acc = 0
+for i in 0..n:
+    acc = acc + a[i] * b[i]
+```
+After:
+```text
+acc[0..W] = 0                       # W = several registers
+for i in 0..n step W:
+    acc = acc + load(a, i, W) * load(b, i, W)
+result = 0
+for k in 0..W: result += acc[k]
+# leftover elements handled with a narrower vector
+```
+
 ### liquid-dsp 4d950027e 2012-01-15 · `src/dotprod/src/dotprod_rrrf.mmx.c` · `dotprod_rrrf_execute_mmx4`
 Signal: a SIMD loop that handles a single vector width per iteration for arbitrarily long inputs, with no unrolled variant for large sizes.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/4d950027e (MIT)
@@ -2551,6 +2588,22 @@ float total = w[0];
 ```
 
 ## liquiddsp-061 — Lay out complex coefficients duplicated per lane to vectorize complex products
+
+### Generic form
+Before:
+```text
+w = load(table[j])               # (re, im)
+wr = duplicate_even(w)
+wi = duplicate_odd(w) with alternating signs
+out = x * wr + swap(x) * wi
+```
+After:
+```text
+wr = load(table2[2 * j])         # (re, re)
+wi = load(table2[2 * j + 1])     # (-im, im)
+out = x * wr + swap(x) * wi
+# use table2 only when it fits in cache
+```
 
 ### liquid-dsp bf17b8b0d 2014-01-09 · `src/dotprod/src/dotprod_crcf.neon.c` · `dotprod_crcf_execute_neon`
 Signal: a loop accumulating complex samples times real coefficients one complex element at a time.

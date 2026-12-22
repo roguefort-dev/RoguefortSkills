@@ -1,4 +1,4 @@
-# jemalloc — technique cards (105)
+# jemalloc — technique cards (102)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### jemalloc-NNN " jemalloc.md
 
@@ -311,8 +311,8 @@ Lens: caching · Source: jemalloc
 Principle: Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest. When the input is a compile-time constant, use the formula so the compiler folds the whole computation away.
 Why it is faster: A table is fastest for small runtime inputs but cannot cover an unbounded range, and it blocks constant folding because the compiler will not evaluate a memory load. The formula covers every size in O(1). For a constant argument, such as `new T` with a fixed `sizeof`, the formula folds to an immediate after inlining.
 Applies elsewhere: Web / backend: UTF-8 decoders with an ASCII table and arithmetic for the rest. • Data / databases: log-bucket histogram indexing via `clz` beyond a small linear table. • Native / systems: `constexpr` or `consteval` alternatives next to runtime table lookups in C++ and Rust (`const fn`).
-Watch out: two implementations can drift apart. Keep a test or debug assertion that compares them on every boundary, as jemalloc does.
-Seen in jemalloc: d04047cc29 2014-05-28 `small_size2bin()` uses the lookup table when `size <= LOOKUP_MAXCLASS` and `small_size2bin_compute()` otherwise. Debug builds check that the table and the computation agree. • 323ed2e3a8 2024-09-11 `sz_size2index_usize_fastpath` switches to the inline compute versions when `util_compile_time_const(size)` (`__builtin_constant_p`) is true, and keeps the table for runtime sizes. Debug asserts check that both agree. • 9d72b616b8 2026-10-29 `eset_size_pind` replaced the two-step "quantize to a class size, then map size to index" with one direct formula, tested at every class boundary.
+Watch out: two implementations can drift apart. Keep a test or debug assertion that compares them on every boundary, as jemalloc does. Arguments often become visible constants only after inlining or link-time optimization.
+Seen in jemalloc: d04047cc29 2014-05-28 `small_size2bin()` uses the lookup table when `size <= LOOKUP_MAXCLASS` and `small_size2bin_compute()` otherwise. Debug builds check that the table and the computation agree. • 323ed2e3a8 2024-09-11 `sz_size2index_usize_fastpath` switches to the inline compute versions when `util_compile_time_const(size)` (`__builtin_constant_p`) is true, and keeps the table for runtime sizes. Debug asserts check that both agree. • 9d72b616b8 2026-10-29 `eset_size_pind` replaced the two-step "quantize to a class size, then map size to index" with one direct formula, tested at every class boundary. • Also seen in jemalloc (jemalloc-082): 323ed2e3a8 2024-09-11 `sz_size2index_usize_fastpath` uses `util_compile_time_const` to pick `sz_size2index_compute_inline`/`sz_index2size_compute_inline` for constant sizes and the table otherwise, with debug asserts that both agree. The sized free path computes index and usize together.
 
 ### jemalloc-062 — Make the fast path a leaf that tail-calls a same-signature slow path
 Lens: cpu-microopt · Source: jemalloc · Also: mimalloc
@@ -337,14 +337,6 @@ Why it is faster: Each compare-and-branch costs instructions and a predictor slo
 Applies elsewhere: Native / systems: Bounds checks as `(unsigned)(i - lo) < (hi - lo)`. A ring-buffer pop that checks underflow and a watermark together. • Data / databases: Hash probes where the empty-slot sentinel can never equal a real key, so one compare handles both. • Web / backend: Lexers classifying character ranges with a single subtract-and-compare.
 Watch out: These encodings rely on exact signedness and wraparound. Write a comment and a boundary test for every one, because a future change of type silently breaks them.
 Seen in jemalloc: 09adf18f1a 2018-10-08 `cache_bin_alloc_easy`: `ncached--` first, then `if (unlikely(ncached <= low_water))` handles both cases. Empty (`ncached == -1`) is checked only inside that branch. • 5e795297b3 2018-10-18 `rtree_szind_slab_read_fast`: "Key is allowed to be NULL in order to save an extra branch". NULL maps to a leaf key that never matches, so `free(NULL)` falls to the slow path. • ae0ab01910 2026-10-02 `bin_dalloc_locked_step`: `if (unlikely(nfree - 2 >= nregs - 2))` covers both the newly-empty and newly-nonempty slab transitions in one unsigned compare. • Also seen in FFmpeg (ffmpeg-076): da66b6313e 2004-07-27 Quantiser: one unsigned compare detects coefficients that quantise to zero before any multiply; about 3x faster quantisation. • ee408eadba 2005-05-17 Clip implemented as an inline function with a single unlikely range test instead of a nested conditional macro: 10% faster loop filter. • 881c429407 2008-09-12 Horizontal scaler: clip only against the maximum, since the minimum cannot be exceeded. • 4080e67c8e 2008-12-17 a != 0 || b != 0 rewritten as a | b: 3 cycles per call. • 62ea19c061 2008-12-24 Skip-prediction test "reference is 0 and vector is 0" as one OR: 7 cycles.
-
-### jemalloc-070 — Compute a derived value once at the entry and pass it down
-Lens: cpu-microopt · Source: jemalloc
-Principle: If several layers need the same lookup result (class index, owning-region descriptor, metadata entry), compute it at the top and pass it as a parameter. Have callees return by-products they already know instead of making callers query again.
-Why it is faster: Repeated lookups repeat loads (often cache misses into metadata) and arithmetic. Passing the value down keeps it in a register. Values needed only by some consumers are computed lazily, only on those branches. In multi-pass loops, caching each item's lookup in a small stack array avoids redoing it on the next pass.
-Applies elsewhere: Web / backend: Parse the route and auth once and pass the parsed object through middleware. • Data / databases: Pin a page once per tuple operation; compute each row's partition key once when grouping writes; return the inserted id from the insert call. • Native / systems: Carry a key's hash alongside the key through every hash-table operation.
-Watch out: Extra parameters cost registers too. If a value is only occasionally needed deep down, recomputing it on that rare path can be cheaper than threading it through every call.
-Seen in jemalloc: f4a0f32d34 2015-10-27 `ind = size2index(size)` is computed once in `imalloc_body` and passed to `tcache_alloc_small`; `usize` is computed only when profiling, fill or zeroing needs it; `arena_choose()` moves off the tcache hit path. • db72272bef 2016-03-23 "Minimize extent lookups by doing a single lookup (e.g. in free()) and propagating the pointer's extent into nearly all the functions that may need it." • bfa530b75b 2017-04-07 passes `dalloc_ctx` down the free fast path, removing a redundant rtree lookup; f35213bae4 2017-04-11 does it for sdallocx and ccfe68a916 2017-04-11 for profiling. 5e67fbc367 2017-03-20 pushes lookups as deep as possible to avoid duplicates. 0ff7ff3ec7 2018-06-04 has `ixalloc` return `*newsize` so the caller skips `isalloc`. • d4e98bc0b2 2017-03-27 Tcache flush stores one extent lookup per item in a stack array and carries it across deferred passes; e2aad5e810 2017-04-25 removes the remaining duplicate in the large flush.
 
 ### jemalloc-071 — Do not load what the fast path does not need
 Lens: cpu-microopt · Source: jemalloc
@@ -393,14 +385,6 @@ Why it is faster: Comparators inside heaps and trees run many times per operatio
 Applies elsewhere: Data / databases: Normalized composite sort keys in sort operators. • Web / backend: Pack `(score, id)` into one 64-bit integer for leaderboard ordering. • Native / systems: Priority queues ordered by `(deadline, sequence)`.
 Watch out: Packing requires the keys to fit their bit budgets and be unsigned (or bias-shifted). When one key nearly always decides the result, the branchy version predicts well and may be just as fast.
 Seen in jemalloc: 6841110bd6 2023-05-01 `edata_cmp_summary_comp` and `edata_esnead_comp` become branchless; the function was about 3% of allocator time, became 30% faster, about 1% overall. • 0181aaa495 2024-09-13 With `__int128` available, `(sn << 64) | addr` is compared as one unsigned 128-bit value.
-
-### jemalloc-082 — Use the closed-form formula when the input is a compile-time constant
-Lens: cpu-microopt · Source: jemalloc
-Principle: A table lookup blocks constant folding. When the argument is known at compile time (detectable with `__builtin_constant_p`, often only after inlining or LTO), switch to the arithmetic formula so the whole computation folds to a constant.
-Why it is faster: Tables are fastest for runtime values, but the compiler cannot evaluate a memory load at compile time. With a formula path chosen for constant inputs, calls such as allocating a fixed `sizeof(T)` compute the size class at compile time and the lookup disappears. Runtime inputs keep the table.
-Applies elsewhere: Native / systems: `consteval`/`const fn` alternatives next to table lookups; constexpr hashing of constant keys. • Web / backend: Precompute route or format-string parsing for literal arguments at build time. • Embedded: Compile-time CRC or baud-divisor computation for constant configurations.
-Watch out: Two implementations can drift apart; assert their equality in debug builds and test every boundary.
-Seen in jemalloc: 323ed2e3a8 2024-09-11 `sz_size2index_usize_fastpath` uses `util_compile_time_const` to pick `sz_size2index_compute_inline`/`sz_index2size_compute_inline` for constant sizes and the table otherwise, with debug asserts that both agree. The sized free path computes index and usize together.
 
 ### jemalloc-086 — Let the compiler and linker see the whole program
 Lens: cpu-microopt · Source: jemalloc
@@ -801,14 +785,6 @@ Why it is faster: Stack unwinding is the most expensive part of a sample; a glob
 Applies elsewhere: Native / systems: Use frame-pointer unwinding or eBPF stack sampling in production profilers instead of DWARF unwinding in-process. • Web / backend: Move per-request debug hooks into sanitizer or instrumented builds rather than runtime flags.
 Watch out: External tools need deployment support (probes, privileges); keep a fallback for environments without them.
 Seen in jemalloc: 9d4e13f45a 2014-04-21 Uses `unw_backtrace`, which "does internal per-thread caching" and "doesn't acquire an internal lock". • 9a8add1510 2016-04-05 Removed Valgrind support (409 lines); ba5c709517 removed quarantine and 17c021c177 removed redzones, about 1,200 lines of hot-path branches in total. • adfe588fb2 2026-09-30 `prof_bt_max:0` skips in-process backtraces entirely, leaving stack collection to external USDT/bpftrace probes (e0131540fa, 554695663f).
-
-### jemalloc-156 — Derive statistics at read time instead of maintaining them on the write path
-Lens: observability · Source: jemalloc
-Principle: If a statistic can be computed from counters you already keep (current = allocations minus frees, totals = sum over classes), compute it when read.
-Why it is faster: Writes happen on every operation; reads happen when someone looks. Every maintained statistic is a write-path cost paid millions of times for a value read rarely. Deriving it moves the cost to the rare side.
-Applies elsewhere: Web / backend: Derive active connections from open and close counters; compute rates at query time from monotonic counters. • Data / databases: Derive queue depth from enqueue and dequeue counts instead of a separately maintained gauge.
-Watch out: Derived values from independently read counters can be momentarily inconsistent (even negative); clamp or snapshot them together.
-Seen in jemalloc: d433471f58 2017-02-13 `allocated`, `nmalloc`, `ndalloc` and `nrequests` for large objects are derived at merge time by summing per-size-class stats. • 04d8fcb745 2017-03-03 `curlextents` is fully derived as `nmalloc - ndalloc`, and `nrequests` partially derived. • d0c43217b5 2020-03-11 Retained-memory stats are plain integers with derived fields "computed on demand".
 
 ### jemalloc-157 — Use the cheapest synchronization that keeps counters correct
 Lens: observability · Source: jemalloc

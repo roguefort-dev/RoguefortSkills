@@ -1,4 +1,4 @@
-# Lens: networking (215 techniques)
+# Lens: networking (212 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -111,7 +111,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-133 | Offer a connectionless transport for small fan-out reads | For huge client-by-server fan-out, UDP removes per-connection state and handshakes.
 - memcached-135 | Shed connection overload explicitly instead of spinning or hanging | When out of descriptors, stop polling the listener until a connection closes.
 - memcached-136 | Index connection state by file descriptor | Descriptors are small dense integers, so a pointer array indexed by fd gives O(1), lock-free lookup and reuse of connection structs.
-- memcached-137 | Pipeline many requests over a few persistent upstream connections | Keep a small number of long-lived connections per backend, pipeline outstanding requests on each, and match in-order responses to the head of a per-backend FIFO.
+- memcached-137 | Pipeline many requests over a few persistent upstream connections | Keep a small number of long-lived connections per backend, pipeline outstanding requests on each, and match in-order responses to the head of a per-backend FIFO. (also: H2O)
 - memcached-138 | Give each worker its own upstream sockets instead of a central I/O thread | Let each worker thread own its backend connections so request handling and upstream I/O stay on one core.
 - memcached-139 | Call a co-located service in-process instead of over loopback | When the router and the data engine share a process, execute requests directly against the engine instead of looping back through sockets.
 - memcached-140 | Fail fast on unhealthy or overloaded upstreams | Connect and validate upstreams in the background, mark failing ones bad so queued requests fail immediately, cap each backend's queue depth, and back off retries of flapping backends multiplicatively.
@@ -137,7 +137,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-186 | Compress links and responses only when the link or requester pays for it | Choose compression per link from measured RTT, and per response from what the requester advertises, preferring a fast codec.
 - nats-187 | Skip the network stack for in-process clients | When client and server share a process, connect them through an in-memory duplex pipe and optionally run with no listener at all.
 - netty-152 | Parse wire formats with index scans, not regexes, splits or temporary strings | Find field boundaries by scanning for the delimiter with an index and extract each field once; never run a general-purpose regex, `split` or format routine on a hot protocol path. (also: Envoy, NATS)
-- netty-154 | Recognise well-known tokens cheaply and return shared instances | Before generic matching, filter by length and first byte, compare short tokens as packed integers or by reference, and on a match return a pre-built shared object instead of allocating a new string.
 - netty-155 | Remove waits the protocol makes optional | Turn on transport and TLS features that remove round trips or deliberate delays: disable Nagle for request/response traffic, send data in the SYN, start sending before the handshake completes, and resume TLS…
 - netty-156 | Coalesce protocol frames and batch control messages | Merge consecutive small payload writes into fewer, larger protocol frames at flush time, and accumulate control updates (window updates, acknowledgements) into one message per flush.
 - netty-157 | Fill TLS records: copy small plaintext writes together before encrypting | Gather consecutive small application writes into one contiguous buffer up to the maximum record size before handing them to the TLS engine, and skip engine calls that cannot produce anything.
@@ -199,14 +198,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-149 | Deliver messages to yourself immediately | Messages a node addresses to itself go through a local queue drained right after the current handler, not through the bus or the next loop iteration.
 - tigerbeetle-151 | Cap message size by the head-of-line latency it causes | Choose the maximum message size from the time one message occupies the link, not only from throughput.
 - tigerbeetle-152 | Reuse connections and never fetch what you already have | Keep connections alive, resolve addresses once, cache static assets by version, and parse untrusted HTML without triggering resource loads.
-- tigerbeetle-153 | Reply once durable; do fan-out afterwards | Acknowledge the caller as soon as the durable work completes and perform notifications or other non-essential side effects asynchronously.
 - tigerbeetle-154 | Keep connection churn O(1); do reclamation work only when needed | Store a timestamp per connection and compute which ones to reclaim only when a slot is needed, instead of maintaining a queue that is searched on every connect and disconnect.
 - tokio-113 | Assume a fresh socket is ready; let one failed attempt correct you | When a resource is very likely ready at creation (an accepted connection usually has data and is writable, and a new socket pair is writable), start it in the "ready" state and attempt I/O right away.
 - tokio-114 | Wait for readiness once, then run many non-blocking operations | Expose a "wait until readable/writable" call plus non-blocking `try_` operations, so callers can drain or fill a socket with plain syscalls instead of building and awaiting a future per operation.
 - tokio-115 | Make the trivial socket operations actually trivial | Operations that are no-ops at the OS level, or that are called from the thread that owns the event loop, should return immediately.
 - tokio-116 | Count locally, publish occasionally, in cache-line-separated single-writer slots | Each worker should accumulate its metrics in plain, unsynchronized fields and periodically store them into its own padded, single-writer slot that readers can load.
 - tokio-117 | Make instrumentation compile out, and borrow rather than clone on the poll path | Instrumentation that is disabled should cost nothing: replace it with a zero-sized mock or a compile-time-false branch.
-- tokio-118 | Clamp memory that grows exponentially with a precision setting | When a configuration knob (histogram error target, filter false-positive rate) controls a bucket count exponentially, clamp it to a hard maximum, so a small value in a config file cannot allocate gigabytes.
 - tokio-120 | Expose the batch sizes and intervals that trade latency for throughput | Hard-coded event batch sizes, polling intervals and buffer sizes fit the average workload.
 - varnish-144 | Coalesce identical misses: one fetch, many parked waiters | When several requests miss on the same key, insert a "busy" placeholder, fetch once, and park the others on the entry without holding a thread; release them the moment a usable answer exists.
 - varnish-145 | Release parked waiters in a paced, targeted way | When a coalesced fetch completes, wake only a few waiters; each that finishes wakes a few more, so concurrency ramps geometrically, and wake only on events that can satisfy them.

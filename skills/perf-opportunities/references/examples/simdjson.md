@@ -1,7 +1,26 @@
-# Before/after examples for simdjson cards (6 cards)
+# Before/after examples for simdjson cards (10 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
+
+## simdjson-014 — Count by skipping, rewind, then fill a pre-sized container
+
+### Generic form
+Before:
+```text
+list = []
+for r in resources:
+  if r.last == pass: list.push(r)   // may regrow
+```
+After:
+```text
+n = 0
+for r in resources:
+  if r.last == pass: n += 1
+list = arena.array(capacity = n)
+for r in resources:
+  if r.last == pass: list.push(r)
+```
 
 ## simdjson-044 — Write a fixed batch unconditionally and advance by the true count
 
@@ -19,6 +38,64 @@ for n in lengths:
   if n <= 16: copy16(dst + o, src + i)     # always 16 bytes
   else: copyExact(dst + o, src + i, n)     # rare
   o = o + n;  i = i + n                    # true count
+```
+
+## simdjson-050 — Make loads match the width of the stores that fed them
+
+### Generic form
+Before:
+```text
+store_vector(buf, v)
+buf[0] = scalar_fix        # narrow store
+v = load_vector(buf)       # wide load: stalls
+```
+After:
+```text
+v = insert_lane(v, 0, scalar_fix)
+# or: reload only with the width that was stored
+```
+
+## simdjson-073 — Extract masks and "any set?" answers cheaply on ISAs without movemask
+
+### Generic form
+Before:
+```text
+// emulate one bit per lane; hit lanes are 0x00 or 0xFF
+weights = [1, 2, 4, 8, 16, 32, 64, 128] repeated twice
+bits = hit & weights, per lane
+low  = sum of bits in lanes 0..8
+high = sum of bits in lanes 8..16
+mask = low | (high << 8)
+if mask != 0: return i + count_trailing_zeros(mask)
+```
+After:
+```text
+if max_over_lanes(hit) != 0:       // yes/no test
+  pairs = view hit as eight 16-bit lanes (little-endian)
+  mask = low byte of each (pair >> 4), packed into 64 bits
+  mask = mask & 0x8888888888888888 // keep one bit per lane
+  return i + count_trailing_zeros(mask) / 4
+```
+
+## simdjson-082 — Make micro-choices per-ISA knobs instead of one global decision
+
+### Generic form
+Before:
+```text
+USE_SOFT_PREFETCH = true
+USE_TABLE_REVERSE = true
+USE_VARIANT_A_UP_TO = 2^14           # tuned on one machine
+```
+After:
+```text
+if family == ARM:
+    USE_SOFT_PREFETCH = false
+    USE_TABLE_REVERSE = false        # single instruction
+    USE_VARIANT_A_UP_TO = none
+else:
+    USE_SOFT_PREFETCH = true
+    USE_TABLE_REVERSE = true
+    USE_VARIANT_A_UP_TO = 2^14
 ```
 
 ## simdjson-089 — Check and convert eight ASCII digits as one 64-bit word (SWAR)

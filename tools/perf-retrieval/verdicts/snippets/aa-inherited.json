@@ -1,0 +1,734 @@
+{
+ "sqlite-044": {
+  "before": "for item in items:\n  result = process(item)\n  save_history(item, result)       // for later items\n  backup_unfiltered(item)          // for other threads",
+  "after": "for item in items:\n  result = process(item)\n  if item.may_be_referenced:\n    save_history(item, result)\n  if worker_count > 1:\n    backup_unfiltered(item)\n// later stages see the same data in every case they look"
+ },
+ "ppsspp-229": {
+  "before": "for i in 0..count:\n  p = COLUMN_ORDER[size][i]        // table per size\n  y = p >> x_bits; x = p & x_mask\n  visit(x, y, p)",
+  "after": "for i in 0..count:\n  x = i >> y_bits\n  y = i & y_mask\n  p = (y << x_bits) | x\n  visit(x, y, p)"
+ },
+ "sqlite-110": {
+  "before": "// after the input ended, count stays negative\nnew_count = count - used\nif new_count < 0 and count >= 0:\n  refill()\ncount = new_count",
+  "after": "new_count = count - used\nif as_unsigned(count) < as_unsigned(used):\n  refill()                       // negative count looks huge\ncount = new_count\n// requires used >= 0"
+ },
+ "opus-069": {
+  "before": "value = negative ? -value : value\n\nif condition: flags |= BIT\nelse:         flags &= ~BIT",
+  "after": "// negative and condition are exactly 0 or 1\nvalue = (value - negative) ^ -negative\n\nflags ^= (-condition ^ flags) & BIT"
+ },
+ "opus-061": {
+  "before": "for each row:\n  v = load(p); p += stride\n  a = prepare(v)                // stalls for the load\n  sum += use(a)",
+  "after": "if rows == 0: return\nv = load(p); p += stride\nfor i in 0..rows - 1:\n  next = load(p); p += stride   // overlaps with the work\n  sum += use(prepare(v))\n  v = next\nsum += use(prepare(v))"
+ },
+ "opus-038": {
+  "before": "split(range, probability):       // 15-bit probability\n  return (((range >> 8) * (probability >> 6)) >> 1) + 4\n\nv = split(range, 16384)          // one half",
+  "after": "split_half(range):\n  return ((range >> 8) << 7) + 4\n\nv = split_half(range)"
+ },
+ "seastar-087": {
+  "before": "t = clip(a + b, low, high)       // cannot exceed the range\nu = clip(a - b, low, high)\nlevel = clip(constant_expression, 0, 95)",
+  "after": "assert low <= a + b <= high      // debug builds only\nassert low <= a - b <= high\nt = a + b\nu = a - b\nlevel = 95"
+ },
+ "opus-045": {
+  "before": "out = (a * m + b * (64 - m) + rounding) >> shift",
+  "after": "out = ((a - b) * m + (b << 6) + rounding) >> shift\n// a - b may be negative: use a signed type"
+ },
+ "sqlite-093": {
+  "before": "init_tables() { ... }\ninline update_large(ctx, is_chroma) { ... }  // 6 call sites\nreport_error(ctx, text) { ... }",
+  "after": "COLD init_tables() { ... }\nCOLD report_error(ctx, text) { ... }\nALWAYS_INLINE update_large(ctx, is_chroma) { ... }\nNOINLINE NOCLONE update_luma(ctx):   update_large(ctx, false)\nNOINLINE NOCLONE update_chroma(ctx): update_large(ctx, true)"
+ },
+ "curl-110": {
+  "before": "log(ctx, format, args):\n  if not ctx.logging: return\n  ...\nlog(ctx, \"bad size %d\", compute_size(x))   // still computed",
+  "after": "if BUILD_LOGGING:\n  log(ctx, format, args) = real implementation\nelse:\n  macro log(...) = nothing        // arguments vanish\n  default_callback = null\n// arguments must have no side effects"
+ },
+ "haproxy-051": {
+  "before": "struct Worker:\n  pointer levels        // separate heap blocks\n  pointer edge_pixels\n  pointer blend_input",
+  "after": "struct Worker:\n  union scratch aligned(64):\n    struct { levels }                 // parse step\n    struct { edge_pixels, filtered }  // predict step\n    struct { blend_input, mask }      // combine step\n// each step initialises what it reads"
+ },
+ "zstd-051": {
+  "before": "struct Tables: a, tmp1, b, c, tmp2, d\nsave(dst, src):\n  copy(dst.a, src.a)\n  copy(dst.b, src.b)\n  copy(dst.c, src.c)\n  copy(dst.d, src.d)",
+  "after": "struct Tables: a, b, c, d, tmp1, tmp2\nsave(dst, src):\n  copy_bytes(dst, src, offset_of(Tables.tmp1))\n  // tmp1 and tmp2 are never read from a saved copy"
+ },
+ "flycast-137": {
+  "before": "for item in items:\n  buffer = allocate(size(item))    // fresh pages, faults\n  process(item, buffer)\n  free(buffer)",
+  "after": "acquire(pool, size):\n  lock(pool); b = pop(pool.free_list); unlock(pool)\n  if b != null and b.size != size:\n    free(b); b = null\n  if b == null: b = allocate(size); b.size = size\n  return b                         // content is undefined\nrelease(pool, b):\n  lock(pool); push(pool.free_list, b); unlock(pool)"
+ },
+ "envoy-044": {
+  "before": "create(size):\n  data   = allocate_aligned(64, size)\n  header = allocate(size_of(Header))  // second allocation\n  header.count = 1; header.data = data\n  return header",
+  "after": "create(size):\n  base   = allocate_aligned(64, 64 + size)\n  header = base                       // size_of(Header) <= 64\n  header.count = 1\n  return base + 64                    // still 64-byte aligned\nheader_of(data): return data - 64"
+ },
+ "memcached-081": {
+  "before": "lock(item.lock)\nitem.finished = true\nunlock(item.lock)\nlock(global_lock)\natomic_decrement(remaining)\nschedule_next()\nunlock(global_lock)",
+  "after": "lock(global_lock)              // protects finished + remaining\nitem.finished = true\nremaining -= 1\nschedule_next()\nunlock(global_lock)"
+ },
+ "haproxy-113": {
+  "before": "store(progress, row)             // sequentially consistent\nif load(progress) >= needed: use(rows)\nadd(reference_count, 1)          // sequentially consistent",
+  "after": "store(progress, row, release)    // rows visible before progress\nif load(progress, acquire) >= needed: use(rows)\nadd(reference_count, 1, relaxed) // caller already owns one\n// the final decrement still needs acquire + release"
+ },
+ "tokio-015": {
+  "before": "finish(tasks):\n  lock(queue_lock)\n  for t in tasks:\n    insert(queue, t)\n    signal(worker_condition)   // sleeper wakes, hits the lock\n  unlock(queue_lock)",
+  "after": "take_task():                   // caller holds queue_lock\n  task = remove_first_ready(queue)\n  more = task != null and exists_ready(queue)\n         and not wake_in_flight\n  if more: wake_in_flight = true\n  unlock(queue_lock)\n  if more: signal(worker_condition)\n  return task                  // null: caller sleeps\n// a woken worker clears wake_in_flight under the lock"
+ },
+ "varnish-115": {
+  "before": "for item in items:               // order dependent\n  records[item] = parse(stream)\n  masks[item]   = build_masks(records[item])\nparallel for item in items:\n  render(records[item], masks[item])",
+  "after": "for item in items:\n  records[item] = parse(stream)\nparallel for item in items:\n  masks[item] = build_masks(records[item])\n  render(records[item], masks[item])"
+ },
+ "libuv-064": {
+  "before": "worker = create_thread(run)      // size chosen by the OS",
+  "after": "attributes.stack_size = 1 MiB    // measured maximum + margin\nworker = create_thread(run, attributes)"
+ },
+ "dolphin-249": {
+  "before": "if flags & AVX2:\n  apply = apply_avx2             // uses gathers\nelif flags & SSSE3:\n  apply = apply_ssse3",
+  "after": "if flags & SSSE3:\n  apply = apply_ssse3\nif flags & AVX2 and not (flags & SLOW_GATHER):\n  apply = apply_avx2\n// both variants give bit-identical output"
+ },
+ "liquiddsp-047": {
+  "before": "for p in candidates:\n    d = sqrt(dx*dx + dy*dy)\n    update_two_smallest(best, second, d)\nreturn pick(mode, best, second)",
+  "after": "for p in candidates:\n    d2 = dx*dx + dy*dy\n    update_two_smallest(best, second, d2)\nif metric == EUCLIDEAN and mode >= DISTANCE:\n    best = sqrt(best)\n    if mode >= SECOND_DISTANCE:\n        second = sqrt(second)\nreturn pick(mode, best, second)"
+ },
+ "mgba-176": {
+  "before": "function sample(x, y):\n    total = 0; max_amp = 0; amp = 1\n    for o in 0..octaves:\n        total += amp * noise(x, y, o)\n        max_amp += |amp|\n        amp *= gain\n    return total / max_amp",
+  "after": "function set_fractal(g, n):           # any change of either\n    gain = g; octaves = n\n    inv_max = 1 / sum(|g|^o for o in 0..octaves)\nfunction sample(x, y):\n    total = 0; amp = 1\n    for o in 0..octaves:\n        total += amp * noise(x, y, o)\n        amp *= gain\n    return total * inv_max"
+ },
+ "sqlite-105": {
+  "before": "total = 0\na0 = R - dist2(p, corner0)\nif a0 > 0: total += a0^4 * grad(corner0)\na1 = R - dist2(p, corner1)\nif a1 > 0: total += a1^4 * grad(corner1)",
+  "after": "# p is inside the cell, so both corners are within range\na0 = R - dist2(p, corner0)\ntotal = a0^4 * grad(corner0)\na1 = R - dist2(p, corner1)\ntotal += a1^4 * grad(corner1)"
+ },
+ "sqlite-109": {
+  "before": "function transform(p):\n    switch rotation:\n        case A: return rotate_a(p)\n        case B: return rotate_b(p)\n        default:\n            switch noise_kind:            # second decision\n                case SIMPLEX: return rotate_default(p)\n                default:      return p",
+  "after": "function on_settings_changed():\n    mode = rotation == A ? ROT_A\n         : rotation == B ? ROT_B\n         : noise_kind == SIMPLEX ? ROT_DEFAULT : NONE\nfunction transform(p):\n    switch mode:                          # one decision\n        case ROT_A: return rotate_a(p)\n        case ROT_B: return rotate_b(p)\n        case ROT_DEFAULT: return rotate_default(p)\n    return p"
+ },
+ "mesen2-010": {
+  "before": "for c in cells:                      # 9 or 27 iterations\n    v = offset(c)\n    switch metric:\n        case EUCLIDEAN: d = v.x*v.x + v.y*v.y\n        case MANHATTAN: d = |v.x| + |v.y|\n    update(d)",
+  "after": "switch metric:\n    case EUCLIDEAN:\n        for c in cells:\n            v = offset(c)\n            update(v.x*v.x + v.y*v.y)\n    case MANHATTAN:\n        for c in cells:\n            v = offset(c)\n            update(|v.x| + |v.y|)"
+ },
+ "haproxy-023": {
+  "before": "function on_frame():\n    if settings_changed:\n        for y in 0..height: compute_row(y)     # blocks the interface\n        upload(image)\n        settings_changed = false",
+  "after": "function on_frame():\n    if settings_changed:\n        next_row = 0; running = true; settings_changed = false\n    if not running: return\n    start = now()\n    while next_row < height:\n        compute_row(next_row); next_row += 1\n        if next_row % 8 == 0 and now() - start >= 80 ms: break\n    if next_row == height:\n        upload(image); running = false"
+ },
+ "postgresql-002": {
+  "before": "function append(queue, item):\n    if queue.head is null: queue.head = item; return\n    node = queue.head\n    while node.next: node = node.next      # walks whole queue\n    node.next = item",
+  "after": "function append(queue, item):\n    if queue.tail: queue.tail.next = item\n    else: queue.head = item\n    queue.tail = item\n# sorted insert: check the tail first; start from that stream's last node"
+ },
+ "tigerbeetle-005": {
+  "before": "sort(items, compare_by_key)                # n log n indirect calls",
+  "after": "count[4][256] = 0\nfor it in items:\n    for b in 0..4: count[b][byte b of it.key] += 1\nturn each count[b] into starting offsets\nfor b in 0..4:                             # 4 stable scatter passes\n    for it in src: dst[offset[b][byte b of it.key]++] = it\n    swap(src, dst)"
+ },
+ "postgresql-011": {
+  "before": "library_sort(array, count, element_size, compare_callback)",
+  "after": "SORT_TEMPLATE(array, count, ElementType, (a.key > b.key) - (a.key < b.key))\n# expands to an in-place quicksort with the comparison expression inlined,\n# typed swaps, median-of-3 pivot, explicit small stack, small ranges finished directly"
+ },
+ "nginx-020": {
+  "before": "on_more_data(buffer):\n  i = 0\n  while i < buffer.length:\n    if is_terminator(buffer[i]): return i\n    i += 1\n  return NOT_FOUND            # next call rescans everything",
+  "after": "on_more_data(buffer):\n  i = state.scanned\n  while i < buffer.length:\n    if is_terminator(buffer[i]): state.scanned = 0; return i\n    i += 1\n  state.scanned = i\n  return NOT_FOUND"
+ },
+ "duckdb-008": {
+  "before": "function bucket(color):\n    r = (color >> 16) & 31; g = (color >> 8) & 31; b = color & 31\n    return r << 10 | g << 5 | b          # similar colours collide",
+  "after": "function bucket(color):\n    x = color\n    x ^= x >> 16; x *= ODD_CONST_1\n    x ^= x >> 15; x *= ODD_CONST_2\n    x ^= x >> 16\n    return x & (TABLE_SIZE - 1)"
+ },
+ "nginx-017": {
+  "before": "q = max_quant\nwhile estimate_bits(q) > budget and q < 127:\n    q += 1",
+  "after": "if estimate_bits(max_quant) <= budget: return max_quant\nlo = max_quant; step = 1                 # lo always fails\nwhile lo + step < 127 and estimate_bits(lo + step) > budget:\n    lo += step; step *= 2\nhi = min(lo + step, 127)\nwhile hi - lo > 1:\n    mid = (lo + hi) / 2\n    if estimate_bits(mid) > budget: lo = mid else: hi = mid\nreturn hi"
+ },
+ "melonds-018": {
+  "before": "for each state s:\n    for each previous state p in 0..N:\n        if abs(s - p) > MAX_DELTA: continue     # state index = scale factor - base\n        relax(s, p)\nfor each pixel: for each of 9 neighbours: if inside(n): read via address computation",
+  "after": "for each state s:\n    lo = max(0, s - MAX_DELTA); hi = min(N, s + MAX_DELTA + 1)\n    for p in lo..hi: relax(s, p)\nfor interior pixels: read 9 neighbours from three row pointers\nfor border pixels: checked path"
+ },
+ "opus-012": {
+  "before": "for plane in [luma, chroma_u, chroma_v, alpha]:\n    convert(plane)\nstrength = compute_boundary_strength(block)\nprefetch(reference_list_0); prefetch(reference_list_1)",
+  "after": "for plane in planes_needed_by_output:\n    convert(plane)\nif deblocking_enabled: strength = compute_boundary_strength(block)\nprefetch(reference_list_0)\nif block_uses(list_1): prefetch(reference_list_1)"
+ },
+ "dolphin-044": {
+  "before": "function finish_picture(pic):\n    verify_checksum(pic)                 # always\nfunction read_symbol():\n    assert(state_is_consistent())        # in every call",
+  "after": "function finish_picture(pic):\n    if options.verify_checksums: verify_checksum(pic)\nfunction read_symbol():\n    debug_assert(state_is_consistent())  # compiled out at default level"
+ },
+ "ppsspp-086": {
+  "before": "for each plane:\n  forward_transform(plane)\n  attenuate(plane, strength[plane])\n  inverse_transform(plane)",
+  "after": "for each plane:\n  if strength[plane] == 0:\n    copy_block(out, plane); continue\n  forward_transform(plane)\n  attenuate(plane, strength[plane])\n  inverse_transform(plane)"
+ },
+ "duckstation-260": {
+  "before": "register_all():\n  for each component:\n    component.build_static_tables()      # runs for all, used or not",
+  "after": "component.open():\n  run_once(component.once_flag, build_static_tables)\n  ...\n# small tables: emit as constant data at build time\n# rare resources: create on first request and keep"
+ },
+ "ppsspp-253": {
+  "before": "for each block in frame:\n    save borders for filter (all planes, all 4 sides)\n    for plane in 0..3:\n        copy block to scratch\n        run filter(plane)        # returns immediately if disabled",
+  "after": "mask = 0\nfor each slice in frame: mask |= slice.planes_using_filter\nfor each block in frame:\n    for plane in planes set in mask:\n        save only the borders a neighbour's mode will read\n        run filter(plane)"
+ },
+ "postgresql-063": {
+  "before": "for frame in frames:\n    value = evaluate_text(\"expression text\", variables)   # tokenises each time\n    coefs = build_filter_vectors(params); apply(coefs); free(coefs)",
+  "after": "compiled = parse(\"expression text\")        # once: tree\ncoefs = build_filter_vectors(params)       # once: kept in context\nfor frame in frames:\n    value = evaluate(compiled, variables)\n    apply(coefs)"
+ },
+ "opus-019": {
+  "before": "function search(band):\n    for candidate in candidates:\n        cost = quantize_and_measure(band, candidate.scale, candidate.codebook)\n        keep best",
+  "after": "function cached_cost(band, scale, codebook):\n    slot = memo[band][scale & MASK]\n    if slot.generation == current and slot.key == (scale, codebook): return slot.cost\n    slot = {current, (scale, codebook), quantize_and_measure(...)}\n    return slot.cost\n# per frame: current += 1        (invalidates everything)"
+ },
+ "sqlite-089": {
+  "before": "ctx.split_flag[x][y] = decode_split()        # frame-sized array\nif ctx.split_flag[x][y]: recurse\nctx.default_list = build(); list = copy(ctx.default_list); modify(list)\ncoeffs = ctx.dedicated_coefficient_buffer",
+  "after": "split = decode_split()                        # local\nif split: recurse\nlist = build(); modify(list)                  # built directly where used\ncoeffs = ctx.existing_scratch_buffer          # idle during this stage"
+ },
+ "sqlite-052": {
+  "before": "reset():\n  for each entry in table:\n    entry.valid = false\nlookup(key):\n  e = table[key]\n  if not e.valid: e = compute(key); e.valid = true",
+  "after": "reset():\n  generation += 1\n  if generation == 0:          # wrapped: do the rare real clear\n    zero(table); generation = 1\nlookup(key):\n  e = table[key]\n  if e.generation != generation:\n    e = compute(key); e.generation = generation"
+ },
+ "snes9x-043": {
+  "before": "set_colour_details(ctx, new):\n  ctx.params = new\n  rebuild_all_tables(ctx)",
+  "after": "set_colour_details(ctx, new):\n  if equal(ctx.params, new): return\n  ctx.params = new\n  rebuild_all_tables(ctx)"
+ },
+ "rocksdb-105": {
+  "before": "for each packet:\n    value = find_option(ctx, \"metadata\")   # walks every option table, finds nothing\n    if value: apply(value)",
+  "after": "for each packet:\n    if not ctx.option_absent:\n        result = find_option(ctx, \"metadata\")\n        if result.found: apply(result.value)\n        ctx.option_absent = (result is NOT_FOUND)"
+ },
+ "zstd-067": {
+  "before": "code  = decode_prefix_code()\nrun   = run_table[code]\nlevel = level_table[code]\nif code is escape: ...",
+  "after": "entry = packed_table[peek_bits(N)]     # {level, run, length} in 4 bytes\nskip_bits(entry.length)\nrun = entry.run; level = entry.level   # escape encoded as a sentinel run"
+ },
+ "haproxy-097": {
+  "before": "function is_info_marker(m):\n    if m == A or m == B or m == C or m == D or m == E: return false\n    return m > BASE\nfunction hex_value(c):\n    if c in '0'..'9': return c - '0'\n    if c in 'a'..'f': return c - 'a' + 10 ...",
+  "after": "function is_info_marker(m):\n    return m < BASE ? false : MARKER_TABLE[m & 255]\nfunction hex_value(c):\n    return HEX_TABLE[c]                  # 255 means \"not a hex digit\""
+ },
+ "jemalloc-065": {
+  "before": "if ref == 0 and mvx == 0 and mvy == 0: ...\nif x < -t or x > t: q = x * scale ...   # two branches per coefficient\ny = x < 0 ? 0 : (x > 255 ? 255 : x)",
+  "after": "if (ref | mvx | mvy) == 0: ...\nif as_unsigned(x + t) > 2 * t: q = x * scale ...\nif (x & ~255) != 0:                    # rarely true\n    x = (x < 0) ? 0 : 255\ny = x"
+ },
+ "nginx-089": {
+  "before": "loop:\n    code = decode()\n    if code == ESCAPE: read long form\n    else if code == END: break\n    else: normal run/level\n    if position > limit: error               # every symbol",
+  "after": "# coefficients are stored at position & MASK, so a bad run stays inside the block\nloop:\n    code = decode()\n    if code is normal:                       # tested first, falls through\n        normal run/level\n    else if code == END: break\n    else: read long form                     # escape last\nafter loop: if position > limit: error     # once"
+ },
+ "redis-117": {
+  "before": "function should_discard(packet):\n    for program in programs:\n        for stream in program.streams:\n            if stream.pid == packet.pid and wanted(stream): return false\n    return true",
+  "after": "function should_discard(packet):\n    if programs.count == 1:                 # overwhelmingly common\n        s = stream_of[packet.pid]\n        return s is none or not wanted(s)\n    return general_scan(packet)"
+ },
+ "haproxy-091": {
+  "before": "block_copy(window + 512, window, 32 floats)          # call, size dispatch\nfor i in 0..len: dst[i] = dst[i - distance]          # LZ match, byte by byte",
+  "after": "8 aligned 16-byte vector loads + 8 stores                # unrolled, no call\nif distance == 1: fill(dst, dst[-1], len)\nelif distance == 2 or 4: build 32-bit repeating pattern; store words\nelif distance == 3: build 12-byte repeating pattern; store three words at a time\nelse (distance > 4): copy 32 bits at a time; plain loop for len < 16"
+ },
+ "ppsspp-053": {
+  "before": "for i in 0..n:\n  q[i] = abs(coef[i]) / step            # divide per coefficient\n# or: a huge table indexed by (coef, step)",
+  "after": "recip = reciprocal_table[step_index]    # ceil(2^k / step), k >= bits(coef) + bits(step)\nfor i in 0..n:\n  q[i] = (abs(coef[i]) * recip) >> k"
+ },
+ "flycast-157": {
+  "before": "t   = multiply lanes(a, b)\nacc = add lanes(acc, t)",
+  "after": "acc = fused multiply-add lanes(a, b, acc)"
+ },
+ "ppsspp-005": {
+  "before": "for j in 0..taps:\n    a = coef[j] + coef[last - j]         # same every outer iteration\n    b = coef[j] - coef[last - j]\n    acc += a * x[j] + b * y[j]\nn = percent * count / 100",
+  "after": "pre_a[j], pre_b[j] computed once for all j\nfor j in 0..taps:\n    acc += pre_a[j] * x[j] + pre_b[j] * y[j]\nn = percent * 0.01 * count"
+ },
+ "sqlite-092": {
+  "before": "function decode_block(args):           # called 16-24 times per macroblock\n    if not decode_bit(has_coefficients): return 0\n    ... 100 lines of coefficient decoding ...",
+  "after": "always_inline function decode_block(args):\n    if not decode_bit(has_coefficients): return 0\n    return decode_block_body(args)      # noinline"
+ },
+ "zstd-087": {
+  "before": "if packet.type == ENCRYPTED and FEATURE_ENCRYPTION_ENABLED:\n    decrypt(packet)                       # reference kept, test executed",
+  "after": "if FEATURE_ENCRYPTION_ENABLED and packet.type == ENCRYPTED:\n    decrypt(packet)                       # vanishes when the feature is off"
+ },
+ "mgba-143": {
+  "before": "macro ZERO16(p):\n    inline_asm(\"xor reg,reg ; store reg -> [p]\")     # emitted verbatim each use\nfor i in 0..n: ZERO16(block[i])                      # xor repeated every iteration",
+  "after": "macro ZERO16(p):\n    store 16 bytes(p, zero_vector())                 # intrinsic\nfor i in 0..n: ZERO16(block[i])                      # compiler zeroes the register once"
+ },
+ "duckstation-156": {
+  "before": "sum = 0\nfor i in 0..64:\n    sum += abs(coef[i])                    # scalar, branch or mask per element",
+  "after": "template SUM_ABS(lanes, ABS):\n    acc = 0\n    for each vector v of coef: acc = saturating_add(acc, ABS(v))\n    return horizontal_sum(acc)\nsum_abs_v1 = SUM_ABS(4,  abs_via_max_of_negation)\nsum_abs_v2 = SUM_ABS(8,  abs_via_max_of_negation)\nsum_abs_v3 = SUM_ABS(8,  native_abs)       # newest set has the instruction"
+ },
+ "volk-052": {
+  "before": "kernel(dst, src, n):\n    for i in 0..n step 16: unaligned_load; process; unaligned_store",
+  "after": "kernel(dst, src, n):\n    if ((address(dst) | address(src)) & 15) == 0: kernel_aligned(dst, src, n)\n    else:                                           kernel_unaligned(dst, src, n)\nbuffers allocated with 32-byte alignment once 256-bit kernels exist"
+ },
+ "ppsspp-216": {
+  "before": "for x in 0..width:                      # one output sample per iteration\n    acc = 0\n    for t in 0..taps: acc += src[pos[x] + t] * coef[x][t]\n    dst[x] = clip(acc >> shift)",
+  "after": "for x in 0..(width - width mod 4) step 4:   # four outputs per iteration\n    for t in 0..taps step 2 (or 4):\n        load source pairs for 4 outputs; multiply-add with 4 coefficient pairs\n    add lanes; shift; saturate; store 4 results\nlast width mod 4 outputs: scalar loop\n# selected per filter size and instruction set through a function pointer"
+ },
+ "opus-084": {
+  "before": "total = 0\nfor each chunk:\n    prod = multiply lanes(a_chunk, b_chunk)\n    total += horizontal_sum(prod)        # reduction every iteration",
+  "after": "acc = zero vector\nfor each chunk:\n    acc = multiply-add lanes(a_chunk, b_chunk, acc)\ntotal = horizontal_sum(acc)              # once"
+ },
+ "duckstation-144": {
+  "before": "struct Context:\n    header_parse_state, parameter_sets[...]   # cold, large\n    big_tables[...]\n    cur_x, cur_y, quant, neighbour_cache      # hot, at large offsets",
+  "after": "struct Context:\n    cur_x, cur_y, quant, neighbour_cache      # hot, small offsets\n    ...\n    header_parse_state, parameter_sets[...]   # cold\n    big_tables[...]"
+ },
+ "sqlite-071": {
+  "before": "copy(history, work[tail], overlap)           # every frame\ncopy(prev_bands, cur_bands)\nfilter_input = allocate_frame(); copy(filter_input, decoded_frame)\ntmp = complex_multiply(a, b); out[i] = tmp.re; out[j] = tmp.im",
+  "after": "work buffer holds [overlap | new]; next frame reads overlap from the tail in place\ncur, prev = prev, cur                        # swap indices\nfilter_input = new_reference(decoded_frame)  # refcount, release callback\ncomplex_multiply_into(out[i], out[j], a, b)"
+ },
+ "dolphin-315": {
+  "before": "for byte in input:\n    block[fill] = byte\n    fill += 1\n    if fill == 64:\n        process(block)\n        fill = 0",
+  "after": "if fill > 0:\n    top up block with a block copy; advance pos and fill\n    if fill < 64: return                # input used up, keep the partial block\n    process(block)\nwhile remaining >= 64:\n    process(input[pos .. pos + 64])     # in place, no copy\n    pos += 64\ncopy the tail into block; fill = tail length"
+ },
+ "duckstation-234": {
+  "before": "ctx: bytes left[16]; pointer above; bytes skip[8]; ...   # arbitrary packing\nrow_stride = width * bytes_per_pixel\ninput buffer: exactly payload size",
+  "after": "ctx: aligned(16) bytes left[16]; aligned(8) bytes skip[8]; ...; pointers after\nrow_stride = round_up(width * bytes_per_pixel, VECTOR_BYTES)\ninput buffer: payload size + PADDING (32 zero bytes)"
+ },
+ "duckdb-084": {
+  "before": "tmp = allocate(max_size)\nn = encode(input, tmp)\nout = allocate(n); copy(out, tmp, n); free(tmp)",
+  "after": "out = caller_get_buffer(known_size)    # caller may supply its own memory\nencode(input, out)"
+ },
+ "pcsx2-186": {
+  "before": "function worker_init(ctx):\n    ctx.code_tables = build_code_tables(CONSTANT_SPEC)   # per thread copy",
+  "after": "static CODE_TABLES = build once (compile time or one-time init)\nfunction worker_init(ctx):\n    ctx.code_tables = reference to CODE_TABLES\n# stream-dependent tables: build in a refcounted object, share the reference"
+ },
+ "duckstation-179": {
+  "before": "struct Decoder:\n    film_grain_db : 700 KB table       # in every decoder and every thread copy\n    hrd_params    : array[1024]        # 7.9 MB, allocated per parsed header\n    remap_units   : array[65536]       # always\n    queue         : 8 frames per input",
+  "after": "film_grain_db : one process-wide table, initialised once\nhrd_params    : allocated for the count the header declares\nremap_units   : allocated only when remapping is on, sized to pixel count\nqueue         : smallest depth that measurements show does not starve"
+ },
+ "redis-090": {
+  "before": "out = allocate_like(in)\nfor i in 0..n:\n    out[i] = table[in[i]]\nrelease(in)\nreturn out",
+  "after": "if is_writable(in):\n    out = in                       # direct path\nelse:\n    out = allocate_like(in)\nfor i in 0..n:\n    out[i] = table[in[i]]\nif out is not in: release(in)\nreturn out"
+ },
+ "envoy-072": {
+  "before": "per packet:\n  units = []                      # grows by reallocation\n  split(packet, units)\n  ...\n  free(units)",
+  "after": "ctx.units.count = 0               # capacity retained\nper packet:\n  split(packet, ctx.units)        # reallocates only if capacity is short\n  ...\n  ctx.units.count = 0\nat close: free(ctx.units)"
+ },
+ "kafka-057": {
+  "before": "on_payload(size):\n  buf = allocate(size)\n  fill(buf); emit(buf)             # consumer frees it",
+  "after": "pool = make_pool(size, on_release = return_to_free_list)\non_payload(size):\n  buf = pool.get()                 # recycled when available\n  fill(buf); emit(buf)             # release returns it to the pool"
+ },
+ "nginx-054": {
+  "before": "sizes = allocate(count * element_size)   # count is at most 256\nparse(sizes)\nfree(sizes)\ndata = builder.close_and_copy_out()      # allocate + copy even for 20 bytes",
+  "after": "sizes = fixed array of 256 on the stack\nparse(sizes)\ndata = builder.view_internal()           # points into builder's own buffer\nuse(data)\nbuilder.release()"
+ },
+ "rocksdb-078": {
+  "before": "for each unit in packet:\n  buf = allocate(unit.size + padding)\n  copy_block(buf, unit.data, unit.size)\n  emit(buf)",
+  "after": "for each unit in packet:\n  if unit needs no rewriting:\n    emit(reference(packet.buffer), offset = unit.offset, size = unit.size)\n  else:\n    buf = allocate(...); rewrite into buf; emit(buf)"
+ },
+ "tokio-070": {
+  "before": "await(row):\n  lock(m)\n  while progress < row: wait(cond, m)\n  unlock(m)",
+  "after": "await(row):\n  if atomic_load(progress) >= row: return     # fast path, no lock\n  lock(m)\n  while atomic_load(progress) < row: wait(cond, m)\n  unlock(m)\nreport(row):\n  if atomic_load(progress) >= row: return\n  lock(m); atomic_store(progress, row); broadcast(cond); unlock(m)"
+ },
+ "ppsspp-172": {
+  "before": "filter_frame(in, out):\n  for y in 0..height:\n    process_row(in, out, y)",
+  "after": "job(j, jobs):\n  for y in height*j/jobs .. height*(j+1)/jobs:\n    process_row(in, out, y)\nfilter_frame(in, out):\n  run_parallel(job, jobs = min(height, thread_count))\n# single still image or unused graph: thread_count = 1"
+ },
+ "h2o-022": {
+  "before": "for packet in packets:\n    write(buffer, packet)\n    flush(buffer)                        # one syscall per packet\nlog: write(color_code); write(text); write(reset_code)",
+  "after": "for packet in packets:\n    write(buffer, packet)                # flushes itself when full\nflush(buffer) at end or when the caller requests low latency\nlog: if text is empty: return; write(color_code + text + reset_code)"
+ },
+ "redis-168": {
+  "before": "tmp = new growable buffer\nfor block in input: append(tmp, reformat(block))\nwrite(length_of(tmp)); write(tmp); free(tmp)",
+  "after": "total = 0\nfor block in input: total += reformatted_size(block)   # headers only\nwrite(total)\nfor block in input: write_reformatted(block)           # straight to output"
+ },
+ "tigerbeetle-142": {
+  "before": "on each outgoing packet: http_post(packet)",
+  "after": "on each outgoing packet:\n    pending.append(packet); count += 1\n    if count >= flush_interval (default 10) or packet must go out now:\n        http_post(pending); pending.clear(); count = 0\non close: if count > 0: http_post(pending)"
+ },
+ "duckstation-220": {
+  "before": "frame = device_decode(packet)\nwait_until_device_idle()\ndevice_copy(frame, surface)\nwait_until_device_idle()\nreturn surface",
+  "after": "frame = device_decode(packet)\ndevice_copy(frame, surface)          # queued behind the decode\nreturn surface\n# only when downloading to host memory:\ndownload(surface, host_buffer); wait_until_device_idle()"
+ },
+ "curl-088": {
+  "before": "while src < end:\n  b = read_byte(src)\n  write_byte(dst, b)\n  if b == MARKER: handle_escape()",
+  "after": "run_start = src\nwhile src < end:\n  if peek(src) == MARKER:\n    src += 1\n    copy_block(dst, run_start, src - run_start)   # run includes the marker\n    handle_escape(); run_start = src\n  else: src += 1\ncopy_block(dst, run_start, src - run_start)"
+ },
+ "haproxy-007": {
+  "before": "i = digest[0] mod size\nwhile occupied(i) and key(i) != k:\n    i = (i + 1) mod size",
+  "after": "i    = digest[0] mod size          # size is prime\nstep = 1 + digest[1] mod (size - 1)\nwhile occupied(i) and key(i) != k:\n    i = i + step\n    if i >= size: i = i - size"
+ },
+ "nats-002": {
+  "before": "for h in all_handlers:\n    if h.accepts(problem):       # most refuse\n        consider(h, problem)",
+  "after": "on register(h): by_kind[h.kind].append(h)\nfor h in by_kind[problem.kind]:\n    if h.accepts(problem):\n        consider(h, problem)"
+ },
+ "liquiddsp-061": {
+  "before": "w = load(table[j])               # (re, im)\nwr = duplicate_even(w)\nwi = duplicate_odd(w) with alternating signs\nout = x * wr + swap(x) * wi",
+  "after": "wr = load(table2[2 * j])         # (re, re)\nwi = load(table2[2 * j + 1])     # (-im, im)\nout = x * wr + swap(x) * wi\n# use table2 only when it fits in cache"
+ },
+ "flycast-072": {
+  "before": "for each tap:\n    w = expensive_kernel(|x|)",
+  "after": "# start-up\nfor i in 0..128:\n    table[i] = to_snorm16(expensive_kernel(2 * i / 127))\n# per tap\nw = sample_linear(table, (|x| / 2 * 127 + 0.5) / 128)   # texel centres"
+ },
+ "dolphin-164": {
+  "before": "shader main(settings):\n    for t in taps:\n        if settings.quality >= HIGH: detail(t)\n        if settings.scaling: resample(t)",
+  "after": "function body(const quality, const scaling):\n    for t in taps:\n        if quality >= HIGH: detail(t)\n        if scaling: resample(t)\nentry fast(): body(LOW, false)           # branches removed\nentry best(): body(HIGH, true)"
+ },
+ "cmsisdsp-013": {
+  "before": "for i in 0..n:\n    v = read(buffer, address(i))         # wait each time\n    process(v)",
+  "after": "if n > 0: next = read(buffer, address(0))\nfor i in 0..n:\n    cur = next\n    if i + 1 < n:\n        next = read(buffer, address(i + 1))   # in flight\n    process(cur)"
+ },
+ "mesen2-094": {
+  "before": "for i in 0..MATERIAL_COUNT:          // at startup\n    material[i] = compile(source[i])\nget(i): return material[i]",
+  "after": "get(i):\n    if material[i] == NONE:\n        material[i] = compile(source[i])      // once, out of line\n    return material[i]"
+ },
+ "ppsspp-035": {
+  "before": "key = (shader, blend, renderPassObject,\n       bufferOffset, ...)\npipeline = cache.getOrCreate(key)",
+  "after": "key = (shader, blend,\n       compatibilityClass(renderPassObject))\npipeline = cache.getOrCreate(key)\nbindBuffer(buffer, bufferOffset)   // at draw time"
+ },
+ "pcsx2-226": {
+  "before": "program = compile(source)",
+  "after": "key = hash(source, constants, device, driverVersion)\nblob = store.get(key)\nprogram = load(blob) if blob is valid else none\nif program is none:\n  program = compile(source)\n  store.put(key, binary(program))"
+ },
+ "zstd-072": {
+  "before": "onResize():\n  framebuffers.clear()\n  renderPasses.clear()",
+  "after": "onResize():\n  framebuffers.clear()     // refer to old images\nonShutdown():\n  framebuffers.clear()\n  renderPasses.clear()"
+ },
+ "duckstation-171": {
+  "before": "for key in 0..2^FEATURE_BITS:\n    compile(vertex_source, key)\n    compile(fragment_source, key)",
+  "after": "vertex_keys = {};  fragment_keys = {}     // sets\nfor key in 0..2^FEATURE_BITS:\n    if is_impossible(key): continue       // e.g. shadows without lights\n    vertex_keys.add(key & VERTEX_BITS)\n    fragment_keys.add(key & FRAGMENT_BITS)\nfor k in vertex_keys:   compile(vertex_source, k)\nfor k in fragment_keys: compile(fragment_source, k)\n// draw: vertex[key & VERTEX_BITS], fragment[key & FRAGMENT_BITS]"
+ },
+ "cmsisdsp-028": {
+  "before": "for i in 0..n:\n  table[i] = tonemap(pow(x[i], g))",
+  "after": "// approximation: polynomial log and exp\nfor i in 0..n step 4:       // n padded to 4\n  v = load4(x + i)\n  p = exp2Poly4(g * log2Poly4(v))\n  store4(table + i, tonemap4(p))"
+ },
+ "ppsspp-138": {
+  "before": "for each upload:\n  b = createBuffer(size)\n  copyMemory(b, data)\n  recordCopy(b -> destination)",
+  "after": "for each upload, size <= BLOCK:\n  start = alignUp(head, ALIGNMENT)\n  if start + size > BLOCK:\n    block = nextFreeBlock(); start = 0\n  head = start + size\n  copyMemory(block + start, data)\n  recordCopy(block at start -> destination)"
+ },
+ "pcsx2-130": {
+  "before": "nodes = allocate(MAX)        // MAX > 0\nfor i in 0..MAX - 1: nodes[i].next = i + 1\nnodes[MAX - 1].next = NONE\nhead = 0                     // touches every page\nalloc(): if head == NONE: return NONE\n  i = head; head = nodes[i].next; return i\nfree(i): nodes[i].next = head; head = i",
+  "after": "nodes = reserve(MAX); head = NONE; highWater = 0\nalloc():\n  if head != NONE:\n    i = head; head = nodes[i].next; return i\n  if highWater == MAX: return NONE\n  highWater += 1\n  return highWater - 1\nfree(i): nodes[i].next = head; head = i"
+ },
+ "simdjson-014": {
+  "before": "list = []\nfor r in resources:\n  if r.last == pass: list.push(r)   // may regrow",
+  "after": "n = 0\nfor r in resources:\n  if r.last == pass: n += 1\nlist = arena.array(capacity = n)\nfor r in resources:\n  if r.last == pass: list.push(r)"
+ },
+ "duckstation-269": {
+  "before": "queue = locked list of closures\nrecord: queue.push(new Closure(draw, args))\nreplay: while c = queue.pop(): c.call(); free(c)",
+  "after": "record: r = buffer.head\n        r.run = run_draw;  r.args = args\n        buffer.head += aligned_size(r)\nflush:  publish(buffer.tail, buffer.head)       // becomes begin, end\n        buffer.tail = buffer.head\nreplay: p = begin\n        while p != end: p += p.run(driver, p)   // returns the size\nfunction run_draw(driver, r):\n    driver.draw(r.args)\n    return aligned_size(r)"
+ },
+ "mgba-095": {
+  "before": "library_mutex.lock()          // call, attribute checks, 40-byte object\nupdate()\nlibrary_mutex.unlock()",
+  "after": "// word: 0 = free, 1 = locked, 2 = locked with waiters\nif not compare_exchange(word, 0, 1):     // inlined fast path\n    while exchange(word, 2) != 0:        // slow path, out of line\n        os_wait_while_equal(word, 2)\nupdate()\nif exchange(word, 0) == 2: os_wake_one(word)"
+ },
+ "snes9x-070": {
+  "before": "for image in document.images:\n    pixels = decode(image.bytes)\n    upload(pixels)",
+  "after": "slots = array(document.images.count)\nparallel for i in 0..slots.count:\n    slots[i] = decode(document.images[i].bytes)\nfor i in 0..slots.count:\n    upload(slots[i])            // on the thread that owns the device"
+ },
+ "zstd-131": {
+  "before": "enqueue(data):\n  h = pool.acquire()         // blocks when empty\n  queue.push(() -> work(h, data); commit(h))",
+  "after": "enqueue(data):\n  queue.push(() ->\n    h = pool.acquire()\n    work(h, data); commit(h))"
+ },
+ "tigerbeetle-100": {
+  "before": "allocator = create()           // locks per call",
+  "after": "allocator = create(EXTERNALLY_SYNCHRONIZED)\n// all calls come from the owning thread"
+ },
+ "rocksdb-174": {
+  "before": "finish(job):\n  lock; job.done = true; condition.wakeAll(); unlock\npush(job):\n  lock; queue.add(job); condition.wakeAll(); unlock",
+  "after": "finish(job):\n  lock; job.done = true\n  if job.waiters > 0: waiterCondition.wakeAll()\n  unlock\npush(job):\n  lock; queue.add(job)\n  if sleepingWorkers > 0: workerCondition.wakeOne()\n  unlock\n// sleepers check, register and wait under the same lock,\n// and check again after each wake-up"
+ },
+ "ares-138": {
+  "before": "cull_objects()\ncull_lights()\nrender_shadows()\ncells = assign_lights_to_cells()\nrender_colors(cells)",
+  "after": "lights = start(cull_lights)\ncull_objects()\nwait(lights)\ncells = start(assign_lights_to_cells)\nrender_shadows()\nrender_colors(wait(cells))"
+ },
+ "mgba-098": {
+  "before": "v = exact_visibility(roughness, n_dot_v, n_dot_l)\ntable = read(lookup_128, uv)\nnormal = accurate_normal_from_depth(p)",
+  "after": "if QUALITY == LOW:                 // compile-time constant\n    v = fast_visibility(roughness, n_dot_v, n_dot_l)\n    table = read(lookup_64, uv)\n    normal = simple_normal_from_depth(p)\nelse:\n    v = exact_visibility(roughness, n_dot_v, n_dot_l)\n    table = read(lookup_128, uv)\n    normal = accurate_normal_from_depth(p)\n// approximation: the two tiers differ slightly by design"
+ },
+ "flycast-071": {
+  "before": "depthPass(material):\n  bind(material.fullVertexShader)\n  // computes normals, uv, tangents: unused",
+  "after": "depthPass(material):\n  if material.movesVertices or material.discards:\n    bind(material.depthVertexShader)\n  else:\n    bind(defaultDepthShader)   // shared"
+ },
+ "ppsspp-198": {
+  "before": "begin_pass(color, depth)       // loads both from memory\ndraw_scene()\nend_pass()                     // stores both to memory",
+  "after": "begin_pass(color, depth,\n           load = { color: CLEAR, depth: CLEAR })\ndraw_scene()\nend_pass(store = { color: KEEP, depth: DISCARD })"
+ },
+ "snes9x-047": {
+  "before": "temp = render(scene)\ncopy(temp -> pyramid.level0)\nbuildLevels(pyramid)",
+  "after": "render(scene, target = pyramid.level0)\nbuildLevels(pyramid)"
+ },
+ "duckstation-172": {
+  "before": "staging = allocateStaging(size)\ncopyMemory(staging, data)\nrecordCopy(staging -> buffer at offset)",
+  "after": "if buffer.isMapped and\n   buffer.lastUseAge <= lastCompletedAge:\n  copyMemory(buffer.mapping + offset, data)\nelse:\n  staging = allocateStaging(size)\n  copyMemory(staging, data)\n  recordCopy(staging -> buffer at offset)\n  buffer.lastUseAge = currentAge\n// every recorded command that uses the buffer sets lastUseAge"
+ },
+ "mgba-121": {
+  "before": "for d in draws:\n  setCull(d.cull); setDepthTest(d.depthTest)\n  bindBuffer(d.buffer)\n  draw(d)",
+  "after": "current = unknown      // reset per command buffer\nfor d in draws:\n  if current.cull != d.cull: setCull(d.cull)\n  if current.depthTest != d.depthTest:\n    setDepthTest(d.depthTest)\n  if current.buffer != d.buffer: bindBuffer(d.buffer)\n  current = state(d)\n  draw(d)"
+ },
+ "snes9x-085": {
+  "before": "submit(commands,\n       wait = imageReady at ALL_STAGES)",
+  "after": "submit(commands,\n       wait = imageReady at FRAGMENT_STAGE)"
+ },
+ "mgba-172": {
+  "before": "for d in sortedDraws:\n  bind(objectData[d.object])\n  draw(d.mesh, 1)",
+  "after": "indices = []\nfor run in groupEqualNeighbours(sortedDraws):\n  if run.length == 1:\n    emit(bind(objectData[run[0].object]))\n    emit(draw(run[0].mesh, 1))\n  else:\n    emit(drawInstanced(run[0].mesh, run.length,\n                       first = indices.length))\n    append objects of run to indices\nupload([objectData[i] for i in indices])"
+ },
+ "zstd-110": {
+  "before": "compressed = compress(interleaved_vertices)",
+  "after": "header.position_bytes = write(compress(all positions))\nheader.tangent_bytes  = write(compress(all tangents))\nheader.color_bytes    = write(compress(all colors))\nheader.uv_bytes       = write(compress(all uvs))"
+ },
+ "dolphin-190": {
+  "before": "s = polynomial_sin(reduce(x))         // range reduction and branches\nblock = custom_pool.allocate(size)",
+  "after": "s = sin(x)                            // native instruction\nblock = heap_allocate(size)\n// results may differ by the error of the old approximation"
+ },
+ "dolphin-035": {
+  "before": "function convolve(a, b):\n    plan = build_plan(size)          # tables every call\n    return run(plan, a, b)",
+  "after": "function get_plan(size):\n    with lock:\n        for p in plans:\n            if p.size == size: return shared(p)\n        p = build_plan(size)\n        append(plans, p)\n        return shared(p)\nfunction convolve(a, b):\n    return run(get_plan(size), a, b)"
+ },
+ "opus-023": {
+  "before": "table[0..256] = sin(2*pi*k/256)      # all entries\ny = table[k]",
+  "after": "quarter[0..65] = sin(2*pi*k/256)     # 0..64 inclusive\nh = k % 128\nidx = h >= 64 ? 128 - h : h\ny = (k > 128 ? -1 : +1) * quarter[idx]\n# cos(k) = sin((k + 64) % 256)"
+ },
+ "dolphin-034": {
+  "before": "for i in 0..n:\n    switch format:                     # same answer every time\n        case INT16: out[i] = read_i16(in, i) / 32767\n        case FLOAT: out[i] = read_f32(in, i)\n        ...",
+  "after": "function convert<T>(out, in, n):\n    scale = is_integer(T) ? 1 / max_value(T) : 1\n    for i in 0..n: out[i] = read<T>(in, i) * scale\n\nswitch format:\n    case INT16: convert<int16>(out, in, n)\n    case FLOAT: convert<float>(out, in, n)\n    ..."
+ },
+ "cmsisdsp-015": {
+  "before": "for i in 0..n step W:\n    v = broadcast(value)               # rebuilt each time\n    store_first(out, i, v, min(W, n - i))",
+  "after": "v = broadcast(value)\nfor i in 0..n step W:\n    store_first(out, i, v, min(W, n - i))"
+ },
+ "duckstation-106": {
+  "before": "define FORCE_INLINE = always_inline        # all builds",
+  "after": "if build == RELEASE:\n    define FORCE_INLINE = always_inline\nelse:\n    define FORCE_INLINE = (nothing)"
+ },
+ "liquiddsp-058": {
+  "before": "acc = 0\nfor i in 0..n:\n    acc = acc + a[i] * b[i]",
+  "after": "acc[0..W] = 0                       # W = several registers\nfor i in 0..n step W:\n    acc = acc + load(a, i, W) * load(b, i, W)\nresult = 0\nfor k in 0..W: result += acc[k]\n# leftover elements handled with a narrower vector"
+ },
+ "simdjson-082": {
+  "before": "USE_SOFT_PREFETCH = true\nUSE_TABLE_REVERSE = true\nUSE_VARIANT_A_UP_TO = 2^14           # tuned on one machine",
+  "after": "if family == ARM:\n    USE_SOFT_PREFETCH = false\n    USE_TABLE_REVERSE = false        # single instruction\n    USE_VARIANT_A_UP_TO = none\nelse:\n    USE_SOFT_PREFETCH = true\n    USE_TABLE_REVERSE = true\n    USE_VARIANT_A_UP_TO = 2^14"
+ },
+ "zstd-021": {
+  "before": "while p < n:\n  if probe(p): return p\n  p = p + 1\nreturn NONE",
+  "after": "tries = 64                       # may overshoot a hit, by design\nwhile p < n:\n  if probe(p): return p\n  p = p + (tries >> 6)           # step 1 for 64 misses, then 2, 3, ...\n  tries = tries + 1\nreturn NONE"
+ },
+ "zstd-008": {
+  "before": "for each plan in plans:\n  cost = bytes(plan)\n  if cost < best:\n    best = cost;  chosen = plan",
+  "after": "# by design, picks another plan among those of equal size\nfor each plan in plans:\n  cost = 4 * bytes(plan) + steps(plan)     # one step weighs 1/4 byte\n  if cost < best:\n    best = cost;  chosen = plan"
+ },
+ "zstd-012": {
+  "before": "node = head[hashShort(p)]              # walk one chain of short keys\nwhile node valid and tries > 0:\n  keepLongest(node)\n  node = next[node];  tries = tries - 1",
+  "after": "hit = longTable[hashLong(p)]           # 7-8 byte key: rare but long\nif matches(hit, p): return hit\nhit = shortTable[hashShort(p)]         # 4 byte key: frequent but short\nif matches(hit, p):\n  better = longTable[hashLong(p + 1)]  # one cheap look ahead\n  return longer(hit, better)\nreturn NONE"
+ },
+ "sqlite-040": {
+  "before": "buffer = allocate(BLOCK);  used = 0        # always, up to megabytes\nfor each c in chunks:\n  if used == 0 and size(c) == BLOCK: emit(c)\n  else: used = gather(buffer, used, c)",
+  "after": "buffer = NONE;  used = 0\nfor each c in chunks:\n  if used == 0 and size(c) == BLOCK: emit(c)\n  else:\n    if buffer == NONE: buffer = allocate(BLOCK)    # first partial piece\n    used = gather(buffer, used, c)"
+ },
+ "nginx-032": {
+  "before": "data = library.decode(block)               # hashes data inside\ndigest = hash(digest, data)                # and hashed again here",
+  "after": "data = library.decode(block, skipDigest)   # the caller owns the digest\ndigest = hash(digest, data)"
+ },
+ "pcsx2-145": {
+  "before": "for each file in files:\n  p = createPipeline()          # threads, buffers, contexts\n  run(p, file)\n  destroy(p)",
+  "after": "p = NONE\nfor each file in files:\n  if p == NONE: p = createPipeline()    # first time only\n  reset(p)\n  run(p, file)\nif p != NONE: destroy(p)"
+ },
+ "zstd-065": {
+  "before": "# always layered: own table first, then the shared one\nfor k in 0..n:\n  v = own[slot[k]]\n  if v == NONE: v = shared[slot[k]]\n  use(v)\n  own[slot[k]] = k",
+  "after": "if n >= div(slots, 8):\n  copy(own, 0, shared, 0, slots)      # once\n  for k in 0..n:\n    use(own[slot[k]])                 # one probe, no branch\n    own[slot[k]] = k\nelse:\n  for k in 0..n:\n    v = own[slot[k]]\n    if v == NONE: v = shared[slot[k]]\n    use(v)\n    own[slot[k]] = k"
+ },
+ "varnish-049": {
+  "before": "copy(out, o, word, 0, measure(word))\no = o + measure(word)\ncopy(out, o, sep, 0, measure(sep))\no = o + measure(sep)",
+  "after": "n = wordLen[id];  m = sepLen            # measured once at start-up\ncopy(out, o, word, 0, n)\no = o + n\ncopy(out, o, sep, 0, m)\no = o + m"
+ },
+ "zstd-084": {
+  "before": "k = 0\nwhile k < n and a[i + k] == b[j + k]:\n  k = k + 1\nreturn k",
+  "after": "k = 0                                      # little-endian loads\nwhile k + 8 <= n:\n  diff = load8(a, i + k) ^ load8(b, j + k)\n  if diff != 0: return k + (countTrailingZeros(diff) >> 3)\n  k = k + 8\nwhile k < n and a[i + k] == b[j + k]:\n  k = k + 1\nreturn k"
+ },
+ "haproxy-085": {
+  "before": "while k < n:\n  if a[k] == b[k]:\n    k = k + 1\n    continue              # some compilers read this as \"unlikely\"\n  return k\nreturn n",
+  "after": "while k < n:\n  if a[k] != b[k]:        # the exit is the branch\n    return k\n  k = k + 1               # the common path falls through\nreturn n"
+ },
+ "zstd-102": {
+  "before": "# whole library at the highest level\ncopyLoop: unrolled + vectorised + preamble checks\n          # typical trip count: 1 or 2",
+  "after": "# only the functions with short loops, only on the affected target\nif target == affected and compiler == affected:\n  copyLoop, decode: optimisation level 2\n# everything else keeps the highest level"
+ },
+ "haproxy-070": {
+  "before": "size = decode(block, staging)\ncopy(dst, o, staging, 0, size)          # every byte moves twice\no = o + size",
+  "after": "if room >= MAX_BLOCK:\n  o = o + decodeAt(block, dst, o)       # final location\nelse:\n  size = decode(block, staging)\n  copy(dst, o, staging, 0, size)        # flushed in parts if needed\n  o = o + size"
+ },
+ "zstd-055": {
+  "before": "blockSize = requested                       # for example 4 MB\nbuffer = allocate(blockSize)",
+  "after": "blockSize = 65536                           # smallest standard size\nwhile blockSize < requested and blockSize < inputSize:\n  blockSize = blockSize * 4\nbuffer = allocate(blockSize)                # still holds the input,\n                                            # or reaches the request"
+ },
+ "rocksdb-180": {
+  "before": "for j in 0..total:\n  write(work(j))                          # one core",
+  "after": "head = 0;  tail = 0\nwhile head < total:\n  if tail < total and tail - head < SLOTS:\n    slot[tail mod SLOTS] = submit(work, tail)\n    tail = tail + 1\n  else:                                   # full, or no input left\n    write(wait(slot[head mod SLOTS]))     # oldest first\n    head = head + 1"
+ },
+ "zstd-036": {
+  "before": "for s in 0..n step SEG:\n  writeAt(s, data, s, min(s + SEG, n))     # one call per segment",
+  "after": "start = 0                                  # first byte not written yet\nfor s in 0..n step SEG:\n  e = min(s + SEG, n)\n  if allZero(data, s, e):                  # compared word by word\n    if s > start: writeAt(start, data, start, s)\n    start = e                              # leaves a hole\nif n > start: writeAt(start, data, start, n)\nsetFileSize(n)                             # in case it ends with a hole"
+ },
+ "redis-124": {
+  "before": "fastLoop = always on\n# wide copies silently become byte copies on some targets",
+  "after": "if user defined FAST_LOOP: keep that value\nelse if target in measuredFaster: FAST_LOOP = 1\nelse if target == riscv64 and compiler says misaligned is fast: FAST_LOOP = 1\nelse: FAST_LOOP = 0          # plain loop, correct everywhere"
+ },
+ "zstd-092": {
+  "before": "word = value of (4-byte pointer) p       # undefined or slow on some targets\n# ... repeated all over the code",
+  "after": "function read4(p):\n  if ACCESS == 0: return block copy of 4 bytes from p     # portable default\n  if ACCESS == 1: return field of a packed structure at p\n  if ACCESS == 2: return direct load at p                 # last resort\nACCESS = best known for (compiler, target), can be overridden"
+ },
+ "jemalloc-123": {
+  "before": "for each pos in progress:                 # advances 1 MB at a time\n  release(done, pos)\n  done = pos",
+  "after": "for each pos in progress:\n  edge = pos - pos mod STEP               # STEP = 4 MB\n  if edge > done:\n    release(done, edge)\n    done = edge\n# by design, up to STEP bytes stay mapped a little longer"
+ },
+ "dolphin-243": {
+  "before": "for line in lines:\n  if find(line, pattern) != none:  // re-analyses the pattern\n    report(line)",
+  "after": "searcher = build_searcher(pattern)\nfor line in lines:\n  if searcher.find(line) != none:\n    report(line)"
+ },
+ "ppsspp-082": {
+  "before": "function find(data, key):\n  // always goes through the runtime pointer,\n  // or gives up the best version if detection is unavailable\n  return implementation(data, key)",
+  "after": "build-time choice:\n  if target guarantees WIDE:        find = find_wide\n  elif runtime detection available: find = call through pointer\n  elif target guarantees BASIC:     find = find_basic\n  else:                             find = find_scalar"
+ },
+ "postgresql-129": {
+  "before": "function find(data, n, key):       // compiled for WIDE, not inlined\n  if n < 32: return find_short(data, n, key)\n  ... wide vector loop ...",
+  "after": "inline function find(data, n, key):  // plain code, inlines in callers\n  if n < 32: return find_short(data, n, key)\n  return find_wide(data, n, key)\n\nfunction find_wide(data, n, key):    // compiled for WIDE\n  ... wide vector loop ..."
+ },
+ "tokio-057": {
+  "before": "inline function find(data, key):\n  return raw_find(data, key)       // range unknown to the caller\n\nend = find(data, 0) or length(data)\npart = data[0 .. end]              // bounds check stays",
+  "after": "inline function find(data, key):\n  i = raw_find(data, key)\n  if i != none:\n    assume(i < length(data))       // guaranteed by raw_find\n  return i\n\nend = find(data, 0) or length(data)\npart = data[0 .. end]              // check proven redundant"
+ },
+ "simdjson-073": {
+  "before": "// emulate one bit per lane; hit lanes are 0x00 or 0xFF\nweights = [1, 2, 4, 8, 16, 32, 64, 128] repeated twice\nbits = hit & weights, per lane\nlow  = sum of bits in lanes 0..8\nhigh = sum of bits in lanes 8..16\nmask = low | (high << 8)\nif mask != 0: return i + count_trailing_zeros(mask)",
+  "after": "if max_over_lanes(hit) != 0:       // yes/no test\n  pairs = view hit as eight 16-bit lanes (little-endian)\n  mask = low byte of each (pair >> 4), packed into 64 bits\n  mask = mask & 0x8888888888888888 // keep one bit per lane\n  return i + count_trailing_zeros(mask) / 4"
+ },
+ "redis-087": {
+  "before": "pattern = read_pattern()           // owned buffer\ns = build_searcher(borrow pattern)\ns = s.to_owned()                   // allocates and copies\nfree(pattern)",
+  "after": "pattern = read_pattern()\ns = build_searcher_owned(move pattern)  // takes the buffer"
+ },
+ "volk-003": {
+  "before": "function find(data, key):\n  if cpu_supports(WIDE): return find_wide(data, key)\n  if cpu_supports(BASIC): return find_basic(data, key)\n  return find_scalar(data, key)",
+  "after": "implementation = detect            // global, relaxed atomic\n\nfunction detect(data, key):\n  best = find_scalar\n  if cpu_supports(BASIC): best = find_basic\n  if cpu_supports(WIDE): best = find_wide\n  implementation = best\n  return best(data, key)\n\nfunction find(data, key):\n  return implementation(data, key)"
+ },
+ "jemalloc-013": {
+  "before": "release(p):\n  d = lookup_descriptor(p)       # table load, descriptor load\n  if d.is_small: release_small(p)\n  else:          release_large(p)",
+  "after": "release_sized(p, size):          # size as given at allocation\n  if size <= SMALL_MAX:\n    release_small(p)             # address arithmetic only\n  else:\n    release_large(p)"
+ },
+ "jemalloc-054": {
+  "before": "alloc_aligned(size, align):              # align a power of two\n  raw = alloc(size + align - 1)\n  p = align_up(raw, align)\n  mark_as_interior(p)                    # slows down its free\n  return p",
+  "after": "alloc_aligned(size, align):              # align a power of two\n  if size < align <= NATURAL_MAX: size = align\n  if class_size(size) % align == 0 and class_is_naturally_aligned(size):\n    return alloc(size)                   # aligned by construction\n  raw = alloc(size + align - 1)\n  p = align_up(raw, align)\n  if p != raw: mark_as_interior(p)       # only if really shifted\n  return p"
+ },
+ "netty-061": {
+  "before": "on_empty(c):\n  destroy(c)                    # and create again on the next alloc",
+  "after": "on_empty(c):\n  if c.expire == 0:             # not already waiting\n    c.expire = ROUNDS\n    note_retired_range(c.bucket)\n\non_use(c): c.expire = 0\n\nevery_heartbeat():\n  for c in retired containers:\n    c.expire -= 1\n    if c.expire == 0: destroy(c)\n# the container lives longer than before, by design"
+ },
+ "ppsspp-022": {
+  "before": "find_shared():\n  for a in areas:\n    for w in a.bits:              # usually all zero\n      if w != 0: ...try to claim...\n  return NONE",
+  "after": "publish(item):\n  set_bit(item); atomic_add(shared_count, 1)\n\nfind_shared():\n  if load_relaxed(shared_count) == 0: return NONE\n  for a in areas:\n    for w in a.bits:\n      if w != 0: ...try to claim, on success atomic_add(shared_count, -1)...\n  return NONE"
+ },
+ "jemalloc-125": {
+  "before": "alloc_zeroed(size):\n  p = alloc(size)\n  fill(p, 0, size)\n  return p",
+  "after": "alloc_zeroed(size):\n  (p, region) = alloc_with_region(size)\n  if region.is_zero:             # never used since it came from the OS\n    p.link = 0                   # only the list link was written\n  else:\n    fill(p, 0, size)\n  return p\n\non_free(p): region_of(p).is_zero = false"
+ },
+ "jemalloc-133": {
+  "before": "grow(request):\n  size = max(request, CHUNK)\n  add_chunk(provider_reserve(size))",
+  "after": "grow(request):\n  doublings = min(chunk_count / 8, 16)\n  size = CHUNK * 2^doublings\n  size = min(size, CHUNK_MAX)\n  size = max(size, request)\n  chunk = provider_reserve(size)\n  if chunk == NONE and size > request:\n    chunk = provider_reserve(request)     # do not fail because of the growth\n  add_chunk(chunk)"
+ },
+ "sqlite-103": {
+  "before": "alloc(size):\n  pool = thread_pool\n  if pool == NULL: pool = init_pool()\n  region = pool.direct[size]\n  if region == NULL: return slow_alloc(size)\n  if region.free == EMPTY: return slow_alloc(size)\n  return pop(region.free)",
+  "after": "EMPTY_REGION = { free: EMPTY }                      # constant\nEMPTY_POOL   = { direct: all entries EMPTY_REGION }  # constant\nthread_pool  = EMPTY_POOL                            # initial value\n\nalloc(size):\n  region = thread_pool.direct[size]\n  if region.free == EMPTY: return slow_alloc(size)   # also creates the pool\n  return pop(region.free)"
+ },
+ "ares-018": {
+  "before": "contains(c, p):\n  return p >= c.start and p < c.start + c.count * c.item_size",
+  "after": "grow(c, n):\n  c.count += n\n  c.byte_limit = c.count * c.item_size    # updated with the count\n\ncontains(c, p):\n  return unsigned(p - c.start) < c.byte_limit"
+ },
+ "jemalloc-062": {
+  "before": "alloc(size, throws):\n  slot = pop(pool.free)\n  if slot == NULL:\n    slot = refill(size)              # call, then more work\n    if slot == NULL and throws:\n      slot = call_handler(size)\n  return slot",
+  "after": "inline alloc(size, throws):\n  slot = pop(pool.free)\n  if slot == NULL:\n    return alloc_slow(size, throws)  # tail call, no frame here\n  return slot\n\nnoinline alloc_slow(size, throws):\n  slot = refill(size)\n  if slot == NULL and throws:\n    return call_handler(size)\n  return slot"
+ },
+ "ares-108": {
+  "before": "compile -O3 alloc.c\n# atomic_or -> loop: load exclusive, or, store exclusive, retry",
+  "after": "if target == arm64 and not user_disabled:\n  flags += -march=armv8.1-a        # single-instruction atomics\nif target == x64 and user_enabled:\n  flags += -march=haswell -mavx2   # fast bit scans, vector compare\ncompile -O3 flags alloc.c"
+ },
+ "ares-109": {
+  "before": "library(name, sources = [alloc.c, free.c, page.c, arena.c, ...])",
+  "after": "# all.c:  #include \"alloc.c\"  #include \"free.c\"  #include \"page.c\" ...\nif release: library(name, sources = [all.c])\nelse:       library(name, sources = [alloc.c, free.c, page.c, ...])"
+ },
+ "jemalloc-033": {
+  "before": "descriptor_of(p):\n  key = p / REGION_SIZE\n  return hash_table.lookup(key)    # several dependent loads",
+  "after": "# AREA_SIZE is a power of two, areas are AREA_SIZE aligned,\n# and each area starts with one descriptor per region\ndescriptor_of(p):\n  area  = p & ~(AREA_SIZE - 1)\n  index = (p & (AREA_SIZE - 1)) / REGION_SIZE    # a shift\n  return area + index * DESCRIPTOR_SIZE"
+ },
+ "jemalloc-038": {
+  "before": "first_block_offset(region):\n  return HEADER_SIZE                 # same cache sets for every region",
+  "after": "UNIT = 64                            # cache line\nMAX_COLORS = 8\nfirst_block_offset(region):\n  slack  = (REGION_SIZE - HEADER_SIZE) % block_size    # unused tail\n  colors = 1 + min(slack / UNIT, MAX_COLORS - 1)\n  hash   = high_bits(region.index * GOLDEN_RATIO_64)\n  return HEADER_SIZE + (hash % colors) * UNIT\n# blocks per region stay the same; addresses differ by design"
+ },
+ "aeron-037": {
+  "before": "Container:\n  prev, next            # list links, rarely used\n  remote_list           # written by other threads\n  item_size, flags\n  owner, free, used     # hot, spread over two lines\n  local_free",
+  "after": "Container:\n  owner, free, used, local_free     # hot: allocate and free\n  item_size, start_offset, capacity\n  # next cache line\n  remote_list                       # written by other threads\n  prev, next, heap                  # slow path only"
+ },
+ "seastar-040": {
+  "before": "Descriptor:\n  start      # 8-byte pointer\n  committed  # 8-byte size\n  key1, key2 # 16 bytes\n\nstart_of(d): return d.start",
+  "after": "Descriptor:\n  start_words   # 4 bytes: (start - address of d) / 8\n  committed_kb  # 2 or 4 bytes, in page units\n  key1          # key2 = rotate(key1, 13)\n\nstart_of(d): return address_of(d) + d.start_words * 8"
+ },
+ "haproxy-122": {
+  "before": "process(items):\n  for x in items:\n    while state(x) == BUSY: yield()     # may wait for a sleeping thread\n    finish(x)",
+  "after": "process(items):                       # returns true if all were done\n  all_done = true\n  for x in items:\n    tries = 0\n    while state(x) == BUSY and tries < 4:\n      yield(); tries += 1\n    if state(x) == BUSY:\n      put_back(x); all_done = false   # next heartbeat tries again\n    else: finish(x)\n  return all_done"
+ },
+ "redis-033": {
+  "before": "heartbeat():\n  for c in full_list:            # grows with the heap\n    collect(c)",
+  "after": "heartbeat(force):\n  c = full_list.first; seen = 0\n  while c != NONE and (force or seen < K):\n    next = c.next\n    collect(c)\n    c = next; seen += 1\n  if c != NONE:\n    rotate_so_that_first_is(full_list, c)\n# every entry is still visited, but over several heartbeats"
+ },
+ "jemalloc-120": {
+  "before": "on_range_free(r):\n  mark_free(r)\n  os_release(r)                   # system call each time",
+  "after": "on_range_free(r):\n  mark_free(r)\n  set_bits(pending, r)\n  if deadline == 0: deadline = now() + DELAY\n\nheartbeat():\n  if deadline == 0 or now() < deadline: return\n  if not try_enter(purge_guard): return     # one thread is enough\n  deadline = 0\n  for run in take_runs(pending):            # adjacent ranges merged\n    if try_claim(run): os_release(run); unclaim(run)\n  leave(purge_guard)\n# memory goes back later than before, by design"
+ },
+ "rocksdb-127": {
+  "before": "# general model, or a key-value API\nstate = tls_get_address(module, offset)      # function call\nstate = get_thread_specific(key)             # function call",
+  "after": "# build option:  tls-model = initial-exec\nstate = load(thread_register + CONST_OFFSET)\n# where a slot is documented or reserved:\nstate = load(thread_register + slot * WORD)\nif state == NULL: state = slow_init()        # outlined"
+ },
+ "jemalloc-130": {
+  "before": "area = map(NULL, size)                 # any 4 KiB aligned address\n...\nos_release(range)                      # 64 KiB pieces split huge pages",
+  "after": "area = map(hint aligned to 4 MiB, size)    # eligible for huge pages\n...\nunit = huge_pages_enabled ? 2 MiB : 64 KiB\nfor whole units inside range that are completely free:\n  os_release(unit)\n# smaller free pieces stay committed and are reused, by design"
+ },
+ "duckstation-068": {
+  "before": "for k in 0..blocks:\n    first = (k == 0)\n    a = special(k) if first else load(k)\n    out[k] = combine(a, k)",
+  "after": "if blocks > 0: out[0] = combine(special(0), 0)\nfor k in 1..blocks:\n    out[k] = combine(load(k), k)"
+ },
+ "cmsisdsp-011": {
+  "before": "float y = sin(x) * 0.5          # both double",
+  "after": "float y = sin_single(x) * 0.5_single"
+ },
+ "melonds-076": {
+  "before": "function pass(data, sign):\n    for i in 0..n:\n        im = sign * (a[i] - b[i])\n        out[i] = im * w[i]",
+  "after": "inline function pass_body(data, const FORWARD):\n    for i in 0..n:\n        im = (a[i] - b[i]) if FORWARD else (b[i] - a[i])\n        out[i] = im * w[i]\nfunction pass_forward(data):  pass_body(data, true)\nfunction pass_backward(data): pass_body(data, false)"
+ },
+ "opus-009": {
+  "before": "for j in 0..3: a[j] = dft2(x[j], x[j+3])\nfor j in 0..3: a[j][1] *= rotation(j, 6)\nout = dft3 over columns of a",
+  "after": "# 6 = 2 * 3, gcd = 1\n(s0, d0) = dft2(x[0], x[3])\n(s1, d1) = dft2(x[2], x[5])\n(s2, d2) = dft2(x[4], x[1])\n(out[0], out[4], out[2]) = dft3(s0, s1, s2)\n(out[3], out[1], out[5]) = dft3(d0, d1, d2)"
+ },
+ "snes9x-023": {
+  "before": "filter = build_filter(pattern)\nsearch(filter, then verify with engine)",
+  "after": "engine = compile(pattern)\nif engine.has_fast_scan and not has_known_slow_feature(pattern):\n    search(engine)\nelse if pattern is only a set of plain strings:\n    search(engine)               # already a pure string search\nelse:\n    search(build_filter(pattern), then verify with engine)"
+ },
+ "duckstation-041": {
+  "before": "matcher = compile(patterns)\nunpacker = locate_external_unpackers()      # searches the file system\nif mode == list_files: list(files)\nelse: search(files, matcher, unpacker if unpack_enabled)",
+  "after": "if mode == list_files:\n    list(files)\nelse:\n    matcher = compile(patterns)\n    unpacker = locate_external_unpackers() if unpack_enabled else none\n    search(files, matcher, unpacker)\n# invalid patterns are no longer reported in list mode"
+ },
+ "duckdb-048": {
+  "before": "count = 0\nfor file in files:\n    for match in search(file):        # still scans everything\n        count += 1\nreturn count > 0",
+  "after": "parallel for file in files:\n    if quit_flag: stop\n    if search(file, limit = 1) found something:\n        quit_flag = true\n        stop\nreturn quit_flag"
+ },
+ "mgba-128": {
+  "before": "# valid data is buf[pos .. filled]; capacity may be huge\nmove buf[pos .. capacity] to buf[0]\nfilled = filled - pos\npos = 0",
+  "after": "# valid data is buf[pos .. filled]; capacity may be huge\nif pos < filled:\n    move buf[pos .. filled] to buf[0]\nfilled = filled - pos\npos = 0"
+ },
+ "netty-040": {
+  "before": "text = decode_as_text(path_bytes)     # validates, may allocate\nwrite(output, encode(text))",
+  "after": "if platform stores paths as bytes:\n    write(output, path_bytes)\nelse:\n    write(output, encode(decode_as_text(path_bytes)))\n# invalid text is now preserved instead of being replaced"
+ },
+ "redis-131": {
+  "before": "# build option, off by default\nif compiled_with(wide_vectors): kernel = wide_kernel\nelse: kernel = baseline_kernel\nrun(kernel, buffer)",
+  "after": "# once at start-up\nif cpu_supports(wide_vectors): kernel = wide_kernel\nelse: kernel = baseline_kernel\n# per buffer; both kernels give the same result\nrun(kernel, buffer)"
+ },
+ "rocksdb-166": {
+  "before": "store(found, true, ordering = sequentially_consistent)\nif load(found, ordering = sequentially_consistent): ...",
+  "after": "# \"found\" publishes no other data; threads are joined before exit\nstore(found, true, ordering = relaxed)\nif load(found, ordering = relaxed): ..."
+ },
+ "haproxy-037": {
+  "before": "for entry in entries:\n    info = stat(entry)                        # I/O for every entry\n    if info.size > limit: continue\n    if ignored_by_name(entry.name): continue\n    process(entry)",
+  "after": "for entry in entries:\n    if ignored_by_name(entry.name): continue  # memory only\n    info = stat(entry)\n    if info.size > limit: continue\n    process(entry)"
+ },
+ "envoy-136": {
+  "before": "is_repo = exists(dir + \"/.git\")\nsize = metadata(file).size\nif use_git_rules and require_repo and not is_repo: skip_git_rules()\nif size_limit is set and size > size_limit: skip(file)",
+  "after": "if use_git_rules and require_repo and not exists(dir + \"/.git\"):\n    skip_git_rules()\nif size_limit is set and metadata(file).size > size_limit:\n    skip(file)"
+ },
+ "cmsisdsp-047": {
+  "before": "for frame in 0..frames:\n    run(kernel, size = 1024 * 1024)       # overhead mixed in\nreport(pixels / elapsed)",
+  "after": "for k in [constant_kernel, kernel_a, kernel_b]:\n    for frame in 0..frames:\n        run(k, size = 4096 * 4096)\n    t[k] = elapsed / pixels\nreport(t[kernel_a] - t[constant_kernel])"
+ },
+ "pebble-061": {
+  "before": "function reset(state, seed):\n    fillZero(state, sizeof(state))         # buffer and table included\n    state.table = deriveTable(seed)        # every time\n    state.seed = seed",
+  "after": "# field order: table | buffer | used, total | seed\nfunction reset(state, seed):\n    if seed != state.seed:\n        state.table = deriveTable(seed)\n        state.seed = seed\n    fillZero(from state.used to state.total)     # counters only\n# creation must set a seed and its matching table once"
+ },
+ "redis-139": {
+  "before": "for i in 0..stripes:\n    absorb(acc, data + 64*i, key + 8*i)",
+  "after": "for i in 0..stripes:\n    prefetchForRead(data + 64*i + PREFETCH_DISTANCE)\n    absorb(acc, data + 64*i, key + 8*i)"
+ },
+ "zstd-154": {
+  "before": "forceInline helper(...)\nunrolled tail, separate medium-length path, prefetching\n# building for size still emits all of it",
+  "after": "SIZE_LEVEL = user setting, else 1 if compiler optimizes for size, else 0\n\nif SIZE_LEVEL == 0:\n    forceInline helper(...); unrolled medium path; prefetch\nelse:\n    plain helper(...); looped medium path; no prefetch\nif NO_STREAMING:\n    omit the incremental interface"
+ },
+ "rocksdb-135": {
+  "before": "function insert(hash):\n    a = hash mod TOTAL_BITS\n    b = rehash(hash) mod TOTAL_BITS\n    present = bits[a] and bits[b]      # two unrelated cache lines\n    bits[a] = 1; bits[b] = 1\n    return present",
+  "after": "# bits is aligned to 64 bytes\nfunction insert(hash):\n    h = finalMix(hash)\n    line = bits + LINE_BITS * ((h >> 16) mod LINE_COUNT)\n    a = h mod LINE_BITS\n    b = (h >> 8) mod LINE_BITS\n    present = line[a] and line[b]      # one cache line\n    line[a] = 1; line[b] = 1\n    return present\n# false positives differ; an inserted hash is always found in both"
+ },
+ "volk-054": {
+  "before": "state = allocate(size)                # maybe only 8 or 16 byte aligned\nuse unaligned vector loads, or crash with aligned ones\nfree(state)",
+  "after": "function allocateAligned(size, A):     # A is a power of two, at most 128\n    base = allocate(size + A)\n    if base is null: return null\n    offset = A - (base mod A)          # 1..A, so there is always a byte in front\n    memory[base + offset - 1] = offset\n    return base + offset\n\nfunction freeAligned(p):\n    if p is null: return\n    free(p - memory[p - 1])"
+ },
+ "zstd-143": {
+  "before": "calls = 0\nstart = clock()\nwhile clock() - start < TARGET:       # clock read every 100 calls\n    repeat 100 times: work()\n    calls += 100\nreport (clock() - start) / calls",
+  "after": "count = conservative first guess\nbest = infinity\nfor round in 0..ROUNDS:\n    start = clock()\n    repeat count times: sink += work()\n    elapsed = clock() - start\n    if elapsed == 0:                   # below timer resolution\n        count = count * 100; redo this round\n    best = min(best, elapsed / count)\n    count = ceiling(TARGET / best)     # clamp to the integer range\nreport best; use sink"
+ }
+}

@@ -1,7 +1,26 @@
-# Before/after examples for ppsspp cards (19 cards)
+# Before/after examples for ppsspp cards (29 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
+
+## ppsspp-005 — Hoist batch-invariant math out of the per-item loop
+
+### Generic form
+Before:
+```text
+for j in 0..taps:
+    a = coef[j] + coef[last - j]         # same every outer iteration
+    b = coef[j] - coef[last - j]
+    acc += a * x[j] + b * y[j]
+n = percent * count / 100
+```
+After:
+```text
+pre_a[j], pre_b[j] computed once for all j
+for j in 0..taps:
+    acc += pre_a[j] * x[j] + pre_b[j] * y[j]
+n = percent * 0.01 * count
+```
 
 ## ppsspp-008 — Compile a format descriptor into a step-function list, and cache it
 
@@ -41,6 +60,30 @@ lookup(k):
 // only for a few dozen entries
 ```
 
+## ppsspp-022 — Keep a pending-work counter to skip empty scans
+
+### Generic form
+Before:
+```text
+find_shared():
+  for a in areas:
+    for w in a.bits:              # usually all zero
+      if w != 0: ...try to claim...
+  return NONE
+```
+After:
+```text
+publish(item):
+  set_bit(item); atomic_add(shared_count, 1)
+
+find_shared():
+  if load_relaxed(shared_count) == 0: return NONE
+  for a in areas:
+    for w in a.bits:
+      if w != 0: ...try to claim, on success atomic_add(shared_count, -1)...
+  return NONE
+```
+
 ## ppsspp-028 — Write the first contributor instead of clearing and then accumulating
 
 ### Generic form
@@ -59,6 +102,23 @@ else:
     for ch in remaining channels:
         for i in 0..n: mix[i] += ch[i]
 // largest gain with one or two channels; close to nothing with eight
+```
+
+## ppsspp-035 — Normalize cache keys so irrelevant bits don't create variants
+
+### Generic form
+Before:
+```text
+key = (shader, blend, renderPassObject,
+       bufferOffset, ...)
+pipeline = cache.getOrCreate(key)
+```
+After:
+```text
+key = (shader, blend,
+       compatibilityClass(renderPassObject))
+pipeline = cache.getOrCreate(key)
+bindBuffer(buffer, bufferOffset)   // at draw time
 ```
 
 ## ppsspp-038 — Inline the common case, branch out to the slow path
@@ -352,6 +412,41 @@ case FFT_REDFT11:
     break;
 ```
 
+## ppsspp-053 — Strength-reduce division
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+  q[i] = abs(coef[i]) / step            # divide per coefficient
+# or: a huge table indexed by (coef, step)
+```
+After:
+```text
+recip = reciprocal_table[step_index]    # ceil(2^k / step), k >= bits(coef) + bits(step)
+for i in 0..n:
+  q[i] = (abs(coef[i]) * recip) >> k
+```
+
+## ppsspp-082 — Bind SIMD variants at compile time where you can, at runtime where you must
+
+### Generic form
+Before:
+```text
+function find(data, key):
+  // always goes through the runtime pointer,
+  // or gives up the best version if detection is unavailable
+  return implementation(data, key)
+```
+After:
+```text
+build-time choice:
+  if target guarantees WIDE:        find = find_wide
+  elif runtime detection available: find = call through pointer
+  elif target guarantees BASIC:     find = find_basic
+  else:                             find = find_scalar
+```
+
 ## ppsspp-084 — Extract bit fields a word at a time
 
 ### Generic form
@@ -374,6 +469,26 @@ else:
              | (load_be32(i + 1) >> (64 - end))) & mask
 ```
 
+## ppsspp-086 — Detect identity or degenerate cases and take the trivial path
+
+### Generic form
+Before:
+```text
+for each plane:
+  forward_transform(plane)
+  attenuate(plane, strength[plane])
+  inverse_transform(plane)
+```
+After:
+```text
+for each plane:
+  if strength[plane] == 0:
+    copy_block(out, plane); continue
+  forward_transform(plane)
+  attenuate(plane, strength[plane])
+  inverse_transform(plane)
+```
+
 ## ppsspp-101 — Turn divisions into multiplies and constant divisors
 
 ### Generic form
@@ -386,6 +501,25 @@ After:
 r = 1 / w
 x0 = a0 * r;  x1 = a1 * r;  x2 = a2 * r;  x3 = a3 * r
 // the last bit of a result can differ
+```
+
+## ppsspp-106 — Open-addressing hash map with a separate state array
+
+### Generic form
+Before:
+```text
+m = hash_map or tree with one node per entry
+lookup(k): follow node pointers until key == k
+```
+After:
+```text
+keys and values in one flat array of 2^b slots, at most half full
+lookup(k):
+    i = mix(k) & mask
+    while slot[i].key != EMPTY:
+        if slot[i].key == k: return slot[i].value
+        i = (i + 1) & mask
+    return none
 ```
 
 ## ppsspp-107 — Memoize expensive external queries
@@ -406,75 +540,25 @@ on ask(input):
 // loses when inputs rarely repeat; a direct array is faster for dense ids
 ```
 
-## ppsspp-141 — Precompute a full lookup table for a pure function of a small key
+## ppsspp-138 — Stream GPU uploads through linear sub-allocated buffers
 
-### liquid-dsp a2f64ec33 2011-01-12 · `src/fec/src/fec_hamming74.c` · `fec_hamming74_decode`
-Signal: a decoder loop that computes a syndrome via parity dot products for each small codeword, branches on a nonzero syndrome to flip a bit, then shifts out the data bits.
-Source: https://github.com/jgaeddert/liquid-dsp/commit/a2f64ec33 (MIT)
+### Generic form
 Before:
-```c
-for (i=0; i<_dec_msg_len; i++) {
-    r0 = _msg_enc[2*i+0];
-    r1 = _msg_enc[2*i+1];
-
-    // compute syndromes
-    z0 = (liquid_bdotprod_uint8(r0,0x55) << 0) |
-         (liquid_bdotprod_uint8(r0,0x33) << 1) |
-         (liquid_bdotprod_uint8(r0,0x0f) << 2);
-    z1 = fec_hamming74_compute_syndrome(r1);
-
-    if (z0) r0 ^= hamming74_bflip[z0];
-    if (z1) r1 ^= hamming74_bflip[z1];
-
-    s0 = (((0x10 & r0) >> 1) | ((0x07 & r0) >> 0));
-    s1 = (((0x10 & r1) >> 1) | ((0x07 & r1) >> 0));
-
-    _msg_dec[i] = (s0 << 4) | s1;
-}
+```text
+for each upload:
+  b = createBuffer(size)
+  copyMemory(b, data)
+  recordCopy(b -> destination)
 ```
 After:
-```c
-unsigned char hamming74_dec_gentab[128] = { 0x00, 0x00, 0x00, 0x03, /* ... */ };
-
-for (i=0; i<_dec_msg_len; i++) {
-    r0 = _msg_enc[2*i+0] & 0x7f;
-    r1 = _msg_enc[2*i+1] & 0x7f;
-
-    s0 = hamming74_dec_gentab[r0];
-    s1 = hamming74_dec_gentab[r1];
-
-    _msg_dec[i] = (s0 << 4) | s1;
-}
-```
-
-### liquid-dsp c2e34500e 2011-07-27 · `src/fec/src/fec_hamming128.c` · `fec_hamming128_encode`
-Signal: a function mapping a byte to a codeword by computing several parity bits with popcount/dot products and shuffling them into place, called per byte or inside a search loop.
-Source: https://github.com/jgaeddert/liquid-dsp/commit/c2e34500e (MIT)
-Before:
-```c
-unsigned int fec_hamming128_encode_symbol(unsigned int _sym_dec)
-{
-    if (_sym_dec >= (1<<8)) { /* error */ }
-    unsigned int p1 = liquid_bdotprod_uint16(_sym_dec, HAMMING128_M1);
-    unsigned int p2 = liquid_bdotprod_uint16(_sym_dec, HAMMING128_M2);
-    unsigned int p4 = liquid_bdotprod_uint16(_sym_dec, HAMMING128_M4);
-    unsigned int p8 = liquid_bdotprod_uint16(_sym_dec, HAMMING128_M8);
-    return ((_sym_dec & 0x000f) << 0) | ((_sym_dec & 0x0070) << 1) |
-           ((_sym_dec & 0x0080) << 2) |
-           (p1 << 11) | (p2 << 10) | (p4 << 8) | (p8 << 4);
-}
-
-m0 = fec_hamming128_encode_symbol(s0);
-m1 = fec_hamming128_encode_symbol(s1);
-```
-After:
-```c
-unsigned short int hamming128_enc_gentab[256] = {
-    0x0000, 0x0111, 0x0c12, 0x0d03, 0x0414, 0x0505, 0x0806, 0x0917,
-    /* ... */ };
-
-m0 = hamming128_enc_gentab[s0];
-m1 = hamming128_enc_gentab[s1];
+```text
+for each upload, size <= BLOCK:
+  start = alignUp(head, ALIGNMENT)
+  if start + size > BLOCK:
+    block = nextFreeBlock(); start = 0
+  head = start + size
+  copyMemory(block + start, data)
+  recordCopy(block at start -> destination)
 ```
 
 ## ppsspp-145 — Move tiny hot methods into the header so they inline
@@ -506,6 +590,36 @@ static inline long ec_byte_bytes(ec_byte_buffer *_b){
 }
 ```
 
+### curl bb8ec5eb65 2026-08-25 · `lib/strcase.h` · `Curl_raw_toupper`
+Signal: a helper whose whole body is one lookup in a file-private table, defined out of line in another source file and called per byte from comparison loops elsewhere
+Source: https://github.com/curl/curl/commit/bb8ec5eb65 (curl)
+Before:
+```c
+/* strcase.c */
+static const unsigned char touppermap[256] = { /* ... */ };
+
+char Curl_raw_toupper(char in)
+{
+  return (char)touppermap[(unsigned char)in];
+}
+
+/* strcase.h */
+char Curl_raw_toupper(char in);
+```
+After:
+```c
+/* strcase.c */
+const unsigned char Curl_touppermap[256] = { /* ... */ };
+
+/* strcase.h */
+extern const unsigned char Curl_touppermap[256];
+
+static CURL_INLINE char Curl_raw_toupper(char in)
+{
+  return (char)Curl_touppermap[(unsigned char)in];
+}
+```
+
 ## ppsspp-170 — Overshoot the end instead of writing a scalar tail
 
 ### Generic form
@@ -523,6 +637,42 @@ while i < n:
     store(dst + i, f(load(src + i)))          # last store may overshoot
     i += LANES
 end = dst + n                                # advance by the true count
+```
+
+## ppsspp-172 — Split big flat loops across a thread pool, with a minimum chunk size
+
+### Generic form
+Before:
+```text
+filter_frame(in, out):
+  for y in 0..height:
+    process_row(in, out, y)
+```
+After:
+```text
+job(j, jobs):
+  for y in height*j/jobs .. height*(j+1)/jobs:
+    process_row(in, out, y)
+filter_frame(in, out):
+  run_parallel(job, jobs = min(height, thread_count))
+# single still image or unused graph: thread_count = 1
+```
+
+## ppsspp-198 — Don't allocate, load, store or transition attachments a pass doesn't use
+
+### Generic form
+Before:
+```text
+begin_pass(color, depth)       // loads both from memory
+draw_scene()
+end_pass()                     // stores both to memory
+```
+After:
+```text
+begin_pass(color, depth,
+           load = { color: CLEAR, depth: CLEAR })
+draw_scene()
+end_pass(store = { color: KEEP, depth: DISCARD })
 ```
 
 ## ppsspp-214 — One-entry “last lookup” cache in front of a locked map
@@ -549,6 +699,45 @@ change(key, value):                            // also for removals
     lock(m);  map[key] = value;  store(version, version + 1, release);  unlock(m)
 // read the version under the lock: clearing other threads' memos instead can race with a find in progress
 // gains only when the same key repeats: slightly slower when every lookup has a new key
+```
+
+## ppsspp-216 — Vectorize the hottest inner kernel with narrow integer or float lanes
+
+### Generic form
+Before:
+```text
+for x in 0..width:                      # one output sample per iteration
+    acc = 0
+    for t in 0..taps: acc += src[pos[x] + t] * coef[x][t]
+    dst[x] = clip(acc >> shift)
+```
+After:
+```text
+for x in 0..(width - width mod 4) step 4:   # four outputs per iteration
+    for t in 0..taps step 2 (or 4):
+        load source pairs for 4 outputs; multiply-add with 4 coefficient pairs
+    add lanes; shift; saturate; store 4 results
+last width mod 4 outputs: scalar loop
+# selected per filter size and instruction set through a function pointer
+```
+
+## ppsspp-229 — Replace a remapping table with direct index arithmetic
+
+### Generic form
+Before:
+```text
+for i in 0..count:
+  p = COLUMN_ORDER[size][i]        // table per size
+  y = p >> x_bits; x = p & x_mask
+  visit(x, y, p)
+```
+After:
+```text
+for i in 0..count:
+  x = i >> y_bits
+  y = i & y_mask
+  p = (y << x_bits) | x
+  visit(x, y, p)
 ```
 
 ## ppsspp-239 — Evaluate edge functions for a group of pixels at once
@@ -643,41 +832,25 @@ out_s16x4 = vqshrn_n_s32( vaddq_s32( out32_Q14_s32x4, offset_s32x4 ), 14 );
 vst1_s16( &out[ 2 * k ], out_s16x4 );
 ```
 
-## ppsspp-251 — Use open addressing for hot integer-keyed maps
+## ppsspp-253 — Record a summary while producing data, and skip passes it rules out
 
 ### Generic form
 Before:
 ```text
-m = hash_map or tree with one node per entry
-lookup(k): follow node pointers until key == k
+for each block in frame:
+    save borders for filter (all planes, all 4 sides)
+    for plane in 0..3:
+        copy block to scratch
+        run filter(plane)        # returns immediately if disabled
 ```
 After:
 ```text
-keys and values in one flat array of 2^b slots, at most half full
-lookup(k):
-    i = mix(k) & mask
-    while slot[i].key != EMPTY:
-        if slot[i].key == k: return slot[i].value
-        i = (i + 1) & mask
-    return none
-```
-
-## ppsspp-256 — Track the few items that need work instead of scanning all of them
-
-### Generic form
-Before:
-```text
-for i in 0..n:                     // every slot, every pass
-    if dirty[i]: dirty[i] = false; process(i)
-```
-After:
-```text
-mark(i): bits[i/64] |= 1 << (i mod 64)
-for w in 0..n/64:
-    x = bits[w]; bits[w] = 0
-    while x != 0:
-        process(w*64 + lowest_set_bit(x))    // slot order preserved
-        x = x & (x-1)
+mask = 0
+for each slice in frame: mask |= slice.planes_using_filter
+for each block in frame:
+    for plane in planes set in mask:
+        save only the borders a neighbour's mode will read
+        run filter(plane)
 ```
 
 ## ppsspp-293 — Pack color channels with multiply-add instead of shifts

@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (7 cards)
+# Before/after examples for flycast cards (11 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -68,6 +68,41 @@ sample(u, v):
 // 8 times the memory of a 16-bit texture: random access into a large one can lose the gain
 ```
 
+## flycast-071 — Use a minimal shader for depth-only passes
+
+### Generic form
+Before:
+```text
+depthPass(material):
+  bind(material.fullVertexShader)
+  // computes normals, uv, tangents: unused
+```
+After:
+```text
+depthPass(material):
+  if material.movesVertices or material.discards:
+    bind(material.depthVertexShader)
+  else:
+    bind(defaultDepthShader)   // shared
+```
+
+## flycast-072 — Replace a fitted approximation with a texture lookup
+
+### Generic form
+Before:
+```text
+for each tap:
+    w = expensive_kernel(|x|)
+```
+After:
+```text
+# start-up
+for i in 0..128:
+    table[i] = to_snorm16(expensive_kernel(2 * i / 127))
+# per tap
+w = sample_linear(table, (|x| / 2 * 127 + 0.5) / 128)   # texel centres
+```
+
 ## flycast-077 — Split data-parallel image work statically across cores
 
 ### Generic form
@@ -101,6 +136,41 @@ for x0 in steps of BLOCK over 0..width:
         for x in x0 .. min(x0 + BLOCK, width):
             out[y][x] = f(in[y-1][x], in[y][x], in[y+1][x])
 // neighbouring rows of the block stay cached
+```
+
+## flycast-137 — Pool large per-frame objects and recycle idle ones
+
+### Generic form
+Before:
+```text
+for item in items:
+  buffer = allocate(size(item))    // fresh pages, faults
+  process(item, buffer)
+  free(buffer)
+```
+After:
+```text
+acquire(pool, size):
+  lock(pool); b = pop(pool.free_list); unlock(pool)
+  if b != null and b.size != size:
+    free(b); b = null
+  if b == null: b = allocate(size); b.size = size
+  return b                         // content is undefined
+release(pool, b):
+  lock(pool); push(pool.free_list, b); unlock(pool)
+```
+
+## flycast-157 — Use fused multiply-add when the CPU has it
+
+### Generic form
+Before:
+```text
+t   = multiply lanes(a, b)
+acc = add lanes(acc, t)
+```
+After:
+```text
+acc = fused multiply-add lanes(a, b, acc)
 ```
 
 ## flycast-165 — Specialize on access width with templates, not a runtime size argument

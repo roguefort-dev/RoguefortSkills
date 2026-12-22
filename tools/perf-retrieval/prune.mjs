@@ -63,8 +63,12 @@ const moveExamples = (from, to) => {
   if (!to) return;
   const dst = exFile(prefixOf(to));
   const real = s.blocks.filter((b) => !b.startsWith('### Generic form'));
-  if (!real.length) return;
+  // A canonical without a generic snippet inherits the duplicate's; one that has its own keeps it.
+  const generic = s.blocks.filter((b) => b.startsWith('### Generic form'));
+  const has = dst.sections.get(to)?.blocks.some((b) => b.startsWith('### Generic form'));
+  if (!real.length && (has || !generic.length)) return;
   if (!dst.sections.has(to)) dst.sections.set(to, { title: byId.get(to).title, blocks: [] });
+  if (!has) dst.sections.get(to).blocks.unshift(...generic.slice(0, 1));
   dst.sections.get(to).blocks.push(...real); exTouched.add(prefixOf(to));
 };
 

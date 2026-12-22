@@ -1,7 +1,25 @@
-# Before/after examples for mesen2 cards (12 cards)
+# Before/after examples for mesen2 cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
+
+## mesen2-001 — Replace range-check cascades and switches with a precomputed table
+
+### Generic form
+Before:
+```text
+function class_of(v):                # v is a small integer
+    if v < 3: return 0
+    if v > 32: return 2
+    return 1
+```
+After:
+```text
+CLASS = constant table of 256 entries:
+    CLASS[v] = 0 for v < 3, 1 for 3..=32, 2 above
+function class_of(v):
+    return CLASS[v]
+```
 
 ## mesen2-007 — Turn runtime mode flags into template parameters
 
@@ -48,6 +66,29 @@ else:             c = b(0) | b(1) << 1 | b(16) << 2 | b(17) << 3
 ```
 
 ## mesen2-010 — Unswitch loops: move invariant branches outside
+
+### Generic form
+Before:
+```text
+for c in cells:                      # 9 or 27 iterations
+    v = offset(c)
+    switch metric:
+        case EUCLIDEAN: d = v.x*v.x + v.y*v.y
+        case MANHATTAN: d = |v.x| + |v.y|
+    update(d)
+```
+After:
+```text
+switch metric:
+    case EUCLIDEAN:
+        for c in cells:
+            v = offset(c)
+            update(v.x*v.x + v.y*v.y)
+    case MANHATTAN:
+        for c in cells:
+            v = offset(c)
+            update(|v.x| + |v.y|)
+```
 
 ### Opus 4be7fe79 2012-10-23 · `celt/celt.c` · `deemphasis`
 Signal: a per-sample IIR loop that contains a modulo-counter branch to decide whether to store the output, and multiplies by coefficients that are constant zero or one in the common configuration.
@@ -228,6 +269,23 @@ Filter<SCALE>:                               // bounds are constants
 filter = match scale: 1 -> Filter<1>, 2 -> Filter<2>, 4 -> Filter<4>
 ```
 
+## mesen2-094 — Load raw bytes up front, decode on first use
+
+### Generic form
+Before:
+```text
+for i in 0..MATERIAL_COUNT:          // at startup
+    material[i] = compile(source[i])
+get(i): return material[i]
+```
+After:
+```text
+get(i):
+    if material[i] == NONE:
+        material[i] = compile(source[i])      // once, out of line
+    return material[i]
+```
+
 ## mesen2-100 — Scan text in place instead of splitting it into a vector of strings
 
 ### Generic form
@@ -246,28 +304,6 @@ loop:
     parse(line)
     if e == end of text: stop
     p = e + 1
-```
-
-## mesen2-154 — Keep one "next event" deadline and compare against it
-
-### Generic form
-Before:
-```text
-for each tick:
-    work()
-    for e in events:                     // every timer, every tick
-        if e.time == now: fire(e);  e.time += e.period
-```
-After:
-```text
-next = min(e.time for e in events)
-for each tick:
-    work()
-    if now == next:
-        for e in events:
-            if e.time == now: fire(e);  e.time += e.period
-        next = min(e.time for e in events)
-// also recompute next when an event is added or moved
 ```
 
 ## mesen2-157 — Use static polymorphism (CRTP) for hot customization points

@@ -1,4 +1,4 @@
-# Before/after examples for cmsisdsp cards (42 cards)
+# Before/after examples for cmsisdsp cards (41 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## cmsisdsp-NNN /{p=1;print;next} /^## /{p=0} p' cmsisdsp.md
@@ -206,6 +206,30 @@ vstrwq_p_f32(pOut, vecMac2, p0);
 ```
 
 ## cmsisdsp-005 — Register-tile matrix multiply so each loaded operand feeds several accumulators
+
+### Generic form
+Before:
+```text
+for i in 0 .. n-1:                    // C = A (n x m) * B (m x p), row-major
+    for j in 0 .. p-1:
+        s = 0
+        for k in 0 .. m-1:  s += A[i][k] * B[k][j]   // strided, two loads per product
+        C[i][j] = s
+```
+After:
+```text
+for i in 0, 4, 8 .. while i+4 <= n:    // tile: 4 rows by W columns, W = 1-2 vectors
+    for j in 0, W, 2W .. while j+W <= p:
+        acc[0..3] = four zero vectors of W lanes
+        for k in 0 .. m-1:
+            row = B[k][j .. j+W-1]                   // one load feeds 4 accumulators
+            for r in 0 .. 3:  acc[r] += A[i+r][k] * row
+        for r in 0 .. 3:  C[i+r][j .. j+W-1] = acc[r]
+    use the plain loop for columns j .. p-1 of these 4 rows   // j: first column not tiled
+use the plain loop for rows i .. n-1                          // i: first row not tiled
+// the accumulators must fit in registers, or they spill
+// 4x4 matrices and products with p < W got slower: keep the plain loop there
+```
 
 ### CMSIS-DSP 365d9108 2016-09-14 · `Source/MatrixFunctions/arm_mat_mult_fast_q15.c` · `arm_mat_mult_fast_q15`
 Signal: a matrix-multiply inner loop that computes one output element at a time with a single accumulator, reloading each row element of A for every column of B.
@@ -651,6 +675,92 @@ acc2 = vecAddAcrossF32Mve(acc2Vec);
 acc3 = vecAddAcrossF32Mve(acc3Vec);
 ```
 
+### Opus 559fbe8b 2013-05-24 · `celt/pitch.c` · `pitch_xcorr`
+Signal: a nested loop computing a dot product of x against y shifted by each lag i, where the inner loop reloads both arrays for every lag.
+Source: https://github.com/xiph/opus/commit/559fbe8b (BSD-3-Clause)
+Before:
+```c
+for (i=0;i<max_pitch>>2;i++)
+{
+   opus_val32 sum = 0;
+   for (j=0;j<len>>2;j++)
+      sum = MAC16_16(sum, x_lp4[j],y_lp4[i+j]);
+   xcorr[i] = MAX32(-1, sum);
+   maxcorr = MAX32(maxcorr, sum);
+}
+```
+After:
+```c
+for (i=0;i<max_pitch;i+=4)
+{
+   opus_val32 sum1=0, sum2=0, sum3=0, sum4=0;
+   const opus_val16 *y = _y+i;
+   const opus_val16 *x = _x;
+   opus_val16 y0, y1, y2, y3;
+   y0=*y++; y1=*y++; y2=*y++;
+   for (j=0;j<len;j+=4)
+   {
+      opus_val16 tmp;
+      tmp = *x++; y3=*y++;
+      sum1 = MAC16_16(sum1,tmp,y0); sum2 = MAC16_16(sum2,tmp,y1);
+      sum3 = MAC16_16(sum3,tmp,y2); sum4 = MAC16_16(sum4,tmp,y3);
+      tmp = *x++; y0=*y++;
+      sum1 = MAC16_16(sum1,tmp,y1); sum2 = MAC16_16(sum2,tmp,y2);
+      sum3 = MAC16_16(sum3,tmp,y3); sum4 = MAC16_16(sum4,tmp,y0);
+      /* ... two more rotations ... */
+   }
+   xcorr[i]=MAX32(-1, sum1);   xcorr[i+1]=MAX32(-1, sum2);
+   xcorr[i+2]=MAX32(-1, sum3); xcorr[i+3]=MAX32(-1, sum4);
+}
+```
+
+### Opus a092aa8f 2013-06-05 · `celt/x86/pitch_sse.h` · `xcorr_kernel`
+Signal: a scalar kernel that updates four accumulators per input sample with the same x value times four adjacent y values.
+Source: https://github.com/xiph/opus/commit/a092aa8f (BSD-3-Clause)
+Before:
+```c
+opus_val16 y_0, y_1, y_2, y_3;
+y_0=*y++; y_1=*y++; y_2=*y++;
+for (j=0;j<len-3;j+=4)
+{
+   opus_val16 tmp;
+   tmp = *x++; y_3=*y++;
+   sum[0] = MAC16_16(sum[0],tmp,y_0);
+   sum[1] = MAC16_16(sum[1],tmp,y_1);
+   sum[2] = MAC16_16(sum[2],tmp,y_2);
+   sum[3] = MAC16_16(sum[3],tmp,y_3);
+   tmp=*x++; y_0=*y++;
+   sum[0] = MAC16_16(sum[0],tmp,y_1);
+   /* ... */
+}
+```
+After:
+```c
+__m128 sum = _mm_loadu_ps(_sum);
+x = _mm_loadu_ps(_x);
+y = _mm_loadu_ps(_y);
+y1 = _mm_loadu_ps(_y+1);
+for (j=0;j<len-3;j+=4)
+{
+   _x+=4; _y+=4;
+   y2 = _mm_loadu_ps(_y);
+   y3 = _mm_loadu_ps(_y+1);
+   tmp = _mm_shuffle_ps(x, x, 0x00);
+   sum = _mm_add_ps(sum, _mm_mul_ps(tmp, y));
+   tmp = _mm_shuffle_ps(x, x, 0x55);
+   sum = _mm_add_ps(sum, _mm_mul_ps(tmp, y1));
+   tmp = _mm_shuffle_ps(x, x, 0xaa);
+   y = _mm_shuffle_ps(y, y2, 0x4e);
+   sum = _mm_add_ps(sum, _mm_mul_ps(tmp, y));
+   tmp = _mm_shuffle_ps(x, x, 0xff);
+   y = _mm_shuffle_ps(y1, y3, 0x4e);
+   sum = _mm_add_ps(sum, _mm_mul_ps(tmp, y));
+   x = _mm_loadu_ps(_x);
+   y = y2; y1 = y3;
+}
+_mm_storeu_ps(_sum, sum);
+```
+
 ## cmsisdsp-008 — Interchange long filter loops so coefficient blocks stay in registers
 
 ### Generic form
@@ -802,70 +912,17 @@ do {
 } while (blkCnt > 0);
 ```
 
-## cmsisdsp-010 — Compute vector square roots as x times a Newton-refined inverse square root
-
-### CMSIS-DSP dcf079cb 2019-10-03 · `Source/ComplexMathFunctions/arm_cmplx_mag_f32.c` · `arm_cmplx_mag_f32`
-Signal: a loop that computes a sum of squares per element and then calls a scalar square-root function on each result.
-Source: https://github.com/ARM-software/CMSIS-DSP/commit/dcf079cb (Apache-2.0)
-Before:
-```c
-blkCnt = numSamples;
-while (blkCnt > 0U) {
-    real = *pSrc++;
-    imag = *pSrc++;
-    arm_sqrt_f32((real * real) + (imag * imag), pDst++);
-    blkCnt--;
-}
-```
-After:
-```c
-blkCnt = blockSize >> 2;
-while (blkCnt > 0U) {
-    vecSrc = vld2q(pSrc); pSrc += 8;
-    sum = vmulq(vecSrc.val[0], vecSrc.val[0]);
-    sum = vfmaq(sum, vecSrc.val[1], vecSrc.val[1]);
-    newtonStartVec = vdupq_n_s32(0x5f3759df) - vshrq((q31x4_t) sum, 1);
-    sumHalf = sum * 0.5f;
-    /* each step: x = x * (1.5f - xHalf * x * x) */
-    INVSQRT_NEWTON_MVE_F32(invSqrt, sumHalf, (f32x4_t) newtonStartVec);
-    INVSQRT_NEWTON_MVE_F32(invSqrt, sumHalf, invSqrt);
-    INVSQRT_NEWTON_MVE_F32(invSqrt, sumHalf, invSqrt);
-    invSqrt = vdupq_m(invSqrt, 0.0f, vcmpltq(invSqrt, 0.0f));
-    sum = vmulq(sum, invSqrt);
-    vst1q(pDst, sum); pDst += 4;
-    blkCnt--;
-}
-/* scalar tail calls arm_sqrt_f32 */
-```
-
-### CMSIS-DSP 5792f80c 2019-04-17 · `Include/arm_math.h` · `__arm_vec_sqrt_f32_neon`
-Signal: a loop that calls a scalar square-root function once per element of an array.
-Source: https://github.com/ARM-software/CMSIS-DSP/commit/5792f80c (Apache-2.0)
-Before:
-```c
-while (blkCnt > 0U) {
-  real = *pSrc++;
-  imag = *pSrc++;
-  arm_sqrt_f32((real * real) + (imag * imag), pDst++);
-  blkCnt--;
-}
-```
-After:
-```c
-#define FLT_MIN 1E-37
-static inline float32x4_t __arm_vec_sqrt_f32_neon(float32x4_t x)
-{
-  float32x4_t x1 = vmaxq_f32(x, vdupq_n_f32(FLT_MIN));
-  float32x4_t e = vrsqrteq_f32(x1);
-  e = vmulq_f32(vrsqrtsq_f32(vmulq_f32(x1, e), e), e);
-  e = vmulq_f32(vrsqrtsq_f32(vmulq_f32(x1, e), e), e);
-  return vmulq_f32(x, e);
-}
-/* ... */
-vst1q_f32(pDst, __arm_vec_sqrt_f32_neon(vMagSqA));
-```
-
 ## cmsisdsp-011 — Use arithmetic types and functions that match the working precision
+
+### Generic form
+Before:
+```text
+float y = sin(x) * 0.5          # both double
+```
+After:
+```text
+float y = sin_single(x) * 0.5_single
+```
 
 ### liquid-dsp e72f0a529 2021-09-13 · `src/modem/src/ampmodem.c` · `ampmodem_demod_dsb_pll_carrier`
 Signal: a double-precision math library call (no f suffix) applied to a float or float complex value whose result is stored in a float.
@@ -1030,6 +1087,23 @@ while (blkCnt > 0U)
 
 ## cmsisdsp-013 — Software-pipeline loads and index computation ahead of their use
 
+### Generic form
+Before:
+```text
+for i in 0..n:
+    v = read(buffer, address(i))         # wait each time
+    process(v)
+```
+After:
+```text
+if n > 0: next = read(buffer, address(0))
+for i in 0..n:
+    cur = next
+    if i + 1 < n:
+        next = read(buffer, address(i + 1))   # in flight
+    process(cur)
+```
+
 ### CMSIS-DSP 8fff9ebe 2020-11-06 · `Source/ComplexMathFunctions/arm_cmplx_dot_prod_f32.c` · `arm_cmplx_dot_prod_f32`
 Signal: a vector dot-product or accumulation loop that loads its operands and immediately consumes them in a dependent multiply-accumulate each iteration, followed by a scalar loop for leftover elements.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/8fff9ebe (Apache-2.0)
@@ -1083,6 +1157,20 @@ while (blkCnt > 0) {
 ```
 
 ## cmsisdsp-015 — Hoist loop-invariant broadcasts and address arithmetic out of inner loops
+
+### Generic form
+Before:
+```text
+for i in 0..n step W:
+    v = broadcast(value)               # rebuilt each time
+    store_first(out, i, v, min(W, n - i))
+```
+After:
+```text
+v = broadcast(value)
+for i in 0..n step W:
+    store_first(out, i, v, min(W, n - i))
+```
 
 ### CMSIS-DSP 168d0552 2021-12-07 · `Source/TransformFunctions/arm_cfft_f32.c` · `_arm_radix4_butterfly_f32_mve`
 Signal: an inner loop that recomputes pointers into lookup tables from values that only change in the enclosing loop, and computes a base address as base + index * stride on each iteration.
@@ -1791,6 +1879,21 @@ while (nbQuaternions > 0U)
 ```
 
 ## cmsisdsp-028 — Vectorize transcendental functions instead of calling them per element
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+  table[i] = tonemap(pow(x[i], g))
+```
+After:
+```text
+// approximation: polynomial log and exp
+for i in 0..n step 4:       // n padded to 4
+  v = load4(x + i)
+  p = exp2Poly4(g * log2Poly4(v))
+  store4(table + i, tonemap4(p))
+```
 
 ### Opus 7ee79b63 2018-11-29 · `dnn/nnet.c` · `exp8_approx`
 Signal: a loop applying exp(), tanh() or a table-based sigmoid to each element of a float array one at a time.
@@ -3013,6 +3116,22 @@ for (int k=0; k < r; k++) {
 ```
 
 ## cmsisdsp-047 — Subtract calibrated harness overhead and keep setup out of timed regions
+
+### Generic form
+Before:
+```text
+for frame in 0..frames:
+    run(kernel, size = 1024 * 1024)       # overhead mixed in
+report(pixels / elapsed)
+```
+After:
+```text
+for k in [constant_kernel, kernel_a, kernel_b]:
+    for frame in 0..frames:
+        run(k, size = 4096 * 4096)
+    t[k] = elapsed / pixels
+report(t[kernel_a] - t[constant_kernel])
+```
 
 ### CMSIS-DSP 69f0f0f7 2019-08-09 · `Testing/FrameworkSource/IORunner.cpp` · `IORunner::run`
 Signal: a benchmark loop that records raw cycle counts around an indirect call and performs buffer lookups inside the timed region, with no overhead subtraction.

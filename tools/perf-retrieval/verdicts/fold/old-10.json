@@ -1,0 +1,1296 @@
+[
+ {
+  "dup": "nats-153",
+  "canonical": "nats-006",
+  "why": "same per-segment key summaries, from the same commits",
+  "note": "Past some number of distinct keys, walking the summary is slower than scanning the records; fall back by size."
+ },
+ {
+  "dup": "nats-154",
+  "canonical": "nats-006",
+  "why": "same store-wide first/last-segment index, already described in the canonical"
+ },
+ {
+  "dup": "pebble-086",
+  "canonical": "duckdb-026",
+  "why": "same per-block summaries that let readers skip blocks",
+  "note": "Summaries help only when data is clustered on the property; random data matches every block."
+ },
+ {
+  "dup": "rocksdb-075",
+  "canonical": "duckdb-079",
+  "why": "same bump arena freed at once for same-lifetime objects"
+ },
+ {
+  "dup": "nginx-046",
+  "canonical": "duckdb-079",
+  "why": "same bump arena freed at once for same-lifetime objects",
+  "note": "Size the default arena so the common case needs one block."
+ },
+ {
+  "dup": "redis-097",
+  "canonical": "duckdb-079",
+  "why": "same bump arena, scoped to one request or callback",
+  "note": "Pointers into the arena must not escape its scope."
+ },
+ {
+  "dup": "h2o-012",
+  "canonical": "h2o-035",
+  "why": "same append-only block log of in-flight records, same commit"
+ },
+ {
+  "dup": "netty-146",
+  "canonical": "netty-060",
+  "why": "same read-size predictor from recent sizes, same commits",
+  "note": "Large predicted buffers waste memory on many idle connections; let the kernel select buffers there."
+ },
+ {
+  "dup": "mesen2-161",
+  "canonical": "mesen2-103",
+  "why": "same XOR deltas against keyframes, same code",
+  "note": "Keep the current keyframe uncompressed, so creating a delta needs no decompression."
+ },
+ {
+  "dup": "tigerbeetle-034",
+  "canonical": "tigerbeetle-121",
+  "why": "same choice of sync only at the durability boundary, same commits"
+ },
+ {
+  "dup": "pebble-093",
+  "canonical": "rocksdb-067",
+  "why": "same two-level index with a small resident top level",
+  "note": "Enable it only above an index-size threshold."
+ },
+ {
+  "dup": "dolphin-166",
+  "canonical": "redis-116",
+  "why": "same split of one dependency chain into independent accumulators"
+ },
+ {
+  "dup": "varnish-167",
+  "canonical": "varnish-084",
+  "why": "same cached pointer checked by serial number, same commit"
+ },
+ {
+  "dup": "tigerbeetle-153",
+  "canonical": "tigerbeetle-032",
+  "why": "same early reply with deferred side effects, same commit"
+ },
+ {
+  "dup": "jemalloc-082",
+  "canonical": "jemalloc-057",
+  "why": "same switch to the formula for constant arguments, same commit",
+  "note": "Arguments often become visible constants only after inlining or link-time optimization."
+ },
+ {
+  "dup": "cmsisdsp-010",
+  "canonical": "volk-045",
+  "why": "same square root from a refined inverse-square-root estimate",
+  "note": "On cores with fast vector square root instructions the estimate can be slower."
+ },
+ {
+  "dup": "opus-034",
+  "canonical": "volk-045",
+  "why": "same hardware estimates in place of exact divide and square root",
+  "note": "Approximation error can flip close decisions and break bit-exact output; keep an exact path there."
+ },
+ {
+  "dup": "zstd-096",
+  "canonical": "zstd-016",
+  "why": "same tag rows compared with one vector compare, same commit"
+ },
+ {
+  "dup": "mgba-192",
+  "canonical": "mgba-095",
+  "why": "same swap of kernel mutexes for user-space fast-path locks"
+ },
+ {
+  "dup": "dolphin-062",
+  "canonical": "dolphin-297",
+  "why": "same spinlock in place of a mutex around a few instructions",
+  "note": "Keep a blocking mutex for anything that can hold the lock for long."
+ },
+ {
+  "dup": "opus-068",
+  "canonical": "ffmpeg-086",
+  "why": "same saturating instructions in place of compare-and-clamp code",
+  "note": "Check that the instruction saturates exactly like the original code, including any rounding shift before narrowing."
+ },
+ {
+  "dup": "envoy-051",
+  "canonical": "envoy-033",
+  "why": "same fold of repeated events into fixed-size aggregates"
+ },
+ {
+  "dup": "nats-160",
+  "canonical": "nats-040",
+  "why": "same grouping of point lookups by storage unit, same commit",
+  "note": "Holding one lock for a large batch lengthens its hold time; cap the batch for latency-sensitive writers."
+ },
+ {
+  "dup": "rocksdb-056",
+  "canonical": "envoy-001",
+  "why": "same move from node-based to flat, contiguous containers",
+  "note": "Open-addressing tables degrade sharply when too full."
+ },
+ {
+  "dup": "ppsspp-251",
+  "canonical": "ppsspp-106",
+  "why": "same open-addressing table in place of a node-based map, same class"
+ },
+ {
+  "dup": "pcsx2-081",
+  "canonical": "pcsx2-130",
+  "why": "same reserved address range with pages committed on fault",
+  "note": "Keep a bitmap of committed blocks."
+ },
+ {
+  "dup": "melonds-016",
+  "canonical": "mimalloc-028",
+  "why": "same stored integer reciprocal for a divisor fixed at run time",
+  "note": "A smaller shift (such as 2^30) needs a rounding bias and is only approximate."
+ },
+ {
+  "dup": "sqlite-077",
+  "canonical": "redis-093",
+  "why": "same fitting of hot objects to allocator size classes",
+  "note": "Allocate page-sized buffers apart from their headers, so each buffer fills an exact slot."
+ },
+ {
+  "dup": "aeron-036",
+  "canonical": "rocksdb-162",
+  "why": "same separate cache line per independently written field",
+  "note": "Padding part of a line is fragile unless the allocation itself is line-aligned."
+ },
+ {
+  "dup": "redis-144",
+  "canonical": "rocksdb-162",
+  "why": "same separate cache line per thread's hot data",
+  "note": "Arrays indexed by thread id are the usual culprit."
+ },
+ {
+  "dup": "nginx-110",
+  "canonical": "rocksdb-162",
+  "why": "same separate cache line per shared counter",
+  "note": "Pad only a handful of hot words; per-core counters often beat padded global ones."
+ },
+ {
+  "dup": "haproxy-106",
+  "canonical": "rocksdb-162",
+  "why": "same cache-line separation of per-thread data and locks"
+ },
+ {
+  "dup": "seastar-107",
+  "canonical": "rocksdb-162",
+  "why": "same cache-line separation of data written by different cores",
+  "note": "Over-aligned types need aligned allocation, including array new."
+ },
+ {
+  "dup": "duckstation-345",
+  "canonical": "pcsx2-290",
+  "why": "same single-producer command ring with indices on separate lines"
+ },
+ {
+  "dup": "pcsx2-111",
+  "canonical": "duckstation-080",
+  "why": "same offload of a subsystem through a single-producer ring"
+ },
+ {
+  "dup": "ppsspp-119",
+  "canonical": "dolphin-298",
+  "why": "same lock-free single-producer ring in place of a locked queue"
+ },
+ {
+  "dup": "dolphin-111",
+  "canonical": "pcsx2-226",
+  "why": "same on-disk cache of compiled program binaries",
+  "note": "Record the binary format and driver version, so a driver change makes the cache miss."
+ },
+ {
+  "dup": "redis-070",
+  "canonical": "nginx-039",
+  "why": "same type tags in the low bits of aligned pointers",
+  "note": "Defragmenters and debuggers that move or inspect pointers must know the tags."
+ },
+ {
+  "dup": "melonds-101",
+  "canonical": "dolphin-173",
+  "why": "same bitset with count-trailing-zeros iteration in place of bool arrays",
+  "note": "For larger sets use an array of 64-bit words."
+ },
+ {
+  "dup": "duckstation-241",
+  "canonical": "haproxy-113",
+  "why": "same weakening of atomic orderings to what is needed",
+  "note": "If only one thread writes a counter, a relaxed load plus release store replaces the locked read-modify-write."
+ },
+ {
+  "dup": "nginx-108",
+  "canonical": "haproxy-113",
+  "why": "same weakest-sufficient barriers",
+  "note": "Every lock release and every publish still needs at least a release barrier, including the compiler barrier."
+ },
+ {
+  "dup": "pcsx2-257",
+  "canonical": "dolphin-251",
+  "why": "same three-operand encodings that remove register copies",
+  "note": "Without AVX the emitter must fall back to a move plus the two-operand form."
+ },
+ {
+  "dup": "mgba-219",
+  "canonical": "mgba-001",
+  "why": "same handler table indexed by the distinguishing opcode bits"
+ },
+ {
+  "dup": "melonds-164",
+  "canonical": "mgba-001",
+  "why": "same handler table indexed by the distinguishing opcode bits"
+ },
+ {
+  "dup": "melonds-002",
+  "canonical": "mgba-001",
+  "why": "same handler table indexed by the distinguishing opcode bits"
+ },
+ {
+  "dup": "nats-164",
+  "canonical": "nats-042",
+  "why": "same merge of tiny stores into one keyed store, same commit"
+ },
+ {
+  "dup": "rocksdb-070",
+  "canonical": "rocksdb-155",
+  "why": "same padding so no block straddles a device unit",
+  "note": "Check the real unit size of the storage; it may differ from 4 KB."
+ },
+ {
+  "dup": "netty-071",
+  "canonical": "h2o-002",
+  "why": "same interning of known names for identity comparison",
+  "note": "If values can arrive uninterned, use identity only as a fast path before a content comparison."
+ },
+ {
+  "dup": "duckstation-277",
+  "canonical": "ppsspp-246",
+  "why": "same removal of the bounds check on a dense switch"
+ },
+ {
+  "dup": "duckdb-098",
+  "canonical": "redis-115",
+  "why": "same outlined cold code and branch hints",
+  "note": "Outlining helps only where the cold code was blocking inlining."
+ },
+ {
+  "dup": "mgba-178",
+  "canonical": "redis-115",
+  "why": "same unlikely hints that keep the hot path straight-line"
+ },
+ {
+  "dup": "curl-120",
+  "canonical": "curl-044",
+  "why": "same batching of build tools and probes, same commits"
+ },
+ {
+  "dup": "memcached-054",
+  "canonical": "memcached-106",
+  "why": "same readers that unlink items being evacuated, same commit",
+  "note": "Treating busy items as misses costs hit rate on the hottest keys."
+ },
+ {
+  "dup": "pcsx2-159",
+  "canonical": "haproxy-070",
+  "why": "same direct writes into the final buffer"
+ },
+ {
+  "dup": "dolphin-308",
+  "canonical": "dolphin-059",
+  "why": "same collapse of a per-row loop when stride equals row size",
+  "note": "The same test collapses per-row fills into one memset."
+ },
+ {
+  "dup": "tokio-118",
+  "canonical": "tokio-050",
+  "why": "same clamp on memory set by a precision knob, same commit"
+ },
+ {
+  "dup": "tigerbeetle-136",
+  "canonical": "tigerbeetle-035",
+  "why": "same merge over whole resident blocks"
+ },
+ {
+  "dup": "rocksdb-083",
+  "canonical": "rocksdb-045",
+  "why": "same deferred construction of rarely used members"
+ },
+ {
+  "dup": "sqlite-133",
+  "canonical": "sqlite-051",
+  "why": "same rare checks polled at loop back-edges, same commit",
+  "note": "Straight-line code with no back-edge needs its own polling point."
+ },
+ {
+  "dup": "dolphin-061",
+  "canonical": "redis-028",
+  "why": "same read cursor with one compaction instead of repeated memmove"
+ },
+ {
+  "dup": "simdjson-103",
+  "canonical": "simdjson-013",
+  "why": "same delimiter search plus gallop, same commit"
+ },
+ {
+  "dup": "pcsx2-139",
+  "canonical": "dolphin-058",
+  "why": "same shadow copy compared before re-uploading"
+ },
+ {
+  "dup": "pcsx2-250",
+  "canonical": "redis-071",
+  "why": "same packing of small counters and flags into spare bits"
+ },
+ {
+  "dup": "rocksdb-092",
+  "canonical": "rocksdb-161",
+  "why": "same hash-sharded cache locks, same commit",
+  "note": "For caches, keep shards large enough that eviction still works well."
+ },
+ {
+  "dup": "haproxy-104",
+  "canonical": "rocksdb-161",
+  "why": "same split of one locked structure into hashed shards",
+  "note": "A poor hash leaves some shards hot."
+ },
+ {
+  "dup": "memcached-078",
+  "canonical": "varnish-103",
+  "why": "same split of a global lock by purpose, then stripes",
+  "note": "Operations that span stripes need a lock order, or they deadlock."
+ },
+ {
+  "dup": "netty-050",
+  "canonical": "netty-120",
+  "why": "same striped allocator arenas, same commit",
+  "note": "Cap the stripe count by available memory, not only by cores."
+ },
+ {
+  "dup": "sqlite-074",
+  "canonical": "rocksdb-073",
+  "why": "same inline or stack buffer with heap fallback"
+ },
+ {
+  "dup": "redis-083",
+  "canonical": "rocksdb-073",
+  "why": "same inline or stack start with heap spill",
+  "note": "Never size a pre-reservation from untrusted input; a static buffer is not reentrant."
+ },
+ {
+  "dup": "seastar-003",
+  "canonical": "rocksdb-073",
+  "why": "same inline storage for the usual small size"
+ },
+ {
+  "dup": "ppsspp-166",
+  "canonical": "rocksdb-073",
+  "why": "same small-buffer container for usually tiny collections"
+ },
+ {
+  "dup": "netty-025",
+  "canonical": "netty-036",
+  "why": "same first element in a field, collection only on overflow, same commit",
+  "note": "A shared empty collection must never reach code that mutates it."
+ },
+ {
+  "dup": "aeron-059",
+  "canonical": "kafka-084",
+  "why": "same avoidance of exceptions and cheap unavoidable ones",
+  "note": "Checking before acting is racy on shared resources; keep the exception path as a fallback."
+ },
+ {
+  "dup": "pebble-073",
+  "canonical": "netty-084",
+  "why": "same preallocated error values for expected failures"
+ },
+ {
+  "dup": "flycast-211",
+  "canonical": "dolphin-066",
+  "why": "same furthest-use eviction in a register allocator",
+  "note": "In straight-line code the next use, not the last use, is the optimal key."
+ },
+ {
+  "dup": "duckstation-219",
+  "canonical": "duckstation-160",
+  "why": "same table sized to the keys that can occur"
+ },
+ {
+  "dup": "flycast-156",
+  "canonical": "duckstation-078",
+  "why": "same destruction deferred to the frame fence"
+ },
+ {
+  "dup": "dolphin-151",
+  "canonical": "dolphin-113",
+  "why": "same cheaper forms for arithmetic with known constants",
+  "note": "Masks of 0xFF and 0xFFFF become zero-extending moves."
+ },
+ {
+  "dup": "haproxy-093",
+  "canonical": "dolphin-163",
+  "why": "same copy of loop-invariant fields into locals",
+  "note": "A local copy goes stale if another thread or a callee changes the field during the loop."
+ },
+ {
+  "dup": "mgba-139",
+  "canonical": "dolphin-163",
+  "why": "same copy of fields into locals",
+  "note": "Calls the compiler cannot see into force the same reloads as aliasing writes."
+ },
+ {
+  "dup": "snes9x-117",
+  "canonical": "melonds-084",
+  "why": "same detection of polling loops, then jump to the next event"
+ },
+ {
+  "dup": "pcsx2-003",
+  "canonical": "melonds-084",
+  "why": "same clock jump when guest code only waits"
+ },
+ {
+  "dup": "postgresql-075",
+  "canonical": "nginx-005",
+  "why": "same list or tree links embedded in the payload object",
+  "note": "An object can be on only as many lists as it has link fields."
+ },
+ {
+  "dup": "rocksdb-057",
+  "canonical": "redis-060",
+  "why": "same payload placed in its header's allocation",
+  "note": "Very large inline payloads push headers apart and hurt traversal locality."
+ },
+ {
+  "dup": "mesen2-060",
+  "canonical": "zstd-147",
+  "why": "same training run that covers every real workload",
+  "note": "Script the input needed to reach the main loop, and enable the optional subsystems users turn on."
+ },
+ {
+  "dup": "libuv-101",
+  "canonical": "aeron-084",
+  "why": "same coarse clock where milliseconds are enough",
+  "note": "A coarse clock can lag by a tick, so waits may appear to return early."
+ },
+ {
+  "dup": "pebble-173",
+  "canonical": "redis-128",
+  "why": "same raw monotonic counter in place of wall-clock reads",
+  "note": "A monotonic value cannot be converted to wall time for logs."
+ },
+ {
+  "dup": "mgba-057",
+  "canonical": "mgba-029",
+  "why": "same skipped rendering with full simulation",
+  "note": "Decide to skip in the producer, without taking a lock."
+ },
+ {
+  "dup": "mesen2-133",
+  "canonical": "snes9x-051",
+  "why": "same wrapping of existing pixels in the library's image type"
+ },
+ {
+  "dup": "dolphin-329",
+  "canonical": "dolphin-145",
+  "why": "same host call/return pairs mirroring guest calls",
+  "note": "Catch overflow of the mirrored return stack with a guard page."
+ },
+ {
+  "dup": "nats-099",
+  "canonical": "haproxy-116",
+  "why": "same separate locks for independent sub-structures",
+  "note": "Too many tiny locks can cost more to acquire than the contention they remove."
+ },
+ {
+  "dup": "tokio-040",
+  "canonical": "tokio-067",
+  "why": "same concrete return types in place of boxed ones, same commit"
+ },
+ {
+  "dup": "flycast-012",
+  "canonical": "melonds-089",
+  "why": "same page write-protection that invalidates derived data",
+  "note": "The protected range must cover all the data an entry depends on."
+ },
+ {
+  "dup": "flycast-096",
+  "canonical": "melonds-089",
+  "why": "same page write-protection that invalidates derived data",
+  "note": "Protect each page once, when its first dependent registers."
+ },
+ {
+  "dup": "pcsx2-005",
+  "canonical": "melonds-086",
+  "why": "same address dispatch resolved at compile time for constant addresses",
+  "note": "Valid only while every change to the mapping invalidates the generated code."
+ },
+ {
+  "dup": "ppsspp-079",
+  "canonical": "ppsspp-115",
+  "why": "same tracking of which copy is current"
+ },
+ {
+  "dup": "pcsx2-183",
+  "canonical": "ppsspp-212",
+  "why": "same content-keyed reuse of identical derived resources",
+  "note": "Reference-count the shared instances."
+ },
+ {
+  "dup": "duckstation-199",
+  "canonical": "duckstation-234",
+  "why": "same guaranteed alignment for aligned vector accesses",
+  "note": "Round record sizes to the alignment too, or one odd record misaligns everything after it."
+ },
+ {
+  "dup": "duckstation-139",
+  "canonical": "duckstation-338",
+  "why": "same code buffer placed within direct-branch range",
+  "note": "Allocate the buffer before other large reservations take the nearby address space."
+ },
+ {
+  "dup": "sqlite-153",
+  "canonical": "duckstation-144",
+  "why": "same hot fields placed within the short address-offset range",
+  "note": "On x86 the shortest offsets reach 127 bytes; reordering also changes padding and cache-line sharing."
+ },
+ {
+  "dup": "rocksdb-031",
+  "canonical": "rocksdb-062",
+  "why": "same erased version numbers no reader can distinguish, same commit",
+  "note": "Features that later need history, such as time-travel reads, must opt out."
+ },
+ {
+  "dup": "ppsspp-074",
+  "canonical": "redis-139",
+  "why": "same explicit prefetch a fixed distance ahead in a linear walk",
+  "note": "It matters most on in-order cores or cores with weak hardware prefetchers."
+ },
+ {
+  "dup": "redis-107",
+  "canonical": "sqlite-050",
+  "why": "same running aggregates updated on each change",
+  "note": "Let each part remember the contribution it last made."
+ },
+ {
+  "dup": "snes9x-019",
+  "canonical": "sqlite-050",
+  "why": "same counts kept on insert and erase instead of rescans"
+ },
+ {
+  "dup": "zstd-037",
+  "canonical": "redis-127",
+  "why": "same fixed-size chunk copy that overshoots into slack",
+  "note": "Compilers may vectorize the tiny loop with an expensive prologue; check the generated code."
+ },
+ {
+  "dup": "pcsx2-136",
+  "canonical": "dolphin-044",
+  "why": "same debug checks compiled out of release builds",
+  "note": "Console logging and per-item performance counters belong behind the same switch."
+ },
+ {
+  "dup": "libuv-045",
+  "canonical": "nginx-109",
+  "why": "same compiler atomics in place of hand-written ones",
+  "note": "Standard atomics default to sequentially consistent; choose weaker orderings on purpose where safe."
+ },
+ {
+  "dup": "flycast-044",
+  "canonical": "aeron-056",
+  "why": "same primitives in place of boxed values"
+ },
+ {
+  "dup": "netty-044",
+  "canonical": "kafka-080",
+  "why": "same removal of hidden allocations from hot loops"
+ },
+ {
+  "dup": "rocksdb-165",
+  "canonical": "haproxy-110",
+  "why": "same whole state packed into one atomic word",
+  "note": "Counters packed in the word need wraparound handling."
+ },
+ {
+  "dup": "tokio-032",
+  "canonical": "haproxy-110",
+  "why": "same flags and counters packed into one word",
+  "note": "An overflow in one field corrupts its neighbours; use named mask and shift helpers."
+ },
+ {
+  "dup": "snes9x-110",
+  "canonical": "mesen2-155",
+  "why": "same bank switches applied by rewriting page-table entries"
+ },
+ {
+  "dup": "seastar-079",
+  "canonical": "redis-106",
+  "why": "same cached coarse clock refreshed at loop boundaries",
+  "note": "Pass one timestamp through code that would otherwise read the clock twice."
+ },
+ {
+  "dup": "envoy-085",
+  "canonical": "haproxy-082",
+  "why": "same per-thread cached clock and formatted timestamps"
+ },
+ {
+  "dup": "dolphin-098",
+  "canonical": "ffmpeg-170",
+  "why": "same single byte shuffle for fixed byte moves"
+ },
+ {
+  "dup": "mesen2-150",
+  "canonical": "haproxy-175",
+  "why": "same enabled test before any instrumentation call"
+ },
+ {
+  "dup": "dolphin-100",
+  "canonical": "dolphin-203",
+  "why": "same hardware CRC instruction as a change-detection hash"
+ },
+ {
+  "dup": "redis-057",
+  "canonical": "h2o-043",
+  "why": "same header written into reserved room after the body"
+ },
+ {
+  "dup": "duckdb-147",
+  "canonical": "duckdb-052",
+  "why": "same per-block summary flags for row visibility",
+  "note": "Collapse uniform per-row version arrays to a single constant."
+ },
+ {
+  "dup": "varnish-121",
+  "canonical": "kafka-100",
+  "why": "same sleep until the next deadline or an explicit signal",
+  "note": "Re-check the predicate under the lock after waking, and keep a maximum sleep as a safety net."
+ },
+ {
+  "dup": "mesen2-028",
+  "canonical": "dolphin-040",
+  "why": "same values stored contiguously instead of pointers to heap objects"
+ },
+ {
+  "dup": "duckstation-145",
+  "canonical": "rocksdb-081",
+  "why": "same owned helpers embedded by value"
+ },
+ {
+  "dup": "mesen2-066",
+  "canonical": "rocksdb-081",
+  "why": "same borrowed plain pointers in place of refcounted copies"
+ },
+ {
+  "dup": "pcsx2-076",
+  "canonical": "haproxy-067",
+  "why": "same per-thread scratch buffer"
+ },
+ {
+  "dup": "rocksdb-074",
+  "canonical": "envoy-072",
+  "why": "same reuse of containers and scratch objects across calls",
+  "note": "Forgetting to clear a reused container leaks data between calls."
+ },
+ {
+  "dup": "flycast-226",
+  "canonical": "flycast-137",
+  "why": "same pool of large per-frame contexts, same function",
+  "note": "Clear the contained vectors instead of freeing them, so they keep their grown capacity."
+ },
+ {
+  "dup": "dolphin-096",
+  "canonical": "pcsx2-211",
+  "why": "same pinning of heavy threads to distinct physical cores",
+  "note": "Logical cores 2n and 2n+1 are often siblings on one physical core."
+ },
+ {
+  "dup": "redis-132",
+  "canonical": "ffmpeg-175",
+  "why": "same byte shuffle then per-lane shift to unpack packed fields",
+  "note": "Shuffle kernels read past field boundaries; handle the buffer ends with scalar code."
+ },
+ {
+  "dup": "simdjson-042",
+  "canonical": "haproxy-009",
+  "why": "same perfect hash plus one confirming compare for fixed keys",
+  "note": "One byte window that differs across all keys can replace the hash."
+ },
+ {
+  "dup": "h2o-004",
+  "canonical": "envoy-005",
+  "why": "same length-then-character matcher for a fixed key set",
+  "note": "Generate the matcher from the key list, so the two cannot drift apart."
+ },
+ {
+  "dup": "dolphin-086",
+  "canonical": "dolphin-024",
+  "why": "same simplified expressions emitted for trivial configurations",
+  "note": "Emit expensive correction code only when the state that needs it is present."
+ },
+ {
+  "dup": "pebble-168",
+  "canonical": "pebble-025",
+  "why": "same work limit on positioning calls, same commit",
+  "note": "Alternatively return the raw position and let the caller filter."
+ },
+ {
+  "dup": "netty-154",
+  "canonical": "netty-098",
+  "why": "same packed-integer match of known tokens, same commits",
+  "note": "Reference equality is valid only when every producer uses the interned instance."
+ },
+ {
+  "dup": "opus-039",
+  "canonical": "duckstation-226",
+  "why": "same restrict qualifiers on non-overlapping pointers",
+  "note": "Overlapping buffers passed by any caller are undefined behaviour; document and assert non-overlap."
+ },
+ {
+  "dup": "jemalloc-156",
+  "canonical": "haproxy-036",
+  "why": "same statistics derived when read",
+  "note": "Values derived from independently read counters can be briefly inconsistent, even negative; clamp them."
+ },
+ {
+  "dup": "mesen2-154",
+  "canonical": "mgba-005",
+  "why": "same single next-event deadline tested per step"
+ },
+ {
+  "dup": "pcsx2-009",
+  "canonical": "dolphin-154",
+  "why": "same full-register moves that avoid false dependencies"
+ },
+ {
+  "dup": "ppsspp-132",
+  "canonical": "dolphin-154",
+  "why": "same avoidance of false dependencies and domain crossings",
+  "note": "On ARM64 start constants with MOVZ; MOVK alone depends on the old value."
+ },
+ {
+  "dup": "nginx-021",
+  "canonical": "haproxy-115",
+  "why": "same detached list processed outside the lock",
+  "note": "A huge detached batch can monopolize the consumer; cap or time-slice it."
+ },
+ {
+  "dup": "dolphin-336",
+  "canonical": "duckstation-156",
+  "why": "same kernel source built per instruction set, chosen at run time",
+  "note": "Skip variants below the compiler's baseline."
+ },
+ {
+  "dup": "duckstation-309",
+  "canonical": "duckstation-156",
+  "why": "same hot file built at a higher instruction set, chosen at startup",
+  "note": "Exclude the file from precompiled headers, so higher-level instructions cannot leak into shared inline functions."
+ },
+ {
+  "dup": "sqlite-063",
+  "canonical": "rocksdb-060",
+  "why": "same shortest separating key in index nodes",
+  "note": "Prefix-compressing neighbours forces sequential decoding inside a node; add restart points."
+ },
+ {
+  "dup": "curl-093",
+  "canonical": "ppsspp-145",
+  "why": "same tiny helpers moved into headers for inlining",
+  "note": "Give a helper's lookup table external linkage, so every caller can inline the load."
+ },
+ {
+  "dup": "duckdb-135",
+  "canonical": "rocksdb-158",
+  "why": "same lock held only to claim or publish",
+  "note": "A cheap lock taken per row can still be the bottleneck; measure wait time, not only hold time."
+ },
+ {
+  "dup": "haproxy-114",
+  "canonical": "rocksdb-158",
+  "why": "same slow work moved out of critical sections",
+  "note": "System calls, page faults and wakeups count as slow work too."
+ },
+ {
+  "dup": "ppsspp-234",
+  "canonical": "rocksdb-158",
+  "why": "same file reads moved out of the lock"
+ },
+ {
+  "dup": "nginx-105",
+  "canonical": "rocksdb-158",
+  "why": "same slow work moved before or after the lock",
+  "note": "Avoid releasing and re-taking the same lock in nested helpers."
+ },
+ {
+  "dup": "duckstation-039",
+  "canonical": "dolphin-226",
+  "why": "same blocking wait in place of an idle poll loop",
+  "note": "If polling is unavoidable, use coarse timers so the OS can merge wakeups."
+ },
+ {
+  "dup": "libuv-076",
+  "canonical": "tokio-103",
+  "why": "same child exit received as an event",
+  "note": "The child may exit before registration; treat the already-dead error as an immediate exit."
+ },
+ {
+  "dup": "redis-158",
+  "canonical": "redis-140",
+  "why": "same blocking file calls moved to background threads",
+  "note": "Deferred deletion delays the moment disk space comes back."
+ },
+ {
+  "dup": "dolphin-240",
+  "canonical": "redis-140",
+  "why": "same blocking side work handed to a worker thread"
+ },
+ {
+  "dup": "dolphin-215",
+  "canonical": "redis-140",
+  "why": "same blocking I/O pushed to a worker thread"
+ },
+ {
+  "dup": "snes9x-071",
+  "canonical": "redis-140",
+  "why": "same blocking device writes on their own thread"
+ },
+ {
+  "dup": "duckstation-259",
+  "canonical": "mesen2-041",
+  "why": "same device enumeration moved off the UI thread",
+  "note": "If already on the right thread, call directly instead of queueing a hop."
+ },
+ {
+  "dup": "redis-109",
+  "canonical": "mgba-083",
+  "why": "same cached result guarded by a dirty flag",
+  "note": "Every mutation path must set the flag, including bulk or low-level writes."
+ },
+ {
+  "dup": "snes9x-028",
+  "canonical": "mesen2-043",
+  "why": "same input sampled as late as possible"
+ },
+ {
+  "dup": "nats-142",
+  "canonical": "nats-047",
+  "why": "same binary trailer in place of text headers",
+  "note": "Trailing fields work only if old decoders ignore extra bytes and the payload length is explicit."
+ },
+ {
+  "dup": "varnish-073",
+  "canonical": "varnish-108",
+  "why": "same skipped recency updates, same commit",
+  "note": "If the window exceeds an object's reuse interval, recency degrades to roughly first-in, first-out."
+ },
+ {
+  "dup": "jemalloc-070",
+  "canonical": "redis-104",
+  "why": "same derived value computed once and passed down",
+  "note": "If a value is rarely needed deep down, recomputing it there can be cheaper than passing it."
+ },
+ {
+  "dup": "ppsspp-227",
+  "canonical": "redis-104",
+  "why": "same single lookup passed down as a parameter"
+ },
+ {
+  "dup": "rocksdb-091",
+  "canonical": "redis-104",
+  "why": "same single lookup carried through the steps",
+  "note": "Carrying a handle lengthens the time its entry stays pinned."
+ },
+ {
+  "dup": "snes9x-098",
+  "canonical": "redis-001",
+  "why": "same single map lookup per operation"
+ },
+ {
+  "dup": "dolphin-252",
+  "canonical": "redis-001",
+  "why": "same merge of find and get into one lookup",
+  "note": "On reads use a find call, not an indexing operator that inserts an empty entry on a miss."
+ },
+ {
+  "dup": "nginx-094",
+  "canonical": "sqlite-014",
+  "why": "same fusion of per-byte passes into one scan",
+  "note": "Pass the parser a whole buffer rather than calling it once per character."
+ },
+ {
+  "dup": "haproxy-029",
+  "canonical": "haproxy-136",
+  "why": "same periodic tasks bound to an owner thread"
+ },
+ {
+  "dup": "mesen2-137",
+  "canonical": "mesen2-010",
+  "why": "same loop split into variants on flags fixed for the loop",
+  "note": "Generate the variants from templates or constant parameters when several flags combine."
+ },
+ {
+  "dup": "pffft-011",
+  "canonical": "simdjson-050",
+  "why": "same width mismatch between a store and the load after it",
+  "note": "Insert single lanes in a register rather than patching memory and reloading the vector."
+ },
+ {
+  "dup": "netty-057",
+  "canonical": "redis-041",
+  "why": "same direct emission without intermediate collections",
+  "note": "Emitting immediately lets downstream code run mid-loop; make the producer's state safe for re-entry."
+ },
+ {
+  "dup": "h2o-028",
+  "canonical": "memcached-137",
+  "why": "same pipelined requests matched in order on one channel",
+  "note": "If the server may answer out of order, requests need IDs."
+ },
+ {
+  "dup": "duckdb-059",
+  "canonical": "rocksdb-078",
+  "why": "same view plus a reference that keeps the source alive",
+  "note": "Check that the view's bytes really have the assumed layout and encoding."
+ },
+ {
+  "dup": "haproxy-153",
+  "canonical": "netty-019",
+  "why": "same optional busy polling before blocking"
+ },
+ {
+  "dup": "rocksdb-048",
+  "canonical": "redis-038",
+  "why": "same cheap or selective check moved before expensive work"
+ },
+ {
+  "dup": "pebble-123",
+  "canonical": "pebble-090",
+  "why": "same loaded-once signal with atomic reference counts",
+  "note": "A cancelled waiter must still drop its reference, and a load failure must reach every waiter."
+ },
+ {
+  "dup": "rocksdb-186",
+  "canonical": "rocksdb-172",
+  "why": "same private counting published in bulk",
+  "note": "Flush on a time or count bound, because long-lived objects delay publication."
+ },
+ {
+  "dup": "seastar-036",
+  "canonical": "rocksdb-172",
+  "why": "same local accumulation published once per cycle"
+ },
+ {
+  "dup": "duckstation-116",
+  "canonical": "rocksdb-173",
+  "why": "same short bounded spin before blocking"
+ },
+ {
+  "dup": "dolphin-015",
+  "canonical": "rocksdb-173",
+  "why": "same wait primitive chosen by expected wait",
+  "note": "A one-millisecond sleep can wake up to 15 ms late; do not use it for short handoffs."
+ },
+ {
+  "dup": "pcsx2-170",
+  "canonical": "rocksdb-173",
+  "why": "same spin or yield for short waits"
+ },
+ {
+  "dup": "pcsx2-034",
+  "canonical": "dolphin-169",
+  "why": "same pool of GPU textures keyed by parameters",
+  "note": "Make the pool large enough for the working set, or live objects are evicted and recreated."
+ },
+ {
+  "dup": "seastar-098",
+  "canonical": "seastar-039",
+  "why": "same state tag stored in impossible payload values",
+  "note": "Make stateless members occupy zero bytes as well."
+ },
+ {
+  "dup": "rocksdb-114",
+  "canonical": "nginx-089",
+  "why": "same common case tested first",
+  "note": "The fast path must give exactly the slow path's result, including error states."
+ },
+ {
+  "dup": "dolphin-057",
+  "canonical": "nginx-089",
+  "why": "same exact test for the dominant case first"
+ },
+ {
+  "dup": "mgba-091",
+  "canonical": "nginx-089",
+  "why": "same early exit for the common case"
+ },
+ {
+  "dup": "ppsspp-255",
+  "canonical": "nginx-089",
+  "why": "same dominant-case check before the general routine"
+ },
+ {
+  "dup": "melonds-012",
+  "canonical": "haproxy-088",
+  "why": "same tight loop for the dominant input shape"
+ },
+ {
+  "dup": "dolphin-219",
+  "canonical": "ppsspp-035",
+  "why": "same irrelevant key bits cleared before lookup"
+ },
+ {
+  "dup": "pcsx2-066",
+  "canonical": "ppsspp-035",
+  "why": "same don't-care fields cleared from cache keys",
+  "note": "Zero-initialize key structs too, so padding bytes do not cause false misses."
+ },
+ {
+  "dup": "pcsx2-019",
+  "canonical": "ppsspp-035",
+  "why": "same irrelevant state dropped from code cache keys",
+  "note": "Require an exact match only for the entries that need one."
+ },
+ {
+  "dup": "curl-053",
+  "canonical": "redis-025",
+  "why": "same geometric buffer growth",
+  "note": "Refuse growth past a configured maximum, and check the capacity multiplication for overflow."
+ },
+ {
+  "dup": "rocksdb-077",
+  "canonical": "duckdb-082",
+  "why": "same reserve when known, geometric growth otherwise",
+  "note": "Size estimates taken from untrusted input can be abused; cap them."
+ },
+ {
+  "dup": "ppsspp-141",
+  "canonical": "redis-111",
+  "why": "same table for a pure function of a small key"
+ },
+ {
+  "dup": "pcsx2-166",
+  "canonical": "mesen2-001",
+  "why": "same switch replaced by a filled array"
+ },
+ {
+  "dup": "sqlite-101",
+  "canonical": "mesen2-001",
+  "why": "same branchy mapping replaced by a constant table",
+  "note": "Tables win only while they stay in L1; assert any enum ordering they depend on."
+ },
+ {
+  "dup": "netty-129",
+  "canonical": "netty-066",
+  "why": "same explicit native release and realloc, no finalizers",
+  "note": "You also need your own accounting to enforce native memory limits."
+ },
+ {
+  "dup": "snes9x-055",
+  "canonical": "snes9x-164",
+  "why": "same function: filter split into bands with halo rows",
+  "note": "Scale each band's output offset by the vertical scale factor."
+ },
+ {
+  "dup": "mgba-225",
+  "canonical": "mgba-047",
+  "why": "same generated shift-and-mask accessors, same macro"
+ },
+ {
+  "dup": "ppsspp-204",
+  "canonical": "ppsspp-004",
+  "why": "same one-time transform of vertices shared by indices",
+  "note": "If the index count does not exceed the referenced range, there is no reuse; skip the table."
+ },
+ {
+  "dup": "ppsspp-248",
+  "canonical": "haproxy-096",
+  "why": "same unsigned index types that avoid sign extension",
+  "note": "In C, small unsigned fields promote to signed int; cast them before indexing."
+ },
+ {
+  "dup": "pcsx2-085",
+  "canonical": "netty-095",
+  "why": "same power-of-two size so modulo becomes a mask"
+ },
+ {
+  "dup": "duckstation-250",
+  "canonical": "mesen2-153",
+  "why": "same skipped work for frames never presented",
+  "note": "Skip UI building and draw submission for dropped frames too."
+ },
+ {
+  "dup": "ppsspp-285",
+  "canonical": "duckstation-333",
+  "why": "same reserved host range for guest memory",
+  "note": "A signal handler can catch and recover from rare invalid accesses."
+ },
+ {
+  "dup": "dolphin-152",
+  "canonical": "dolphin-201",
+  "why": "same shortest encodings in an x86 emitter",
+  "note": "Place the flag-setting instruction directly before its branch so the pair can fuse."
+ },
+ {
+  "dup": "dolphin-168",
+  "canonical": "redis-003",
+  "why": "same linear scan or ordered map replaced by hashing"
+ },
+ {
+  "dup": "snes9x-069",
+  "canonical": "mesen2-071",
+  "why": "same device resources kept alive across UI events"
+ },
+ {
+  "dup": "ppsspp-256",
+  "canonical": "netty-030",
+  "why": "same visit of only the items with pending work",
+  "note": "Iterate the set in the original order where order matters."
+ },
+ {
+  "dup": "duckstation-150",
+  "canonical": "postgresql-127",
+  "why": "same thin portable vector type"
+ },
+ {
+  "dup": "duckstation-340",
+  "canonical": "postgresql-127",
+  "why": "same thin portable vector type",
+  "note": "Expose capability macros so kernels can choose the best formulation per target."
+ },
+ {
+  "dup": "ppsspp-217",
+  "canonical": "postgresql-127",
+  "why": "same thin portable vector type"
+ },
+ {
+  "dup": "dolphin-259",
+  "canonical": "mesen2-062",
+  "why": "same bulk copy in place of per-byte writes"
+ },
+ {
+  "dup": "redis-063",
+  "canonical": "ffmpeg-193",
+  "why": "same loop order fixed so the inner loop is sequential",
+  "note": "It matters only once the table exceeds the cache."
+ },
+ {
+  "dup": "ppsspp-290",
+  "canonical": "ppsspp-094",
+  "why": "same dirty bits per state group before rebuilding derived data"
+ },
+ {
+  "dup": "duckstation-319",
+  "canonical": "duckstation-260",
+  "why": "same setup deferred to first use behind a once flag",
+  "note": "Optional shared libraries can be loaded the same way."
+ },
+ {
+  "dup": "duckstation-143",
+  "canonical": "nginx-098",
+  "why": "same alignment of hot data to the real line size",
+  "note": "A linker or LTO can place an unaligned hot struct across two lines after an unrelated change."
+ },
+ {
+  "dup": "netty-135",
+  "canonical": "h2o-022",
+  "why": "same output queued and flushed once per batch",
+  "note": "Every deferred path needs a guaranteed flush point, or the connection stalls."
+ },
+ {
+  "dup": "mgba-066",
+  "canonical": "snes9x-090",
+  "why": "same tuned library for pixel conversion"
+ },
+ {
+  "dup": "redis-096",
+  "canonical": "sqlite-070",
+  "why": "same skipped zeroing of memory that will be overwritten",
+  "note": "Offer a no-init allocation variant for hot paths."
+ },
+ {
+  "dup": "duckstation-035",
+  "canonical": "duckstation-119",
+  "why": "same read-ahead on a background thread"
+ },
+ {
+  "dup": "redis-118",
+  "canonical": "duckdb-097",
+  "why": "same hot calls made visible to the inliner",
+  "note": "Later cleanups that add a layer of indirection silently undo the gain; benchmark after them."
+ },
+ {
+  "dup": "rocksdb-100",
+  "canonical": "postgresql-098",
+  "why": "same budget charged with real allocation cost",
+  "note": "Query the allocator's usable size once at insert, outside locks."
+ },
+ {
+  "dup": "pebble-026",
+  "canonical": "duckdb-122",
+  "why": "same single sync shared by many committers",
+  "note": "Wake all covered waiters in one pass rather than one by one."
+ },
+ {
+  "dup": "snes9x-063",
+  "canonical": "melonds-032",
+  "why": "same modulo replaced by a resetting counter"
+ },
+ {
+  "dup": "pcsx2-161",
+  "canonical": "volk-006",
+  "why": "same compare masks and blends in place of branches"
+ },
+ {
+  "dup": "duckstation-194",
+  "canonical": "volk-006",
+  "why": "same mask and bitwise select in place of a branch",
+  "note": "When the condition is a flag bit, an arithmetic shift turns it into the mask."
+ },
+ {
+  "dup": "ppsspp-120",
+  "canonical": "dolphin-133",
+  "why": "same self-contained job moved to another thread"
+ },
+ {
+  "dup": "snes9x-154",
+  "canonical": "duckstation-162",
+  "why": "same ring-buffer copy in at most two runs"
+ },
+ {
+  "dup": "opus-082",
+  "canonical": "cmsisdsp-007",
+  "why": "same several outputs per pass over shared loads",
+  "note": "Avoid reading past the buffer end when building shifted windows."
+ },
+ {
+  "dup": "mesen2-056",
+  "canonical": "sqlite-083",
+  "why": "same any-rule flag tested before scanning a list"
+ },
+ {
+  "dup": "dolphin-231",
+  "canonical": "duckstation-200",
+  "why": "same buffer passed on in its native format"
+ },
+ {
+  "dup": "dolphin-194",
+  "canonical": "sqlite-110",
+  "why": "same two-sided range check as one unsigned compare",
+  "note": "Several outlier classes can share one test and be sorted out on the slow path."
+ },
+ {
+  "dup": "dolphin-331",
+  "canonical": "melonds-079",
+  "why": "same backward pass that drops dead flags and registers",
+  "note": "Assume everything is live wherever control can leave the block."
+ },
+ {
+  "dup": "pcsx2-234",
+  "canonical": "melonds-126",
+  "why": "same runtime table initialiser replaced by compile-time tables",
+  "note": "It also removes the dependence on initialisation order."
+ }
+]

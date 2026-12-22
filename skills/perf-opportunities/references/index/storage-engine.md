@@ -1,4 +1,4 @@
-# Lens: storage-engine (189 techniques)
+# Lens: storage-engine (181 techniques)
 
 Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery.
 
@@ -60,7 +60,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-138 | Lock-free proposal fast path, gated by an atomic term and closed by back-pressure | While the replication goroutine holds its mutex doing storage I/O, let producers enqueue proposals straight into a separate queue, guarded by an atomic "open for term T" value.
 - nats-139 | Scale reads across replicas, admitting a replica only once it is current | Let every replica (and opted-in mirrors) serve simple reads, load-balanced through a queue group, instead of sending all reads to the leader.
 - nats-140 | Answer cheap negative cases at the point of entry from replicated metadata | If every server already has the replicated metadata needed to answer a request, especially "not found", answer it where the request arrives instead of forwarding it to the single leader's serialized queue.
-- nats-142 | Optional protocol fields as a binary trailer, not a text header | Append an optional field as a varint after the known payload instead of wrapping the message in a text header block.
 - nats-143 | Snapshot on clean shutdown so the next start skips log replay | On graceful shutdown, write a compact snapshot of replicated state before consensus stops.
 - nats-144 | Resync on reconnect events instead of waiting out backoff | After a link outage, exponential retry backoff can delay recovery long after the link is back.
 - nats-145 | Start the election immediately when a new group is created | Randomized election timeouts prevent split votes in steady state, but they add pure latency when a group is first created.
@@ -68,17 +67,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-149 | Per-segment locks and no lock held across disk I/O | Lock storage at segment granularity, copy the file name or offsets under a short lock, release it, do the I/O, then re-take the lock and re-validate.
 - nats-150 | Append-only segment files with fixed headers and per-record checksums | Store records sequentially in segment files framed by a fixed-size binary header and a fast keyed checksum trailer, and record deletions as appended tombstones.
 - nats-151 | Validated metadata checkpoints so recovery is O(tail), not O(data) | Persist a small summary of derived state tagged with the checksum of the last record it covers; at startup trust it if the tag matches the file tail, replay only what follows, and fall back to a full scan…
-- nats-153 | Per-segment key summaries to skip segments (zone maps) | Keep, for each storage segment, a small map from key to {count, first, last}; filtered reads consult it to skip whole segments or jump to the first candidate record.
-- nats-154 | Global per-key index with first/last segment pointers | Keep a store-wide, always-resident map from key to {total, first segment, last segment} so counts, per-key limits and last-value lookups need no disk I/O and scans are bounded to the key's segment range.
 - nats-155 | Delete by dropping whole segments; touch only the boundary segment | For prefix deletion, retention limits and range deletes, unlink every segment entirely inside the range and process records only in the straddling segment.
 - nats-156 | Compact a segment by utilization threshold, and remember futile attempts | Rewrite a segment's live records to a temp file and rename it over the original when live bytes fall below a fraction of raw bytes; record the result so a compaction that reclaimed nothing is not retried…
 - nats-158 | Size segments from the cost of whole-segment operations | Choose segment size from what you do to whole segments (load, compact, encrypt, delete) and from the configured data size, not as one global constant.
 - nats-159 | Represent deletions and sequence gaps as metadata, not records | Advance counters for the common FIFO delete, record interior deletes in a set, and consume sequence numbers or whole ranges with one metadata update or one tombstone instead of one record each.
-- nats-160 | Group point lookups by storage unit and visit each unit once | Resolve many keys in one call: sort them by the segment that holds them, take each segment lock and cache once, and serve all hits in a single locked pass.
 - nats-161 | Narrow store accessors that read only what the caller needs | Add purpose-built read calls (subject for a sequence, last sequence for a key, previous live record) instead of loading and copying whole records to extract one field.
 - nats-162 | Recover only what is needed, in one pass, in parallel | At startup, skip rebuilds that nothing uses yet, fuse rebuilds that read the same log into one scan, and recover independent units on a bounded worker pool.
 - nats-163 | Open file descriptors lazily and close idle ones | Open a segment's descriptor only when writing, close it once the segment is no longer the tail or has been idle, and write small state files whole instead of keeping them open.
-- nats-164 | Multiplex many tiny stores into one keyed store | When each entity gets its own store (files, replication group, consumers), merge them into one store keyed by entity with a keep-last-per-key limit.
 - nginx-141 | Publish files atomically by writing a temp file next to the target and renaming | Write the new content to a temporary file, then `rename()` it over the final name, so readers see either the old or the new file, never a partial one.
 - nginx-142 | Carry warm state across reloads and binary upgrades instead of rebuilding cold | A configuration reload or binary upgrade creates a new process generation.
 - nginx-143 | Batch durable writes, bound their staleness with a timer, and compress them | Append records to a memory buffer and write it out in large chunks.
@@ -98,7 +93,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-165 | Positioning calls return the current entry; drop chatty getters | In a layered iterator protocol, have `Seek`/`Next`/`Prev` return a pointer to the current key and value (nil when exhausted), instead of separate `Valid()`, `Key()` and `Value()` calls.
 - pebble-166 | Push iteration bounds to the leaves and elide them where a whole unit is inside | Check range bounds in the leaf iterators, not at the top.
 - pebble-167 | Offer "skip to the next distinct prefix" as a native step at every layer | Skipping the remaining versions of a key should be a primitive that each layer serves from its current position.
-- pebble-168 | Let the caller bound or filter the work of a positioning call | Do not make a seek primitive loop until it finds something "interesting".
 - pebble-169 | Cache the current covering range, and open each per-file sub-iterator at most once | While scanning sorted points against a list of ranges, keep the current range and reuse it while it still contains the next key.
 - pebble-170 | Merge in regions where range coverage is constant, and park fully covered inputs | Divide the key space into regions where no range-deletion boundary occurs, so the set of active deletions is fixed and can be turned into per-input visibility windows.
 - pebble-171 | Cache decoded entries to iterate backward over forward-only encodings | Delta- or prefix-encoded data decodes only forward.
@@ -145,7 +139,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-028 | Skip merges and searches whose result changes nothing | Don't rewrite data that was just written, don't touch levels with nothing in range, don't run a search whose outcome is predetermined, and delay rewrites that are likely to be redone soon.
 - rocksdb-029 | Scale background effort to measured pressure, and de-synchronize periodic work | Increase compaction parallelism only on real signals (pending bytes relative to data size, files marked for compaction, a minimum debt), auto-tune limits from database size, and spread periodic jobs across… (also: Pebble)
 - rocksdb-030 | Reorganize data based on observed read cost, and retire the heuristic when it stops paying | Use read-side signals (wasted file probes, hidden entries skipped, read frequency) to trigger merges, not just write volume. (also: Pebble)
-- rocksdb-031 | Strip per-record metadata that no reader can distinguish any more | Once data is older than every snapshot and sits where no older version can exist, its version numbers carry no information. (also: Pebble)
 - rocksdb-032 | Split a large merge into balanced parallel ranges using sampled key anchors | Parallelize one big merge by key range, choosing split points from sampled index keys so each range holds about the same data, and let each worker open only the input files that overlap its range.
 - rocksdb-033 | Link a large pre-indexed batch in as its own immutable segment instead of re-inserting it | A large transaction already holds its writes in a sorted, indexed buffer.
 - rocksdb-034 | Separate large values from the sorted structure at write time | Write large values to separate blob files as soon as they arrive and keep only small references in the sorted tree, so merges move references instead of payloads.
@@ -188,7 +181,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-133 | Alternate even and odd level compactions so none conflict | Compact level pairs (0,1), (2,3), ... in one half of a cycle and (1,2), (3,4), ... in the other. No table ever takes part in two concurrent compactions, so all compactions in a half run in parallel without…
 - tigerbeetle-134 | Coalesce under-filled tables, but only when it matters | When compacting, widen the input range to absorb adjacent under-filled tables until the output is nearly full; defer that widening until the level is actually close to capacity.
 - tigerbeetle-135 | Test compaction victim heuristics against long-term tree shape | The tie-break used to pick which table to compact shapes the tree over millions of operations.
-- tigerbeetle-136 | Merge over resident slices, not through per-value iterators | Make the merge completion-based: wait until a whole block of each input is in memory, then run a tight loop over slices with no per-value callbacks or I/O checks.
 - tigerbeetle-137 | Publish structural changes by snapshot number, not by buffering | Tag each table with the snapshot range in which it is visible, let compaction edit metadata as it goes, and cap readers at the last fully completed snapshot.
 - tigerbeetle-138 | Make redundant copies byte-identical, and keep as few as you need | Exclude the copy index from the checksum so every redundant copy of a root record is byte-identical, and remove copy sets that no longer add safety.
 - tigerbeetle-139 | Alternate the order of paired writes to distant regions | When every append writes to two far-apart regions, swap their order on alternate appends so each append starts where the previous one ended.

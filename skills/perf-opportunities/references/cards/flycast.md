@@ -1,4 +1,4 @@
-# Flycast — technique cards (138)
+# Flycast — technique cards (132)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -65,14 +65,6 @@ Why it is faster: —
 Applies elsewhere: GPU resource caches in game engines, idle-connection reaping in connection pools, and incremental expiry of stale keys in key-value stores.
 Watch out: —
 Seen in Flycast: The `TextureCacheData::dirty` field in `rend/gles/gltex.cpp` went from `bool` to `u32` and now holds `FrameCount`. `CollectCleanup()` runs from `ProcessFrame` and deletes textures dirtied more than 120 frames ago, stopping after about 5 per call. f1ef4877b 2014-05 “Cleanup textures after they are dead for a while”
-
-### flycast-012 — Track cache invalidation with page write-protection
-Lens: memory-layout · Source: Flycast
-Principle: A cache derived from memory that can change, such as decoded textures, can be invalidated without checking or hashing on every lookup. Write-protect the source pages, and when the fault handler fires, mark the dependent entries dirty. Lookups then cost nothing until a write actually happens. The protected range must cover all the data the entry depends on.
-Why it is faster: —
-Applies elsewhere: copy-on-write and dirty-page tracking in VMs and garbage collectors, `userfaultfd`-based snapshotting, and incremental backup tools that use write barriers.
-Watch out: —
-Seen in Flycast: `TextureCacheData` locks VRAM with `libCore_vramlock_Lock(start,end,this)`. Mip-mapped textures offset `sa`, so the lock missed their headers. A new `sa_tex` field now holds the true start, and the lock covers `sa_tex..sa+size-1`. 09caf4a55 2014-12 “Lock the entire texture, not just the pixel array.”
 
 ### flycast-013 — Keep expensive debug checks behind a runtime flag marked unlikely
 Lens: branching-fast-paths · Source: Flycast
@@ -265,14 +257,6 @@ Why it is faster: —
 Applies elsewhere: RGB565 framebuffers on embedded displays, lower-precision depth in mobile games, and `will-change`/GPU layers for CSS animation.
 Watch out: —
 Seen in Flycast: The Android manifest declares `android:hardwareAccelerated="true"` and the GLES 2 feature. A "Rendering Depth" spinner (16/24/32) was added "to provide fps boost" and feeds the EGL config chooser. d167caf10 2014-01 “Let's feed this thing a little speed and see if it gets excited” · 65c1b947a 2014-02 “Add render depth to available options to provide fps boost”
-
-### flycast-044 — Parse to primitives instead of boxed wrappers
-Lens: allocation · Source: Flycast
-Principle: In managed languages, `Integer.valueOf` returns a boxed object that may be heap-allocated, only to be unboxed right away. `Integer.parseInt` returns a primitive `int` with no allocation.
-Why it is faster: —
-Applies elsewhere: `Long.parseLong` in Java hot paths, avoiding `Number` objects in JS, and value types versus boxing in C#.
-Watch out: —
-Seen in Flycast: Three `Integer.valueOf(...)` calls in `ConfigureFragment` became `Integer.parseInt(...)`. Their results were stored straight into `int` preferences. 6c123ad04 2014-03 “Replace some Integer.valueOf calls with Integer.parseInt in ConfigureFragment.java...”
 
 ### flycast-045 — Parallelize builds to the core count and keep per-target object directories
 Lens: compiler-build · Source: Flycast
@@ -490,14 +474,6 @@ Applies elsewhere: generational GC nurseries; an LRU cache with a separate small
 Watch out: —
 Seen in Flycast: `rdv_BlockCheckFail` now counts `blockcheck_failures` per block. After more than 5 failures, the address goes into `smc_hotspots`. `rdv_CompilePC` emits those blocks into a separate `TempCodeCache` of `TEMP_CODE_SIZE`, and `bm_ResetTempCache(false)` clears only that area when it fills, so the main code cache survives. 992088098 2019-04 “dynarec: reserve code cache space for frequently changing blocks”
 
-### flycast-096 — Use page protection to detect writes instead of checking on every use
-Lens: memory-layout · Source: Flycast
-Principle: Rather than checking on every execution that cached derived data still matches its source, write-protect the source pages with the MMU. The common case then costs nothing, and only a real write traps and invalidates. Protect each page once, when the first dependent registers, not on every registration. Because protected data is known to be immutable, it can also be folded into constants at compile time.
-Why it is faster: —
-Applies elsewhere: copy-on-write `fork()`; userfaultfd-based snapshotting; GC write barriers that use `mprotect`; detecting mutation of mapped config files.
-Watch out: —
-Seen in Flycast: Every compiled block used to emit code that compared its SH4 source against RAM before running. Now RAM pages that hold code are `mprotect`ed. Blocks on protected pages skip the check, and the SSA pass reads `readm` from an immediate address on a `read_only` block at compile time (`constprop_values[...] = ReadMem32(imm)`). A write fault throws away the blocks on that page and recompiles them with checks. Later, both RAM and the VRAM texture cache protect a page only when its lock list is empty (`if (list.empty()) _vmem_protect_vram(...)`). 318852e26 2019-06 “dynarec: use mprotect to protect code areas” · 6ab8b185c 2019-09 “Protect vram pages only when needed...” · bad10bae2 2019-09 “dyna: only protect ram when needed...”
-
 ### flycast-097 — Offer a cheaper validation level
 Lens: jit-interpreters · Source: Flycast
 Principle: Fully verifying a cached item can cost nearly as much as rebuilding it. A sampled check that compares only the first word catches most real changes for a fraction of the cost, and can be offered as a user-selectable tradeoff.
@@ -655,8 +631,8 @@ Lens: allocation · Source: Flycast · Also: dav1d
 Principle: If a big object is created and destroyed every frame, keep the released ones in a small free list and hand them back on the next request. When a lookup misses, reuse an entry nobody has touched for a while before allocating a new one. Allocation, page faults and zeroing then happen once instead of every cycle.
 Why it is faster: —
 Applies elsewhere: request or response buffer pools in HTTP servers, connection pools, recycling particle or entity objects in a game loop, reusing `ArrayBuffer`s for WebSocket frames.
-Watch out: On a size mismatch free the old entry, so the pool adapts; reused contents are undefined.
-Seen in Flycast: `tactx_Alloc` in `core/hw/pvr/ta_ctx.cpp` used to `new` a `TA_context` (with its big vertex and parameter arrays) for every frame, and `tactx_Recycle` deleted it. The pool came back: up to 4 contexts are `Reset()` and kept in `ctx_pool` behind a mutex. Later, `tactx_Find` began stamping `lastFrameUsed`. On a miss it takes over any context unused for more than 60 frames before it allocates a new one: `if (FrameCount - ctx->lastFrameUsed > 60) oldCtx = ctx;` f9e38b11d 2022-05 “pvr: restore TA_context pool” · 37c17e430 2023-02 “pvr: re-use TA contexts if not used for 60 frames” • Also seen in dav1d (dav1d-068): 9057d286be 2020-11-16 Added a pool for picture buffers; the message reports up to 10% better overall performance on Windows. • 236e1122da 2020-11-20 Extended pools to further per-frame buffers. • 18dee9c72d 2023-05-25 Added a pool for the picture context objects. • 6894b7f2d0 2026-03-17 A popped buffer is reallocated when its size differs from the requested one.
+Watch out: On a size mismatch free the old entry, so the pool adapts; reused contents are undefined. Clear the contained vectors instead of freeing them, so they keep their grown capacity.
+Seen in Flycast: `tactx_Alloc` in `core/hw/pvr/ta_ctx.cpp` used to `new` a `TA_context` (with its big vertex and parameter arrays) for every frame, and `tactx_Recycle` deleted it. The pool came back: up to 4 contexts are `Reset()` and kept in `ctx_pool` behind a mutex. Later, `tactx_Find` began stamping `lastFrameUsed`. On a miss it takes over any context unused for more than 60 frames before it allocates a new one: `if (FrameCount - ctx->lastFrameUsed > 60) oldCtx = ctx;` f9e38b11d 2022-05 “pvr: restore TA_context pool” · 37c17e430 2023-02 “pvr: re-use TA contexts if not used for 60 frames” • Also seen in dav1d (dav1d-068): 9057d286be 2020-11-16 Added a pool for picture buffers; the message reports up to 10% better overall performance on Windows. • 236e1122da 2020-11-20 Extended pools to further per-frame buffers. • 18dee9c72d 2023-05-25 Added a pool for the picture context objects. • 6894b7f2d0 2026-03-17 A popped buffer is reallocated when its size differs from the requested one. • Also seen in Flycast (flycast-226): `tactx_Alloc()` pops from `ctx_pool` before allocating. `tactx_Recycle` pushes contexts back, keeping at most four. `rend_context::Clear()` calls `idx.clear()`, `global_param_op.clear()`, `modtrig.clear()`, `sortedTriangles.clear()` and so on, all of which keep their storage. current code: core/hw/pvr/ta_ctx.cpp, core/hw/pvr/ta_ctx.h
 
 ### flycast-139 — Don't zero buffers you'll overwrite, and swap instead of copy
 Lens: memory-layout · Source: Flycast
@@ -737,14 +713,6 @@ Why it is faster: —
 Applies elsewhere: `{depth: false, stencil: false, antialias: false}` when creating a WebGL context for 2D or offscreen work.
 Watch out: —
 Seen in Flycast: The EGL, WGL and GLX context setups (`core/wsi/egl.cpp`, `wgl.cpp`, `xgl.cpp`) requested 24-bit depth and 8-bit stencil for the window surface. The commit removes them (“No need for depth/stencil surface”). 1ab4eb00c 2022-12 “tex cache: minor key mask fix. egl: no need for depth/stencil surface”
-
-### flycast-156 — Retire GPU resources at the frame fence
-Lens: gpu-rendering · Source: Flycast
-Principle: A resource the GPU may still be reading can't be freed right away, and waiting for the device to go idle stalls the pipeline. Move ownership into a per-frame list that is cleared once that frame's fence signals, and keep the CPU running.
-Why it is faster: —
-Applies elsewhere: epoch-based reclamation and RCU in lock-free structures, and deferred `destroy()` of WebGPU buffers after `onSubmittedWorkDone`.
-Watch out: —
-Seen in Flycast: Vulkan textures used to be moved into four parallel trash vectors in `TextureCache`. Now there is a `Deletable`/`FlightManager` interface: `Texture::deferDeleteResource()` swaps the image, view, staging buffer and allocation into a `ResourceDeleter` and calls `manager->addToFlight(...)`. `CommandPool::BeginFrame` waits on that slot's fence and runs `inFlightObjects[index].clear()`. 939e2bc68 2023-12 “vk: better deferred deletion. fix validation layer issues”
 
 ### flycast-157 — Use fused multiply-add when the CPU has it
 Lens: simd · Source: Flycast · Also: FFmpeg, PFFFT
@@ -1026,14 +994,6 @@ Applies elsewhere: tagged pointers in Lisp and JS engines, pointer-plus-flag tri
 Watch out: —
 Seen in Flycast: `memInfo_ptr[0x100]` covers the address space in 16 MB pages. `readt` does `uintptr_t iirf = (uintptr_t)memInfo_ptr[page]; void *ptr = (void *)(iirf & ~HANDLER_MAX);`. If `ptr` is non-null (marked `likely`), it shifts by `iirf & HANDLER_MAX` and dereferences. Otherwise it calls `RF32[id]`. `mapBlock` pre-biases each entry with `FindMask(mask) - (j & mask)` so mirrors share one pointer. current code: core/hw/mem/addrspace.cpp
 
-### flycast-211 — Spill the register whose next use is furthest away
-Lens: compiler-build · Source: Flycast
-Principle: When registers run out, evicting the value needed latest minimises reloads. This is Belady's rule, and it is optimal for a single straight-line block. A value with no further use is evicted immediately.
-Why it is faster: —
-Applies elsewhere: cache replacement simulations (OPT), register allocators in linear-scan JITs, page replacement in teaching OSes.
-Watch out: —
-Seen in Flycast: `RegAlloc::SpillReg` scans forward through `block->oplist` for each allocated register's first use. It picks the candidate with the largest `first_use`, or breaks out at once if a register has none. Dirty victims are marked `write_back`, and evictions are delayed through `pending_flushes`. current code: core/hw/sh4/dyna/ssa_regalloc.h
-
 ### flycast-213 — Table-driven state machine with a "slow path" bit
 Lens: lookup-tables · Source: Flycast
 Principle: Pack the current state and the relevant input bits into one index, and store the next state plus a "needs handling" flag in a byte table. The common case is one load and a predictable not-taken branch. Only the rare transitions call the handler.
@@ -1089,14 +1049,6 @@ Why it is faster: —
 Applies elsewhere: bytecode VMs with dispatch tables, Lua's opcode switch, packet classifiers keyed by header bytes.
 Watch out: —
 Seen in Flycast: `OpCallFP* OpPtr[0x10000]` is filled by expanding each opcode mask. `Sh4Interpreter::Run` loops `do { u32 op = ReadNexOp(); ExecuteOpcode(op); } while (ctx->cycle_counter > 0);`, then adds `SH4_TIMESLICE` and calls `UpdateSystem_INTC()`. Guest exceptions use C++ `throw` (`SH4ThrownException`), so the loop body has no error checks. current code: core/hw/sh4/interpr/sh4_interpreter.cpp, core/hw/sh4/sh4_opcode_list.cpp
-
-### flycast-226 — Recycle per-frame contexts through a small pool, keeping their capacity
-Lens: allocation · Source: Flycast
-Principle: Per-frame command contexts hold large vectors. Return them to a bounded pool and `clear()` their vectors instead of freeing them, so later frames reuse both the object and its grown capacity with no allocation.
-Why it is faster: —
-Applies elsewhere: frame allocators in game engines, request-object pools in web servers, `sync.Pool` in Go.
-Watch out: —
-Seen in Flycast: `tactx_Alloc()` pops from `ctx_pool` before allocating. `tactx_Recycle` pushes contexts back, keeping at most four. `rend_context::Clear()` calls `idx.clear()`, `global_param_op.clear()`, `modtrig.clear()`, `sortedTriangles.clear()` and so on, all of which keep their storage. current code: core/hw/pvr/ta_ctx.cpp, core/hw/pvr/ta_ctx.h
 
 ### flycast-227 — Short-circuit hot guest system calls at a magic address
 Lens: other · Source: Flycast

@@ -1,4 +1,4 @@
-# Before/after examples for pffft cards (20 cards)
+# Before/after examples for pffft cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pffft-NNN /{p=1;print;next} /^## /{p=0} p' pffft.md
@@ -147,21 +147,6 @@ After:
 aliases = (stream_stride_bytes mod way_size) == 0
           and stream_count >= ways
 use_prefetch = aliases
-```
-
-## pffft-011 — Never reload with a different width what you just stored
-
-### Generic form
-Before:
-```text
-store_vector(buf, v)
-buf[0] = scalar_fix        # narrow store
-v = load_vector(buf)       # wide load: stalls
-```
-After:
-```text
-v = insert_lane(v, 0, scalar_fix)
-# or: reload only with the width that was stored
 ```
 
 ## pffft-012 — Reduce the angle exactly in integers before calling sine and cosine

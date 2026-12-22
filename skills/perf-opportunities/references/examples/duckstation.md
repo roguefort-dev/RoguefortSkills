@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (25 cards)
+# Before/after examples for duckstation cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -58,6 +58,27 @@ out = clamp((sample * volume) >> 15, -32768, 32767)       // 32-bit integers
 // results can differ from the float version by one or two units
 ```
 
+## duckstation-041 — Initialise subsystems on first use
+
+### Generic form
+Before:
+```text
+matcher = compile(patterns)
+unpacker = locate_external_unpackers()      # searches the file system
+if mode == list_files: list(files)
+else: search(files, matcher, unpacker if unpack_enabled)
+```
+After:
+```text
+if mode == list_files:
+    list(files)
+else:
+    matcher = compile(patterns)
+    unpacker = locate_external_unpackers() if unpack_enabled else none
+    search(files, matcher, unpacker)
+# invalid patterns are no longer reported in list mode
+```
+
 ## duckstation-050 — Use a software page table where you can't remap memory
 
 ### Generic form
@@ -107,6 +128,23 @@ handler.fn(handler.context, x)               // one indirect call, no allocation
 // about 1.2x per call; still far slower than a call the compiler can inline
 ```
 
+## duckstation-068 — Hoist rarely true or invariant work out of the inner loop
+
+### Generic form
+Before:
+```text
+for k in 0..blocks:
+    first = (k == 0)
+    a = special(k) if first else load(k)
+    out[k] = combine(a, k)
+```
+After:
+```text
+if blocks > 0: out[0] = combine(special(0), 0)
+for k in 1..blocks:
+    out[k] = combine(load(k), k)
+```
+
 ## duckstation-099 — Two-level sparse table with pre-biased pointers
 
 ### Generic form
@@ -126,6 +164,21 @@ insert(key, value):
   store(root[h] + key * ENTRY, value)
 lookup(key):                       # shift, two loads, no mask
   return load(root[key >> LEAF_BITS] + key * ENTRY)
+```
+
+## duckstation-106 — Make hot-path assertions debug-only and force-inline only in release builds
+
+### Generic form
+Before:
+```text
+define FORCE_INLINE = always_inline        # all builds
+```
+After:
+```text
+if build == RELEASE:
+    define FORCE_INLINE = always_inline
+else:
+    define FORCE_INLINE = (nothing)
 ```
 
 ## duckstation-128 — Convert sample formats in fixed-size SIMD chunks
@@ -208,6 +261,25 @@ if code == COMPILE: code = translate(address)      // gives the range its own ta
 // jumps with a fixed target can be patched to go straight to the target block
 ```
 
+## duckstation-144 — Order struct fields so hot ones stay in short-offset range
+
+### Generic form
+Before:
+```text
+struct Context:
+    header_parse_state, parameter_sets[...]   # cold, large
+    big_tables[...]
+    cur_x, cur_y, quant, neighbour_cache      # hot, at large offsets
+```
+After:
+```text
+struct Context:
+    cur_x, cur_y, quant, neighbour_cache      # hot, small offsets
+    ...
+    header_parse_state, parameter_sets[...]   # cold
+    big_tables[...]
+```
+
 ## duckstation-152 — Vectorize per-pixel color conversion with fixed-point lanes
 
 ### Generic form
@@ -281,6 +353,24 @@ for x in 0..n:
 ```
 
 ## duckstation-156 — Compile hot kernels per ISA and pick one at startup
+
+### Generic form
+Before:
+```text
+sum = 0
+for i in 0..64:
+    sum += abs(coef[i])                    # scalar, branch or mask per element
+```
+After:
+```text
+template SUM_ABS(lanes, ABS):
+    acc = 0
+    for each vector v of coef: acc = saturating_add(acc, ABS(v))
+    return horizontal_sum(acc)
+sum_abs_v1 = SUM_ABS(4,  abs_via_max_of_negation)
+sum_abs_v2 = SUM_ABS(8,  abs_via_max_of_negation)
+sum_abs_v3 = SUM_ABS(8,  native_abs)       # newest set has the instruction
+```
 
 ### liquid-dsp 2cfdd4490 2026-06-27 · `src/core/src/runtime.c` · `liquid_runtime_supported_x86`
 Signal: SIMD code paths selected purely by compile-time macros, with no runtime query of the processor's supported instruction set extensions.
@@ -401,6 +491,88 @@ void celt_pitch_xcorr_avx2(const float *_x, const float *_y, float *xcorr, int l
 #endif
 ```
 
+## duckstation-162 — Bulk-copy ring-buffer ranges with memcpy for trivial types
+
+### Generic form
+Before:
+```text
+for x in out:
+    x = ring[read]
+    read = (read + 1) mod size
+```
+After:
+```text
+// caller checked that length(out) items are available
+n = length(out)
+first = min(n, size - read)
+copy ring[read .. read+first] to out[0 .. first]
+copy ring[0 .. n-first] to out[first .. n]
+read += n
+if read >= size: read -= size
+```
+
+## duckstation-171 — Prune variant permutations that can never be used
+
+### Generic form
+Before:
+```text
+for key in 0..2^FEATURE_BITS:
+    compile(vertex_source, key)
+    compile(fragment_source, key)
+```
+After:
+```text
+vertex_keys = {};  fragment_keys = {}     // sets
+for key in 0..2^FEATURE_BITS:
+    if is_impossible(key): continue       // e.g. shadows without lights
+    vertex_keys.add(key & VERTEX_BITS)
+    fragment_keys.add(key & FRAGMENT_BITS)
+for k in vertex_keys:   compile(vertex_source, k)
+for k in fragment_keys: compile(fragment_source, k)
+// draw: vertex[key & VERTEX_BITS], fragment[key & FRAGMENT_BITS]
+```
+
+## duckstation-172 — Track last use to pick the cheap upload path
+
+### Generic form
+Before:
+```text
+staging = allocateStaging(size)
+copyMemory(staging, data)
+recordCopy(staging -> buffer at offset)
+```
+After:
+```text
+if buffer.isMapped and
+   buffer.lastUseAge <= lastCompletedAge:
+  copyMemory(buffer.mapping + offset, data)
+else:
+  staging = allocateStaging(size)
+  copyMemory(staging, data)
+  recordCopy(staging -> buffer at offset)
+  buffer.lastUseAge = currentAge
+// every recorded command that uses the buffer sets lastUseAge
+```
+
+## duckstation-179 — Size and share buffers by actual need, not worst case
+
+### Generic form
+Before:
+```text
+struct Decoder:
+    film_grain_db : 700 KB table       # in every decoder and every thread copy
+    hrd_params    : array[1024]        # 7.9 MB, allocated per parsed header
+    remap_units   : array[65536]       # always
+    queue         : 8 frames per input
+```
+After:
+```text
+film_grain_db : one process-wide table, initialised once
+hrd_params    : allocated for the count the header declares
+remap_units   : allocated only when remapping is on, sized to pixel count
+queue         : smallest depth that measurements show does not starve
+```
+
 ## duckstation-192 — Emulate missing SIMD instructions so one code path serves older CPUs
 
 ### Opus 4710bdf7 2023-07-21 · `dnn/vec_avx.h` · `mm_dpbusds_epi32`
@@ -491,67 +663,24 @@ for i in 0..n:
 // one copy for all settings; up to 2x slower than the exact copy when most flags are off
 ```
 
-## duckstation-199 — Guarantee alignment, then use aligned accesses
+## duckstation-220 — Wait at the point of use, not the point of issue
 
-### liquid-dsp d64eab2ca 2012-01-26 · `src/dotprod/src/dotprod_rrrf.mmx.c` · `dotprod_rrrf_create`
-Signal: a SIMD loop that uses unaligned load instructions on a buffer it allocated itself with plain malloc.
-Source: https://github.com/jgaeddert/liquid-dsp/commit/d64eab2ca (MIT)
+### Generic form
 Before:
-```c
-// allocate memory for coefficients
-q->h = (float*) malloc( q->n*sizeof(float) );
-memmove(q->h, _h, _n*sizeof(float));
-/* ... in execute ... */
-for (i=0; i<t; i+=4) {
-    v = _mm_loadu_ps(&_x[i]);
-    h = _mm_loadu_ps(&_q->h[i]);     // unaligned
-    s = _mm_mul_ps(v, h);
-    sum.v = _mm_add_ps( sum.v, s );
-}
-/* ... destroy: free(_q->h); */
+```text
+frame = device_decode(packet)
+wait_until_device_idle()
+device_copy(frame, surface)
+wait_until_device_idle()
+return surface
 ```
 After:
-```c
-// allocate memory for coefficients, 16-byte aligned
-q->h = (float*) _mm_malloc( q->n*sizeof(float), 16);
-memmove(q->h, _h, _n*sizeof(float));
-/* ... in execute ... */
-for (i=0; i<t; i+=4) {
-    v = _mm_loadu_ps(&_x[i]);
-    h = _mm_load_ps(&_q->h[i]);      // aligned
-    s = _mm_mul_ps(v, h);
-    sum.v = _mm_add_ps( sum.v, s );
-}
-/* ... destroy: _mm_free(_q->h); */
-```
-
-### liquid-dsp 4899de10c 2022-11-03 · `src/filter/src/fftfilt.proto.c` · `fftfilt_create`
-Signal: buffers passed to an external SIMD-optimized FFT or vector library's plan-creation call are allocated with plain malloc instead of the library's aligned allocation routine.
-Source: https://github.com/jgaeddert/liquid-dsp/commit/4899de10c (MIT)
-Before:
-```c
-q->time_buf = (float complex *) malloc((2*q->n)* sizeof(float complex));
-q->freq_buf = (float complex *) malloc((2*q->n)* sizeof(float complex));
-q->fft  = FFT_CREATE_PLAN(2*q->n, q->time_buf, q->freq_buf, FFT_DIR_FORWARD, FFT_METHOD);
-/* ... destroy ... */
-free(_q->time_buf);
-free(_q->freq_buf);
-```
-After:
-```c
-// liquid.internal.h (FFTW branch / fallback branch)
-#   define FFT_MALLOC  fftwf_malloc
-#   define FFT_FREE    fftwf_free
-/* ... else ... */
-#   define FFT_MALLOC  malloc
-#   define FFT_FREE    free
-
-q->time_buf = (float complex *) FFT_MALLOC((2*q->n)* sizeof(float complex));
-q->freq_buf = (float complex *) FFT_MALLOC((2*q->n)* sizeof(float complex));
-q->fft  = FFT_CREATE_PLAN(2*q->n, q->time_buf, q->freq_buf, FFT_DIR_FORWARD, FFT_METHOD);
-/* ... destroy ... */
-FFT_FREE(_q->time_buf);
-FFT_FREE(_q->freq_buf);
+```text
+frame = device_decode(packet)
+device_copy(frame, surface)          # queued behind the decode
+return surface
+# only when downloading to host memory:
+download(surface, host_buffer); wait_until_device_idle()
 ```
 
 ## duckstation-224 — Make disabled diagnostics nearly free
@@ -583,6 +712,65 @@ After:
 ```text
 (sum, overflow) = add_overflow(a, b)     // compiler builtin: add, then branch on the flag
 if overflow: trap()
+```
+
+## duckstation-226 — Promise no aliasing with restrict
+
+### Opus 05974935 2008-03-25 · `libcelt/pitch.c` · `find_spectral_pitch`
+Signal: two same-typed temporary arrays obtained from an allocator and then read and written together in loops, with no aliasing annotation.
+Source: https://github.com/xiph/opus/commit/05974935 (BSD-3-Clause)
+Before:
+```c
+VARDECL(celt_word16_t, X);
+VARDECL(celt_word16_t, Y);
+ALLOC(X, lag, celt_word16_t);
+/* ... */
+ALLOC(Y, lag, celt_word16_t);
+```
+After:
+```c
+VARDECL(celt_word16_t, _X);
+VARDECL(celt_word16_t, _Y);
+celt_word16_t * restrict X, * restrict Y;
+ALLOC(_X, lag, celt_word16_t);
+X = _X;
+/* ... */
+ALLOC(_Y, lag, celt_word16_t);
+Y = _Y;
+```
+
+### Opus 5607d5d1 2013-12-10 · `celt/bands.c` · `stereo_split`
+Signal: a function taking two or more plain pointers to arrays of the same type that it reads and writes in one loop, with no restrict qualifiers.
+Source: https://github.com/xiph/opus/commit/5607d5d1 (BSD-3-Clause)
+Before:
+```c
+static void stereo_split(celt_norm *X, celt_norm *Y, int N)
+{
+   int j;
+   for (j=0;j<N;j++)
+   {
+      opus_val32 r, l;
+      l = MULT16_16(QCONST16(.70710678f, 15), X[j]);
+      r = MULT16_16(QCONST16(.70710678f, 15), Y[j]);
+      X[j] = EXTRACT16(SHR32(ADD32(l, r), 15));
+      Y[j] = EXTRACT16(SHR32(SUB32(r, l), 15));
+   }
+}
+```
+After:
+```c
+static void stereo_split(celt_norm * OPUS_RESTRICT X, celt_norm * OPUS_RESTRICT Y, int N)
+{
+   int j;
+   for (j=0;j<N;j++)
+   {
+      opus_val32 r, l;
+      l = MULT16_16(QCONST16(.70710678f, 15), X[j]);
+      r = MULT16_16(QCONST16(.70710678f, 15), Y[j]);
+      X[j] = EXTRACT16(SHR32(ADD32(l, r), 15));
+      Y[j] = EXTRACT16(SHR32(SUB32(r, l), 15));
+   }
+}
 ```
 
 ## duckstation-233 — Vectorize horizontal reductions, then finish with a scalar tail
@@ -713,6 +901,83 @@ while (blkCnt > 0U)
 *result = sum;
 ```
 
+## duckstation-234 — Guarantee alignment so vector loads can be aligned
+
+### Generic form
+Before:
+```text
+ctx: bytes left[16]; pointer above; bytes skip[8]; ...   # arbitrary packing
+row_stride = width * bytes_per_pixel
+input buffer: exactly payload size
+```
+After:
+```text
+ctx: aligned(16) bytes left[16]; aligned(8) bytes skip[8]; ...; pointers after
+row_stride = round_up(width * bytes_per_pixel, VECTOR_BYTES)
+input buffer: payload size + PADDING (32 zero bytes)
+```
+
+### liquid-dsp d64eab2ca 2012-01-26 · `src/dotprod/src/dotprod_rrrf.mmx.c` · `dotprod_rrrf_create`
+Signal: a SIMD loop that uses unaligned load instructions on a buffer it allocated itself with plain malloc.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/d64eab2ca (MIT)
+Before:
+```c
+// allocate memory for coefficients
+q->h = (float*) malloc( q->n*sizeof(float) );
+memmove(q->h, _h, _n*sizeof(float));
+/* ... in execute ... */
+for (i=0; i<t; i+=4) {
+    v = _mm_loadu_ps(&_x[i]);
+    h = _mm_loadu_ps(&_q->h[i]);     // unaligned
+    s = _mm_mul_ps(v, h);
+    sum.v = _mm_add_ps( sum.v, s );
+}
+/* ... destroy: free(_q->h); */
+```
+After:
+```c
+// allocate memory for coefficients, 16-byte aligned
+q->h = (float*) _mm_malloc( q->n*sizeof(float), 16);
+memmove(q->h, _h, _n*sizeof(float));
+/* ... in execute ... */
+for (i=0; i<t; i+=4) {
+    v = _mm_loadu_ps(&_x[i]);
+    h = _mm_load_ps(&_q->h[i]);      // aligned
+    s = _mm_mul_ps(v, h);
+    sum.v = _mm_add_ps( sum.v, s );
+}
+/* ... destroy: _mm_free(_q->h); */
+```
+
+### liquid-dsp 4899de10c 2022-11-03 · `src/filter/src/fftfilt.proto.c` · `fftfilt_create`
+Signal: buffers passed to an external SIMD-optimized FFT or vector library's plan-creation call are allocated with plain malloc instead of the library's aligned allocation routine.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/4899de10c (MIT)
+Before:
+```c
+q->time_buf = (float complex *) malloc((2*q->n)* sizeof(float complex));
+q->freq_buf = (float complex *) malloc((2*q->n)* sizeof(float complex));
+q->fft  = FFT_CREATE_PLAN(2*q->n, q->time_buf, q->freq_buf, FFT_DIR_FORWARD, FFT_METHOD);
+/* ... destroy ... */
+free(_q->time_buf);
+free(_q->freq_buf);
+```
+After:
+```c
+// liquid.internal.h (FFTW branch / fallback branch)
+#   define FFT_MALLOC  fftwf_malloc
+#   define FFT_FREE    fftwf_free
+/* ... else ... */
+#   define FFT_MALLOC  malloc
+#   define FFT_FREE    free
+
+q->time_buf = (float complex *) FFT_MALLOC((2*q->n)* sizeof(float complex));
+q->freq_buf = (float complex *) FFT_MALLOC((2*q->n)* sizeof(float complex));
+q->fft  = FFT_CREATE_PLAN(2*q->n, q->time_buf, q->freq_buf, FFT_DIR_FORWARD, FFT_METHOD);
+/* ... destroy ... */
+FFT_FREE(_q->time_buf);
+FFT_FREE(_q->freq_buf);
+```
+
 ## duckstation-243 — Use a sorted flat array instead of a node-based hash map for read-mostly indexes
 
 ### Generic form
@@ -727,6 +992,47 @@ build: e = array of (key, value); sort(e by key)
 lookup(k):
     i = lower_bound(e, k)
     return e[i].value if i < n and e[i].key == k else none
+```
+
+## duckstation-260 — Defer startup work until first use, and make it thread-safe with call_once
+
+### Generic form
+Before:
+```text
+register_all():
+  for each component:
+    component.build_static_tables()      # runs for all, used or not
+```
+After:
+```text
+component.open():
+  run_once(component.once_flag, build_static_tables)
+  ...
+# small tables: emit as constant data at build time
+# rare resources: create on first request and keep
+```
+
+## duckstation-269 — Use a plain function pointer and inline payload for queued commands
+
+### Generic form
+Before:
+```text
+queue = locked list of closures
+record: queue.push(new Closure(draw, args))
+replay: while c = queue.pop(): c.call(); free(c)
+```
+After:
+```text
+record: r = buffer.head
+        r.run = run_draw;  r.args = args
+        buffer.head += aligned_size(r)
+flush:  publish(buffer.tail, buffer.head)       // becomes begin, end
+        buffer.tail = buffer.head
+replay: p = begin
+        while p != end: p += p.run(driver, p)   // returns the size
+function run_draw(driver, r):
+    driver.draw(r.args)
+    return aligned_size(r)
 ```
 
 ## duckstation-292 — Use 16-bit multiply-add when value bounds prove it cannot overflow

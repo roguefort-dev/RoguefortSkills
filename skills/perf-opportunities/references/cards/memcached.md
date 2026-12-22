@@ -1,4 +1,4 @@
-# memcached — technique cards (93)
+# memcached — technique cards (91)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### memcached-NNN " memcached.md
 
@@ -218,14 +218,6 @@ Applies elsewhere: Web / backend: multi-tenant cache partition sizing by equalis
 Watch out: background scanner items or stale samples skew age signals. Filter instrumentation artefacts out of the inputs, and prototype the policy offline before building it in.
 Seen in memcached: 99fc043af9 2012-01-03 `slab_automove_decision` every 10 s: the source needs 0 evictions for 3 checks and more than 2 pages, and the destination must be the top evicter 3 times. c2e0023d02 rotates the source class "so as to not bias against the smaller classes". 2db1bf462c adds an aggressive mode. • 7d72a92cf1 2017-04-08 Python prototype. 5c43b80577 (2017-06-20) adds `slab_automove.c` with per-class `window_data{age,dirty,evicted}`, moving when `youngest_age < oldest_age * max_age_ratio`. 48b07bd320 adds an extstore-aware variant. • 7bb69b80b1 2020-07-02 "if more than 25% of the total evictions in the window appear in this slab it becomes a candidate", ported to C in e86a585d5a. • e183fa37d7 2022-03-21 Ignores crawler placeholder items when sampling tail ages and includes the current window. 15ff009464 (2022-08-22) uses the latest window data.
 
-### memcached-054 — Let foreground readers drain a region that is being evacuated
-Lens: allocation · Source: memcached
-Principle: A background mover can wait forever on hot objects that are always referenced. Have readers that touch an object inside the region being moved treat it as a miss and unlink it, and have the mover delete objects that stay busy too long.
-Why it is faster: Popular items are pinned almost constantly, so a mover that waits for refcount 0 may never finish. Turning reads into evacuation help guarantees progress at the cost of a few extra misses on those keys.
-Applies elsewhere: Native / systems: read barriers in moving garbage collectors that evacuate on access. • Data / databases: online defragmentation or shard draining that redirects reads to the new location.
-Watch out: evacuation-by-miss costs hit rate on the hottest keys, the most expensive ones to miss. Keep the evacuation window short.
-Seen in memcached: b3630e1a2c 2012-01-05 `do_item_get`: if `slab_rebalance_signal` is set and the item lies within `[slab_start, slab_end)`, unlink it and return NULL ("prevents popular items from jamming in busy wait"). • d67d18791f 2017-06-15 The mover deletes items that stay busy so it can't get stuck.
-
 ### memcached-055 — Resize the memory limit at runtime and give freed pages back to the OS
 Lens: allocation · Source: memcached
 Principle: Let the memory limit grow or shrink while running. Shrinking frees whole pages through the rebalancer back to the OS instead of needing a restart.
@@ -337,14 +329,6 @@ Why it is faster: Compilers combine neighbouring scalar operations into vector o
 Applies elsewhere: Native / systems: folding per-CPU stats in kernels, and merging histograms in metrics libraries. • Embedded: DSP accumulator loops on NEON or Helium. • Data / databases: aggregate-state merges in columnar engines.
 Watch out: check the generated code. A small refactor can silently undo the vectorisation.
 Seen in memcached: 68d0b9eba6 2024-05-15 `item_stats_totals`/`item_stats` move the `evicted` and `reclaimed` adds to match the `itemstats_t` field order, based on a godbolt comparison.
-
-### memcached-078 — Split a global lock: first by subsystem, then stripe it by hash
-Lens: concurrency · Source: memcached
-Principle: Break a global mutex up in stages. First give each independent subsystem its own lock. Then stripe the main data lock across an array indexed by key hash, sized from the thread count. Finally give each independent list its own lock, so the global lock disappears entirely.
-Why it is faster: A single lock serialises unrelated operations and its cache line bounces between cores. With striping, two keys conflict only if they share a stripe, which is rare when stripes outnumber threads. The stripe array costs a few hundred KB, far less than the data set. Too few stripes cause collisions, and too many waste memory and risk false sharing between adjacent mutexes.
-Applies elsewhere: Web / backend: striped mutexes for per-user rate limiters or session maps (Java `ConcurrentHashMap` segments, Guava `Striped`). • Data / databases: per-bucket latches in a buffer-pool page table, and per-partition locks in a lock manager. • Native / systems: per-list locks for allocator size classes.
-Watch out: operations that span stripes need a lock order, or they deadlock. Pad mutexes to a cache line if profiling shows false sharing.
-Seen in memcached: 5b304997cc 2007-04-16 Separate locks are created for cache, slabs, stats, connections and the queue freelist. The docs judge a coarse cache lock "not a huge bottleneck" at small core counts. • 8fe5bf1fe1 2011-10-03 Adds 4000 item locks indexed by hash. Get, store and delta take the item lock, and `cache_lock` shrinks to LRU and hash pointer surgery. 97409b31af 2011-10-12 sizes the table at 2^10-2^13 depending on `nthreads`. 1c94e12c3d 2012-08-18 makes item locks the official hash-bucket locks. • 9bce42f27c 2015-01-02 "splitting cache_lock into a lock-per LRU". 90a59871d9 2015-01-09 deletes `cache_lock` ("ding-dong the cache_lock is dead"). • 4dc24dcccd 2016-12-19 Raises the item-lock hashpower to 13, 14 or 15 for up to 10, up to 20, or more threads, and notes possible false sharing between adjacent entries.
 
 ### memcached-081 — Use atomics to avoid a lock, but drop them once a lock already covers the field
 Lens: concurrency · Source: memcached · Also: dav1d
@@ -471,8 +455,8 @@ Lens: scheduling · Source: memcached
 Principle: When a background mover can't finish because hot objects are always in use, have foreground readers of those objects do part of the work, such as treating an object in the region being moved as a miss and unlinking it. If something stays busy too long, the background task is allowed to take a harsher action.
 Why it is faster: Busy-waiting on popular items can stall a background move forever. The request that holds the object is in the best position to release it. The cost is a few extra misses during the move.
 Applies elsewhere: Native / systems: read barriers in moving GCs, where mutators evacuate objects they touch, and allocation-triggered GC assists. • Data / databases: draining a shard during rebalancing by redirecting reads, and online defragmentation.
-Watch out: foreground assists add latency and misses to user requests. Limit them to the region being moved and to the duration of the move.
-Seen in memcached: b3630e1a2c 2012-01-05 `do_item_get`: if a rebalance is active and the item lies within `[slab_start, slab_end)`, the reader unlinks it and returns NULL. The code calls this an "Optimization for slab reassignment. prevents popular items from jamming in busy wait." • d67d18791f 2017-06-15 The slab mover deletes items that stay busy so it can't get stuck.
+Watch out: foreground assists add latency and misses to user requests. Limit them to the region being moved and to the duration of the move. Treating busy items as misses costs hit rate on the hottest keys.
+Seen in memcached: b3630e1a2c 2012-01-05 `do_item_get`: if a rebalance is active and the item lies within `[slab_start, slab_end)`, the reader unlinks it and returns NULL. The code calls this an "Optimization for slab reassignment. prevents popular items from jamming in busy wait." • d67d18791f 2017-06-15 The slab mover deletes items that stay busy so it can't get stuck. • Also seen in memcached (memcached-054): b3630e1a2c 2012-01-05 `do_item_get`: if `slab_rebalance_signal` is set and the item lies within `[slab_start, slab_end)`, unlink it and return NULL ("prevents popular items from jamming in busy wait"). • d67d18791f 2017-06-15 The mover deletes items that stay busy so it can't get stuck.
 
 ### memcached-107 — Record finished sub-units so retry passes skip them
 Lens: scheduling · Source: memcached
@@ -643,12 +627,12 @@ Watch out: the table is sized by the fd limit. With very high limits, allocate l
 Seen in memcached: 70c1b5f61b 2014-01-14 `conns = calloc(max_fds, sizeof(conn *))`, reusing `conns[sfd]`. Removes the locked freelist.
 
 ### memcached-137 — Pipeline many requests over a few persistent upstream connections
-Lens: networking · Source: memcached
+Lens: networking · Source: memcached · Also: H2O
 Principle: Keep a small number of long-lived connections per backend, pipeline outstanding requests on each, and match in-order responses to the head of a per-backend FIFO. Track a "next to write" cursor, and choose among the connections by least depth.
 Why it is faster: A connection or round trip per request wastes handshakes and serializes latency. Pipelining fills the pipe. A write cursor avoids rescanning already-flushed entries, which would make deep queues quadratic. Several sockets per backend avoid head-of-line blocking on one TCP stream.
 Applies elsewhere: Web / backend: Redis/memcached client libraries; gRPC channel pools. • Data / databases: pgbouncer/ProxySQL multiplexing. • Native / systems: TCP's `snd_nxt` vs `snd_una` split.
-Watch out: one slow response delays everything behind it on that socket. Bound depth per connection and fail fast (see backend health).
-Seen in memcached: d22b66483b 2020-06-10 Proxy: per-backend `io_head` FIFO and `depth`, with responses parsed off the backend "in the correct order". • d273bd2063 2022-05-31 Static per-backend read buffer parses several responses per read. • 146c6489fc 2022-12-05 `be->io_next` cursor fixes IO-thread CPU that "would bloat while looping past already flushed IO objects". • fd4e933e9f 2023-03-23 Up to 8 sockets per backend. `proxy_choose_beconn` takes the min depth and exits early on depth 0.
+Watch out: one slow response delays everything behind it on that socket. Bound depth per connection and fail fast (see backend health). If the server may answer out of order, requests need IDs.
+Seen in memcached: d22b66483b 2020-06-10 Proxy: per-backend `io_head` FIFO and `depth`, with responses parsed off the backend "in the correct order". • d273bd2063 2022-05-31 Static per-backend read buffer parses several responses per read. • 146c6489fc 2022-12-05 `be->io_next` cursor fixes IO-thread CPU that "would bloat while looping past already flushed IO objects". • fd4e933e9f 2023-03-23 Up to 8 sockets per backend. `proxy_choose_beconn` takes the min depth and exits early on depth 0. • Also seen in H2O (h2o-028): d8c7e772af 2022-08-17 The first asynchronous private-key design serialized handshakes, because "there's a single neverbleed connection". • d1d80bf411 2022-12-01 added queue push/pop wrappers. By 0f08b675c8 2022-12-22, `async_nb` moves a transaction from `write_queue` to `read_queue` on write completion and pops responses in order. • e6d48a4f00 2023-10-30 `async_nb_read_ready()` reads transactions until `EAGAIN`, with `NEVERBLEED_MAX_IN_FLIGHT_TX 200`. 60972a1a35 2023-10-31 polls the fd only while responses are outstanding.
 
 ### memcached-138 — Give each worker its own upstream sockets instead of a central I/O thread
 Lens: networking · Source: memcached

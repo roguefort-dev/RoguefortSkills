@@ -1,4 +1,4 @@
-# Pebble — technique cards (113)
+# Pebble — technique cards (106)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pebble-NNN " pebble.md
 
@@ -167,16 +167,8 @@ Lens: laziness · Source: Pebble
 Principle: Add a soft limit to iteration or search calls so the callee can stop at the limit and report "paused here" instead of walking an unbounded run of invisible entries.
 Why it is faster: Coordinated scans over data full of deleted entries can go quadratic. Each call skips the same long deleted run only to discover it has gone past what the caller wanted. A per-call limit caps the work per call and lets the caller interleave other sources, so the total cost becomes linear.
 Applies elsewhere: Data / databases: Tombstone-heavy scans with a scan budget (Cassandra-style). Cursor APIs that return "paused at bound". • Web / backend: Budgeted iteration in request handlers and schedulers, yielding after N items or N ms. • Embedded: Cooperative tasks that process at most N items per tick.
-Watch out: Callers must handle the extra "at limit" state correctly and resume from it, which complicates the API contract.
-Seen in Pebble: 639dfcee1d 2021-03-13 Added `SeekGEWithLimit`, `SeekLTWithLimit`, `NextWithLimit` and `PrevWithLimit`, returning `IterAtLimit`. The motivation was coordinated iteration over a lock table full of deleted intents.
-
-### pebble-026 — Group commit: one durable sync for many writers
-Lens: amortization · Source: Pebble · Also: Kafka
-Principle: Writers append to a shared log buffer and wait on a handle. A dedicated flusher writes and syncs once, then wakes every waiter whose data is now durable.
-Why it is faster: An fsync costs about the same for 1 KB as for 100 KB, and it is the dominant cost of a durable commit. With one sync per commit, throughput is capped at the device's sync rate. When syncs are shared, throughput scales with the number of concurrent writers, while each writer's latency stays about one sync. A lock-free queue of waiters and a condition variable signalled without holding its lock keep the coordination itself cheap. Enough concurrent waiter slots are needed so writers do not queue on a semaphore before they can join a group.
-Applies elsewhere: Data / databases: WAL group commit in any database. Journaling in embedded KV stores. • Web / backend: Batch audit-log or event writes from many request handlers into one flush. Coalesce network flushes in RPC frameworks. • Embedded: Gather several log records per flash page program instead of programming per record. • Native / systems: Journaling filesystems. Message brokers acking producers after one segment fsync.
-Watch out: With a single writer there is nothing to share, and the hand-off adds latency. Waking waiters must be cheap, so wake all of them in one pass rather than chaining wake-ups.
-Seen in Pebble: 5d49ef61a4 2019-05-11 Added `LogWriter.SyncRecord`: records join a lock-free SPSC `syncQueue`, and the flusher goroutine syncs once and pops, calling `Done()` on every waiting `WaitGroup`. The flusher is woken by `flusherCond`. The same commit gave the commit pipeline its lock-free queue: CommitPipeline at parallelism 64 went from 2.48 µs to 0.85 µs (-65.8%). • 4afa98e773 2023-07-24 Raised `syncConcurrencyBits` from 9 to 12 (4096 concurrent sync waiters) to remove semaphore queueing in front of the group. • Also seen in Kafka (kafka-032): 927edfece3 2020-10-27 Raft client `quorum.append.linger.ms` with a `BatchAccumulator`; a8b668b37c 2020-12-09 makes the I/O thread respect it. • 7f763d327f 2023-12-15 ZK-to-KRaft migration merges small batches up to a minimum size to cut time blocking in Raft; 12ce9c7f98 2024-02-01 retunes the minimum from 1000 to 200. • b4c2d66801 2024-05-21 and 638844f833 2024-06-12 The coordinator runtime accumulates records from many operations into one batch (`hasRoomFor(estimatedSize)`, `group.coordinator.append.linger.ms`, transactional writes excluded); coalescing "helps drastically". cd08129f3d 2024-12-19 tunes the default to 5 ms.
+Watch out: Callers must handle the extra "at limit" state correctly and resume from it, which complicates the API contract. Alternatively return the raw position and let the caller filter.
+Seen in Pebble: 639dfcee1d 2021-03-13 Added `SeekGEWithLimit`, `SeekLTWithLimit`, `NextWithLimit` and `PrevWithLimit`, returning `IterAtLimit`. The motivation was coordinated iteration over a lock table full of deleted intents. • Also seen in Pebble (pebble-168): 639dfcee1d 2021-03-13 `SeekGEWithLimit`, `SeekLTWithLimit`, `NextWithLimit` and `PrevWithLimit` return `IterAtLimit`. They were added for coordinated iteration over a lock table full of deleted intents. • a07efd967a 2022-05-18 `keyspan.SeekGE`/`SeekLE` no longer step until a visible span appears. The caller filters and can use the empty span directly.
 
 ### pebble-027 — Wait a little on purpose so more work can join the batch
 Lens: amortization · Source: Pebble
@@ -394,14 +386,6 @@ Applies elsewhere: Web / backend: per-connection write buffers in proxies that h
 Watch out: the first bursts after idle pay growth costs. Keep a minimum floor for latency-sensitive paths.
 Seen in Pebble: 7e36def2bd 2019-11-11 Memtables start at 256KB and double up to the maximum. `51ecbc8dde` (2019-11-13) grows only if the previous one was more than 50% full. • 437fce5d81 2020-06-09 The WAL writer allocates its 16×32KB blocks on demand, so a quiet WAL uses one 32KB block instead of 512KB.
 
-### pebble-073 — Use preallocated sentinel errors on frequent paths
-Lens: allocation · Source: Pebble
-Principle: Do not construct error values (which allocate and may capture stacks) on happy paths or expected-error paths. Return a package-level constant.
-Why it is faster: Rich error construction allocates and walks the stack. For close and rotation paths taken constantly, that becomes a measurable expense.
-Applies elsewhere: Web / backend: stackless static exceptions for control flow in Java, and no `new Error()` in hot JS paths. • Native / systems: static error codes in C.
-Watch out: sentinels carry no context, so keep rich errors for genuinely unexpected failures.
-Seen in Pebble: 6f499ee95c 2020-12-21 `sstable.Reader.Close` stopped building an error on each call, a "non-trivial expense" for workloads that open and close many readers. • 3036ce0f15 2021-11-23 `Writer.Close` uses a package-level error. • 37bfb45ac4 2023-06-29 `LogWriter.Close` no longer calls `errors.New` on every WAL rotation.
-
 ### pebble-074 — Use different scratch-memory strategies for small, medium and huge jobs
 Lens: allocation · Source: Pebble
 Principle: Pool scratch memory freely for small jobs. Cap concurrency and keep a short free list for medium jobs. For huge jobs, throttle in proportion to size and do not retain the memory, or skip the job entirely.
@@ -466,21 +450,13 @@ Applies elsewhere: Data / databases: per-partition filter caps in warehouses, an
 Watch out: capped filters for huge files have higher false-positive rates, so pair this with per-level allocation.
 Seen in Pebble: ed42fb4361 2024-07-26 Flushable ingests use `filterBlockSizeLimit` of 64 KB, so reads no longer block on loading a very large filter. • d46cd4adfb 2025-12-12 `bloom.AdaptivePolicy(bpk, maxSize)`, used by the progressive policy with a cap under 1MB.
 
-### pebble-086 — Per-block summary properties (min/max-style) that let readers skip blocks
-Lens: caching · Source: Pebble
-Principle: While writing, collect small user-defined summaries per block (for example a timestamp interval), roll them up into index entries and file properties, and let queries skip whole files, index blocks or data blocks whose summary cannot match.
-Why it is faster: Skipping a block avoids its I/O and decode entirely. Summaries are tiny and computed with no extra I/O. Dynamic filters (masking by a covering range key) prune even more. A table-level maximum can stand in for the real seek result until it matters.
-Applies elsewhere: Data / databases: Parquet or ORC row-group statistics, and zone maps in column stores. • Web / backend: time-range indexes on log segments or object-store prefixes. • Embedded: per-page min/max timestamps in flash time-series storage.
-Watch out: summaries only help when data is clustered on the property. Random data matches every block.
-Seen in Pebble: 7fec828fc1 2021-10-19 `sstable/block_property.go`: collectors identified by short integer ids in index entries, and a `[lower,upper)` interval collector. • cb8172c0dc 2021-11-10 BenchmarkBlockPropertyFilter at match-interval 1000: 8.69 ms to 0.17 ms (about 50×). • 5a2941fb48 2022-08-01 `RangeKeyMasking.Filter` with a dynamically changed suffix: masked iteration 2.07 to 0.15 ms (-93%). • 5e3f0383f6 2025-09-18 Maximum-suffix property for CockroachDB keys, used to defer seeks in tables that cannot win.
-
 ### pebble-090 — Make cache-entry access lock-free on the hit path: publish once, refcount atomically, fetch everything in one lookup
 Lens: caching · Source: Pebble
 Principle: Store a loaded object in a field, signal "loaded" once by closing a channel or future, manage lifetime with atomic refcounts, and return everything a caller needs from a single lookup.
 Why it is faster: Routing every borrower through a channel or mutex serializes readers. Atomic refcounts avoid locking on release. On a miss, loading inline (the caller waits anyway) avoids a goroutine handoff, and one long-lived closer per shard replaces a goroutine per close.
 Applies elsewhere: Web / backend: shared futures or promises for lazy singletons, and refcounted connection handles. • Native / systems: refcounted file-handle caches with a once-flag for open. • Data / databases: multi-get APIs that return all needed fields per entry.
-Watch out: atomic refcounting needs careful ordering on the final release. Test it under race detectors.
-Seen in Pebble: 863ec12908 2018-11-28 `tableCache.newIters` returns point and range-del iterators from one lookup. • 4225ce3e31 2019-07-02 Table-cache nodes passed the reader through a 1-buffered channel on every access. `close(n.loaded)` plus a field raised 4-core scan throughput from 103,772 to 380,861 ops/s. • 9d6a625b77 2019-07-05 Atomic `refCount`, so iterator close takes no lock. • d1872929b2 2020-06-02 One table-closing goroutine per shard. `a9b7990db9` loads tables directly in `findNode` on a miss.
+Watch out: atomic refcounting needs careful ordering on the final release. Test it under race detectors. A cancelled waiter must still drop its reference, and a load failure must reach every waiter.
+Seen in Pebble: 863ec12908 2018-11-28 `tableCache.newIters` returns point and range-del iterators from one lookup. • 4225ce3e31 2019-07-02 Table-cache nodes passed the reader through a 1-buffered channel on every access. `close(n.loaded)` plus a field raised 4-core scan throughput from 103,772 to 380,861 ops/s. • 9d6a625b77 2019-07-05 Atomic `refCount`, so iterator close takes no lock. • d1872929b2 2020-06-02 One table-closing goroutine per shard. `a9b7990db9` loads tables directly in `findNode` on a miss. • Also seen in Pebble (pebble-123): 4225ce3e31 2019-07-02 The table-cache node stopped round-tripping the reader through a buffered channel and switched to `close(n.loaded)` plus a field: scan throughput 103,772 to 380,861 ops/s on 4 cores. • 9d6a625b77 2019-07-05 `refCount` made atomic so closing an iterator takes no lock. • c0277d96f6 2026-03-03 `findOrCreateValue` does a `select` with `default` on `initialized`, then a blocking `select` on `initialized` or `ctx.Done()`. With f812ed3d79 and 4fdf609da6 2026-03-03, waits on slow remote loads became cancellable.
 
 ### pebble-091 — Buffer cache-hit bookkeeping and apply it in batches
 Lens: caching · Source: Pebble
@@ -497,14 +473,6 @@ Why it is faster: Weak handles saved a map lookup but needed a per-entry RWMutex
 Applies elsewhere: Web / backend: memoization layers whose invalidation locking dominates, and per-object locks in ORM identity maps. • Native / systems: pointer caches that need hazard pointers or locks to stay safe.
 Watch out: re-measure shortcuts after the underlying structure gets faster. Yesterday's win can become today's overhead.
 Seen in Pebble: 3bebf26e8a 2018-11-11 `Cache.Set` returns a `WeakHandle` ("lock-free and avoidance of the map lookup"). `09a1e9e161` (2018-11-20) uses it for index, filter and range-del blocks. • 458dbff4d8 2020-03-03 Merged weak and normal values at the cost of one extra atomic (about 10 ns). • a21022d607 2020-05-18 Removed weak handles: ycsb/C +5.1%, ycsb/B +1.9%.
-
-### pebble-093 — Partition large indexes under a small top-level index
-Lens: caching · Source: Pebble
-Principle: When an index block gets large, split it into partitions and keep only a small top-level index resident. Partitions are loaded into the cache on demand.
-Why it is faster: Huge index blocks "fight the data blocks for block cache space". Partitioning caches only the parts in use, and each lookup reads a small partition.
-Applies elsewhere: Data / databases: partitioned file footers and indexes. • Native / systems: multi-level page tables. • Web / backend: hierarchical sitemaps and paginated manifests.
-Watch out: it adds one more lookup level for small tables. Enable it only above an index-size threshold.
-Seen in Pebble: 0f04c2f0ec 2019-07-29 Writer support (`twoLevelIndex`, `indexPartitions`, `topLevelIndexBlock`). • f121c0b276 2019-08-08 Reader support.
 
 ### pebble-094 — Make bulk invalidation cheap and keep it from holding locks
 Lens: caching · Source: Pebble
@@ -625,14 +593,6 @@ Why it is faster: Unbounded fan-out under a storage stall grows memory and sched
 Applies elsewhere: Web / backend: admission control in HTTP servers, bounded parallel S3 GETs, Kafka producer `buffer.memory` sized to a real budget. • Native / systems: io_uring queue depth and async logger ring sizes. • Data / databases: weighted semaphores for sort and hash-join memory.
 Watch out: removing a cap shifts the failure mode from stalls to memory growth. Make sure some other bound really exists before you remove one.
 Seen in Pebble: bf68334be4 2018-06-30 Limited pending commits to 64. 5d49ef61a4 2019-05-11 replaced the cond var with a channel semaphore because signalling a `sync.Cond` without the lock was racy. • 660b76a0c8 2020-06-02 Raised the WAL pending queue from 4 to 16 blocks: 64KB RecordWrite 5.76 µs to 5.17 µs (-10%). • f79908fb5a 2023-07-24 Removed the 16-block cap on queued WAL blocks (bounded instead by memtable size, up to about 2,048 blocks). 4afa98e773 2023-07-24 raised sync waiters from 2^9 to 2^12 to remove semaphore queueing. • 9b0824f2cd 2024-06-10 `LoadBlockSema` caps concurrent sstable block loads. • 72d3e69144 2026-01-13 Filter builders: pooled freely up to 100K hashes, a semaphore of GOMAXPROCS/4 up to 1M, and `ceil(n/1M)` weighted units up to 10M.
-
-### pebble-123 — Share a lazily loaded object through a once-closed signal and atomic refcounts
-Lens: concurrency · Source: Pebble
-Principle: Do not pass a shared object through a channel or mutex on every borrow. Store it in a field, signal "loaded" once by closing a channel, track lifetime with atomic refcounts, and check readiness without blocking before any cancellable wait.
-Why it is faster: Taking an object out of a 1-buffered channel and putting it back serializes every reader through one handoff. A closed channel is readable by everyone at once with no lock. Atomic refcounts keep the close path lock-free. A non-blocking readiness check keeps the common "already loaded" case cheap, and the blocking path can still honour cancellation.
-Applies elsewhere: Web / backend: a shared promise or future per key, awaited with a request deadline; `sync.Once` for lazy singletons. • Native / systems: ref-counted file handles shared across threads. • Data / databases: lazily opened table readers in a table cache.
-Watch out: when a waiter cancels, it must still drop its reference so the object is not leaked, and the loader's failure must be propagated to every waiter.
-Seen in Pebble: 4225ce3e31 2019-07-02 The table-cache node stopped round-tripping the reader through a buffered channel and switched to `close(n.loaded)` plus a field: scan throughput 103,772 to 380,861 ops/s on 4 cores. • 9d6a625b77 2019-07-05 `refCount` made atomic so closing an iterator takes no lock. • c0277d96f6 2026-03-03 `findOrCreateValue` does a `select` with `default` on `initialized`, then a blocking `select` on `initialized` or `ctx.Done()`. With f812ed3d79 and 4fdf609da6 2026-03-03, waits on slow remote loads became cancellable.
 
 ### pebble-124 — Long-lived workers per shard instead of a task per operation; inline when the caller waits anyway
 Lens: concurrency · Source: Pebble
@@ -850,14 +810,6 @@ Applies elsewhere: Data / databases: loose index scans and skip-scans for `DISTI
 Watch out: every layer has to implement it correctly, including at file and block boundaries. A wrong fast path silently skips data, so test it against the seek-based version.
 Seen in Pebble: 6e8d3bb3a2 2022-12-12 Added `Iterator.NextPrefix`. • 6cd8bb043e 2023-01-03 sstable `blockIter.nextPrefix` uses the same-prefix bits added by the v3 format (4a3adc3251 2022-11-10). It steps the index once before falling back to a seek. With 10 versions per key, NextPrefix went from 495ns to 63ns (-87%), and with 2 versions from 61.6ns to 19.1ns. • 8e4258cc8c 2026-04-29 `levelIterV2.NextPrefix` delegates to the per-file iterator and seeks the level only at the end of a file. d45d7d3fb6 has the merging iterator drive the per-level fast path instead of calling `SeekGE`.
 
-### pebble-168 — Let the caller bound or filter the work of a positioning call
-Lens: storage-engine · Source: Pebble
-Principle: Do not make a seek primitive loop until it finds something "interesting". Return the raw position and let the caller filter, or accept a soft limit and return "paused at limit" so the caller can interleave or stop.
-Why it is faster: A primitive that skips invisible or deleted entries internally can walk a long dead region that the caller did not care about. Repeated calls over the same region then become O(N^2). A per-call limit makes coordinated or budgeted iteration linear. Returning raw positions lets callers that accept "nothing here" use the result immediately.
-Applies elsewhere: Web / backend: cursor APIs that return a "continue token" after scanning N items even when none matched, so one request is never unbounded. • Data / databases: tombstone-heavy scans with a scan budget, and ORM finders that apply soft-delete filters lazily. • Native / systems: packet parsers that return raw frames and let consumers skip types, and schedulers with budgeted iteration.
-Watch out: callers now handle more states (paused, invisible). An API that is easy to misuse can turn a performance fix into a correctness bug.
-Seen in Pebble: 639dfcee1d 2021-03-13 `SeekGEWithLimit`, `SeekLTWithLimit`, `NextWithLimit` and `PrevWithLimit` return `IterAtLimit`. They were added for coordinated iteration over a lock table full of deleted intents. • a07efd967a 2022-05-18 `keyspan.SeekGE`/`SeekLE` no longer step until a visible span appears. The caller filters and can use the empty span directly.
-
 ### pebble-169 — Cache the current covering range, and open each per-file sub-iterator at most once
 Lens: storage-engine · Source: Pebble
 Principle: While scanning sorted points against a list of ranges, keep the current range and reuse it while it still contains the next key. Open each auxiliary per-file iterator only when needed, never twice, and share it between consumers.
@@ -889,14 +841,6 @@ Why it is faster: This does not speed anything up directly. It is what makes agg
 Applies elsewhere: Web / backend: randomly bypass caches or memoization in test builds and compare results. • Native / systems: fuzz flags that switch off SIMD or specialized kernels, and chaos toggles for connection reuse. • Data / databases: randomly disable plan shortcuts such as index-only scans or constant folding in test runs.
 Watch out: the randomization has to be compiled out of production builds, and seeded so failures can be reproduced.
 Seen in Pebble: d1b2f64e9e 2020-10-21 The seek-using-next optimization is switched off at random under invariants builds to keep tests honest. • 25e0afe2fe 2026-05-15 `SetOptions` randomly skips its no-rebuild fast path and iterator reuse under invariants. This followed e7ad94231f 2026-05-12, a bug that the fast path had masked.
-
-### pebble-173 — Use the cheapest clock that answers the question
-Lens: observability · Source: Pebble
-Principle: For durations and latency measurements, read a raw monotonic counter rather than the full wall clock.
-Why it is faster: A wall-clock read that also captures a monotonic component does more work than a single monotonic nanosecond read. Instrumented hot paths may read the clock several times per operation, so halving that cost matters.
-Applies elsewhere: Web / backend: use `performance.now()` or `process.hrtime` instead of `Date` in JS timing. • Native / systems: `CLOCK_MONOTONIC(_COARSE)` or TSC reads for histograms, and `Instant` in Rust. • Embedded: a free-running hardware timer counter instead of an RTC read.
-Watch out: a monotonic value cannot be converted to wall time for logs. Coarse clocks lose resolution for very short intervals.
-Seen in Pebble: ddcd530162 2024-11-04 `time.Now` was replaced with `crtime.NowMono` across production code. It is about 2x faster.
 
 ### pebble-174 — Benchmark the whole path, keep benchmarks quiet, and revert on evidence
 Lens: observability · Source: Pebble

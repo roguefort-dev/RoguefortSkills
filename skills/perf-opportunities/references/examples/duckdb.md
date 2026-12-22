@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (36 cards)
+# Before/after examples for duckdb cards (41 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -56,6 +56,25 @@ for i in k..n:
         h.top = a[i]; sift_down(h)
 return sorted(h)
 // best for small k; input arriving worst-first makes every row enter the heap
+```
+
+## duckdb-008 — Spend a few cycles on hash quality to avoid long probe chains
+
+### Generic form
+Before:
+```text
+function bucket(color):
+    r = (color >> 16) & 31; g = (color >> 8) & 31; b = color & 31
+    return r << 10 | g << 5 | b          # similar colours collide
+```
+After:
+```text
+function bucket(color):
+    x = color
+    x ^= x >> 16; x *= ODD_CONST_1
+    x ^= x >> 15; x *= ODD_CONST_2
+    x ^= x >> 16
+    return x & (TABLE_SIZE - 1)
 ```
 
 ## duckdb-014 — Update state incrementally as a window slides instead of recomputing it
@@ -380,6 +399,27 @@ for row in rows:
 // do not rewrite when the cast loses information
 ```
 
+## duckdb-048 — Stop as soon as the answer is determined
+
+### Generic form
+Before:
+```text
+count = 0
+for file in files:
+    for match in search(file):        # still scans everything
+        count += 1
+return count > 0
+```
+After:
+```text
+parallel for file in files:
+    if quit_flag: stop
+    if search(file, limit = 1) found something:
+        quit_flag = true
+        stop
+return quit_flag
+```
+
 ## duckdb-049 — Evaluate each later step only on the rows still undecided
 
 ### Generic form
@@ -493,6 +533,24 @@ dictionary data:
     for each row: if pass[code[row]]: emit row
 ```
 
+## duckdb-079 — Bump-allocate same-lifetime objects from an arena and free them all at once
+
+### Generic form
+Before:
+```text
+for each object of the request: p = heap_allocate(size)
+at request end: for each object: free(p)
+```
+After:
+```text
+alloc(arena, size):
+    p = align(arena.next)
+    if p + size > arena.end: return allocate_from_new_block(arena, size)
+    arena.next = p + size
+    return p
+at request end: release the arena's blocks    // no per-object free
+```
+
 ## duckdb-080 — Use fixed-size slab allocators and block pools for uniform objects
 
 ### Generic form
@@ -511,6 +569,35 @@ get():
 put(p):
     i = (p - slab) / OBJECT_SIZE
     set bit i of free
+```
+
+## duckdb-082 — Start small, grow geometrically, and pre-size when the size is known
+
+### Generic form
+Before:
+```text
+out = empty array
+for x in input: out.append(f(x))              // regrows and copies as it goes
+```
+After:
+```text
+out = empty array with capacity reserved for input.count
+for x in input: out.append(f(x))              // one allocation, no copies
+```
+
+## duckdb-084 — Build outputs at their final size, in their final place
+
+### Generic form
+Before:
+```text
+tmp = allocate(max_size)
+n = encode(input, tmp)
+out = allocate(n); copy(out, tmp, n); free(tmp)
+```
+After:
+```text
+out = caller_get_buffer(known_size)    # caller may supply its own memory
+encode(input, out)
 ```
 
 ## duckdb-095 — Replace unpredictable branches with arithmetic (predication)

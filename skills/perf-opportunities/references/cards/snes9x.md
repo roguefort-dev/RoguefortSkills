@@ -1,4 +1,4 @@
-# Snes9x — technique cards (132)
+# Snes9x — technique cards (122)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -106,14 +106,6 @@ Applies elsewhere: calling `sched_yield()` before a spin-lock in user space. Flu
 Watch out: —
 Seen in Snes9x: With “sync every frame” enabled, GTK's OpenGL `gl_swap` now calls `usleep(0); glXWaitX();` before `glFinish()`, which some drivers implement as a busy loop. f582cb26 2010-12 “Yield before glFinish to lighten load with frame sync. Helps cases where glFinish is a busy loop.”
 
-### snes9x-019 — Maintain aggregates incrementally instead of rescanning
-Lens: memory-layout · Source: Snes9x
-Principle: If a comparator or query recomputes a count by scanning the whole collection, a sort or save becomes O(n² log n). Keep a side map of counts and update it on every insert and erase, so each query is a lookup.
-Why it is faster: —
-Applies elsewhere: keep a running count per category in an e-commerce cart, maintain per-key counters next to a database table, or track per-bucket sizes in a custom allocator.
-Watch out: —
-Seen in Snes9x: `ConfigFile::GetSectionSize` iterated over every entry with `strncasecmp`. It was called from the `section_then_key_less` comparator used to sort output. A `sectionSizes` map is now incremented and decremented in `LoadFile`, `SetString`, `DeleteKey` and `DeleteSection`, and `GetSectionSize` returns from it. 851839cd 2010-09 “faster config file saving”
-
 ### snes9x-020 — Reconfigure an OS resource in place instead of recreating it
 Lens: platform · Source: Snes9x
 Principle: Destroying and recreating a heavyweight handle (a window, GL context binding, socket or device) costs far more than changing its properties. Use the update API when one exists.
@@ -177,14 +169,6 @@ Why it is faster: —
 Applies elsewhere: undo history in editors, incremental VM or container checkpoints, game replay and rollback netcode, delta-encoded telemetry.
 Watch out: —
 Seen in Snes9x: The new `StateManager` (rewind, based on SSNES code by Themaister) freezes state into `in_state`. `generate_delta` pushes `(i << 32) | xor_` for each differing `uint32` into a `uint64_t` ring sized with `nearest_pow2_size`, then swaps the `tmp_state`/`in_state` pointers. `pop()` XORs records back until it reaches the 0 sentinel. 486cde43 2012-03 “Win32: add rewind support” • Also seen in Snes9x (snes9x-156): `StateManager::generate_delta()` compares 32-bit words of the serialized state and pushes `buffer[top_ptr] = (i << 32) | xor_` into a `uint64_t` ring masked by `buf_size_mask` (from `nearest_pow2_size`). `pop()` applies `tmp_state[addr] ^= xor_` back to the sentinel. `push()` swaps the `tmp_state`/`in_state` buffers instead of copying. current code: statemanager.cpp 8e1b726b
-
-### snes9x-028 — Sample input as late as possible in the frame
-Lens: scheduling · Source: Snes9x
-Principle: Where the main loop yields to read input decides how stale that input is when the next frame is computed. Break out right after the frame's output is complete, not at the start of the next frame. User actions then reach the screen one frame sooner at no compute cost.
-Why it is faster: —
-Applies elsewhere: game engines polling input just before simulation, not at the top of a long frame. VR late-latching of head pose. Audio plugins reading parameter changes per block, not per buffer.
-Watch out: —
-Seen in Snes9x: `S9xDoHEventProcessing` set `SCAN_KEYS_FLAG` (which exits `S9xMainLoop` to poll input) when the frame counter wrapped. It now sets it right after `S9xEndScreenRefresh()` at the start of VBlank (the “Brunnis lag fix”). 10e0ef00 2017-11 “Change where we break S9xMainLoop/Scan for input ("Brunnis lag fix")”
 
 ### snes9x-029 — Force a GPU sync after present, touching as little data as possible
 Lens: scheduling · Source: Snes9x
@@ -315,12 +299,12 @@ Watch out: —
 Seen in Snes9x: GTK enabled PBOs by default on GL ≥ 1.5 and switched to `glMapBufferRange(..., GL_WRITE_ONLY | GL_MAP_INVALIDATE_BUFFER_BIT)` on GL ≥ 3.0. In the win32 `COpenGL::Render`, the PBO had been mapped `GL_READ_WRITE`, which made OpenGL with the NTSC filter slow. It is now mapped `GL_WRITE_ONLY`, and the texture internal format changed from `GL_RGB` to `GL_RGBA`. ffdf886a 2018-11 “GTK+: GL: Use PBOs by default, disable on GL < 1.5” · 175b9baf 2019-01 “GTK+: OpenGL: Use MapBufferRange on GL >= 3.0.” · df9e37d7 2019-02 “win32: Fix poor performance with OpenGL/snes_ntsc.”
 
 ### snes9x-051 — Wrap an existing buffer instead of copying into a library object
-Lens: memory-layout · Source: Snes9x
+Lens: memory-layout · Source: Snes9x · Also: Mesen2
 Principle: Many graphics APIs can build an image object over memory you already own, given a pointer, format and stride. Wrapping the frame buffer that way removes a per-frame allocation, a conversion pass and a copy.
 Why it is faster: —
 Applies elsewhere: `cairo_image_surface_create_for_data`, `new ImageData(clampedArray, w, h)` on the web, `CGBitmapContextCreate` over app memory, NumPy views over a C buffer.
 Watch out: —
-Seen in Snes9x: The GTK software driver converted each frame to 24-bit with `S9xConvert` into a reallocated buffer behind a `GdkPixbuf`, then drew it with `gdk_cairo_set_source_pixbuf`. It now calls `cairo_image_surface_create_for_data((unsigned char *) src, CAIRO_FORMAT_RGB16_565, width, height, src_pitch)` on the emulator's buffer and draws that surface. f1b508de 2018-10 “GTK+: Faster cairo software output path.”
+Seen in Snes9x: The GTK software driver converted each frame to 24-bit with `S9xConvert` into a reallocated buffer behind a `GdkPixbuf`, then drew it with `gdk_cairo_set_source_pixbuf`. It now calls `cairo_image_surface_create_for_data((unsigned char *) src, CAIRO_FORMAT_RGB16_565, width, height, src_pitch)` on the emulator's buffer and draws that surface. f1b508de 2018-10 “GTK+: Faster cairo software output path.” • Also seen in Mesen2 (mesen2-133): The software renderer's `SimpleImageViewer` used `context.DrawImage(Source, ...)`. It now issues `context.Custom(new DrawOperation(this))`. The operation calls `_bitmap.InstallPixels(info, lockedBuffer.Address)` and draws through Skia directly with `canvas.DrawBitmap`, choosing nearest-neighbour or high-quality filtering for each draw. f7f9ce76 2024-09 “UI: Improved software renderer performance”
 
 ### snes9x-052 — Poll a GPU fence instead of blocking on glFinish
 Lens: concurrency · Source: Snes9x
@@ -345,14 +329,6 @@ Why it is faster: —
 Applies elsewhere: computing a thumbnail while decoding, writing a checksum while serializing, writing both mip level 0 and 1 in a single compute shader.
 Watch out: —
 Seen in Snes9x: Blargg's NTSC filter wrote half-height output, and a second loop in `RenderBlarggNTSC` walked it bottom-up to double lines and darken alternates. A new `snes_ntsc_blit_scanlines` uses `PIXEL_OUT(x)` to write `line_outa[x] = value; line_outb[x] = value - (value >> snes_ntsc_scanline_offset & snes_ntsc_scanline_mask);` in one pass. GTK adopted it first, then win32. 61cced47 2018-11 “GTK+: Use root snes_ntsc implementation.” · df9e37d7 2019-02 “win32: Fix poor performance with OpenGL/snes_ntsc.”
-
-### snes9x-055 — Split image filters into row bands with halo rows
-Lens: concurrency · Source: Snes9x
-Principle: Give each thread a horizontal band of the image so a neighborhood filter scales across cores. Each band must read a few rows beyond its edges (a halo) but write only its own rows, otherwise the seams come out wrong. Size output offsets by the vertical scale factor, and keep the join logic in one shared wait helper.
-Why it is faster: —
-Applies elsewhere: tiled convolution in image editors, parallel video scalers, GPU compute tiles with shared-memory aprons.
-Watch out: —
-Seen in Snes9x: `internal_threaded_filter` in `gtk_display.cpp` computed destination offsets from `coverage * yscale`, and three copies of the busy-wait loop became `wait_for_jobs_to_complete()` (polling with `sched_yield`). For multithreaded runs, `xBRZ` converts `height + 4` rows starting two rows above the band and scales rows `2..height+2`, so each band has context across the seam. 93a99a48 2019-01 “GTK+: Fix threaded filters.” · 70484ba6 2019-03 “GTK: Fix xBRZ scaler when multithreading enabled.”
 
 ### snes9x-057 — Parse in a single pass instead of a chain of filter passes
 Lens: algorithms · Source: Snes9x
@@ -402,14 +378,6 @@ Applies elsewhere: any C++ factory function returning a string, vector or buffer
 Watch out: —
 Seen in Snes9x: `canonicalize()` in `shaders/shader_helpers.cpp` returned `std::move(filename_string)`. It now returns `filename_string`. 0e559cd0 2019-01 “Don't use move on return value.”
 
-### snes9x-063 — Replace a periodic modulo with a counter that resets
-Lens: branching-fast-paths · Source: Snes9x
-Principle: If a counter is only ever incremented in one place, "every Nth time" can be tested with `++n == N` followed by `n = 0`, not with `n % N == 0`. That turns an integer division into a compare. The saving is large on CPUs that have no hardware divide.
-Why it is faster: —
-Applies elsewhere: logging or metrics every N requests, flushing a batch every N items, a "once per second" check in a frame loop on a microcontroller.
-Watch out: —
-Seen in Snes9x: `S9xStartScreenRefresh` in gfx.cpp computed rendered-FPS statistics with `++IPPU.FrameCount % Memory.ROMFramesPerSecond == 0`. Because the counter is reset to 0 inside that branch, it now uses `++IPPU.FrameCount == (uint32)Memory.ROMFramesPerSecond`. The commit message names pre-ARMv7 cores, which have no divide instruction. 305cafc8 2022-02 “gfx: Use simpler equality test for IPPU.FrameCount”
-
 ### snes9x-064 — Use count-leading-zeros instead of a shift loop to normalise
 Lens: branching-fast-paths · Source: Snes9x
 Principle: Normalising a fixed-point number (shifting left until the top bit is set and counting the shifts) is a data-dependent loop. A single count-leading-zeros instruction gives the shift amount directly, so the operation becomes constant-time and branch-free.
@@ -450,14 +418,6 @@ Applies elsewhere: reading an HTTP body of unknown length, slurping stdin, decom
 Watch out: —
 Seen in Snes9x: The UPS patcher in memmap.cpp did `new uint8[8 * 1024 * 1024]` for every patch it tried. It now calls `ReadStreamUntilEOF`, which fills a 4 KB stack buffer and appends it to a `std::vector`. The eight `delete[] data; return false;` exits became plain returns. 08bf7a86 2023-02 “Don't allocate 8MB for patching.”
 
-### snes9x-069 — Keep long-lived buffers alive across UI events
-Lens: allocation · Source: Snes9x
-Principle: Tearing down and rebuilding large buffers or GPU resources whenever a dialog opens or a setting changes costs time and can stall the frame. Keep them alive, and recreate only the part whose inputs actually changed.
-Why it is faster: —
-Applies elsewhere: rebuilding only a font atlas instead of the whole GL context when font size changes, keeping canvas buffers across modal dialogs, reallocating a texture only when its size changes.
-Watch out: —
-Seen in Snes9x: In win32/wsnes9x.cpp, opening some dialogs called `S9xGraphicsDeinit(); S9xGraphicsInit();`. Those calls were removed. In the Qt port, changing the OSD message mode or font size called `recreateCanvas()`, which rebuilt the whole OpenGL/Vulkan canvas. It now calls the new `recreateUIAssets()`, which only reinitialises ImGui with the new font. The Vulkan `Texture::from_buffer` only calls `destroy()`/`create()` when `width`/`height` differ from the existing image. 6e738950 2023-11 “win32: Don't realloc graphics buffers when dialog shown.” · 8bb1e774 2023-07 “UI element resize without canvas recreate...” · 259dfd07 2022-06 “Vulkan support.”
-
 ### snes9x-070 — Load independent assets in parallel
 Lens: concurrency · Source: Snes9x · Also: H2O, Kafka, Filament
 Principle: If a pipeline needs N files that do not depend on each other, start every read or compile at once and join on the results. Start-up time then approaches the slowest single item, not the sum of all of them.
@@ -465,14 +425,6 @@ Why it is faster: —
 Applies elsewhere: `Promise.all` over fetches, compiling shader variants on a thread pool at game start, parallel module loading in a bundler.
 Watch out: —
 Seen in Snes9x: `SlangPreset::load_preset_file` in vulkan/slang_preset.cpp called `shader.load_file()` on each pass one after another. It now starts `std::async(std::launch::async, ...)` for each pass and ANDs the `future.get()` results together. 8e38e14e 2023-02 “Vulkan/Slang: Load shader files asynchronously.” • Also seen in H2O (h2o-100): 59df385f27 2017-11-21 "Parallel http join" in the mruby layer. • d99c4be20b 2017-11-30 A channel class and a task method for parallel processing in mruby. • Also seen in Kafka (kafka-109): e1ff387605 2025-07-14 `DelayedRemoteFetch` launches remote reads for all tiered partitions of a fetch and completes when all are done, cancelling the rest on expiry. • be368b3b6a 2025-12-03 `onPartitionsDeleted` collects offset-deletion and share-state futures into one list and waits once instead of two sequential `allOf().get()`. • Also seen in Filament (filament-062): 2bca33f53 2019-11-15 Decodes PNG and JPEG textures in jobs, going from 290 ms to 110 ms. • 96c770ad9 2020-05-29 Computes vertex tangent frames in jobs. • 4567b01c1 2021-01-29 Generates shader variants in parallel; the minifier became a per-task object instead of shared members. • Also seen in Filament (filament-074): 1a6e3ec88 2022-03-25 Collects pending links and issues them together when the next render pass begins. • 5a14fb4b5 2026-01-08 Prewarms the pipeline cache on compiler threads with default raster state, using dynamic rendering and dynamic vertex input so that the result can be reused.
-
-### snes9x-071 — Move blocking output onto its own thread
-Lens: concurrency · Source: Snes9x
-Principle: A blocking `write()` to a device stalls the producer until the device drains. Put the device writes on a dedicated consumer thread that waits on a condition variable. The producer then only appends to a buffer under a short lock and never blocks on I/O.
-Why it is faster: —
-Applies elsewhere: async loggers, a serial or UART TX thread on embedded Linux, a network sender thread that decouples a game loop from socket back-pressure.
-Watch out: —
-Seen in Snes9x: The Unix OSS sound path in unix/unix.cpp gained `S9xAudioOutput`. When threaded, `Write()` appends to `m_Buffering` under a mutex and signals `m_hasBuffer`. The thread swaps the buffer out and calls `WriteImpl`, which loops on `write(m_FD, ...)`. `GetFreeBufferSize()` still feeds dynamic rate control. e2c1abb7 2020-08 “audio output thread”
 
 ### snes9x-072 — Run the hot loop on a dedicated thread and send commands to it
 Lens: concurrency · Source: Snes9x
@@ -603,12 +555,12 @@ Watch out: —
 Seen in Snes9x: In qt/src/EmuCanvasQt.cpp, a new `QImage` was built over `output_data.buffer` each frame. Now `qimage` is recreated only when width, height or format differ. Each row is copied into `qimage.bits()` with `memcpy`, respecting the source `bytes_per_line`. 03c9a10c 2023-08 “Qt: Use copy for software output path.”
 
 ### snes9x-090 — Use a vectorised library for pixel-format conversion
-Lens: simd · Source: Snes9x
+Lens: simd · Source: Snes9x · Also: mGBA
 Principle: Colour-space conversions such as RGB565 to planar YUV are simple per-pixel arithmetic over large buffers. A SIMD-optimised library does them several times faster than a scalar loop. Detect it at build time and keep the scalar path as a fallback.
 Why it is faster: —
 Applies elsewhere: libyuv in WebRTC and camera pipelines, sharp/libvips for image resizing, using ffmpeg's swscale instead of hand-written loops.
 Watch out: —
-Seen in Snes9x: The X11 port added the Xvideo I420 format. If configure finds `libyuv.h` (`-DUSE_LIBYUV`), x11.cpp converts each frame with `libyuv::RGB565ToI420(...)`. Otherwise it uses `rgb565ToRgb24` plus `rgb24ToI420`, which use integer coefficients (`(66*r + 129*g + 25*b) >> 8`). bd996da4 2021-11 “Add I420 Xvideo image format support, with both libyuv hardware acceleration and software conversion support.”
+Seen in Snes9x: The X11 port added the Xvideo I420 format. If configure finds `libyuv.h` (`-DUSE_LIBYUV`), x11.cpp converts each frame with `libyuv::RGB565ToI420(...)`. Otherwise it uses `rgb565ToRgb24` plus `rgb24ToI420`, which use integer coefficients (`(66*r + 129*g + 25*b) >> 8`). bd996da4 2021-11 “Add I420 Xvideo image format support, with both libyuv hardware acceleration and software conversion support.” • Also seen in mGBA (mgba-066): SDL 1.2 software output renders unscaled and calls `pixman_image_composite32` with a nearest-neighbour transform into the surface. 1af7b5634 2015-03 “SDL: Use pixman for software scaling”
 
 ### snes9x-092 — Replace a huge unrolled switch with compact rules, then force inlining
 Lens: compiler-build · Source: Snes9x
@@ -657,14 +609,6 @@ Why it is faster: —
 Applies elsewhere: gamepad polling in browser games, 1 kHz USB mouse polling, sensor sampling ahead of a control loop.
 Watch out: —
 Seen in Snes9x: In qt/src/EmuApplication.cpp, `poll_input_timer->setInterval(4)` became `setInterval(1)`. 2462dc98 2026-06 “Qt: Poll joysticks more often.”
-
-### snes9x-098 — Look up once and reuse the result
-Lens: memory-layout · Source: Snes9x
-Principle: Calling `map.find(key)` several times on the same path repeats the hash or tree walk each time. Look up once and keep the result in a local. When writing, insert directly instead of finding and then assigning.
-Why it is faster: —
-Applies elsewhere: repeated `dict[key]` access in Python hot loops, repeated `Map.get` in JS, repeated DOM queries.
-Watch out: —
-Seen in Snes9x: In controls.cpp, `S9xReportPointer` and `S9xReportAxis` called `keymap.find(id)->second` three or four times each. They now do `auto mapping = keymap.find(id)->second;` once. The mapping setter uses `keymap.insert({id, mapping})`. eb949b47 2026-09 “controls: Reduce number of map lookups.”
 
 ### snes9x-099 — Swap the whole dispatch table when a mode bit changes
 Lens: branching-fast-paths · Source: Snes9x
@@ -730,14 +674,6 @@ Applies elsewhere: copy-on-write page tables; separate fast paths for loads and 
 Watch out: —
 Seen in Snes9x: `CMemory` holds `Map[]` and `WriteMap[]`. `map_WriteProtectROM()` points ROM blocks at `MAP_NONE` in `WriteMap`, so `S9xSetByte` drops ROM writes through the same tag test. current code: memmap.h, memmap.cpp (map_WriteProtectROM), getset.h (S9xSetByte)
 
-### snes9x-110 — Apply bank switches by rewriting the page table
-Lens: laziness · Source: Snes9x
-Principle: When a control register remaps memory, update the affected page-table entries at that moment. Accesses never have to consult the bank register, and the cost lands on rare writes instead of frequent reads.
-Why it is faster: —
-Applies elsewhere: swapping a handler pointer when a feature flag flips instead of testing the flag per request; remapping a ring buffer's views on resize.
-Watch out: —
-Seen in Snes9x: `S9xSA1SetBWRAMMemMap()` loops over banks and sets `SA1.Map[c + 6]`/`[c + 7]` (and `WriteMap`) to `MAP_BWRAM` or `MAP_BWRAM_BITMAP2`. It also recomputes `SA1.BWRAM` once. `S9xSetSA1MemMap()` does the same for ROM banks. current code: sa1.cpp (S9xSA1SetBWRAMMemMap, S9xSetSA1MemMap)
-
 ### snes9x-111 — Classify by bit tests instead of range comparisons
 Lens: branching-fast-paths · Source: Snes9x
 Principle: When the region boundaries line up with bit patterns, classify an address with a few AND masks (and an add that turns a range into one bit) instead of a table or chained range comparisons. This keeps the code small, inlinable and free of memory loads.
@@ -769,14 +705,6 @@ Why it is faster: —
 Applies elsewhere: cooperative schedulers with time slices; a game engine that runs N physics substeps per frame; batching GPU command submission.
 Watch out: —
 Seen in Snes9x: After each main-CPU instruction, `S9xSA1MainLoop()` runs the SA-1 in a loop `for (; SA1.Cycles < cycles && ...;)` with `cycles = CPU.Cycles * 3`. The 1.52 code ran a fixed 3 instructions per call. The SuperFX runs one per-scanline budget per call: `FxEmulate(... SuperFX.speedPerLine ...)` from the H-event handler. current code: sa1cpu.cpp (S9xSA1MainLoop), fxemu.cpp (S9xSuperFXExec), cpuexec.cpp 56af48c0
-
-### snes9x-117 — Detect idle spin loops and skip to the next event
-Lens: branching-fast-paths · Source: Snes9x
-Principle: Programs often busy-wait by re-reading a memory location in a tight loop. Recognize a backward branch that returns to an instruction which read RAM and wrote nothing, and fast-forward time to the next scheduled event instead of executing the loop.
-Why it is faster: —
-Applies elsewhere: OS idle detection that halts the CPU in a spin-wait; VM hypervisors that trap PAUSE/HLT loops; replacing a polling loop with a blocking wait.
-Watch out: —
-Seen in Snes9x: In the 1.52 import, under `CPU_SHUTDOWN`: `S9xGetByte` recorded `CPU.WaitAddress = CPU.PBPCAtOpcodeStart` when reading a RAM block, and every `S9xSetByte` cleared it. The `bOP` branch macro called `CPUShutdown()`. When `Registers.PBPC == CPU.WaitAddress` was hit repeatedly, that function set `CPU.Cycles = CPU.NextEvent` and ran the APU. An SA-1 variant set `SA1.Executing = FALSE`. code at d1666860: cpuops.cpp (CPUShutdown), cpumacro.h (bOP), getset.h (WaitAddress)
 
 ### snes9x-118 — Compile one source file twice with renamed symbols
 Lens: compiler-build · Source: Snes9x
@@ -978,14 +906,6 @@ Applies elsewhere: cron-like schedulers that test `tick % interval`; LFOs sharin
 Watch out: —
 Seen in Snes9x: `SPC_DSP::run_counters()` just decrements `m.counter` over `simple_counter_range` (30720). Envelope code calls `read_counter(rate)` = `((unsigned) m.counter + counter_offsets[rate]) % counter_rates[rate]`, with the 32-entry rate and offset tables. current code: apu/bapu/dsp/SPC_DSP.cpp
 
-### snes9x-154 — Wraparound ring buffer with split block copies
-Lens: io · Source: Snes9x
-Principle: For a producer/consumer FIFO, copy at most two contiguous runs per operation (up to the end of the array, then from the start) with `memcpy`, instead of moving elements one at a time with a modulo per element.
-Why it is faster: —
-Applies elsewhere: audio callbacks pulling from a ring; network socket buffers; lock-free SPSC queues in embedded firmware.
-Watch out: —
-Seen in Snes9x: `Resampler::pull()` does `memcpy(dst, buffer + start, min(num_samples, first_block_size) * 2); if (num_samples > first_block_size) memcpy(dst + first_block_size, buffer, ...);`, and `add_silence`/`push` work the same way. `S9xAPUEndScanline()` forwards samples only after `space_filled() >= APU_SAMPLE_BLOCK` (48). current code: apu/resampler.h, apu/apu.cpp
-
 ### snes9x-157 — Skip unchanged input with a shadow copy
 Lens: laziness · Source: Snes9x
 Principle: Keep a copy of the previous input frame. Compare it word by word and regenerate output only where the input changed. Static regions cost one compare per word.
@@ -1047,8 +967,8 @@ Lens: concurrency · Source: Snes9x · Also: ares
 Principle: Split an image filter into horizontal bands and run them on a persistent thread pool. Give each band the extra neighbour rows it reads, and keep stateful filters single-threaded. The pool is created once and reused every frame.
 Why it is faster: —
 Applies elsewhere: tile-parallel image processing in photo editors; parallel video scaling (FFmpeg slice threads); map/reduce over row ranges.
-Watch out: —
-Seen in Snes9x: `internal_threaded_filter()` in `gtk/src/gtk_display.cpp` queues `num_threads` jobs with `job_height = height / num_threads & ~3` on a `threadpool`, and skips threading for NTSC ("has internal state"). `xbrz::scale(..., yFirst, yLast)` takes a row range, so `win32/render.cpp` runs it on several threads. current code: gtk/src/gtk_display.cpp, gtk/src/threadpool.cpp, filter/xbrz.cpp, win32/render.cpp • Also seen in ares (ares-012): The XShm video driver's `refresh()` scaling loop got `#pragma omp parallel for` over `y`, and the build added `-fopenmp`. The changelog reports 101 to 111 fps at 4x scale. fc8eba133 2015-05 “Update to v094r18 release.”
+Watch out: Scale each band's output offset by the vertical scale factor.
+Seen in Snes9x: `internal_threaded_filter()` in `gtk/src/gtk_display.cpp` queues `num_threads` jobs with `job_height = height / num_threads & ~3` on a `threadpool`, and skips threading for NTSC ("has internal state"). `xbrz::scale(..., yFirst, yLast)` takes a row range, so `win32/render.cpp` runs it on several threads. current code: gtk/src/gtk_display.cpp, gtk/src/threadpool.cpp, filter/xbrz.cpp, win32/render.cpp • Also seen in ares (ares-012): The XShm video driver's `refresh()` scaling loop got `#pragma omp parallel for` over `y`, and the build added `-fopenmp`. The changelog reports 101 to 111 fps at 4x scale. fc8eba133 2015-05 “Update to v094r18 release.” • Also seen in Snes9x (snes9x-055): `internal_threaded_filter` in `gtk_display.cpp` computed destination offsets from `coverage * yscale`, and three copies of the busy-wait loop became `wait_for_jobs_to_complete()` (polling with `sched_yield`). For multithreaded runs, `xBRZ` converts `height + 4` rows starting two rows above the band and scales rows `2..height+2`, so each band has context across the seam. 93a99a48 2019-01 “GTK+: Fix threaded filters.” · 70484ba6 2019-03 “GTK: Fix xBRZ scaler when multithreading enabled.”
 
 ### snes9x-165 — Optional hand-written assembly backends behind build flags
 Lens: platform · Source: Snes9x

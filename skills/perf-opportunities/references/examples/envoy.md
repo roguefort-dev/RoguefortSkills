@@ -1,7 +1,69 @@
-# Before/after examples for envoy cards (8 cards)
+# Before/after examples for envoy cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
+
+## envoy-005 — Recognize keys from a fixed vocabulary with a precompiled decision structure
+
+### Generic form
+Before:
+```text
+for i in 0..K:
+    if s == key[i]: return i
+return none
+```
+After:
+```text
+switch len(s):
+    case 4: switch s[0]:
+        case "h": return HOST if s == "host" else none
+        case "d": return DATE if s == "date" else none
+    case 12: return CONTENT_TYPE if s == "content-type" else none
+    ...                            // one case per length, generated
+    default: return none
+```
+
+## envoy-044 — Embed bookkeeping in the object: intrusive links, intrusive refcounts, one block per object
+
+### Generic form
+Before:
+```text
+create(size):
+  data   = allocate_aligned(64, size)
+  header = allocate(size_of(Header))  // second allocation
+  header.count = 1; header.data = data
+  return header
+```
+After:
+```text
+create(size):
+  base   = allocate_aligned(64, 64 + size)
+  header = base                       // size_of(Header) <= 64
+  header.count = 1
+  return base + 64                    // still 64-byte aligned
+header_of(data): return data - 64
+```
+
+## envoy-072 — Recycle instead of reallocating: scratch buffers, free lists and bounded pools
+
+### Generic form
+Before:
+```text
+per packet:
+  units = []                      # grows by reallocation
+  split(packet, units)
+  ...
+  free(units)
+```
+After:
+```text
+ctx.units.count = 0               # capacity retained
+per packet:
+  split(packet, ctx.units)        # reallocates only if capacity is short
+  ...
+  ctx.units.count = 0
+at close: free(ctx.units)
+```
 
 ## envoy-091 — For a handful of entries, use a linear MRU vector instead of a hash-based LRU
 
@@ -24,6 +86,24 @@ if i not found:
     recent[i] = (key, make(key))
 rotate recent[0..i] right by one     // entry i moves to the front
 return recent[0].value
+```
+
+## envoy-136 — Don't make per-operation system queries whose answer nobody uses
+
+### Generic form
+Before:
+```text
+is_repo = exists(dir + "/.git")
+size = metadata(file).size
+if use_git_rules and require_repo and not is_repo: skip_git_rules()
+if size_limit is set and size > size_limit: skip(file)
+```
+After:
+```text
+if use_git_rules and require_repo and not exists(dir + "/.git"):
+    skip_git_rules()
+if size_limit is set and metadata(file).size > size_limit:
+    skip(file)
 ```
 
 ## envoy-145 — Weighted round robin with an earliest-deadline-first heap

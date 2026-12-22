@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (13 cards)
+# Before/after examples for netty cards (16 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -80,6 +80,41 @@ for item in batch:
 // read again after a slow step or every few dozen items
 ```
 
+## netty-030 — Track which items have pending work instead of scanning all of them
+
+### Generic form
+Before:
+```text
+for i in 0..n:                     // every slot, every pass
+    if dirty[i]: dirty[i] = false; process(i)
+```
+After:
+```text
+mark(i): bits[i/64] |= 1 << (i mod 64)
+for w in 0..n/64:
+    x = bits[w]; bits[w] = 0
+    while x != 0:
+        process(w*64 + lowest_set_bit(x))    // slot order preserved
+        x = x & (x-1)
+```
+
+## netty-040 — Keep ASCII protocol text as bytes, not as wide strings
+
+### Generic form
+Before:
+```text
+text = decode_as_text(path_bytes)     # validates, may allocate
+write(output, encode(text))
+```
+After:
+```text
+if platform stores paths as bytes:
+    write(output, path_bytes)
+else:
+    write(output, encode(decode_as_text(path_bytes)))
+# invalid text is now preserved instead of being replaced
+```
+
 ## netty-046 — Grow geometrically, cap the step, and use the slack you already have
 
 ### Generic form
@@ -136,6 +171,30 @@ for (i=0;i<TOTAL_MODES;i++)
 if (error)
    *error = CELT_BAD_ARG;
 return NULL;
+```
+
+## netty-061 — Damp grow/shrink and create/destroy oscillation with hysteresis
+
+### Generic form
+Before:
+```text
+on_empty(c):
+  destroy(c)                    # and create again on the next alloc
+```
+After:
+```text
+on_empty(c):
+  if c.expire == 0:             # not already waiting
+    c.expire = ROUNDS
+    note_retired_range(c.bucket)
+
+on_use(c): c.expire = 0
+
+every_heartbeat():
+  for c in retired containers:
+    c.expire -= 1
+    if c.expire == 0: destroy(c)
+# the container lives longer than before, by design
 ```
 
 ## netty-088 — Compare and hash byte strings a word at a time
