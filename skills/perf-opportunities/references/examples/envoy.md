@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (36 cards)
+# Before/after examples for envoy cards (38 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -270,6 +270,46 @@ function sampled(rng, percent):
     return rng.next() % 100 < percent
 // 4-8x at 0% or 100% with a three-shift generator, more with a costlier one
 // loses a little (0.9-0.95x) in between; the generator now advances only when drawn from
+```
+
+## envoy-033 — Update aggregates at coarse points, not on every mutation or event
+
+### Generic form
+Before:
+```text
+function on_event(events, value):
+    append(events, value)                 // a record per event, folded when somebody looks
+```
+After:
+```text
+function on_event(agg, value):            // agg starts as count 0, total 0, low infinity, high -infinity
+    agg.count += 1; agg.total += value
+    agg.low = min(agg.low, value)
+    agg.high = max(agg.high, value)
+// growth of the list and the later fold included: 3.6-4.0x for 100 events, 1.5-1.9x for 10,000
+// constant memory; single events are gone, so offer a detailed mode for debugging
+```
+
+## envoy-034 — Expire many entries with one timer armed for the oldest
+
+### Generic form
+Before:
+```text
+function touch(e, now):
+    cancel_timer(e.timer)
+    e.timer = start_timer(now + TTL, e)   // an ordered-tree update for each access
+```
+After:
+```text
+function touch(list, e, now):             // list in order of access, newest last
+    if list.empty(): start_timer(now + TTL)   // no timer runs while the list is empty
+    e.used = now
+    list.move_to_end(e)
+function on_timer(list, now):             // the only timer
+    while not list.empty() and list.first().used + TTL <= now: list.remove_first()
+    if not list.empty(): start_timer(list.first().used + TTL)
+// 1,000 accesses: 5.5x for 16 entries, 12x for 1,024
+// a scan of 16 entries at each tick is 6x faster still; needs the same TTL for all entries
 ```
 
 ## envoy-036 — Keep rarely-set sub-objects out of line and share one immutable default

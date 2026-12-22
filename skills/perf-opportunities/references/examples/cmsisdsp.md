@@ -1292,6 +1292,34 @@ while (blkCnt > 0U)
 
 ## cmsisdsp-016 — Choose a fixed-point intermediate format that stays in 32-bit registers
 
+### Generic form
+Before:
+```text
+function log2_frac(x):                       // x in [1, 2) as 1.31 in a 64-bit variable
+    y = 0; step = 2 ** 31                    // result as 0.32, also 64-bit
+    for k in 0..20:
+        x = floor(x * x / 2 ** 31)           // 64 x 64-bit product
+        if x >= 2 ** 32:
+            x = floor(x / 2)
+            y += step
+        step = step / 2
+    return floor(y / 2 ** 6)                 // shift back down to 0.26
+```
+After:
+```text
+function log2_frac(x):                       // x in [1, 2) as 2.30: fits in 32 bits, one bit of headroom
+    y = 0; step = 2 ** 25                    // result directly as 0.26
+    for k in 0..20:
+        x = floor(x * x / 2 ** 30)           // 32 x 32 -> high part
+        if x >= 2 ** 31:
+            x = floor(x / 2)
+            y += step
+        step = step / 2
+    return y
+// for CPUs with 32-bit registers. On a 64-bit CPU: 1.14x, and 0.61x where the compiler vectorises both
+// the narrower x loses one low bit per step: check the error over the whole input range
+```
+
 ### CMSIS-DSP 99dc566e 2021-09-22 · `Source/FastMathFunctions/arm_vlog_q31.c` · `arm_scalar_log_q31`
 Signal: a fixed-point routine that holds loop state and intermediate results in 64-bit variables even though only a single multiply per step actually needs a wide product.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/99dc566e (Apache-2.0)
@@ -1698,6 +1726,33 @@ while (blkCnt > 0)
 ```
 
 ## cmsisdsp-022 — Gather strided polyphase coefficients to vectorize interpolating filters
+
+### Generic form
+Before:
+```text
+function interpolate(state, coef, phases, taps, out):     // coef[p + k * phases]
+    for p in 0..phases:
+        s = 0
+        for k in 0..taps: s += state[k] * coef[p + k * phases]    // stride defeats vector loads
+        out[p] = s
+```
+After:
+```text
+function rearrange(coef, phases, taps):      // once, at construction
+    by_phase = []
+    for p in 0..phases:
+        for k in 0..taps: append(by_phase, coef[p + k * phases])
+    return by_phase
+function interpolate(state, by_phase, phases, taps, out):  // taps is a multiple of 8
+    for p in 0..phases:
+        s = fill(8, 0)
+        for k in 0..taps step 8:
+            s = mul_add(load(state, k, 8), load(by_phase, p * taps + k, 8), s)
+        out[p] = sum_lanes(s)
+// 3.2x for 8 taps, 7-10x for 16 to 32 taps
+// gathering coef[p + k * phases] with an 8-lane gather needs no second table, but gives only 1.3-1.5x
+// floating-point sums are added in another order: the last bits differ
+```
 
 ### CMSIS-DSP c0a597a5 2020-01-16 · `Source/FilteringFunctions/arm_fir_interpolate_f32.c` · `arm_fir_interpolate2_f32_mve`
 Signal: an upsampling FIR inner loop that multiplies contiguous state samples by coefficients read through a pointer advanced by the interpolation factor each tap, producing one output phase at a time.
@@ -2483,6 +2538,27 @@ acc1 = vecAddAcrossF32Mve(acc1Vec);
 
 ## cmsisdsp-033 — Vectorize mirrored-index loops pairing element k with element N-k
 
+### Generic form
+Before:
+```text
+for k in 0..n:                               // a has 2 * n values
+    out[k] = (a[k] + a[2 * n - 1 - k]) * w[k]
+```
+After:
+```text
+k = 0
+while k + 8 <= n:
+    front = load(a, k, 8)
+    back = reverse(load(a, 2 * n - 8 - k, 8))    // contiguous load, one shuffle
+    store(out, k, mul(add(front, back), load(w, k, 8)))
+    k += 8
+while k < n:
+    out[k] = (a[k] + a[2 * n - 1 - k]) * w[k]
+    k += 1
+// 2-2.2x for 16 pairs, 6.4-6.9x for 1,024. A gather with falling offsets gives only 1.2-1.8x
+// in place, stop the vector loop before front and back overlap in the middle
+```
+
 ### CMSIS-DSP c21c54f8 2020-01-15 · `Source/TransformFunctions/arm_rfft_fast_f32.c` · `merge_rfft_f32`
 Signal: a loop with a forward pointer and a backward pointer into a complex spectrum that computes 0.5*(A + conj(B) + tw*(A - conj(B))) with scalar float operations, one complex bin per iteration.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/c21c54f8 (Apache-2.0)
@@ -2743,6 +2819,26 @@ while (sample > 0U) {
 
 ## cmsisdsp-036 — Fold fixed-point FFT stage scaling into halving add and subtract
 
+### Generic form
+Before:
+```text
+for i in 0..n:                               // 16-bit values
+    s = to_int32(a[i]) + b[i]
+    d = to_int32(a[i]) - b[i]
+    a[i] = s >> 1                            // widened to keep the carry, then narrowed
+    b[i] = d >> 1
+```
+After:
+```text
+for i in 0..n:                               // stays in 16-bit lanes: twice as many per register
+    x = a[i]; y = b[i]
+    half = (x ^ y) >> 1
+    a[i] = (x & y) + half                    // (x + y) >> 1 without the carry bit
+    b[i] = half - (~x & y)                   // (x - y) >> 1
+// 2.7x for 1,024 values with 128-bit vectors; 1.0x for 16 values, or with wide vectors and memory limits
+// a CPU with halving add and subtract instructions needs one instruction for each line
+```
+
 ### CMSIS-DSP f5c31e6a 2020-01-10 · `Source/TransformFunctions/arm_cfft_q31.c` · `_arm_radix4_butterfly_q31_mve`
 Signal: a fixed-point FFT butterfly that adds pairs of scalar samples, shifts each sum right to rescale, and multiplies by twiddles through 64-bit products shifted back to 32 bits, one component per statement.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/f5c31e6a (Apache-2.0)
@@ -2856,6 +2952,27 @@ for (f_count = 0; f_count < stride; f_count += 4)   /* 4 butterflies at once */
 ```
 
 ## cmsisdsp-038 — Vectorize table-driven permutation swaps with gather and scatter
+
+### Generic form
+Before:
+```text
+for (i, j) in swaps:                         // re and im are 32-bit values
+    t = data[2 * i]; data[2 * i] = data[2 * j]; data[2 * j] = t
+    t = data[2 * i + 1]; data[2 * i + 1] = data[2 * j + 1]; data[2 * j + 1] = t
+```
+After:
+```text
+// view: the same memory as one 64-bit element per complex value; swaps has a multiple of 4 pairs
+for g in 0..len(swaps) step 4:               // no index may occur twice in a group
+    i = first_items(swaps, g, 4)
+    j = second_items(swaps, g, 4)
+    x = gather(view, i)
+    y = gather(view, j)
+    scatter(view, i, y)
+    scatter(view, j, x)
+// bit reversal of 65,536 values: 1.5-1.7x. 256 values in the L1 cache: 0.38x, keep the scalar loop
+// scalar swaps of whole 64-bit elements were no faster than two 32-bit swaps (0.94-1.04x)
+```
 
 ### CMSIS-DSP 3060b1da 2020-01-08 · `Source/TransformFunctions/arm_cfft_f32.c` · `arm_bitreversal_32_inpl_mve`
 Signal: a loop over a precomputed table of index pairs that swaps array elements one scalar component at a time through a temporary.

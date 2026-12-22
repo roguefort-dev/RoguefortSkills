@@ -1,20 +1,20 @@
 # Technique library
 
-6401 distinct optimization techniques mined from the commit histories of 69 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2871 cross-project duplicates folded).
+6396 distinct optimization techniques mined from the commit histories of 69 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2876 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 738 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 737 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 430 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 150 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 250 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 138 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 227 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| branching-fast-paths | 226 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
 | cpu-microopt | 619 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 252 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 294 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| simd | 291 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 513 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 406 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 475 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
@@ -43,16 +43,16 @@
 | CRoaring | croaring | 53 |
 | curl | curl | 95 |
 | dav1d | dav1d | 50 |
-| Dolphin | dolphin | 250 |
+| Dolphin | dolphin | 249 |
 | DuckDB | duckdb | 146 |
-| DuckStation | duckstation | 264 |
+| DuckStation | duckstation | 262 |
 | Envoy | envoy | 118 |
 | FastNoiseLite | fnl | 9 |
 | FFmpeg | ffmpeg | 214 |
 | FFTW | fftw | 33 |
 | FidelityFX | ffx | 41 |
 | Filament | filament | 97 |
-| Flycast | flycast | 131 |
+| Flycast | flycast | 130 |
 | fmt | fmt | 57 |
 | Folly | folly | 70 |
 | H2O | h2o | 88 |
@@ -79,7 +79,7 @@
 | Netty | netty | 112 |
 | nginx | nginx | 139 |
 | Opus | opus | 71 |
-| PCSX2 | pcsx2 | 230 |
+| PCSX2 | pcsx2 | 229 |
 | Pebble | pebble | 106 |
 | PFFFT | pffft | 19 |
 | PostgreSQL | postgresql | 134 |

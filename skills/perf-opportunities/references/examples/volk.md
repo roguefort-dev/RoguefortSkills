@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (20 cards)
+# Before/after examples for volk cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -74,6 +74,31 @@ function find(data, key):
   return implementation(data, key)
 ```
 
+## volk-004 — Compute sine and cosine together, sharing one argument reduction
+
+### Generic form
+Before:
+```text
+for i in 0..len(a):
+    s[i] = sin(a[i])                      // each reduces the angle on its own
+    c[i] = cos(a[i])
+```
+After:
+```text
+function sin_cos(x):                      // for abs(x) up to some thousand; steps are the same for all lanes
+    q = round(x * 0.6366197723675814)     // quarter turns
+    y = x - q * 1.5707963267948966        // rest, within a quarter of pi (larger x: subtract in two parts)
+    z = y * y
+    sy = y + y * z * (-0.16666655 + z * (0.008332161 - z * 0.00019515296))
+    cy = 1 - z / 2 + z * z * (0.041666646 + z * (-0.0013887316 + z * 0.000024433157))
+    if q & 1: (sy, cy) = swap(sy, cy)     // odd quarter: the two change places
+    if q & 2: sy = -sy
+    if (q + 1) & 2: cy = -cy
+    return [sy, cy]
+// 4 lanes, single precision: 6.9-8.4x over two library calls, 2.0x over two vector passes
+// about 6 correct digits; for callers that need both values
+```
+
 ## volk-005 — Turn sign-threshold slicing into compare masks narrowed to bytes
 
 ### Generic form
@@ -125,6 +150,30 @@ function f(xs):
         wraps += up + down
     return (out, wraps)
 // 1.2-4.6x on random or constant conditions, because the loop vectorises
+```
+
+## volk-009 — Stay in full-width registers instead of splitting into halves and reassembling
+
+### Generic form
+Before:
+```text
+function convert(x, k, out, n):              // float to 16-bit integer, n a multiple of 16
+    for i in 0..n step 16:
+        a = to_int32(scale(load(x, i, 8), k))
+        b = to_int32(scale(load(x, i + 8, 8), k))
+        store(out, i, pack16(low_half(a), high_half(a)))         // splits each register in two
+        store(out, i + 8, pack16(low_half(b), high_half(b)))
+```
+After:
+```text
+function convert(x, k, out, n):              // n a multiple of 16
+    for i in 0..n step 16:
+        a = to_int32(scale(load(x, i, 8), k))
+        b = to_int32(scale(load(x, i + 8, 8), k))
+        p = pack16_per_half(a, b)            // a_low b_low a_high b_high, in groups of 4
+        store(out, i, reorder_quarters(p, 0, 2, 1, 3))
+// 1.45x in the L1 cache, 1.0-1.3x for 1 M values, where memory limits
+// check the order of the output: wide packs work inside each 128-bit half
 ```
 
 ## volk-011 — Evaluate vector polynomials in Horner form with broadcast coefficients and FMA
@@ -195,6 +244,27 @@ function count_loud(samples, gain, limit):
 ```
 
 ## volk-018 — Map elementwise array operations onto full-width vector instructions with a scalar tail
+
+### Generic form
+Before:
+```text
+function scale_sqrt(a, k, out):
+    for i in 0..len(a):
+        out[i] = sqrt(a[i] * k)           // k reloaded, one element at a time
+```
+After:
+```text
+function scale_sqrt(a, k, out):
+    kk = fill(8, k)                       // broadcast once
+    i = 0
+    while i + 8 <= len(a):
+        store(out, i, lane_sqrt(mul(load(a, i, 8), kk)))
+        i += 8
+    while i < len(a):                     // tail
+        out[i] = sqrt(a[i] * k); i += 1
+// 1,027 values: 1.9x over what the compiler made for baseline x86-64; 16 values: 1.1x
+// built for the native CPU the plain loop is as fast (0.9-1.0x): look at its code first
+```
 
 ### liquid-dsp 4b9eb7e5c 2012-07-23 · `src/dotprod/src/sumsq.mmx.c` · `liquid_sumsqf`
 Signal: a scalar loop accumulating `v[i]*v[i]` (or re*re + im*im for complex values) over a contiguous float array.
@@ -277,6 +347,56 @@ for (; i<_n; i++)
     _y[i] = _v0[i] * _v1[i];
 ```
 
+## volk-020 — Accumulate sum and sum of squares in one vector pass
+
+### Generic form
+Before:
+```text
+function mean_variance(a):                // len(a) > 0
+    sum = 0; dev = 0
+    for x in a: sum += x
+    mean = sum / len(a)
+    for x in a: dev += (x - mean) * (x - mean)     // second pass over the data
+    return [mean, dev / len(a)]
+```
+After:
+```text
+function mean_variance(a):                // len(a) > 0
+    s = fill(8, 0); q = fill(8, 0); i = 0
+    while i + 8 <= len(a):                // two or more pairs s, q hide the latency of the add
+        v = load(a, i, 8)
+        s = add(s, v); q = mul_add(v, v, q)
+        i += 8
+    sum = sum_lanes(s); sq = sum_lanes(q)
+    while i < len(a):
+        sum += a[i]; sq += a[i] * a[i]; i += 1
+    mean = sum / len(a)
+    return [mean, sq / len(a) - mean * mean]
+// 1,027 values: 28x; 16 values: 4-7x (strict floating-point order keeps the scalar sums scalar)
+// loses digits when the mean is large against the spread: subtract a guess of the mean first
+```
+
+## volk-021 — Use plain contiguous loads when lane order does not matter
+
+### Generic form
+Before:
+```text
+function to_float(a, out):                // signed bytes; len(a) a multiple of 16
+    for i in 0..len(a) step 16:
+        v = load(a, i, 16)
+        even = even_lanes(v, []); odd = odd_lanes(v, [])          // a structure load splits the pairs
+        v = join(zip_low(even, odd), zip_high(even, odd))         // and this undoes it
+        store(out, i, mul(v, fill(16, 1 / 128)))
+```
+After:
+```text
+function to_float(a, out):
+    for i in 0..len(a) step 16:
+        store(out, i, mul(load(a, i, 16), fill(16, 1 / 128)))  // widen to float, scale, same order
+// 1,024 values: 2.1-2.2x; 16 values: 1.05-1.1x
+// sums and other results that ignore the order need no regrouping either
+```
+
 ## volk-022 — Multiply interleaved complex vectors with duplicated parts, pair swap and addsub
 
 ### Generic form
@@ -344,6 +464,29 @@ for (i=t/2; i<_n; i++)
 ```
 
 ## volk-024 — Do complex arithmetic on split real and imaginary planes via de-interleaving loads
+
+### Generic form
+Before:
+```text
+function complex_mul(a, b, out):          // re, im, re, im, ...
+    for i in 0..len(a) step 2:
+        out[i] = a[i] * b[i] - a[i + 1] * b[i + 1]
+        out[i + 1] = a[i] * b[i + 1] + a[i + 1] * b[i]
+```
+After:
+```text
+function complex_mul(a, b, out):          // len(a) a multiple of 16; the loop above does a tail
+    for i in 0..len(a) step 16:
+        a0 = load(a, i, 8); a1 = load(a, i + 8, 8)
+        b0 = load(b, i, 8); b1 = load(b, i + 8, 8)
+        ar = even_lanes(a0, a1); ai = odd_lanes(a0, a1)       // one structure load where there is one
+        br = even_lanes(b0, b1); bi = odd_lanes(b0, b1)
+        re = sub(mul(ar, br), mul(ai, bi))
+        im = add(mul(ar, bi), mul(ai, br))
+        store(out, i, zip_low(re, im)); store(out, i + 8, zip_high(re, im))
+// 1,027 pairs: 2.2x (native build of the plain loop: 1.24x); 16 pairs: 0.9-1.2x
+// x86 has no structure loads: keeping the pairs interleaved is another 0-12% faster there
+```
 
 ### CMSIS-DSP 5792f80c 2019-04-17 · `Source/ComplexMathFunctions/arm_cmplx_mag_f32.c` · `arm_cmplx_mag_f32`
 Signal: a loop over interleaved real/imaginary pairs that reads two scalars per sample and computes one output per iteration.
@@ -417,6 +560,105 @@ while (blkCnt > 0U) {
 }
 ```
 
+## volk-026 — Multiply complex data by real values by duplicating each real into both lanes
+
+### Generic form
+Before:
+```text
+function dot(z, h):                       // z complex and interleaved, h real, len(z) == 2 * len(h)
+    re = 0; im = 0
+    for i in 0..len(h):
+        re += z[2 * i] * h[i]
+        im += z[2 * i + 1] * h[i]
+    return [re, im]
+```
+After:
+```text
+function dot(z, h):
+    s0 = fill(8, 0); s1 = fill(8, 0); i = 0
+    while i + 8 <= len(h):
+        v = load(h, i, 8)
+        s0 = mul_add(load(z, 2 * i, 8), zip_low(v, v), s0)        // h0 h0 h1 h1 h2 h2 h3 h3
+        s1 = mul_add(load(z, 2 * i + 8, 8), zip_high(v, v), s1)
+        i += 8
+    s = add(s0, s1)
+    re = sum_lanes(even_lanes(s, [])); im = sum_lanes(odd_lanes(s, []))
+    while i < len(h):
+        re += z[2 * i] * h[i]; im += z[2 * i + 1] * h[i]; i += 1
+    return [re, im]
+// 1,027 taps: 6.7-6.9x; 16 taps: 1.3-1.4x
+// the order of the additions changes, so float results differ in the last digits
+```
+
+## volk-027 — Compute complex magnitudes by pairing squared lanes with horizontal add or shuffle
+
+### Generic form
+Before:
+```text
+function magnitudes(z, out):
+    for i in 0..len(z) / 2:
+        out[i] = sqrt(z[2 * i] * z[2 * i] + z[2 * i + 1] * z[2 * i + 1])
+```
+After:
+```text
+function magnitudes(z, out):
+    n = len(z) / 2; i = 0
+    while i + 8 <= n:
+        x = load(z, 2 * i, 8); y = load(z, 2 * i + 8, 8)
+        store(out, i, lane_sqrt(pair_sums(mul(x, x), mul(y, y))))     // re^2 + im^2 of each pair
+        i += 8
+    while i < n:
+        out[i] = sqrt(z[2 * i] * z[2 * i] + z[2 * i + 1] * z[2 * i + 1]); i += 1
+// 1,027 values: 1.9x against a baseline build; 16 values: 0.72-0.78x
+// built for the native CPU the compiler's own version ties (1.00x)
+```
+
+## volk-028 — Compute distances from one point to many with a hoisted broadcast
+
+### Generic form
+Before:
+```text
+function distances(p, k, z, out):         // from the point p to each complex z, squared and scaled
+    for i in 0..len(z) / 2:
+        dx = z[2 * i] - p[0]; dy = z[2 * i + 1] - p[1]
+        out[i] = (dx * dx + dy * dy) * k
+```
+After:
+```text
+function distances(p, k, z, out):
+    pp = repeat_pair(p[0], p[1], 4); kk = fill(8, k)     // both broadcast once
+    n = len(z) / 2; i = 0
+    while i + 8 <= n:
+        x = sub(load(z, 2 * i, 8), pp); y = sub(load(z, 2 * i + 8, 8), pp)
+        store(out, i, mul(pair_sums(mul(x, x), mul(y, y)), kk))
+        i += 8
+    while i < n:
+        dx = z[2 * i] - p[0]; dy = z[2 * i + 1] - p[1]
+        out[i] = (dx * dx + dy * dy) * k; i += 1
+// 1,027 points: 1.7x against a baseline build; 16 points: 1.05x
+// slower than the compiler's own version in a native build: 0.76x, and 0.38x for 16 points
+```
+
+## volk-029 — Divide complex vectors as conjugate multiply over squared magnitude
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[i] = complex_divide(a[i], b[i])   // library call: rescales b, tests for overflow and NaN
+```
+After:
+```text
+function divide(a, b, out):               // re, im, re, im, ...
+    for i in 0..len(a) step 2:            // no branches: the same steps work on whole registers
+        n = b[i] * b[i] + b[i + 1] * b[i + 1]
+        re = a[i] * b[i] + a[i + 1] * b[i + 1]        // a times the conjugate of b
+        im = a[i + 1] * b[i] - a[i] * b[i + 1]
+        out[i] = re / n; out[i + 1] = im / n
+// against a scaled library divide: 17-24x for 16 values, 31-55x for 1,027
+// b * b overflows or underflows at extreme sizes: only for b known to stay in the middle range
+```
+
 ## volk-030 — Run a recursive phase rotator in SIMD with staggered phasors and periodic renormalization
 
 ### Generic form
@@ -438,6 +680,210 @@ for block in blocks of 512 items:
         store_first(out, i, load_first(in, i, m) * P, m)
         P = P * R
     P = P / abs(P)                     # renormalise per block
+```
+
+## volk-031 — Do small-integer complex multiply in integer SIMD with pairwise multiply-add
+
+### Generic form
+Before:
+```text
+function mul_conj(a, b, out):             // signed bytes re, im, ... to signed 16 bits
+    for i in 0..len(a) step 2:
+        ar = float(a[i]); ai = float(a[i + 1]); br = float(b[i]); bi = float(b[i + 1])
+        out[i] = to_int16(ar * br + ai * bi)
+        out[i + 1] = to_int16(ai * br - ar * bi)
+```
+After:
+```text
+function mul_conj(a, b, out):             // len(a) a multiple of 16
+    for i in 0..len(a) step 16:
+        x = widen(load(a, i, 16)); y = widen(load(b, i, 16))      // to 16-bit lanes
+        re = pair_sums(mul(x, y), [])                             // one multiply-and-add-pairs instruction
+        neg = mul(x, repeat_pair(-1, 1, 8))                       // -ar, ai
+        im = pair_sums(mul(neg, swap_pairs(y)), [])               // -ar * bi + ai * br
+        store(out, i, saturate16(join(zip_low(re, im), zip_high(re, im))))
+// against the way through float: 4-6x for 16 pairs, 17-33x for 1,027
+// against a scalar loop in integers: 1.7-4.7x and 2.1-9.3x
+```
+
+## volk-034 — Narrow wide integers by shifting out the high byte and packing in-vector
+
+### Generic form
+Before:
+```text
+for i in 0..len(a):
+    out[i] = a[i] >> 8                    // signed 16 bits to signed 8
+```
+After:
+```text
+function high_bytes(a, out):
+    i = 0
+    while i + 32 <= len(a):
+        x = shift_right(load(a, i, 16), 8)
+        y = shift_right(load(a, i + 16, 16), 8)
+        store(out, i, join(x, y))        // pack two registers into one; it cannot saturate after the shift
+        i += 32
+    while i < len(a):
+        out[i] = a[i] >> 8; i += 1
+// 1,027 values: 1.9x against a baseline build; 1.05x in a native build
+// 16 values never reach the vector loop: 0.93x
+```
+
+## volk-035 — Deinterleave interleaved samples with byte shuffles and cross-lane permutes
+
+### Generic form
+Before:
+```text
+function split(z, x, y):
+    for i in 0..len(z) / 2:
+        x[i] = z[2 * i]; y[i] = z[2 * i + 1]
+```
+After:
+```text
+function split(z, x, y):
+    n = len(z) / 2; i = 0
+    while i + 16 <= n:
+        p = load(z, 2 * i, 16); q = load(z, 2 * i + 16, 16)
+        store(x, i, even_lanes(p, q))     // byte shuffle inside each half, then move the halves
+        store(y, i, odd_lanes(p, q))
+        i += 16
+    while i < n:
+        x[i] = z[2 * i]; y[i] = z[2 * i + 1]; i += 1
+// 1,027 pairs of 16-bit values: 2.3x against a baseline build; 16 pairs: 1.0x
+// slower than the compiler's own version in a native build (0.72-0.78x)
+```
+
+## volk-037 — Interleave planar arrays with unpack low/high and one lane permute
+
+### Generic form
+Before:
+```text
+function join(x, y, out):
+    for i in 0..len(x):
+        out[2 * i] = x[i]; out[2 * i + 1] = y[i]
+```
+After:
+```text
+function join(x, y, out):
+    i = 0
+    while i + 8 <= len(x):
+        a = load(x, i, 8); b = load(y, i, 8)
+        store(out, 2 * i, zip_low(a, b))         // x86: unpack low and high, then swap the middle halves
+        store(out, 2 * i + 8, zip_high(a, b))
+        i += 8
+    while i < len(x):
+        out[2 * i] = x[i]; out[2 * i + 1] = y[i]; i += 1
+// 1,027 pairs: 2.0x against a baseline build, 1.3x in a native build
+// 16 pairs: 0.8-0.93x
+```
+
+## volk-038 — Convert between float and double with packed widening and narrowing converts
+
+### Generic form
+Before:
+```text
+function add_mixed(a, b, tmp, out):       // a double, b single precision
+    for i in 0..len(b): tmp[i] = to_double(b[i])        // a pass of its own, through memory
+    for i in 0..len(a): out[i] = a[i] + tmp[i]
+```
+After:
+```text
+function add_mixed(a, b, tmp, out):       // tmp is no longer used
+    i = 0
+    while i + 4 <= len(a):
+        store(out, i, add(load(a, i, 4), widen(load(b, i, 4))))    // 4 singles become 4 doubles
+        i += 4
+    while i < len(a):
+        out[i] = a[i] + to_double(b[i]); i += 1
+// against two passes: 1.9-2.8x for 1,027 values, 1.2-1.5x for 16
+// against one scalar pass: 1.8-1.9x and 1.5x
+```
+
+## volk-041 — Vectorize XOR butterfly stages with byte shifts, masks and shuffles
+
+### Generic form
+Before:
+```text
+function stage(a, out):                   // bytes; pairs a, b become a ^ b and b, in two halves
+    h = len(a) / 2
+    for i in 0..h:
+        out[i] = a[2 * i] ^ a[2 * i + 1]
+        out[h + i] = a[2 * i + 1]
+```
+After:
+```text
+function stage(a, out):
+    h = len(a) / 2; i = 0
+    while i + 8 <= h:
+        v = load(a, 2 * i, 16)
+        partner = bit_and(shift_lanes_down(v, 1), repeat_pair(255, 0, 8))   // keep even lanes
+        r = bit_xor(v, partner)
+        store(out, i, even_lanes(r, []))         // one byte shuffle groups both halves
+        store(out, h + i, odd_lanes(r, []))
+        i += 8
+    while i < h:
+        out[i] = a[2 * i] ^ a[2 * i + 1]; out[h + i] = a[2 * i + 1]; i += 1
+// 1,027 pairs: 7.6x against a baseline build; 16 pairs: 2.3-2.6x
+// a native build of the plain loop used 64-byte registers and beat this 16-byte version 3x
+```
+
+## volk-042 — Compute sign-times-min-of-magnitudes branch-free with sign-bit XOR and min
+
+### Generic form
+Before:
+```text
+function check_node(a, b, out):
+    for i in 0..len(a):
+        m = abs(a[i])
+        if abs(b[i]) < m: m = abs(b[i])
+        if (a[i] < 0) != (b[i] < 0): m = -m
+        out[i] = m
+```
+After:
+```text
+function check_node(a, b, out):           // len(a) a multiple of 8
+    for i in 0..len(a) step 8:
+        x = load(a, i, 8); y = load(b, i, 8)
+        m = lane_min(lane_abs(x), lane_abs(y))             // clear the sign bit, then minimum
+        s = bit_xor(sign_bit(x), sign_bit(y))
+        store(out, i, negate_where(m, s))                  // OR the sign bit back in
+// 1,027 values: 3.3x against a baseline build, 1.17x in a native build; 16 values: 1.6-2.2x
+// a zero input may give -0 where the branch gives 0
+```
+
+## volk-043 — Run trellis add-compare-select for all states at once with saturating bytes
+
+### Generic form
+Before:
+```text
+function step(old, cost, new_, from):     // 64 path metrics; cost[j] in 0..=63
+    for j in 0..32:                       // states j and j + 32 lead to 2j and 2j + 1
+        c = cost[j]; e = 63 - c
+        a = min(old[j] + c, 255); b = min(old[j + 32] + e, 255)
+        new_[2 * j] = min(a, b); from[2 * j] = b < a
+        a = min(old[j] + e, 255); b = min(old[j + 32] + c, 255)
+        new_[2 * j + 1] = min(a, b); from[2 * j + 1] = b < a
+    m = smallest(new_)
+    for j in 0..64: new_[j] -= m          // keeps the metrics inside a byte
+```
+After:
+```text
+function step(old, cost, new_, from):     // the same for 16 states per instruction
+    low = fill(16, 255)
+    for j in 0..32 step 16:
+        p = load(old, j, 16); q = load(old, j + 32, 16)
+        c = load(cost, j, 16); e = sub(fill(16, 63), c)
+        a0 = add_saturating(p, c); s0 = lane_min(a0, add_saturating(q, e))
+        a1 = add_saturating(p, e); s1 = lane_min(a1, add_saturating(q, c))
+        d0 = equal(s0, a0); d1 = equal(s1, a1)                       // true: the first path won
+        store(new_, 2 * j, zip_low(s0, s1)); store(new_, 2 * j + 16, zip_high(s0, s1))
+        won = join(zip_low(d0, d1), zip_high(d0, d1))               // taken out as a 32-bit mask
+        for k in 0..32: from[2 * j + k] = not won[k]
+        low = lane_min(low, lane_min(s0, s1))
+    m = min_lane(low)
+    for j in 0..64 step 16: store(new_, j, sub(load(new_, j, 16), fill(16, m)))
+// 9.6x against a baseline build, 3.8x in a native build
+// the byte metrics saturate unless the minimum is subtracted often enough
 ```
 
 ## volk-044 — Count bits with a per-byte popcount instruction and widening pairwise adds

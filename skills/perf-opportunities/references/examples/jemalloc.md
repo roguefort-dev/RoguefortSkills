@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (41 cards)
+# Before/after examples for jemalloc cards (47 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -395,6 +395,81 @@ release(buffer):
 onThreadExit(): return the remaining items
 ```
 
+## jemalloc-023 — Process several items per lock hold and per container visit, keeping invariants in registers
+
+### Generic form
+Before:
+```text
+function take_many(pool, n, out):
+    for k in 0..n: append(out, take_one(pool))
+function take_one(pool):
+    pool.lock.acquire()
+    w = 0
+    while pool.free[w] == 0: w += 1       // the caller made sure that one is free
+    b = ctz(pool.free[w])
+    pool.free[w] = u32(pool.free[w] & (pool.free[w] - 1))
+    pool.taken += 1
+    pool.lock.release()
+    return 32 * w + b
+```
+After:
+```text
+function take_many(pool, n, out):         // n bounded, so that nobody keeps the lock for long
+    pool.lock.acquire()
+    w = 0; left = n
+    while left > 0:
+        bits = pool.free[w]               // in a register while this word lasts
+        while bits != 0 and left > 0:
+            append(out, 32 * w + ctz(bits)); bits = u32(bits & (bits - 1)); left -= 1
+        pool.free[w] = bits
+        w += 1
+    pool.taken += n                       // shared counter written once
+    pool.lock.release()
+// one thread: 1.8x for 4 items, 4.8-5.8x for 32; more when the lock is contended
+```
+
+## jemalloc-024 — Size batches adaptively from observed demand, and accept a range instead of an exact count
+
+### Generic form
+Before:
+```text
+function refill(cache, shared):
+    take(shared, 8, cache.items)          // a fixed number for idle and for busy threads
+```
+After:
+```text
+function refill(cache, shared):           // cache.fill starts at 8
+    n = max(1, min(cache.fill, len(shared.items)))        // anything from 1 up to fill will do
+    take(shared, n, cache.items)
+    cache.low = 0
+    if cache.fill < 256: cache.fill *= 2  // ran dry again: ask for more
+function tick(cache):                     // now and then
+    if cache.low > cache.fill: cache.fill = max(1, floor(cache.fill / 2))   // that many were never used
+    cache.low = len(cache.items)          // lowered on each pop
+// uncontended lock: 1.00-1.03x for bursts of 500, no difference for steady use
+// pays only when a refill is expensive (contended lock, page work); fewer refills either way
+```
+
+## jemalloc-025 — Do periodic maintenance incrementally: a bounded slice per trigger, rate-limited by time
+
+### Generic form
+Before:
+```text
+function maintain(bins):                  // now and then, inside some unlucky request
+    for b in bins: trim(b)
+```
+After:
+```text
+next_bin = 0; last = -infinity
+function maintain(bins, now):             // called often
+    if now - last < INTERVAL: return
+    last = now
+    trim(bins[next_bin])                  // one bin per step, round robin
+    next_bin = (next_bin + 1) % len(bins)
+// longest pause with 64 bins: 52-65x shorter; the total work is the same
+// a thread that goes idle stops calling this: it needs another trigger to give memory back
+```
+
 ## jemalloc-026 — Replace many per-target counters with one randomized trigger
 
 ### Generic form
@@ -673,6 +748,54 @@ function visit(items, details):
 // 1.05x when all of them do
 ```
 
+## jemalloc-072 — Keep register pressure low on the hot path and invariants in registers in loops
+
+### Generic form
+Before:
+```text
+function release_all(bin, items, bitmap):    // bitmap may alias bin as far as the compiler knows
+    for x in items:
+        i = floor((x - bin.base) / bin.size)     // reloaded after every store
+        bitmap[i] = 1
+        bin.free_count += 1                      // load, add, store per item
+        bin.release_count += 1
+```
+After:
+```text
+function release_all(bin, items, bitmap):
+    base = bin.base; size = bin.size         // held in registers
+    n = 0
+    for x in items:
+        bitmap[floor((x - base) / size)] = 1
+        n += 1
+    bin.free_count += n                      // written once
+    bin.release_count += n
+// 1.6-1.75x for 4 items, 4.3-8x for 64, 4.7-9.7x for 1,000
+// under a lock only: other threads must not need the counters before the end of the loop
+```
+
+## jemalloc-073 — Report hit or miss through a flag, not a sentinel value
+
+### Generic form
+Before:
+```text
+function pop(cache):                         // slots hold null when empty
+    item = cache.slots[cache.count]          // often a cache miss
+    if item == null: return refill(cache)    // the branch waits for that load
+    cache.count -= 1
+    return item
+```
+After:
+```text
+function pop(cache):
+    if cache.count == 0: return refill(cache)    // known from a register: resolved at once
+    item = cache.slots[cache.count]
+    cache.count -= 1
+    return item
+// slots cold: 1.16-1.35x with 50% unpredictable misses, 1.06-1.18x when it always hits
+// needs a hit flag that is available before the load (a counter, a tag compare)
+```
+
 ## jemalloc-078 — Use hardware bit instructions and keep bit-loop dependency chains short
 
 ### Generic form
@@ -714,6 +837,25 @@ function less(a, b):
     return pa < pb                   // one compare, no branch
 // 1.35x in a branch-free merge, 0.9-1.3x in a branchy one
 // for signed keys, flip the sign bit before packing
+```
+
+## jemalloc-087 — Use fixed-point arithmetic where floating point is unsafe or unwanted
+
+### Generic form
+Before:
+```text
+function part(values, out, f):               // f: fraction as a floating-point number
+    for i in 0..len(values):
+        out[i] = floor(to_float(values[i]) * f)
+```
+After:
+```text
+// q = floor(f * 65536): 16.16 fixed point, computed once; values below 2^32
+function part(values, out, q):
+    for i in 0..len(values):
+        out[i] = floor(values[i] * q / 65536)    // 64-bit product, then a shift by 16
+// 1.2-1.6x, and no floating-point state is touched
+// differs when f is no multiple of 1/65536: the result can be lower by up to values[i] / 65536 + 1
 ```
 
 ## jemalloc-089 — Pick a shard once per thread, by load, and cache the choice

@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (43 cards)
+# Before/after examples for pebble cards (44 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -342,6 +342,30 @@ for e in entries:
     key.append(e.suffix)
     use(key)                                 // valid only until the next step
 // 2.5-2.8x with 16 entries per bundle; 0.97-1.15x when the bundle changes at every entry
+```
+
+## pebble-029 — Batch updates per lock acquisition, with a bounded batch size
+
+### Generic form
+Before:
+```text
+function on_hit(cache, e):
+    cache.lock.acquire()
+    move_to_front(cache, e)               // the lock costs more than the work
+    cache.lock.release()
+```
+After:
+```text
+function on_hit(cache, mine, e):          // mine: this thread's own list
+    append(mine, e)
+    if len(mine) == 64: flush(cache, mine)
+function flush(cache, mine):              // also when the thread ends or goes idle
+    cache.lock.acquire()
+    for e in mine: move_to_front(cache, e)
+    cache.lock.release()
+    clear(mine)
+// 4 threads: 12-17x; one thread: 1.9-2.1x
+// the order is a little stale, fine for LRU; buffered entries must not be freed before the flush
 ```
 
 ## pebble-032 — Accumulate operands and combine once at the end

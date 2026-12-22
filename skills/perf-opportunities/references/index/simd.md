@@ -1,4 +1,4 @@
-# Lens: simd (294 techniques)
+# Lens: simd (291 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -68,8 +68,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-310 | Zero memory with the widest store the CPU has | Clearing a fixed-size aligned block, such as a cache line, takes fewer instructions with 256-bit stores than with two 128-bit ones.
 - dolphin-335 | Self-replacing function pointer for runtime CPU dispatch, plus a sampled hash | Initialise a function pointer to a resolver that detects CPU features, overwrites the pointer with the best implementation and forwards the call.
 - duckstation-079 | Convert pixel formats with SIMD directly into mapped memory | Per-pixel channel swizzles are ideal for 128-bit SIMD, which handles 8 pixels per instruction.
-- duckstation-088 | Key caches on fast content hashes, with runtime CPU dispatch | To find a cache entry by content, hash the bytes with a modern non-cryptographic hash (XXH3) and use the hash as the map key.
-- duckstation-128 | Convert sample formats in fixed-size SIMD chunks | Converting audio between int16 and float one sample at a time wastes the vector units. (also: Opus, VOLK)
 - duckstation-151 | Transpose a matrix so inner products read contiguously, then use multiply-add pairs | A matrix multiply whose inner loop walks a column strides through memory and can't load a vector.
 - duckstation-152 | Vectorize per-pixel color conversion with fixed-point lanes | Color-space conversion applies the same integer formula to every pixel, which makes it ideal for SIMD.
 - duckstation-153 | Repack pixel formats with byte shuffles | Converting 32-bit RGBX to packed 24-bit RGB or to 16-bit forms byte by byte is slow and branchy.
@@ -200,7 +198,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-195 | Match vector code to each instruction's real cost | Some vector operations cost nothing extra and others are expensive on particular cores.
 - pcsx2-196 | Vectorize short loops that decode fields one at a time | A loop that pulls 4-bit or 8-bit fields out of a word one by one, tests each one and stores it, can be done with a few vector instructions: mask, unpack nibbles, compare, movemask.
 - pcsx2-197 | Don't vectorize scalar work | Putting independent scalars in vector lanes, or in an array that gets indexed, adds insert, extract and spill traffic and blocks register allocation.
-- pcsx2-203 | Compare large structs with wide vector compares and an early exit | To test two fixed-size records for equality, use the widest compares available (256-bit), AND the masks together, and check once with movemask.
 - pcsx2-254 | Clamp floats with integer min/max on their bit patterns | IEEE floats of the same sign order the same way as their bit patterns read as integers.
 - pcsx2-259 | Replace a memory mask constant with a register blend | ANDing with a mask from memory costs a load on every use.
 - pcsx2-262 | Overlap constant tables and index them with unaligned loads | A table of shifted masks or step vectors can be one array with sliding windows into it, instead of N separately aligned vectors. (also: Highway)
@@ -213,7 +210,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-015 | SWAR: process several small values in one machine word | When data elements are 8 or 16 bits wide, load two or four of them into a 32-bit register and apply shifts and masks that act on every lane at once.
 - ppsspp-057 | Keep short vectors in SIMD registers and move them whole | Programs that work on 2–4-wide vectors should hold each vector in one SIMD register and load or store it with one wide or multi-register transfer.
 - ppsspp-068 | Vectorize per-pixel bit shuffling and bulk hashing | Pixel-format conversion, swizzle copies and checksum loops apply the same shift/mask/add to every element.
-- ppsspp-103 | SIMD for bulk sample and pixel format conversion | Format conversion loops (integer↔float, bit-field unpacking, scaling) apply the same few operations to every element.
+- ppsspp-103 | SIMD for bulk sample and pixel format conversion | Format conversion loops (integer↔float, bit-field unpacking, scaling) apply the same few operations to every element. (also: DuckStation, Opus, VOLK)
 - ppsspp-104 | Vector scan with OR-accumulators and per-row early exit | To answer "does any element satisfy X?" over a big buffer, OR the results of SIMD compares into an accumulator. (also: simdutf)
 - ppsspp-155 | Convert data into the SIMD layout once, outside the hot loop | If the inner loop needs SIMD-friendly values but the source is packed or in another format, convert everything once into aligned arrays of vector types.
 - ppsspp-169 | Generate repeating integer patterns with vector adds | If an output sequence is a fixed pattern plus a running base, as in strip-to-list index conversion, precompute the pattern in a few vector registers. (also: DuckStation)

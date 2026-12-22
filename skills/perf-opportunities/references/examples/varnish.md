@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (30 cards)
+# Before/after examples for varnish cards (32 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -245,6 +245,31 @@ After:
 parallel for v in nodes:
   // for a done node this recomputes the same value
   next[v] = combine(digest, edges[v])
+```
+
+## varnish-031 — Buffer records per thread or transaction, flush to the shared ring in one batch
+
+### Generic form
+Before:
+```text
+function log_record(ring, rec):
+    ring.lock.acquire()
+    ring.write(rec)                       // reserve, copy and publish for each record
+    ring.lock.release()
+```
+After:
+```text
+function log_record(ring, mine, rec):     // mine: private buffer of this transaction
+    if len(mine) + len(rec) > MINE_MAX: flush(ring, mine)
+    extend(mine, rec)
+function flush(ring, mine):               // at the end, before a long wait, on an abnormal exit
+    if len(mine) == 0: return
+    ring.lock.acquire()
+    ring.write(mine)                      // one reservation for the batch
+    ring.lock.release()
+    clear(mine)
+// 20 records of 40 bytes, one thread: 2.2-2.4x; 4 threads flushing without pause: 1.07-1.10x
+// readers see records late, and a crash loses the buffer
 ```
 
 ## varnish-038 — Split hot bookkeeping fields away from the bulky object
@@ -572,6 +597,33 @@ function classify(method):           // once, when the request is parsed or chan
 function cacheable(bit):
     return (bit & (GET | HEAD | DELETE)) != 0
 // 3-19x per test, not counting the one classification
+```
+
+## varnish-098 — Make time cheap: one numeric representation, few clock reads, the fastest clock source
+
+### Generic form
+Before:
+```text
+function count_expired(deadlines, now):      // entries and now are {sec, nsec}
+    n = 0
+    for d in deadlines:
+        s = now.sec - d.sec
+        ns = now.nsec - d.nsec
+        if ns < 0:
+            ns += 1000000000
+            s -= 1
+        if s > 5 or (s == 5 and ns > 0): n += 1
+    return n
+```
+After:
+```text
+function count_expired(deadlines, now):      // one 64-bit count of nanoseconds each
+    n = 0
+    for d in deadlines:
+        if now - d > 5000000000: n += 1
+    return n
+// 2.5-3.6x for comparing 1,000 deadlines, and half the memory
+// use an integer: a double at today's epoch resolves only about 0.2 microseconds
 ```
 
 ## varnish-108 — Accept approximate answers to stay off the lock: trylock-or-skip, rate-limited updates

@@ -359,7 +359,7 @@ Lens: cpu-microopt · Source: Opus
 Principle: When two successive operations each negate a result, invert the sign convention of both so the negations cancel and disappear.
 Why it is faster: Each negation is an extra instruction, or prevents a multiply-subtract from fusing, in every element of both passes. Since the two flips cancel mathematically, the result is unchanged.
 Applies elsewhere: Audio / DSP: pre- and post-rotations around an FFT • Games / graphics: chained coordinate transforms • ML / numerics: complex multiply chains
-Watch out: Every consumer of the intermediate must agree on the new sign convention.
+Watch out: Every consumer of the intermediate must agree on the new sign convention. Measured: 1.00-1.02x.
 Seen in Opus: 4c1a90a8 2013-12-28 In `clt_mdct_forward()` and `clt_mdct_backward()` in `celt/mdct.c`, expressions like `-S_MUL(re,t0) + S_MUL(im,t1)` become `S_MUL(re,t0) - S_MUL(im,t1)` and `yp0[0] = -yr` becomes `yp0[0] = yr`; commit says "Since we're doing two rotations, we can invert the sign on both."; no measurement given.
 
 ### opus-069 — Handle signs without data-dependent branches

@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (19 cards)
+# Before/after examples for tokio cards (20 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -313,6 +313,33 @@ inline function find(data, key):
 
 end = find(data, 0) or length(data)
 part = data[0 .. end]              // check proven redundant
+```
+
+## tokio-058 — Dismiss guards on the success path instead of checking a flag in the destructor
+
+### Generic form
+Before:
+```text
+function poll(task):
+    guard = {task: task, done: false}        // cleanup(guard) runs at every exit, also when run throws
+    result = run(task)
+    guard.done = true                        // a store here
+    cleanup(guard)
+    return result
+function cleanup(guard):
+    if not guard.done: guard.task.state = "failed"        // and a test here
+```
+After:
+```text
+function poll(task):
+    guard = {task: task}                     // cleanup(guard) runs only when run throws
+    result = run(task)
+    forget(guard)                            // no cleanup on this path: no flag, no test
+    return result
+function cleanup(guard):
+    guard.task.state = "failed"
+// 1.00-1.01x: a compiler that sees both functions removes the flag itself
+// a forgotten guard must own nothing, or it leaks
 ```
 
 ## tokio-059 — Hoist type-independent logic out of generic code

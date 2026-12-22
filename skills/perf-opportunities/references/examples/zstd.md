@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (67 cards)
+# Before/after examples for zstd cards (77 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -614,6 +614,84 @@ while o < end:
 # periods 3, 5, 6, 7 doubling the written span is faster
 ```
 
+## zstd-039 — Spend heavily on one-time builds of structures reused many times
+
+### Generic form
+Before:
+```text
+function build(keys):                     // chains: cheap to build, each probe jumps through memory
+    t = new_chained_table(1024)           // 4,096 keys: 4 per chain
+    for k in keys: t.add(k)
+    return t
+```
+After:
+```text
+function build(keys):                     // for a table that many jobs will search
+    n = len(keys)                         // a power of two; one bucket per key
+    start = zeros(n + 1)
+    for k in keys: start[bucket(k, n) + 1] += 1
+    for b in 0..n: start[b + 1] += start[b]
+    at = start[0..n]; packed = zeros(n)
+    for k in keys:
+        b = bucket(k, n); packed[at[b]] = k; at[b] += 1
+    return [start, packed]
+function count(t, k):                     // reads one short run of neighbours
+    b = bucket(k, len(t[1])); c = 0
+    for i in t[0][b]..t[0][b + 1]:
+        if t[1][i] == k: c += 1
+    return c
+// 4,096 keys, build included: 2.0-2.2x with 10,000 lookups, 0.34-0.43x with 1 to 100
+```
+
+## zstd-041 — Refresh statistic-derived constants once per batch
+
+### Generic form
+Before:
+```text
+for s in symbols:
+    price += log2(total) - log2(count[s])      // two logarithms per item
+    count[s] += 1; total += 1
+```
+After:
+```text
+function add_prices(symbols, count, total):    // every count at least 1, total their sum
+    price = 0; cost = []
+    for (i, s) in indexed(symbols):
+        if i % 128 == 0:                       // derived values once per batch
+            for (k, n) in indexed(count): cost[k] = log2(total) - log2(n)
+        price += cost[s]
+        count[s] += 1; total += 1              // raw counts stay exact
+    return price
+// 8 kinds of symbols: 4.9x
+// prices lag by up to 128 items: only for estimates, and smaller batches while counts are low
+```
+
+## zstd-042 — Run imprecise housekeeping once per unrolled iteration
+
+### Generic form
+Before:
+```text
+function scan(v):
+    mark = 0; step = 1; acc = 0
+    for i in 0..len(v):
+        acc += work(v[i])
+        if i > mark + 256: step += 1; mark = i      // checked for every item
+    return [acc, step]
+```
+After:
+```text
+function scan(v):
+    mark = 0; step = 1; acc = 0; i = 0
+    while i + 2 <= len(v):
+        acc += work(v[i]); acc += work(v[i + 1])
+        if i > mark + 256: step += 1; mark = i      // once per pair: at most one item late
+        i += 2
+    if i < len(v): acc += work(v[i])
+    return [acc, step]
+// a few cycles of work per item: 1.4-1.8x
+// only for checks that may come late; bounds stay checked for each item
+```
+
 ## zstd-045 — Store values at the narrowest width, and patch rare outliers out of band
 
 ### Generic form
@@ -1046,6 +1124,23 @@ while k < n and a[i + k] == b[j + k]:
 return k
 ```
 
+## zstd-085 — Use bit-manipulation instructions where they win, and plain shifts where they do not
+
+### Generic form
+Before:
+```text
+function field(word, bits):                  // bits: 0..31
+    return u32(word & MASK[bits])            // MASK[b] = 2^b - 1, loaded from memory
+```
+After:
+```text
+function field(word, bits):
+    return keep_low_bits(word, bits)         // one instruction where the CPU has it
+// or, on any CPU: word & ((1 << bits) - 1), with bits below the word width
+// random widths: the instruction gives 1.08-1.48x over the table, the shift 0.69x with old shift
+// instructions and 4.2x when the compiler can vectorise it. Time all three with your compiler
+```
+
 ## zstd-087 — Put a compile-time constant in front of rare-path conditions
 
 ### Generic form
@@ -1077,6 +1172,64 @@ function read4(p):
 ACCESS = best known for (compiler, target), can be overridden
 ```
 
+## zstd-098 — Vectorize array-of-struct narrowing with a vector overflow check and a scalar fallback
+
+### Generic form
+Before:
+```text
+function narrow(src, out):                // records offset, literals, match, unused: 32 bits each
+    long = -1                             // out: 32 + 16 + 16 bits
+    for i in 0..len(src):
+        s = src[i]
+        if s[1] > 65535 or s[2] - 3 > 65535: long = i
+        out[i] = [s[0] + 3, s[1] & 65535, (s[2] - 3) & 65535]
+    return long                           // where a value did not fit
+```
+After:
+```text
+function narrow(src, out):                // len(src) even; literals and match below 2^31
+    long = -1
+    for i in 0..len(src) step 2:
+        v = add(join(src[i], src[i + 1]), [3, 0, -3, 0, 3, 0, -3, 0])      // one 32-byte register
+        if v[1] > 65535 or v[2] > 65535 or v[5] > 65535 or v[6] > 65535:    // one compare and mask
+            r = narrow_scalar(src, i, out)                 // rare
+            if r >= 0: long = r
+        else:                                              // one byte shuffle, one 16-byte store
+            out[i] = [v[0], v[1], v[2]]; out[i + 1] = [v[4], v[5], v[6]]
+    return long
+// 16 to 1,027 records: 2.0-2.8x; with one long value among them 1.45-2.8x
+// tied to the exact layout of both records: check it at compile time
+```
+
+## zstd-100 — Count histograms in narrow vector lanes, widen periodically, and process the dense value range first
+
+### Generic form
+Before:
+```text
+function histogram(a, hist):              // hist: 256 zeros
+    for x in a: hist[x] += 1              // the same counter again and again waits for its last store
+```
+After:
+```text
+function histogram(a, hist):              // most bytes expected in 0..8
+    i = 0; dense = 0
+    while i + 16 <= len(a):
+        n = min(255, floor((len(a) - i) / 16))             // byte lanes hold up to 255
+        for v in 0..8:
+            c = fill(16, 0)
+            for k in 0..n: c = add(c, equal(load(a, i + 16 * k, 16), fill(16, v)))     // equal: 1 or 0
+            hist[v] += sum_lanes(c); dense += sum_lanes(c)     // widen before the lanes overflow
+        i += 16 * n
+    while i < len(a):
+        if a[i] < 8: hist[a[i]] += 1; dense += 1
+        i += 1
+    if dense < len(a):                                     // only when larger bytes occur
+        for x in a:
+            if x >= 8: hist[x] += 1
+// bytes all in 0..8: 2.9-4.1x, 6-8x in a native build; measured with 32-byte lanes; one value only: 2.2-3.6x
+// bytes over 0..256: 0.66-0.78x, the second pass comes on top
+```
+
 ## zstd-102 — Block auto-vectorization where it makes the loop slower
 
 ### Generic form
@@ -1092,6 +1245,22 @@ After:
 if target == affected and compiler == affected:
   copyLoop, decode: optimisation level 2
 # everything else keeps the highest level
+```
+
+## zstd-103 — Fixed-size copies: explicit vector moves where memcpy lowers badly, scalar moves where a register is wide enough
+
+### Generic form
+Before:
+```text
+function copy16(d, i, s, j):
+    for k in 0..16: d[i + k] = s[j + k]   // or a call to the library copy
+```
+After:
+```text
+function copy16(d, i, s, j):
+    store(d, i, load(s, j, 16))           // one register; for 8 bytes a plain 64-bit register
+// 10-18x over bytes one by one, 5-11x over a real call to the library copy
+// most compilers already turn a copy of constant size into this: look before you write it by hand
 ```
 
 ## zstd-105 — Keep several loop iterations in flight: hash ahead, probe two positions, pipeline the stages
@@ -1193,6 +1362,31 @@ header.color_bytes    = write(compress(all colors))
 header.uv_bytes       = write(compress(all uvs))
 ```
 
+## zstd-112 — Reuse the previous unit's coding table when it is still valid and still cheap
+
+### Generic form
+Before:
+```text
+function table_for(block):
+    return build_table(histogram(block))              // and its header is written each time
+```
+After:
+```text
+last = null                                           // table of the previous block, code length per symbol
+function table_for(block):                            // returns the table and whether it is new
+    h = histogram(block)
+    if last != null:
+        size = 0; valid = true
+        for s in 0..256:
+            if h[s] > 0 and last[s] == 0: valid = false        // it cannot code this symbol
+            size += h[s] * last[s]
+        if valid and size <= estimate(h) + HEADER_BITS: return [last, false]
+    last = build_table(h)
+    return [last, true]
+// 256-byte blocks: 7.0-7.7x; 16 KB blocks: 0.95-0.97x in time, the header is still saved
+// estimate must be much cheaper than build_table, or leave the size test out for small blocks
+```
+
 ## zstd-113 — Encode one long serial bitstream as several independently decodable streams
 
 ### Generic form
@@ -1265,6 +1459,28 @@ for s0, s1, s2, s3 in symbols by 4:
     out += bits / 8; bits = bits mod 8
 ```
 
+## zstd-117 — Code wide-range integers as an entropy-coded bucket plus raw extra bits
+
+### Generic form
+Before:
+```text
+function put(out, x):                     // 7 bits per byte, a loop with an unpredictable end
+    while x > 127:
+        append(out, (x & 127) | 128); x = x >> 7
+    append(out, x)
+```
+After:
+```text
+function split(x):                        // returns code, extra bits, how many
+    if x < 16: return [x, 0, 0]           // exact while small
+    h = 31 - clz(x)
+    return [12 + h, x - (1 << h), h]      // log-spaced; the code goes to the entropy coder
+function join(code, extra):               // extra: read_bits(BITS[code])
+    return BASE[code] + extra             // BASE: 0..16, then 16, 32, 64, ...
+// splitting: 1.14-1.22x faster than writing 7-bit groups; the gain is in size, where codes are skewed
+// the bucket limits are part of the format and cannot be changed later
+```
+
 ## zstd-119 — Count symbols into several private sub-tables and merge in a fixed-length pass
 
 ### Generic form
@@ -1281,6 +1497,30 @@ for each group of 4 bytes b0..b3:
 for b in the last 0..3 bytes: c[0][b] += 1
 for i in 0..256: count[i] = c[0][i] + c[1][i] + c[2][i] + c[3][i]
 // one table wins under about 1 KB; on newer cores measure on real data
+```
+
+## zstd-120 — Look up all codes first, then fetch extra bits, skipping zero-length reads
+
+### Generic form
+Before:
+```text
+function read_record(codes, bits):        // three fields: code, table, extra bits, one after the other
+    a = BASE[codes[0]] + bits.read(NBITS[codes[0]])
+    b = BASE[codes[1]] + bits.read(NBITS[codes[1]])
+    c = BASE[codes[2]] + bits.read(NBITS[codes[2]])
+    return [a, b, c]
+```
+After:
+```text
+function read_record(codes, bits):
+    a = BASE[codes[0]]; na = NBITS[codes[0]]      // six independent loads first
+    b = BASE[codes[1]]; nb = NBITS[codes[1]]
+    c = BASE[codes[2]]; nc = NBITS[codes[2]]
+    if na > 0: a += bits.read(na)         // reads depend on each other: only the needed ones
+    if nb > 0: b += bits.read(nb)
+    if nc > 0: c += bits.read(nc)
+    return [a, b, c]
+// 5% of the fields with extra bits: 1.9-2.1x; 50% at random: 1.24-1.5x
 ```
 
 ## zstd-122 — Build length-limited prefix codes by repaying a Kraft debt, and sort symbols with buckets

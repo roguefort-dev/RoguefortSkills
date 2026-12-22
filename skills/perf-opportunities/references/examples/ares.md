@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (33 cards)
+# Before/after examples for ares cards (34 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -463,6 +463,23 @@ function alloc(arena, n):
     return p
 // 17-19x with 800 of 131,072 words used between resets
 // 0.25x with 64,000 words used by 8,000 small objects: one big fill beats many tiny ones when most is used
+```
+
+## ares-107 — Use a single-instruction rounding intrinsic, guarded by feature macros
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[i] = round_library(x[i])             // a call that reads the rounding mode
+```
+After:
+```text
+for i in 0..n:
+    out[i] = round_nearest_even(x[i])        // one instruction, the mode is part of it
+// 6.3x over the library call
+// when the compiler may use the instruction itself it also vectorises: 6x faster than one value at a time
+// so prefer the build flag; write the instruction only where the flag is not possible, with a fallback
 ```
 
 ## ares-108 — Raise the ISA baseline and check it before startup

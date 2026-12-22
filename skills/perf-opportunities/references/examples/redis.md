@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (86 cards)
+# Before/after examples for redis cards (92 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -656,6 +656,30 @@ while buffer.size - read >= RECORD:
 move buffer[read ..] to the front             // once per batch
 ```
 
+## redis-029 — Cap the work per incremental step, not just the useful work
+
+### Generic form
+Before:
+```text
+function step(table, cursor, want):       // moves up to want entries
+    moved = 0
+    while moved < want and cursor < len(table):
+        if table[cursor] != null: move(table[cursor]); moved += 1
+        cursor += 1                       // empty slots are not counted: may walk them all
+    return cursor
+```
+After:
+```text
+function step(table, cursor, want):
+    moved = 0; visits = 10 * want         // a cap on slots, empty ones included
+    while moved < want and visits > 0 and cursor < len(table):
+        if table[cursor] != null: move(table[cursor]); moved += 1
+        cursor += 1; visits -= 1
+    return cursor                         // progress, even when nothing was moved
+// longest step in a table of 2^20 slots, first half empty: 4,600x shorter; total work unchanged
+// a call may now return nothing before the end: callers must go by the cursor, not the result
+```
+
 ## redis-030 — Resize with hysteresis, and pause auto-resize during bulk mutations
 
 ### Generic form
@@ -718,6 +742,53 @@ heartbeat(force):
   if c != NONE:
     rotate_so_that_first_is(full_list, c)
 # every entry is still visited, but over several heartbeats
+```
+
+## redis-034 — Expire lazily on access plus an adaptive background sweep
+
+### Generic form
+Before:
+```text
+function set_expiry(db, k, t):
+    db.by_time.remove(db.expiry[k], k)    // ordered index kept exact on every write
+    db.expiry[k] = t
+    db.by_time.insert(t, k)
+```
+After:
+```text
+function read(db, k, now):                // expiry: time per slot, 0 means none; writes set it only
+    if db.expiry[k] != 0 and db.expiry[k] <= now: remove(db, k)
+    return db.values[k]
+function sweep(db, now):                  // now and then, for keys that nobody reads
+    loop:
+        found = 0
+        for i in 0..20:
+            k = db.cursor; db.cursor = (k + 1) % len(db.expiry)
+            if db.expiry[k] != 0 and db.expiry[k] <= now: remove(db, k); found += 1
+        if found <= 5: return             // few were stale: stop. Add a time limit too
+// 1,000 mixed reads and writes on 4,096 keys: 34x
+// expired keys that nobody reads hold memory until the sweep comes by
+```
+
+## redis-035 — Spread large catch-up work across commands and a timer continuation
+
+### Generic form
+Before:
+```text
+function before_command(db):
+    while db.used > db.limit: evict_one(db)       // may run for a long time
+```
+After:
+```text
+function before_command(db):
+    n = 0
+    while db.used > db.limit:
+        evict_one(db); n += 1
+        if n % 16 == 0 and time_is_up():          // a clock read every 16 evictions
+            start_timer(db)                       // the event loop calls this again until it is done
+            return
+// 100,000 items over the limit, 500 per call: longest pause 250-350x shorter
+// the limit stays exceeded for a while: decide what writes may do until then
 ```
 
 ## redis-038 — Run the cheap, decisive check first and exit early
@@ -1800,6 +1871,45 @@ while k < count:                                 # close to the end
   o = o + len[k];  i = i + len[k];  k = k + 1
 ```
 
+## redis-128 — Read time from a cheap monotonic source
+
+### Generic form
+Before:
+```text
+function now_us():
+    t = wall_clock()                         // {sec, nsec}, corrected by time sync, can jump
+    return t.sec * 1000000 + floor(t.nsec / 1000)
+```
+After:
+```text
+// at start: scale = microseconds per counter tick, calibrated against the system clock
+function now_us():
+    return floor(cycle_counter() * scale)    // one instruction, one multiply
+// 3.8-4x per read (7 ns instead of 26 ns). The system's monotonic clock call gives only 1.1x
+// check that the CPU reports a constant-rate counter, else fall back. Not convertible to wall time
+```
+
+## redis-130 — Process a word at a time (SWAR) and skip uniform words
+
+### Generic form
+Before:
+```text
+function first_nonzero(data):
+    i = 0
+    while i < len(data) and data[i] == 0: i += 1     // one byte per step
+    return i
+```
+After:
+```text
+function first_nonzero(data):
+    i = 0
+    while i + 8 <= len(data) and load_word(data, i) == 0: i += 8     // skip eight zero bytes
+    while i < len(data) and data[i] == 0: i += 1
+    return i
+// 3.2x for 64 bytes, 3.6x for 4 KB; the AND of two arrays in 8-byte steps: 3.3x and 5.5-6x
+// 7 bytes: 0.8-0.9x. load_word must allow any alignment. A vector search is faster where there is one
+```
+
 ## redis-131 — Ship wide-vector kernels with runtime CPU dispatch and size cutoffs
 
 ### Generic form
@@ -1841,6 +1951,30 @@ function dot(a, b):                          // a.q, b.q: signed 8-bit; value = 
     return float(sum of the lanes of acc) * a.scale * b.scale
 // 1.2-2.1x in cache with 128 to 1,024 dimensions, 2.1-2.9x over 20,000 vectors (20 MB against 80 MB)
 // the result is approximate: rescore the closest candidates with the full values
+```
+
+## redis-134 — Feed fast kernels chunks big enough to use them
+
+### Generic form
+Before:
+```text
+function load_records(stream):
+    sum = 0
+    for f in stream.fields:
+        sum = crc(sum, f)                    // 3 to 17 bytes: never reaches the fast loop of crc
+        handle(f)
+    return sum
+```
+After:
+```text
+function load_records(stream):
+    sum = 0
+    for c in stream.chunks:                  // the raw 4 KB blocks as they were read
+        sum = crc(sum, c)
+    for f in stream.fields: handle(f)
+    return sum
+// 9x for fields of 3 bytes, 2.3-2.5x for 17 bytes
+// the sum must cover the same bytes: cut off a trailer that is not part of it
 ```
 
 ## redis-135 — Interleave a batch of independent lookups, prefetching each step

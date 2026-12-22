@@ -1889,6 +1889,27 @@ errorbuf[0]=0;
 
 ## curl-040 — Move maintenance sweeps out of the per-item path
 
+### Generic form
+Before:
+```text
+function insert(cache, e, now):
+    remove_expired(cache, now)            // walks the whole list for every insert
+    append(cache, e)
+function load_all(cache, entries, now):
+    for e in entries: insert(cache, e, now)
+    remove_expired(cache, now)
+```
+After:
+```text
+function insert(cache, e):
+    append(cache, e)
+function load_all(cache, entries, now):
+    for e in entries: insert(cache, e)
+    remove_expired(cache, now)            // once after the load
+// load of 2,048 entries: 112x; 256: 7.6-7.9x; 16: 1.1x
+// a lookup must still check the entry it hits; cap the size if sweeps can be far apart
+```
+
 ### curl 4073cd83b2 2018-03-30 · `lib/cookie.c` · `Curl_cookie_init`
 Signal: a bulk loader calls a per-item insert function that runs a full linear sweep of the whole collection (pruning expired entries) on every insert, making the load quadratic.
 Source: https://github.com/curl/curl/commit/4073cd83b2 (curl)
@@ -4201,6 +4222,32 @@ while (fd--) {
 ```
 
 ## curl-100 — Strip intermediate structs and wrapper layers from hot conversions
+
+### Generic form
+Before:
+```text
+function to_epoch(sec, min, hour, day, month, year):
+    t = {sec: sec, min: min, hour: hour, day: day, month: month, year: year}
+    return struct_to_epoch(t)
+function struct_to_epoch(t):                 // general entry: any month number is allowed
+    m = t.month; y = t.year
+    if m < 0:
+        a = floor((11 - m) / 12)
+        y -= a
+        m += 12 * a
+    else if m >= 12:
+        y += floor(m / 12)
+        m = m % 12
+    return ((days(y, m, t.day) * 24 + t.hour) * 60 + t.min) * 60 + t.sec
+```
+After:
+```text
+// the parser already guarantees 0 <= month < 12: assert it in debug builds
+function to_epoch(sec, min, hour, day, month, year):
+    return ((days(year, month, day) * 24 + hour) * 60 + min) * 60 + sec
+// 1.2x per conversion; the day count itself costs the rest
+// only for callers that keep the guarantee. External input still needs the general entry
+```
 
 ### curl 46133aa536 2016-10-08 · `lib/file.c` · `file_connect`
 Signal: internal code calling a public compatibility wrapper that narrows sizes to int and collapses detailed error codes to NULL, when an internal routine with size_t lengths and a status result is available

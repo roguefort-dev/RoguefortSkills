@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (85 cards)
+# Before/after examples for duckdb cards (87 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -603,6 +603,31 @@ for block in blocks:                     // min and max stored when the block is
 // needs data sorted or clustered on x; on random data nothing is skipped
 ```
 
+## duckdb-031 — Pass runtime join filters sideways into the probe-side scan
+
+### Generic form
+Before:
+```text
+function hash_join(build, probe, emit):
+    table = hash_table(build)
+    for r in probe:                       // every row is read, decoded and hashed
+        for b in table.find(r.key): emit(r, b)
+```
+After:
+```text
+function hash_join(build, probe, emit):   // integer keys, 0 or larger, in a moderate range
+    table = hash_table(build)
+    low = min_key(build); high = max_key(build)
+    bits = bitmap_of(build, low, high)    // one bit per possible key; else a Bloom filter
+    for r in probe:                       // low and high go into the scan: it skips whole blocks
+        if r.key < low or r.key > high: continue
+        if not bits.has(r.key - low): continue
+        for b in table.find(r.key): emit(r, b)
+// 10,000 keys, 1% of the probe rows match: bitmap 17-19x, row by row and with a slow hash
+// the range alone: 17-19x when the keys are clustered, 0.97x when they cover the whole range
+// useless when most probe rows match: watch the pass rate and switch the filter off
+```
+
 ## duckdb-032 — Publish a tightening Top-N boundary as a live scan filter
 
 ### Generic form
@@ -1188,6 +1213,33 @@ function decode(runs, n):
     return out[0..n]
 // 5.9-6.3x for runs of about 2 and 7.9-9.2x for runs of about 64
 // a library fill per run: 8.4-8.7x at 64 but only 0.92-0.94x at 2
+```
+
+## duckdb-077 — Compress floats by exploiting their structure: XOR with similar neighbours, or recover hidden decimals (Chimp/Patas, ALP)
+
+### Generic form
+Before:
+```text
+store(block)                              // 64 bits for each double
+```
+After:
+```text
+function encode(block, scale):            // scale: 100 for prices; sampled per block
+    ints = []; exceptions = []
+    for (i, x) in indexed(block):
+        n = to_integer(round_even(x * scale))
+        if same_bits(n / scale, x): append(ints, n)
+        else: append(exceptions, [i, x]); append(ints, 0)      // -0.0, NaN and odd values land here
+    low = smallest(ints)
+    for i in 0..len(ints): ints[i] -= low       // then bit-pack with the width of the largest
+    return [low, ints, exceptions]
+function decode(low, ints, exceptions, scale):
+    out = []
+    for n in ints: append(out, (n + low) / scale)
+    for e in exceptions: out[e[0]] = e[1]
+    return out
+// prices with 2 decimals: 17 bits per value; XOR with the previous value: 64
+// encoding takes 1.4-2.4x as long as XOR; random doubles are all exceptions: keep such a block raw
 ```
 
 ## duckdb-078 — Allocate once, reset and reuse per batch

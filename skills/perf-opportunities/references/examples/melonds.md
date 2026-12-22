@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (54 cards)
+# Before/after examples for melonds cards (56 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -488,6 +488,31 @@ function overlay(out, lines):                // l.drawn: set by whoever writes a
 // no loss (0.99-1.17x) when none are
 ```
 
+## melonds-044 — SIMD within a register: process packed channels in one integer
+
+### Generic form
+Before:
+```text
+function brighten(px, f):                    // three 6-bit channels at bits 0, 8, 16; f in 0..=16
+    r = px & 63; g = (px >> 8) & 63; b = (px >> 16) & 63
+    r += ((63 - r) * f) >> 4
+    g += ((63 - g) * f) >> 4
+    b += ((63 - b) * f) >> 4
+    return r | (g << 8) | (b << 16)
+```
+After:
+```text
+function brighten(px, f):
+    if f == 0: return px & 0x3f3f3f          // the neutral factor is common: test it once per line
+    rb = px & 0x3f003f                       // the gap between the fields takes the product
+    g = px & 0x3f00
+    rb += (((0x3f003f - rb) * f) >> 4) & 0x3f003f
+    g += (((0x3f00 - g) * f) >> 4) & 0x3f00
+    return rb | g
+// 1.5-1.6x per pixel; the neutral factor 3.8-10x
+// each field needs as many free bits above it as the product adds (here 5)
+```
+
 ## melonds-047 — Store an index, resolve it at the last moment
 
 ### Generic form
@@ -896,6 +921,30 @@ function run(calls):
     return total
 // 2.2-2.75x
 // assumes that no caller ever passes more than one item
+```
+
+## melonds-107 — Early-out for units that can't produce output
+
+### Generic form
+Before:
+```text
+function mix(voices):
+    sum = 0
+    for v in voices:
+        s = shape(v, advance(v))          // full work for silent voices too
+        if v.on: sum += s
+    return sum
+```
+After:
+```text
+function mix(voices):
+    sum = 0
+    for v in voices:
+        if not v.on: continue             // cannot reach the output: skip before any work
+        sum += shape(v, advance(v))
+    return sum
+// 32 voices, 1 active: 2.3-2.8x; 8 active: 1.5-1.6x; all active: 0.7-1.06x
+// the state of a skipped voice stands still: set it when the voice is switched on
 ```
 
 ## melonds-108 — Precompute fixed-point weight tables for interpolation

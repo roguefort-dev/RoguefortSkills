@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (48 cards)
+# Before/after examples for nginx cards (51 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -403,6 +403,31 @@ while hi - lo > 1:
     mid = (lo + hi) / 2
     if estimate_bits(mid) > budget: lo = mid else: hi = mid
 return hi
+```
+
+## nginx-019 — Defer handlers to the end of the loop iteration so many triggers become one call
+
+### Generic form
+Before:
+```text
+function on_input(conn, x):
+    store_input(conn, x)
+    handle(conn)                          // runs for each small piece
+```
+After:
+```text
+function on_input(conn, x):
+    store_input(conn, x)
+    if not conn.posted:
+        conn.posted = true
+        append(posted, conn)              // list of this loop iteration
+function end_of_iteration():
+    while len(posted) > 0:
+        conn = pop_first(posted)
+        conn.posted = false               // first, so the handler may post again
+        handle(conn)
+// 8 pieces per iteration: 4.1-4.9x; 1 piece: 1.05-1.09x
+// a connection that is freed must be taken off the list first
 ```
 
 ## nginx-020 — Carry progress across calls instead of restarting from the beginning
@@ -973,6 +998,28 @@ function put(out, state, code, bits):
 // at the end, shift acc left by free and write the bytes in use
 ```
 
+## nginx-092 — Help the compiler: hoist repeated loads into locals and delete work that cannot change the result
+
+### Generic form
+Before:
+```text
+function process(r, src, dst):
+    for i in 0..len(src):
+        dst[i] = (src[i] + r.conn.log.level) & 255   // three loads: the store may have changed them
+        r.conn.offset += 1
+```
+After:
+```text
+function process(r, src, dst):
+    c = r.conn
+    level = c.log.level
+    for i in 0..len(src):
+        dst[i] = (src[i] + level) & 255
+    c.offset += len(src)
+// 2-3.5x for 16 bytes, 30-56x for 4 KB, because the loop can then be vectorised
+// wrong if something called in the loop replaces r.conn or changes the level
+```
+
 ## nginx-093 — Scan read-only until the first change, and write only from there
 
 ### Generic form
@@ -1065,6 +1112,33 @@ function crc32(SMALL, BIG, data, big_is_cold):
     return c xor 0xFFFFFFFF
 // 1.17x on 16 bytes with both tables evicted
 // from 64 bytes up it only tied or lost, and with warm tables ran at 0.53x
+```
+
+## nginx-099 — Prefer idioms that compile to fewer instructions
+
+### Generic form
+Before:
+```text
+function lower(dst, src, n):
+    i = as_int32(0)
+    while i < n:                             // signed 32-bit index, compared with n
+        c = src[i]
+        if c >= 65 and c <= 90: c = c | 32
+        dst[i] = c
+        i += 1
+```
+After:
+```text
+function lower(dst, src, n):                 // n: unsigned, native word size
+    i = 0
+    while n != 0:                            // the decrement sets the zero flag
+        c = src[i]
+        if c >= 65 and c <= 90: c = c | 32
+        dst[i] = c
+        i += 1
+        n -= 1
+// a current compiler makes the same loop of both: 0.84-1.09x
+// it can still help on a compiler or CPU that does not rewrite the induction variable
 ```
 
 ## nginx-100 — Use integer fixed-point instead of floating point in hot shared state

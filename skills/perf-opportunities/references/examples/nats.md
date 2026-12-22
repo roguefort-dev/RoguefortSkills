@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (32 cards)
+# Before/after examples for nats cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -300,6 +300,94 @@ function visit_live(live, values, visit):    // bits at or past len(values) are 
             visit(values[i])
 // 65,536 positions: 49-54x with 1% live, 8-12x with 50% at random
 // about a tie (0.94-1.2x) when all are live
+```
+
+## nats-036 — Perform bulk operations under one lock acquisition, suspending per-item cache upkeep
+
+### Generic form
+Before:
+```text
+function remove_all(table, ids):
+    for id in ids:
+        table.lock.acquire()
+        table.subs.delete(id)
+        forget_matches(table.cache, id)   // walks the derived cache for each id
+        table.lock.release()
+```
+After:
+```text
+function remove_all(table, ids):
+    table.lock.acquire()                  // very many ids: chunks of some thousand per hold
+    table.cache.clear()                   // rebuilt by the next lookups that miss
+    for id in ids: table.subs.delete(id)
+    table.lock.release()
+// cache of 1,024 results, table setup included in both: 9-10x for 256 ids, 1.15x for 4
+// for a few ids patch the cache instead: an empty cache makes the next lookups slow
+```
+
+## nats-037 — Aggregate per-item notifications into one
+
+### Generic form
+Before:
+```text
+function remove_messages(store, sizes):
+    for n in sizes:
+        store.on_change(-1, -n)           // the listener takes its own lock for each message
+```
+After:
+```text
+function remove_messages(store, sizes):
+    total = 0
+    for n in sizes: total += n
+    if len(sizes) > 0: store.on_change(-len(sizes), -total)
+// 1,000 removals: 29-63x
+// listeners no longer see single messages: say so in the contract
+```
+
+## nats-039 — Offer bulk read APIs and compute shared values once per batch
+
+### Generic form
+Before:
+```text
+function fetch(stream, first, n, out):
+    for i in first..first + n:
+        pending = count_after(stream, i)  // walks the block list for every message
+        append(out, [read(stream, i), pending])
+```
+After:
+```text
+function fetch(stream, first, n, out):    // under one lock; n capped
+    if n == 0: return
+    pending = count_after(stream, first)
+    for i in first..first + n:
+        append(out, [read(stream, i), pending])
+        pending -= 1
+// 256 blocks to count: 53-70x for 100 messages, 3.8x for 4
+// needs a count that falls by exactly one per message (no gaps, no filter)
+```
+
+## nats-040 — Sort work by destination so each unit is visited once
+
+### Generic form
+Before:
+```text
+function read_all(asks):                  // each ask: block, offset
+    sum = 0
+    for a in asks:
+        if a[0] != loaded: load_block(a[0])      // jumps between blocks, loads them again and again
+        sum += block[a[1]]
+    return sum
+```
+After:
+```text
+function read_all(asks):
+    sum = 0
+    for a in sorted_by_block(asks):       // each block is loaded once
+        if a[0] != loaded: load_block(a[0])
+        sum += block[a[1]]
+    return sum
+// 1,000 reads in 64 blocks, a load unpacks 4 KB: 4.0-6.4x
+// when a visit costs only an uncontended lock, the sort is dearer: 0.53-0.55x
 ```
 
 ## nats-046 — Encode monotonic integers as varint deltas from a base, at the precision needed

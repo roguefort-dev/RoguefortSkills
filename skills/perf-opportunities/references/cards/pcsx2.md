@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (230)
+# PCSX2 — technique cards (229)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -87,8 +87,8 @@ Lens: simd · Source: PCSX2
 Principle: For a fixed-size, aligned struct used as a lookup key, a generic `memcmp` is slower than comparing 16 bytes at a time with vector equality plus a movemask. Put the most discriminating fields first and test the first chunk before the rest, so most mismatches exit after one or two vector compares.
 Why it is faster: —
 Applies elsewhere: hash-table probes comparing 16-byte keys, SwissTable-style metadata matching, deduplication of fixed-size records.
-Watch out: —
-Seen in PCSX2: `microRegInfo` was reordered “for Faster Compares” (`needExactMatch` and `VI[16]` first) and padded to 160 bytes, 16-byte aligned. `mVUsearchXMM` does `movaps`+`pcmpeqd`+`pand` on the first 32 bytes, exits if `movmskps != 0xf`, and otherwise checks the remaining eight chunks. The routine was first naked inline asm. Later it was emitted at startup by the project's x86 emitter, so Linux builds could use it too. c4531a5c3 2009-06 “Implemented a faster block-compare algorithm” · 2ca4a603b 2009-06 “Rewrote the custom compare function to use the emitter instead of inline asm”
+Watch out: The compare width can be chosen at runtime, so one binary uses 256-bit compares where they exist.
+Seen in PCSX2: `microRegInfo` was reordered “for Faster Compares” (`needExactMatch` and `VI[16]` first) and padded to 160 bytes, 16-byte aligned. `mVUsearchXMM` does `movaps`+`pcmpeqd`+`pand` on the first 32 bytes, exits if `movmskps != 0xf`, and otherwise checks the remaining eight chunks. The routine was first naked inline asm. Later it was emitted at startup by the project's x86 emitter, so Linux builds could use it too. c4531a5c3 2009-06 “Implemented a faster block-compare algorithm” · 2ca4a603b 2009-06 “Rewrote the custom compare function to use the emitter instead of inline asm” • Also seen in PCSX2 (pcsx2-203): `mVUsearchXMM` is a JIT-emitted comparator for the 160-byte `microRegInfo`. It went from ten SSE `PCMPEQD` blocks to `VMOVUPS`/`VPCMPEQD` on ymm, with an early `xForwardJB8` after the first 32 bytes. Block links are now 32-byte aligned. A later change emits AVX2 or SSE based on host CPU features instead of the build flag. 197d4d1c8 2022-10 “x86/microVU: Use AVX2 for full block comparisons” · e0a0e0b00 2022-10 “microVU: Choose AVX2/SSE at runtime”
 
 ### pcsx2-020 — Propagate constants to turn indirect jumps into direct branches
 Lens: jit-interpreters · Source: PCSX2
@@ -607,7 +607,7 @@ Lens: simd · Source: PCSX2
 Principle: IEEE floats of the same sign order the same way as their bit patterns read as signed integers. Integer compares are cheaper and run on more ports than FP compares, especially compared with widening to double. With a sign fix-up you get min and max from integer SIMD compares and blends.
 Why it is faster: —
 Applies elsewhere: radix-sorting floats by flipping bits, branch-free float clamps in shaders or DSP code, ordering float keys inside a database index.
-Watch out: —
+Watch out: Measured: 1.0-1.24x; a floating-point minimum was 3x faster.
 Seen in PCSX2: microVU's `MIN_MAX_PS` used to widen ZW and XY to doubles (masking and OR-ing in exponent bits) and compare them as doubles. It now uses integer comparisons, which take less code and are faster “especially on AMD cpus”. 996ca8fff 2011-06 “microVU: Reimplemented mini/max opcodes using integer comparison operations instead of double comparison.”
 
 ### pcsx2-098 — Sorted flat array with memmove and range erase
@@ -1135,7 +1135,7 @@ Lens: simd · Source: PCSX2
 Principle: The same vector instruction can cost very different amounts on different microarchitectures. On some CPUs, gather is split into dozens of micro-ops and is slower than plain scalar loads. Detect the CPU at startup and pick the implementation through a function pointer, so the fast path is not a pessimisation elsewhere.
 Why it is faster: —
 Applies elsewhere: runtime dispatch in codecs and compression libraries (choosing kernels by CPUID), choosing among AVX-512 and AVX2 paths in database engines, JS engines turning off an optimisation on CPUs known to be slow at it.
-Watch out: —
+Watch out: Measured: the scalar form ran at 0.56-0.92x on Zen 4.
 Seen in PCSX2: `ReadAndExpandBlock8_32HSW` unswizzles to a stack block and then does `GSVector4i(pal[s[0]], pal[s[1]], ...)` in place of `VPGATHERDD`. The `GSLocalMemory` constructor uses `Xbyak::util::Cpu` to flag Haswell model IDs and all AMD Zen as `slowVPGATHERDD`, and installs the HSW variants in `m_psm[].rtxbP`. a6887715c 2021-04 “GS: Faster palette lookup for AVX2 platforms with slow VPGATHERDD”
 
 ### pcsx2-195 — Match vector code to each instruction's real cost
@@ -1201,14 +1201,6 @@ Why it is faster: —
 Applies elsewhere: small hash-bucket arrays in Swiss tables, inline caches in VMs, routing tables with packed prefixes.
 Watch out: —
 Seen in PCSX2: microVU `microBlockManager::search` walked `qBlockList` nodes and compared `pState.quick32[0..1]`. It now scans `std::vector<microBlockLinkRef> quickLookup` of `{microBlock*, u64 quick}`. The full-compare list moves the matched link to the head. ab295f0f1 2022-10 “x86/microVU: Add a reference list for quick block lookups” · bf95193d5 2022-10 “x86/microVU: Use 64-bit comparisons for quick lookup”
-
-### pcsx2-203 — Compare large structs with wide vector compares and an early exit
-Lens: simd · Source: PCSX2
-Principle: To test two fixed-size records for equality, use the widest compares available (256-bit), AND the masks together, and check once with movemask. Test the first chunk on its own first, so mismatches exit early. Choose the width at runtime, so one binary takes the wide path on CPUs that support it.
-Why it is faster: —
-Applies elsewhere: memo caches keyed on structs, change detection in UI state diffing, deduplicating fixed-size records.
-Watch out: —
-Seen in PCSX2: `mVUsearchXMM` is a JIT-emitted comparator for the 160-byte `microRegInfo`. It went from ten SSE `PCMPEQD` blocks to `VMOVUPS`/`VPCMPEQD` on ymm, with an early `xForwardJB8` after the first 32 bytes. Block links are now 32-byte aligned. A later change emits AVX2 or SSE based on host CPU features instead of the build flag. 197d4d1c8 2022-10 “x86/microVU: Use AVX2 for full block comparisons” · e0a0e0b00 2022-10 “microVU: Choose AVX2/SSE at runtime”
 
 ### pcsx2-204 — Don't switch contexts for slices too small to do useful work
 Lens: jit-interpreters · Source: PCSX2 · Also: ares

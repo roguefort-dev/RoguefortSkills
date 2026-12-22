@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (42 cards)
+# Before/after examples for netty cards (45 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -269,6 +269,34 @@ for w in 0..n/64:
         x = x & (x-1)
 ```
 
+## netty-034 — Pay synchronisation once per batch: drain, swap or reserve in chunks
+
+### Generic form
+Before:
+```text
+function run_all(q):
+    loop:
+        q.lock.acquire()
+        t = null
+        if len(q.items) > 0: t = pop_first(q.items)
+        q.lock.release()
+        if t == null: return
+        run(t)
+```
+After:
+```text
+function run_all(q):                      // q.spare: an empty list kept for swapping
+    loop:
+        q.lock.acquire()
+        batch = q.items; q.items = q.spare; q.spare = batch
+        q.lock.release()
+        if len(batch) == 0: return
+        for t in batch: run(t)            // no lock while running; producers fill the other list
+        clear(batch)
+// 1,000 queued items, uncontended lock: 6.8-9.7x
+// one consumer only; items already in the batch can no longer be cancelled through the queue
+```
+
 ## netty-036 — Inline storage for the common cardinality, overflow for the rest
 
 ### Generic form
@@ -508,6 +536,24 @@ function set_byte(o, i, v):
 // a tie or a small loss (0.83-1.0x) when the bytes change before every read; costs 9 to 16 bytes per object
 ```
 
+## netty-084 — Make expected errors cheap: preallocated, stackless or lazily created exceptions
+
+### Generic form
+Before:
+```text
+function fail_pending(writes):
+    for w in writes:
+        w.error = new_error("channel closed", capture_stack())   // walks all frames, allocates
+```
+After:
+```text
+CLOSED = freeze(new_error("channel closed", null))      // one shared, immutable, without a stack
+function fail_pending(writes):
+    for w in writes: w.error = CLOSED
+// 1.3 microseconds per error becomes under 1 ns
+// differs: no stack trace. Put the place of the failure into the message, and keep real traces for bugs
+```
+
 ## netty-085 — Do not use exceptions for control flow on hot paths; use explicit checks and resumable state
 
 ### Generic form
@@ -589,6 +635,28 @@ function read_u64(b):
     return swap_bytes(v)
 // 45x, or 171x with wide vectors, for reading 8,192 fields through checked single-byte reads
 // where unaligned loads are not allowed, keep the byte form as a fallback
+```
+
+## netty-094 — Make per-access safety checks switchable with a constant flag
+
+### Generic form
+Before:
+```text
+function get(buffer, i):
+    if atomic_load(buffer.ref_count) == 0: fail("already released")
+    if i < 0 or i >= len(buffer.data): fail("out of range")
+    return buffer.data[i]
+```
+After:
+```text
+CHECKS = build_flag("checks", true)          // a compile-time constant
+function get(buffer, i):
+    if CHECKS:                               // false: the compiler removes the whole block
+        if atomic_load(buffer.ref_count) == 0: fail("already released")
+        if i < 0 or i >= len(buffer.data): fail("out of range")
+    return buffer.data[i]
+// checks off: 1.7-1.9x for 8 reads, 4x for a loop over 1,000 bytes, 13x with wide vectors
+// a wrong index then reads foreign memory: only for trusted code that is tested with the checks on
 ```
 
 ## netty-095 — Power-of-two arithmetic with bit operations: clz for log2, masks instead of modulo

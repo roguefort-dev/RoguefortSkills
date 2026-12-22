@@ -319,7 +319,7 @@ Lens: cpu-microopt · Source: Tokio
 Principle: A cleanup guard needed only on the failure or unwind path should be disarmed (forgotten) when the operation succeeds, rather than carrying a boolean that the destructor tests.
 Why it is faster: A flag-based guard costs a field, a store when the work finishes, and a branch in `Drop` on every call. Forgetting the guard on success removes all three, and the destructor body only exists on the unwind path.
 Applies elsewhere: Native / systems: C++ scope guards with `dismiss()`; transaction guards that roll back unless committed. • Data / databases: rollback-on-drop transaction handles that are released by `commit()`.
-Watch out: forgetting a guard that owns resources leaks them. The guard should hold only borrowed state, or ownership must be moved out before the forget.
+Watch out: forgetting a guard that owns resources leaks them. The guard should hold only borrowed state, or ownership must be moved out before the forget. Measured: 1.00-1.01x; the compiler removes the flag itself once it sees both functions.
 Seen in Tokio: 2c53bebe56 2020-04-29 The task harness's panic guard (`Guard { core }`) is `mem::forget`-ed after a successful poll, replacing a `polled: bool` checked in `Drop`.
 
 ### tokio-059 — Hoist type-independent logic out of generic code

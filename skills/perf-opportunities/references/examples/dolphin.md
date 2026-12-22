@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (91 cards)
+# Before/after examples for dolphin cards (98 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -629,6 +629,33 @@ on each call:
     fill(items, count);  use(items, count)
 ```
 
+## dolphin-080 — Precompute per-address analysis flags and test them in the hot loop
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    if breakpoints.has(i): stop(i)        // a hash lookup for each step
+    if is_idle_loop(code[i]): skip(i)
+    execute(code[i])
+```
+After:
+```text
+function analyse(code, breakpoints):      // once per piece of code, again when either changes
+    for i in 0..len(code):
+        flags[i] = 0
+        if breakpoints.has(i): flags[i] = flags[i] | 1
+        if is_idle_loop(code[i]): flags[i] = flags[i] | 2
+function run(code):
+    for i in 0..len(code):
+        if flags[i] != 0:                 // one byte and one branch for all questions
+            if flags[i] & 1: stop(i)
+            if flags[i] & 2: skip(i)
+        execute(code[i])
+// 39x, 153x in a native build, against a hash lookup and a decode per step
+// stale flags are wrong answers: every write to the code has to clear them
+```
+
 ## dolphin-081 — Detect changes with a sampled, cheap hash
 
 ### Generic form
@@ -886,6 +913,45 @@ function add(a, b):
     return r
 // add_generic and add_as_float: marked cold, never inlined,
 // placed in another section
+```
+
+## dolphin-148 — Store the result itself, not the flags derived from it
+
+### Generic form
+Before:
+```text
+function set_flags(x):
+    if x < 0: flags = 8
+    else if x > 0: flags = 4
+    else: flags = 2
+function is_negative(): return (flags & 8) != 0
+```
+After:
+```text
+function set_flags(x): last = x           // one store, no branch
+function is_negative(): return last < 0
+function is_zero(): return last == 0
+function is_positive(): return last > 0
+// one test for each four results: 1.28x
+// flags that do not follow from the value (overflow, carry) need a wider last or their own field
+```
+
+## dolphin-154 — Avoid false dependencies and domain-crossing penalties
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    r = merge_low_lane(r, y)                 // copies one lane, keeps the rest of the old r
+    r = work(r)                              // so this waits for the previous iteration
+```
+After:
+```text
+for i in 0..n:
+    r = copy_register(y)                     // whole register: no link to the old r
+    r = work(r)
+// chain of 4 multiplies: 1.8x in one run, 1.0x in another. Integer-to-float conversion plus square root: 1.0x
+// a CPU or compiler can break the dependency already (some compilers zero the register first): measure it
 ```
 
 ## dolphin-158 — Narrow the slow path to exactly the inputs that need it
@@ -1949,6 +2015,25 @@ function covered(end, x):
 // at 100k values in runs of 4 a plain hash set was 3x faster still
 ```
 
+## dolphin-304 — Null object instead of null checks
+
+### Generic form
+Before:
+```text
+for o in objects:
+    if o.listener != null: o.listener.notify(o)
+```
+After:
+```text
+class Nothing: function notify(o): return
+NOTHING = new Nothing                     // shared, stateless
+// every place that would store null stores NOTHING
+for o in objects:
+    o.listener.notify(o)                  // always valid
+// slower where null is common: 0.2x with no listener set, 0.3x at random halves
+// all listeners set: 0.75-1.1x. It is for simpler code and safety, not for speed
+```
+
 ## dolphin-306 — Bit-pack cache keys
 
 ### Generic form
@@ -1969,6 +2054,48 @@ function same_key(a, b):             // a and b are packed; hash the word the sa
     return a == b
 // hash lookup: 3-5x with packed keys, 1.6-2.5x when each lookup packs its key first
 // a field that outgrows its 6 bits silently aliases other keys: check the range when packing
+```
+
+## dolphin-307 — Process several packed fields with one masked operation (SWAR)
+
+### Generic form
+Before:
+```text
+function to_rgb888(c):                       // c: 5-6-5 bits, stored big-endian
+    c = swap_bytes(c)
+    r = c >> 11; g = (c >> 5) & 63; b = c & 31
+    r = (r << 3) | (r >> 2)
+    g = (g << 2) | (g >> 4)
+    b = (b << 3) | (b >> 2)
+    return r | (g << 8) | (b << 16)
+```
+After:
+```text
+function to_rgb888(c):                       // no swap: red is already in place
+    rb = (c & 0xf8) | ((c & 0x1f00) << 11)   // red at bit 3, blue at bit 19
+    rb = (rb | (rb >> 5)) & 0xff00ff         // both widened at once
+    g = ((c & 7) << 5) | ((c & 0xe000) >> 11)
+    return rb | ((g | (g >> 6)) << 8)
+// 1.4x per pixel in a loop with 128-bit vectors, 0.92x with wider ones
+// it pays where one pixel is converted at a time, inside code that cannot be vectorised
+```
+
+## dolphin-310 — Zero memory with the widest store the CPU has
+
+### Generic form
+Before:
+```text
+function clear_line(p):                      // 32 bytes, aligned
+    store_16_bytes(p, 0, zero)
+    store_16_bytes(p, 16, zero)
+```
+After:
+```text
+function clear_line(p):
+    store_32_bytes(p, 0, zero)
+    leave_wide_vector_mode()                 // only if older 128-bit code can follow
+// 0.92-1.0x for one line that is in the cache: the gain is code size
+// test for the CPU feature once, when the code is generated or the variant is chosen
 ```
 
 ## dolphin-311 — One container entry per owner, not one per item
@@ -2097,4 +2224,27 @@ loop:
     run until h.top.deadline           // hot loop tests one number
     (t, e) = h.top; fire(e)
     h.top = (t + period(e), e); sift_down(h)
+```
+
+## dolphin-335 — Self-replacing function pointer for runtime CPU dispatch, plus a sampled hash
+
+### Generic form
+Before:
+```text
+function hash(data):
+    if cpu_has("crc"): return hash_crc(data)     // asks the CPU at each call
+    return hash_portable(data)
+```
+After:
+```text
+hash_impl = resolve_hash                     // a function pointer, atomic
+function resolve_hash(data):                 // runs on the first call only
+    if cpu_has("crc"): hash_impl = hash_crc
+    else: hash_impl = hash_portable
+    return hash_impl(data)
+function hash(data):
+    return hash_impl(data)                   // one load, one indirect call
+// 66-92x when each call runs the CPU identification instruction (150-450 ns here) before 7 ns of work
+// a detection result kept in a global flag is nearly as fast as the pointer
+// two threads may both resolve: harmless, they store the same value
 ```

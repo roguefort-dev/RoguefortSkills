@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (74 cards)
+# Before/after examples for rocksdb cards (77 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -419,6 +419,27 @@ function scan(files, prefix):                // prefix has exactly the length th
     return out
 // 5.8-6.8x when one file of 50 holds the prefix, all in memory; far more when a search reads a disk
 // no use for shorter prefixes, for ranges across prefixes, or when every file holds every prefix
+```
+
+## rocksdb-051 — Update long-lived derived state by diff, not by full rebuild
+
+### Generic form
+Before:
+```text
+function on_new_version(readers, files):
+    readers.clear()
+    for f in files: readers.set(f, open_reader(f))      // also those that did not change
+```
+After:
+```text
+function on_new_version(readers, files):
+    keep = set_of(files)
+    for f in keys_of(readers):
+        if not keep.has(f): readers.delete(f)
+    for f in files:
+        if not readers.has(f): readers.set(f, open_reader(f))
+// opening costs about 40 ns here: 2.0-2.1x for 16 files, 3.3x for 1,000 with 2 changed
+// grows with the cost of opening; a file changed under the same name must get a new key
 ```
 
 ## rocksdb-053 — Recompute derived state once per batch of mutations
@@ -1016,6 +1037,30 @@ while remaining >= 3 * S:                    # S = segment size
 finish the rest with one stream
 ```
 
+## rocksdb-121 — Pick the fastest hash that meets the need; keep in-memory and persisted hashes separate
+
+### Generic form
+Before:
+```text
+function hash(data):                         // FNV-1a, 64-bit, one byte per step
+    h = 0xcbf29ce484222325
+    for b in data: h = ((h ^ b) * 0x100000001b3) mod 2^64
+    return h
+```
+After:
+```text
+// mix(a, b): 64 x 64 -> 128-bit product, high half xor low half; K1..K3: odd random constants
+function hash(data):                         // len(data) >= 16; shorter input is padded and mixed once
+    h = len(data); i = 0
+    while i + 16 <= len(data):
+        h = mix(read64(data, i) ^ K1, read64(data, i + 8) ^ h)
+        i += 16
+    n = len(data)
+    return mix(h ^ read64(data, n - 16) ^ K2, read64(data, n - 8) ^ K3)   // overlapping tail
+// with two such lanes over FNV-1a: 3.8-4.5x at 32 bytes, 13-19x at 256, 18-21x at 4 KB; 0.7-0.9x at 8 bytes
+// differs: other hash values, so change it only where no stored data depends on them; not collision-proof
+```
+
 ## rocksdb-122 — Never compute a checksum twice: combine, hand off, or skip
 
 ### Generic form
@@ -1096,6 +1141,28 @@ on reset():
 on first_write(i):
     slot[i] = v; touched.append(i)
 // a plain clear is faster when a large share of slots is used
+```
+
+## rocksdb-126 — Use the primitive that does the least work
+
+### Generic form
+Before:
+```text
+function copy_name(dst, src, n):             // tests each byte for the terminator, pads with zeros
+    i = 0
+    while i < n and src[i] != 0:
+        dst[i] = src[i]
+        i += 1
+    while i < n:
+        dst[i] = 0
+        i += 1
+```
+After:
+```text
+function copy_name(dst, src, n):             // the caller knows that n bytes are valid
+    copy_block(dst, src, n)
+// 1-1.2x for 8 bytes, 2.8-3.4x for 64, 23-37x for 1 KB
+// only with a known length: a terminator inside the first n bytes is copied like any other byte
 ```
 
 ## rocksdb-127 — Make thread-local access a plain load

@@ -1,7 +1,25 @@
-# Before/after examples for flycast cards (25 cards)
+# Before/after examples for flycast cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
+
+## flycast-002 — Chain predicated tests instead of repeated test-and-set
+
+### Generic form
+Before:
+```text
+hit = false
+if a == KEY: hit = true                   // a test and a write for each condition
+if b == KEY: hit = true
+if c == KEY: hit = true
+```
+After:
+```text
+hit = (a == KEY) | (b == KEY) | (c == KEY)      // compare, compare, OR; one write, no branch
+// predicated instructions do the same: each later compare runs only if the earlier ones failed
+// against short circuit with "or": 1.12-1.22x; against the writes above: 0.98-1.17x
+// keep "or" when a later test is expensive or not allowed after an earlier one
+```
 
 ## flycast-017 — Pre-bind operands into closure arrays when you can't generate code
 
@@ -22,6 +40,23 @@ for s in steps:
     s.fn(state, s)
 // drop the steps when the source words are overwritten
 // a block that runs only once or twice, or words that decode with a few shifts, gain nothing
+```
+
+## flycast-018 — Duplicate dispatch code so each indirect call site has one target
+
+### Generic form
+Before:
+```text
+function execute(op, state, x):
+    handlers[op](state, x)                // the only indirect call for all handlers
+```
+After:
+```text
+function execute_add(state, x): add(state, x)         // one copy per handler, made by a template
+function execute_xor(state, x): xor(state, x)         // each holds a call with one fixed target
+stubs = [execute_add, execute_xor]                    // translated code calls its stub directly
+// interpreter that still calls through the table: 0.86-0.90x on Zen 4, random or repeating order
+// current predictors use the history of branches; for old CPUs, or where the first call becomes direct
 ```
 
 ## flycast-023 — Direct-mapped address-to-handler table
@@ -343,6 +378,30 @@ switch_mode(new_mode):
         clear(index)
         index_positions(stored_history())
     mode = new_mode
+```
+
+## flycast-107 — Flat page table for translation, with partial flushes
+
+### Generic form
+Before:
+```text
+function translate(va):                   // for each access
+    p = directory[va >> 22]
+    if p == null: return fault(va)
+    return p[(va >> 12) & 1023] | (va & 4095)
+```
+After:
+```text
+function translate(va):                   // flat: one entry per page of the address space, 0 = unknown
+    e = flat[va >> 12]
+    if e != 0: return (e & ~4095) | (va & 4095)       // shift, load, test: small enough to inline
+    e = walk(va)                          // the two levels above, page address | 1; faults itself
+    flat[va >> 12] = e
+    return (e & ~4095) | (va & 4095)
+function unmap(first, last):              // pages; clear only what changed
+    for p in first..=last: flat[p] = 0
+// 2.6-2.9x with 64 or 65,536 pages in use, the table already filled
+// 4 MB for 2^20 entries of 4 bytes: reserve address space and let the system fill it on demand
 ```
 
 ## flycast-115 — Collapse a family of lookup tables into one

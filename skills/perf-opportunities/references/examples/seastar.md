@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (23 cards)
+# Before/after examples for seastar cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -275,6 +275,31 @@ function report(names):
 // 1.08x when reading is only a copy of the text: the search decides there
 ```
 
+## seastar-074 — Keep dynamic dispatch off the hot path
+
+### Generic form
+Before:
+```text
+function run(tasks, backend):
+    done = 0
+    for t in tasks:
+        if backend.need_yield(): break       // virtual call: the backend decides how to test
+        done += t
+    return done
+```
+After:
+```text
+// every backend publishes the same record {head, tail}; "yield" means head != tail
+function run(tasks, monitor):
+    done = 0
+    for t in tasks:
+        if volatile_load(monitor.head) != volatile_load(monitor.tail): break
+        done += t
+    return done
+// 2.3-2.5x for 1,000 tiny tasks. Backends keep virtual calls for the rare steps (arm, reset)
+// each backend must keep the shared layout: check it at compile time
+```
+
 ## seastar-076 — Reduce generic state handling to byte copies and constructions the compiler can see through
 
 ### Generic form
@@ -308,6 +333,23 @@ setCallback(f):
     if sizeOf(f) <= 64: target = constructAt(task.area, f)
     else: target = allocateAndConstruct(f)
     task.invoke = callerFor(f, target)
+```
+
+## seastar-080 — Give hot callers a narrow, specialized entry point
+
+### Generic form
+Before:
+```text
+function free_memory():
+    s = collect_stats()                      // fills a record of 40 counters
+    return s.free
+```
+After:
+```text
+function free_memory():
+    return volatile_load(counters.free)      // reads the one field
+// 2.3-2.9x for a snapshot of 40 counters in one array; more when they are spread over CPUs or modules
+// use the snapshot when several values must belong together
 ```
 
 ## seastar-082 — Software-prefetch a batch of pointers ahead of processing

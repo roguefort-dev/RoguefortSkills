@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (94 cards)
+# Before/after examples for sqlite cards (98 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -373,6 +373,51 @@ function f(b, e):
 // exponent bits costs as much as the products saved; it pays earlier with big numbers or matrices
 ```
 
+## sqlite-025 — Build a transient index when it beats repeated scans
+
+### Generic form
+Before:
+```text
+function join(outer, inner, emit):
+    for o in outer:
+        for r in inner:                   // the whole table for each outer row
+            if r.key == o.key: emit(o, r)
+```
+After:
+```text
+function join(outer, inner, emit):
+    index = sorted_by_key(inner)          // stable; built only for this statement
+    for o in outer:
+        i = first_not_less(index, o.key)
+        while i < len(index) and index[i].key == o.key:
+            emit(o, index[i]); i += 1
+// 1,000 inner rows: 4.7-10x for 1,000 outer rows, 0.67-1.4x for 64, 0.05-0.09x for 4
+// decide by estimate: about outer * inner against inner * log2(inner); slow scans move the limit down
+```
+
+## sqlite-027 — Do cost arithmetic in small log-scale integers
+
+### Generic form
+Before:
+```text
+cost = outer_rows * inner_cost + outer_cost            // floating point
+if cost < best: best = cost
+```
+After:
+```text
+// every value stands for 10 * log2(x) in 16 bits: 1 is 0, 2 is 10, 1000 is 99
+DELTA = [10, 10, 9, 9, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2]
+function log_add(a, b):                                // log of the sum
+    h = max(a, b); d = h - min(a, b)
+    if d > 49: return h
+    if d > 31: return h + 1
+    return h + DELTA[d]
+function plan_cost(outer_rows, inner_cost, outer_cost):
+    return log_add(outer_rows + inner_cost, outer_cost)      // a product is a sum
+// 0.43x against doubles: the gain is 2 bytes per estimate, no overflow, the same plan on every machine
+// steps of 7%: closer costs compare as equal, so fix the order of ties
+```
+
 ## sqlite-032 — Evaluate cheap and selective work first; verify expensive terms on survivors
 
 ### Generic form
@@ -561,6 +606,30 @@ if page.header is invalid: fail              // once, at the boundary
 for o in offsets: sum += read_u16_unchecked(page, o)
 // 1.2-1.4x for 4,096 reads
 // checks that depend on the offset stay in the loop; with no offsets at all the check now still runs
+```
+
+## sqlite-048 — Write immutable batches and merge them, instead of updating large structures in place
+
+### Generic form
+Before:
+```text
+function insert(sorted_list, x):
+    i = first_not_less(sorted_list, x)
+    insert_at(sorted_list, i, x)          // moves everything behind it
+```
+After:
+```text
+function insert(store, x):                // store.fresh: unsorted list, store.segments: sorted lists
+    append(store.fresh, x)
+    if len(store.fresh) == 64: flush(store)
+function flush(store):
+    s = sorted(store.fresh); store.fresh = []
+    segs = store.segments
+    while len(segs) > 0 and len(segs[len(segs) - 1]) <= len(s):
+        s = merge(pop_last(segs), s)      // equal sizes merge, like the carry of a binary counter
+    append(segs, s)
+// building one list of 100: 4.1x; 3,000: 11-12x; 30,000: 21-22x
+// until all is merged, a lookup has to search each segment (about log2(n / 64)) and fresh
 ```
 
 ## sqlite-049 — Split big maintenance jobs into bounded, resumable steps
@@ -1692,6 +1761,32 @@ if (st->channels*(st->encoder_buffer-(frame_size+total_buffer)) > 0)
    OPUS_COPY(st->delay_buffer, &pcm_buf[(frame_size+total_buffer-st->encoder_buffer)*st->channels],
              st->encoder_buffer*st->channels);
 }
+```
+
+## sqlite-108 — Keep calling conventions lean: fewer arguments, results returned by value, distinct status codes
+
+### Generic form
+Before:
+```text
+function count_chars(text):                  // read_char(p, next): writes the new position to memory
+    pos = {at: 0}
+    n = 0
+    while pos.at < len(text):
+        read_char(text, pos)                 // the caller must load pos.at again
+        n += 1
+    return n
+```
+After:
+```text
+function count_chars(text):                  // next_char returns the new position in a register
+    at = 0
+    n = 0
+    while at < len(text):
+        at = next_char(text, at)
+        n += 1
+    return n
+// pays only when the result fits the return registers. Two values (a character and a pointer) went back
+// through hidden memory on 64-bit Windows: 0.66-1.0x. Inlining the function removes the difference
 ```
 
 ## sqlite-109 — Collapse several run-time conditions into one precomputed flag test

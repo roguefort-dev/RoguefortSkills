@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (71 cards)
+# Before/after examples for duckstation cards (78 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -337,68 +337,6 @@ function save(ring, frame, state):
 // 5-6x with a 4 KB blob, over 2,000x with 1 MB, both unchanged; a tie (0.9-1.0x) when it changes every frame
 ```
 
-## duckstation-128 — Convert sample formats in fixed-size SIMD chunks
-
-### Opus d4494e6e 2024-09-11 · `celt/arm/celt_neon_intr.c` · `celt_float2int16_neon`
-Signal: a loop that converts each float sample to a 16-bit integer by scaling, rounding and clamping one element at a time.
-Source: https://github.com/xiph/opus/commit/d4494e6e (BSD-3-Clause)
-Before:
-```c
-void celt_float2int16_c(const float * OPUS_RESTRICT in, short * OPUS_RESTRICT out, int cnt)
-{
-   int i;
-   for (i = 0; i < cnt; i++)
-   {
-      out[i] = FLOAT2INT16(in[i]);   /* scale by 32768, round, clamp to int16 */
-   }
-}
-```
-After:
-```c
-void celt_float2int16_neon(const float * OPUS_RESTRICT in, short * OPUS_RESTRICT out, int cnt)
-{
-   int i = 0;
-   const int BLOCK_SIZE = 16;
-   const int blockedSize = cnt / BLOCK_SIZE * BLOCK_SIZE;
-   for (; i < blockedSize; i += BLOCK_SIZE)
-   {
-      float32x4_t orig_a = vld1q_f32(&in[i +  0]);
-      float32x4_t orig_b = vld1q_f32(&in[i +  4]);
-      /* ... c, d ... */
-      int16x4_t asShort_a = vqmovn_s32(vroundf(vmulq_n_f32(orig_a, CELT_SIG_SCALE)));
-      int16x4_t asShort_b = vqmovn_s32(vroundf(vmulq_n_f32(orig_b, CELT_SIG_SCALE)));
-      /* ... c, d ... */
-      vst1_s16(&out[i +  0], asShort_a);
-      vst1_s16(&out[i +  4], asShort_b);
-      /* ... c, d ... */
-   }
-   for (; i < cnt; i++)
-      out[i] = FLOAT2INT16(in[i]);
-}
-```
-
-### Opus f8f12e7f 2021-07-08 · `dnn/vec_neon.h` · `sgemv_accum8x4`
-Signal: a scalar loop converting each float of a vector to a signed byte via scale and floor(x+.5).
-Source: https://github.com/xiph/opus/commit/f8f12e7f (BSD-3-Clause)
-Before:
-```c
-signed char x[MAX_INPUTS];
-for (i=0;i<cols;i++) x[i] = (int)floor(.5+127*_x[i]);
-```
-After:
-```c
-signed char x[MAX_INPUTS];
-const float32x4_t const127 = vdupq_n_f32(127.);
-for (i=0;i<cols;i+=8) {
-   int32x4_t xi0, xi4;
-   int16x8_t x_short;
-   xi0 = vcvtnq_s32_f32(vmulq_f32(const127, vld1q_f32(&_x[i])));
-   xi4 = vcvtnq_s32_f32(vmulq_f32(const127, vld1q_f32(&_x[i+4])));
-   x_short = vcombine_s16(vmovn_s32(xi0), vmovn_s32(xi4));
-   vst1_s8(&x[i], vmovn_s16(x_short));
-}
-```
-
 ## duckstation-130 — Dispatch through a two-level table of code pointers and link blocks directly
 
 ### Generic form
@@ -434,6 +372,29 @@ struct Context:
     ...
     header_parse_state, parameter_sets[...]   # cold
     big_tables[...]
+```
+
+## duckstation-151 — Transpose a matrix so inner products read contiguously, then use multiply-add pairs
+
+### Generic form
+Before:
+```text
+for y in 0..8:
+    for x in 0..8:
+        s = 0
+        for z in 0..8: s += block[8 * y + z] * m[8 * z + x]     // walks down a column of m
+        out[8 * y + x] = s
+```
+After:
+```text
+// mt: m transposed, prepared once. 16-bit inputs, 32-bit sums
+for y in 0..8:
+    row = load(block, 8 * y, 8)
+    for x in 0..8:
+        pairs = multiply_add_pairs(row, load(mt, 8 * x, 8))      // 8 products, 4 sums
+        out[8 * y + x] = sum_lanes(pairs)
+// 5.3x with 128-bit vectors, 1.4x where the compiler vectorises the column loop
+// computing all 8 outputs of a row together avoids the sum across lanes: 1.6-3.5x faster still
 ```
 
 ## duckstation-152 — Vectorize per-pixel color conversion with fixed-point lanes
@@ -477,6 +438,30 @@ while 16 pixels remain:
     store  (c moved down 8 bytes) or (d moved up 4 bytes)
 finish the last n mod 16 pixels one by one
 // a compiler targeting a CPU with byte shuffles may already do this; large gain in a plain x86-64 build
+```
+
+## duckstation-154 — Vector main loop plus scalar tail for fills
+
+### Generic form
+Before:
+```text
+function fill_row(row, x, width, value):     // the row wraps at 1024
+    for i in 0..width: row[(x + i) % 1024] = value
+```
+After:
+```text
+function fill_row(row, x, width, value):
+    if x + width > 1024: return fill_wrapped(row, x, width, value)   // rare: the loop above
+    v = fill(8, value)
+    i = 0
+    while i + 8 <= width:
+        store(row, x + i, v)
+        i += 8
+    while i < width:
+        row[x + i] = value
+        i += 1
+// 1.1-1.2x for 4 pixels, 1.4-2.3x for 30
+// 1.0x for 1,000 pixels here: with a power-of-two size the compiler split the loop at the wrap by itself
 ```
 
 ## duckstation-155 — Drop known-zero taps and vectorize the FIR
@@ -855,6 +840,24 @@ function write(dst, src, keep):
         for i in 0..len(src): dst[i] = (dst[i] & keep) | (src[i] & ~keep)
     return dst
 // 1.41x, or 1.08x with wide vectors, for 65,536 pixels of 32 bits
+```
+
+## duckstation-196 — Pick the cheapest instruction for mask tests and blends on each ISA
+
+### Generic form
+Before:
+```text
+function all_set(mask):                      // each lane is all ones or all zeros
+    r = true
+    for b in bytes_of(mask): r = r and (b & 128) != 0    // reduce over 16 bytes
+    return r
+```
+After:
+```text
+function all_set(mask):
+    return (word64(mask, 0) & word64(mask, 1)) == ALL_ONES    // two moves, one compare
+// 1.2x with plain 128-bit instructions, 3.1x with newer ones, over the byte reduction
+// only for masks made by a compare: a lane with mixed bits gives another answer
 ```
 
 ## duckstation-197 — Stop specializing on a flag when code size costs more than the branch
@@ -1336,6 +1339,23 @@ FFT_FREE(_q->time_buf);
 FFT_FREE(_q->freq_buf);
 ```
 
+## duckstation-235 — Load adjacent scalar fields as one vector
+
+### Generic form
+Before:
+```text
+function size_of(t):
+    return pair(load_u16(t, WIDTH), load_u16(t, HEIGHT))    // two loads, two moves, one merge
+```
+After:
+```text
+// checked at compile time: HEIGHT == WIDTH + 2
+function size_of(t):
+    return widen_u16_lanes(load_u32(t, WIDTH))              // one load, one widen
+// 1.7x, and 3.95x with newer vector instructions, when the result is used as a vector
+// two 16-bit stores just before this load cannot be forwarded to it: a stall if t was only just written
+```
+
 ## duckstation-242 — Store many small strings in one bump-allocated pool and refer to them by offset
 
 ### Generic form
@@ -1502,6 +1522,25 @@ function read(regs, sel):
     return regs[index] & mask        // mask 0 makes unused selectors read as 0
 // 1-5.5x per call with 10 cases
 // slower (0.2-0.9x) if the switch can be inlined in a loop where the registers do not change
+```
+
+## duckstation-279 — Put per-opcode metadata next to the handler pointer in a constexpr table
+
+### Generic form
+Before:
+```text
+function on_command(op, have):
+    return handlers[op](have)             // each handler starts: if have < its length return false
+```
+After:
+```text
+// table entry: the function and the number of words it needs, constant data
+function on_command(op, have):
+    e = table[op]
+    if have < e.words: return false       // no indirect call when input is missing
+    e.run(have)
+    return true
+// 40% of the calls short of input: 1.85-1.9x
 ```
 
 ## duckstation-283 — Store a fixed-capacity container inline instead of behind a heap pointer
@@ -1672,6 +1711,30 @@ v = c
 // keep the branchy form where saturation is rare and predictable
 ```
 
+## duckstation-302 — Vectorize a separable 2D transform across rows and transpose between passes
+
+### Generic form
+Before:
+```text
+for y in 0..8:
+    row = load(block, 8 * y, 8)
+    for x in 0..8:
+        out[8 * y + x] = sum_lanes(mul(row, load(mt, 8 * x, 8)))   // mt: m transposed. One output each
+```
+After:
+```text
+// mp[z]: rows 2z and 2z+1 of m, interleaved: m[2z][0], m[2z+1][0], m[2z][1], m[2z+1][1], ...
+for y in 0..8:
+    sums = fill(8, 0)
+    for z in 0..4:
+        pair = repeat_pair(block[8 * y + 2 * z], block[8 * y + 2 * z + 1], 8)
+        sums = add(sums, multiply_add_pairs(pair, mp[z]))         // adds to all 8 outputs
+    store(out, 8 * y, sums)
+// 1.6x over one dot product per output with 128-bit vectors, 3.5x with wider ones
+// 4.8-8.4x over the scalar triple loop. For the second pass transpose the 8 rows in registers
+// 16-bit inputs, 32-bit sums: check the range before narrowing
+```
+
 ## duckstation-303 — Compute shared terms once per larger unit
 
 ### Generic form
@@ -1689,6 +1752,46 @@ for i in 0..n:
     add = (chroma[i] * 91881) >> 16   // once per pair
     out[2 * i] = clamp(luma[2 * i] + add)
     out[(2 * i) + 1] = clamp(luma[(2 * i) + 1] + add)
+```
+
+## duckstation-304 — Index with the natural element width instead of gathering words and extracting fields
+
+### Generic form
+Before:
+```text
+for g in 0..n step 8:                        // x[i]: byte position of each texel, n a multiple of 8
+    x8 = load(x, g, 8)
+    words = gather_u16(texture, x8)          // the 16-bit word that holds the byte
+    idx = extract_byte(words, x8)            // variable shift per lane, mask
+    for k in 0..8: out[g + k] = palette[idx[k]]    // lanes go back to scalar registers
+```
+After:
+```text
+for i in 0..n:
+    out[i] = palette[texture[x[i]]]          // the byte itself is the index
+// 1.65-1.84x over the gather, 1.4-1.5x over a scalar word load with shift and mask
+// works only while an index fills whole bytes; for 4-bit indices the word and the shift stay
+```
+
+## duckstation-306 — Replace a gather with one contiguous load when the access pattern is sequential
+
+### Generic form
+Before:
+```text
+for g in 0..n step 8:                        // u: texel index of each pixel, n a multiple of 8
+    store(out, g, gather(texture, load(u, g, 8)))     // about one load per lane
+```
+After:
+```text
+for g in 0..n step 8:
+    idx = load(u, g, 8)
+    first = u[g]
+    if all_true(equal(idx, add(fill(8, first), [0, 1, 2, 3, 4, 5, 6, 7]))):
+        store(out, g, load(texture, first, 8))        // consecutive: one load
+    else:
+        store(out, g, gather(texture, idx))
+// step 1: 2.9x. Random indices: 0.87-0.97x, the price of the test
+// if the step is known for a whole row, test it once per row
 ```
 
 ## duckstation-308 — Take the slow overlap-safe path only when the regions really overlap

@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (77 cards)
+# Before/after examples for haproxy cards (81 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -450,6 +450,28 @@ function pick(servers, free_count):          // free_count changes when a server
 
 ## haproxy-042 — Pay once at ingest: index, canonicalize and parse a single time
 
+### Generic form
+Before:
+```text
+function find(headers, name):
+    for (i, h) in indexed(headers):
+        if len(h) == len(name) and lower(h) == lower(name): return i    // folds case on every compare
+    return -1
+```
+After:
+```text
+function ingest(headers):                 // once per message
+    out = []
+    for h in headers: append(out, lower(h))
+    return out
+function find(headers, name):             // headers from ingest, name written in lower case
+    for (i, h) in indexed(headers):
+        if h == name: return i            // plain byte compare
+    return -1
+// 20 headers, 40 lookups: 2.4-2.8x; 8 lookups: 1.6-2.1x; a single lookup: 0.1-0.2x
+// store the original too if it has to be forwarded unchanged
+```
+
 ### liquid-dsp 2409e6bc6 2009-02-15 · `src/framing/src/framesync.c` · `FRAMESYNC(_correlate)`
 Signal: a loop over a sliding window that recomputes an absolute value or magnitude of every stored element each time one new sample is pushed.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/2409e6bc6 (MIT)
@@ -516,6 +538,28 @@ update(x):
         pending.push(x)
 scan():
     lock(m); drain(pending, set); visit(set); unlock(m)
+```
+
+## haproxy-046 — Do expensive bookkeeping once per interval or per batch
+
+### Generic form
+Before:
+```text
+function access(cache, key):
+    purge_expired(cache, clock())         // walks the expiry list on every access
+    return cache.get(key)
+```
+After:
+```text
+last_purge = -1
+function access(cache, key):
+    now = clock()                         // a coarse clock; better one reading per loop pass
+    if now != last_purge:                 // at most once per tick
+        last_purge = now
+        purge_expired(cache, now)
+    return cache.get(key)
+// 1,000 accesses with a list of 64: 2.6-6.1x, the clock read included
+// expired entries can stay for one tick: check the time of the entry itself where that matters
 ```
 
 ## haproxy-049 — Put the fields used together on the hot path in the same cache line
@@ -1127,6 +1171,26 @@ if p != null: return p
 return slowPath()                             # sets tls.object
 ```
 
+## haproxy-082 — Cache expensive clock reads and time conversions, refreshed by a cheap key
+
+### Generic form
+Before:
+```text
+function log_time(now_sec):
+    return format_date(now_sec)              // calendar arithmetic and formatting for each line
+```
+After:
+```text
+// per thread: last_sec = -1, last_text = ""
+function log_time(now_sec):
+    if now_sec != last_sec:
+        last_sec = now_sec
+        last_text = format_date(now_sec)
+    return last_text
+// 9x with 10 lines per second, about 100x with 1,000 (3.4 ns instead of 330 ns)
+// no gain with one line per second; keep the state per thread, and clear it when the time zone changes
+```
+
 ## haproxy-085 — Lay out branches for the common case, and verify hints by measurement
 
 ### Generic form
@@ -1390,6 +1454,30 @@ elif distance == 3: build 12-byte repeating pattern; store three words at a time
 else (distance > 4): copy 32 bits at a time; plain loop for len < 16
 ```
 
+## haproxy-092 — Use the platform's tuned primitives for bulk byte work
+
+### Generic form
+Before:
+```text
+function line_ends(data):
+    ends = []
+    for i in 0..len(data):
+        if data[i] == 10: append(ends, i)    // one byte per step
+    return ends
+```
+After:
+```text
+function line_ends(data):
+    ends = []
+    i = find_byte(data, 0, 10)               // library search: 16 or more bytes per step, -1 if none
+    while i >= 0:
+        append(ends, i)
+        i = find_byte(data, i + 1, 10)
+    return ends
+// 3.9-6x with lines of 40 bytes, 7.6-8x with 400
+// with lines of 6 bytes the call costs as much as the loop: 0.67-2.1x
+```
+
 ## haproxy-094 — Take the dominant case out of indirect dispatch
 
 ### Generic form
@@ -1409,6 +1497,36 @@ function run(ops, handlers, x):              // op 0, "add one", is by far the m
     return x
 // 2.5-2.7x when 90 to 100% of the items are of the frequent kind and its body is one operation
 // still 1.4x when four kinds are equally frequent; larger bodies gain less
+```
+
+## haproxy-096 — Use native-width, unsigned types in hot arithmetic
+
+### Generic form
+Before:
+```text
+function walk(table, input):
+    state = as_int8(0)
+    i = as_int32(0)
+    total = as_uint32(0)
+    while i < as_int32(len(input)):
+        state = as_int8(table[state * 16 + (input[i] & 15)])   // sign-extends state and i each time
+        total += state
+        i += 1
+    return total
+```
+After:
+```text
+function walk(table, input):
+    state = 0                                // all three: unsigned, native word size
+    i = 0
+    total = 0
+    while i < len(input):
+        state = table[state * 16 + (input[i] & 15)]
+        total += state
+        i += 1
+    return total
+// 1.33x when the narrow value is on the critical path of the loop (load, extend, index, load)
+// keep narrow types in stored arrays; a compiler removes most other extensions by itself
 ```
 
 ## haproxy-097 — Classify bytes with small lookup tables, and keep the tables small

@@ -1,0 +1,706 @@
+{
+ "aeron-073": {
+  "before": "function wrapper_item(w, x): return w.inner.item(x)       // layer between library and consumer\nfunction closure_item(c, x): return c.method(c.wrapper, x)\nfunction drain(items, closure):              // closure: method wrapper_item, wrapper around the consumer\n    total = 0\n    for x in items: total += closure_item(closure, x)     // closure, then wrapper, then consumer\n    return total",
+  "after": "function drain(items, consumer):             // the consumer implements the callback interface itself\n    total = 0\n    for x in items: total += consumer.item(x)             // one indirect call\n    return total\n// 1.4-1.6x for a tiny callback behind two layers\n// no gain when the callback's own work or its store-to-load chain takes longer than a call"
+ },
+ "aeron-080": {
+  "before": "function on_item(c, x):                      // c.managed never changes after construction\n    now = c.clock.now()                      // manual mode carries a dummy clock that returns 0\n    if c.managed and now > c.deadline:\n        c.count = 0\n        c.deadline = now + PERIOD\n    c.count += x\n    return c.count",
+  "after": "function make_counter(managed, clock):       // decide once\n    if managed: return {count: 0, deadline: 0, clock: clock, on_item: managed_item}\n    return {count: 0, on_item: manual_item}\nfunction manual_item(c, x):\n    c.count += x\n    return c.count\nfunction managed_item(c, x):\n    now = c.clock.now()\n    if now > c.deadline:\n        c.count = 0\n        c.deadline = now + PERIOD\n    c.count += x\n    return c.count\n// 1.6x in manual mode; the managed mode keeps its cost\n// a call site that sees both variants goes through an indirect call, which can eat the gain"
+ },
+ "aeron-084": {
+  "before": "function stamp(record):\n    record.time_ms = precise_wall_clock_ms()     // reads and scales the hardware counter\n    return record",
+  "after": "function stamp(record):\n    record.time_ms = coarse_wall_clock_ms()      // the value the kernel stored at its last tick\n    return record\n// 7x per read (about 3 ns instead of 20 ns)\n// differs: the value lags by up to one tick (1-16 ms), so never use it to measure short intervals"
+ },
+ "cmsisdsp-016": {
+  "before": "function log2_frac(x):                       // x in [1, 2) as 1.31 in a 64-bit variable\n    y = 0; step = 2 ** 31                    // result as 0.32, also 64-bit\n    for k in 0..20:\n        x = floor(x * x / 2 ** 31)           // 64 x 64-bit product\n        if x >= 2 ** 32:\n            x = floor(x / 2)\n            y += step\n        step = step / 2\n    return floor(y / 2 ** 6)                 // shift back down to 0.26",
+  "after": "function log2_frac(x):                       // x in [1, 2) as 2.30: fits in 32 bits, one bit of headroom\n    y = 0; step = 2 ** 25                    // result directly as 0.26\n    for k in 0..20:\n        x = floor(x * x / 2 ** 30)           // 32 x 32 -> high part\n        if x >= 2 ** 31:\n            x = floor(x / 2)\n            y += step\n        step = step / 2\n    return y\n// for CPUs with 32-bit registers. On a 64-bit CPU: 1.14x, and 0.61x where the compiler vectorises both\n// the narrower x loses one low bit per step: check the error over the whole input range"
+ },
+ "curl-100": {
+  "before": "function to_epoch(sec, min, hour, day, month, year):\n    t = {sec: sec, min: min, hour: hour, day: day, month: month, year: year}\n    return struct_to_epoch(t)\nfunction struct_to_epoch(t):                 // general entry: any month number is allowed\n    m = t.month; y = t.year\n    if m < 0:\n        a = floor((11 - m) / 12)\n        y -= a\n        m += 12 * a\n    else if m >= 12:\n        y += floor(m / 12)\n        m = m % 12\n    return ((days(y, m, t.day) * 24 + t.hour) * 60 + t.min) * 60 + t.sec",
+  "after": "// the parser already guarantees 0 <= month < 12: assert it in debug builds\nfunction to_epoch(sec, min, hour, day, month, year):\n    return ((days(year, month, day) * 24 + hour) * 60 + min) * 60 + sec\n// 1.2x per conversion; the day count itself costs the rest\n// only for callers that keep the guarantee. External input still needs the general entry"
+ },
+ "h2o-074": {
+  "before": "function seal(key, data, out, n):            // n is a multiple of 64\n    for i in 0..n step 64:\n        encrypt_blocks(key, i, data, out)    // 4 cipher blocks: cipher unit\n    h = 0\n    for i in 0..n step 64:\n        h = hash_blocks(h, out, i)           // second pass: another unit\n    return h",
+  "after": "function seal(key, data, out, n):            // n is a multiple of 64\n    h = 0\n    for i in 0..n step 64:\n        encrypt_blocks(key, i, data, out)\n        if i > 0: h = hash_blocks(h, out, i - 64)   // hash the previous group meanwhile\n    if n > 0: h = hash_blocks(h, out, n - 64)\n    return h\n// AES counter mode plus CRC32C: 1.5-1.6x at 1 KB, 1.6-2x from 64 KB on; 1.03-1.09x for 64 bytes\n// both steps must be inlined into one loop, and they must use different execution units"
+ },
+ "haproxy-096": {
+  "before": "function walk(table, input):\n    state = as_int8(0)\n    i = as_int32(0)\n    total = as_uint32(0)\n    while i < as_int32(len(input)):\n        state = as_int8(table[state * 16 + (input[i] & 15)])   // sign-extends state and i each time\n        total += state\n        i += 1\n    return total",
+  "after": "function walk(table, input):\n    state = 0                                // all three: unsigned, native word size\n    i = 0\n    total = 0\n    while i < len(input):\n        state = table[state * 16 + (input[i] & 15)]\n        total += state\n        i += 1\n    return total\n// 1.33x when the narrow value is on the critical path of the loop (load, extend, index, load)\n// keep narrow types in stored arrays; a compiler removes most other extensions by itself"
+ },
+ "jemalloc-072": {
+  "before": "function release_all(bin, items, bitmap):    // bitmap may alias bin as far as the compiler knows\n    for x in items:\n        i = floor((x - bin.base) / bin.size)     // reloaded after every store\n        bitmap[i] = 1\n        bin.free_count += 1                      // load, add, store per item\n        bin.release_count += 1",
+  "after": "function release_all(bin, items, bitmap):\n    base = bin.base; size = bin.size         // held in registers\n    n = 0\n    for x in items:\n        bitmap[floor((x - base) / size)] = 1\n        n += 1\n    bin.free_count += n                      // written once\n    bin.release_count += n\n// 1.6-1.75x for 4 items, 4.3-8x for 64, 4.7-9.7x for 1,000\n// under a lock only: other threads must not need the counters before the end of the loop"
+ },
+ "jemalloc-073": {
+  "before": "function pop(cache):                         // slots hold null when empty\n    item = cache.slots[cache.count]          // often a cache miss\n    if item == null: return refill(cache)    // the branch waits for that load\n    cache.count -= 1\n    return item",
+  "after": "function pop(cache):\n    if cache.count == 0: return refill(cache)    // known from a register: resolved at once\n    item = cache.slots[cache.count]\n    cache.count -= 1\n    return item\n// slots cold: 1.16-1.35x with 50% unpredictable misses, 1.06-1.18x when it always hits\n// needs a hit flag that is available before the load (a counter, a tag compare)"
+ },
+ "jemalloc-087": {
+  "before": "function part(values, out, f):               // f: fraction as a floating-point number\n    for i in 0..len(values):\n        out[i] = floor(to_float(values[i]) * f)",
+  "after": "// q = floor(f * 65536): 16.16 fixed point, computed once; values below 2^32\nfunction part(values, out, q):\n    for i in 0..len(values):\n        out[i] = floor(values[i] * q / 65536)    // 64-bit product, then a shift by 16\n// 1.2-1.6x, and no floating-point state is touched\n// differs when f is no multiple of 1/65536: the result can be lower by up to values[i] / 65536 + 1"
+ },
+ "redis-128": {
+  "before": "function now_us():\n    t = wall_clock()                         // {sec, nsec}, corrected by time sync, can jump\n    return t.sec * 1000000 + floor(t.nsec / 1000)",
+  "after": "// at start: scale = microseconds per counter tick, calibrated against the system clock\nfunction now_us():\n    return floor(cycle_counter() * scale)    // one instruction, one multiply\n// 3.8-4x per read (7 ns instead of 26 ns). The system's monotonic clock call gives only 1.1x\n// check that the CPU reports a constant-rate counter, else fall back. Not convertible to wall time"
+ },
+ "varnish-098": {
+  "before": "function count_expired(deadlines, now):      // entries and now are {sec, nsec}\n    n = 0\n    for d in deadlines:\n        s = now.sec - d.sec\n        ns = now.nsec - d.nsec\n        if ns < 0:\n            ns += 1000000000\n            s -= 1\n        if s > 5 or (s == 5 and ns > 0): n += 1\n    return n",
+  "after": "function count_expired(deadlines, now):      // one 64-bit count of nanoseconds each\n    n = 0\n    for d in deadlines:\n        if now - d > 5000000000: n += 1\n    return n\n// 2.5-3.6x for comparing 1,000 deadlines, and half the memory\n// use an integer: a double at today's epoch resolves only about 0.2 microseconds"
+ },
+ "haproxy-082": {
+  "before": "function log_time(now_sec):\n    return format_date(now_sec)              // calendar arithmetic and formatting for each line",
+  "after": "// per thread: last_sec = -1, last_text = \"\"\nfunction log_time(now_sec):\n    if now_sec != last_sec:\n        last_sec = now_sec\n        last_text = format_date(now_sec)\n    return last_text\n// 9x with 10 lines per second, about 100x with 1,000 (3.4 ns instead of 330 ns)\n// no gain with one line per second; keep the state per thread, and clear it when the time zone changes"
+ },
+ "kafka-084": {
+  "before": "function sum_all(stream):\n    total = 0\n    try:\n        loop:\n            total += read_byte(stream)       // throws END when nothing is left\n    catch END:\n        return total",
+  "after": "function sum_all(stream):\n    total = 0\n    while stream.pos < len(stream.data):     // the expected end is a plain test\n        total += stream.data[stream.pos]\n        stream.pos += 1\n    return total\n// one throw and catch costs 3 microseconds here: 180-210x for a 10-byte stream, 2.7-3.9x for 1,000 bytes\n// keep the exception for real failures, such as a stream that is cut off in the middle of a record"
+ },
+ "netty-084": {
+  "before": "function fail_pending(writes):\n    for w in writes:\n        w.error = new_error(\"channel closed\", capture_stack())   // walks all frames, allocates",
+  "after": "CLOSED = freeze(new_error(\"channel closed\", null))      // one shared, immutable, without a stack\nfunction fail_pending(writes):\n    for w in writes: w.error = CLOSED\n// 1.3 microseconds per error becomes under 1 ns\n// differs: no stack trace. Put the place of the failure into the message, and keep real traces for bugs"
+ },
+ "liquiddsp-034": {
+  "before": "function decode(input, out):                 // decode_symbol is a call into another module\n    count = 0\n    for i in 0..floor(len(input) / 2):\n        hi = decode_symbol(input[2 * i]) & 15        // the result is below 16 already\n        lo = decode_symbol(input[2 * i + 1]) & 15\n        out[i] = (hi << 4) | lo\n        count += 1                                   // never read",
+  "after": "function decode(input, out):                 // decode_symbol's body is visible here and inlined\n    for i in 0..floor(len(input) / 2):\n        out[i] = (decode_symbol(input[2 * i]) << 4) | decode_symbol(input[2 * i + 1])\n// Hamming(7,4): 5.6x, and 56x with wide vectors, because the inlined loop can be vectorised\n// a compiler does this alone when the helper is in the same module: check the machine code first"
+ },
+ "netty-094": {
+  "before": "function get(buffer, i):\n    if atomic_load(buffer.ref_count) == 0: fail(\"already released\")\n    if i < 0 or i >= len(buffer.data): fail(\"out of range\")\n    return buffer.data[i]",
+  "after": "CHECKS = build_flag(\"checks\", true)          // a compile-time constant\nfunction get(buffer, i):\n    if CHECKS:                               // false: the compiler removes the whole block\n        if atomic_load(buffer.ref_count) == 0: fail(\"already released\")\n        if i < 0 or i >= len(buffer.data): fail(\"out of range\")\n    return buffer.data[i]\n// checks off: 1.7-1.9x for 8 reads, 4x for a loop over 1,000 bytes, 13x with wide vectors\n// a wrong index then reads foreign memory: only for trusted code that is tested with the checks on"
+ },
+ "nginx-092": {
+  "before": "function process(r, src, dst):\n    for i in 0..len(src):\n        dst[i] = (src[i] + r.conn.log.level) & 255   // three loads: the store may have changed them\n        r.conn.offset += 1",
+  "after": "function process(r, src, dst):\n    c = r.conn\n    level = c.log.level\n    for i in 0..len(src):\n        dst[i] = (src[i] + level) & 255\n    c.offset += len(src)\n// 2-3.5x for 16 bytes, 30-56x for 4 KB, because the loop can then be vectorised\n// wrong if something called in the loop replaces r.conn or changes the level"
+ },
+ "nginx-099": {
+  "before": "function lower(dst, src, n):\n    i = as_int32(0)\n    while i < n:                             // signed 32-bit index, compared with n\n        c = src[i]\n        if c >= 65 and c <= 90: c = c | 32\n        dst[i] = c\n        i += 1",
+  "after": "function lower(dst, src, n):                 // n: unsigned, native word size\n    i = 0\n    while n != 0:                            // the decrement sets the zero flag\n        c = src[i]\n        if c >= 65 and c <= 90: c = c | 32\n        dst[i] = c\n        i += 1\n        n -= 1\n// a current compiler makes the same loop of both: 0.84-1.09x\n// it can still help on a compiler or CPU that does not rewrite the induction variable"
+ },
+ "opus-036": {
+  "before": "function scale(x, coef, out):                // coef as Q14 in 16-bit integers\n    for i in 0..len(x):\n        out[i] = (x[i] * coef[i] + 8192) >> 14   // 32-bit product, add, shift, narrow",
+  "after": "// once: coef15[i] = 2 * coef[i], which must fit in 16 bits (|coef| < 1.0 in Q14)\nfunction scale(x, coef15, out):\n    n = len(x)\n    for i in 0..n - (n % 8) step 8:\n        store(out, i, mul_high_round(load(x, i, 8), load(coef15, i, 8)))   // one Q15 instruction, 8 lanes\n    for i in n - (n % 8)..n:\n        out[i] = (x[i] * coef15[i] + 16384) >> 15\n// 3.5x with 128-bit vectors; 1.2x against a compiler that vectorises the Q14 form with wider ones\n// no gain for 8 values. x = coef15 = -32768 overflows: keep it out"
+ },
+ "opus-066": {
+  "before": "for i in 0..n:                               // first rotation\n    t_re[i] = -(re[i] * c[i]) + im[i] * s[i]\n    t_im[i] = -(im[i] * c[i]) - re[i] * s[i]\nfor i in 0..n:                               // second rotation negates again\n    out_re[i] = -(t_re[i] * c[i]) + t_im[i] * s[i]\n    out_im[i] = -(t_im[i] * c[i]) - t_re[i] * s[i]",
+  "after": "for i in 0..n:\n    t_re[i] = re[i] * c[i] - im[i] * s[i]    // both signs of t flipped\n    t_im[i] = im[i] * c[i] + re[i] * s[i]\nfor i in 0..n:\n    out_re[i] = t_re[i] * c[i] - t_im[i] * s[i]\n    out_im[i] = t_im[i] * c[i] + t_re[i] * s[i]\n// 1.00-1.02x where the compiler folds the sign into a subtraction\n// useful where a negation is an instruction of its own. Every other reader of t must know the new sign"
+ },
+ "postgresql-137": {
+  "before": "// handle packs state:4 op:4 target:3 flags:5 into one word\nfunction start(h):\n    state = h.word & 15\n    h.word = (h.word & ~15) | ((state + 1) & 15)         // load, mask, merge, store\n    h.word = (h.word & ~240) | (((state ^ 3) & 15) << 4)\n    h.word = h.word | (1 << 11)",
+  "after": "// one byte per field: {state, op, target, flags}\nfunction start(h):\n    state = h.state\n    h.state = (state + 1) & 15               // plain byte stores\n    h.op = (state ^ 3) & 15\n    h.flags = h.flags | 1\n// 1.6-1.7x per update, for 4 bytes instead of 2\n// keep the packed form for large arrays that are mostly read, or when all fields must change atomically"
+ },
+ "rocksdb-121": {
+  "before": "function hash(data):                         // FNV-1a, 64-bit, one byte per step\n    h = 0xcbf29ce484222325\n    for b in data: h = ((h ^ b) * 0x100000001b3) mod 2^64\n    return h",
+  "after": "// mix(a, b): 64 x 64 -> 128-bit product, high half xor low half; K1..K3: odd random constants\nfunction hash(data):                         // len(data) >= 16; shorter input is padded and mixed once\n    h = len(data); i = 0\n    while i + 16 <= len(data):\n        h = mix(read64(data, i) ^ K1, read64(data, i + 8) ^ h)\n        i += 16\n    n = len(data)\n    return mix(h ^ read64(data, n - 16) ^ K2, read64(data, n - 8) ^ K3)   // overlapping tail\n// with two such lanes over FNV-1a: 3.8-4.5x at 32 bytes, 13-19x at 256, 18-21x at 4 KB; 0.7-0.9x at 8 bytes\n// differs: other hash values, so change it only where no stored data depends on them; not collision-proof"
+ },
+ "rocksdb-126": {
+  "before": "function copy_name(dst, src, n):             // tests each byte for the terminator, pads with zeros\n    i = 0\n    while i < n and src[i] != 0:\n        dst[i] = src[i]\n        i += 1\n    while i < n:\n        dst[i] = 0\n        i += 1",
+  "after": "function copy_name(dst, src, n):             // the caller knows that n bytes are valid\n    copy_block(dst, src, n)\n// 1-1.2x for 8 bytes, 2.8-3.4x for 64, 23-37x for 1 KB\n// only with a known length: a terminator inside the first n bytes is copied like any other byte"
+ },
+ "seastar-074": {
+  "before": "function run(tasks, backend):\n    done = 0\n    for t in tasks:\n        if backend.need_yield(): break       // virtual call: the backend decides how to test\n        done += t\n    return done",
+  "after": "// every backend publishes the same record {head, tail}; \"yield\" means head != tail\nfunction run(tasks, monitor):\n    done = 0\n    for t in tasks:\n        if volatile_load(monitor.head) != volatile_load(monitor.tail): break\n        done += t\n    return done\n// 2.3-2.5x for 1,000 tiny tasks. Backends keep virtual calls for the rare steps (arm, reset)\n// each backend must keep the shared layout: check it at compile time"
+ },
+ "seastar-080": {
+  "before": "function free_memory():\n    s = collect_stats()                      // fills a record of 40 counters\n    return s.free",
+  "after": "function free_memory():\n    return volatile_load(counters.free)      // reads the one field\n// 2.3-2.9x for a snapshot of 40 counters in one array; more when they are spread over CPUs or modules\n// use the snapshot when several values must belong together"
+ },
+ "sqlite-108": {
+  "before": "function count_chars(text):                  // read_char(p, next): writes the new position to memory\n    pos = {at: 0}\n    n = 0\n    while pos.at < len(text):\n        read_char(text, pos)                 // the caller must load pos.at again\n        n += 1\n    return n",
+  "after": "function count_chars(text):                  // next_char returns the new position in a register\n    at = 0\n    n = 0\n    while at < len(text):\n        at = next_char(text, at)\n        n += 1\n    return n\n// pays only when the result fits the return registers. Two values (a character and a pointer) went back\n// through hidden memory on 64-bit Windows: 0.66-1.0x. Inlining the function removes the difference"
+ },
+ "tigerbeetle-082": {
+  "before": "function checksum(data):                     // CRC-32C with a 256-entry table\n    c = 0xffffffff\n    for b in data:\n        c = table[(c ^ b) & 255] ^ (c >>> 8)\n    return u32(~c)",
+  "after": "function checksum(data):                     // same polynomial, computed by the CPU\n    c = 0xffffffff\n    i = 0\n    while i + 8 <= len(data):\n        c = crc_step_8_bytes(c, data, i)     // one instruction\n        i += 8\n    while i < len(data):\n        c = crc_step_1_byte(c, data[i])\n        i += 1\n    return u32(~c)\n// 4.5-6x for 16 bytes, 21-23x from 1 KB on\n// refuse to start, or warn, on a CPU without the instruction, so that nobody runs the table by accident"
+ },
+ "h2o-073": {
+  "before": "function shard(key, connection_id):          // keyed hash made of many add, rotate and xor steps\n    return siphash(key, connection_id) % shard_count",
+  "after": "function shard(key, connection_id):          // 16-byte id = one cipher block\n    return low64(encrypt_block(key, connection_id)) % shard_count\n// one AES block with hardware support: 3.5-4.4x over SipHash (2.6-4.2 ns)\n// differs: other shard numbers. Keep a portable fallback, and keep the key secret"
+ },
+ "tigerbeetle-083": {
+  "before": "function scan(log):                          // one checksum covers header and body\n    good = []\n    for r in log:\n        if checksum(join(r.header.fields, r.body)) == r.header.sum: append(good, r.header.id)\n    return good",
+  "after": "function scan(log):\n    good = []\n    for r in log:\n        if checksum(r.header.fields) == r.header.sum: append(good, r.header.id)\n    return good                              // the body has body_sum, checked when the body is used\n// 1,000 records with 64-byte headers: 1.8-2x with 64-byte bodies, 22-27x with 1 KB, 340-450x with 16 KB\n// differs: a damaged body is found later. body_sum must be one of the fields that header.sum covers"
+ },
+ "tokio-058": {
+  "before": "function poll(task):\n    guard = {task: task, done: false}        // cleanup(guard) runs at every exit, also when run throws\n    result = run(task)\n    guard.done = true                        // a store here\n    cleanup(guard)\n    return result\nfunction cleanup(guard):\n    if not guard.done: guard.task.state = \"failed\"        // and a test here",
+  "after": "function poll(task):\n    guard = {task: task}                     // cleanup(guard) runs only when run throws\n    result = run(task)\n    forget(guard)                            // no cleanup on this path: no flag, no test\n    return result\nfunction cleanup(guard):\n    guard.task.state = \"failed\"\n// 1.00-1.01x: a compiler that sees both functions removes the flag itself\n// a forgotten guard must own nothing, or it leaks"
+ },
+ "volk-009": {
+  "before": "function convert(x, k, out, n):              // float to 16-bit integer, n a multiple of 16\n    for i in 0..n step 16:\n        a = to_int32(scale(load(x, i, 8), k))\n        b = to_int32(scale(load(x, i + 8, 8), k))\n        store(out, i, pack16(low_half(a), high_half(a)))         // splits each register in two\n        store(out, i + 8, pack16(low_half(b), high_half(b)))",
+  "after": "function convert(x, k, out, n):              // n a multiple of 16\n    for i in 0..n step 16:\n        a = to_int32(scale(load(x, i, 8), k))\n        b = to_int32(scale(load(x, i + 8, 8), k))\n        p = pack16_per_half(a, b)            // a_low b_low a_high b_high, in groups of 4\n        store(out, i, reorder_quarters(p, 0, 2, 1, 3))\n// 1.45x in the L1 cache, 1.0-1.3x for 1 M values, where memory limits\n// check the order of the output: wide packs work inside each 128-bit half"
+ },
+ "zstd-085": {
+  "before": "function field(word, bits):                  // bits: 0..31\n    return u32(word & MASK[bits])            // MASK[b] = 2^b - 1, loaded from memory",
+  "after": "function field(word, bits):\n    return keep_low_bits(word, bits)         // one instruction where the CPU has it\n// or, on any CPU: word & ((1 << bits) - 1), with bits below the word width\n// random widths: the instruction gives 1.08-1.48x over the table, the shift 0.69x with old shift\n// instructions and 4.2x when the compiler can vectorise it. Time all three with your compiler"
+ },
+ "haproxy-092": {
+  "before": "function line_ends(data):\n    ends = []\n    for i in 0..len(data):\n        if data[i] == 10: append(ends, i)    // one byte per step\n    return ends",
+  "after": "function line_ends(data):\n    ends = []\n    i = find_byte(data, 0, 10)               // library search: 16 or more bytes per step, -1 if none\n    while i >= 0:\n        append(ends, i)\n        i = find_byte(data, i + 1, 10)\n    return ends\n// 3.9-6x with lines of 40 bytes, 7.6-8x with 400\n// with lines of 6 bytes the call costs as much as the loop: 0.67-2.1x"
+ },
+ "postgresql-130": {
+  "before": "function is_ascii(data):\n    for b in data:\n        if b >= 128: return false            // an exit in the loop: it stays one byte per step\n    return true",
+  "after": "function is_ascii(data):\n    acc = 0\n    for b in data: acc = acc | b             // no exit, no other dependency: the compiler vectorises it\n    return acc < 128\n// all ASCII: 2-2.9x for 16 bytes, 18-88x for 4 KB\n// a hit in the first bytes of 4 KB runs at 0.04-0.11x: then test in blocks of 64 bytes to 1 KB\n// a loop bound that is read from memory each time blocks the same step: 1.8x at 16, 4.6-8x at 4 K items"
+ },
+ "ares-107": {
+  "before": "for i in 0..n:\n    out[i] = round_library(x[i])             // a call that reads the rounding mode",
+  "after": "for i in 0..n:\n    out[i] = round_nearest_even(x[i])        // one instruction, the mode is part of it\n// 6.3x over the library call\n// when the compiler may use the instruction itself it also vectorises: 6x faster than one value at a time\n// so prefer the build flag; write the instruction only where the flag is not possible, with a fallback"
+ },
+ "cmsisdsp-022": {
+  "before": "function interpolate(state, coef, phases, taps, out):     // coef[p + k * phases]\n    for p in 0..phases:\n        s = 0\n        for k in 0..taps: s += state[k] * coef[p + k * phases]    // stride defeats vector loads\n        out[p] = s",
+  "after": "function rearrange(coef, phases, taps):      // once, at construction\n    by_phase = []\n    for p in 0..phases:\n        for k in 0..taps: append(by_phase, coef[p + k * phases])\n    return by_phase\nfunction interpolate(state, by_phase, phases, taps, out):  // taps is a multiple of 8\n    for p in 0..phases:\n        s = fill(8, 0)\n        for k in 0..taps step 8:\n            s = mul_add(load(state, k, 8), load(by_phase, p * taps + k, 8), s)\n        out[p] = sum_lanes(s)\n// 3.2x for 8 taps, 7-10x for 16 to 32 taps\n// gathering coef[p + k * phases] with an 8-lane gather needs no second table, but gives only 1.3-1.5x\n// floating-point sums are added in another order: the last bits differ"
+ },
+ "cmsisdsp-033": {
+  "before": "for k in 0..n:                               // a has 2 * n values\n    out[k] = (a[k] + a[2 * n - 1 - k]) * w[k]",
+  "after": "k = 0\nwhile k + 8 <= n:\n    front = load(a, k, 8)\n    back = reverse(load(a, 2 * n - 8 - k, 8))    // contiguous load, one shuffle\n    store(out, k, mul(add(front, back), load(w, k, 8)))\n    k += 8\nwhile k < n:\n    out[k] = (a[k] + a[2 * n - 1 - k]) * w[k]\n    k += 1\n// 2-2.2x for 16 pairs, 6.4-6.9x for 1,024. A gather with falling offsets gives only 1.2-1.8x\n// in place, stop the vector loop before front and back overlap in the middle"
+ },
+ "cmsisdsp-036": {
+  "before": "for i in 0..n:                               // 16-bit values\n    s = to_int32(a[i]) + b[i]\n    d = to_int32(a[i]) - b[i]\n    a[i] = s >> 1                            // widened to keep the carry, then narrowed\n    b[i] = d >> 1",
+  "after": "for i in 0..n:                               // stays in 16-bit lanes: twice as many per register\n    x = a[i]; y = b[i]\n    half = (x ^ y) >> 1\n    a[i] = (x & y) + half                    // (x + y) >> 1 without the carry bit\n    b[i] = half - (~x & y)                   // (x - y) >> 1\n// 2.7x for 1,024 values with 128-bit vectors; 1.0x for 16 values, or with wide vectors and memory limits\n// a CPU with halving add and subtract instructions needs one instruction for each line"
+ },
+ "cmsisdsp-038": {
+  "before": "for (i, j) in swaps:                         // re and im are 32-bit values\n    t = data[2 * i]; data[2 * i] = data[2 * j]; data[2 * j] = t\n    t = data[2 * i + 1]; data[2 * i + 1] = data[2 * j + 1]; data[2 * j + 1] = t",
+  "after": "// view: the same memory as one 64-bit element per complex value; swaps has a multiple of 4 pairs\nfor g in 0..len(swaps) step 4:               // no index may occur twice in a group\n    i = first_items(swaps, g, 4)\n    j = second_items(swaps, g, 4)\n    x = gather(view, i)\n    y = gather(view, j)\n    scatter(view, i, y)\n    scatter(view, j, x)\n// bit reversal of 65,536 values: 1.5-1.7x. 256 values in the L1 cache: 0.38x, keep the scalar loop\n// scalar swaps of whole 64-bit elements were no faster than two 32-bit swaps (0.94-1.04x)"
+ },
+ "dolphin-154": {
+  "before": "for i in 0..n:\n    r = merge_low_lane(r, y)                 // copies one lane, keeps the rest of the old r\n    r = work(r)                              // so this waits for the previous iteration",
+  "after": "for i in 0..n:\n    r = copy_register(y)                     // whole register: no link to the old r\n    r = work(r)\n// chain of 4 multiplies: 1.8x in one run, 1.0x in another. Integer-to-float conversion plus square root: 1.0x\n// a CPU or compiler can break the dependency already (some compilers zero the register first): measure it"
+ },
+ "dolphin-307": {
+  "before": "function to_rgb888(c):                       // c: 5-6-5 bits, stored big-endian\n    c = swap_bytes(c)\n    r = c >> 11; g = (c >> 5) & 63; b = c & 31\n    r = (r << 3) | (r >> 2)\n    g = (g << 2) | (g >> 4)\n    b = (b << 3) | (b >> 2)\n    return r | (g << 8) | (b << 16)",
+  "after": "function to_rgb888(c):                       // no swap: red is already in place\n    rb = (c & 0xf8) | ((c & 0x1f00) << 11)   // red at bit 3, blue at bit 19\n    rb = (rb | (rb >> 5)) & 0xff00ff         // both widened at once\n    g = ((c & 7) << 5) | ((c & 0xe000) >> 11)\n    return rb | ((g | (g >> 6)) << 8)\n// 1.4x per pixel in a loop with 128-bit vectors, 0.92x with wider ones\n// it pays where one pixel is converted at a time, inside code that cannot be vectorised"
+ },
+ "dolphin-310": {
+  "before": "function clear_line(p):                      // 32 bytes, aligned\n    store_16_bytes(p, 0, zero)\n    store_16_bytes(p, 16, zero)",
+  "after": "function clear_line(p):\n    store_32_bytes(p, 0, zero)\n    leave_wide_vector_mode()                 // only if older 128-bit code can follow\n// 0.92-1.0x for one line that is in the cache: the gain is code size\n// test for the CPU feature once, when the code is generated or the variant is chosen"
+ },
+ "dolphin-335": {
+  "before": "function hash(data):\n    if cpu_has(\"crc\"): return hash_crc(data)     // asks the CPU at each call\n    return hash_portable(data)",
+  "after": "hash_impl = resolve_hash                     // a function pointer, atomic\nfunction resolve_hash(data):                 // runs on the first call only\n    if cpu_has(\"crc\"): hash_impl = hash_crc\n    else: hash_impl = hash_portable\n    return hash_impl(data)\nfunction hash(data):\n    return hash_impl(data)                   // one load, one indirect call\n// 66-92x when each call runs the CPU identification instruction (150-450 ns here) before 7 ns of work\n// a detection result kept in a global flag is nearly as fast as the pointer\n// two threads may both resolve: harmless, they store the same value"
+ },
+ "ppsspp-103": {
+  "before": "for i in 0..n:                               // 16-bit samples to -1.0 .. 1.0\n    out[i] = to_float(samples[i]) / 32768",
+  "after": "i = 0\nwhile i + 8 <= n:\n    s = load(samples, i, 8)\n    store(out, i, scale(to_float(widen_low(s)), 1 / 32768))\n    store(out, i + 4, scale(to_float(widen_high(s)), 1 / 32768))\n    i += 8\nwhile i < n:\n    out[i] = to_float(samples[i]) / 32768\n    i += 1\n// 1.7-1.9x for blocks of 8. For 1,024 samples a compiler vectorises the plain loop: 0.6-0.97x\n// write it by hand only when the machine code of the plain loop is still scalar"
+ },
+ "duckstation-151": {
+  "before": "for y in 0..8:\n    for x in 0..8:\n        s = 0\n        for z in 0..8: s += block[8 * y + z] * m[8 * z + x]     // walks down a column of m\n        out[8 * y + x] = s",
+  "after": "// mt: m transposed, prepared once. 16-bit inputs, 32-bit sums\nfor y in 0..8:\n    row = load(block, 8 * y, 8)\n    for x in 0..8:\n        pairs = multiply_add_pairs(row, load(mt, 8 * x, 8))      // 8 products, 4 sums\n        out[8 * y + x] = sum_lanes(pairs)\n// 5.3x with 128-bit vectors, 1.4x where the compiler vectorises the column loop\n// computing all 8 outputs of a row together avoids the sum across lanes: 1.6-3.5x faster still"
+ },
+ "duckstation-302": {
+  "before": "for y in 0..8:\n    row = load(block, 8 * y, 8)\n    for x in 0..8:\n        out[8 * y + x] = sum_lanes(mul(row, load(mt, 8 * x, 8)))   // mt: m transposed. One output each",
+  "after": "// mp[z]: rows 2z and 2z+1 of m, interleaved: m[2z][0], m[2z+1][0], m[2z][1], m[2z+1][1], ...\nfor y in 0..8:\n    sums = fill(8, 0)\n    for z in 0..4:\n        pair = repeat_pair(block[8 * y + 2 * z], block[8 * y + 2 * z + 1], 8)\n        sums = add(sums, multiply_add_pairs(pair, mp[z]))         // adds to all 8 outputs\n    store(out, 8 * y, sums)\n// 1.6x over one dot product per output with 128-bit vectors, 3.5x with wider ones\n// 4.8-8.4x over the scalar triple loop. For the second pass transpose the 8 rows in registers\n// 16-bit inputs, 32-bit sums: check the range before narrowing"
+ },
+ "duckstation-154": {
+  "before": "function fill_row(row, x, width, value):     // the row wraps at 1024\n    for i in 0..width: row[(x + i) % 1024] = value",
+  "after": "function fill_row(row, x, width, value):\n    if x + width > 1024: return fill_wrapped(row, x, width, value)   // rare: the loop above\n    v = fill(8, value)\n    i = 0\n    while i + 8 <= width:\n        store(row, x + i, v)\n        i += 8\n    while i < width:\n        row[x + i] = value\n        i += 1\n// 1.1-1.2x for 4 pixels, 1.4-2.3x for 30\n// 1.0x for 1,000 pixels here: with a power-of-two size the compiler split the loop at the wrap by itself"
+ },
+ "duckstation-196": {
+  "before": "function all_set(mask):                      // each lane is all ones or all zeros\n    r = true\n    for b in bytes_of(mask): r = r and (b & 128) != 0    // reduce over 16 bytes\n    return r",
+  "after": "function all_set(mask):\n    return (word64(mask, 0) & word64(mask, 1)) == ALL_ONES    // two moves, one compare\n// 1.2x with plain 128-bit instructions, 3.1x with newer ones, over the byte reduction\n// only for masks made by a compare: a lane with mixed bits gives another answer"
+ },
+ "duckstation-235": {
+  "before": "function size_of(t):\n    return pair(load_u16(t, WIDTH), load_u16(t, HEIGHT))    // two loads, two moves, one merge",
+  "after": "// checked at compile time: HEIGHT == WIDTH + 2\nfunction size_of(t):\n    return widen_u16_lanes(load_u32(t, WIDTH))              // one load, one widen\n// 1.7x, and 3.95x with newer vector instructions, when the result is used as a vector\n// two 16-bit stores just before this load cannot be forwarded to it: a stall if t was only just written"
+ },
+ "duckstation-304": {
+  "before": "for g in 0..n step 8:                        // x[i]: byte position of each texel, n a multiple of 8\n    x8 = load(x, g, 8)\n    words = gather_u16(texture, x8)          // the 16-bit word that holds the byte\n    idx = extract_byte(words, x8)            // variable shift per lane, mask\n    for k in 0..8: out[g + k] = palette[idx[k]]    // lanes go back to scalar registers",
+  "after": "for i in 0..n:\n    out[i] = palette[texture[x[i]]]          // the byte itself is the index\n// 1.65-1.84x over the gather, 1.4-1.5x over a scalar word load with shift and mask\n// works only while an index fills whole bytes; for 4-bit indices the word and the shift stay"
+ },
+ "duckstation-306": {
+  "before": "for g in 0..n step 8:                        // u: texel index of each pixel, n a multiple of 8\n    store(out, g, gather(texture, load(u, g, 8)))     // about one load per lane",
+  "after": "for g in 0..n step 8:\n    idx = load(u, g, 8)\n    first = u[g]\n    if all_true(equal(idx, add(fill(8, first), [0, 1, 2, 3, 4, 5, 6, 7]))):\n        store(out, g, load(texture, first, 8))        // consecutive: one load\n    else:\n        store(out, g, gather(texture, idx))\n// step 1: 2.9x. Random indices: 0.87-0.97x, the price of the test\n// if the step is known for a whole row, test it once per row"
+ },
+ "liquiddsp-056": {
+  "before": "function dot(x, at, h, n):                   // n a multiple of 8, x + at may have any alignment\n    s = fill(8, 0)\n    for i in 0..n step 8:\n        s = mul_add(load(x, at + i, 8), load(h, i, 8), s)      // unaligned load of x\n    return sum_lanes(s)",
+  "after": "// once: copies[m] = m zeros, h, 8 - m zeros, for m in 0..8. x is readable from the boundary below at\n// to the boundary after at + n\nfunction dot(x, at, copies, n):\n    m = at % 8                               // distance to the aligned address below\n    h = copies[m]\n    s = fill(8, 0)\n    for i in 0..n + 8 step 8:                // one block more than n\n        s = mul_add(load(x, at - m + i, 8), load(h, i, 8), s)  // both aligned\n    return sum_lanes(s)\n// on a current x86-64 CPU: 0.67-0.72x for 32 taps, 0.90-1.16x for 256: unaligned loads are cheap there\n// for CPUs without unaligned vector loads. Eight copies of the coefficients"
+ },
+ "liquiddsp-060": {
+  "before": "function total(x, n):                        // n a multiple of 8\n    acc = {lanes: fill(8, 0)}                // union of a register and an array: lives in memory\n    for i in 0..n step 8:\n        acc.lanes = add(acc.lanes, load(x, i, 8))    // load, add, store, each step waits for the store\n    s = 0\n    for k in 0..8: s += acc.lanes[k]\n    return s",
+  "after": "function total(x, n):\n    acc = fill(8, 0)                         // a plain vector variable: stays in a register\n    for i in 0..n step 8:\n        acc = add(acc, load(x, i, 8))\n    return sum_lanes(acc)                    // leaves the register once\n// 6x for 1,024 values, 1.3-1.45x for 16, when the compiler really keeps the union in memory\n// many compilers promote it to a register: look for a store in the loop first"
+ },
+ "liquiddsp-064": {
+  "before": "function energy(x):                          // 4 lanes on every CPU\n    s = fill(4, 0); i = 0\n    while i + 4 <= len(x):\n        v = load(x, i, 4)\n        s = mul_add(v, v, s)\n        i += 4\n    return sum_lanes(s) + scalar_energy(x, i)",
+  "after": "// W: 16 where the CPU has 512-bit vectors, 8 with 256-bit; chosen once at start-up\nfunction energy(x):\n    s = fill(W, 0); i = 0\n    while i + W <= len(x):\n        v = load(x, i, W)\n        s = mul_add(v, v, s)\n        i += W\n    return sum_lanes(s) + scalar_energy(x, i)\n// 1,024 values: 8 lanes 2.2-2.45x over 4, 16 lanes 4.5x. 16 values: 0.87-1.4x\n// the sum order changes with W, so results differ in the last bits between CPUs"
+ },
+ "liquiddsp-065": {
+  "before": "for i in 0..n step 8:                        // out may be unaligned\n    v = mul(load(a, i, 8), load(b, i, 8))\n    store_aligned(tmp, 0, v)\n    copy_block(out, i, tmp, 8)               // second trip through memory, and a call",
+  "after": "for i in 0..n step 8:\n    store(out, i, mul(load(a, i, 8), load(b, i, 8)))    // unaligned store\n// 1.25-1.36x for 16 values, 3.4-3.7x for 1,024\n// on aligned addresses it costs the same as an aligned store on current CPUs"
+ },
+ "melonds-044": {
+  "before": "function brighten(px, f):                    // three 6-bit channels at bits 0, 8, 16; f in 0..=16\n    r = px & 63; g = (px >> 8) & 63; b = (px >> 16) & 63\n    r += ((63 - r) * f) >> 4\n    g += ((63 - g) * f) >> 4\n    b += ((63 - b) * f) >> 4\n    return r | (g << 8) | (b << 16)",
+  "after": "function brighten(px, f):\n    if f == 0: return px & 0x3f3f3f          // the neutral factor is common: test it once per line\n    rb = px & 0x3f003f                       // the gap between the fields takes the product\n    g = px & 0x3f00\n    rb += (((0x3f003f - rb) * f) >> 4) & 0x3f003f\n    g += (((0x3f00 - g) * f) >> 4) & 0x3f00\n    return rb | g\n// 1.5-1.6x per pixel; the neutral factor 3.8-10x\n// each field needs as many free bits above it as the product adds (here 5)"
+ },
+ "mesen2-052": {
+  "before": "function tile_color(a, b, s):                // a and b: two bit planes each, in the low and high byte\n    return ((a >> s) & 1) | (((a >> (s + 8)) & 1) << 1)\n         | (((b >> s) & 1) << 2) | (((b >> (s + 8)) & 1) << 3)",
+  "after": "function tile_color(a, b, s):\n    c = ((a >> s) & 0x101) | (((b >> s) & 0x101) << 2)    // bits 0, 8 and 2, 10\n    return (c | ((c & 0x500) >> 7)) & 15                  // fold bits 8, 10 to 1, 3\n// 1.5x per pixel\n// when all 8 pixels of a row are needed, a table or a bit-spreading step for the whole row is better still"
+ },
+ "mgba-149": {
+  "before": "function draw_row(row, flipped, out):        // eight 4-bit pixels\n    if flipped:\n        for i in 0..8: plot(out, i, (row >>> (28 - 4 * i)) & 15)\n    else:\n        for i in 0..8: plot(out, i, (row >>> (4 * i)) & 15)",
+  "after": "function draw_row(row, flipped, out):\n    if flipped:\n        row = swap_bytes(row)\n        row = ((row >>> 4) & 0x0f0f0f0f) | ((row & 0x0f0f0f0f) << 4)    // swap nibbles\n    for i in 0..8: plot(out, i, (row >>> (4 * i)) & 15)\n// 1.01-1.08x: the gain is one drawing loop instead of two in the code and its cache\n// worth it when the drawing loop is large, unrolled or generated"
+ },
+ "mgba-052": {
+  "before": "for i in 0..n:                               // 8-8-8-8 to 5-5-5\n    c = px[i]\n    out[i] = ((c >> 3) & 31) | ((c >> 6) & 0x3e0) | ((c >> 9) & 0x7c00)",
+  "after": "i = 0\nwhile i + 8 <= n:\n    (r, g, b) = load_channels(px, i, 8)      // splits 8 pixels into three registers of 8 values\n    v = bit_or(shift_right(r, 3), shift_left(shift_right(g, 3), 5))\n    store(out, i, bit_or(v, shift_left(shift_right(b, 3), 10)))\n    i += 8\nwhile i < n:\n    c = px[i]\n    out[i] = ((c >> 3) & 31) | ((c >> 6) & 0x3e0) | ((c >> 9) & 0x7c00)\n    i += 1\n// 4.6-5.5x over a loop that stays scalar; without a splitting load it needs two shuffles per register\n// a compiler that vectorises the plain loop matches it with 128-bit vectors and is 2.4x faster with wide ones"
+ },
+ "mgba-113": {
+  "before": "function narrow(px, out, n):\n    narrow_assembly(px, out, n)              // hand-written for one instruction set, never inlined",
+  "after": "function narrow(px, out, n):                 // px and out are declared not to overlap\n    for i in 0..n:                           // one exit, no calls, no volatile access\n        c = px[i]\n        out[i] = ((c >> 3) & 31) | ((c >> 6) & 0x3e0) | ((c >> 9) & 0x7c00)\n// against 128-bit hand code: 0.89x with the same width, 2.4x when the build allows wider vectors\n// 4.9-11x over the same loop when something keeps it scalar: check the machine code after each change"
+ },
+ "opus-086": {
+  "before": "function predict(x, coef, out):              // out[i] depends on the 8 results before it\n    hist = zeros(8)                          // newest first\n    for i in 0..len(x):\n        s = 0\n        for k in 0..8: s += hist[k] * coef[k]\n        y = x[i] + (s >> 14)\n        for k in 7 down to 1: hist[k] = hist[k - 1]\n        hist[0] = y\n        out[i] = y",
+  "after": "function predict(x, coef, out):              // 16-bit values, 32-bit sums\n    rev = reverse(coef)                      // once per block: matches a history with the newest last\n    hist = fill(8, 0)\n    for i in 0..len(x):\n        s = sum_lanes(mul(hist, rev))\n        y = x[i] + (s >> 14)\n        hist = shift_in_last(hist, y)        // one register shift plus one insert\n        out[i] = y\n// 1.4-1.5x for order 8, and 0.96x in one case where the compiler vectorised the scalar loop\n// the result feeds the next step, so the sum across lanes is the limit"
+ },
+ "pcsx2-018": {
+  "before": "function same_key(a, b):                     // 160 bytes = 40 words\n    for i in 0..40:\n        if a[i] != b[i]: return false        // a branch per word\n    return true",
+  "after": "// layout: aligned to 32 bytes, the fields that differ most often come first\nfunction same_key(a, b):\n    if not all_true(equal(load(a, 0, 8), load(b, 0, 8))): return false    // decides most cases\n    m = fill(8, true)\n    for i in 8..40 step 8:\n        m = both(m, equal(load(a, i, 8), load(b, i, 8)))\n    return all_true(m)                       // one test for the rest\n// 256-bit: 5.3-6.6x when keys differ early, 2.5-5.3x when they differ at the end\n// 128-bit: 3.7-4.8x and 1.4-2.6x. A library compare of 160 bytes: 1.2-1.5x\n// padding bytes must be zeroed"
+ },
+ "pcsx2-046": {
+  "before": "for i in 0..n:\n    out[i] = legacy_sine(x[i])               // microcoded instruction in the old stack unit",
+  "after": "// |x| <= pi / 2; C3..C9: coefficients of a fitted odd polynomial\ni = 0\nwhile i + 4 <= n:\n    v = load(x, i, 4)\n    z = mul(v, v)\n    p = mul_add(fill(4, C9), z, fill(4, C7))\n    p = mul_add(p, z, fill(4, C5))\n    p = mul_add(p, z, fill(4, C3))\n    store(out, i, mul_add(mul(p, z), v, v))\n    i += 4\nwhile i < n:\n    out[i] = legacy_sine(x[i])\n    i += 1\n// 72-102x over the legacy instruction, 12x over a scalar library sine\n// differs: an error of about 1e-6 here. Larger arguments need a range reduction first"
+ },
+ "pcsx2-067": {
+  "before": "function same_key(a, b):\n    if a.kind != b.kind: return false        // up to five loads and branches\n    if a.mode != b.mode: return false\n    if a.size != b.size: return false\n    if a.mask != b.mask: return false\n    return a.extra == b.extra",
+  "after": "// the key is laid out as 16 bytes, aligned, unused bytes always zero\nfunction same_key(a, b):\n    return all_true(equal(load(a.bytes, 0, 16), load(b.bytes, 0, 16)))    // or two 64-bit compares\n// 1.14-1.37x with small fields that differ at an unpredictable place\n// 1.0x for a key of 8 bytes, where the compiler merged the field tests itself\n// not for fields with several encodings of one value (floating-point zero, padding)"
+ },
+ "pcsx2-087": {
+  "before": "for i in 0..n:\n    for k in 0..4: dst[4 * i + k] = src[4 * i + k]    // four 32-bit moves per 16-byte record",
+  "after": "for i in 0..n:\n    store(dst, 4 * i, load(src, 4 * i, 4))            // one 128-bit move\n// 3-3.9x over four 32-bit moves, 1.5-2x over two 64-bit moves\n// a compiler merges a plain loop by itself; it does not for volatile or device memory\n// device registers may demand a fixed access width: check that first"
+ },
+ "pcsx2-088": {
+  "before": "for i in 0..n step 4:\n    store(out, i, convert(load(px, i, 4)))   // leaves the alpha byte undefined\nfor i in 0..n: set_alpha(out, i, 128)        // walks all pixels again, one byte each",
+  "after": "alpha = fill(4, 0x80 << 24)\nfor i in 0..n step 4:\n    v = bit_and(convert(load(px, i, 4)), fill(4, 0xffffff))\n    store(out, i, bit_or(v, alpha))          // set in the register, before the only store\n// 2.7-3.5x for 1,024 pixels\n// a scalar pass stays right for rare exceptions, if it visits only those"
+ },
+ "pcsx2-097": {
+  "before": "for i in 0..n step 4:\n    x = load(a, i, 4); y = load(b, i, 4)\n    low = lane_min(to_double(low_half(x)), to_double(low_half(y)))      // widened: two lanes each\n    high = lane_min(to_double(high_half(x)), to_double(high_half(y)))\n    store(out, i, to_single(low, high))",
+  "after": "// no NaN. key: flips the magnitude bits of negative values, so that integer order = numeric order\nfor i in 0..n step 4:\n    x = load_bits(a, i, 4); y = load_bits(b, i, 4)\n    greater = compare_greater(key(x), key(y))           // 32-bit integer lanes\n    store_bits(out, i, select(greater, y, x))\n// 1.0-1.24x over widening to doubles; the plain floating-point minimum is 3x faster than both\n// use it only where that instruction treats a value differently from what you need (denormals, exponent 255)"
+ },
+ "pcsx2-194": {
+  "before": "function expand(index, palette, out, n):     // n a multiple of 8\n    for i in 0..n step 8:\n        store(out, i, gather(palette, load(index, i, 8)))",
+  "after": "expand = null                                // set at start-up\nif cpu_gather_is_slow(): expand = expand_scalar\nelse: expand = expand_gather                 // the loop above\nfunction expand_scalar(index, palette, out, n):\n    for i in 0..n: out[i] = palette[index[i]]\n// on a CPU with a fast gather the scalar loop runs at 0.56-0.92x, so the choice must come from a measurement\n// or a model list; on the CPUs that the source names, gather is split into dozens of steps"
+ },
+ "pcsx2-196": {
+  "before": "function has_field(regs, count, wanted):     // 16 fields of 4 bits\n    found = false\n    for i in 0..count:\n        if nibble(regs, i) == wanted: found = true\n    return found",
+  "after": "function has_field(regs, count, wanted):\n    v = unpack_nibbles(regs)                 // 16 byte lanes: mask, shift, interleave\n    hits = lane_mask(equal(v, fill(16, wanted)))         // one bit per lane\n    return (hits & ((1 << count) - 1)) != 0              // ignore the fields past count\n// 2-2.5x for 1 or 2 fields, 5.8-6.1x for up to 16\n// a word-wide test without vectors works too: xor with the repeated value, then look for a zero nibble"
+ },
+ "pcsx2-197": {
+  "before": "function edge_setup(v0, v1):\n    d = [null, sub(v1, v0), null]            // array of vectors, indexed: goes through memory\n    e = fill(4, 0)\n    e = insert_lane(e, 1, extract_lane(d[1], 0))     // one useful lane per instruction\n    e = insert_lane(e, 0, extract_lane(d[1], 1))\n    return e",
+  "after": "function edge_setup(v0, v1):\n    dx = v1[0] - v0[0]                       // named scalars stay in registers\n    dy = v1[1] - v0[1]\n    return [dy, dx, 0, 0]\n// 1.9x, and 4.2x with newer CPU features\n// vector lanes pay when several of them get the same operation"
+ },
+ "pcsx2-259": {
+  "before": "for i in 0..n:\n    v = load(src, 4 * i, 4)\n    store(dst, 4 * i, bit_and(v, volatile_load(KEEP_XYZ)))    // reads the mask from memory",
+  "after": "zero = fill(4, 0)                            // made in a register, without a load\nfor i in 0..n:\n    v = load(src, 4 * i, 4)\n    store(dst, 4 * i, blend(v, zero, 8))     // bit 3 of the constant: take lane 3 from zero\n// 2.1x for generated code that loads the mask each time\n// a compiler hoists the mask into a register: then both forms cost one instruction"
+ },
+ "pcsx2-264": {
+  "before": "for p in points:                             // x and y: neighbouring 16-bit fields\n    x = (p.x - offset_x) >> 4\n    y = (p.y - offset_y) >> 4\n    left = min(left, x); right = max(right, x)\n    top = min(top, y); bottom = max(bottom, y)",
+  "after": "// start: low = [left, top], high = [right, bottom], offset = [offset_x, offset_y]\nfor p in points:\n    xy = shift_right(sub(widen(load_pair(p)), offset), 4)    // one load, both coordinates\n    low = lane_min(low, xy)\n    high = lane_max(high, xy)\n// 2x for the 6 vertices of a primitive, 1.5x for 1,000 with 128-bit vectors\n// 0.3x for 1,000 when the compiler vectorises the scalar loop across points with wide vectors"
+ },
+ "ppsspp-015": {
+  "before": "for i in 0..n:                               // reverse the order of four 4-bit fields\n    c = src16[i]\n    out16[i] = (c >> 12) | ((c >> 4) & 0xf0) | ((c << 4) & 0xf00) | ((c << 12) & 0xf000)",
+  "after": "// n is even; or round up when both buffers have room for one more pixel\nfor i in 0..n step 2:\n    c = load_u32(src16, i)                   // two pixels\n    store_u32(out16, i, ((c >>> 12) & 0x000f000f) | ((c >>> 4) & 0x00f000f0)\n                      | ((c << 4) & 0x0f000f00) | ((c << 12) & 0xf000f000))\n// 0.84-0.97x where the compiler vectorises the simple loop\n// for CPUs without vector units, or code that a compiler does not see as a loop: half the operations"
+ },
+ "ppsspp-057": {
+  "before": "function scale_vec(regs, d, s, k):           // register file in memory, 4 values per vector\n    for c in 0..4:\n        regs[4 * d + c] = regs[4 * s + c] * k      // four loads, four multiplies, four stores",
+  "after": "function scale_vec(regs, d, s, k):\n    store(regs, 4 * d, mul(load(regs, 4 * s, 4), fill(4, k)))     // one of each\n// 2.2x per operation in an interpreter or simple translator\n// reading one component right after the wide store is fine; four narrow stores before the wide load stall"
+ },
+ "ppsspp-155": {
+  "before": "function accumulate(points, weights, out):   // colour is packed in 4 bytes\n    for w in 0..len(weights):\n        s = fill(4, 0)\n        for i in 0..16:\n            c = scale(to_float(unpack_bytes(points[i].color)), 1 / 255)    // again for each output\n            s = mul_add(c, fill(4, weights[w][i]), s)\n        out[w] = s",
+  "after": "function accumulate(points, weights, out):\n    colors = []\n    for i in 0..16: append(colors, scale(to_float(unpack_bytes(points[i].color)), 1 / 255))\n    for w in 0..len(weights):\n        s = fill(4, 0)\n        for i in 0..16: s = mul_add(colors[i], fill(4, weights[w][i]), s)\n        out[w] = s\n// 1.9-2.1x for 16 to 256 outputs, 0.54x for a single one\n// 1.0x where the compiler moved the conversion out of the loop itself (enough registers, all inlined)"
+ },
+ "ppsspp-173": {
+  "before": "function copy_page(dst, src, n):             // n and both addresses are multiples of 64\n    copy_block(dst, src, n)                  // tests size and alignment first",
+  "after": "function copy_page(dst, src, n):\n    for i in 0..n step 64:\n        a = load(src, i, 16); b = load(src, i + 16, 16)\n        c = load(src, i + 32, 16); d = load(src, i + 48, 16)\n        store(dst, i, a); store(dst, i + 16, b)\n        store(dst, i + 32, c); store(dst, i + 48, d)\n// 1.5x for one block of 64 bytes\n// 0.5-1.0x at 4 KB, 0.8-1.0x from 1 MB on: the library uses wider moves and string instructions"
+ },
+ "ppsspp-215": {
+  "before": "function pack_color(c, out, at):             // four floats, nominally 0..=1\n    for k in 0..4:\n        x = c[k]\n        if x < 0: x = 0                      // two branches per channel\n        else if x > 1: x = 1\n        out[at + k] = round(x * 255)         // four byte stores",
+  "after": "function pack_color(c, out, at):\n    v = round_lanes(mul(load(c, 0, 4), fill(4, 255)))    // to 32-bit integers\n    v = saturate_to_u8(saturate_to_i16(v))               // the narrowing clamps to 0..=255\n    store_u32(out, at, v)                                // one store\n// 9.3-21x\n// values beyond the 32-bit range and NaN convert to the lowest integer, so they become 0"
+ },
+ "ppsspp-219": {
+  "before": "function add_strip(out, base, n):            // n > 0 triangles; 8 triangles = 24 indices = 3 registers\n    a = add(fill(8, base), OFFS[0]); b = add(fill(8, base), OFFS[1]); c = add(fill(8, base), OFFS[2])\n    at = 0\n    while n > 0:\n        store(out, at, a); store(out, at + 8, b); store(out, at + 16, c)\n        a = add(a, fill(8, 8)); b = add(b, fill(8, 8)); c = add(c, fill(8, 8))\n        at += 24\n        n -= 8",
+  "after": "function add_strip(out, base, n):            // out has room for whole groups of 8 triangles\n    store(out, 0, add(fill(8, base), OFFS[0]))\n    if n <= 2: return                        // two triangles: the most common strip\n    store(out, 8, add(fill(8, base), OFFS[1]))\n    if n <= 5: return\n    add_strip_long(out, base, n)             // the loop above\n// 1.3-1.5x for 2 triangles, 1.2-1.4x for 5, 0.90x for 40\n// choose the exits from a histogram of real sizes"
+ },
+ "ppsspp-243": {
+  "before": "for i in 0..n step 4:                        // 32-bit lanes, but every value fits in signed 16 bits\n    x = load(a, i, 4); y = load(b, i, 4)\n    even = mul_u32_wide(even_half(x), even_half(y))    // no 32-bit lane multiply: two wide ones\n    odd = mul_u32_wide(odd_half(x), odd_half(y))\n    store(out, i, merge_low_words(even, odd))",
+  "after": "for i in 0..n step 4:\n    x = load(a, i, 4)\n    y = bit_and(load(b, i, 4), fill(4, 0xffff))        // upper 16 bits zero: contributes nothing\n    store(out, i, multiply_add_16(x, y))               // x.low * y.low + x.high * 0\n// 1.6-1.9x over the emulated multiply; a real 32-bit lane multiply is as fast or slower (0.7-1.1x)\n// wrong without notice for a value outside -32768..=32767: assert it in debug builds"
+ },
+ "ppsspp-260": {
+  "before": "splat = []\nfor i in 0..16: append(splat, fill(4, m[i]))     // 16 registers live in the loop: some are spilled\nfor i in 0..n step 4:\n    p = transpose(points, i)                     // four points as xxxx, yyyy, zzzz, wwww\n    q = []\n    for c in 0..4: append(q, add(add(mul(p[0], splat[c]), mul(p[1], splat[4 + c])),\n                                 add(mul(p[2], splat[8 + c]), mul(p[3], splat[12 + c]))))\n    store_transposed(out, i, q)",
+  "after": "col = []\nfor k in 0..4: append(col, load(m, 4 * k, 4))    // four registers\nfor i in 0..n:\n    p = points[i]\n    r = mul(repeat_lane(p, 0), col[0])           // multiply by one lane, or shuffle and multiply\n    for k in 1..4: r = add(r, mul(repeat_lane(p, k), col[k]))\n    out[i] = r\n// 1.2x with 16 vector registers, 1.75x when the compiler can fuse multiply and add\n// the splat form can win with 32 registers, or when only x, y, z planes are needed"
+ },
+ "ppsspp-276": {
+  "before": "// upsample stereo by 2: history = L0 R0 L1 R1 ..; two output phases a and b, 8 taps each\nfor i in 0..n:\n    left = []; right = []\n    for k in 0..8:\n        append(left, history[2 * (i + k)])           // split the channels for each output\n        append(right, history[2 * (i + k) + 1])\n    out[4 * i] = sum_lanes(mul(left, a)); out[4 * i + 1] = sum_lanes(mul(right, a))\n    out[4 * i + 2] = sum_lanes(mul(left, b)); out[4 * i + 3] = sum_lanes(mul(right, b))",
+  "after": "// once: tap[k] = [a[k], a[k], b[k], b[k]]\nfor i in 0..n:\n    s = fill(4, 0)\n    for k in 0..8:\n        l = history[2 * (i + k)]; r = history[2 * (i + k) + 1]\n        s = mul_add([l, r, l, r], tap[k], s)         // one load that repeats a pair, no shuffle\n    store(out, 4 * i, s)                             // already L R L R\n// 1.4-1.55x over vector code that splits channels and sums across lanes\n// one register per tap: with many taps the split form reads fewer registers per product"
+ },
+ "redis-130": {
+  "before": "function first_nonzero(data):\n    i = 0\n    while i < len(data) and data[i] == 0: i += 1     // one byte per step\n    return i",
+  "after": "function first_nonzero(data):\n    i = 0\n    while i + 8 <= len(data) and load_word(data, i) == 0: i += 8     // skip eight zero bytes\n    while i < len(data) and data[i] == 0: i += 1\n    return i\n// 3.2x for 64 bytes, 3.6x for 4 KB; the AND of two arrays in 8-byte steps: 3.3x and 5.5-6x\n// 7 bytes: 0.8-0.9x. load_word must allow any alignment. A vector search is faster where there is one"
+ },
+ "redis-134": {
+  "before": "function load_records(stream):\n    sum = 0\n    for f in stream.fields:\n        sum = crc(sum, f)                    // 3 to 17 bytes: never reaches the fast loop of crc\n        handle(f)\n    return sum",
+  "after": "function load_records(stream):\n    sum = 0\n    for c in stream.chunks:                  // the raw 4 KB blocks as they were read\n        sum = crc(sum, c)\n    for f in stream.fields: handle(f)\n    return sum\n// 9x for fields of 3 bytes, 2.3-2.5x for 17 bytes\n// the sum must cover the same bytes: cut off a trailer that is not part of it"
+ },
+ "simdjson-071": {
+  "before": "function dot(a, b):                          // one register per step\n    s = fill(4, 0); i = 0\n    while i + 4 <= len(a):\n        s = mul_add(load(a, i, 4), load(b, i, 4), s)     // each step waits for the last addition\n        i += 4\n    return sum_lanes(s) + scalar_dot(a, b, i)",
+  "after": "// U: number of independent sums, 4 to 8 with 16 registers\nfunction dot(a, b):\n    s = []; i = 0\n    for u in 0..U: append(s, fill(4, 0))\n    while i + 4 * U <= len(a):\n        for u in 0..U: s[u] = mul_add(load(a, i + 4 * u, 4), load(b, i + 4 * u, 4), s[u])\n        i += 4 * U\n    total = 0\n    for u in 0..U: total += sum_lanes(s[u])\n    return total + scalar_dot(a, b, i)\n// 1,024 values: 1.25-1.37x with 4 or 8 sums; 0.8x with 32, which no longer fit the registers\n// 16 to 64 values: 0.96-1.04x with 4 sums, 0.3-0.5x when the step is longer than the input"
+ },
+ "snes9x-014": {
+  "before": "function sample(a, b, c, d, t, tension, bias):       // in double precision; called for each channel\n    m0 = ((b - a) * (1 + bias) + (c - b) * (1 - bias)) * (1 - tension) / 2\n    m1 = ((c - b) * (1 + bias) + (d - c) * (1 - bias)) * (1 - tension) / 2\n    t2 = t * t; t3 = t2 * t\n    return (2 * t3 - 3 * t2 + 1) * b + (t3 - 2 * t2 + t) * m0 + (t3 - t2) * m1 + (3 * t2 - 2 * t3) * c",
+  "after": "// tension and bias are always 0 here; single precision is enough for 16-bit output\nfunction sample_pair(x, i, t, out):                  // x interleaved: both channels of frames i..i + 4\n    t2 = t * t; t3 = t2 * t\n    k0 = 2 * t3 - 3 * t2 + 1; k1 = (t3 - 2 * t2 + t) / 2; k2 = (t3 - t2) / 2; k3 = 3 * t2 - 2 * t3\n    for ch in 0..2:                                  // two equal bodies: packed into one register\n        a = x[2 * i + ch]; b = x[2 * i + 2 + ch]; c = x[2 * i + 4 + ch]; d = x[2 * i + 6 + ch]\n        out[ch] = k0 * b + k1 * (c - a) + k2 * (d - b) + k3 * c\n// 1.55-1.6x, clamping and position update included\n// differs by rounding of the lower precision: listen, or compare with a reference"
+ },
+ "snes9x-033": {
+  "before": "function add_clamped(x, y):                  // three 5-bit channels\n    r = min((x & 31) + (y & 31), 31)\n    g = min(((x >> 5) & 31) + ((y >> 5) & 31), 31)\n    b = min(((x >> 10) & 31) + ((y >> 10) & 31), 31)\n    return r | (g << 5) | (b << 10)",
+  "after": "function add_clamped(x, y):\n    s = ((x & 0x7c1f) + (y & 0x7c1f)) | (((x & 0x3e0) + (y & 0x3e0)) << 16)   // green apart: free bit above each\n    carry = s & 0x04008020                   // one bit above each channel\n    s = (s | (carry - (carry >> 5))) & 0x03e07c1f      // a carry becomes 31 in its channel\n    return (s | (s >> 16)) & 0x7fff\n// against a clamp without branches (minimum instruction): 0.49-0.54x in arrays, 0.51-0.92x one by one\n// for CPUs without a cheap minimum, or in place of compare-and-branch clamps"
+ },
+ "volk-018": {
+  "before": "function scale_sqrt(a, k, out):\n    for i in 0..len(a):\n        out[i] = sqrt(a[i] * k)           // k reloaded, one element at a time",
+  "after": "function scale_sqrt(a, k, out):\n    kk = fill(8, k)                       // broadcast once\n    i = 0\n    while i + 8 <= len(a):\n        store(out, i, lane_sqrt(mul(load(a, i, 8), kk)))\n        i += 8\n    while i < len(a):                     // tail\n        out[i] = sqrt(a[i] * k); i += 1\n// 1,027 values: 1.9x over what the compiler made for baseline x86-64; 16 values: 1.1x\n// built for the native CPU the plain loop is as fast (0.9-1.0x): look at its code first"
+ },
+ "volk-020": {
+  "before": "function mean_variance(a):                // len(a) > 0\n    sum = 0; dev = 0\n    for x in a: sum += x\n    mean = sum / len(a)\n    for x in a: dev += (x - mean) * (x - mean)     // second pass over the data\n    return [mean, dev / len(a)]",
+  "after": "function mean_variance(a):                // len(a) > 0\n    s = fill(8, 0); q = fill(8, 0); i = 0\n    while i + 8 <= len(a):                // two or more pairs s, q hide the latency of the add\n        v = load(a, i, 8)\n        s = add(s, v); q = mul_add(v, v, q)\n        i += 8\n    sum = sum_lanes(s); sq = sum_lanes(q)\n    while i < len(a):\n        sum += a[i]; sq += a[i] * a[i]; i += 1\n    mean = sum / len(a)\n    return [mean, sq / len(a) - mean * mean]\n// 1,027 values: 28x; 16 values: 4-7x (strict floating-point order keeps the scalar sums scalar)\n// loses digits when the mean is large against the spread: subtract a guess of the mean first"
+ },
+ "volk-021": {
+  "before": "function to_float(a, out):                // signed bytes; len(a) a multiple of 16\n    for i in 0..len(a) step 16:\n        v = load(a, i, 16)\n        even = even_lanes(v, []); odd = odd_lanes(v, [])          // a structure load splits the pairs\n        v = join(zip_low(even, odd), zip_high(even, odd))         // and this undoes it\n        store(out, i, mul(v, fill(16, 1 / 128)))",
+  "after": "function to_float(a, out):\n    for i in 0..len(a) step 16:\n        store(out, i, mul(load(a, i, 16), fill(16, 1 / 128)))  // widen to float, scale, same order\n// 1,024 values: 2.1-2.2x; 16 values: 1.05-1.1x\n// sums and other results that ignore the order need no regrouping either"
+ },
+ "volk-024": {
+  "before": "function complex_mul(a, b, out):          // re, im, re, im, ...\n    for i in 0..len(a) step 2:\n        out[i] = a[i] * b[i] - a[i + 1] * b[i + 1]\n        out[i + 1] = a[i] * b[i + 1] + a[i + 1] * b[i]",
+  "after": "function complex_mul(a, b, out):          // len(a) a multiple of 16; the loop above does a tail\n    for i in 0..len(a) step 16:\n        a0 = load(a, i, 8); a1 = load(a, i + 8, 8)\n        b0 = load(b, i, 8); b1 = load(b, i + 8, 8)\n        ar = even_lanes(a0, a1); ai = odd_lanes(a0, a1)       // one structure load where there is one\n        br = even_lanes(b0, b1); bi = odd_lanes(b0, b1)\n        re = sub(mul(ar, br), mul(ai, bi))\n        im = add(mul(ar, bi), mul(ai, br))\n        store(out, i, zip_low(re, im)); store(out, i + 8, zip_high(re, im))\n// 1,027 pairs: 2.2x (native build of the plain loop: 1.24x); 16 pairs: 0.9-1.2x\n// x86 has no structure loads: keeping the pairs interleaved is another 0-12% faster there"
+ },
+ "volk-026": {
+  "before": "function dot(z, h):                       // z complex and interleaved, h real, len(z) == 2 * len(h)\n    re = 0; im = 0\n    for i in 0..len(h):\n        re += z[2 * i] * h[i]\n        im += z[2 * i + 1] * h[i]\n    return [re, im]",
+  "after": "function dot(z, h):\n    s0 = fill(8, 0); s1 = fill(8, 0); i = 0\n    while i + 8 <= len(h):\n        v = load(h, i, 8)\n        s0 = mul_add(load(z, 2 * i, 8), zip_low(v, v), s0)        // h0 h0 h1 h1 h2 h2 h3 h3\n        s1 = mul_add(load(z, 2 * i + 8, 8), zip_high(v, v), s1)\n        i += 8\n    s = add(s0, s1)\n    re = sum_lanes(even_lanes(s, [])); im = sum_lanes(odd_lanes(s, []))\n    while i < len(h):\n        re += z[2 * i] * h[i]; im += z[2 * i + 1] * h[i]; i += 1\n    return [re, im]\n// 1,027 taps: 6.7-6.9x; 16 taps: 1.3-1.4x\n// the order of the additions changes, so float results differ in the last digits"
+ },
+ "volk-027": {
+  "before": "function magnitudes(z, out):\n    for i in 0..len(z) / 2:\n        out[i] = sqrt(z[2 * i] * z[2 * i] + z[2 * i + 1] * z[2 * i + 1])",
+  "after": "function magnitudes(z, out):\n    n = len(z) / 2; i = 0\n    while i + 8 <= n:\n        x = load(z, 2 * i, 8); y = load(z, 2 * i + 8, 8)\n        store(out, i, lane_sqrt(pair_sums(mul(x, x), mul(y, y))))     // re^2 + im^2 of each pair\n        i += 8\n    while i < n:\n        out[i] = sqrt(z[2 * i] * z[2 * i] + z[2 * i + 1] * z[2 * i + 1]); i += 1\n// 1,027 values: 1.9x against a baseline build; 16 values: 0.72-0.78x\n// built for the native CPU the compiler's own version ties (1.00x)"
+ },
+ "volk-028": {
+  "before": "function distances(p, k, z, out):         // from the point p to each complex z, squared and scaled\n    for i in 0..len(z) / 2:\n        dx = z[2 * i] - p[0]; dy = z[2 * i + 1] - p[1]\n        out[i] = (dx * dx + dy * dy) * k",
+  "after": "function distances(p, k, z, out):\n    pp = repeat_pair(p[0], p[1], 4); kk = fill(8, k)     // both broadcast once\n    n = len(z) / 2; i = 0\n    while i + 8 <= n:\n        x = sub(load(z, 2 * i, 8), pp); y = sub(load(z, 2 * i + 8, 8), pp)\n        store(out, i, mul(pair_sums(mul(x, x), mul(y, y)), kk))\n        i += 8\n    while i < n:\n        dx = z[2 * i] - p[0]; dy = z[2 * i + 1] - p[1]\n        out[i] = (dx * dx + dy * dy) * k; i += 1\n// 1,027 points: 1.7x against a baseline build; 16 points: 1.05x\n// slower than the compiler's own version in a native build: 0.76x, and 0.38x for 16 points"
+ },
+ "volk-029": {
+  "before": "for i in 0..n:\n    out[i] = complex_divide(a[i], b[i])   // library call: rescales b, tests for overflow and NaN",
+  "after": "function divide(a, b, out):               // re, im, re, im, ...\n    for i in 0..len(a) step 2:            // no branches: the same steps work on whole registers\n        n = b[i] * b[i] + b[i + 1] * b[i + 1]\n        re = a[i] * b[i] + a[i + 1] * b[i + 1]        // a times the conjugate of b\n        im = a[i + 1] * b[i] - a[i] * b[i + 1]\n        out[i] = re / n; out[i + 1] = im / n\n// against a scaled library divide: 17-24x for 16 values, 31-55x for 1,027\n// b * b overflows or underflows at extreme sizes: only for b known to stay in the middle range"
+ },
+ "volk-031": {
+  "before": "function mul_conj(a, b, out):             // signed bytes re, im, ... to signed 16 bits\n    for i in 0..len(a) step 2:\n        ar = float(a[i]); ai = float(a[i + 1]); br = float(b[i]); bi = float(b[i + 1])\n        out[i] = to_int16(ar * br + ai * bi)\n        out[i + 1] = to_int16(ai * br - ar * bi)",
+  "after": "function mul_conj(a, b, out):             // len(a) a multiple of 16\n    for i in 0..len(a) step 16:\n        x = widen(load(a, i, 16)); y = widen(load(b, i, 16))      // to 16-bit lanes\n        re = pair_sums(mul(x, y), [])                             // one multiply-and-add-pairs instruction\n        neg = mul(x, repeat_pair(-1, 1, 8))                       // -ar, ai\n        im = pair_sums(mul(neg, swap_pairs(y)), [])               // -ar * bi + ai * br\n        store(out, i, saturate16(join(zip_low(re, im), zip_high(re, im))))\n// against the way through float: 4-6x for 16 pairs, 17-33x for 1,027\n// against a scalar loop in integers: 1.7-4.7x and 2.1-9.3x"
+ },
+ "volk-034": {
+  "before": "for i in 0..len(a):\n    out[i] = a[i] >> 8                    // signed 16 bits to signed 8",
+  "after": "function high_bytes(a, out):\n    i = 0\n    while i + 32 <= len(a):\n        x = shift_right(load(a, i, 16), 8)\n        y = shift_right(load(a, i + 16, 16), 8)\n        store(out, i, join(x, y))        // pack two registers into one; it cannot saturate after the shift\n        i += 32\n    while i < len(a):\n        out[i] = a[i] >> 8; i += 1\n// 1,027 values: 1.9x against a baseline build; 1.05x in a native build\n// 16 values never reach the vector loop: 0.93x"
+ },
+ "volk-035": {
+  "before": "function split(z, x, y):\n    for i in 0..len(z) / 2:\n        x[i] = z[2 * i]; y[i] = z[2 * i + 1]",
+  "after": "function split(z, x, y):\n    n = len(z) / 2; i = 0\n    while i + 16 <= n:\n        p = load(z, 2 * i, 16); q = load(z, 2 * i + 16, 16)\n        store(x, i, even_lanes(p, q))     // byte shuffle inside each half, then move the halves\n        store(y, i, odd_lanes(p, q))\n        i += 16\n    while i < n:\n        x[i] = z[2 * i]; y[i] = z[2 * i + 1]; i += 1\n// 1,027 pairs of 16-bit values: 2.3x against a baseline build; 16 pairs: 1.0x\n// slower than the compiler's own version in a native build (0.72-0.78x)"
+ },
+ "volk-037": {
+  "before": "function join(x, y, out):\n    for i in 0..len(x):\n        out[2 * i] = x[i]; out[2 * i + 1] = y[i]",
+  "after": "function join(x, y, out):\n    i = 0\n    while i + 8 <= len(x):\n        a = load(x, i, 8); b = load(y, i, 8)\n        store(out, 2 * i, zip_low(a, b))         // x86: unpack low and high, then swap the middle halves\n        store(out, 2 * i + 8, zip_high(a, b))\n        i += 8\n    while i < len(x):\n        out[2 * i] = x[i]; out[2 * i + 1] = y[i]; i += 1\n// 1,027 pairs: 2.0x against a baseline build, 1.3x in a native build\n// 16 pairs: 0.8-0.93x"
+ },
+ "volk-038": {
+  "before": "function add_mixed(a, b, tmp, out):       // a double, b single precision\n    for i in 0..len(b): tmp[i] = to_double(b[i])        // a pass of its own, through memory\n    for i in 0..len(a): out[i] = a[i] + tmp[i]",
+  "after": "function add_mixed(a, b, tmp, out):       // tmp is no longer used\n    i = 0\n    while i + 4 <= len(a):\n        store(out, i, add(load(a, i, 4), widen(load(b, i, 4))))    // 4 singles become 4 doubles\n        i += 4\n    while i < len(a):\n        out[i] = a[i] + to_double(b[i]); i += 1\n// against two passes: 1.9-2.8x for 1,027 values, 1.2-1.5x for 16\n// against one scalar pass: 1.8-1.9x and 1.5x"
+ },
+ "volk-041": {
+  "before": "function stage(a, out):                   // bytes; pairs a, b become a ^ b and b, in two halves\n    h = len(a) / 2\n    for i in 0..h:\n        out[i] = a[2 * i] ^ a[2 * i + 1]\n        out[h + i] = a[2 * i + 1]",
+  "after": "function stage(a, out):\n    h = len(a) / 2; i = 0\n    while i + 8 <= h:\n        v = load(a, 2 * i, 16)\n        partner = bit_and(shift_lanes_down(v, 1), repeat_pair(255, 0, 8))   // keep even lanes\n        r = bit_xor(v, partner)\n        store(out, i, even_lanes(r, []))         // one byte shuffle groups both halves\n        store(out, h + i, odd_lanes(r, []))\n        i += 8\n    while i < h:\n        out[i] = a[2 * i] ^ a[2 * i + 1]; out[h + i] = a[2 * i + 1]; i += 1\n// 1,027 pairs: 7.6x against a baseline build; 16 pairs: 2.3-2.6x\n// a native build of the plain loop used 64-byte registers and beat this 16-byte version 3x"
+ },
+ "volk-042": {
+  "before": "function check_node(a, b, out):\n    for i in 0..len(a):\n        m = abs(a[i])\n        if abs(b[i]) < m: m = abs(b[i])\n        if (a[i] < 0) != (b[i] < 0): m = -m\n        out[i] = m",
+  "after": "function check_node(a, b, out):           // len(a) a multiple of 8\n    for i in 0..len(a) step 8:\n        x = load(a, i, 8); y = load(b, i, 8)\n        m = lane_min(lane_abs(x), lane_abs(y))             // clear the sign bit, then minimum\n        s = bit_xor(sign_bit(x), sign_bit(y))\n        store(out, i, negate_where(m, s))                  // OR the sign bit back in\n// 1,027 values: 3.3x against a baseline build, 1.17x in a native build; 16 values: 1.6-2.2x\n// a zero input may give -0 where the branch gives 0"
+ },
+ "volk-043": {
+  "before": "function step(old, cost, new_, from):     // 64 path metrics; cost[j] in 0..=63\n    for j in 0..32:                       // states j and j + 32 lead to 2j and 2j + 1\n        c = cost[j]; e = 63 - c\n        a = min(old[j] + c, 255); b = min(old[j + 32] + e, 255)\n        new_[2 * j] = min(a, b); from[2 * j] = b < a\n        a = min(old[j] + e, 255); b = min(old[j + 32] + c, 255)\n        new_[2 * j + 1] = min(a, b); from[2 * j + 1] = b < a\n    m = smallest(new_)\n    for j in 0..64: new_[j] -= m          // keeps the metrics inside a byte",
+  "after": "function step(old, cost, new_, from):     // the same for 16 states per instruction\n    low = fill(16, 255)\n    for j in 0..32 step 16:\n        p = load(old, j, 16); q = load(old, j + 32, 16)\n        c = load(cost, j, 16); e = sub(fill(16, 63), c)\n        a0 = add_saturating(p, c); s0 = lane_min(a0, add_saturating(q, e))\n        a1 = add_saturating(p, e); s1 = lane_min(a1, add_saturating(q, c))\n        d0 = equal(s0, a0); d1 = equal(s1, a1)                       // true: the first path won\n        store(new_, 2 * j, zip_low(s0, s1)); store(new_, 2 * j + 16, zip_high(s0, s1))\n        won = join(zip_low(d0, d1), zip_high(d0, d1))               // taken out as a 32-bit mask\n        for k in 0..32: from[2 * j + k] = not won[k]\n        low = lane_min(low, lane_min(s0, s1))\n    m = min_lane(low)\n    for j in 0..64 step 16: store(new_, j, sub(load(new_, j, 16), fill(16, m)))\n// 9.6x against a baseline build, 3.8x in a native build\n// the byte metrics saturate unless the minimum is subtracted often enough"
+ },
+ "zstd-098": {
+  "before": "function narrow(src, out):                // records offset, literals, match, unused: 32 bits each\n    long = -1                             // out: 32 + 16 + 16 bits\n    for i in 0..len(src):\n        s = src[i]\n        if s[1] > 65535 or s[2] - 3 > 65535: long = i\n        out[i] = [s[0] + 3, s[1] & 65535, (s[2] - 3) & 65535]\n    return long                           // where a value did not fit",
+  "after": "function narrow(src, out):                // len(src) even; literals and match below 2^31\n    long = -1\n    for i in 0..len(src) step 2:\n        v = add(join(src[i], src[i + 1]), [3, 0, -3, 0, 3, 0, -3, 0])      // one 32-byte register\n        if v[1] > 65535 or v[2] > 65535 or v[5] > 65535 or v[6] > 65535:    // one compare and mask\n            r = narrow_scalar(src, i, out)                 // rare\n            if r >= 0: long = r\n        else:                                              // one byte shuffle, one 16-byte store\n            out[i] = [v[0], v[1], v[2]]; out[i + 1] = [v[4], v[5], v[6]]\n    return long\n// 16 to 1,027 records: 2.0-2.8x; with one long value among them 1.45-2.8x\n// tied to the exact layout of both records: check it at compile time"
+ },
+ "zstd-100": {
+  "before": "function histogram(a, hist):              // hist: 256 zeros\n    for x in a: hist[x] += 1              // the same counter again and again waits for its last store",
+  "after": "function histogram(a, hist):              // most bytes expected in 0..8\n    i = 0; dense = 0\n    while i + 16 <= len(a):\n        n = min(255, floor((len(a) - i) / 16))             // byte lanes hold up to 255\n        for v in 0..8:\n            c = fill(16, 0)\n            for k in 0..n: c = add(c, equal(load(a, i + 16 * k, 16), fill(16, v)))     // equal: 1 or 0\n            hist[v] += sum_lanes(c); dense += sum_lanes(c)     // widen before the lanes overflow\n        i += 16 * n\n    while i < len(a):\n        if a[i] < 8: hist[a[i]] += 1; dense += 1\n        i += 1\n    if dense < len(a):                                     // only when larger bytes occur\n        for x in a:\n            if x >= 8: hist[x] += 1\n// bytes all in 0..8: 2.9-4.1x, 6-8x in a native build; measured with 32-byte lanes; one value only: 2.2-3.6x\n// bytes over 0..256: 0.66-0.78x, the second pass comes on top"
+ },
+ "zstd-103": {
+  "before": "function copy16(d, i, s, j):\n    for k in 0..16: d[i + k] = s[j + k]   // or a call to the library copy",
+  "after": "function copy16(d, i, s, j):\n    store(d, i, load(s, j, 16))           // one register; for 8 bytes a plain 64-bit register\n// 10-18x over bytes one by one, 5-11x over a real call to the library copy\n// most compilers already turn a copy of constant size into this: look before you write it by hand"
+ },
+ "aeron-029": {
+  "before": "function drain(ring):\n    count = 0\n    while ring.head < ring.tail:\n        handle(ring.items[ring.head & MASK])\n        ring.head += 1                    // published after every item; producers poll this line\n        count += 1\n    return count",
+  "after": "function drain(ring):\n    h = ring.head\n    end = min(ring.tail, h + LIMIT)       // what is there now; never waits for more\n    for i in h..end: handle(ring.items[i & MASK])\n    if end > h: ring.head = end           // one release store for the batch\n    return end - h\n// 1,024 small items: 5-6x; 7-12x while a producer polls the head\n// a long batch keeps producers waiting for space: LIMIT well below the ring size"
+ },
+ "aeron-031": {
+  "before": "loop:\n    work = poll_data()\n    poll_control()                        // four queues and a clock read, nearly always nothing",
+  "after": "since = 0                                 // iterations since the last slow tick\nfunction iterate():\n    work = poll_data()\n    since += 1\n    if work == 0 or since >= 16:          // on idle at once, under load every 16th time\n        since = 0\n        if poll_control() > 0: since = 16 // found something: look again next time\n    return work\n// busy data path of a few ns per item: 14.6x\n// a control message waits up to 16 iterations; anything urgent stays in the fast path"
+ },
+ "aeron-034": {
+  "before": "function forward(log, pos, limit, out):   // each record starts with its length, header included\n    while pos < limit and length_at(log, pos) > 0:\n        n = length_at(log, pos)\n        append_block(out, log[pos..pos + n])      // one copy and one publish per record\n        pos += n\n    return pos",
+  "after": "function forward(log, pos, limit, out):\n    end = pos\n    while end < limit and length_at(log, end) > 0:\n        end += length_at(log, end)                // stops at the last complete record\n    if end > pos: append_block(out, log[pos..end])\n    return end\n// 64 KB of 32-byte records: 2.9x; of 1 KB records: 0.91x, the copies dominate\n// the gain grows with the cost of an append (a write call); the receiver must accept raw records"
+ },
+ "curl-040": {
+  "before": "function insert(cache, e, now):\n    remove_expired(cache, now)            // walks the whole list for every insert\n    append(cache, e)\nfunction load_all(cache, entries, now):\n    for e in entries: insert(cache, e, now)\n    remove_expired(cache, now)",
+  "after": "function insert(cache, e):\n    append(cache, e)\nfunction load_all(cache, entries, now):\n    for e in entries: insert(cache, e)\n    remove_expired(cache, now)            // once after the load\n// load of 2,048 entries: 112x; 256: 7.6-7.9x; 16: 1.1x\n// a lookup must still check the entry it hits; cap the size if sweeps can be far apart"
+ },
+ "haproxy-042": {
+  "before": "function find(headers, name):\n    for (i, h) in indexed(headers):\n        if len(h) == len(name) and lower(h) == lower(name): return i    // folds case on every compare\n    return -1",
+  "after": "function ingest(headers):                 // once per message\n    out = []\n    for h in headers: append(out, lower(h))\n    return out\nfunction find(headers, name):             // headers from ingest, name written in lower case\n    for (i, h) in indexed(headers):\n        if h == name: return i            // plain byte compare\n    return -1\n// 20 headers, 40 lookups: 2.4-2.8x; 8 lookups: 1.6-2.1x; a single lookup: 0.1-0.2x\n// store the original too if it has to be forwarded unchanged"
+ },
+ "haproxy-046": {
+  "before": "function access(cache, key):\n    purge_expired(cache, clock())         // walks the expiry list on every access\n    return cache.get(key)",
+  "after": "last_purge = -1\nfunction access(cache, key):\n    now = clock()                         // a coarse clock; better one reading per loop pass\n    if now != last_purge:                 // at most once per tick\n        last_purge = now\n        purge_expired(cache, now)\n    return cache.get(key)\n// 1,000 accesses with a list of 64: 2.6-6.1x, the clock read included\n// expired entries can stay for one tick: check the time of the entry itself where that matters"
+ },
+ "jemalloc-023": {
+  "before": "function take_many(pool, n, out):\n    for k in 0..n: append(out, take_one(pool))\nfunction take_one(pool):\n    pool.lock.acquire()\n    w = 0\n    while pool.free[w] == 0: w += 1       // the caller made sure that one is free\n    b = ctz(pool.free[w])\n    pool.free[w] = u32(pool.free[w] & (pool.free[w] - 1))\n    pool.taken += 1\n    pool.lock.release()\n    return 32 * w + b",
+  "after": "function take_many(pool, n, out):         // n bounded, so that nobody keeps the lock for long\n    pool.lock.acquire()\n    w = 0; left = n\n    while left > 0:\n        bits = pool.free[w]               // in a register while this word lasts\n        while bits != 0 and left > 0:\n            append(out, 32 * w + ctz(bits)); bits = u32(bits & (bits - 1)); left -= 1\n        pool.free[w] = bits\n        w += 1\n    pool.taken += n                       // shared counter written once\n    pool.lock.release()\n// one thread: 1.8x for 4 items, 4.8-5.8x for 32; more when the lock is contended"
+ },
+ "jemalloc-024": {
+  "before": "function refill(cache, shared):\n    take(shared, 8, cache.items)          // a fixed number for idle and for busy threads",
+  "after": "function refill(cache, shared):           // cache.fill starts at 8\n    n = max(1, min(cache.fill, len(shared.items)))        // anything from 1 up to fill will do\n    take(shared, n, cache.items)\n    cache.low = 0\n    if cache.fill < 256: cache.fill *= 2  // ran dry again: ask for more\nfunction tick(cache):                     // now and then\n    if cache.low > cache.fill: cache.fill = max(1, floor(cache.fill / 2))   // that many were never used\n    cache.low = len(cache.items)          // lowered on each pop\n// uncontended lock: 1.00-1.03x for bursts of 500, no difference for steady use\n// pays only when a refill is expensive (contended lock, page work); fewer refills either way"
+ },
+ "jemalloc-025": {
+  "before": "function maintain(bins):                  // now and then, inside some unlucky request\n    for b in bins: trim(b)",
+  "after": "next_bin = 0; last = -infinity\nfunction maintain(bins, now):             // called often\n    if now - last < INTERVAL: return\n    last = now\n    trim(bins[next_bin])                  // one bin per step, round robin\n    next_bin = (next_bin + 1) % len(bins)\n// longest pause with 64 bins: 52-65x shorter; the total work is the same\n// a thread that goes idle stops calling this: it needs another trigger to give memory back"
+ },
+ "liquiddsp-021": {
+  "before": "function correct(z, step):                // for every block of complex values re, im, ...\n    for i in 0..len(z) / 2:\n        c = cos(step * i); s = sin(step * i)     // same values in every block\n        re = z[2 * i] * c - z[2 * i + 1] * s\n        z[2 * i + 1] = z[2 * i] * s + z[2 * i + 1] * c\n        z[2 * i] = re",
+  "after": "function prepare(n, step):                // at setup, and again whenever step changes\n    t = []\n    for i in 0..n: append(t, cos(step * i)); append(t, sin(step * i))\n    return t\nfunction correct(z, t):\n    for i in 0..len(z) step 2:\n        re = z[i] * t[i] - z[i + 1] * t[i + 1]\n        z[i + 1] = z[i] * t[i + 1] + z[i + 1] * t[i]\n        z[i] = re\n// 64 values per block: 10-12x\n// put every other constant factor (gain, calibration) into the same table"
+ },
+ "liquiddsp-024": {
+  "before": "function filter_one(h, x, i):             // called for each output\n    r = zeros(len(h))                     // layout for the vector kernel, built again each time\n    for k in 0..len(h): r[k] = h[len(h) - 1 - k]\n    return dot(r, x, i)",
+  "after": "function make_filter(h):                  // once: reversed, padded, aligned\n    r = zeros(len(h))\n    for k in 0..len(h): r[k] = h[len(h) - 1 - k]\n    return r\nfunction filter_one(r, x, i):\n    return dot(r, x, i)\n// 8 taps: 21x; 64 taps: 9-10x (an allocation per output is part of the slow side)\n// new coefficients must go through make_filter, or the prepared copy is stale"
+ },
+ "nats-036": {
+  "before": "function remove_all(table, ids):\n    for id in ids:\n        table.lock.acquire()\n        table.subs.delete(id)\n        forget_matches(table.cache, id)   // walks the derived cache for each id\n        table.lock.release()",
+  "after": "function remove_all(table, ids):\n    table.lock.acquire()                  // very many ids: chunks of some thousand per hold\n    table.cache.clear()                   // rebuilt by the next lookups that miss\n    for id in ids: table.subs.delete(id)\n    table.lock.release()\n// cache of 1,024 results, table setup included in both: 9-10x for 256 ids, 1.15x for 4\n// for a few ids patch the cache instead: an empty cache makes the next lookups slow"
+ },
+ "nats-037": {
+  "before": "function remove_messages(store, sizes):\n    for n in sizes:\n        store.on_change(-1, -n)           // the listener takes its own lock for each message",
+  "after": "function remove_messages(store, sizes):\n    total = 0\n    for n in sizes: total += n\n    if len(sizes) > 0: store.on_change(-len(sizes), -total)\n// 1,000 removals: 29-63x\n// listeners no longer see single messages: say so in the contract"
+ },
+ "nats-039": {
+  "before": "function fetch(stream, first, n, out):\n    for i in first..first + n:\n        pending = count_after(stream, i)  // walks the block list for every message\n        append(out, [read(stream, i), pending])",
+  "after": "function fetch(stream, first, n, out):    // under one lock; n capped\n    if n == 0: return\n    pending = count_after(stream, first)\n    for i in first..first + n:\n        append(out, [read(stream, i), pending])\n        pending -= 1\n// 256 blocks to count: 53-70x for 100 messages, 3.8x for 4\n// needs a count that falls by exactly one per message (no gaps, no filter)"
+ },
+ "nats-040": {
+  "before": "function read_all(asks):                  // each ask: block, offset\n    sum = 0\n    for a in asks:\n        if a[0] != loaded: load_block(a[0])      // jumps between blocks, loads them again and again\n        sum += block[a[1]]\n    return sum",
+  "after": "function read_all(asks):\n    sum = 0\n    for a in sorted_by_block(asks):       // each block is loaded once\n        if a[0] != loaded: load_block(a[0])\n        sum += block[a[1]]\n    return sum\n// 1,000 reads in 64 blocks, a load unpacks 4 KB: 4.0-6.4x\n// when a visit costs only an uncontended lock, the sort is dearer: 0.53-0.55x"
+ },
+ "netty-034": {
+  "before": "function run_all(q):\n    loop:\n        q.lock.acquire()\n        t = null\n        if len(q.items) > 0: t = pop_first(q.items)\n        q.lock.release()\n        if t == null: return\n        run(t)",
+  "after": "function run_all(q):                      // q.spare: an empty list kept for swapping\n    loop:\n        q.lock.acquire()\n        batch = q.items; q.items = q.spare; q.spare = batch\n        q.lock.release()\n        if len(batch) == 0: return\n        for t in batch: run(t)            // no lock while running; producers fill the other list\n        clear(batch)\n// 1,000 queued items, uncontended lock: 6.8-9.7x\n// one consumer only; items already in the batch can no longer be cancelled through the queue"
+ },
+ "nginx-019": {
+  "before": "function on_input(conn, x):\n    store_input(conn, x)\n    handle(conn)                          // runs for each small piece",
+  "after": "function on_input(conn, x):\n    store_input(conn, x)\n    if not conn.posted:\n        conn.posted = true\n        append(posted, conn)              // list of this loop iteration\nfunction end_of_iteration():\n    while len(posted) > 0:\n        conn = pop_first(posted)\n        conn.posted = false               // first, so the handler may post again\n        handle(conn)\n// 8 pieces per iteration: 4.1-4.9x; 1 piece: 1.05-1.09x\n// a connection that is freed must be taken off the list first"
+ },
+ "pebble-029": {
+  "before": "function on_hit(cache, e):\n    cache.lock.acquire()\n    move_to_front(cache, e)               // the lock costs more than the work\n    cache.lock.release()",
+  "after": "function on_hit(cache, mine, e):          // mine: this thread's own list\n    append(mine, e)\n    if len(mine) == 64: flush(cache, mine)\nfunction flush(cache, mine):              // also when the thread ends or goes idle\n    cache.lock.acquire()\n    for e in mine: move_to_front(cache, e)\n    cache.lock.release()\n    clear(mine)\n// 4 threads: 12-17x; one thread: 1.9-2.1x\n// the order is a little stale, fine for LRU; buffered entries must not be freed before the flush"
+ },
+ "memcached-018": {
+  "before": "function on_hit(cache, e):\n    cache.lock.acquire()\n    move_to_front(cache, e)\n    cache.lock.release()",
+  "after": "function on_hit(ring, e):                 // one ring per thread, one writer, one reader\n    if ring.tail - ring.head == len(ring.slots): return       // full: drop the hint\n    ring.slots[ring.tail % len(ring.slots)] = e\n    ring.tail += 1                        // release store\nfunction replay(cache, ring):             // background thread, every few milliseconds\n    end = ring.tail\n    cache.lock.acquire()\n    for i in ring.head..end: move_to_front(cache, ring.slots[i % len(ring.slots)])\n    cache.lock.release()\n    ring.head = end\n// time in the request only: 8x for one thread, 52-69x for 4; the replay runs elsewhere\n// for hints that may be lost; a buffered entry has to be kept alive until the replay"
+ },
+ "memcached-020": {
+  "before": "function later(timers, due, action):\n    heap_insert(timers, due, action)      // a timer of its own for each action\nfunction on_timer(timers, now):\n    while len(timers) > 0 and timers[0][0] <= now: run(heap_remove_first(timers))",
+  "after": "function later(list, due, action):\n    append(list, [due, action])\nfunction sweep(list, now):                // one coarse timer, for example each second\n    k = 0\n    for x in list:\n        if x[0] <= now: run(x)\n        else:\n            list[k] = x; k += 1\n    truncate(list, k)\n// 2,000 actions, five sweeps: 8.6-8.7x\n// actions run up to one period late and not in order of time; bound the work of one sweep"
+ },
+ "envoy-034": {
+  "before": "function touch(e, now):\n    cancel_timer(e.timer)\n    e.timer = start_timer(now + TTL, e)   // an ordered-tree update for each access",
+  "after": "function touch(list, e, now):             // list in order of access, newest last\n    if list.empty(): start_timer(now + TTL)   // no timer runs while the list is empty\n    e.used = now\n    list.move_to_end(e)\nfunction on_timer(list, now):             // the only timer\n    while not list.empty() and list.first().used + TTL <= now: list.remove_first()\n    if not list.empty(): start_timer(list.first().used + TTL)\n// 1,000 accesses: 5.5x for 16 entries, 12x for 1,024\n// a scan of 16 entries at each tick is 6x faster still; needs the same TTL for all entries"
+ },
+ "redis-029": {
+  "before": "function step(table, cursor, want):       // moves up to want entries\n    moved = 0\n    while moved < want and cursor < len(table):\n        if table[cursor] != null: move(table[cursor]); moved += 1\n        cursor += 1                       // empty slots are not counted: may walk them all\n    return cursor",
+  "after": "function step(table, cursor, want):\n    moved = 0; visits = 10 * want         // a cap on slots, empty ones included\n    while moved < want and visits > 0 and cursor < len(table):\n        if table[cursor] != null: move(table[cursor]); moved += 1\n        cursor += 1; visits -= 1\n    return cursor                         // progress, even when nothing was moved\n// longest step in a table of 2^20 slots, first half empty: 4,600x shorter; total work unchanged\n// a call may now return nothing before the end: callers must go by the cursor, not the result"
+ },
+ "redis-034": {
+  "before": "function set_expiry(db, k, t):\n    db.by_time.remove(db.expiry[k], k)    // ordered index kept exact on every write\n    db.expiry[k] = t\n    db.by_time.insert(t, k)",
+  "after": "function read(db, k, now):                // expiry: time per slot, 0 means none; writes set it only\n    if db.expiry[k] != 0 and db.expiry[k] <= now: remove(db, k)\n    return db.values[k]\nfunction sweep(db, now):                  // now and then, for keys that nobody reads\n    loop:\n        found = 0\n        for i in 0..20:\n            k = db.cursor; db.cursor = (k + 1) % len(db.expiry)\n            if db.expiry[k] != 0 and db.expiry[k] <= now: remove(db, k); found += 1\n        if found <= 5: return             // few were stale: stop. Add a time limit too\n// 1,000 mixed reads and writes on 4,096 keys: 34x\n// expired keys that nobody reads hold memory until the sweep comes by"
+ },
+ "aeron-033": {
+  "before": "function on_term_full(buf):\n    for i in 0..len(buf): buf[i] = 0      // the whole buffer in one step, producers wait",
+  "after": "function housekeeping(buf, state, consumed):      // each cycle; both positions only grow\n    end = min(consumed, state.cleaned + MAX_SLICE)\n    for p in state.cleaned..end: buf[p % len(buf)] = 0        // one or two bulk fills\n    state.cleaned = end\n// longest step for 16 MB, slices of 64 KB: 400-450x shorter; the total work is the same\n// must keep up with the producer: watch consumed - cleaned, and never let the producer pass it"
+ },
+ "redis-035": {
+  "before": "function before_command(db):\n    while db.used > db.limit: evict_one(db)       // may run for a long time",
+  "after": "function before_command(db):\n    n = 0\n    while db.used > db.limit:\n        evict_one(db); n += 1\n        if n % 16 == 0 and time_is_up():          // a clock read every 16 evictions\n            start_timer(db)                       // the event loop calls this again until it is done\n            return\n// 100,000 items over the limit, 500 per call: longest pause 250-350x shorter\n// the limit stays exceeded for a while: decide what writes may do until then"
+ },
+ "rocksdb-051": {
+  "before": "function on_new_version(readers, files):\n    readers.clear()\n    for f in files: readers.set(f, open_reader(f))      // also those that did not change",
+  "after": "function on_new_version(readers, files):\n    keep = set_of(files)\n    for f in keys_of(readers):\n        if not keep.has(f): readers.delete(f)\n    for f in files:\n        if not readers.has(f): readers.set(f, open_reader(f))\n// opening costs about 40 ns here: 2.0-2.1x for 16 files, 3.3x for 1,000 with 2 changed\n// grows with the cost of opening; a file changed under the same name must get a new key"
+ },
+ "simdjson-016": {
+  "before": "function commas_outside_quotes(s):        // s: bytes\n    inside = false; n = 0\n    for c in s:\n        if c == QUOTE: inside = not inside\n        else if c == COMMA and not inside: n += 1\n    return n",
+  "after": "function commas_outside_quotes(s):        // len(s) a multiple of 32: pad the last block with zeros\n    carry = 0; n = 0                      // carry: all ones when a block starts inside quotes\n    for i in 0..len(s) step 32:           // 64 per word on 64-bit machines\n        q = mask_equal(s, i, QUOTE)       // bit k is set where s[i + k] is a quote\n        for k in [1, 2, 4, 8, 16]: q = q ^ (q << k)       // or one carry-less multiply: XOR of all lower bits\n        q = q ^ carry                     // ones from an opening quote up to the closing one\n        carry = q >> 31                   // arithmetic shift: the top bit everywhere\n        n += popcount(mask_equal(s, i, COMMA) & ~q)\n    return n\n// blocks of 64: 7.6-8.6x for 64 KB, 5.7-7.1x for 1,000 bytes, 0.9-1.2x for 40"
+ },
+ "simdjson-017": {
+  "before": "function batch_end(s, tokens):            // tokens: positions of brackets, commas, colons in this batch\n    depth = 0; last = 0\n    for t in tokens:                      // the whole batch again, only to find where to cut\n        if is_open(s[t]): depth += 1\n        if is_close(s[t]):\n            depth -= 1\n            if depth == 0: last = t + 1\n    return last",
+  "after": "function batch_end(s, tokens):            // records are objects or arrays with no comma between them\n    depth = 0\n    for k in len(tokens) - 1 down to 0:\n        if is_close(s[tokens[k]]): depth += 1\n        if is_open(s[tokens[k]]):\n            depth -= 1\n            if k == 0 or is_close(s[tokens[k - 1]]):      // a record starts here: the last one\n                if depth == 0: return tokens[len(tokens) - 1] + 1      // and it is complete\n                if k > 0: return tokens[k - 1] + 1\n    return 0                              // a record longer than the batch: grow the batch\n// 1 MB batch of 37-byte records: about 25,000x, 8 ns instead of 0.2 ms"
+ },
+ "simdjson-018": {
+  "before": "function run(queries, text):\n    out = []\n    for q in queries: append(out, q(build_index(text), 0))     // indexes the text for each query\n    return out",
+  "after": "function run(queries, text):\n    index = build_index(text)\n    out = []\n    for q in queries: append(out, q(index, 0))                 // only the cursor goes back to 0\n    return out\n// 64 KB, each query walks a quarter of the index: 2.9-3.7x for 4 queries, 15-17x for 32\n// text decoded in place by an earlier query is overwritten by the next one"
+ },
+ "simdjson-020": {
+  "before": "function write_field(out, digit):\n    out.append(\",\")                       // each call: capacity check and a tiny copy\n    out.append('\"identifier\"')\n    out.append(\":\")\n    out.append(digit)",
+  "after": "KEY = ',\"identifier\":' + \"??\"             // 14 characters, padded to 16\nfunction write_field(out, digit):\n    out.reserve(17)                       // one check for the whole field\n    out.write_at_end(KEY)                 // one 16-byte store, the padding is overwritten\n    out.set(out.size + 14, digit)\n    out.size += 15\n// 24x per field\n// reserve in blocks, not for the worst case of a whole array: that can take ten times the output"
+ },
+ "sqlite-048": {
+  "before": "function insert(sorted_list, x):\n    i = first_not_less(sorted_list, x)\n    insert_at(sorted_list, i, x)          // moves everything behind it",
+  "after": "function insert(store, x):                // store.fresh: unsorted list, store.segments: sorted lists\n    append(store.fresh, x)\n    if len(store.fresh) == 64: flush(store)\nfunction flush(store):\n    s = sorted(store.fresh); store.fresh = []\n    segs = store.segments\n    while len(segs) > 0 and len(segs[len(segs) - 1]) <= len(s):\n        s = merge(pop_last(segs), s)      // equal sizes merge, like the carry of a binary counter\n    append(segs, s)\n// building one list of 100: 4.1x; 3,000: 11-12x; 30,000: 21-22x\n// until all is merged, a lookup has to search each segment (about log2(n / 64)) and fresh"
+ },
+ "tigerbeetle-036": {
+  "before": "function insert_many(a, at, xs, starts, node):    // starts: first index of each node\n    for (i, x) in indexed(xs):\n        for j in len(a) down to at + i + 1: a[j] = a[j - 1]       // moves the tail for each element\n        a[at + i] = x\n        for n in node + 1..len(starts): starts[n] += 1",
+  "after": "function insert_many(a, at, xs, starts, node):    // room for len(xs), at most half a node\n    k = len(xs)\n    for j in len(a) - 1 down to at: a[j + k] = a[j]               // one move of the tail\n    for (i, x) in indexed(xs): a[at + i] = x\n    for n in node + 1..len(starts): starts[n] += k                // one update of the index\n// into the middle of 1,024: 32x for 64 elements, 2.5x for 4"
+ },
+ "varnish-031": {
+  "before": "function log_record(ring, rec):\n    ring.lock.acquire()\n    ring.write(rec)                       // reserve, copy and publish for each record\n    ring.lock.release()",
+  "after": "function log_record(ring, mine, rec):     // mine: private buffer of this transaction\n    if len(mine) + len(rec) > MINE_MAX: flush(ring, mine)\n    extend(mine, rec)\nfunction flush(ring, mine):               // at the end, before a long wait, on an abnormal exit\n    if len(mine) == 0: return\n    ring.lock.acquire()\n    ring.write(mine)                      // one reservation for the batch\n    ring.lock.release()\n    clear(mine)\n// 20 records of 40 bytes, one thread: 2.2-2.4x; 4 threads flushing without pause: 1.07-1.10x\n// readers see records late, and a crash loses the buffer"
+ },
+ "volk-004": {
+  "before": "for i in 0..len(a):\n    s[i] = sin(a[i])                      // each reduces the angle on its own\n    c[i] = cos(a[i])",
+  "after": "function sin_cos(x):                      // for abs(x) up to some thousand; steps are the same for all lanes\n    q = round(x * 0.6366197723675814)     // quarter turns\n    y = x - q * 1.5707963267948966        // rest, within a quarter of pi (larger x: subtract in two parts)\n    z = y * y\n    sy = y + y * z * (-0.16666655 + z * (0.008332161 - z * 0.00019515296))\n    cy = 1 - z / 2 + z * z * (0.041666646 + z * (-0.0013887316 + z * 0.000024433157))\n    if q & 1: (sy, cy) = swap(sy, cy)     // odd quarter: the two change places\n    if q & 2: sy = -sy\n    if (q + 1) & 2: cy = -cy\n    return [sy, cy]\n// 4 lanes, single precision: 6.9-8.4x over two library calls, 2.0x over two vector passes\n// about 6 correct digits; for callers that need both values"
+ },
+ "zstd-039": {
+  "before": "function build(keys):                     // chains: cheap to build, each probe jumps through memory\n    t = new_chained_table(1024)           // 4,096 keys: 4 per chain\n    for k in keys: t.add(k)\n    return t",
+  "after": "function build(keys):                     // for a table that many jobs will search\n    n = len(keys)                         // a power of two; one bucket per key\n    start = zeros(n + 1)\n    for k in keys: start[bucket(k, n) + 1] += 1\n    for b in 0..n: start[b + 1] += start[b]\n    at = start[0..n]; packed = zeros(n)\n    for k in keys:\n        b = bucket(k, n); packed[at[b]] = k; at[b] += 1\n    return [start, packed]\nfunction count(t, k):                     // reads one short run of neighbours\n    b = bucket(k, len(t[1])); c = 0\n    for i in t[0][b]..t[0][b + 1]:\n        if t[1][i] == k: c += 1\n    return c\n// 4,096 keys, build included: 2.0-2.2x with 10,000 lookups, 0.34-0.43x with 1 to 100"
+ },
+ "zstd-041": {
+  "before": "for s in symbols:\n    price += log2(total) - log2(count[s])      // two logarithms per item\n    count[s] += 1; total += 1",
+  "after": "function add_prices(symbols, count, total):    // every count at least 1, total their sum\n    price = 0; cost = []\n    for (i, s) in indexed(symbols):\n        if i % 128 == 0:                       // derived values once per batch\n            for (k, n) in indexed(count): cost[k] = log2(total) - log2(n)\n        price += cost[s]\n        count[s] += 1; total += 1              // raw counts stay exact\n    return price\n// 8 kinds of symbols: 4.9x\n// prices lag by up to 128 items: only for estimates, and smaller batches while counts are low"
+ },
+ "zstd-042": {
+  "before": "function scan(v):\n    mark = 0; step = 1; acc = 0\n    for i in 0..len(v):\n        acc += work(v[i])\n        if i > mark + 256: step += 1; mark = i      // checked for every item\n    return [acc, step]",
+  "after": "function scan(v):\n    mark = 0; step = 1; acc = 0; i = 0\n    while i + 2 <= len(v):\n        acc += work(v[i]); acc += work(v[i + 1])\n        if i > mark + 256: step += 1; mark = i      // once per pair: at most one item late\n        i += 2\n    if i < len(v): acc += work(v[i])\n    return [acc, step]\n// a few cycles of work per item: 1.4-1.8x\n// only for checks that may come late; bounds stay checked for each item"
+ },
+ "envoy-033": {
+  "before": "function on_event(events, value):\n    append(events, value)                 // a record per event, folded when somebody looks",
+  "after": "function on_event(agg, value):            // agg starts as count 0, total 0, low infinity, high -infinity\n    agg.count += 1; agg.total += value\n    agg.low = min(agg.low, value)\n    agg.high = max(agg.high, value)\n// growth of the list and the later fold included: 3.6-4.0x for 100 events, 1.5-1.9x for 10,000\n// constant memory; single events are gone, so offer a detailed mode for debugging"
+ },
+ "postgresql-060": {
+  "before": "function columns_of(index, tables, out):  // index: ordered by table, column\n    for t in tables:\n        for c in 0..t.columns: append(out, index.find(t.id, c))      // a descent from the root for each",
+  "after": "function columns_of(index, tables, out):  // tables in order of id\n    if len(tables) == 0: return\n    k = 0\n    for row in index.range(tables[0].id, tables[len(tables) - 1].id):     // one descent, then neighbours\n        while tables[k].id < row.table: k += 1\n        if tables[k].id == row.table: append(out, row)\n// 1,000 rows of adjacent tables: 20-29x; 10 rows: 3.6-4.7x (in memory; a round trip adds far more)\n// ids far apart: split into several ranges, or the scan reads what nobody asked for"
+ },
+ "ppsspp-016": {
+  "before": "function convert(src, n, cfg, out):\n    for i in 0..n:                        // offset, mask and shift for each element\n        out[i] = ((src[i & cfg.mask] + cfg.offset) >> cfg.shift) & cfg.mask",
+  "after": "function convert(src, n, cfg, out):       // values and indices below 2^16\n    if cfg.offset == 0 and cfg.shift == 0 and cfg.mask == 0xffff:\n        copy_range(out, src, 0, n)        // the usual configuration: a plain copy\n        return\n    for i in 0..n:\n        out[i] = ((src[i & cfg.mask] + cfg.offset) >> cfg.shift) & cfg.mask\n// 1,024 elements: 18-24x; 16 elements: 2.3-3.2x\n// one test per call; count first which configurations really occur"
+ },
+ "mgba-004": {
+  "before": "function run(v, mode):\n    acc = 0\n    for x in v:\n        acc = step(mode, acc, x)          // a call that tests the mode again\n        if ends_mode(x): mode = 1 - mode\n    return acc",
+  "after": "function run(v, mode):\n    acc = 0; i = 0\n    while i < len(v):\n        end = len(v)\n        if mode == 0:\n            while i < end:                // a loop per mode, its step written out\n                acc = (acc + v[i]) & 0xffffff\n                if ends_mode(v[i]): mode = 1; end = i + 1      // the bound ends this loop\n                i += 1\n        else:\n            while i < end:\n                acc = acc ^ v[i]\n                if ends_mode(v[i]): mode = 0; end = i + 1\n                i += 1\n    return acc\n// mode changes about every 1,000 steps: 3.5-4.2x over the call per step\n// writing the step into one loop gives most of it (3.1-3.7x); the split adds 1.13x"
+ },
+ "ppsspp-051": {
+  "before": "function call(id, x):\n    f = flags_of(id)                      // table lookup and four tests in every call\n    if f & NEEDS_LOCK: take_lock()\n    if f & TRACED: trace(id, x)\n    r = handler_of(id)(x)\n    if f & NEEDS_LOCK: drop_lock()\n    return r",
+  "after": "function bind(id):                        // once, when the call is set up\n    if flags_of(id) == 0: return handler_of(id)           // straight to the function\n    if flags_of(id) == NEEDS_LOCK: return with_lock(handler_of(id))\n    return general(id)                    // rare mixes keep the entry above\nfunction call(bound, id, x):\n    return bound[id](x)                   // bound[id] = bind(id)\n// trivial handlers, no flags set: 7.0-7.5x\n// flags that can change later must bind the entry again"
+ },
+ "dolphin-304": {
+  "before": "for o in objects:\n    if o.listener != null: o.listener.notify(o)",
+  "after": "class Nothing: function notify(o): return\nNOTHING = new Nothing                     // shared, stateless\n// every place that would store null stores NOTHING\nfor o in objects:\n    o.listener.notify(o)                  // always valid\n// slower where null is common: 0.2x with no listener set, 0.3x at random halves\n// all listeners set: 0.75-1.1x. It is for simpler code and safety, not for speed"
+ },
+ "dolphin-148": {
+  "before": "function set_flags(x):\n    if x < 0: flags = 8\n    else if x > 0: flags = 4\n    else: flags = 2\nfunction is_negative(): return (flags & 8) != 0",
+  "after": "function set_flags(x): last = x           // one store, no branch\nfunction is_negative(): return last < 0\nfunction is_zero(): return last == 0\nfunction is_positive(): return last > 0\n// one test for each four results: 1.28x\n// flags that do not follow from the value (overflow, carry) need a wider last or their own field"
+ },
+ "mgba-048": {
+  "before": "function match_length(a, b, limit):       // the inputs differ at the latest at their sentinels\n    i = 0\n    while i < limit and a[i] == b[i]: i += 1\n    return i",
+  "after": "function match_length(a, b, limit):\n    i = 0\n    while a[i] == b[i]: i += 1            // must stop by itself inside both buffers\n    return min(i, limit)                  // the rare limit, applied once\n// 0.84-1.02x: a limit that is never reached is predicted and costs nothing on a modern CPU\n// loses outright when matches run far beyond the limit; for simple cores only"
+ },
+ "mgba-076": {
+  "before": "function run_idle(m, deadline):\n    while m.idle > 0 and m.time < deadline:\n        m.time += 1                       // a dispatch for each idle step\n        m.idle -= 1",
+  "after": "function run_idle(m, deadline):\n    n = max(0, min(m.idle, deadline - m.time))     // everything up to the deadline at once\n    m.time += n\n    m.idle -= n\n// 64 idle steps on average: 26x; 4 steps: 2.3-2.5x\n// only for steps with no side effect that others could see"
+ },
+ "ppsspp-146": {
+  "before": "function run(commands, s):\n    for c in commands:\n        s.count += 1\n        if s.dirty: flush(s)              // the full bookkeeping for each command\n        dispatch(c, s)",
+  "after": "function run(commands, s):\n    i = 0; n = len(commands)\n    while i < n:\n        start = i\n        while i < n and (commands[i] & 255) < 2:          // the two that make up most of the stream\n            if (commands[i] & 255) == 0: s.a += commands[i] >> 8\n            else: s.b = s.b ^ (commands[i] >> 8)\n            i += 1\n        s.count += i - start\n        if i < n:\n            s.count += 1\n            if s.dirty: flush(s)\n            dispatch(commands[i], s); i += 1\n// 95% hot commands: 1.15-1.24x; more when the full bookkeeping is heavy\n// 50% hot at random: 0.72-0.89x, each switch of loop is mispredicted. Measure the run lengths"
+ },
+ "flycast-018": {
+  "before": "function execute(op, state, x):\n    handlers[op](state, x)                // the only indirect call for all handlers",
+  "after": "function execute_add(state, x): add(state, x)         // one copy per handler, made by a template\nfunction execute_xor(state, x): xor(state, x)         // each holds a call with one fixed target\nstubs = [execute_add, execute_xor]                    // translated code calls its stub directly\n// interpreter that still calls through the table: 0.86-0.90x on Zen 4, random or repeating order\n// current predictors use the history of branches; for old CPUs, or where the first call becomes direct"
+ },
+ "mgba-200": {
+  "before": "function drain(q):\n    while q.head != null and not q.cancelled:         // flag tested for every event\n        e = q.head; q.head = e.next\n        run(e)\nfunction cancel(q): q.cancelled = true",
+  "after": "function drain(q):\n    while q.head != null:\n        e = q.head; q.head = e.next\n        run(e)                            // may call cancel\nfunction cancel(q):\n    q.aside = q.head; q.head = null       // the loop sees an empty queue and ends\nfunction restore(q):                      // before the next use, one rare branch\n    if q.aside != null: q.head = q.aside; q.aside = null\n// 0.96x: a flag that is nearly always false costs nothing here\n// events added after cancel, before restore, must go to the list set aside"
+ },
+ "melonds-107": {
+  "before": "function mix(voices):\n    sum = 0\n    for v in voices:\n        s = shape(v, advance(v))          // full work for silent voices too\n        if v.on: sum += s\n    return sum",
+  "after": "function mix(voices):\n    sum = 0\n    for v in voices:\n        if not v.on: continue             // cannot reach the output: skip before any work\n        sum += shape(v, advance(v))\n    return sum\n// 32 voices, 1 active: 2.3-2.8x; 8 active: 1.5-1.6x; all active: 0.7-1.06x\n// the state of a skipped voice stands still: set it when the voice is switched on"
+ },
+ "pcsx2-252": {
+  "before": "if is_magic_pair(a, b): handle_magic()    // a call each time, to compare two constants",
+  "after": "if ((a ^ K1) | (b ^ K2)) == 0:            // unsigned words; two XOR, one OR, one branch\n    handle_magic()\n// 47-81x over the call; 2.2-7.8x over two compares with their own branches\n// the same test takes any number of words: OR all the differences together"
+ },
+ "snes9x-140": {
+  "before": "function run(m, xs):                      // a cycle of four steps; m.step survives between calls\n    for x in xs:\n        do_step(m, m.step, x)             // dispatch on the step number\n        m.step = (m.step + 1) % 4",
+  "after": "function run(m, xs):\n    i = 0; n = len(xs)\n    while m.step != 0 and i < n:          // in C: a switch that jumps into the unrolled loop\n        do_step(m, m.step, xs[i]); m.step = (m.step + 1) & 3; i += 1\n    while i + 4 <= n:\n        do_step(m, 0, xs[i]); do_step(m, 1, xs[i + 1])      // step known: written out in place\n        do_step(m, 2, xs[i + 2]); do_step(m, 3, xs[i + 3])\n        i += 4\n    while i < n:\n        do_step(m, m.step, xs[i]); m.step += 1; i += 1\n// runs of 64 steps: 2.5-4.4x; runs of 3 steps: 1.15-1.38x"
+ },
+ "mesen2-164": {
+  "before": "function on_access(kind, addr):\n    for r in rules:                       // walked for every access, mostly for nothing\n        if r.kind == kind and r.low <= addr and addr <= r.high and holds(r.condition): return r\n    return null",
+  "after": "function set_rules(list):\n    rules = list; any = [false, false, false, false]\n    for r in rules:\n        r.program = compile(r.condition)  // postfix program, parsed once\n        any[r.kind] = true\nfunction on_access(kind, addr):\n    if not any[kind]: return null         // no rule can match this kind\n    for r in rules:\n        if r.kind == kind and r.low <= addr and addr <= r.high and run(r.program): return r\n    return null\n// 4 rules, all for one of four kinds: 1.7x, without the gain from compiled conditions\n// more rules for other kinds: more gain; keep the flags in step with the list"
+ },
+ "mesen2-156": {
+  "before": "function access_cost(addr, mode):         // a tree of tests for each access\n    region = (addr >> 24) & 15\n    if region < 2: return 1 + mode\n    if region == 2:\n        if mode == 0: return 6\n        return 3\n    if region < 8: return 4 + 2 * mode\n    return 1",
+  "after": "function on_config_change():              // the only time the costs change\n    for r in 0..16:\n        for m in 0..2: cost[2 * r + m] = access_cost_slow(r << 24, m)      // the tests above\nfunction access_cost(addr, mode):\n    return cost[((addr >> 23) & 30) | mode]\n// 32 bytes of table: 4.9-5.5x with regions in random order\n// with one region most of the time the tests are predicted and the gain is small"
+ },
+ "dolphin-080": {
+  "before": "for i in 0..n:\n    if breakpoints.has(i): stop(i)        // a hash lookup for each step\n    if is_idle_loop(code[i]): skip(i)\n    execute(code[i])",
+  "after": "function analyse(code, breakpoints):      // once per piece of code, again when either changes\n    for i in 0..len(code):\n        flags[i] = 0\n        if breakpoints.has(i): flags[i] = flags[i] | 1\n        if is_idle_loop(code[i]): flags[i] = flags[i] | 2\nfunction run(code):\n    for i in 0..len(code):\n        if flags[i] != 0:                 // one byte and one branch for all questions\n            if flags[i] & 1: stop(i)\n            if flags[i] & 2: skip(i)\n        execute(code[i])\n// 39x, 153x in a native build, against a hash lookup and a decode per step\n// stale flags are wrong answers: every write to the code has to clear them"
+ },
+ "duckstation-279": {
+  "before": "function on_command(op, have):\n    return handlers[op](have)             // each handler starts: if have < its length return false",
+  "after": "// table entry: the function and the number of words it needs, constant data\nfunction on_command(op, have):\n    e = table[op]\n    if have < e.words: return false       // no indirect call when input is missing\n    e.run(have)\n    return true\n// 40% of the calls short of input: 1.85-1.9x"
+ },
+ "flycast-107": {
+  "before": "function translate(va):                   // for each access\n    p = directory[va >> 22]\n    if p == null: return fault(va)\n    return p[(va >> 12) & 1023] | (va & 4095)",
+  "after": "function translate(va):                   // flat: one entry per page of the address space, 0 = unknown\n    e = flat[va >> 12]\n    if e != 0: return (e & ~4095) | (va & 4095)       // shift, load, test: small enough to inline\n    e = walk(va)                          // the two levels above, page address | 1; faults itself\n    flat[va >> 12] = e\n    return (e & ~4095) | (va & 4095)\nfunction unmap(first, last):              // pages; clear only what changed\n    for p in first..=last: flat[p] = 0\n// 2.6-2.9x with 64 or 65,536 pages in use, the table already filled\n// 4 MB for 2^20 entries of 4 bytes: reserve address space and let the system fill it on demand"
+ },
+ "liquiddsp-032": {
+  "before": "function modulate(m, s):                  // for each symbol\n    return [m.gain * cos(m.step * s), m.gain * sin(m.step * s)]",
+  "after": "function make_modulator(gain, step, size):       // small fixed alphabet\n    t = []\n    for s in 0..size: append(t, [gain * cos(step * s), gain * sin(step * s)])\n    return t\nfunction modulate(t, s): return t[s]      // the receiver uses the same table for its decision\n// 16 points: 13-16x\n// parameters that change at run time need a new table"
+ },
+ "snes9x-145": {
+  "before": "function step(op):\n    if op == PREFIX: prefixed = true; return\n    if prefixed: extended[op]()           // a branch on the prefix for each instruction\n    else: normal[op]()\n    prefixed = false",
+  "after": "// table = normal followed by extended, 256 entries each; prefix is 0 or 256\nfunction step(op):\n    if op == PREFIX: prefix = 256; return\n    table[prefix | op]()\n    prefix = 0\n// 1.09-1.10x with a prefix before every fourth instruction, in random order\n// two prefix bits: four tables in a row, still one indexed call"
+ },
+ "simdjson-092": {
+  "before": "function number_type(s):\n    if parse_int64(s) != null: return \"signed\"         // converts, only to throw the value away\n    if parse_uint64(s) != null: return \"unsigned\"\n    return \"double\"",
+  "after": "function number_type(s):                  // s already checked against the number grammar\n    i = 0\n    if s[0] == \"-\": i = 1\n    while i < len(s) and \"0\" <= s[i] and s[i] <= \"9\": i += 1\n    if i < len(s): return \"double\"        // a point or an exponent\n    if i <= 18: return \"signed\"           // cannot overflow\n    if parse_int64(s) != null: return \"signed\"\n    return \"unsigned\"                     // too large even for that: the parser reports it\n// mix of integers, decimals and exponents: 3.1-4.4x\n// for a value of unknown type: convert once into a tagged number instead of trying each type"
+ },
+ "duckdb-077": {
+  "before": "store(block)                              // 64 bits for each double",
+  "after": "function encode(block, scale):            // scale: 100 for prices; sampled per block\n    ints = []; exceptions = []\n    for (i, x) in indexed(block):\n        n = to_integer(round_even(x * scale))\n        if same_bits(n / scale, x): append(ints, n)\n        else: append(exceptions, [i, x]); append(ints, 0)      // -0.0, NaN and odd values land here\n    low = smallest(ints)\n    for i in 0..len(ints): ints[i] -= low       // then bit-pack with the width of the largest\n    return [low, ints, exceptions]\nfunction decode(low, ints, exceptions, scale):\n    out = []\n    for n in ints: append(out, (n + low) / scale)\n    for e in exceptions: out[e[0]] = e[1]\n    return out\n// prices with 2 decimals: 17 bits per value; XOR with the previous value: 64\n// encoding takes 1.4-2.4x as long as XOR; random doubles are all exceptions: keep such a block raw"
+ },
+ "zstd-117": {
+  "before": "function put(out, x):                     // 7 bits per byte, a loop with an unpredictable end\n    while x > 127:\n        append(out, (x & 127) | 128); x = x >> 7\n    append(out, x)",
+  "after": "function split(x):                        // returns code, extra bits, how many\n    if x < 16: return [x, 0, 0]           // exact while small\n    h = 31 - clz(x)\n    return [12 + h, x - (1 << h), h]      // log-spaced; the code goes to the entropy coder\nfunction join(code, extra):               // extra: read_bits(BITS[code])\n    return BASE[code] + extra             // BASE: 0..16, then 16, 32, 64, ...\n// splitting: 1.14-1.22x faster than writing 7-bit groups; the gain is in size, where codes are skewed\n// the bucket limits are part of the format and cannot be changed later"
+ },
+ "zstd-120": {
+  "before": "function read_record(codes, bits):        // three fields: code, table, extra bits, one after the other\n    a = BASE[codes[0]] + bits.read(NBITS[codes[0]])\n    b = BASE[codes[1]] + bits.read(NBITS[codes[1]])\n    c = BASE[codes[2]] + bits.read(NBITS[codes[2]])\n    return [a, b, c]",
+  "after": "function read_record(codes, bits):\n    a = BASE[codes[0]]; na = NBITS[codes[0]]      // six independent loads first\n    b = BASE[codes[1]]; nb = NBITS[codes[1]]\n    c = BASE[codes[2]]; nc = NBITS[codes[2]]\n    if na > 0: a += bits.read(na)         // reads depend on each other: only the needed ones\n    if nb > 0: b += bits.read(nb)\n    if nc > 0: c += bits.read(nc)\n    return [a, b, c]\n// 5% of the fields with extra bits: 1.9-2.1x; 50% at random: 1.24-1.5x"
+ },
+ "zstd-112": {
+  "before": "function table_for(block):\n    return build_table(histogram(block))              // and its header is written each time",
+  "after": "last = null                                           // table of the previous block, code length per symbol\nfunction table_for(block):                            // returns the table and whether it is new\n    h = histogram(block)\n    if last != null:\n        size = 0; valid = true\n        for s in 0..256:\n            if h[s] > 0 and last[s] == 0: valid = false        // it cannot code this symbol\n            size += h[s] * last[s]\n        if valid and size <= estimate(h) + HEADER_BITS: return [last, false]\n    last = build_table(h)\n    return [last, true]\n// 256-byte blocks: 7.0-7.7x; 16 KB blocks: 0.95-0.97x in time, the header is still saved\n// estimate must be much cheaper than build_table, or leave the size test out for small blocks"
+ },
+ "sqlite-025": {
+  "before": "function join(outer, inner, emit):\n    for o in outer:\n        for r in inner:                   // the whole table for each outer row\n            if r.key == o.key: emit(o, r)",
+  "after": "function join(outer, inner, emit):\n    index = sorted_by_key(inner)          // stable; built only for this statement\n    for o in outer:\n        i = first_not_less(index, o.key)\n        while i < len(index) and index[i].key == o.key:\n            emit(o, index[i]); i += 1\n// 1,000 inner rows: 4.7-10x for 1,000 outer rows, 0.67-1.4x for 64, 0.05-0.09x for 4\n// decide by estimate: about outer * inner against inner * log2(inner); slow scans move the limit down"
+ },
+ "duckdb-031": {
+  "before": "function hash_join(build, probe, emit):\n    table = hash_table(build)\n    for r in probe:                       // every row is read, decoded and hashed\n        for b in table.find(r.key): emit(r, b)",
+  "after": "function hash_join(build, probe, emit):   // integer keys, 0 or larger, in a moderate range\n    table = hash_table(build)\n    low = min_key(build); high = max_key(build)\n    bits = bitmap_of(build, low, high)    // one bit per possible key; else a Bloom filter\n    for r in probe:                       // low and high go into the scan: it skips whole blocks\n        if r.key < low or r.key > high: continue\n        if not bits.has(r.key - low): continue\n        for b in table.find(r.key): emit(r, b)\n// 10,000 keys, 1% of the probe rows match: bitmap 17-19x, row by row and with a slow hash\n// the range alone: 17-19x when the keys are clustered, 0.97x when they cover the whole range\n// useless when most probe rows match: watch the pass rate and switch the filter off"
+ },
+ "postgresql-040": {
+  "before": "function fetch(ids, emit):                // row numbers in index order: jumps all over the table\n    for id in ids: emit(read_row(id))",
+  "after": "function fetch(ids, emit):\n    bits = zeros(PAGES)                   // one word of row bits per page, 32 rows here\n    for id in ids: bits[id >> 5] = bits[id >> 5] | (1 << (id & 31))\n    for p in 0..PAGES:                    // each page once, in the order of the table\n        w = bits[p]\n        while w != 0:\n            emit(read_row(32 * p + ctz(w)))\n            w = w & (w - 1)\n// bitmaps of several indexes combine with AND and OR before any row is read\n// rows already in memory: 0.68-0.73x for 50,000 of 2^20; it pays where a page costs a read\n// index order and duplicates are lost: sort again if the query wants them"
+ },
+ "mgba-010": {
+  "before": "for x in batch:\n    kind = classify(current)              // the same answer for the whole batch\n    if kind == 0: acc += x\n    else if kind == 1: acc = acc ^ x\n    else: acc -= x",
+  "after": "function apply(batch, kind, acc):         // kind = classify(current), asked once\n    if kind == 0:\n        for x in batch: acc += x          // each loop is simple enough to use vector registers\n    else if kind == 1:\n        for x in batch: acc = acc ^ x\n    else:\n        for x in batch: acc -= x\n    return acc\n// batches of 256: 7.9x, 28x in a native build; batches of 4: 1.5-1.8x"
+ },
+ "flycast-002": {
+  "before": "hit = false\nif a == KEY: hit = true                   // a test and a write for each condition\nif b == KEY: hit = true\nif c == KEY: hit = true",
+  "after": "hit = (a == KEY) | (b == KEY) | (c == KEY)      // compare, compare, OR; one write, no branch\n// predicated instructions do the same: each later compare runs only if the earlier ones failed\n// against short circuit with \"or\": 1.12-1.22x; against the writes above: 0.98-1.17x\n// keep \"or\" when a later test is expensive or not allowed after an earlier one"
+ },
+ "sqlite-027": {
+  "before": "cost = outer_rows * inner_cost + outer_cost            // floating point\nif cost < best: best = cost",
+  "after": "// every value stands for 10 * log2(x) in 16 bits: 1 is 0, 2 is 10, 1000 is 99\nDELTA = [10, 10, 9, 9, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2]\nfunction log_add(a, b):                                // log of the sum\n    h = max(a, b); d = h - min(a, b)\n    if d > 49: return h\n    if d > 31: return h + 1\n    return h + DELTA[d]\nfunction plan_cost(outer_rows, inner_cost, outer_cost):\n    return log_add(outer_rows + inner_cost, outer_cost)      // a product is a sum\n// 0.43x against doubles: the gain is 2 bytes per estimate, no overflow, the same plan on every machine\n// steps of 7%: closer costs compare as equal, so fix the order of ties"
+ }
+}

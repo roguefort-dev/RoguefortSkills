@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (27 cards)
+# Before/after examples for aeron cards (34 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -266,6 +266,96 @@ function send_all(messages, ring):
 // has_room must use an upper bound of the encoded size, or be asked again after encoding
 ```
 
+## aeron-029 — Batch naturally: drain what is available, then publish progress or flush once
+
+### Generic form
+Before:
+```text
+function drain(ring):
+    count = 0
+    while ring.head < ring.tail:
+        handle(ring.items[ring.head & MASK])
+        ring.head += 1                    // published after every item; producers poll this line
+        count += 1
+    return count
+```
+After:
+```text
+function drain(ring):
+    h = ring.head
+    end = min(ring.tail, h + LIMIT)       // what is there now; never waits for more
+    for i in h..end: handle(ring.items[i & MASK])
+    if end > h: ring.head = end           // one release store for the batch
+    return end - h
+// 1,024 small items: 5-6x; 7-12x while a producer polls the head
+// a long batch keeps producers waiting for space: LIMIT well below the ring size
+```
+
+## aeron-031 — Run secondary work at a lower rate: every Nth cycle, on idle, or on a deadline
+
+### Generic form
+Before:
+```text
+loop:
+    work = poll_data()
+    poll_control()                        // four queues and a clock read, nearly always nothing
+```
+After:
+```text
+since = 0                                 // iterations since the last slow tick
+function iterate():
+    work = poll_data()
+    since += 1
+    if work == 0 or since >= 16:          // on idle at once, under load every 16th time
+        since = 0
+        if poll_control() > 0: since = 16 // found something: look again next time
+    return work
+// busy data path of a few ns per item: 14.6x
+// a control message waits up to 16 iterations; anything urgent stays in the fast path
+```
+
+## aeron-033 — Spread bulk maintenance across cycles in proportion to throughput
+
+### Generic form
+Before:
+```text
+function on_term_full(buf):
+    for i in 0..len(buf): buf[i] = 0      // the whole buffer in one step, producers wait
+```
+After:
+```text
+function housekeeping(buf, state, consumed):      // each cycle; both positions only grow
+    end = min(consumed, state.cleaned + MAX_SLICE)
+    for p in state.cleaned..end: buf[p % len(buf)] = 0        // one or two bulk fills
+    state.cleaned = end
+// longest step for 16 MB, slices of 64 KB: 400-450x shorter; the total work is the same
+// must keep up with the producer: watch consumed - cleaned, and never let the producer pass it
+```
+
+## aeron-034 — Move data in contiguous blocks, not message by message
+
+### Generic form
+Before:
+```text
+function forward(log, pos, limit, out):   // each record starts with its length, header included
+    while pos < limit and length_at(log, pos) > 0:
+        n = length_at(log, pos)
+        append_block(out, log[pos..pos + n])      // one copy and one publish per record
+        pos += n
+    return pos
+```
+After:
+```text
+function forward(log, pos, limit, out):
+    end = pos
+    while end < limit and length_at(log, end) > 0:
+        end += length_at(log, end)                // stops at the last complete record
+    if end > pos: append_block(out, log[pos..end])
+    return end
+// 64 KB of 32-byte records: 2.9x; of 1 KB records: 0.91x, the copies dominate
+// the gain grows with the cost of an append (a write call); the receiver must accept raw records
+```
+
 ## aeron-037 — Lay out fields by which thread uses them and how often
 
 ### Generic form
@@ -515,6 +605,28 @@ digits = guess + 1
 if v < pow10[guess]: digits -= 1
 ```
 
+## aeron-073 — Remove layers of indirection on the hot path
+
+### Generic form
+Before:
+```text
+function wrapper_item(w, x): return w.inner.item(x)       // layer between library and consumer
+function closure_item(c, x): return c.method(c.wrapper, x)
+function drain(items, closure):              // closure: method wrapper_item, wrapper around the consumer
+    total = 0
+    for x in items: total += closure_item(closure, x)     // closure, then wrapper, then consumer
+    return total
+```
+After:
+```text
+function drain(items, consumer):             // the consumer implements the callback interface itself
+    total = 0
+    for x in items: total += consumer.item(x)             // one indirect call
+    return total
+// 1.4-1.6x for a tiny callback behind two layers
+// no gain when the callback's own work or its store-to-load chain takes longer than a call
+```
+
 ## aeron-075 — Choose the cheapest dispatch form for the case count and frequency
 
 ### Generic form
@@ -560,6 +672,56 @@ function digits(x):
     return t
 // 2-19x with mixed lengths
 // slower (0.5-0.9x) when every value has one digit
+```
+
+## aeron-080 — Decide invariant choices once at construction, not on every call
+
+### Generic form
+Before:
+```text
+function on_item(c, x):                      // c.managed never changes after construction
+    now = c.clock.now()                      // manual mode carries a dummy clock that returns 0
+    if c.managed and now > c.deadline:
+        c.count = 0
+        c.deadline = now + PERIOD
+    c.count += x
+    return c.count
+```
+After:
+```text
+function make_counter(managed, clock):       // decide once
+    if managed: return {count: 0, deadline: 0, clock: clock, on_item: managed_item}
+    return {count: 0, on_item: manual_item}
+function manual_item(c, x):
+    c.count += x
+    return c.count
+function managed_item(c, x):
+    now = c.clock.now()
+    if now > c.deadline:
+        c.count = 0
+        c.deadline = now + PERIOD
+    c.count += x
+    return c.count
+// 1.6x in manual mode; the managed mode keeps its cost
+// a call site that sees both variants goes through an indirect call, which can eat the gain
+```
+
+## aeron-084 — Read time from the cheapest clock source that meets the precision need
+
+### Generic form
+Before:
+```text
+function stamp(record):
+    record.time_ms = precise_wall_clock_ms()     // reads and scales the hardware counter
+    return record
+```
+After:
+```text
+function stamp(record):
+    record.time_ms = coarse_wall_clock_ms()      // the value the kernel stored at its last tick
+    return record
+// 7x per read (about 3 ns instead of 20 ns)
+// differs: the value lags by up to one tick (1-16 ms), so never use it to measure short intervals
 ```
 
 ## aeron-087 — Give every mutable value exactly one writer, then drop the atomics

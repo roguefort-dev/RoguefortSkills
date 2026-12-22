@@ -111,7 +111,7 @@ Lens: cpu-microopt · Source: CMSIS-DSP
 Principle: Pick the Q format for intermediates so it leaves just enough headroom for later scaling steps, letting loop state and intermediate results stay in 32-bit variables instead of being promoted to 64-bit for subtraction and final multiplication.
 Why it is faster: On 32-bit cores every 64-bit add, subtract or shift takes multiple instructions and two registers. A slightly narrower intermediate format removes those wide operations while keeping the precision the output needs.
 Applies elsewhere: Embedded: fixed-point math routines on 32-bit MCUs • Audio / DSP: fixed-point log, exp and gain computations • Games / graphics: fixed-point physics on platforms without an FPU
-Watch out: Narrower formats lose low-order precision; check the error against a reference across the full input range.
+Watch out: Narrower formats lose low-order precision; check the error against a reference across the full input range. Measured: 0.61-1.14x on a 64-bit CPU.
 Seen in CMSIS-DSP: 99dc566e 2021-09-22 `arm_scalar_log_q31` changed its log2 accumulator from q32 (with `uint64_t x` and `int64_t tmp`) to q26 in 32-bit variables; the code comment says it does "not want to use q32 to allow following computation with less instructions". No measurement given.
 
 ### cmsisdsp-017 — Inline single-element calls to block-processing routines as scalar operations

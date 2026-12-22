@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (38 cards)
+# Before/after examples for kafka cards (39 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -735,6 +735,31 @@ function total(items):
     return s
 // 4.3x, or 16x with wide vectors, against a list per stage for 4,096 items
 // no gain against lazy stages that the compiler merges into one loop: those were just as fast
+```
+
+## kafka-084 — Make exceptions cheap and keep them out of control flow
+
+### Generic form
+Before:
+```text
+function sum_all(stream):
+    total = 0
+    try:
+        loop:
+            total += read_byte(stream)       // throws END when nothing is left
+    catch END:
+        return total
+```
+After:
+```text
+function sum_all(stream):
+    total = 0
+    while stream.pos < len(stream.data):     // the expected end is a plain test
+        total += stream.data[stream.pos]
+        stream.pos += 1
+    return total
+// one throw and catch costs 3 microseconds here: 180-210x for a 10-byte stream, 2.7-3.9x for 1,000 bytes
+// keep the exception for real failures, such as a stream that is cut off in the middle of a record
 ```
 
 ## kafka-085 — Branch-light variable-length integer coding

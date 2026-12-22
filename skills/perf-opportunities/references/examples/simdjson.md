@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (43 cards)
+# Before/after examples for simdjson cards (49 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -281,6 +281,105 @@ for r in resources:
 list = arena.array(capacity = n)
 for r in resources:
   if r.last == pass: list.push(r)
+```
+
+## simdjson-016 — Process input in fixed-size blocks and carry only a few bits between them
+
+### Generic form
+Before:
+```text
+function commas_outside_quotes(s):        // s: bytes
+    inside = false; n = 0
+    for c in s:
+        if c == QUOTE: inside = not inside
+        else if c == COMMA and not inside: n += 1
+    return n
+```
+After:
+```text
+function commas_outside_quotes(s):        // len(s) a multiple of 32: pad the last block with zeros
+    carry = 0; n = 0                      // carry: all ones when a block starts inside quotes
+    for i in 0..len(s) step 32:           // 64 per word on 64-bit machines
+        q = mask_equal(s, i, QUOTE)       // bit k is set where s[i + k] is a quote
+        for k in [1, 2, 4, 8, 16]: q = q ^ (q << k)       // or one carry-less multiply: XOR of all lower bits
+        q = q ^ carry                     // ones from an opening quote up to the closing one
+        carry = q >> 31                   // arithmetic shift: the top bit everywhere
+        n += popcount(mask_equal(s, i, COMMA) & ~q)
+    return n
+// blocks of 64: 7.6-8.6x for 64 KB, 5.7-7.1x for 1,000 bytes, 0.9-1.2x for 40
+```
+
+## simdjson-017 — Process record streams in fixed batches, cut at the last complete record
+
+### Generic form
+Before:
+```text
+function batch_end(s, tokens):            // tokens: positions of brackets, commas, colons in this batch
+    depth = 0; last = 0
+    for t in tokens:                      // the whole batch again, only to find where to cut
+        if is_open(s[t]): depth += 1
+        if is_close(s[t]):
+            depth -= 1
+            if depth == 0: last = t + 1
+    return last
+```
+After:
+```text
+function batch_end(s, tokens):            // records are objects or arrays with no comma between them
+    depth = 0
+    for k in len(tokens) - 1 down to 0:
+        if is_close(s[tokens[k]]): depth += 1
+        if is_open(s[tokens[k]]):
+            depth -= 1
+            if k == 0 or is_close(s[tokens[k - 1]]):      // a record starts here: the last one
+                if depth == 0: return tokens[len(tokens) - 1] + 1      // and it is complete
+                if k > 0: return tokens[k - 1] + 1
+    return 0                              // a record longer than the batch: grow the batch
+// 1 MB batch of 37-byte records: about 25,000x, 8 ns instead of 0.2 ms
+```
+
+## simdjson-018 — Build the expensive index once and rewind it for every further pass
+
+### Generic form
+Before:
+```text
+function run(queries, text):
+    out = []
+    for q in queries: append(out, q(build_index(text), 0))     // indexes the text for each query
+    return out
+```
+After:
+```text
+function run(queries, text):
+    index = build_index(text)
+    out = []
+    for q in queries: append(out, q(index, 0))                 // only the cursor goes back to 0
+    return out
+// 64 KB, each query walks a quarter of the index: 2.9-3.7x for 4 queries, 15-17x for 32
+// text decoded in place by an earlier query is overwritten by the next one
+```
+
+## simdjson-020 — Coalesce many small appends into one checked write
+
+### Generic form
+Before:
+```text
+function write_field(out, digit):
+    out.append(",")                       // each call: capacity check and a tiny copy
+    out.append('"identifier"')
+    out.append(":")
+    out.append(digit)
+```
+After:
+```text
+KEY = ',"identifier":' + "??"             // 14 characters, padded to 16
+function write_field(out, digit):
+    out.reserve(17)                       // one check for the whole field
+    out.write_at_end(KEY)                 // one 16-byte store, the padding is overwritten
+    out.set(out.size + 14, digit)
+    out.size += 15
+// 24x per field
+// reserve in blocks, not for the worst case of a whole array: that can take ten times the output
 ```
 
 ## simdjson-021 — Make readable slack past the end of the input part of the contract
@@ -761,6 +860,34 @@ for i in 0..n step 8
     count += population_count(m)
 ```
 
+## simdjson-071 — Size each loop step to the register file: wide enough to fill the machine, narrow enough not to spill
+
+### Generic form
+Before:
+```text
+function dot(a, b):                          // one register per step
+    s = fill(4, 0); i = 0
+    while i + 4 <= len(a):
+        s = mul_add(load(a, i, 4), load(b, i, 4), s)     // each step waits for the last addition
+        i += 4
+    return sum_lanes(s) + scalar_dot(a, b, i)
+```
+After:
+```text
+// U: number of independent sums, 4 to 8 with 16 registers
+function dot(a, b):
+    s = []; i = 0
+    for u in 0..U: append(s, fill(4, 0))
+    while i + 4 * U <= len(a):
+        for u in 0..U: s[u] = mul_add(load(a, i + 4 * u, 4), load(b, i + 4 * u, 4), s[u])
+        i += 4 * U
+    total = 0
+    for u in 0..U: total += sum_lanes(s[u])
+    return total + scalar_dot(a, b, i)
+// 1,024 values: 1.25-1.37x with 4 or 8 sums; 0.8x with 32, which no longer fit the registers
+// 16 to 64 values: 0.96-1.04x with 4 sums, 0.3-0.5x when the step is longer than the input
+```
+
 ## simdjson-073 — Extract masks and "any set?" answers cheaply on ISAs without movemask
 
 ### Generic form
@@ -926,6 +1053,30 @@ for each digit d:
 if no digit was seen at all, zeros included: fail
 if n > 20: overflow
 if n == 20 and (first digit != 1 or v < 10^19): overflow     // unsigned 64-bit
+```
+
+## simdjson-092 — Classify a number's type by scanning, and parse dynamically typed numbers once into a tagged value
+
+### Generic form
+Before:
+```text
+function number_type(s):
+    if parse_int64(s) != null: return "signed"         // converts, only to throw the value away
+    if parse_uint64(s) != null: return "unsigned"
+    return "double"
+```
+After:
+```text
+function number_type(s):                  // s already checked against the number grammar
+    i = 0
+    if s[0] == "-": i = 1
+    while i < len(s) and "0" <= s[i] and s[i] <= "9": i += 1
+    if i < len(s): return "double"        // a point or an exponent
+    if i <= 18: return "signed"           // cannot overflow
+    if parse_int64(s) != null: return "signed"
+    return "unsigned"                     // too large even for that: the parser reports it
+// mix of integers, decimals and exponents: 3.1-4.4x
+// for a value of unknown type: convert once into a tagged number instead of trying each type
 ```
 
 ## simdjson-095 — Unescape strings by copying whole blocks unconditionally and patching only at escapes

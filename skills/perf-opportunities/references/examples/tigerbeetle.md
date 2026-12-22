@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (41 cards)
+# Before/after examples for tigerbeetle cards (44 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -473,6 +473,27 @@ loop:
     x = x[i..];  y = y[j..]
 ```
 
+## tigerbeetle-036 — Apply bulk changes as one structural edit, and coalesce adjacent ranges
+
+### Generic form
+Before:
+```text
+function insert_many(a, at, xs, starts, node):    // starts: first index of each node
+    for (i, x) in indexed(xs):
+        for j in len(a) down to at + i + 1: a[j] = a[j - 1]       // moves the tail for each element
+        a[at + i] = x
+        for n in node + 1..len(starts): starts[n] += 1
+```
+After:
+```text
+function insert_many(a, at, xs, starts, node):    // room for len(xs), at most half a node
+    k = len(xs)
+    for j in len(a) - 1 down to at: a[j + k] = a[j]               // one move of the tail
+    for (i, x) in indexed(xs): a[at + i] = x
+    for n in node + 1..len(starts): starts[n] += k                // one update of the index
+// into the middle of 1,024: 32x for 64 elements, 2.5x for 4
+```
+
 ## tigerbeetle-038 — Make the wire and disk format identical to the in-memory layout
 
 ### Generic form
@@ -815,6 +836,55 @@ function upper(T, key):
     return base + to_integer(T[base] <= key)
 // 1.12-1.18x at 64 MB, where every step can miss
 // slower (0.59-0.74x) up to 1 MB: enable by table size
+```
+
+## tigerbeetle-082 — Choose a checksum that maps onto hardware instructions, and refuse the slow fallback
+
+### Generic form
+Before:
+```text
+function checksum(data):                     // CRC-32C with a 256-entry table
+    c = 0xffffffff
+    for b in data:
+        c = table[(c ^ b) & 255] ^ (c >>> 8)
+    return u32(~c)
+```
+After:
+```text
+function checksum(data):                     // same polynomial, computed by the CPU
+    c = 0xffffffff
+    i = 0
+    while i + 8 <= len(data):
+        c = crc_step_8_bytes(c, data, i)     // one instruction
+        i += 8
+    while i < len(data):
+        c = crc_step_1_byte(c, data[i])
+        i += 1
+    return u32(~c)
+// 4.5-6x for 16 bytes, 21-23x from 1 KB on
+// refuse to start, or warn, on a CPU without the instruction, so that nobody runs the table by accident
+```
+
+## tigerbeetle-083 — Checksum headers separately, and checksum the final bytes exactly once
+
+### Generic form
+Before:
+```text
+function scan(log):                          // one checksum covers header and body
+    good = []
+    for r in log:
+        if checksum(join(r.header.fields, r.body)) == r.header.sum: append(good, r.header.id)
+    return good
+```
+After:
+```text
+function scan(log):
+    good = []
+    for r in log:
+        if checksum(r.header.fields) == r.header.sum: append(good, r.header.id)
+    return good                              // the body has body_sum, checked when the body is used
+// 1,000 records with 64-byte headers: 1.8-2x with 64-byte bodies, 22-27x with 1 KB, 340-450x with 16 KB
+// differs: a damaged body is found later. body_sum must be one of the fields that header.sum covers
 ```
 
 ## tigerbeetle-085 — Compare many small fingerprints with one vector instruction

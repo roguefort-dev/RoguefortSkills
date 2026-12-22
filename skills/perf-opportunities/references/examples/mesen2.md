@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (51 cards)
+# Before/after examples for mesen2 cards (54 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -525,6 +525,24 @@ end_of_line():  never inlined, marked cold
 // no gain in a small test loop; it matters when the hot code fills the instruction cache
 ```
 
+## mesen2-052 — Gather bits from two lanes with one mask
+
+### Generic form
+Before:
+```text
+function tile_color(a, b, s):                // a and b: two bit planes each, in the low and high byte
+    return ((a >> s) & 1) | (((a >> (s + 8)) & 1) << 1)
+         | (((b >> s) & 1) << 2) | (((b >> (s + 8)) & 1) << 3)
+```
+After:
+```text
+function tile_color(a, b, s):
+    c = ((a >> s) & 0x101) | (((b >> s) & 0x101) << 2)    // bits 0, 8 and 2, 10
+    return (c | ((c & 0x500) >> 7)) & 15                  // fold bits 8, 10 to 1, 3
+// 1.5x per pixel
+// when all 8 pixels of a row are needed, a table or a bit-spreading step for the whole row is better still
+```
+
 ## mesen2-053 — Flatten multi-step decode into tables indexed by a combined key
 
 ### Generic form
@@ -1048,6 +1066,31 @@ function end_of_line(g, line): render_to(g, line, line.width)
 // loses (0.84x) when a register changes at every pixel
 ```
 
+## mesen2-156 — Precompute per-region access costs into a small table
+
+### Generic form
+Before:
+```text
+function access_cost(addr, mode):         // a tree of tests for each access
+    region = (addr >> 24) & 15
+    if region < 2: return 1 + mode
+    if region == 2:
+        if mode == 0: return 6
+        return 3
+    if region < 8: return 4 + 2 * mode
+    return 1
+```
+After:
+```text
+function on_config_change():              // the only time the costs change
+    for r in 0..16:
+        for m in 0..2: cost[2 * r + m] = access_cost_slow(r << 24, m)      // the tests above
+function access_cost(addr, mode):
+    return cost[((addr >> 23) & 30) | mode]
+// 32 bytes of table: 4.9-5.5x with regions in random order
+// with one region most of the time the tests are predicted and the gain is small
+```
+
 ## mesen2-157 — Use static polymorphism (CRTP) for hot customization points
 
 ### Generic form
@@ -1131,6 +1174,32 @@ function visible_row(i):                     // only for the rows on screen; i <
     return format("{:04X} cycle {} value {:02X}", r.pc, r.cycle, r.value)
 // 36x for 1,000 events of which 20 get shown
 // store what the text needs now: names or memory may differ when the row is formatted later
+```
+
+## mesen2-164 — Pre-filter conditional checks by category, and precompile the conditions
+
+### Generic form
+Before:
+```text
+function on_access(kind, addr):
+    for r in rules:                       // walked for every access, mostly for nothing
+        if r.kind == kind and r.low <= addr and addr <= r.high and holds(r.condition): return r
+    return null
+```
+After:
+```text
+function set_rules(list):
+    rules = list; any = [false, false, false, false]
+    for r in rules:
+        r.program = compile(r.condition)  // postfix program, parsed once
+        any[r.kind] = true
+function on_access(kind, addr):
+    if not any[kind]: return null         // no rule can match this kind
+    for r in rules:
+        if r.kind == kind and r.low <= addr and addr <= r.high and run(r.program): return r
+    return null
+// 4 rules, all for one of four kinds: 1.7x, without the gain from compiled conditions
+// more rules for other kinds: more gain; keep the flags in step with the list
 ```
 
 ## mesen2-166 — Replace number-to-text conversion with a 256-entry string table

@@ -1,4 +1,4 @@
-# Dolphin — technique cards (250)
+# Dolphin — technique cards (249)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dolphin-NNN " dolphin.md
 
@@ -879,7 +879,7 @@ Lens: simd · Source: Dolphin · Also: PCSX2, PPSSPP
 Principle: Some instructions merge into the destination register, such as `MOVSD reg,reg`, which keeps the upper half. They create a dependency on the register's old value even when you don't care about it. Use full-register moves like `MOVAPD` instead. Keep float data in float-domain instructions to avoid the bypass delay between the integer and float SIMD units.
 Why it is faster: —
 Applies elsewhere: zeroing a register before `cvtsi2sd` or `popcnt`, `vzeroupper`, and choosing `andps` over `pand` for float masks.
-Watch out: On ARM64 start constants with MOVZ; MOVK alone depends on the old value.
+Watch out: On ARM64 start constants with MOVZ; MOVK alone depends on the old value. Measured: 1.0-1.8x; no gain (1.0x) for a conversion followed by a square root.
 Seen in Dolphin: In `Jit_FloatingPoint.cpp`, `MOVSD XMM0, fpr.R(b)` was replaced by `MOVAPD` (“Avoids false dependencies”). In `JitAsmCommon`, quantized load/store routines use float-domain instructions “where appropriate (it's a cycle faster on CPUs with arithmetic unit forwarding penalties)”, plus SSE4 instructions when available. Paired-single loads use `CVTSI2SS` in place of `MOVD`+`CVTDQ2PS`. 8d039a77af 2014-10 “JIT: minor cleanup, avoid MOVSD where MOVAPD will do” · 7ab820c6f8 2014-07 “JIT: Various JitAsmCommon optimizations” · 2ae6f13d22 2014-09 “JIT: use cvtsi2ss in paired singles” • Also seen in PCSX2 (pcsx2-009): In microVU, `SSE_MOVSS_XMM_to_XMM` became `SSE_MOVAPS_XMM_to_XMM` wherever the upper three lanes didn't need preserving, and `SHUFPS reg,reg,imm` became `PSHUFD`, for example when flipping the P/Q instance in `xmmPQ`. b894a7a21 2009-03 “operations that don't modify all the vectors can give false-dependencies… always better(faster) to use movaps” • Also seen in PPSSPP (ppsspp-132): ARM64 `MOVI2R` now always starts with `MOVZ`, because the comment says it "kills the dependency on the register". The x86 JIT added `CopyFPReg`, which uses `MOVAPS` rather than `MOVSS` for reg→reg copies. `abs.s` switched from `PAND` to `ANDPS` to stay in the float domain. 80a813bcbd 2015-03 “ARM64 Emitter: Optimize MOVI2R by always starting with a MOVZ, killing the register dependency…” · 7e38df077f 2015-04 “x86jit: Prefer MOVAPS over MOVSS for reg->reg.” · 9069c84928 2015-04 “x86jit: Use ANDPS for abs.s.”
 
 ### dolphin-156 — Track value properties so you can skip normalization
@@ -961,14 +961,6 @@ Why it is faster: —
 Applies elsewhere: fixed-size `memcpy` becoming plain moves, specializing a packet handler for a fixed MTU, and `constexpr` buffer sizes.
 Watch out: Reject configurations that do not match the constants, or arrays overflow silently.
 Seen in Dolphin: `ReadDataFromFifo(u8*, u32 len)` and `ReadDataFromFifoOnCPU` were always called with 32. The parameter became `size_t len = 32;` “to enable optimizations.” 87a95727cd 2014-09 “ReadDataFromFifo is always called with len = 32. Remove the parameter to enable optimizations.” • Also seen in speexdsp (speexdsp-036): 4c5bcb890d 2008-08-11 "Most of the narrowband array sizes are now compile-time constants". Frame size, subframe size, filter order and lag limits left the state structure.
-
-### dolphin-167 — Use a fast non-cryptographic hash for content keys
-Lens: algorithms · Source: Dolphin · Also: ares, Flycast, PPSSPP
-Principle: To identify blobs for caching, use a hash designed for throughput, such as a 64-bit xxHash, rather than a homemade or cryptographic one. Collision resistance against attackers isn't needed, and these hashes run near memory bandwidth.
-Why it is faster: —
-Applies elsewhere: build-system content hashing, deduplication in backup tools, asset caches, and the hashing in Zstandard and LZ4 frames.
-Watch out: —
-Seen in Dolphin: Custom texture lookup in `HiresTextures.cpp` replaced `GetHashHiresTexture` with `XXH64(texture, size, 0)` for both texture and TLUT, after xxhash was vendored into Externals. 1d0557a5e6 2015-01 “CustomTexture: use xxhash” • Also seen in ares (ares-050): The RSP replaced a `for(offset : range(256)) crc.input(imem.read<Byte>(...))` loop with `XXH3_64bits(self.imem.data + address, 256)`, using `#define XXH_INLINE_ALL` in `n64.hpp`. The commit calls it "significantly faster and stronger" than CRC32. 9985c693b 2022-08 “n64: use xxh3 instead of crc32 for rsp cache” • Also seen in Flycast (flycast-098): The idle-loop block detector compared a SHA-1 of the block's code (the `idle_hash` strings) against known BIOS and game loops. It now uses xxhash, and the signature strings got shorter. Earlier, the hash was skipped altogether when the MMU is on (`if (!mmu_enabled() && strstr(idle_hash, blk->hash(...)))`). 0595bae85 2019-09 “dyna: use xxhash instead of sha1 to hash code blocks” · 2434d0183 2019-05 “wince: better sh4 instr cycle counting. Don't hash blocks if mmu on” • Also seen in Flycast (flycast-192): The bundled xxHash was updated to 0.8.3, and the achievements image-cache key went from `XXH64(url, strlen(url), 13)` to `XXH3_64bits(url, strlen(url))`. ea6d5f873 2025-03 “Update xxHash to 0.8.3 + Use faster algorithm” • Also seen in PPSSPP (ppsspp-167): Vertex-cache hashes (`DrawEngineCommon::ComputeHash`), lookup hashes and hash-map hashing moved from `DoReliableHash`/`XXH32` to `XXH3_64bits`, which the commit calls "faster pretty much everywhere". The CLUT hash moved to XXH3 too, and the custom NEON xxhash was removed. The JIT block cache now stores an XXH3 `compiledHash` of each block's source so that "invalidate all" re-checks blocks cheaply. 15c25be42b 2020-08 “GPU: Switch vertex/lookup hashes to XXH3.” · 7f812a5d9a 2020-08 “GPU: Hash CLUT using XXH3 with replacements off.” · 00f9707399 2021-12 “jit: Use a hash for invalidate/clear all.” • Also seen in PPSSPP (ppsspp-264): Texture-data hashing switched from `StableQuickTexHash` to `(u32)XXH3_64bits(checkp, sizeInRAM)`: about 37 vs 24 GB/s on a Snapdragon X, about as fast on the scalar RISC-V path, and without the old hash's collisions. Texture replacement keeps its own hash setting, so texture packs are not affected. 7de7b2d76b 2026-09 “TextureCache: Use XXH3 instead of the quick hash for texture data”
 
 ### dolphin-169 — Pool expensive resources and expire them by age
 Lens: allocation · Source: Dolphin · Also: DuckStation, PCSX2
@@ -1807,7 +1799,7 @@ Lens: branching-fast-paths · Source: Dolphin
 Principle: If a pointer may be "nothing", install a do-nothing implementation instead of null. Every call site loses its branch, and the invariant becomes "always valid".
 Why it is faster: —
 Applies elsewhere: no-op loggers and metrics sinks, and default strategy objects in UI frameworks.
-Watch out: —
+Watch out: Measured: 0.2x of a null check when no object is set, 0.3x at a random half, 0.75-1.1x when all are set.
 Seen in Dolphin: `HSPManager` now always holds an `IHSPDevice`. `Read` became just `return m_device->Read(address);`, and `AddDevice`/`RemoveDevice` became `SetDevice`. 187fcfa7dc 2026-03 “HW/HSP: Ensure an IHSPDevice object always exists to remove null checks as a micro optimization.”
 
 ### dolphin-305 — Shrink small value types to 16 bytes so they travel in registers
@@ -1847,7 +1839,7 @@ Lens: simd · Source: Dolphin
 Principle: Clearing a fixed-size aligned block, such as a cache line, takes fewer instructions with 256-bit stores than with two 128-bit ones. Clear the upper vector state afterwards so legacy SSE code doesn't pay a transition penalty.
 Why it is faster: —
 Applies elsewhere: what `memset` and compilers already do for fixed sizes, and worth copying in hand-written allocators and kernels.
-Watch out: —
+Watch out: Measured: 0.92-1.0x.
 Seen in Dolphin: The Jit64 `dcbz` fast path writes the 32-byte line with one `VMOVAPS` on a YMM register when AVX is available, following LLVM's output. `VMOVAPS`/`VZEROUPPER` emitters were added for this. d1ba849876 2025-09 “Jit64: dcbz, use VMOVAPS with YMM registers on AVX CPUs”
 
 ### dolphin-311 — One container entry per owner, not one per item

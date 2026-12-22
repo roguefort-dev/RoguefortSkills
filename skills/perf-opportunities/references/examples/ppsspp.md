@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (90 cards)
+# Before/after examples for ppsspp cards (102 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -162,6 +162,47 @@ function get_palette_hash():
     return palette_hash
 // 10-11x when one load in ten is used; 1.0-1.1x when all are
 // every write to palette must clear hash_valid
+```
+
+## ppsspp-015 — SWAR: process several small values in one machine word
+
+### Generic form
+Before:
+```text
+for i in 0..n:                               // reverse the order of four 4-bit fields
+    c = src16[i]
+    out16[i] = (c >> 12) | ((c >> 4) & 0xf0) | ((c << 4) & 0xf00) | ((c << 12) & 0xf000)
+```
+After:
+```text
+// n is even; or round up when both buffers have room for one more pixel
+for i in 0..n step 2:
+    c = load_u32(src16, i)                   // two pixels
+    store_u32(out16, i, ((c >>> 12) & 0x000f000f) | ((c >>> 4) & 0x00f000f0)
+                      | ((c << 4) & 0x0f000f00) | ((c << 12) & 0xf000f000))
+// 0.84-0.97x where the compiler vectorises the simple loop
+// for CPUs without vector units, or code that a compiler does not see as a loop: half the operations
+```
+
+## ppsspp-016 — Specialize the loop for the common configuration
+
+### Generic form
+Before:
+```text
+function convert(src, n, cfg, out):
+    for i in 0..n:                        // offset, mask and shift for each element
+        out[i] = ((src[i & cfg.mask] + cfg.offset) >> cfg.shift) & cfg.mask
+```
+After:
+```text
+function convert(src, n, cfg, out):       // values and indices below 2^16
+    if cfg.offset == 0 and cfg.shift == 0 and cfg.mask == 0xffff:
+        copy_range(out, src, 0, n)        // the usual configuration: a plain copy
+        return
+    for i in 0..n:
+        out[i] = ((src[i & cfg.mask] + cfg.offset) >> cfg.shift) & cfg.mask
+// 1,024 elements: 18-24x; 16 elements: 2.3-3.2x
+// one test per call; count first which configurations really occur
 ```
 
 ## ppsspp-017 — Ping-pong between scratch buffers to avoid in-place shuffling
@@ -637,6 +678,29 @@ i+=k?ucwrs2(k):0;
 
 ## ppsspp-051 — Split a dispatcher into specialized variants chosen once
 
+### Generic form
+Before:
+```text
+function call(id, x):
+    f = flags_of(id)                      // table lookup and four tests in every call
+    if f & NEEDS_LOCK: take_lock()
+    if f & TRACED: trace(id, x)
+    r = handler_of(id)(x)
+    if f & NEEDS_LOCK: drop_lock()
+    return r
+```
+After:
+```text
+function bind(id):                        // once, when the call is set up
+    if flags_of(id) == 0: return handler_of(id)           // straight to the function
+    if flags_of(id) == NEEDS_LOCK: return with_lock(handler_of(id))
+    return general(id)                    // rare mixes keep the entry above
+function call(bound, id, x):
+    return bound[id](x)                   // bound[id] = bind(id)
+// trivial handlers, no flags set: 7.0-7.5x
+// flags that can change later must bind the entry again
+```
+
 ### liquid-dsp ff9be9a2d 2011-02-21 · `src/fft/src/fft_create_plan.c` · `FFT(_create_plan_r2r_1d)`
 Signal: a plan or setup routine that unconditionally selects one implementation of an algorithm whose fast variant is only faster for certain input sizes.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/ff9be9a2d (MIT)
@@ -682,6 +746,23 @@ After:
 recip = reciprocal_table[step_index]    # ceil(2^k / step), k >= bits(coef) + bits(step)
 for i in 0..n:
   q[i] = (abs(coef[i]) * recip) >> k
+```
+
+## ppsspp-057 — Keep short vectors in SIMD registers and move them whole
+
+### Generic form
+Before:
+```text
+function scale_vec(regs, d, s, k):           // register file in memory, 4 values per vector
+    for c in 0..4:
+        regs[4 * d + c] = regs[4 * s + c] * k      // four loads, four multiplies, four stores
+```
+After:
+```text
+function scale_vec(regs, d, s, k):
+    store(regs, 4 * d, mul(load(regs, 4 * s, 4), fill(4, k)))     // one of each
+// 2.2x per operation in an interpreter or simple translator
+// reading one component right after the wide store is fine; four narrow stores before the wide load stall
 ```
 
 ## ppsspp-058 — Fuse neighbouring operations that share an expensive subresult
@@ -1024,6 +1105,89 @@ x0 = a0 * r;  x1 = a1 * r;  x2 = a2 * r;  x3 = a3 * r
 // the last bit of a result can differ
 ```
 
+## ppsspp-103 — SIMD for bulk sample and pixel format conversion
+
+### Generic form
+Before:
+```text
+for i in 0..n:                               // 16-bit samples to -1.0 .. 1.0
+    out[i] = to_float(samples[i]) / 32768
+```
+After:
+```text
+i = 0
+while i + 8 <= n:
+    s = load(samples, i, 8)
+    store(out, i, scale(to_float(widen_low(s)), 1 / 32768))
+    store(out, i + 4, scale(to_float(widen_high(s)), 1 / 32768))
+    i += 8
+while i < n:
+    out[i] = to_float(samples[i]) / 32768
+    i += 1
+// 1.7-1.9x for blocks of 8. For 1,024 samples a compiler vectorises the plain loop: 0.6-0.97x
+// write it by hand only when the machine code of the plain loop is still scalar
+```
+
+### Opus d4494e6e 2024-09-11 · `celt/arm/celt_neon_intr.c` · `celt_float2int16_neon`
+Signal: a loop that converts each float sample to a 16-bit integer by scaling, rounding and clamping one element at a time.
+Source: https://github.com/xiph/opus/commit/d4494e6e (BSD-3-Clause)
+Before:
+```c
+void celt_float2int16_c(const float * OPUS_RESTRICT in, short * OPUS_RESTRICT out, int cnt)
+{
+   int i;
+   for (i = 0; i < cnt; i++)
+   {
+      out[i] = FLOAT2INT16(in[i]);   /* scale by 32768, round, clamp to int16 */
+   }
+}
+```
+After:
+```c
+void celt_float2int16_neon(const float * OPUS_RESTRICT in, short * OPUS_RESTRICT out, int cnt)
+{
+   int i = 0;
+   const int BLOCK_SIZE = 16;
+   const int blockedSize = cnt / BLOCK_SIZE * BLOCK_SIZE;
+   for (; i < blockedSize; i += BLOCK_SIZE)
+   {
+      float32x4_t orig_a = vld1q_f32(&in[i +  0]);
+      float32x4_t orig_b = vld1q_f32(&in[i +  4]);
+      /* ... c, d ... */
+      int16x4_t asShort_a = vqmovn_s32(vroundf(vmulq_n_f32(orig_a, CELT_SIG_SCALE)));
+      int16x4_t asShort_b = vqmovn_s32(vroundf(vmulq_n_f32(orig_b, CELT_SIG_SCALE)));
+      /* ... c, d ... */
+      vst1_s16(&out[i +  0], asShort_a);
+      vst1_s16(&out[i +  4], asShort_b);
+      /* ... c, d ... */
+   }
+   for (; i < cnt; i++)
+      out[i] = FLOAT2INT16(in[i]);
+}
+```
+
+### Opus f8f12e7f 2021-07-08 · `dnn/vec_neon.h` · `sgemv_accum8x4`
+Signal: a scalar loop converting each float of a vector to a signed byte via scale and floor(x+.5).
+Source: https://github.com/xiph/opus/commit/f8f12e7f (BSD-3-Clause)
+Before:
+```c
+signed char x[MAX_INPUTS];
+for (i=0;i<cols;i++) x[i] = (int)floor(.5+127*_x[i]);
+```
+After:
+```c
+signed char x[MAX_INPUTS];
+const float32x4_t const127 = vdupq_n_f32(127.);
+for (i=0;i<cols;i+=8) {
+   int32x4_t xi0, xi4;
+   int16x8_t x_short;
+   xi0 = vcvtnq_s32_f32(vmulq_f32(const127, vld1q_f32(&_x[i])));
+   xi4 = vcvtnq_s32_f32(vmulq_f32(const127, vld1q_f32(&_x[i+4])));
+   x_short = vcombine_s16(vmovn_s32(xi0), vmovn_s32(xi4));
+   vst1_s8(&x[i], vmovn_s16(x_short));
+}
+```
+
 ## ppsspp-104 — Vector scan with OR-accumulators and per-row early exit
 
 ### Generic form
@@ -1292,6 +1456,36 @@ static CURL_INLINE char Curl_raw_toupper(char in)
 }
 ```
 
+## ppsspp-146 — A tight inner loop for the hot subset of commands
+
+### Generic form
+Before:
+```text
+function run(commands, s):
+    for c in commands:
+        s.count += 1
+        if s.dirty: flush(s)              // the full bookkeeping for each command
+        dispatch(c, s)
+```
+After:
+```text
+function run(commands, s):
+    i = 0; n = len(commands)
+    while i < n:
+        start = i
+        while i < n and (commands[i] & 255) < 2:          // the two that make up most of the stream
+            if (commands[i] & 255) == 0: s.a += commands[i] >> 8
+            else: s.b = s.b ^ (commands[i] >> 8)
+            i += 1
+        s.count += i - start
+        if i < n:
+            s.count += 1
+            if s.dirty: flush(s)
+            dispatch(commands[i], s); i += 1
+// 95% hot commands: 1.15-1.24x; more when the full bookkeeping is heavy
+// 50% hot at random: 0.72-0.89x, each switch of loop is mispredicted. Measure the run lengths
+```
+
 ## ppsspp-150 — Process only the delta, not the whole accumulated set
 
 ### Generic form
@@ -1308,6 +1502,32 @@ function step(s, found):
     extend(s.all, found)
 // 2.8x after 10 steps, 62-64x after 300: the old cost is quadratic
 // only when old items never need another look because of the new ones
+```
+
+## ppsspp-155 — Convert data into the SIMD layout once, outside the hot loop
+
+### Generic form
+Before:
+```text
+function accumulate(points, weights, out):   // colour is packed in 4 bytes
+    for w in 0..len(weights):
+        s = fill(4, 0)
+        for i in 0..16:
+            c = scale(to_float(unpack_bytes(points[i].color)), 1 / 255)    // again for each output
+            s = mul_add(c, fill(4, weights[w][i]), s)
+        out[w] = s
+```
+After:
+```text
+function accumulate(points, weights, out):
+    colors = []
+    for i in 0..16: append(colors, scale(to_float(unpack_bytes(points[i].color)), 1 / 255))
+    for w in 0..len(weights):
+        s = fill(4, 0)
+        for i in 0..16: s = mul_add(colors[i], fill(4, weights[w][i]), s)
+        out[w] = s
+// 1.9-2.1x for 16 to 256 outputs, 0.54x for a single one
+// 1.0x where the compiler moved the conversion out of the loop itself (enough registers, all inlined)
 ```
 
 ## ppsspp-156 — Memoize parameter-only tables
@@ -1470,6 +1690,26 @@ job(j, jobs):
 filter_frame(in, out):
   run_parallel(job, jobs = min(height, thread_count))
 # single still image or unused graph: thread_count = 1
+```
+
+## ppsspp-173 — An unrolled vector copy when alignment is guaranteed
+
+### Generic form
+Before:
+```text
+function copy_page(dst, src, n):             // n and both addresses are multiples of 64
+    copy_block(dst, src, n)                  // tests size and alignment first
+```
+After:
+```text
+function copy_page(dst, src, n):
+    for i in 0..n step 64:
+        a = load(src, i, 16); b = load(src, i + 16, 16)
+        c = load(src, i + 32, 16); d = load(src, i + 48, 16)
+        store(dst, i, a); store(dst, i + 16, b)
+        store(dst, i + 32, c); store(dst, i + 48, d)
+// 1.5x for one block of 64 bytes
+// 0.5-1.0x at 4 KB, 0.8-1.0x from 1 MB on: the library uses wider moves and string instructions
 ```
 
 ## ppsspp-178 — A coarse index into a sorted linked structure
@@ -1679,6 +1919,28 @@ change(key, value):                            // also for removals
 // gains only when the same key repeats: slightly slower when every lookup has a new key
 ```
 
+## ppsspp-215 — Build packed pixels in a register and store one word
+
+### Generic form
+Before:
+```text
+function pack_color(c, out, at):             // four floats, nominally 0..=1
+    for k in 0..4:
+        x = c[k]
+        if x < 0: x = 0                      // two branches per channel
+        else if x > 1: x = 1
+        out[at + k] = round(x * 255)         // four byte stores
+```
+After:
+```text
+function pack_color(c, out, at):
+    v = round_lanes(mul(load(c, 0, 4), fill(4, 255)))    // to 32-bit integers
+    v = saturate_to_u8(saturate_to_i16(v))               // the narrowing clamps to 0..=255
+    store_u32(out, at, v)                                // one store
+// 9.3-21x
+// values beyond the 32-bit range and NaN convert to the lowest integer, so they become 0
+```
+
 ## ppsspp-216 — Vectorize the hottest inner kernel with narrow integer or float lanes
 
 ### Generic form
@@ -1697,6 +1959,32 @@ for x in 0..(width - width mod 4) step 4:   # four outputs per iteration
     add lanes; shift; saturate; store 4 results
 last width mod 4 outputs: scalar loop
 # selected per filter size and instruction set through a function pointer
+```
+
+## ppsspp-219 — Specialize SIMD loops for the common small sizes
+
+### Generic form
+Before:
+```text
+function add_strip(out, base, n):            // n > 0 triangles; 8 triangles = 24 indices = 3 registers
+    a = add(fill(8, base), OFFS[0]); b = add(fill(8, base), OFFS[1]); c = add(fill(8, base), OFFS[2])
+    at = 0
+    while n > 0:
+        store(out, at, a); store(out, at + 8, b); store(out, at + 16, c)
+        a = add(a, fill(8, 8)); b = add(b, fill(8, 8)); c = add(c, fill(8, 8))
+        at += 24
+        n -= 8
+```
+After:
+```text
+function add_strip(out, base, n):            // out has room for whole groups of 8 triangles
+    store(out, 0, add(fill(8, base), OFFS[0]))
+    if n <= 2: return                        // two triangles: the most common strip
+    store(out, 8, add(fill(8, base), OFFS[1]))
+    if n <= 5: return
+    add_strip_long(out, base, n)             // the loop above
+// 1.3-1.5x for 2 triangles, 1.2-1.4x for 5, 0.90x for 40
+// choose the exits from a histogram of real sizes
 ```
 
 ## ppsspp-221 — Peephole-fuse common instruction pairs into one op
@@ -2012,6 +2300,27 @@ function to_screen(points, all):             // all = off * scale * proj, rebuil
 // about 1x for 4 points per rebuild and 0.5x for one: cache the product across batches
 ```
 
+## ppsspp-243 — Use the narrowest multiply that fits the operand range
+
+### Generic form
+Before:
+```text
+for i in 0..n step 4:                        // 32-bit lanes, but every value fits in signed 16 bits
+    x = load(a, i, 4); y = load(b, i, 4)
+    even = mul_u32_wide(even_half(x), even_half(y))    // no 32-bit lane multiply: two wide ones
+    odd = mul_u32_wide(odd_half(x), odd_half(y))
+    store(out, i, merge_low_words(even, odd))
+```
+After:
+```text
+for i in 0..n step 4:
+    x = load(a, i, 4)
+    y = bit_and(load(b, i, 4), fill(4, 0xffff))        // upper 16 bits zero: contributes nothing
+    store(out, i, multiply_add_16(x, y))               // x.low * y.low + x.high * 0
+// 1.6-1.9x over the emulated multiply; a real 32-bit lane multiply is as fast or slower (0.7-1.1x)
+// wrong without notice for a value outside -32768..=32767: assert it in debug builds
+```
+
 ## ppsspp-247 — Read every source into temporaries before writing any destination
 
 ### Generic form
@@ -2132,6 +2441,33 @@ function f(index, LIMIT, s, e):
 // LIMIT must bound every small interval; pick it so that large stays a handful
 ```
 
+## ppsspp-260 — Multiply by lane to keep a matrix in four registers
+
+### Generic form
+Before:
+```text
+splat = []
+for i in 0..16: append(splat, fill(4, m[i]))     // 16 registers live in the loop: some are spilled
+for i in 0..n step 4:
+    p = transpose(points, i)                     // four points as xxxx, yyyy, zzzz, wwww
+    q = []
+    for c in 0..4: append(q, add(add(mul(p[0], splat[c]), mul(p[1], splat[4 + c])),
+                                 add(mul(p[2], splat[8 + c]), mul(p[3], splat[12 + c]))))
+    store_transposed(out, i, q)
+```
+After:
+```text
+col = []
+for k in 0..4: append(col, load(m, 4 * k, 4))    // four registers
+for i in 0..n:
+    p = points[i]
+    r = mul(repeat_lane(p, 0), col[0])           // multiply by one lane, or shuffle and multiply
+    for k in 1..4: r = add(r, mul(repeat_lane(p, k), col[k]))
+    out[i] = r
+// 1.2x with 16 vector registers, 1.75x when the compiler can fuse multiply and add
+// the splat form can win with 32 registers, or when only x, y, z planes are needed
+```
+
 ## ppsspp-266 — Separate producer and consumer fields onto their own cache lines
 
 ### Generic form
@@ -2227,6 +2563,33 @@ function multiply(a, b):                     // 4 words of 64 bits each, lowest 
     return out
 // 55-62x, conversion from and to bytes included; byte strings from outside may have the highest byte first
 // for secret numbers the time must not depend on the values: no early exits
+```
+
+## ppsspp-276 — Shape coefficient vectors so results land in storage order
+
+### Generic form
+Before:
+```text
+// upsample stereo by 2: history = L0 R0 L1 R1 ..; two output phases a and b, 8 taps each
+for i in 0..n:
+    left = []; right = []
+    for k in 0..8:
+        append(left, history[2 * (i + k)])           // split the channels for each output
+        append(right, history[2 * (i + k) + 1])
+    out[4 * i] = sum_lanes(mul(left, a)); out[4 * i + 1] = sum_lanes(mul(right, a))
+    out[4 * i + 2] = sum_lanes(mul(left, b)); out[4 * i + 3] = sum_lanes(mul(right, b))
+```
+After:
+```text
+// once: tap[k] = [a[k], a[k], b[k], b[k]]
+for i in 0..n:
+    s = fill(4, 0)
+    for k in 0..8:
+        l = history[2 * (i + k)]; r = history[2 * (i + k) + 1]
+        s = mul_add([l, r, l, r], tap[k], s)         // one load that repeats a pair, no shuffle
+    store(out, 4 * i, s)                             // already L R L R
+// 1.4-1.55x over vector code that splits channels and sums across lanes
+// one register per tap: with many taps the split form reads fewer registers per product
 ```
 
 ## ppsspp-282 — Threaded dispatch with computed goto

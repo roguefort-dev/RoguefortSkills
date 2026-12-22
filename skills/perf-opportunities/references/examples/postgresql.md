@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (43 cards)
+# Before/after examples for postgresql cards (47 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -285,6 +285,50 @@ for row in rows:
 emit all slots
 // over the memory limit: keep updating existing groups and write rows of new
 // groups to partitions by hash.  Sorting wins on sorted input or nearly unique keys
+```
+
+## postgresql-040 — Decouple index lookups from row fetches with a TID bitmap
+
+### Generic form
+Before:
+```text
+function fetch(ids, emit):                // row numbers in index order: jumps all over the table
+    for id in ids: emit(read_row(id))
+```
+After:
+```text
+function fetch(ids, emit):
+    bits = zeros(PAGES)                   // one word of row bits per page, 32 rows here
+    for id in ids: bits[id >> 5] = bits[id >> 5] | (1 << (id & 31))
+    for p in 0..PAGES:                    // each page once, in the order of the table
+        w = bits[p]
+        while w != 0:
+            emit(read_row(32 * p + ctz(w)))
+            w = w & (w - 1)
+// bitmaps of several indexes combine with AND and OR before any row is read
+// rows already in memory: 0.68-0.73x for 50,000 of 2^20; it pays where a page costs a read
+// index order and duplicates are lost: sort again if the query wants them
+```
+
+## postgresql-060 — Replace one query per object with one query for all objects
+
+### Generic form
+Before:
+```text
+function columns_of(index, tables, out):  // index: ordered by table, column
+    for t in tables:
+        for c in 0..t.columns: append(out, index.find(t.id, c))      // a descent from the root for each
+```
+After:
+```text
+function columns_of(index, tables, out):  // tables in order of id
+    if len(tables) == 0: return
+    k = 0
+    for row in index.range(tables[0].id, tables[len(tables) - 1].id):     // one descent, then neighbours
+        while tables[k].id < row.table: k += 1
+        if tables[k].id == row.table: append(out, row)
+// 1,000 rows of adjacent tables: 20-29x; 10 rows: 3.6-4.7x (in memory; a round trip adds far more)
+// ids far apart: split into several ranges, or the scan reads what nobody asked for
 ```
 
 ## postgresql-063 — Pay setup once per batch, plan or command, not per item
@@ -755,6 +799,27 @@ function find_wide(data, n, key):    // compiled for WIDE
   ... wide vector loop ...
 ```
 
+## postgresql-130 — Shape loops so the compiler auto-vectorizes them, and enable vector flags per file
+
+### Generic form
+Before:
+```text
+function is_ascii(data):
+    for b in data:
+        if b >= 128: return false            // an exit in the loop: it stays one byte per step
+    return true
+```
+After:
+```text
+function is_ascii(data):
+    acc = 0
+    for b in data: acc = acc | b             // no exit, no other dependency: the compiler vectorises it
+    return acc < 128
+// all ASCII: 2-2.9x for 16 bytes, 18-88x for 4 KB
+// a hit in the first bytes of 4 KB runs at 0.04-0.11x: then test in blocks of 64 bytes to 1 KB
+// a loop bound that is read from memory each time blocks the same step: 1.8x at 16, 4.6-8x at 4 K items
+```
+
 ## postgresql-132 — Compute in the machine's native width and representation
 
 ### Generic form
@@ -813,6 +878,30 @@ function call(f, a, b):
     return f(s)
 // 6.2-16.5x for 1 KB of state when the work itself is tiny
 // a field that is read without being set is now a real bug: check builds with a memory checker
+```
+
+## postgresql-137 — Give the optimizer facts it cannot prove, and avoid constructs that generate poor code
+
+### Generic form
+Before:
+```text
+// handle packs state:4 op:4 target:3 flags:5 into one word
+function start(h):
+    state = h.word & 15
+    h.word = (h.word & ~15) | ((state + 1) & 15)         // load, mask, merge, store
+    h.word = (h.word & ~240) | (((state ^ 3) & 15) << 4)
+    h.word = h.word | (1 << 11)
+```
+After:
+```text
+// one byte per field: {state, op, target, flags}
+function start(h):
+    state = h.state
+    h.state = (state + 1) & 15               // plain byte stores
+    h.op = (state ^ 3) & 15
+    h.flags = h.flags | 1
+// 1.6-1.7x per update, for 4 bytes instead of 2
+// keep the packed form for large arrays that are mostly read, or when all fields must change atomically
 ```
 
 ## postgresql-138 — Shape thin wrappers so they compile to tail (sibling) calls

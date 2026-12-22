@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (19 cards)
+# Before/after examples for memcached cards (21 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -107,6 +107,57 @@ on access(i):
         slot[i] = empty; slot[i].generation = generation
     use(slot[i])
 // a plain clear is faster when most slots are used each round
+```
+
+## memcached-018 — Record hot-path side effects in a lossy per-thread buffer and replay them in bulk
+
+### Generic form
+Before:
+```text
+function on_hit(cache, e):
+    cache.lock.acquire()
+    move_to_front(cache, e)
+    cache.lock.release()
+```
+After:
+```text
+function on_hit(ring, e):                 // one ring per thread, one writer, one reader
+    if ring.tail - ring.head == len(ring.slots): return       // full: drop the hint
+    ring.slots[ring.tail % len(ring.slots)] = e
+    ring.tail += 1                        // release store
+function replay(cache, ring):             // background thread, every few milliseconds
+    end = ring.tail
+    cache.lock.acquire()
+    for i in ring.head..end: move_to_front(cache, ring.slots[i % len(ring.slots)])
+    cache.lock.release()
+    ring.head = end
+// time in the request only: 8x for one thread, 52-69x for 4; the replay runs elsewhere
+// for hints that may be lost; a buffered entry has to be kept alive until the replay
+```
+
+## memcached-020 — Batch deferred actions into a periodic sweep instead of a timer per item
+
+### Generic form
+Before:
+```text
+function later(timers, due, action):
+    heap_insert(timers, due, action)      // a timer of its own for each action
+function on_timer(timers, now):
+    while len(timers) > 0 and timers[0][0] <= now: run(heap_remove_first(timers))
+```
+After:
+```text
+function later(list, due, action):
+    append(list, [due, action])
+function sweep(list, now):                // one coarse timer, for example each second
+    k = 0
+    for x in list:
+        if x[0] <= now: run(x)
+        else:
+            list[k] = x; k += 1
+    truncate(list, k)
+// 2,000 actions, five sweeps: 8.6-8.7x
+// actions run up to one period late and not in order of time; bound the work of one sweep
 ```
 
 ## memcached-045 — Choose when to carve a fresh page: lazy bump pointer or one-time pre-split

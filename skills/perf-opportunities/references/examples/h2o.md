@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (26 cards)
+# Before/after examples for h2o cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -465,6 +465,48 @@ function seconds(s):
     return h * 3600 + m * 60 + (s[6] - 48) * 10 + (s[7] - 48)
 // 1.9-2.3x; accepts only two-digit fields
 // a streaming caller must report "need more input", not "bad", when the text is short
+```
+
+## h2o-073 — Choose primitives that map onto hardware-accelerated instructions
+
+### Generic form
+Before:
+```text
+function shard(key, connection_id):          // keyed hash made of many add, rotate and xor steps
+    return siphash(key, connection_id) % shard_count
+```
+After:
+```text
+function shard(key, connection_id):          // 16-byte id = one cipher block
+    return low64(encrypt_block(key, connection_id)) % shard_count
+// one AES block with hardware support: 3.5-4.4x over SipHash (2.6-4.2 ns)
+// differs: other shard numbers. Keep a portable fallback, and keep the key secret
+```
+
+## h2o-074 — Fuse two independent passes so they run on different execution units at once
+
+### Generic form
+Before:
+```text
+function seal(key, data, out, n):            // n is a multiple of 64
+    for i in 0..n step 64:
+        encrypt_blocks(key, i, data, out)    // 4 cipher blocks: cipher unit
+    h = 0
+    for i in 0..n step 64:
+        h = hash_blocks(h, out, i)           // second pass: another unit
+    return h
+```
+After:
+```text
+function seal(key, data, out, n):            // n is a multiple of 64
+    h = 0
+    for i in 0..n step 64:
+        encrypt_blocks(key, i, data, out)
+        if i > 0: h = hash_blocks(h, out, i - 64)   // hash the previous group meanwhile
+    if n > 0: h = hash_blocks(h, out, n - 64)
+    return h
+// AES counter mode plus CRC32C: 1.5-1.6x at 1 KB, 1.6-2x from 64 KB on; 1.03-1.09x for 64 bytes
+// both steps must be inlined into one loop, and they must use different execution units
 ```
 
 ## h2o-075 — Defer modular reduction: accumulate unreduced products, reduce once per batch

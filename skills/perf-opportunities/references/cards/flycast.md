@@ -1,4 +1,4 @@
-# Flycast — technique cards (131)
+# Flycast — technique cards (130)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -7,7 +7,7 @@ Lens: branching-fast-paths · Source: Flycast
 Principle: To answer "is any of these conditions true", run each later test only if the earlier ones failed, and write the result once at the end. That means predicated instructions or short-circuit logic. Redundant writes go away, the sequence gets shorter, and no branches are needed.
 Why it is faster: —
 Applies elsewhere: SIMD "any lane equal" checks, finding a zero byte in a word in a `strlen`, and validation code that combines checks with `||` and assigns once instead of in each `if`.
-Watch out: —
+Watch out: Measured: 0.98-1.17x without branches, 0.88-0.96x with short circuit, against a write for each test.
 Seen in Flycast: `shop_setpeq` (is any byte equal) on ARM ran four `TST`+`MOVW rd,1,EQ` pairs. It became `TST r1,0xFF000000` followed by `TST ..., CC_NE` for the other three bytes, and a single final `MOVW(rd,1,CC_EQ)`. A later commit also rewrote `shop_sbc` to set the carry with `EOR`+`LSR ...,true` and finish with a conditional `MOV(rd2,1,CC_CC)`, replacing a `MOV`/`SUB`/`ADC` sequence. 3ff594093 2013-12 “slight improvement to setpeq opcode” · 79e9c61ee 2014-01 “DYNAREC: More work on some opcodes”
 
 ### flycast-003 — Recognize multi-instruction idioms and replace them with one operation
@@ -95,7 +95,7 @@ Lens: branching-fast-paths · Source: Flycast
 Principle: The branch target buffer predicts an indirect call by its address. One shared `execute()` that calls many different handlers mispredicts constantly. Stamp out a separate copy of the dispatcher for each target function, for example by template id, so every call site always jumps to the same place. You trade code size for predictability.
 Why it is faster: —
 Applies elsewhere: "replicated switch" or computed-goto dispatch in interpreters such as CPython and Lua, and monomorphic inline caches in JS engines.
-Watch out: —
+Watch out: Measured: 0.86-0.90x in an interpreter loop on Zen 4, for random and repeating opcode order.
 Seen in Flycast: Each `opcode_cc_*` struct in `rec_cpp.cpp` became `template<int id> struct opex`. `createType` gives each distinct handler `fun` its own id through a `map<void*,int>` and picks `ctors[id]` from an `XREP_64`-generated table, so up to 64 handlers get private dispatcher copies. The commit message calls this wasteful and says the real goal is inlining. e4138f9a6 2015-07 “rec-cpp: Wastefully generate more dispatchers for better BTB cache locality”
 
 ### flycast-020 — Fully unroll loops whose trip count is a compile-time constant
@@ -817,14 +817,6 @@ Why it is faster: —
 Applies elsewhere: database buffer pools on `mmap`, ring buffers that map the same pages twice, sandboxes that reserve a guard-paged heap.
 Watch out: —
 Seen in Flycast: The Nintendo Switch build got a real fastmem implementation in `libnx_vmem.cpp` (reservations plus per-page `svcSetMemoryPermission`). Because the Switch can only map the first writable mirror, `protectVram`, `getVramOffset`, `bm_Reset` and `bm_getRamOffset` take their non-vmem branch under `#ifndef __SWITCH__`. A comment in `initMappings` now pins the buffers to “the first r/w mirror”. 70a69cf48 2024-01 “switch: fastmem/vmem implementation”
-
-### flycast-178 — Stop the per-tick pipeline as soon as the unit goes idle
-Lens: branching-fast-paths · Source: Flycast
-Principle: If an early stage of a per-sample pipeline can switch the unit off, skip the remaining stages for that tick. The work saved grows with the number of idle units, and in a sound chip most voices are idle most of the time.
-Why it is faster: —
-Applies elsewhere: particle systems that skip dead particles mid-update, physics engines that put bodies to sleep, short-circuiting middleware chains.
-Watch out: —
-Seen in Flycast: In the AICA channel step, `StepAEG` can disable the channel. The filter envelope, stream and LFO steps now run only if the channel is still enabled: `StepAEG(this); if (enabled) { StepFEG(this); StepStream(this); lfo.Step(this); }`. This also keeps the reset sample address from being changed. 5393235c4 2024-09 “aica: skip remaining step functions when channel is disabled”
 
 ### flycast-179 — Hash the payload and skip uploads that would change nothing
 Lens: gpu-rendering · Source: Flycast

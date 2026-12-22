@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (67 cards)
+# Before/after examples for pcsx2 cards (79 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -137,6 +137,30 @@ function same_ranges(e, input):
     return true
 // 53x when each change falls outside the used ranges, a tie when it falls inside
 // a build that reads different ranges for other input is safe: the bytes that steer it are in the list too
+```
+
+## pcsx2-018 — Compare fixed-size keys with aligned SIMD and order fields for early exit
+
+### Generic form
+Before:
+```text
+function same_key(a, b):                     // 160 bytes = 40 words
+    for i in 0..40:
+        if a[i] != b[i]: return false        // a branch per word
+    return true
+```
+After:
+```text
+// layout: aligned to 32 bytes, the fields that differ most often come first
+function same_key(a, b):
+    if not all_true(equal(load(a, 0, 8), load(b, 0, 8))): return false    // decides most cases
+    m = fill(8, true)
+    for i in 8..40 step 8:
+        m = both(m, equal(load(a, i, 8), load(b, i, 8)))
+    return all_true(m)                       // one test for the rest
+// 256-bit: 5.3-6.6x when keys differ early, 2.5-5.3x when they differ at the end
+// 128-bit: 3.7-4.8x and 1.4-2.6x. A library compare of 160 bytes: 1.2-1.5x
+// padding bytes must be zeroed
 ```
 
 ## pcsx2-022 — Deduplicate constants in a pool using a small hash
@@ -289,6 +313,33 @@ narrow two vectors to 16-bit and store 8 pixels
 // same shift/mask/or idea widens 5551 back to 8888
 ```
 
+## pcsx2-046 — Evaluate transcendentals with SIMD polynomials instead of x87
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[i] = legacy_sine(x[i])               // microcoded instruction in the old stack unit
+```
+After:
+```text
+// |x| <= pi / 2; C3..C9: coefficients of a fitted odd polynomial
+i = 0
+while i + 4 <= n:
+    v = load(x, i, 4)
+    z = mul(v, v)
+    p = mul_add(fill(4, C9), z, fill(4, C7))
+    p = mul_add(p, z, fill(4, C5))
+    p = mul_add(p, z, fill(4, C3))
+    store(out, i, mul_add(mul(p, z), v, v))
+    i += 4
+while i < n:
+    out[i] = legacy_sine(x[i])
+    i += 1
+// 72-102x over the legacy instruction, 12x over a scalar library sine
+// differs: an error of about 1e-6 here. Larger arguments need a range reduction first
+```
+
 ## pcsx2-052 — Power-of-two ring buffer with masked indices
 
 ### Generic form
@@ -393,6 +444,28 @@ function find(buckets, last, key, params):
 // for random lookups the last-hit test costs a little: 24x. Clear it when an entry is removed
 ```
 
+## pcsx2-067 — Compare fixed-layout keys as a few wide words
+
+### Generic form
+Before:
+```text
+function same_key(a, b):
+    if a.kind != b.kind: return false        // up to five loads and branches
+    if a.mode != b.mode: return false
+    if a.size != b.size: return false
+    if a.mask != b.mask: return false
+    return a.extra == b.extra
+```
+After:
+```text
+// the key is laid out as 16 bytes, aligned, unused bytes always zero
+function same_key(a, b):
+    return all_true(equal(load(a.bytes, 0, 16), load(b.bytes, 0, 16)))    // or two 64-bit compares
+// 1.14-1.37x with small fields that differ at an unpredictable place
+// 1.0x for a key of 8 bytes, where the compiler merged the field tests itself
+// not for fields with several encodings of one value (floating-point zero, padding)
+```
+
 ## pcsx2-075 — Bulk-load records into preallocated blocks with a pre-sized index, off the startup path
 
 ### Generic form
@@ -439,6 +512,42 @@ function corners(x0, y0, x1, y1, z, w, colour):
 // 1.9-2.2x for four corners that share depth and colour
 ```
 
+## pcsx2-087 — Move 128-bit data with 128-bit loads and stores
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    for k in 0..4: dst[4 * i + k] = src[4 * i + k]    // four 32-bit moves per 16-byte record
+```
+After:
+```text
+for i in 0..n:
+    store(dst, 4 * i, load(src, 4 * i, 4))            // one 128-bit move
+// 3-3.9x over four 32-bit moves, 1.5-2x over two 64-bit moves
+// a compiler merges a plain loop by itself; it does not for volatile or device memory
+// device registers may demand a fixed access width: check that first
+```
+
+## pcsx2-088 — Fold a scalar fix-up pass into the SIMD pass
+
+### Generic form
+Before:
+```text
+for i in 0..n step 4:
+    store(out, i, convert(load(px, i, 4)))   // leaves the alpha byte undefined
+for i in 0..n: set_alpha(out, i, 128)        // walks all pixels again, one byte each
+```
+After:
+```text
+alpha = fill(4, 0x80 << 24)
+for i in 0..n step 4:
+    v = bit_and(convert(load(px, i, 4)), fill(4, 0xffffff))
+    store(out, i, bit_or(v, alpha))          // set in the register, before the only store
+// 2.7-3.5x for 1,024 pixels
+// a scalar pass stays right for rare exceptions, if it visits only those
+```
+
 ## pcsx2-089 — Precompute derived values at decode time
 
 ### Generic form
@@ -472,6 +581,28 @@ if site.address != jump_address:
     site.target  = hash_map.find(jump_address)
 target = site.target
 // pays when a site mostly repeats its last target; reset it on invalidation
+```
+
+## pcsx2-097 — Compare floats as integers when the ordering matches
+
+### Generic form
+Before:
+```text
+for i in 0..n step 4:
+    x = load(a, i, 4); y = load(b, i, 4)
+    low = lane_min(to_double(low_half(x)), to_double(low_half(y)))      // widened: two lanes each
+    high = lane_min(to_double(high_half(x)), to_double(high_half(y)))
+    store(out, i, to_single(low, high))
+```
+After:
+```text
+// no NaN. key: flips the magnitude bits of negative values, so that integer order = numeric order
+for i in 0..n step 4:
+    x = load_bits(a, i, 4); y = load_bits(b, i, 4)
+    greater = compare_greater(key(x), key(y))           // 32-bit integer lanes
+    store_bits(out, i, select(greater, y, x))
+// 1.0-1.24x over widening to doubles; the plain floating-point minimum is 3x faster than both
+// use it only where that instruction treats a value differently from what you need (denormals, exponent 255)
 ```
 
 ## pcsx2-098 — Sorted flat array with memmove and range erase
@@ -984,6 +1115,69 @@ for each vector
     r = high_half(x * m)
 ```
 
+## pcsx2-194 — Choose against hardware gather on CPUs where it is microcoded
+
+### Generic form
+Before:
+```text
+function expand(index, palette, out, n):     // n a multiple of 8
+    for i in 0..n step 8:
+        store(out, i, gather(palette, load(index, i, 8)))
+```
+After:
+```text
+expand = null                                // set at start-up
+if cpu_gather_is_slow(): expand = expand_scalar
+else: expand = expand_gather                 // the loop above
+function expand_scalar(index, palette, out, n):
+    for i in 0..n: out[i] = palette[index[i]]
+// on a CPU with a fast gather the scalar loop runs at 0.56-0.92x, so the choice must come from a measurement
+// or a model list; on the CPUs that the source names, gather is split into dozens of steps
+```
+
+## pcsx2-196 — Vectorize short loops that decode fields one at a time
+
+### Generic form
+Before:
+```text
+function has_field(regs, count, wanted):     // 16 fields of 4 bits
+    found = false
+    for i in 0..count:
+        if nibble(regs, i) == wanted: found = true
+    return found
+```
+After:
+```text
+function has_field(regs, count, wanted):
+    v = unpack_nibbles(regs)                 // 16 byte lanes: mask, shift, interleave
+    hits = lane_mask(equal(v, fill(16, wanted)))         // one bit per lane
+    return (hits & ((1 << count) - 1)) != 0              // ignore the fields past count
+// 2-2.5x for 1 or 2 fields, 5.8-6.1x for up to 16
+// a word-wide test without vectors works too: xor with the repeated value, then look for a zero nibble
+```
+
+## pcsx2-197 — Don't vectorize scalar work
+
+### Generic form
+Before:
+```text
+function edge_setup(v0, v1):
+    d = [null, sub(v1, v0), null]            // array of vectors, indexed: goes through memory
+    e = fill(4, 0)
+    e = insert_lane(e, 1, extract_lane(d[1], 0))     // one useful lane per instruction
+    e = insert_lane(e, 0, extract_lane(d[1], 1))
+    return e
+```
+After:
+```text
+function edge_setup(v0, v1):
+    dx = v1[0] - v0[0]                       // named scalars stay in registers
+    dy = v1[1] - v0[1]
+    return [dy, dx, 0, 0]
+// 1.9x, and 4.2x with newer CPU features
+// vector lanes pay when several of them get the same operation
+```
+
 ## pcsx2-198 — Pack several divisions into one vector divide
 
 ### Generic form
@@ -1183,6 +1377,21 @@ function copy_rows(dst, dst_stride, src, src_stride, width, rows):
 // loses for spans of 2 MB and more on the Windows C library: 0.45-0.6x of 4 KB row copies
 ```
 
+## pcsx2-252 — Inline a rare-case check as a branchless compare
+
+### Generic form
+Before:
+```text
+if is_magic_pair(a, b): handle_magic()    // a call each time, to compare two constants
+```
+After:
+```text
+if ((a ^ K1) | (b ^ K2)) == 0:            // unsigned words; two XOR, one OR, one branch
+    handle_magic()
+// 47-81x over the call; 2.2-7.8x over two compares with their own branches
+// the same test takes any number of words: OR all the differences together
+```
+
 ## pcsx2-254 — Clamp floats with integer min/max on their bit patterns
 
 ### Generic form
@@ -1226,6 +1435,25 @@ function to_int32(x):                        // x is not NaN
 // true for x86; other processors clamp both sides already, and some languages leave the case undefined
 ```
 
+## pcsx2-259 — Replace a memory mask constant with a register blend
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    v = load(src, 4 * i, 4)
+    store(dst, 4 * i, bit_and(v, volatile_load(KEEP_XYZ)))    // reads the mask from memory
+```
+After:
+```text
+zero = fill(4, 0)                            // made in a register, without a load
+for i in 0..n:
+    v = load(src, 4 * i, 4)
+    store(dst, 4 * i, blend(v, zero, 8))     // bit 3 of the constant: take lane 3 from zero
+// 2.1x for generated code that loads the mask each time
+// a compiler hoists the mask into a register: then both forms cost one instruction
+```
+
 ## pcsx2-262 — Overlap constant tables and index them with unaligned loads
 
 ### Generic form
@@ -1265,6 +1493,28 @@ for job in jobs:
         if owner(y) == me: draw_row(s, y)
 // setup of 165 ns, jobs up to 40 rows, bands of 32: 2.2x on 4 workers, 5.4x on 12
 // no gain when most jobs cover all workers
+```
+
+## pcsx2-264 — Do per-vertex coordinate math in vector lanes
+
+### Generic form
+Before:
+```text
+for p in points:                             // x and y: neighbouring 16-bit fields
+    x = (p.x - offset_x) >> 4
+    y = (p.y - offset_y) >> 4
+    left = min(left, x); right = max(right, x)
+    top = min(top, y); bottom = max(bottom, y)
+```
+After:
+```text
+// start: low = [left, top], high = [right, bottom], offset = [offset_x, offset_y]
+for p in points:
+    xy = shift_right(sub(widen(load_pair(p)), offset), 4)    // one load, both coordinates
+    low = lane_min(low, xy)
+    high = lane_max(high, xy)
+// 2x for the 6 vertices of a primitive, 1.5x for 1,000 with 128-bit vectors
+// 0.3x for 1,000 when the compiler vectorises the scalar loop across points with wide vectors
 ```
 
 ## pcsx2-265 — Fill linear runs of a swizzled layout with a plain vector fill

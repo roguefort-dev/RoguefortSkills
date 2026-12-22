@@ -1,0 +1,31 @@
+[
+ {
+  "dup": "duckstation-128",
+  "canonical": "ppsspp-103",
+  "why": "both convert sample formats with vector instructions",
+  "note": "A staging buffer that is aligned and a multiple of the vector width needs no remainder loop."
+ },
+ {
+  "dup": "pcsx2-203",
+  "canonical": "pcsx2-018",
+  "why": "both compare fixed-size records with vector compares and exit after the first chunk",
+  "note": "The compare width can be chosen at runtime, so one binary uses 256-bit compares where they exist."
+ },
+ {
+  "dup": "flycast-178",
+  "canonical": "melonds-107",
+  "why": "both skip idle units inside a per-tick loop",
+  "note": "Test again after any early stage that can switch the unit off, and skip the later stages."
+ },
+ {
+  "dup": "duckstation-088",
+  "canonical": "rocksdb-121",
+  "why": "both key caches by a fast non-cryptographic hash of the content",
+  "note": "A hash library that picks its vector width at runtime keeps one portable binary fast."
+ },
+ {
+  "dup": "dolphin-167",
+  "canonical": "rocksdb-121",
+  "why": "Both choose a fast non-cryptographic hash where no attacker has to be resisted"
+ }
+]

@@ -1046,6 +1046,31 @@ for (i=0; i<_n; i++) {
 
 ## liquiddsp-021 — Precompute per-element correction factors that depend only on configuration
 
+### Generic form
+Before:
+```text
+function correct(z, step):                // for every block of complex values re, im, ...
+    for i in 0..len(z) / 2:
+        c = cos(step * i); s = sin(step * i)     // same values in every block
+        re = z[2 * i] * c - z[2 * i + 1] * s
+        z[2 * i + 1] = z[2 * i] * s + z[2 * i + 1] * c
+        z[2 * i] = re
+```
+After:
+```text
+function prepare(n, step):                // at setup, and again whenever step changes
+    t = []
+    for i in 0..n: append(t, cos(step * i)); append(t, sin(step * i))
+    return t
+function correct(z, t):
+    for i in 0..len(z) step 2:
+        re = z[i] * t[i] - z[i + 1] * t[i + 1]
+        z[i + 1] = z[i] * t[i + 1] + z[i + 1] * t[i]
+        z[i] = re
+// 64 values per block: 10-12x
+// put every other constant factor (gain, calibration) into the same table
+```
+
 ### liquid-dsp 137ce59a8 2009-10-03 · `src/multicarrier/src/ofdmframe64sync.c` · `ofdmframe64sync_execute_rxpayload`
 Signal: a per-block loop over frequency bins that evaluates sin/cos of the bin index times a constant that never changes between blocks.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/137ce59a8 (MIT)
@@ -1192,6 +1217,26 @@ int CBUFFER(_linearize)(CBUFFER() _q, unsigned int _num_wrap)
 ```
 
 ## liquiddsp-024 — Prepare filter coefficients once in a kernel-specific object
+
+### Generic form
+Before:
+```text
+function filter_one(h, x, i):             // called for each output
+    r = zeros(len(h))                     // layout for the vector kernel, built again each time
+    for k in 0..len(h): r[k] = h[len(h) - 1 - k]
+    return dot(r, x, i)
+```
+After:
+```text
+function make_filter(h):                  // once: reversed, padded, aligned
+    r = zeros(len(h))
+    for k in 0..len(h): r[k] = h[len(h) - 1 - k]
+    return r
+function filter_one(r, x, i):
+    return dot(r, x, i)
+// 8 taps: 21x; 64 taps: 9-10x (an allocation per output is part of the slow side)
+// new coefficients must go through make_filter, or the prepared copy is stale
+```
 
 ### liquid-dsp 3f9acbe71 2009-12-09 · `src/filter/src/fir_filter.c` · `FIR_FILTER(_execute)`
 Signal: a filter that calls a plain scalar dot-product routine with raw coefficient arrays for every output sample, even though the coefficients are fixed for the filter's lifetime.
@@ -1681,6 +1726,23 @@ for (n=0; n<22; n++) {
 
 ## liquiddsp-032 — Map small alphabets through a precomputed output table behind the dispatcher
 
+### Generic form
+Before:
+```text
+function modulate(m, s):                  // for each symbol
+    return [m.gain * cos(m.step * s), m.gain * sin(m.step * s)]
+```
+After:
+```text
+function make_modulator(gain, step, size):       // small fixed alphabet
+    t = []
+    for s in 0..size: append(t, [gain * cos(step * s), gain * sin(step * s)])
+    return t
+function modulate(t, s): return t[s]      // the receiver uses the same table for its decision
+// 16 points: 13-16x
+// parameters that change at run time need a new table
+```
+
 ### liquid-dsp 1deb7b24f 2011-07-07 · `src/modem/src/modem_modulate.c` · `modem_modulate`
 Signal: a dispatcher that always calls a per-variant function pointer to compute an output from a small integer input, with no cached table of all outputs.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/1deb7b24f (MIT)
@@ -1741,6 +1803,26 @@ _mod->res = _x - _mod->x_hat;
 ```
 
 ## liquiddsp-034 — Inline tiny per-element helpers and remove dead loop work
+
+### Generic form
+Before:
+```text
+function decode(input, out):                 // decode_symbol is a call into another module
+    count = 0
+    for i in 0..floor(len(input) / 2):
+        hi = decode_symbol(input[2 * i]) & 15        // the result is below 16 already
+        lo = decode_symbol(input[2 * i + 1]) & 15
+        out[i] = (hi << 4) | lo
+        count += 1                                   // never read
+```
+After:
+```text
+function decode(input, out):                 // decode_symbol's body is visible here and inlined
+    for i in 0..floor(len(input) / 2):
+        out[i] = (decode_symbol(input[2 * i]) << 4) | decode_symbol(input[2 * i + 1])
+// Hamming(7,4): 5.6x, and 56x with wide vectors, because the inlined loop can be vectorised
+// a compiler does this alone when the helper is in the same module: check the machine code first
+```
 
 ### liquid-dsp 3e5a56085 2008-11-12 · `src/fec/src/fec_hamming74.c` · `fec_hamming74_decode`
 Signal: a per-element decode loop that calls a one-line non-inline helper and also maintains a counter that is never read.
@@ -2916,6 +2998,30 @@ After:
 
 ## liquiddsp-056 — Keep coefficient copies for every input alignment to allow aligned vector loads
 
+### Generic form
+Before:
+```text
+function dot(x, at, h, n):                   // n a multiple of 8, x + at may have any alignment
+    s = fill(8, 0)
+    for i in 0..n step 8:
+        s = mul_add(load(x, at + i, 8), load(h, i, 8), s)      // unaligned load of x
+    return sum_lanes(s)
+```
+After:
+```text
+// once: copies[m] = m zeros, h, 8 - m zeros, for m in 0..8. x is readable from the boundary below at
+// to the boundary after at + n
+function dot(x, at, copies, n):
+    m = at % 8                               // distance to the aligned address below
+    h = copies[m]
+    s = fill(8, 0)
+    for i in 0..n + 8 step 8:                // one block more than n
+        s = mul_add(load(x, at - m + i, 8), load(h, i, 8), s)  // both aligned
+    return sum_lanes(s)
+// on a current x86-64 CPU: 0.67-0.72x for 32 taps, 0.90-1.16x for 256: unaligned loads are cheap there
+// for CPUs without unaligned vector loads. Eight copies of the coefficients
+```
+
 ### liquid-dsp 73b44cd65 2009-12-09 · `src/dotprod/src/dotprod_rrrf.av.c` · `dotprod_rrrf_execute`
 Signal: a scalar floating-point dot product loop over a fixed coefficient array executed once per output sample.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/73b44cd65 (MIT)
@@ -3074,6 +3180,28 @@ float liquid_sumsqf(float * _v, unsigned int _n)
 ```
 
 ## liquiddsp-060 — Keep SIMD accumulators in registers instead of unions and scalar temporaries
+
+### Generic form
+Before:
+```text
+function total(x, n):                        // n a multiple of 8
+    acc = {lanes: fill(8, 0)}                // union of a register and an array: lives in memory
+    for i in 0..n step 8:
+        acc.lanes = add(acc.lanes, load(x, i, 8))    // load, add, store, each step waits for the store
+    s = 0
+    for k in 0..8: s += acc.lanes[k]
+    return s
+```
+After:
+```text
+function total(x, n):
+    acc = fill(8, 0)                         // a plain vector variable: stays in a register
+    for i in 0..n step 8:
+        acc = add(acc, load(x, i, 8))
+    return sum_lanes(acc)                    // leaves the register once
+// 6x for 1,024 values, 1.3-1.45x for 16, when the compiler really keeps the union in memory
+// many compilers promote it to a register: look for a store in the loop first
+```
 
 ### liquid-dsp 36536b494 2012-01-17 · `src/dotprod/src/dotprod_rrrf.mmx.c` · `dotprod_rrrf_execute_mmx4`
 Signal: a SIMD loop that writes each product vector to a union or array and adds its lanes into a scalar total on every iteration.
@@ -3310,6 +3438,31 @@ float complex total =
 
 ## liquiddsp-064 — Provide kernels for wider vector registers when the CPU supports them
 
+### Generic form
+Before:
+```text
+function energy(x):                          // 4 lanes on every CPU
+    s = fill(4, 0); i = 0
+    while i + 4 <= len(x):
+        v = load(x, i, 4)
+        s = mul_add(v, v, s)
+        i += 4
+    return sum_lanes(s) + scalar_energy(x, i)
+```
+After:
+```text
+// W: 16 where the CPU has 512-bit vectors, 8 with 256-bit; chosen once at start-up
+function energy(x):
+    s = fill(W, 0); i = 0
+    while i + W <= len(x):
+        v = load(x, i, W)
+        s = mul_add(v, v, s)
+        i += W
+    return sum_lanes(s) + scalar_energy(x, i)
+// 1,024 values: 8 lanes 2.2-2.45x over 4, 16 lanes 4.5x. 16 values: 0.87-1.4x
+// the sum order changes with W, so results differ in the last bits between CPUs
+```
+
 ### liquid-dsp d547d63ff 2022-10-05 · `src/dotprod/src/sumsq.avx.c` · `liquid_sumsqf`
 Signal: a 4-wide SSE multiply-accumulate reduction loop on a platform where 8-wide AVX is available.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/d547d63ff (MIT)
@@ -3389,6 +3542,22 @@ for (; i<_q->n; i++)
 ```
 
 ## liquiddsp-065 — Store vector results directly with unaligned stores, not via bounce buffers
+
+### Generic form
+Before:
+```text
+for i in 0..n step 8:                        // out may be unaligned
+    v = mul(load(a, i, 8), load(b, i, 8))
+    store_aligned(tmp, 0, v)
+    copy_block(out, i, tmp, 8)               // second trip through memory, and a call
+```
+After:
+```text
+for i in 0..n step 8:
+    store(out, i, mul(load(a, i, 8), load(b, i, 8)))    // unaligned store
+// 1.25-1.36x for 16 values, 3.4-3.7x for 1,024
+// on aligned addresses it costs the same as an aligned store on current CPUs
+```
 
 ### liquid-dsp 80e6ebbb8 2025-06-27 · `src/vector/src/vectorf_mul.avx.c` · `liquid_vectorf_mul`
 Signal: a SIMD loop that stores each result register into an aligned stack array and then copies that array to the output with memcpy/memmove.

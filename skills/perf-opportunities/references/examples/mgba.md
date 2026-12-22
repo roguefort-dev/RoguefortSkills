@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (67 cards)
+# Before/after examples for mgba cards (75 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -46,6 +46,39 @@ function load(m, addr):
     return m.active_data[addr & m.active_mask]
 // 3-4.5x when 90 to 99.9% of the accesses stay in the region of the last one
 // about a tie (1.0-1.1x) at random; remapping a region must reset active_id
+```
+
+## mgba-004 — Inline the step and unswitch the hot loop
+
+### Generic form
+Before:
+```text
+function run(v, mode):
+    acc = 0
+    for x in v:
+        acc = step(mode, acc, x)          // a call that tests the mode again
+        if ends_mode(x): mode = 1 - mode
+    return acc
+```
+After:
+```text
+function run(v, mode):
+    acc = 0; i = 0
+    while i < len(v):
+        end = len(v)
+        if mode == 0:
+            while i < end:                // a loop per mode, its step written out
+                acc = (acc + v[i]) & 0xffffff
+                if ends_mode(v[i]): mode = 1; end = i + 1      // the bound ends this loop
+                i += 1
+        else:
+            while i < end:
+                acc = acc ^ v[i]
+                if ends_mode(v[i]): mode = 0; end = i + 1
+                i += 1
+    return acc
+// mode changes about every 1,000 steps: 3.5-4.2x over the call per step
+// writing the step into one loop gives most of it (3.1-3.7x); the split adds 1.13x
 ```
 
 ## mgba-005 — Schedule by next deadline instead of ticking everything
@@ -119,6 +152,30 @@ function f(addr):                    // unsigned 32-bit
     return "other"
 // many compilers do this themselves: no gain in a baseline x86-64 build
 // 4-19x with 10 cases where dense keys let the loop vectorise
+```
+
+## mgba-010 — Batch operations that share a dispatch decision
+
+### Generic form
+Before:
+```text
+for x in batch:
+    kind = classify(current)              // the same answer for the whole batch
+    if kind == 0: acc += x
+    else if kind == 1: acc = acc ^ x
+    else: acc -= x
+```
+After:
+```text
+function apply(batch, kind, acc):         // kind = classify(current), asked once
+    if kind == 0:
+        for x in batch: acc += x          // each loop is simple enough to use vector registers
+    else if kind == 1:
+        for x in batch: acc = acc ^ x
+    else:
+        for x in batch: acc -= x
+    return acc
+// batches of 256: 7.9x, 28x in a native build; batches of 4: 1.5-1.8x
 ```
 
 ## mgba-011 — Count bits with SWAR arithmetic and check what intrinsics compile to
@@ -417,6 +474,51 @@ fn set_align(o, a): o.bits = (o.bits & ~(7 << 3)) | (a << 3)
 opts = Options{DEFAULT_BITS, " "}              // two stores
 ```
 
+## mgba-048 — Cheapest decisive test first; clamp rare limits after the loop
+
+### Generic form
+Before:
+```text
+function match_length(a, b, limit):       // the inputs differ at the latest at their sentinels
+    i = 0
+    while i < limit and a[i] == b[i]: i += 1
+    return i
+```
+After:
+```text
+function match_length(a, b, limit):
+    i = 0
+    while a[i] == b[i]: i += 1            // must stop by itself inside both buffers
+    return min(i, limit)                  // the rare limit, applied once
+// 0.84-1.02x: a limit that is never reached is predicted and costs nothing on a modern CPU
+// loses outright when matches run far beyond the limit; for simple cores only
+```
+
+## mgba-052 — De-interleaving SIMD loads for pixel-format narrowing
+
+### Generic form
+Before:
+```text
+for i in 0..n:                               // 8-8-8-8 to 5-5-5
+    c = px[i]
+    out[i] = ((c >> 3) & 31) | ((c >> 6) & 0x3e0) | ((c >> 9) & 0x7c00)
+```
+After:
+```text
+i = 0
+while i + 8 <= n:
+    (r, g, b) = load_channels(px, i, 8)      // splits 8 pixels into three registers of 8 values
+    v = bit_or(shift_right(r, 3), shift_left(shift_right(g, 3), 5))
+    store(out, i, bit_or(v, shift_left(shift_right(b, 3), 10)))
+    i += 8
+while i < n:
+    c = px[i]
+    out[i] = ((c >> 3) & 31) | ((c >> 6) & 0x3e0) | ((c >> 9) & 0x7c00)
+    i += 1
+// 4.6-5.5x over a loop that stays scalar; without a splitting load it needs two shuffles per register
+// a compiler that vectorises the plain loop matches it with 128-bit vectors and is 2.4x faster with wide ones
+```
+
 ## mgba-074 — Unroll to the natural group size; handle the ragged edges separately
 
 ### Generic form
@@ -443,6 +545,26 @@ function row(map, tiles, x, n):
         out.append((tiles[map[x >> 3]] >> (4 * (x & 7))) & 15);  x += 1
     return out
 // 2.4x in a baseline x86-64 build, 6x with AVX-512
+```
+
+## mgba-076 — Batch known no-op steps; fall back to fine stepping only near a deadline
+
+### Generic form
+Before:
+```text
+function run_idle(m, deadline):
+    while m.idle > 0 and m.time < deadline:
+        m.time += 1                       // a dispatch for each idle step
+        m.idle -= 1
+```
+After:
+```text
+function run_idle(m, deadline):
+    n = max(0, min(m.idle, deadline - m.time))     // everything up to the deadline at once
+    m.time += n
+    m.idle -= n
+// 64 idle steps on average: 26x; 4 steps: 2.3-2.5x
+// only for steps with no side effect that others could see
 ```
 
 ## mgba-077 — One absolute-time priority queue instead of polling every component
@@ -801,6 +923,24 @@ After:
 word[i] = a | (b << 5) | (c << 11)        // one store, no load
 ```
 
+## mgba-113 — Prefer loops the compiler can vectorize over hand-written SIMD assembly
+
+### Generic form
+Before:
+```text
+function narrow(px, out, n):
+    narrow_assembly(px, out, n)              // hand-written for one instruction set, never inlined
+```
+After:
+```text
+function narrow(px, out, n):                 // px and out are declared not to overlap
+    for i in 0..n:                           // one exit, no calls, no volatile access
+        c = px[i]
+        out[i] = ((c >> 3) & 31) | ((c >> 6) & 0x3e0) | ((c >> 9) & 0x7c00)
+// against 128-bit hand code: 0.89x with the same width, 2.4x when the build allows wider vectors
+// 4.9-11x over the same loop when something keeps it scalar: check the machine code after each change
+```
+
 ## mgba-121 — Record changes in a shadow copy plus dirty bits, then flush in batches
 
 ### Generic form
@@ -1054,6 +1194,28 @@ function on_hook(event):
     if found: next_deadline = min over timers of t.deadline
 // 1.8-1.9x when no hook finds anything
 // every other place that changes a deadline must recompute next_deadline itself
+```
+
+## mgba-149 — Use SWAR permutes to merge mirrored code paths
+
+### Generic form
+Before:
+```text
+function draw_row(row, flipped, out):        // eight 4-bit pixels
+    if flipped:
+        for i in 0..8: plot(out, i, (row >>> (28 - 4 * i)) & 15)
+    else:
+        for i in 0..8: plot(out, i, (row >>> (4 * i)) & 15)
+```
+After:
+```text
+function draw_row(row, flipped, out):
+    if flipped:
+        row = swap_bytes(row)
+        row = ((row >>> 4) & 0x0f0f0f0f) | ((row & 0x0f0f0f0f) << 4)    // swap nibbles
+    for i in 0..8: plot(out, i, (row >>> (4 * i)) & 15)
+// 1.01-1.08x: the gain is one drawing loop instead of two in the code and its cache
+// worth it when the drawing loop is large, unrolled or generated
 ```
 
 ## mgba-151 — Track which buckets are occupied and skip empty ones
@@ -1355,6 +1517,31 @@ function convert(regs, words, width):
         for k in 0..width: s += (words[8 * g + k] >> shift) & mask
     return s
 // 1.4-2.35x with narrow vectors; 3.8-14x where wide ones could only be used for a fixed width
+```
+
+## mgba-200 — Cancel a drain loop by swapping the queue head aside
+
+### Generic form
+Before:
+```text
+function drain(q):
+    while q.head != null and not q.cancelled:         // flag tested for every event
+        e = q.head; q.head = e.next
+        run(e)
+function cancel(q): q.cancelled = true
+```
+After:
+```text
+function drain(q):
+    while q.head != null:
+        e = q.head; q.head = e.next
+        run(e)                            // may call cancel
+function cancel(q):
+    q.aside = q.head; q.head = null       // the loop sees an empty queue and ends
+function restore(q):                      // before the next use, one rare branch
+    if q.aside != null: q.head = q.aside; q.aside = null
+// 0.96x: a flag that is nearly always false costs nothing here
+// events added after cancel, before restore, must go to the list set aside
 ```
 
 ## mgba-201 — Apply all deltas first, then materialize once

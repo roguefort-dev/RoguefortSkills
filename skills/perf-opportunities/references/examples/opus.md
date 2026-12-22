@@ -1639,6 +1639,26 @@ do {
 
 ## opus-036 — Choose fixed-point scaling so products use the native fractional multiply
 
+### Generic form
+Before:
+```text
+function scale(x, coef, out):                // coef as Q14 in 16-bit integers
+    for i in 0..len(x):
+        out[i] = (x[i] * coef[i] + 8192) >> 14   // 32-bit product, add, shift, narrow
+```
+After:
+```text
+// once: coef15[i] = 2 * coef[i], which must fit in 16 bits (|coef| < 1.0 in Q14)
+function scale(x, coef15, out):
+    n = len(x)
+    for i in 0..n - (n % 8) step 8:
+        store(out, i, mul_high_round(load(x, i, 8), load(coef15, i, 8)))   // one Q15 instruction, 8 lanes
+    for i in n - (n % 8)..n:
+        out[i] = (x[i] * coef15[i] + 16384) >> 15
+// 3.5x with 128-bit vectors; 1.2x against a compiler that vectorises the Q14 form with wider ones
+// no gain for 8 values. x = coef15 = -32768 overflows: keep it out
+```
+
 ### Opus d583b246 2008-04-18 · `libcelt/bands.c` · `normalise_bands`
 Signal: Fixed-point inner loops using a Q14 (or other non-native) multiply right after a variable shift that could absorb the extra bit.
 Source: https://github.com/xiph/opus/commit/d583b246 (BSD-3-Clause)
@@ -3133,6 +3153,28 @@ for( i = 0 ; i < len - 1; i += 2 ) {
 
 ## opus-066 — Cancel paired sign flips out of rotation arithmetic
 
+### Generic form
+Before:
+```text
+for i in 0..n:                               // first rotation
+    t_re[i] = -(re[i] * c[i]) + im[i] * s[i]
+    t_im[i] = -(im[i] * c[i]) - re[i] * s[i]
+for i in 0..n:                               // second rotation negates again
+    out_re[i] = -(t_re[i] * c[i]) + t_im[i] * s[i]
+    out_im[i] = -(t_im[i] * c[i]) - t_re[i] * s[i]
+```
+After:
+```text
+for i in 0..n:
+    t_re[i] = re[i] * c[i] - im[i] * s[i]    // both signs of t flipped
+    t_im[i] = im[i] * c[i] + re[i] * s[i]
+for i in 0..n:
+    out_re[i] = t_re[i] * c[i] - t_im[i] * s[i]
+    out_im[i] = t_im[i] * c[i] + t_re[i] * s[i]
+// 1.00-1.02x where the compiler folds the sign into a subtraction
+// useful where a negation is an instruction of its own. Every other reader of t must know the new sign
+```
+
 ### Opus 4c1a90a8 2013-12-28 · `celt/mdct.c` · `clt_mdct_backward`
 Signal: a loop computing rotated complex values where both components are built with leading negations (e.g. `-a*c + b*s`) and stored with another negation later.
 Source: https://github.com/xiph/opus/commit/4c1a90a8 (BSD-3-Clause)
@@ -3794,6 +3836,33 @@ static const OpusTXContext *celt_tx_mdct_kernel(int len)
 ```
 
 ## opus-086 — Vectorise short fixed-order prediction by preparing coefficients once per block
+
+### Generic form
+Before:
+```text
+function predict(x, coef, out):              // out[i] depends on the 8 results before it
+    hist = zeros(8)                          // newest first
+    for i in 0..len(x):
+        s = 0
+        for k in 0..8: s += hist[k] * coef[k]
+        y = x[i] + (s >> 14)
+        for k in 7 down to 1: hist[k] = hist[k - 1]
+        hist[0] = y
+        out[i] = y
+```
+After:
+```text
+function predict(x, coef, out):              // 16-bit values, 32-bit sums
+    rev = reverse(coef)                      // once per block: matches a history with the newest last
+    hist = fill(8, 0)
+    for i in 0..len(x):
+        s = sum_lanes(mul(hist, rev))
+        y = x[i] + (s >> 14)
+        hist = shift_in_last(hist, y)        // one register shift plus one insert
+        out[i] = y
+// 1.4-1.5x for order 8, and 0.96x in one case where the compiler vectorised the scalar loop
+// the result feeds the next step, so the sum across lanes is the limit
+```
 
 ### Opus 44e8e738 2015-12-22 · `silk/arm/NSQ_neon.c` · `silk_noise_shape_quantizer_short_prediction_neon`
 Signal: an unrolled per-sample dot product of 16-bit coefficients with a backwards-indexed 32-bit history buffer, inside a loop where the coefficients do not change.

@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (54 cards)
+# Before/after examples for snes9x cards (58 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -105,6 +105,30 @@ write(row, col, v):
 // when most cells get written, the plain full clear is as fast or faster
 ```
 
+## snes9x-014 — Shape per-sample DSP code so the compiler can vectorize it
+
+### Generic form
+Before:
+```text
+function sample(a, b, c, d, t, tension, bias):       // in double precision; called for each channel
+    m0 = ((b - a) * (1 + bias) + (c - b) * (1 - bias)) * (1 - tension) / 2
+    m1 = ((c - b) * (1 + bias) + (d - c) * (1 - bias)) * (1 - tension) / 2
+    t2 = t * t; t3 = t2 * t
+    return (2 * t3 - 3 * t2 + 1) * b + (t3 - 2 * t2 + t) * m0 + (t3 - t2) * m1 + (3 * t2 - 2 * t3) * c
+```
+After:
+```text
+// tension and bias are always 0 here; single precision is enough for 16-bit output
+function sample_pair(x, i, t, out):                  // x interleaved: both channels of frames i..i + 4
+    t2 = t * t; t3 = t2 * t
+    k0 = 2 * t3 - 3 * t2 + 1; k1 = (t3 - 2 * t2 + t) / 2; k2 = (t3 - t2) / 2; k3 = 3 * t2 - 2 * t3
+    for ch in 0..2:                                  // two equal bodies: packed into one register
+        a = x[2 * i + ch]; b = x[2 * i + 2 + ch]; c = x[2 * i + 4 + ch]; d = x[2 * i + 6 + ch]
+        out[ch] = k0 * b + k1 * (c - a) + k2 * (d - b) + k3 * c
+// 1.55-1.6x, clamping and position update included
+// differs by rounding of the lower precision: listen, or compare with a reference
+```
+
 ## snes9x-023 — Skip a processing pass that a later stage already performs
 
 ### Generic form
@@ -170,6 +194,28 @@ for s in MIN_INPUT..=MAX_INPUT:
     table[s - MIN_INPUT] = clamp(s + bias, 0, ceiling)
 for i in 0..n:
     out[i] = table[src[i] - MIN_INPUT]
+```
+
+## snes9x-033 — Saturating arithmetic on packed fields within one integer (SWAR)
+
+### Generic form
+Before:
+```text
+function add_clamped(x, y):                  // three 5-bit channels
+    r = min((x & 31) + (y & 31), 31)
+    g = min(((x >> 5) & 31) + ((y >> 5) & 31), 31)
+    b = min(((x >> 10) & 31) + ((y >> 10) & 31), 31)
+    return r | (g << 5) | (b << 10)
+```
+After:
+```text
+function add_clamped(x, y):
+    s = ((x & 0x7c1f) + (y & 0x7c1f)) | (((x & 0x3e0) + (y & 0x3e0)) << 16)   // green apart: free bit above each
+    carry = s & 0x04008020                   // one bit above each channel
+    s = (s | (carry - (carry >> 5))) & 0x03e07c1f      // a carry becomes 31 in its channel
+    return (s | (s >> 16)) & 0x7fff
+// against a clamp without branches (minimum instruction): 0.49-0.54x in arrays, 0.51-0.92x one by one
+// for CPUs without a cheap minimum, or in place of compare-and-branch clamps
 ```
 
 ## snes9x-038 — A rolled loop can beat a manual unroll
@@ -857,6 +903,31 @@ function render(source, palette, height):
 // the consumer must accept both formats; a consumer that converts out8 itself gives the gain back
 ```
 
+## snes9x-140 — Resumable unrolled loops via switch-into-loop
+
+### Generic form
+Before:
+```text
+function run(m, xs):                      // a cycle of four steps; m.step survives between calls
+    for x in xs:
+        do_step(m, m.step, x)             // dispatch on the step number
+        m.step = (m.step + 1) % 4
+```
+After:
+```text
+function run(m, xs):
+    i = 0; n = len(xs)
+    while m.step != 0 and i < n:          // in C: a switch that jumps into the unrolled loop
+        do_step(m, m.step, xs[i]); m.step = (m.step + 1) & 3; i += 1
+    while i + 4 <= n:
+        do_step(m, 0, xs[i]); do_step(m, 1, xs[i + 1])      // step known: written out in place
+        do_step(m, 2, xs[i + 2]); do_step(m, 3, xs[i + 3])
+        i += 4
+    while i < n:
+        do_step(m, m.step, xs[i]); m.step += 1; i += 1
+// runs of 64 steps: 2.5-4.4x; runs of 3 steps: 1.15-1.38x
+```
+
 ## snes9x-141 — Cache resolved pointers across repeated small transfers
 
 ### Generic form
@@ -944,6 +1015,28 @@ function permute(T, x):
     return (T[0][x & 255] | T[1][(x >> 8) & 255]
           | T[2][(x >> 16) & 255] | T[3][x >> 24])
 // 2.7x with AVX-512, 9x in a baseline build; still 1.5-2x for 16 words with the tables evicted
+```
+
+## snes9x-145 — Fold prefix state into the dispatch index
+
+### Generic form
+Before:
+```text
+function step(op):
+    if op == PREFIX: prefixed = true; return
+    if prefixed: extended[op]()           // a branch on the prefix for each instruction
+    else: normal[op]()
+    prefixed = false
+```
+After:
+```text
+// table = normal followed by extended, 256 entries each; prefix is 0 or 256
+function step(op):
+    if op == PREFIX: prefix = 256; return
+    table[prefix | op]()
+    prefix = 0
+// 1.09-1.10x with a prefix before every fourth instruction, in random order
+// two prefix bits: four tables in a row, still one indexed call
 ```
 
 ## snes9x-148 — Fixed-point trig from quantized angle tables

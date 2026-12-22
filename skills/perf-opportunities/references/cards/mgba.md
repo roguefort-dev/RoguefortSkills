@@ -327,7 +327,7 @@ Lens: branching-fast-paths · Source: mGBA
 Principle: Order short-circuit conditions so the cheap, usually decisive test runs first. Move a loop exit that rarely triggers out of the loop condition and apply it as a single clamp afterwards.
 Why it is faster: —
 Applies elsewhere: check an in-memory flag before a regex or DB lookup in a request filter.
-Watch out: —
+Watch out: Measured: clamping after the loop ran at 0.84-1.02x; a predicted limit test costs nothing.
 Seen in mGBA: `GBAMemoryStall` now tests `activeRegion < REGION_CART0` before `!prefetch`. The `loads + previousLoads < 8` test left the while-condition and became a post-loop clamp. 0772fc496 2015-06 “GBA Memory: Optimize stall code”
 
 ### mgba-049 — Branch hints, and verify they actually expand
@@ -919,7 +919,7 @@ Lens: simd · Source: mGBA
 Principle: Data packed into sub-word fields can be reversed or permuted with a few mask-and-shift operations (a byte swap, then a nibble swap). One code path can then handle every orientation, which removes a branch and a duplicate unrolled body from the instruction cache.
 Why it is faster: —
 Applies elsewhere: flipping 1bpp glyph rows with a bit-reverse; mirroring sprite data; converting RGBA↔BGRA within a 32-bit word.
-Watch out: —
+Watch out: Measured: 1.01-1.08x.
 Seen in mGBA: Horizontally flipped 4bpp tiles had a second, mirrored unrolled draw path. Now the row is loaded big-endian and `t = ((t & 0xF0F0F0F0) >> 4) | ((t & 0x0F0F0F0F) << 4)` reverses all 8 pixels, after which the forward path is used. 506b9c69b 2022-10 “GBA Video: Optimize mode 0 16-color tiles a bit more”
 
 ### mgba-150 — Compute derived state when inputs change, and put the slowest-changing loop outermost
@@ -1207,7 +1207,7 @@ Lens: branching-fast-paths · Source: mGBA
 Principle: To make an event-dispatch loop interruptible at almost no cost, move the head pointer of the ready list into a side slot. The loop then sees an empty queue and exits. Restore the list lazily behind a single predicted-not-taken branch, and do shared bookkeeping in that one central place.
 Why it is faster: —
 Applies elsewhere: an abortable microtask runner, or a frame-budgeted job system that yields mid-drain.
-Watch out: —
+Watch out: Measured: 0.96x against testing a cancel flag for each event.
 Seen in mGBA: `mTimingInterrupt()` moves `root` into `reroot`. Schedule and deschedule now insert into whichever list is active, the recursive `mTimingTick(…, 0)` call is gone, and the list is restored under `UNLIKELY(reroot)`. `GBAInterrupt()` combines `earlyExit` with `mTimingInterrupt`. The debug-only `globalCycles += cycles` moved out of the GB and GBA ProcessEvents functions into `mTimingTick`, where it is a single add. fa4a97eb1 2025-12 “Core: Let interrupted timing properly exit early”; 2c447678d 2025-12 “GBA: Add interrupt function for early exit”; cfef85394 2026-06 “Core: Move globalCycles update into mTimingTick”
 
 ### mgba-201 — Apply all deltas first, then materialize once
