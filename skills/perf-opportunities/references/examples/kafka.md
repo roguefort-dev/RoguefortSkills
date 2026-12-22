@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (79 cards)
+# Before/after examples for kafka cards (81 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -2130,4 +2130,64 @@ if trace_enabled():                      // checked once per batch
 else:
     for item in items: process(item)
 // gain is large only when the level check itself is slow
+```
+
+## kafka-173 — Make metric recording one cheap branch: check enablement once, reuse a timestamp, skip empty sensors and unused quota checks
+
+### Generic form
+Before:
+```text
+function on_record(m, r):
+    m.sensors.bytes.record(len(r), now())
+    m.sensors.count.record(1, now())
+    m.sensors.age.record(now() - r.time, now())          // 4 clock readings for each record
+```
+After:
+```text
+function on_batch(m, records):
+    if not m.enabled:                    // decided when the configuration was read
+        return
+    t = now()                            // good enough for rates and for the age
+    bytes = 0
+    oldest = 0
+    for r in records:
+        bytes += len(r)
+        oldest = max(oldest, t - r.time)
+    m.sensors.bytes.record(bytes, t)
+    m.sensors.count.record(len(records), t)
+    if m.sensors.age.used:
+        m.sensors.age.record(oldest, t)  // one value for the batch: differs by design
+// counted, batches of 500: 2,000x fewer clock readings, 500x fewer updates
+// a histogram of single values needs every record
+```
+
+## kafka-176 — Bound the memory of metrics: expire idle sensors, shrink buffers, share strings
+
+### Generic form
+Before:
+```text
+function sensor_for(m, client):
+    if m.map[client] == none:
+        m.map[client] = new_sensor(client)               // stays, although the client is long gone
+    return m.map[client]
+```
+After:
+```text
+function sensor_for(m, client, t):
+    s = m.map[client]
+    if s == none:
+        s = new_sensor(client)
+        m.map[client] = s
+    s.last = t
+    return s
+function each_minute(m, t):
+    old = []
+    for client, s in m.map:
+        if t - s.last > IDLE:
+            append(old, client)          // not while walking through the map
+    for client in old:
+        remove(m.map, client)            // under the same lock as sensor_for
+// simulated, 100 new clients per minute that stay for 5, IDLE 60 minutes, 1 day: 6,500 sensors
+// instead of 144,000
+// who keeps a reference to a sensor writes to one that nobody reads any more: ask for it again
 ```

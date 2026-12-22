@@ -1,4 +1,4 @@
-# Mesen2 — technique cards (120)
+# Mesen2 — technique cards (118)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
 
@@ -200,7 +200,7 @@ Principle: Virtualize a large view: ask the data source for just the visible row
 Why it is faster: —
 Applies elsewhere: virtualized list and table components, viewport-only log viewers, skipping HarfBuzz shaping for pure-ASCII runs.
 Watch out: —
-Seen in Mesen2: The Avalonia `HexEditor` was bound to a full `byte[]`. It now uses `IHexEditorDataProvider` with `Prepare(first, last)` backed by a new `MemoryDumper::GetMemoryValues(start, end)`, and the draw loop runs for `VisibleRows + 2`. The string column builds a `TextLayout` only when a character is above 127. Otherwise it draws with a plain formatted text object. 43445203 2021-03 “Hex editor perf #1”
+Seen in Mesen2: The Avalonia `HexEditor` was bound to a full `byte[]`. It now uses `IHexEditorDataProvider` with `Prepare(first, last)` backed by a new `MemoryDumper::GetMemoryValues(start, end)`, and the draw loop runs for `VisibleRows + 2`. The string column builds a `TextLayout` only when a character is above 127. Otherwise it draws with a plain formatted text object. 43445203 2021-03 “Hex editor perf #1” • Also seen in Mesen2 (mesen2-114): The log window and debug log replaced a `TextBox` bound to the whole log string with `MesenTextEditor` (AvaloniaEdit), which fixed slow text selection, and scroll with `ScrollToEnd()`. In the debugger shortcut grid, the `ItemsRepeater` was replaced with an `ItemsControl` using a `VirtualizingStackPanel` items panel, and other `ItemsRepeater` uses were swapped for `ItemsControl`. 3c210ba9 2022-09 “UI: Replaced TextBox with AvaloniaEdit for log window/debug log (fixes performance issues when selecting text)” · 84e27a52 2023-03 “UI: Replaced ItemsRepeater usage with ItemsControl”
 
 ### mesen2-040 — Cache a failed prefix in incremental search
 Lens: algorithms · Source: Mesen2
@@ -635,12 +635,12 @@ Watch out: —
 Seen in Mesen2: `HistoryViewer::Initialize` creates a second `Emulator` to replay history. It now sets that instance's `RewindBufferSize = 0`, so the replay doesn't record its own rewind history in memory. 0cf91d30 2023-02 “History Viewer: Disable rewind history within the history viewer instance (lowers memory usage)”
 
 ### mesen2-107 — Track dirtiness and skip uploads and presents when nothing changed
-Lens: gpu-rendering · Source: Mesen2
+Lens: gpu-rendering · Source: Mesen2 · Also: PPSSPP, Flycast
 Principle: A render loop that wakes on a timer redraws and re-uploads overlays even when they are identical to last time. Record what was drawn, compare it with the previous output, and upload only on a change. Skip the whole present when no new frame arrived and no overlay is dirty. Make the wait primitive report whether it was signaled or timed out.
 Why it is faster: —
 Applies elsewhere: React's virtual-DOM diffing; dashboards that repaint only changed tiles; terminal emulators that redraw damaged lines; e-ink drivers with partial refresh.
 Watch out: —
-Seen in Mesen2: `DebugHud::Draw(…, clearAndUpdate)` now records draw commands into an `unordered_map<uint32_t,uint32_t>` of offset→color and compares it with `_drawPixels`. It clears and repaints the buffer and returns `IsDirty` only when the map differs. `AutoResetEvent::Wait` returns whether it was signaled. `VideoRenderer::RenderThread` calls `Render` only if `forceRender || _needRedraw || emuHud.IsDirty || scriptHud.IsDirty`. In `Renderer::DrawHud` (D3D11) the `Map`/copy is skipped unless the surface is dirty or the texture was recreated, and SDL later got the same treatment. In the sprite viewer, `SpritePreviewModel` compares each preview with a cached `_rawPreview` and skips the bitmap lock and copy when they match. af2afc4c 2023-10 “Reduced CPU usage for HUDs and when paused” · 9e6f9af4 2024-01 “Linux: Fixed SDL2 blank screen issue…” · 8411896c 2023-12 “Debugger: Sprite Viewer - Slightly improve refresh performance by avoiding redrawing sprites that haven't changed”
+Seen in Mesen2: `DebugHud::Draw(…, clearAndUpdate)` now records draw commands into an `unordered_map<uint32_t,uint32_t>` of offset→color and compares it with `_drawPixels`. It clears and repaints the buffer and returns `IsDirty` only when the map differs. `AutoResetEvent::Wait` returns whether it was signaled. `VideoRenderer::RenderThread` calls `Render` only if `forceRender || _needRedraw || emuHud.IsDirty || scriptHud.IsDirty`. In `Renderer::DrawHud` (D3D11) the `Map`/copy is skipped unless the surface is dirty or the texture was recreated, and SDL later got the same treatment. In the sprite viewer, `SpritePreviewModel` compares each preview with a cached `_rawPreview` and skips the bitmap lock and copy when they match. af2afc4c 2023-10 “Reduced CPU usage for HUDs and when paused” · 9e6f9af4 2024-01 “Linux: Fixed SDL2 blank screen issue…” · 8411896c 2023-12 “Debugger: Sprite Viewer - Slightly improve refresh performance by avoiding redrawing sprites that haven't changed” • Also seen in PPSSPP (ppsspp-030): `hleEnterVblank` calls `gpu->CopyDisplayToOutput()` only inside `if (gpu->FramebufferDirty())`. `GLES_GPU::FramebufferDirty()` now checks `vfb->dirtyAfterDisplay` in buffered mode too, which the commit says speeds up 30fps games. When `gl_extensions.EXT_swap_control_tear` is available, `GLES_GPU` calls `glstate.SetVSyncInterval(-interval)`; the negative interval enables tearing on late frames. Both the constructor and `BeginFrame()` do this. a41cd7bdba 2013-07 “Save some work when the displayed buffer isn't dirty.” · b5d5291a58 2013-07 “Avoid unnecessary buffer flips even when buffered rendering is on.” · 1256d5528d 2013-07 “Use EXT_swap_control_tear when available to ensure that VSync never slows things down” • Also seen in Flycast (flycast-151): The DX9 and DX11 ImGui drivers called `Present()` unconditionally. Each driver now keeps `frameRendered`. It is set by `Renderer::Present()` through `imguiDriver->setFrameRendered()`, or when the GUI is open. `present()` runs `if (frameRendered) theDX11Context.Present(); frameRendered = false;`. The GL driver now only counts ImGui rendering when `gui_is_open()`. 8f01ef90c 2022-02 “gl,dx9,dx11: only render frame when Renderer::present() has been called”
 
 ### mesen2-109 — Double-buffer frames so the producer never waits on the consumer
 Lens: concurrency · Source: Mesen2 · Also: ares
@@ -659,12 +659,12 @@ Watch out: —
 Seen in Mesen2: `DebugApi.GetExecutionTrace`, `GetProfilerData`, `GetTokenList` and `GetMemoryAccessCounts`, and `InputApi.GetPressedKeys`, all replaced `GCHandle.Alloc(arr, Pinned)` / `AddrOfPinnedObject()` / `Free()` with `unsafe … fixed(T* ptr = arr) { Wrapper((IntPtr)ptr, …); }`. cde0db1d 2023-04 “Replaced GCHandle.Alloc usage with fixed keyword”
 
 ### mesen2-112 — Batch UI notifications during bulk changes
-Lens: gpu-rendering · Source: Mesen2
+Lens: gpu-rendering · Source: Mesen2 · Also: PPSSPP
 Principle: Each "changed" event can trigger a full re-render or re-sort of every listener. During a bulk operation, suspend events with a counter, add children with one `AddRange`, and wrap many selections in a begin/end batch. One notification fires at the end instead of N.
 Why it is faster: —
 Applies elsewhere: `BeginUpdate`/`EndUpdate` on WinForms lists; batched state updates in React; `DocumentFragment` in the DOM; database bulk inserts with deferred index maintenance.
-Watch out: —
-Seen in Mesen2: `LabelManager` gained `SuspendEvents()`/`ResumeEvents()`, built on `Interlocked`. `ProcessLabelUpdate` fires `OnLabelUpdated` only when `_suspendEvents == 0`, and `DebugWorkspaceManager.Load` wraps the workspace, symbol and CDL import in a suspend/resume pair. `DataBoxCellsPresenter` builds a `List<DataBoxCell>` and calls `Children.AddRange`. A new `SelectionModelExtensions.SelectIndexes` wraps reselection in `BeginBatchUpdate()`/`EndBatchUpdate()`. That fixed slow breakpoint add/remove when many rows were selected, and five other list view models use it too. 7c482c74 2022-12 “Debugger: Minor performance improvements when reloading a rom with debugger window opened…” · dfee4d92 2023-04 “Debugger: Fixed performance issue when adding/removing breakpoint while a lot of breakpoints are selected in the list”
+Watch out: Reserve the capacity before the first element is added.
+Seen in Mesen2: `LabelManager` gained `SuspendEvents()`/`ResumeEvents()`, built on `Interlocked`. `ProcessLabelUpdate` fires `OnLabelUpdated` only when `_suspendEvents == 0`, and `DebugWorkspaceManager.Load` wraps the workspace, symbol and CDL import in a suspend/resume pair. `DataBoxCellsPresenter` builds a `List<DataBoxCell>` and calls `Children.AddRange`. A new `SelectionModelExtensions.SelectIndexes` wraps reselection in `BeginBatchUpdate()`/`EndBatchUpdate()`. That fixed slow breakpoint add/remove when many rows were selected, and five other list view models use it too. 7c482c74 2022-12 “Debugger: Minor performance improvements when reloading a rom with debugger window opened…” · dfee4d92 2023-04 “Debugger: Fixed performance issue when adding/removing breakpoint while a lot of breakpoints are selected in the list” • Also seen in PPSSPP (ppsspp-045): `SymbolMap::FillSymbolListBox`/`FillSymbolComboBox` send `WM_SETREDRAW FALSE` and `LB_INITSTORAGE`/`CB_INITSTORAGE` sized to `entries.size()` before the loop, then `WM_SETREDRAW TRUE` plus one `RedrawWindow`. 82dd2780f5 2013-05 “Improve perf when loading a large debug map file.”
 
 ### mesen2-113 — Tell listeners what kind of reload happened so they can skip unneeded work
 Lens: laziness · Source: Mesen2
@@ -673,14 +673,6 @@ Why it is faster: —
 Applies elsewhere: hot-reload events that carry the changed module so other modules aren't re-evaluated; Kubernetes informers that tell resync apart from change; config watchers that report which keys changed.
 Watch out: —
 Seen in Mesen2: `GameLoaded` notifications now carry `GameLoadedEventParams { IsPaused, IsPowerCycle }`. On a power cycle, `DebugWindowManager` no longer calls `DebugWorkspaceManager.Load()` (which reads JSON from disk). It just re-sends breakpoints and calls `LabelManager.RefreshLabels(false)`. `ToolRefreshHelper` skips the CPU-type, `OnGameLoaded` and min/max refresh on a power cycle. 9494aec1 2022-10 “Debugger: Don't reload debugger workspace from disk when power cycling” · 4ca6af71 2022-10 “Debugger: Only update tools cpu type/etc when loading a rom, not when power cycling”
-
-### mesen2-114 — Use virtualizing controls for large or growing content
-Lens: gpu-rendering · Source: Mesen2
-Principle: Generic text boxes and repeaters build layout for the whole content, so selection, scrolling and updates cost O(total size). Controls that lay out only the visible lines or items, such as a code-editor component or a virtualizing panel, keep each interaction proportional to what is on screen.
-Why it is faster: —
-Applies elsewhere: react-window or virtual scrollers for long lists; Monaco or CodeMirror for log viewers; `RecyclerView` on Android; `UITableView` cell reuse.
-Watch out: —
-Seen in Mesen2: The log window and debug log replaced a `TextBox` bound to the whole log string with `MesenTextEditor` (AvaloniaEdit), which fixed slow text selection, and scroll with `ScrollToEnd()`. In the debugger shortcut grid, the `ItemsRepeater` was replaced with an `ItemsControl` using a `VirtualizingStackPanel` items panel, and other `ItemsRepeater` uses were swapped for `ItemsControl`. 3c210ba9 2022-09 “UI: Replaced TextBox with AvaloniaEdit for log window/debug log (fixes performance issues when selecting text)” · 84e27a52 2023-03 “UI: Replaced ItemsRepeater usage with ItemsControl”
 
 ### mesen2-115 — Bind once at the container instead of walking ancestors per item
 Lens: gpu-rendering · Source: Mesen2
@@ -739,12 +731,12 @@ Watch out: —
 Seen in Mesen2: NES mappers gained `EnableCpuClockHook()`, `EnableCustomVramRead()` and `EnableVramAddressHook()`. `BaseMapper::Initialize` caches them into `_hasCpuClockHook` and related fields, and only the few mappers that need a hook return true. PPU VRAM reads now take the inline default unless a mapper opted in: `if(!_hasCustomReadVram) { value = InternalReadVram(addr); } else { value = MapperReadVram(addr, type); }` 4c1579d8 2024-09 “NES: Small performance improvements”
 
 ### mesen2-126 — Reselect a specialized function pointer when the mode changes
-Lens: compiler-build · Source: Mesen2
+Lens: compiler-build · Source: Mesen2 · Also: PPSSPP
 Principle: If a hot operation takes a parameter that changes rarely, such as a speed setting, generate one unrolled version per value. Store a pointer to the right version, and repoint it only when the setting changes. Each call then does a fixed amount of work with no loop counter and no arithmetic on the parameter.
 Why it is faster: —
 Applies elsewhere: pick an SSE, AVX or NEON kernel once at startup, swap a codec's inner loop when the bit depth changes, or switch a logger's sink function when the log level changes.
-Watch out: —
-Seen in Mesen2: SNES memory reads called `IncrementMasterClockValue(_cpuSpeed - 4)`. Now `Read` calls `(this->*_execRead)()`, and `SetCpuSpeed` calls `UpdateExecCallbacks()` only when the speed actually changes. That function picks `IncMasterClock<2/4/6/8/12>`, each a straight-line run of `if constexpr`-expanded `Exec()` calls. The pointers are also rebuilt after loading a save state. 30d28c83 2024-12 “SNES: Performance improvements”
+Watch out: For many settings: pack them into one number and select by it.
+Seen in Mesen2: SNES memory reads called `IncrementMasterClockValue(_cpuSpeed - 4)`. Now `Read` calls `(this->*_execRead)()`, and `SetCpuSpeed` calls `UpdateExecCallbacks()` only when the speed actually changes. That function picks `IncMasterClock<2/4/6/8/12>`, each a straight-line run of `if constexpr`-expanded `Exec()` calls. The pointers are also rebuilt after loading a save state. 30d28c83 2024-12 “SNES: Performance improvements” • Also seen in Mesen2 (mesen2-158): `PceMemoryManager` sets `_exec` to one of `ExecTemplate<hasCdRom, isSuperGrafx>`. It falls back to `ExecSlow` when the CPU is in slow mode, and it keeps `_fastExec` for VDC stalls. The hot entry point is `__forceinline void Exec() { (this->*_exec)(); }`. current code: Core/PCE/PceMemoryManager.h, Core/PCE/PceMemoryManager.cpp • Also seen in PPSSPP (ppsspp-289): `GetSpanFunc(id)` switches on `id.fbFormat` to `PickSpanFunc<GE_FORMAT_565>` and the other formats. `GetSingleFunc` returns `&DrawSinglePixel<clearMode, fmt>`. The sampler is templated on `<GETextureFormat, swizzled, GEPaletteFormat>`. Values the ID doesn't hash, such as strides and fog color, sit in a `cached` sub-struct. current code: GPU/Software/DrawPixel.cpp, GPU/Software/Sampler.cpp, GPU/Software/FuncId.h
 
 ### mesen2-127 — Put a hot loop and its callees in the same translation unit
 Lens: compiler-build · Source: Mesen2
@@ -889,14 +881,6 @@ Why it is faster: —
 Applies elsewhere: Eigen expression templates, policy-based allocators, and CRTP visitors in compilers.
 Watch out: —
 Seen in Mesen2: `template<class T> class NesPpu` calls `((T*)this)->DrawPixel()`, `StoreTileInformation()` and `ProcessScanline()`. `DefaultNesPpu final : NesPpu<DefaultNesPpu>` defines the HD-pack hooks as empty `__forceinline` bodies and implements `DrawPixel` inline, with the comment "called 3.7 million times per second". `HdNesPpu` supplies real versions of the same hooks. current code: Core/NES/NesPpu.h, Core/NES/DefaultNesPpu.h, Core/NES/HdPacks/HdNesPpu.h • Also seen in Mesen2 (mesen2-016): `NesPpu` had a `virtual DrawPixel()` that is "called 3.7 million times per second". It became `template<class T> class NesPpu` with `DefaultNesPpu`, `HdNesPpu` and `NsfPpu` as `final` subclasses. These provide `__forceinline` `DrawPixel`, `StoreTileAbsoluteAddress`, `IsEmulatorBgEnabled` and similar hooks, and the no-op versions compile away. 6251adb8 2021-05 “Templated NES PPU - WIP”
-
-### mesen2-158 — Pick a hardware-configuration-specialized step function at load
-Lens: compiler-build · Source: Mesen2
-Principle: If a configuration is fixed for a whole session, such as which add-on hardware is present, compile the per-tick function once for each configuration and choose one through a member function pointer. The per-tick code never re-tests the configuration.
-Why it is faster: —
-Applies elsewhere: choosing a GPU backend's draw path at init, codec paths specialized by profile, and database scan loops specialized per column type.
-Watch out: —
-Seen in Mesen2: `PceMemoryManager` sets `_exec` to one of `ExecTemplate<hasCdRom, isSuperGrafx>`. It falls back to `ExecSlow` when the CPU is in slow mode, and it keeps `_fastExec` for VDC stalls. The hot entry point is `__forceinline void Exec() { (this->*_exec)(); }`. current code: Core/PCE/PceMemoryManager.h, Core/PCE/PceMemoryManager.cpp
 
 ### mesen2-159 — Run a subsystem only when a deadline could be crossed
 Lens: laziness · Source: Mesen2

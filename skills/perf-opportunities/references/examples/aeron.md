@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (63 cards)
+# Before/after examples for aeron cards (66 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -1401,6 +1401,31 @@ function scan(f, size):
 // not for a few records at random places
 ```
 
+## aeron-131 — Size kernel socket buffers against the window and MTU, and verify what the OS granted
+
+### Generic form
+Before:
+```text
+function open_socket(size):
+    s = new_socket()
+    set_receive_buffer(s, size)          // the system may silently give less
+    return s
+```
+After:
+```text
+function open_socket(size, window, mtu):
+    s = new_socket()
+    set_receive_buffer(s, size)
+    got = get_receive_buffer(s)          // some systems report twice the usable size
+    if got < window:
+        fail("receive buffer is smaller than the window: raise the system limit")
+    if window < mtu:
+        fail("window is smaller than one packet")
+    return s
+// simulated, a limit of 208 KB and a window of 1 MB: 80% of a full window could be lost, now it
+// stops at the start
+```
+
 ## aeron-132 — Grow memory-mapped index files geometrically
 
 ### Generic form
@@ -1579,6 +1604,31 @@ function send_to_all(s, packet):         // s.first and s.done start at 0
 // no gain in speed: peer 0 no longer has an advantage, and a full queue does not burn a core
 ```
 
+## aeron-147 — Diagnostics must never back-pressure or disrupt the data path
+
+### Generic form
+Before:
+```text
+function trace(t, e):
+    b = encode(e)                        // done even when there is no room
+    while not has_room(t.ring, len(b)):
+        wait()                           // the data path waits for the reader of the log
+    put(t.ring, b)
+```
+After:
+```text
+function trace(t, e):
+    n = encoded_size(e)
+    at = claim(t.ring, n)                // none if there is no room
+    if at == none:
+        fetch_add(t.dropped, 1)          // and the reader shows the number
+        return
+    encode_into(t.ring, at, e)
+    publish(t.ring, at)
+// simulated, bursts of 100 events, a reader for 40 of them: 0 waits instead of 60, 60% dropped and
+// counted
+```
+
 ## aeron-148 — Record each distinct error once with a count
 
 ### Generic form
@@ -1602,4 +1652,29 @@ function on_error(l, e, now):            // l.by_key: empty at first
     x.last = now
 // counted, a storm of 100,000 errors of 12 kinds: 12 texts are built instead of 100,000
 // only the first message is kept: write the ids of a few later ones somewhere as well
+```
+
+## aeron-150 — Track loop cycle time and stalls on every agent
+
+### Generic form
+Before:
+```text
+function run_agent(a):
+    while a.running:
+        do_work(a)                       // a stall shows up later, somewhere else
+```
+After:
+```text
+function run_agent(a):                   // a.max and a.slow: counters that other programs can read
+    last = now()
+    while a.running:
+        do_work(a)
+        t = now()                        // one reading for each round
+        d = t - last
+        last = t                         // from round to round: also sees what lies between them
+        if d > a.max:
+            store(a.max, d)
+        if d > LIMIT:                    // LIMIT: above the usual idle time
+            store(a.slow, a.slow + 1)    // only this thread writes it
+// counted, 1,000 rounds with 3 stalls: found all 3 and the longest one, 1,000 clock readings
 ```

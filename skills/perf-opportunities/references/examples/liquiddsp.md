@@ -960,6 +960,24 @@ while (_q->phase < (1<<24)) {
 
 ## liquiddsp-017 — Size prototype filters as exact multiples of the polyphase branch count
 
+### Generic form
+Before:
+```text
+function design(m, taps):                // splits a filter into m branches
+    n = taps * m + 1                     // 1 too many: every branch is rounded up
+    h = window_design(n)
+    return split(h, m, ceil(n / m))      // the missing places are filled with 0
+```
+After:
+```text
+function design(m, taps):
+    n = taps * m                         // each branch has exactly taps values
+    h = window_design(n)
+    return split(h, m, taps)
+// counted, 8 values for each branch: 8 multiplications for an output instead of 9, no zeros among them
+// an even length has its middle between two samples: half a sample more or less delay
+```
+
 ### liquid-dsp bf6531d31 2021-05-19 · `src/filter/src/firinterp.c` · `FIRINTERP(_create_kaiser)`
 Signal: a polyphase/interpolator constructor fed an odd-length (2*M*m+1) prototype, so the bank is padded with zeros up to the next multiple of the branch count.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/bf6531d31 (MIT)

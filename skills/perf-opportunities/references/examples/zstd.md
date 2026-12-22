@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (88 cards)
+# Before/after examples for zstd cards (93 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -82,6 +82,90 @@ for i in 0..n:                       // item[0..i] is finished
     item[i] = chosen
 // same output when GOOD_ENOUGH is the maximum score;
 // a lower value trades quality for speed
+```
+
+## zstd-005 — Delay commitment by one step and compare estimated gain
+
+### Generic form
+Before:
+```text
+function parse(s, out):
+    i = 0
+    while i < len(s):
+        m = longest_match(s, i)          // {len, dist}; len is 0 if there is none
+        if m.len >= MIN_LEN:
+            append(out, m)               // the first that is long enough
+            i += m.len
+        else:
+            append(out, literal(s[i]))
+            i += 1
+```
+After:
+```text
+function parse(s, out):
+    i = 0
+    while i < len(s):
+        m = longest_match(s, i)
+        if m.len < MIN_LEN:
+            append(out, literal(s[i]))
+            i += 1
+            continue
+        while i + 1 < len(s):
+            n = longest_match(s, i + 1)
+            if n.len < MIN_LEN or gain(n) <= gain(m) + 4:
+                break
+            append(out, literal(s[i]))   // the later one is worth more than this literal costs
+            i += 1
+            m = n
+        append(out, m)
+        i += m.len
+function gain(m):                        // a far distance costs more bits
+    return m.len * 4 - floor_log2(m.dist)
+// counted, generated text of 32 KB, bits: first match 105,754, one step later 103,534, shortest path
+// (zstd-006) 99,807; searches 6,415, 10,641 and 32,768
+```
+
+## zstd-006 — Forward dynamic programming over approximate prices, pruned hard
+
+### Generic form
+Before:
+```text
+function parse(s, out):
+    i = 0
+    while i < len(s):
+        m = longest_match(s, i)
+        if m.len >= MIN_LEN:
+            append(out, m)
+            i += m.len
+        else:
+            append(out, literal(s[i]))
+            i += 1
+```
+After:
+```text
+function parse(s, out):                  // for one block at a time: the arrays are as long as the block
+    n = len(s)
+    cost = filled(n + 1, INFINITY)
+    from = filled(n + 1, none)           // the choice that leads here in the cheapest way
+    cost[0] = 0
+    for i in 0..n:
+        relax(cost, from, i + 1, cost[i] + LITERAL_BITS, literal(s[i]))
+        m = longest_match(s, i)
+        for l in MIN_LEN..=m.len:        // a shorter piece of it can be better
+            relax(cost, from, i + l, cost[i] + match_bits(l, m.dist), {len: l, dist: m.dist})
+    i = n
+    back = []
+    while i > 0:
+        append(back, from[i])
+        i -= from[i].len                 // a literal has len 1
+    extend(out, reversed(back))
+function relax(cost, from, to, c, choice):
+    if c < cost[to]:
+        cost[to] = c
+        from[to] = choice
+// counted, generated text of 32 KB, bits: first match 105,754, one step later (zstd-005) 103,534,
+// this 99,807; searches 6,415, 10,641 and 32,768: only where size counts more than time
+// very long matches: take them at once and skip the positions inside
 ```
 
 ## zstd-008 — Bias the producer toward output that is cheap to consume
@@ -1671,6 +1755,35 @@ function join(code, extra):               // extra: read_bits(BITS[code])
 // the bucket limits are part of the format and cannot be changed later
 ```
 
+## zstd-118 — Make headers size-dependent, imply what can be derived, and compress table descriptions
+
+### Generic form
+Before:
+```text
+function put_header(out, kind, size):    // size: 0 to 2^20 - 1
+    append(out, kind)
+    append(out, size & 255)
+    append(out, (size >> 8) & 255)
+    append(out, size >> 16)
+```
+After:
+```text
+function put_header(out, kind, size):    // kind: 0 to 3; the lowest 2 bits hold it, the next 2 the form
+    if size < 16:
+        append(out, kind | (size << 4))                  // 1 byte: form 0
+    else if size < 16 + 4096:
+        v = size - 16                    // starts where the shorter form ends: no value twice
+        append(out, kind | (1 << 2) | ((v & 15) << 4))
+        append(out, v >> 4)
+    else:
+        v = size - 16 - 4096
+        append(out, kind | (2 << 2) | ((v & 15) << 4))
+        append(out, (v >> 4) & 255)
+        append(out, v >> 12)
+// counted, sizes with most of them small: 1.6 bytes for each header instead of 4
+// the reader must check that a size fits what follows, and refuse form 3
+```
+
 ## zstd-119 — Count symbols into several private sub-tables and merge in a fixed-length pass
 
 ### Generic form
@@ -1804,6 +1917,36 @@ function decode(block, code):
     return decode_single(block, build_single(code))
 // two symbols per lookup, table included: 1.7x for 60,000 symbols of about 2 bits
 // 0.43x for 500 symbols, 0.95-0.97x for 60,000 symbols of 7 bits: that is why the choice must be made
+```
+
+## zstd-126 — Split oversize bit-fields across a refill only on the rare path, and compile the path out where it cannot occur
+
+### Generic form
+Before:
+```text
+function put_bits(w, v, n):              // w.acc holds up to 32 bits; n: 0 to 31
+    if n > 16:                           // tested for every field, on every machine
+        put_part(w, v & 0xffff, 16)
+        put_part(w, v >> 16, n - 16)
+    else:
+        put_part(w, v, n)
+```
+After:
+```text
+function put_offset(w, v, n):            // only this field can be longer than the space that is left
+    if ACC_BITS == 32 and n > 32 - 7:    // a constant: with 64 bits the compiler drops all of this
+        low = n - 16
+        put_part(w, v & ((1 << low) - 1), low)
+        flush_bytes(w)                   // leaves at most 7 bits
+        put_part(w, v >> low, 16)
+    else:
+        put_part(w, v, n)                // at most 7 + 25 bits
+    flush_bytes(w)
+function put_part(w, v, n):              // the caller knows that there is room
+    w.acc = w.acc | (v << w.used)
+    w.used += n
+// counted, offsets of up to 28 bits: 9.2% of them take the long way with 32 bits, none with 64
+// test it on purpose: ordinary data rarely gets there
 ```
 
 ## zstd-127 — Parallelise by cutting work into self-contained units whose outputs simply concatenate
@@ -2057,6 +2200,27 @@ align 16
 emit_symbol:                          // starts at a fetch boundary
     ...
     jump_if_more emit_symbol
+```
+
+## zstd-152 — Keep expensive invariant checks at loop boundaries, not inside the loop
+
+### Generic form
+Before:
+```text
+function insert_all(t, items):
+    for i in items:
+        check_whole_table(t)             // reads all of it: debug builds become useless
+        insert_one(t, i)
+```
+After:
+```text
+function insert_all(t, items):
+    check_whole_table(t)
+    for i in items:
+        insert_one(t, i)                 // cheap checks may stay in here
+    check_whole_table(t)
+// counted, 1,000 items into a table of 4,096: 500x fewer entries read
+// an error is found later: switch the check inside the loop on again to find the place
 ```
 
 ## zstd-154 — Bundle every size-reducing knob into one minimal-size build profile

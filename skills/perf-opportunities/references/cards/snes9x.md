@@ -1,4 +1,4 @@
-# Snes9x — technique cards (117)
+# Snes9x — technique cards (115)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -89,14 +89,6 @@ Why it is faster: —
 Applies elsewhere: calling `sched_yield()` before a spin-lock in user space. Flushing command buffers before a GPU fence wait. Back-off before polling a hardware status register.
 Watch out: —
 Seen in Snes9x: With “sync every frame” enabled, GTK's OpenGL `gl_swap` now calls `usleep(0); glXWaitX();` before `glFinish()`, which some drivers implement as a busy loop. f582cb26 2010-12 “Yield before glFinish to lighten load with frame sync. Helps cases where glFinish is a busy loop.”
-
-### snes9x-020 — Reconfigure an OS resource in place instead of recreating it
-Lens: platform · Source: Snes9x
-Principle: Destroying and recreating a heavyweight handle (a window, GL context binding, socket or device) costs far more than changing its properties. Use the update API when one exists.
-Why it is faster: —
-Applies elsewhere: resizing a swap chain instead of recreating the device, `setsockopt` instead of reconnecting, `realloc`/`ftruncate` instead of reallocating and copying.
-Watch out: —
-Seen in Snes9x: On resize, the GTK OpenGL and Xv drivers' `resize_window` did `XDestroyWindow`, `create_window`, then `glXMakeCurrent` and swap-control setup again. They now call `XConfigureWindow(display, xwindow, CWWidth | CWHeight, &changes)`. 52defdc1 2011-01 “Use XConfigureWindow instead of creating new ones. ...”
 
 ### snes9x-021 — Remember applied state so per-frame code can skip redundant updates
 Lens: laziness · Source: Snes9x
@@ -457,14 +449,6 @@ Why it is faster: —
 Applies elsewhere: any Vulkan/D3D12/Metal renderer ("MAX_FRAMES_IN_FLIGHT = 2–3"), triple-buffered upload rings for uniform data.
 Watch out: —
 Seen in Snes9x: vulkan_swapchain.cpp split `num_frames` into `num_swapchain_images` and `max_latency`. Command buffers and `frames` are sized by `max_latency`, and `current_frame = (current_frame + 1) % max_latency`. `ShaderChain` sizes its descriptor pool with `queue_size = 3` and rotates its own `current_frame_index`. `SlangPipeline::frame[4]` became `frame[3]`. 23cf7ec0 2023-01 “Restrict max latency to 3 frames.”
-
-### snes9x-082 — Wait on a specific fence instead of idling the whole device
-Lens: gpu-rendering · Source: Snes9x
-Principle: A device-wide idle wait drains every queue and stalls the pipeline. Wait only on the fence for the resource you are about to reuse, so unrelated work keeps flowing. If you can toggle a setting on a live object, you also avoid recreating it.
-Why it is faster: —
-Applies elsewhere: per-resource fences in GPU upload code, waiting on one future instead of a thread-pool barrier, per-row locks instead of a table lock.
-Watch out: —
-Seen in Snes9x: With `VK_EXT_swapchain_maintenance1`, the swapchain is created with a `SwapchainPresentModesCreateInfoEXT` list. `set_vsync` then changes the present mode per present instead of recreating the swapchain, and `device.waitIdle()` before recreation became `wait_on_frames()`. In Qt's "reduce input lag" path, `context->wait_idle()` became `swapchain->wait_on_frames()`. A follow-up attached the present fence to the swapchain image rather than to the frame slot, so `begin_frame` waits only on `frame.fence`. 5949bbab 2024-06 “Vulkan: Utilize VK_EXT_swapchain_maintenance1.” · 2e25b70c 2024-06 “Vulkan: Associate new fence with swapchain image, not frame resources.”
 
 ### snes9x-083 — Choose the presentation mode for the latency goal
 Lens: gpu-rendering · Source: Snes9x · Also: Flycast

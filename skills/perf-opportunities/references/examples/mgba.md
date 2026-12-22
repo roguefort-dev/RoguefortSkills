@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (100 cards)
+# Before/after examples for mgba cards (102 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -1297,6 +1297,29 @@ for d in draws:
   draw(d)
 ```
 
+## mgba-122 — Store per-line parameters as arrays the shader indexes
+
+### Generic form
+Before:
+```text
+function draw_background(rows):          // rows: scroll position for each line, may change in between
+    start = 0
+    for y in 1..=len(rows):
+        if y == len(rows) or rows[y] != rows[start]:
+            set_uniform(SCROLL, rows[start])
+            draw_lines(start, y)
+            start = y
+```
+After:
+```text
+function draw_background(rows):          // the shader reads scroll[y] for the line of its pixel
+    if len(rows) > 0:
+        upload_array(SCROLL, rows)       // once for each frame, or only if it has changed
+        draw_lines(0, len(rows))
+// counted, 160 lines: 1 draw call instead of 1 to 160; with a wave effect 83 -> 1
+// no array left for it: put the value into spare bits of a table by line that the shader reads anyway
+```
+
 ## mgba-123 — Upload only dirty blocks, merge adjacent ones, and ignore what nobody reads
 
 ### Generic form
@@ -1322,6 +1345,31 @@ function present(ram):
             b += 1
         upload(ram, first << 12, min(b << 12, len(ram)))
 // 45-78x with 4 of 256 blocks changed; about even when most blocks change every frame
+```
+
+## mgba-124 — Fuse passes whose output is consumed immediately
+
+### Generic form
+Before:
+```text
+function post_process(src, n):           // 2 passes, each writes and reads a whole image
+    tmp = filled(n, 0)
+    for i in 0..n:
+        tmp[i] = to_linear(src[i])
+    out = filled(n, 0)
+    for i in 0..n:
+        out[i] = grade(tmp[i])
+    return out
+```
+After:
+```text
+function post_process(src, n):
+    out = filled(n, 0)
+    for i in 0..n:
+        out[i] = grade(to_linear(src[i]))                // the value stays in a register
+    return out
+// counted: one image written and one read less
+// only when the second pass reads just its own pixel: a blur reads neighbours and needs the image
 ```
 
 ## mgba-128 — Size buffers to the actual data and copy only the live region

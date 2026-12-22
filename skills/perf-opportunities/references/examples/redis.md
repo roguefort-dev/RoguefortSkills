@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (133 cards)
+# Before/after examples for redis cards (134 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -3454,6 +3454,34 @@ function load(input):
     return s
 // 50,000 numbers: a sorted tree loads 1.7x faster in ascending order, a hash table 1.3x with its size known
 // building the tree from the bottom up is better still, but must check that the input is sorted
+```
+
+## redis-194 — Make measurement cheaper than the thing it measures
+
+### Generic form
+Before:
+```text
+function get_stats(s):
+    n = 0
+    for k in s.keys:
+        n += memory_of(k)                // everything, while all requests wait
+    return n
+```
+After:
+```text
+function estimate(s, random):            // by a timer
+    s.at = now()
+    if len(s.keys) == 0:
+        s.value = 0
+        return
+    n = 0
+    for i in 0..SAMPLES:
+        n += memory_of(s.keys[random(len(s.keys))])
+    s.value = n / SAMPLES * len(s.keys)
+function get_stats(s):
+    return {bytes: s.value, estimated_at: s.at}
+// counted, 100,000 keys, SAMPLES 1,000: 100x fewer keys looked at, 2.0% off on average
+// a few very large keys are easily missed: count those when they are written
 ```
 
 ## redis-195 — Choose thresholds with simulators and parameter sweeps, not guesses

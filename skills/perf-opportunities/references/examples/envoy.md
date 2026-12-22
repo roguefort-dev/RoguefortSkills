@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (70 cards)
+# Before/after examples for envoy cards (75 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -198,6 +198,40 @@ function render(entries):
     return out
 // 20,000 entries with string names: 1.5x with 50 names, 1.15-1.2x with 2,000
 // loses with integer keys (0.2-0.4x); not sorting at all, where allowed, saves over 100x
+```
+
+## envoy-019 — Use index-based (pointer-free) hash tables for shared or relocatable memory
+
+### Generic form
+Before:
+```text
+function find(t, key):                   // t lies in memory that several processes share
+    for i in 0..t.capacity:              // pointers would be wrong in the other process
+        if t.cells[i].used and t.cells[i].key == key:
+            return i
+    return none
+```
+After:
+```text
+function find(t, key):                   // t.slots: a prime near the capacity; NIL: capacity
+    i = t.slots[hash(key) % len(t.slots)]
+    while i != NIL:                      // numbers of cells instead of pointers
+        if t.cells[i].key == key:
+            return i
+        i = t.cells[i].next
+    return none
+function insert(t, key):                 // the caller holds the lock and did not find key
+    i = t.free
+    if i == NIL:
+        return none                      // full: it cannot grow
+    t.free = t.cells[i].next
+    k = hash(key) % len(t.slots)
+    t.cells[i].key = key
+    t.cells[i].next = t.slots[k]
+    t.slots[k] = i
+    return i
+// counted, 1,000 entries: 1.2 cells looked at instead of 501
+// check numbers from another process against the capacity before using them
 ```
 
 ## envoy-020 — Shrink rule sets: express pairs as one matcher and deduplicate identical rule trees
@@ -1918,6 +1952,65 @@ function flush_all(workers, total):      // on the main thread, never two at the
 // memory: 2 x workers x histograms x bins; make those that nobody uses only at the first value
 ```
 
+## envoy-166 — Bracket metric flushes so sinks write once
+
+### Generic form
+Before:
+```text
+function flush_metrics(store, sinks):
+    for m in store:
+        for s in sinks:
+            send_packet(s, format(m))    // a system call for each metric and sink
+```
+After:
+```text
+function flush_metrics(store, sinks):
+    texts = []
+    for m in store:
+        append(texts, format(m))         // once for all sinks
+    for s in sinks:
+        s.buffer = []
+        s.used = 0
+        for t in texts:
+            if s.used + len(t) > PACKET and s.used > 0:
+                send_packet(s, s.buffer)
+                s.buffer = []
+                s.used = 0
+            append(s.buffer, t)
+            s.used += len(t)
+        if s.used > 0:
+            send_packet(s, s.buffer)
+// counted, 1,000 metrics of 20 to 60 bytes, packets of 1,400: 33x fewer calls
+// very large stores: stream in parts, or the memory for all texts is needed at once
+```
+
+## envoy-168 — Maintain the exported subset at creation time
+
+### Generic form
+Before:
+```text
+function export_all(store):
+    for m in store.all:
+        if is_exported(m.name):          // pattern matching for every metric at every flush
+            write_metric(m)
+```
+After:
+```text
+function add_metric(store, m):
+    append(store.all, m)
+    if is_exported(m.name):              // once: the name and the rules do not change
+        append(store.exported, m)
+function set_rules(store):               // when the rules do change
+    store.exported = []
+    for m in store.all:
+        if is_exported(m.name):
+            append(store.exported, m)
+function export_all(store):
+    for m in store.exported:
+        write_metric(m)
+// counted, 10,000 metrics, 300 exported, 100 flushes: 100x fewer matches
+```
+
 ## envoy-170 — Prefilter regexes by literal prefix and required substring
 
 ### Generic form
@@ -1934,4 +2027,48 @@ for name in names:
         if name does not contain rule.required_text: continue     // cheap reject
         if rule.regex matches name: apply(rule, name)
 // a pattern without a literal first token must be tried for every name
+```
+
+## envoy-174 — Bound metric cardinality
+
+### Generic form
+Before:
+```text
+function count(c, label):
+    if c.values[label] == none:
+        c.values[label] = 0              // a new series for every value that a client invents
+    c.values[label] += 1
+```
+After:
+```text
+function setup(c, known):                // the values that the configuration can produce
+    for label in known:
+        c.values[label] = 0
+    c.other = 0
+function count(c, label):
+    if c.values[label] == none:
+        c.other += 1
+    else:
+        c.values[label] += 1
+// counted, 100,000 requests with 5,150 different values, 20 of them known: 21 series instead of 5,150
+```
+
+## envoy-175 — Skip a periodic job while the previous run is still going
+
+### Generic form
+Before:
+```text
+function on_timer(j):
+    start_job(j)                         // may start before the last one has finished
+```
+After:
+```text
+function on_timer(j):                    // j.busy starts as false
+    if swap(j.busy, true):
+        j.skipped += 1                   // shown as a metric: the interval is too short
+        return
+    start_job(j)
+function on_done(j):                     // also after an error, or it never runs again
+    store(j.busy, false)
+// simulated, every 10 s, 1 run in 5 takes 35 s: at most 1 at a time instead of 4
 ```

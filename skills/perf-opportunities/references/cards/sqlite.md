@@ -1255,7 +1255,7 @@ Lens: io · Source: SQLite
 Principle: For checksums over log data, let the writer use its native byte order and record which order it used in the header, so the common case is a plain add loop.
 Why it is faster: A fixed-endian checksum forces a byte swap per word on half of all machines. With a flag, the reader on the same machine (the overwhelmingly common case) uses the plain loop, and only cross-endian readers pay the swap.
 Applies elsewhere: Native / systems: Native-endian on-disk formats with a marker (TIFF II/MM style). • Embedded: Fletcher-style checksums in firmware logs written and read on the same MCU.
-Watch out: The format now has two code paths that both need testing; only worth it where the checksum is on a hot path.
+Watch out: The format now has two code paths that both need testing; only worth it where the checksum is on a hot path. Measured: a sum over 32-bit words with and without swapping the bytes of each word: 0.8-1.05x, also with -C target-cpu=native. The additions wait for each other and the swap costs nothing on x86-64. It can pay only for a sum that does not form such a chain.
 Seen in SQLite: ce4f05f374 2010-04-22 Added a big-endian checksum variant. b8fd6c2fe6 2010-05-24 `walChecksumBytes(nativeCksum, ...)`: native path `s1 += *aData++ + s2; s2 += *aData++ + s1;`, other path uses `BYTESWAP32`; a WAL header flag records which applies. • 3f4a319934 2023-04-12 The native-endian loop was later unrolled 16 words at a time for 64-byte-multiple inputs.
 
 ### sqlite-173 — Skip synchronization entirely when the configuration rules out sharing

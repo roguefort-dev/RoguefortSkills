@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (101 cards)
+# Before/after examples for duckstation cards (124 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -29,6 +29,32 @@ function flush():
     count = 0
 ```
 
+## duckstation-002 — Move per-draw parameters into vertex data so batches stay intact
+
+### Generic form
+Before:
+```text
+function add_quad(q, d):
+    if q.key != d.key or q.alpha != d.alpha:             // alpha is a value for the whole draw call
+        flush(q)
+        q.key = d.key
+        q.alpha = d.alpha
+    for v in d.vertices:
+        append(q.vertices, {x: v.x, y: v.y})
+```
+After:
+```text
+function add_quad(q, d):
+    if q.key != d.key:
+        flush(q)
+        q.key = d.key
+    for v in d.vertices:
+        append(q.vertices, {x: v.x, y: v.y, alpha: d.alpha})     // the shader reads it from there
+// counted, 1,000 quads, the key changes in 1 of 20, alpha in 1 of 2: 45 draw calls instead of 521
+// costs a few bytes per vertex; a bit that is still free in a vertex or in its texture number costs
+// none
+```
+
 ## duckstation-006 — Track a dirty rectangle instead of invalidating everything
 
 ### Generic form
@@ -49,6 +75,32 @@ on read(area):
         copy dst[dirty] = src[dirty]
         dirty = empty
 // cheapest for clustered writes; two far-apart writes dirty everything between
+```
+
+## duckstation-007 — Stream uploads through a ring buffer instead of temporary allocations
+
+### Generic form
+Before:
+```text
+function upload(data):
+    b = new_buffer(len(data))            // an allocation, and often one more copy in the driver
+    copy_into(b, 0, data)
+    use(b, 0, len(data))
+    free_when_done(b)
+```
+After:
+```text
+function upload(s, data):             // s.at: next free byte; s.done: all before it was read by the GPU
+    n = len(data)                        // both only ever go up; n <= SIZE
+    if s.at % SIZE + n > SIZE:
+        s.at += SIZE - s.at % SIZE       // the rest of the ring is too short: skip it
+    while s.at + n - s.done > SIZE:
+        s.done = wait_for_oldest(s)      // submits first, if the oldest was not submitted yet
+    copy_into(s.ring, s.at % SIZE, data) // mapped once, for good
+    use(s.ring, s.at % SIZE, n)
+    s.at += n
+// counted, 10,000 uploads of up to 4 KB, a ring of 1 MB, GPU 200 uploads behind: no allocation, 0 waits
+// a ring that is too small waits all the time: about 3 frames of data
 ```
 
 ## duckstation-010 — Process buffers where they lie instead of copying them first
@@ -219,6 +271,37 @@ out = clamp((sample * volume) >> 15, -32768, 32767)       // 32-bit integers
 // results can differ from the float version by one or two units
 ```
 
+## duckstation-037 — Coalesce and debounce persistent writes
+
+### Generic form
+Before:
+```text
+function set_option(s, k, v):
+    s.values[k] = v
+    write_file(s.path, serialize(s.values))              // for each step of a slider
+```
+After:
+```text
+function set_option(s, k, v):
+    if s.values[k] == v:
+        return
+    s.values[k] = v
+    s.dirty = true
+    s.due = now() + 1000                 // moves on with every change
+    if s.latest == none:
+        s.latest = now() + 10000         // but not for ever
+function on_timer(s):
+    if s.dirty and (now() >= s.due or now() >= s.latest):
+        save(s)
+function save(s):                        // also called at the end of the program
+    if s.dirty:
+        s.dirty = false
+        s.latest = none
+        write_file(s.path, serialize(s.values))
+// simulated, bursts of 100 changes: 20 writes instead of 2,000
+// a crash loses the last second: not for data that was promised to be stored
+```
+
 ## duckstation-038 — Cache derived metadata keyed by file path, size and mtime
 
 ### Generic form
@@ -287,6 +370,32 @@ base = read_pages[address >> PAGE_BITS]
 if base is not none: v = base[address & PAGE_MASK]
 else:                v = load_helper(address)
 // a separate table for writes lets read-only pages hold none
+```
+
+## duckstation-055 — Return error codes from slow-path helpers so the fast path stores no context
+
+### Generic form
+Before:
+```text
+function access(m, addr, pc):            // the generated code passes pc and stores it each time
+    m.current_pc = pc                    // only a fault will ever look at it
+    v = load_checked(m, addr)
+    if v == FAULT:
+        raise(m, m.current_pc)
+        return 0
+    return v
+```
+After:
+```text
+function access(m, addr):                // returns the error; knows nothing about the caller
+    return load_checked(m, addr)
+function emitted_code(m, addr):          // pc is a constant in this copy of the code
+    v = access(m, addr)
+    if v == FAULT:                       // out of line; the value needs a spare bit or a second result
+        raise(m, PC_HERE)
+        return 0
+    return v
+// counted, one fault in 1,000 accesses: 0 stores of the position instead of 1,000
 ```
 
 ## duckstation-060 — Keep a sorted linked list when reschedules move items only a little
@@ -395,6 +504,40 @@ for k in 1..blocks:
     out[k] = combine(load(k), k)
 ```
 
+## duckstation-070 — Convert every primitive type to triangles so draws batch together
+
+### Generic form
+Before:
+```text
+function add_shape(q, s):
+    if q.kind != s.kind:                 // points, lines, strips, triangles: a draw call for each
+        flush(q)
+        q.kind = s.kind
+    extend(q.vertices, s.vertices)
+```
+After:
+```text
+function add_shape(q, s):                // everything becomes triangles
+    v = s.vertices
+    if s.kind == LINE:                   // a thin rectangle of 2 triangles
+        e = across(v[0], v[1])           // half a pixel at a right angle to the line
+        a = plus(v[0], e)
+        b = minus(v[0], e)
+        c = plus(v[1], e)
+        d = minus(v[1], e)
+        extend(q.vertices, [a, b, c, c, b, d])
+    else if s.kind == STRIP:
+        for i in 2..len(v):
+            if i % 2 == 0:
+                extend(q.vertices, [v[i - 2], v[i - 1], v[i]])
+            else:
+                extend(q.vertices, [v[i - 1], v[i - 2], v[i]])       // keeps the facing side
+    else:
+        extend(q.vertices, v)
+// counted, shapes of 3 kinds in random order: 1 draw call instead of 346
+// lines can differ by a pixel from what the hardware draws; more vertices: see flycast-145
+```
+
 ## duckstation-079 — Convert pixel formats with SIMD directly into mapped memory
 
 ### Generic form
@@ -464,6 +607,30 @@ function run_posted(q):
 // differs: an item posted by f runs in the next frame, not in this one
 ```
 
+## duckstation-084 — Pace frames against absolute deadlines with precise sleeps
+
+### Generic form
+Before:
+```text
+function pace(p):
+    left = p.last + PERIOD - now()
+    if left > 0:
+        sleep(left)                      // wakes up a little late each time
+    p.last = now()                       // and the next frame starts from there: the delays add up
+```
+After:
+```text
+function pace(p):                        // p.next starts as now() + PERIOD
+    t = now()
+    if t > p.next + PERIOD * 4:
+        p.next = t                       // far behind, e.g. after a pause: do not hurry to catch up
+    else if t < p.next:
+        sleep(p.next - t)
+    p.next += PERIOD                     // a late frame shortens the next wait
+// simulated, sleep wakes up 0 to 1 ms late, 60 per second: after 1 minute 0.3 ms late, not 1772 ms
+// single frames still come up to 1 ms late: see duckstation-117; with vsync on, do not wait here at all
+```
+
 ## duckstation-085 — Rate-limit synchronous device writes to changes plus a heartbeat
 
 ### Generic form
@@ -482,6 +649,62 @@ function each_frame(d, value, now):      // d.sent starts as none
     d.sent_at = now                      // the refresh keeps the device from timing out
 // simulated, a new value every 3 s: 62x fewer calls
 // a device that was unplugged and came back needs d.sent = none
+```
+
+## duckstation-091 — Stop optimizing code that keeps changing
+
+### Generic form
+Before:
+```text
+function run_block(m, b):
+    if b.code == none or not same_source(m, b):
+        compile(m, b)                    // may be used once and then thrown away
+    run_code(m, b)
+```
+After:
+```text
+function run_block(m, b):                // b.tries and b.first start as 0
+    if b.given_up:
+        interpret(m, b)
+        return
+    if b.code == none or not same_source(m, b):
+        if m.frame - b.first > 100:
+            b.first = m.frame
+            b.tries = 0
+        b.tries += 1
+        if b.tries > 20:                 // changed 20 times within 100 frames
+            b.given_up = true
+            interpret(m, b)
+            return
+        compile(m, b)
+    run_code(m, b)
+// simulated, compile 500 steps, run 10, interpret 150: a block that changes before every run 151
+// instead of 510 steps per run; one that switches between 3 versions: 151, where keeping old versions
+// (melonds-091) needs 30
+```
+
+## duckstation-095 — Settle deferred bookkeeping only on the slow path
+
+### Generic form
+Before:
+```text
+function access(m, addr, cost):          // cost: cycles since the counter was last brought up to date
+    m.cycles += cost                     // on every access, in case the slow way looks at it
+    if is_ram(addr):
+        return m.ram[addr]
+    return device_read(m, addr)
+```
+After:
+```text
+function access(m, addr, cost):          // cost is a constant in the generated code
+    if is_ram(addr):
+        return m.ram[addr]
+    m.cycles += cost                     // exact while the device looks at it
+    v = device_read(m, addr)
+    m.cycles -= cost                     // the end of the block adds everything at once
+    return v
+// counted, 2% of the accesses go to a device: 7.2x fewer updates of the counter
+// differs by design: the caller now adds the cycles of the whole block at its end
 ```
 
 ## duckstation-099 — Two-level sparse table with pre-biased pointers
@@ -590,6 +813,28 @@ if build == RELEASE:
     define FORCE_INLINE = always_inline
 else:
     define FORCE_INLINE = (nothing)
+```
+
+## duckstation-117 — Hit precise deadlines by sleeping first and spinning at the end
+
+### Generic form
+Before:
+```text
+function wait_until(t):
+    left = t - now()
+    if left > 0:
+        sleep(left)
+```
+After:
+```text
+function wait_until(t):
+    left = t - now() - SPIN              // SPIN: a little more than sleep is usually late, e.g. 1 ms
+    if left > 0:
+        sleep(left)
+    while now() < t:                     // a clock that never jumps back
+        cpu_relax()
+// simulated, sleep wakes up 0 to 1 ms late: 0.000 ms late on average instead of 0.46, for 0.5 ms of
+// spinning each time; errors do not add up either way, that is duckstation-084
 ```
 
 ## duckstation-119 — Read ahead into a ring buffer on a background thread
@@ -701,6 +946,32 @@ sub  = level1[address >> HIGH_SHIFT]
 code = sub[(address >> ALIGN_BITS) & SUB_MASK]
 if code == COMPILE: code = translate(address)      // gives the range its own table
 // jumps with a fixed target can be patched to go straight to the target block
+```
+
+## duckstation-142 — Bake an indirection, not a value, when the value can change
+
+### Generic form
+Before:
+```text
+function emit_time(c, block):
+    emit(c, "add constant", block.size * wait_time(block.pc))    // baked in
+function on_wait_time_changed(cache, area):
+    for b in cache.blocks:
+        if b.area == area:
+            discard(b)                   // compiled again at the next run
+```
+After:
+```text
+function emit_time(c, block):
+    if may_change(block.area):
+        emit(c, "load", place_of_wait_time(block.area))          // read on every run
+        emit(c, "multiply", block.size)
+        emit(c, "add result")
+    else:
+        emit(c, "add constant", block.size * wait_time(block.pc))
+function on_wait_time_changed(cache, area):
+    pass                                 // the code reads the new value by itself
+// simulated, 100 blocks, changed after every 50 runs of each: 1.6x fewer steps; never changed: 0.9x
 ```
 
 ## duckstation-144 — Order struct fields so hot ones stay in short-offset range
@@ -1042,6 +1313,62 @@ read += n
 if read >= size: read -= size
 ```
 
+## duckstation-164 — Don't restart render passes for clears or unchanged targets
+
+### Generic form
+Before:
+```text
+function clear_target(g, t, color):
+    end_pass(g)
+    begin_pass(g, t, CLEAR, color)     // a tile based GPU writes everything to memory and reads it back
+function set_target(g, t):
+    end_pass(g)
+    begin_pass(g, t, LOAD, none)
+```
+After:
+```text
+function clear_target(g, t, color):
+    if g.target == t:
+        clear_inside_pass(g, color)      // g.target: none outside of a pass
+    else:
+        if g.target != none:
+            end_pass(g)
+        begin_pass(g, t, CLEAR, color)
+        g.target = t
+function set_target(g, t):
+    if g.target == t:
+        return
+    if g.target != none:
+        end_pass(g)
+    begin_pass(g, t, LOAD, none)
+    g.target = t
+// counted, 40% of the calls name the target that is already set: 2.5x fewer passes
+// a copy from the target, or a barrier, still has to end the pass: set g.target to none there
+```
+
+## duckstation-165 — Track dirty regions finely to avoid unnecessary syncs and copies
+
+### Generic form
+Before:
+```text
+function before_read(g, page):           // page: 256 x 256, the draw reads something in there
+    if g.dirty != none and overlaps(g.dirty, page):      // one rectangle for all kinds of writes
+        sync(g)
+        g.dirty = none
+```
+After:
+```text
+function before_read(g, r):              // r: from the smallest to the largest coordinate really used
+    if g.drawn != none and overlaps(g.drawn, r):
+        sync_drawn(g)
+        g.drawn = none
+    if g.uploaded != none and overlaps(g.uploaded, r):
+        sync_uploaded(g)
+        g.uploaded = none
+// counted, draws on the left, some uploads on the right, reads of 20 x 20 on the right: 2.2x fewer
+// syncs
+```
+
 ## duckstation-171 — Prune variant permutations that can never be used
 
 ### Generic form
@@ -1083,6 +1410,32 @@ else:
   recordCopy(staging -> buffer at offset)
   buffer.lastUseAge = currentAge
 // every recorded command that uses the buffer sets lastUseAge
+```
+
+## duckstation-174 — Cull primitives on the CPU before they reach the batch
+
+### Generic form
+Before:
+```text
+function add_triangle(q, t, clip):
+    append(q.vertices, convert(t.a))
+    append(q.vertices, convert(t.b))
+    append(q.vertices, convert(t.c))
+```
+After:
+```text
+function add_triangle(q, t, clip):       // clip: x0..x1, y0..y1, ends left out
+    x0 = max(min(t.a.x, t.b.x, t.c.x), clip.x0)
+    x1 = min(max(t.a.x, t.b.x, t.c.x) + 1, clip.x1)
+    y0 = max(min(t.a.y, t.b.y, t.c.y), clip.y0)
+    y1 = min(max(t.a.y, t.b.y, t.c.y) + 1, clip.y1)
+    if x0 >= x1 or y0 >= y1:
+        return                           // no pixel of it can be seen
+    append(q.vertices, convert(t.a))
+    append(q.vertices, convert(t.b))
+    append(q.vertices, convert(t.c))
+    q.pixels += (x1 - x0) * (y1 - y0)    // the same box serves for the cost estimate
+// counted, 71% of the triangles outside of the clip area: 3.4x fewer vertices
 ```
 
 ## duckstation-179 — Size and share buffers by actual need, not worst case
@@ -1384,6 +1737,30 @@ function trim(cache, budget):
         cache.remove(key)
 // 1,000 entries: 5-6x when 8 go, 94-110x when 200 go; 20,000 entries and 2,000 victims: 580-680x
 // 0.7-0.8x when a single entry goes: trim below the budget, so that a pass evicts several
+```
+
+## duckstation-210 — Compare batch-break keys against current state, not derived copies
+
+### Generic form
+Before:
+```text
+function set_window(q, w):
+    q.window = w                         // goes to the uniforms with the next draw
+function add(q, d):
+    if q.uniforms.window != q.window:    // the old value stays there until something is drawn
+        flush(q)                         // so a change splits the batch twice
+    append(q.items, d)
+```
+After:
+```text
+function set_window(q, w):
+    q.window = w
+function add(q, d):                      // q.key: what the open batch was started with
+    if q.key != q.window:
+        flush(q)
+        q.key = q.window
+    append(q.items, d)
+// counted, 1,000 items, a change every 50: 20 batches instead of 39
 ```
 
 ## duckstation-216 — Reset only the used prefix of a large buffer
@@ -1952,6 +2329,55 @@ function poll(state, input):
 // set state.output = none whenever state.saved changes
 ```
 
+## duckstation-252 — Keep a small dedicated buffer for per-draw constants
+
+### Generic form
+Before:
+```text
+function draw_with(g, c):                // c: 32 bytes for this draw alone
+    at = reserve(g.ring, 32, 256)        // the binding must start at a multiple of 256
+    copy_into(g.ring, at, c)
+    bind_uniforms(at)
+    draw(g)
+```
+After:
+```text
+function draw_with(g, c):
+    if not same(g.pushed, c):            // starts as none; also none after a change of the layout
+        push_constants(c)                // goes into the command buffer: at most 128 bytes everywhere
+        g.pushed = c
+    draw(g)
+// counted, 1,000 draws, half of them with the constants of the one before: 16,192 bytes instead of
+// 256,000, and no binding to change
+```
+
+## duckstation-253 — Do the CPU work before blocking on a fence, when it's safe
+
+### Generic form
+Before:
+```text
+function next_frame(g):
+    wait_fence(g.frames[g.at])           // the CPU does nothing meanwhile
+    g.at = (g.at + 1) % len(g.frames)
+    if not is_done(g.frames[g.at]):
+        wait_fence(g.frames[g.at])
+    prepare(g.frames[g.at])
+```
+After:
+```text
+function next_frame(g):
+    sent = g.frames[g.at]                // this one must be done before we go on
+    g.at = (g.at + 1) % len(g.frames)
+    free = g.frames[g.at]
+    if is_done(free):
+        prepare(free)                    // while the GPU is still busy with sent
+        wait_fence(sent)
+    else:
+        wait_fence(sent)                 // it comes later in the queue, so free is then done as well
+        prepare(free)
+// simulated, GPU 10 ms, 2 ms to prepare, 3 ms other work: a frame takes 13 ms instead of 15
+```
+
 ## duckstation-260 — Defer startup work until first use, and make it thread-safe with call_once
 
 ### Generic form
@@ -2025,6 +2451,34 @@ function on_titles_changed(view, rows):
         view[r][TITLE] = measure(rows[r][TITLE])     // only the column that changed
 // 6x with 6 columns: the work falls to the share that changed
 // the event must name everything it touched; use the full reset for changes of unknown extent
+```
+
+## duckstation-268 — Poll inputs only when something consumes them
+
+### Generic form
+Before:
+```text
+function each_ms(s):
+    v = read_sensor()                    // nobody may be listening
+    for l in s.listeners:
+        l.handler(v)
+```
+After:
+```text
+function add_listener(s, l):
+    append(s.listeners, l)
+    if len(s.listeners) == 1:
+        start_polling(s)
+function remove_listener(s, l):
+    if contains(s.listeners, l):
+        remove(s.listeners, l)
+        if len(s.listeners) == 0:
+            stop_polling(s)
+function each_ms(s):                     // only while the polling runs
+    v = read_sensor()
+    for l in copy_of(s.listeners):       // a handler may remove itself
+        l.handler(v)
+// counted, a listener for a tenth of the time: 10x fewer reads
 ```
 
 ## duckstation-269 — Use a plain function pointer and inline payload for queued commands
@@ -2489,6 +2943,32 @@ function run(c, end):
 // loses (0.7x) with an event every 4 steps: the division costs more than the steps it saves
 ```
 
+## duckstation-316 — Specialize generated validation code on the data's size
+
+### Generic form
+Before:
+```text
+function same(a, b, n):
+    for i in 0..n:
+        if a[i] != b[i]:
+            return false
+    return true
+```
+After:
+```text
+function same(a, b, n):                  // n >= 16; W = 16 bytes for each compare; n is a constant here
+    i = 0
+    while i + W <= n:
+        if not equal_block(a, b, i):
+            return false
+        i += W
+    if i < n:
+        return equal_block(a, b, n - W)  // overlaps the block before: no loop for the rest
+    return true
+// below 16 bytes: compare whole words with constants in the code, and no second address is needed
+// counted, 16 to 256 bytes: 15x fewer compares, 1.7x fewer than blocks and single bytes for the rest
+```
+
 ## duckstation-322 — Don't take or retake locks you don't need
 
 ### Generic form
@@ -2574,6 +3054,32 @@ function play(ring, src):                    // len(src) <= MAX_BLOCK
 // the consumer must never see a write position ahead of the data
 ```
 
+## duckstation-327 — Track a dirty rectangle so clears and copies cover only what changed
+
+### Generic form
+Before:
+```text
+function end_frame(t):
+    copy_rect(t, FULL)                   // the whole surface, for a few small changes
+    clear_rect(t, FULL)
+```
+After:
+```text
+function note_write(t, r):               // t.dirty starts as none
+    if t.dirty == none:
+        t.dirty = r
+    else:
+        t.dirty = union(t.dirty, r)
+function end_frame(t):
+    if t.dirty == none:
+        return
+    copy_rect(t, t.dirty)
+    clear_rect(t, t.dirty)
+    t.dirty = none
+// counted, 8 small changes in a frame of 1,024 x 512: pixels copied: 61% of the whole when they are
+// scattered, 2.4% when close together; a merged list (pcsx2-273) 1.6% and 2.3%, in 6.9 and 1.1 calls
+```
+
 ## duckstation-331 — Coalesce many small scattered writes into a few block writes at load time
 
 ### Generic form
@@ -2597,6 +3103,148 @@ function apply_patch(mem, blocks):
     return mem
 // 3.9-8.0x when the writes form runs of 12
 // 0.7-0.8x when no two of them are neighbours
+```
+
+## duckstation-334 — Speculate the fast path and backpatch it to a slow call on the first fault
+
+### Generic form
+Before:
+```text
+function read(m, addr):
+    if m.is_ram_page[addr >> 12]:        // tested at every access
+        return m.ram[addr]
+    return device_read(m, addr)
+```
+After:
+```text
+function read(m, site, addr):            // site: this one instruction in the generated code
+    if site.slow:                        // not a test: the jump was written into the code by on_fault
+        return device_read(m, addr)
+    return load_or_fault(m, site, addr)  // one machine instruction; all else is not mapped
+function on_fault(m, site, addr):        // from the signal handler
+    if site.known == false:
+        crash()                          // not one of ours: a real error
+    site.slow = true                     // for good, even if it also meets RAM
+    return device_read(m, addr)
+// simulated, 3% of the places meet a device: 2.5x fewer steps, a fault counted as 3,000
+// device_read must also serve RAM; needs address space for the whole guest and space for the jump
+```
+
+## duckstation-335 — Detect self-modifying code with page protection, and fall back to checksums for hot pages
+
+### Generic form
+Before:
+```text
+function on_fault(m, p, a, v):           // a store to a page that is read-only because of code
+    discard_blocks_in(m, p)
+    protect(p, READ_WRITE)
+    store_or_fault(m, a, v)
+function enter_block(m, b):
+    return b.valid
+```
+After:
+```text
+function on_fault(m, p, a, v):
+    discard_blocks_in(m, p)
+    protect(p, READ_WRITE)
+    store_or_fault(m, a, v)
+    if m.now - m.first_fault[p] > WINDOW:                // first_fault, faults: 0 at first
+        m.first_fault[p] = m.now
+        m.faults[p] = 0
+    m.faults[p] += 1
+    if m.faults[p] > 4:
+        m.checked[p] = true              // on_compiled: a checked page is not protected again
+function enter_block(m, b):
+    if m.checked[b.page] and b.valid:    // decided when the block is compiled
+        b.valid = same(m.mem[b.start..b.end], b.copy)
+    return b.valid
+// simulated, a fault 3,000 steps, a compile 500: data next to code written all the time: 120,268 steps
+// instead of 41.0 million, against 5.0 million with a test at every store; no such pages: the same
+// as protection alone
+// a page that stays quiet for long may be protected again
+```
+
+## duckstation-336 — Chain translated blocks with direct jumps, and keep a reverse map to unpatch them
+
+### Generic form
+Before:
+```text
+function end_of_block(m, target):
+    m.pc = target
+    return                               // to the dispatcher: a lookup and an indirect jump each time
+```
+After:
+```text
+function add_exit(cache, site, target):  // site: address of the jump instruction in the code
+    if cache.links[target] == none:
+        cache.links[target] = []
+    append(cache.links[target], site)
+    if cache.blocks[target] == none:
+        patch_jump(site, COMPILE_STUB)
+    else:
+        patch_jump(site, cache.blocks[target].code)
+function on_compiled(cache, b):
+    cache.blocks[b.start] = b
+    if cache.links[b.start] != none:
+        for site in cache.links[b.start]:
+            patch_jump(site, b.code)
+function on_discard(cache, b):           // the links stay: they are needed when it is compiled again
+    remove(cache.blocks, b.start)
+    if cache.links[b.start] != none:
+        for site in cache.links[b.start]:
+            patch_jump(site, COMPILE_STUB)
+// counted, a program of 200 blocks, 100,000 blocks run: 219 visits to the dispatcher instead of
+// 100,000;
+// 736 jumps patched and none compiled again, where dolphin-120 compiles 197 blocks again
+// needs jumps that can be rewritten in place, and a test of the time budget in each block
+```
+
+## duckstation-337 — Allocate registers in a single pass, with constant propagation and LRU eviction
+
+### Generic form
+Before:
+```text
+function compile(block):                 // HOST: machine registers that may be used, at least 3
+    for ins in block:
+        n = 0
+        for r in ins.reads:
+            emit_load(n, r)              // from the state in memory, every time
+            n += 1
+        emit_op(ins)
+        for r in ins.writes:
+            emit_store(0, r)
+```
+After:
+```text
+function compile(block, slots):          // slots: HOST entries {n, reg: none, dirty: false, used: -1}
+    for i in 0..len(block):
+        for r in block[i].reads:
+            use_slot(slots, r, i, true)
+        for r in block[i].writes:
+            use_slot(slots, r, i, false).dirty = true
+        emit_op(block[i])
+    for s in slots:
+        if s.dirty:
+            emit_store(s.n, s.reg)       // what follows the block reads the state in memory
+            s.dirty = false
+function use_slot(slots, r, i, load_it):
+    v = slots[0]
+    for s in slots:
+        if s.reg == r:
+            s.used = i
+            return s
+        if s.used < v.used:              // the one used longest ago; those of this instruction have i
+            v = s
+    if v.dirty:
+        emit_store(v.n, v.reg)
+    v.reg = r
+    v.dirty = false
+    v.used = i
+    if load_it:
+        emit_load(v.n, r)
+    return v
+// counted, blocks of 40 instructions, 6 registers for 16 guest registers: 1.7x fewer loads and stores
+// an instruction that can fail needs the dirty values stored on its way out
 ```
 
 ## duckstation-338 — Place the JIT code buffer near the executable so calls stay short

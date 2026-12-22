@@ -1,4 +1,4 @@
-# Lens: observability (179 techniques)
+# Lens: observability (178 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -120,7 +120,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-191 | Run a fixed benchmark suite continuously to catch regressions | Maintain a fixed set of benchmarks run on every change (or release), compare CPU profiles between versions to locate regressions, and remove sources of noise such as code-layout effects. (also: TigerBeetle)
 - redis-192 | Build always-on latency attribution into the system | Record what made a request or loop iteration slow, cheaply enough to leave on: a bounded log of slow operations, per-source latency time series, a watchdog that captures a stack when the loop stalls, and…
 - redis-193 | Expose the internal signals that tuning decisions depend on | Surface the metrics that tell operators which budget or knob to change: real allocator fragmentation vs RSS, fork time and copy-on-write size, how often a background job hits its CPU cap, per-subsystem and…
-- redis-194 | Make measurement cheaper than the thing it measures | Expensive metrics should be sampled on a timer, estimated from samples, maintained in small rolling windows, or throttled to a fixed fraction of CPU.
+- redis-194 | Make measurement cheaper than the thing it measures | Expensive metrics should be sampled on a timer, estimated from samples, maintained in small rolling windows, or throttled to a fixed fraction of CPU. (also: RocksDB)
 - redis-195 | Choose thresholds with simulators and parameter sweeps, not guesses | For algorithmic knobs (eviction policy, node size, prefetch distance, SIMD cutoffs, batch gates), build a workload simulator or benchmark and sweep the parameter on target hardware, then pick the knee. (also: simdutf)
 - redis-196 | Ship self-diagnosis for the environment, not just the program | Many latency problems come from the platform: hypervisor scheduling jitter, huge pages, a slow clocksource.
 - redis-197 | Compute all requested percentiles in one pass over the histogram | Sort the requested percentiles, convert them to target cumulative counts, and walk the histogram once, filling each result as the running total crosses its target, instead of one generic iterator pass per…
@@ -128,7 +128,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-183 | Build workload-specific, low-noise benchmarks and add a workload whenever a new trade-off appears | Keep a configurable benchmark harness covering the workloads that matter (fill, random and sequential read, scan while writing). (also: curl)
 - rocksdb-184 | Treat performance regressions as bugs: detect, bisect and fix at the root | Compare every release and refactor against a baseline. (also: zstd, DuckDB)
 - rocksdb-187 | Keep counters per thread or per core and sum them on read | Writes go to an uncontended per-thread or per-core slot, and readers fold over all slots. (also: H2O, Folly, oneTBB)
-- rocksdb-188 | Collect expensive statistics in the background, tolerate staleness, and never under the main lock | Metrics that need a scan (cache contents, memory usage) should be computed periodically or on a budget and served stale.
 - rocksdb-189 | Keep test and debug instrumentation cheap enough that tests stay representative | Test hooks, sync points and debug assertions on hot paths must cost almost nothing when inactive.
 - rocksdb-190 | Revisit defaults with measurements: defaults are performance features | Most users never change defaults, so periodically re-benchmark them against current hardware and workloads, and promote options proven in production.
 - seastar-153 | Detect event-loop stalls cheaply, and capture where they happen | Arm a timer at the stall threshold, rearm it lazily, measure thread CPU time, and on firing record a backtrace (including kernel stacks) of whatever is running.

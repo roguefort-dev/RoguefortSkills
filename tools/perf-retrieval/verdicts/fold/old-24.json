@@ -1,0 +1,127 @@
+[
+ {
+  "dup": "pcsx2-287",
+  "canonical": "duckstation-135",
+  "why": "backward liveness, dropped dead values and folded constants"
+ },
+ {
+  "dup": "pcsx2-244",
+  "canonical": "duckstation-021",
+  "why": "guest registers stay in host registers for the block"
+ },
+ {
+  "dup": "duckstation-094",
+  "canonical": "ppsspp-220",
+  "why": "same technique"
+ },
+ {
+  "dup": "duckstation-071",
+  "canonical": "dolphin-123",
+  "why": "compare with the state already set, skip the call"
+ },
+ {
+  "dup": "flycast-218",
+  "canonical": "dolphin-123",
+  "why": "compare with the state already set, skip the call",
+  "note": "Generate object names in batches instead of one call for each object."
+ },
+ {
+  "dup": "pcsx2-033",
+  "canonical": "dolphin-123",
+  "why": "compare with the state already set, skip the call"
+ },
+ {
+  "dup": "ppsspp-066",
+  "canonical": "dolphin-123",
+  "why": "compare with the state already set, skip the call",
+  "note": "With sets of attributes, apply only the difference between the old and the new set."
+ },
+ {
+  "dup": "dolphin-020",
+  "canonical": "ppsspp-003",
+  "why": "neighbouring draws with equal state become one draw"
+ },
+ {
+  "dup": "ppsspp-147",
+  "canonical": "duckstation-002",
+  "why": "same technique"
+ },
+ {
+  "dup": "melonds-146",
+  "canonical": "mgba-122",
+  "why": "same technique"
+ },
+ {
+  "dup": "duckstation-251",
+  "canonical": "duckstation-164",
+  "why": "same technique"
+ },
+ {
+  "dup": "pcsx2-156",
+  "canonical": "duckstation-327",
+  "why": "one dirty rectangle bounds what is transferred"
+ },
+ {
+  "dup": "pcsx2-149",
+  "canonical": "duckstation-007",
+  "why": "same technique"
+ },
+ {
+  "dup": "dolphin-216",
+  "canonical": "pcsx2-272",
+  "why": "same technique"
+ },
+ {
+  "dup": "ppsspp-030",
+  "canonical": "mesen2-107",
+  "why": "same technique"
+ },
+ {
+  "dup": "duckstation-206",
+  "canonical": "dolphin-273",
+  "why": "same technique"
+ },
+ {
+  "dup": "snes9x-082",
+  "canonical": "melonds-110",
+  "why": "same technique"
+ },
+ {
+  "dup": "mesen2-114",
+  "canonical": "mesen2-039",
+  "why": "same technique"
+ },
+ {
+  "dup": "ppsspp-045",
+  "canonical": "mesen2-112",
+  "why": "same technique",
+  "note": "Reserve the capacity before the first element is added."
+ },
+ {
+  "dup": "snes9x-020",
+  "canonical": "duckstation-257",
+  "why": "change the live handle instead of creating it again"
+ },
+ {
+  "dup": "mesen2-158",
+  "canonical": "mesen2-126",
+  "why": "specialized function behind a pointer, set when the setting changes"
+ },
+ {
+  "dup": "ppsspp-289",
+  "canonical": "mesen2-126",
+  "why": "specialized function behind a pointer, set when the setting changes",
+  "note": "For many settings: pack them into one number and select by it."
+ },
+ {
+  "dup": "dolphin-021",
+  "canonical": "ppsspp-033",
+  "why": "neighbouring slots go into one upload call"
+ },
+ {
+  "dup": "rocksdb-188",
+  "canonical": "redis-194",
+  "why": "expensive statistics come from a timer and may be old",
+  "note": "Do not collect them under the main lock, and leave out what has not changed."
+ }
+]

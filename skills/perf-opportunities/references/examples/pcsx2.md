@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (109 cards)
+# Before/after examples for pcsx2 cards (126 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -214,6 +214,31 @@ function same_key(a, b):
 // 256-bit: 5.3-6.6x when keys differ early, 2.5-5.3x when they differ at the end
 // 128-bit: 3.7-4.8x and 1.4-2.6x. A library compare of 160 bytes: 1.2-1.5x
 // padding bytes must be zeroed
+```
+
+## pcsx2-020 — Propagate constants to turn indirect jumps into direct branches
+
+### Generic form
+Before:
+```text
+function emit_jump_register(c, r):
+    emit(c, "find block by address in", r)               // a lookup and an indirect jump
+```
+After:
+```text
+function emit_jump_register(c, r):
+    if c.known[r] != none:               // set by constant operations before, in this block
+        link_exit(c, c.known[r])         // a direct jump, like a normal branch
+    else:
+        emit(c, "find block by address in", r)
+function note_write(c, ins):
+    if ins.op == LOAD_CONSTANT:
+        c.known[ins.dst] = ins.value
+    else if ins.op == ADD_CONSTANT and c.known[ins.src] != none:
+        c.known[ins.dst] = (c.known[ins.src] + ins.value) & 0xffffffff
+    else:
+        c.known[ins.dst] = none
+// counted, 60% of the targets are put together in the same block: 2.2x fewer lookups
 ```
 
 ## pcsx2-021 — Use one shared arena instead of fixed per-tenant partitions
@@ -559,6 +584,31 @@ function translate(block):
 // keep the mapping from old to new positions if jumps can lead into the block
 ```
 
+## pcsx2-064 — Size a translation cache to the working set, and let it grow
+
+### Generic form
+Before:
+```text
+function room_for(c, size):
+    if c.used + size > c.size:
+        discard_all(c)
+        c.used = 0
+    c.used += size
+```
+After:
+```text
+function room_for(c, size):
+    if c.used + size > c.size:
+        if c.size * 2 <= MAX_SIZE and grow(c, c.size * 2):       // in place, in reserved addresses
+            c.size *= 2
+        else:
+            discard_all(c)
+            c.used = 0
+    c.used += size
+// counted, working set 1.5 times the first size, 50 rounds: 1,500 blocks compiled instead of 75,000
+// too large also costs: more pages and instruction cache misses, so start with a usual size
+```
+
 ## pcsx2-065 — Bucket a cache by its lookup key and keep a last-hit shortcut
 
 ### Generic form
@@ -605,6 +655,40 @@ function same_key(a, b):
 // not for fields with several encodings of one value (floating-point zero, padding)
 ```
 
+## pcsx2-073 — Stop compiling at an invalid instruction to avoid recompile loops
+
+### Generic form
+Before:
+```text
+function get_block(cache, pc):
+    if cache.blocks[pc] == none:
+        b = translate(pc)                // none if an instruction in it is not valid
+        if b == none:
+            return none                  // and the same work again at the next visit
+        cache.blocks[pc] = b
+    return cache.blocks[pc]
+```
+After:
+```text
+function get_block(cache, pc):
+    if cache.blocks[pc] == none:
+        cache.blocks[pc] = translate_up_to_error(pc)
+    return cache.blocks[pc]
+function translate_up_to_error(pc):
+    ops = []
+    while true:
+        i = decode(pc)
+        if not i.valid:
+            append(ops, {op: REPORT_ERROR, at: pc})      // only if it is ever reached
+            return ops
+        append(ops, i)
+        if i.is_jump:
+            return ops
+        pc += 1
+// counted, a block that is visited 1,000 times and always left before the error: 1 translation, not
+// 1,000
+```
+
 ## pcsx2-075 — Bulk-load records into preallocated blocks with a pre-sized index, off the startup path
 
 ### Generic form
@@ -628,6 +712,36 @@ function load(records):
         items.append(r.body)
     return (items, index)
 // 2.2-2.4x for 100 records of 48 bytes, 2.2-2.7x for 10,000, 1.8x for 1,000,000
+```
+
+## pcsx2-082 — Age out idle pooled resources
+
+### Generic form
+Before:
+```text
+function give_back(p, t):
+    append(p.idle, t)                    // kept for ever: a peak in use is never given back
+```
+After:
+```text
+function give_back(p, t):
+    t.last_used = p.tick
+    append(p.idle, t)                    // so the oldest are in front; take from the end
+    p.bytes += t.size
+function each_frame(p):
+    p.tick += 1
+    while len(p.idle) > 0 and p.bytes > SOFT_LIMIT:
+        t = p.idle[0]
+        if p.tick - t.last_used < MIN_AGE:
+            return                       // all others are younger
+        remove(p.idle, t)
+        p.bytes -= t.size
+        destroy(t)
+function take(p):
+    t = pop(p.idle)                      // the caller has checked that there is one
+    p.bytes -= t.size
+    return t
+// simulated, a peak of 400 MB, later 40 MB in use, SOFT_LIMIT 64 MB: 64 MB kept instead of 400
 ```
 
 ## pcsx2-086 — Derive repeated outputs by copying, not recomputing
@@ -1065,6 +1179,32 @@ function set_source_busy(ch, busy, now): // everything that changes it goes thro
         schedule(ch, now)
 // simulated, busy for 1,000-20,000 cycles: 2 events instead of 1,377, and the copy starts at once
 // a reset must clear waiting, and a saved state has to contain it
+```
+
+## pcsx2-124 — Index shared vertices instead of duplicating them
+
+### Generic form
+Before:
+```text
+function add_fan(out, v):                // triangles that all share v[0]
+    for i in 2..len(v):
+        append(out.vertices, v[0])
+        append(out.vertices, v[i - 1])   // each corner is converted and copied up to 3 times
+        append(out.vertices, v[i])
+```
+After:
+```text
+function add_fan(out, v):
+    if len(v) < 3:
+        return
+    base = len(out.vertices)
+    extend(out.vertices, v)              // each corner once
+    for i in 2..len(v):
+        append(out.index, base)
+        append(out.index, base + i - 1)
+        append(out.index, base + i)
+// counted, fans of 4 to 12 corners, 32 bytes for a vertex and 4 for an index: 1.8x fewer bytes
+// 16 bit indices are enough up to 65,536 vertices in one draw call
 ```
 
 ## pcsx2-125 — One large read instead of a read and seek per record
@@ -1739,6 +1879,30 @@ for e in index:
     if e.key == key: return e.pointer  // only the match is dereferenced
 ```
 
+## pcsx2-204 — Don't switch contexts for slices too small to do useful work
+
+### Generic form
+Before:
+```text
+function sync_to(p, now):                // p: the second processor
+    if p.time < now:
+        enter(p)                         // saves and loads registers: a fixed cost
+        run_until(p, now)
+        leave(p)
+```
+After:
+```text
+function sync_to(p, now, must):          // must: the caller looks at p's state
+    need = p.next_cost                 // what the next block takes, written when p was left; 0 at first
+    if now - p.time < max(need, SLICE) and not must:
+        return                           // it stays behind for a moment
+    if p.time < now:
+        enter(p)
+        run_until(p, now)
+        leave(p)
+// counted, called every 3 cycles, SLICE is 16: 3.0x fewer entries, never more than 15 cycles behind
+```
+
 ## pcsx2-207 — Semaphores with a userspace fast path
 
 ### Generic form
@@ -1836,6 +2000,28 @@ function convert(source, sink):
         left -= len(chunk)
 // 3.8-5.3x for 8 MB from memory to memory, most of it page faults of the big buffer
 // real files: use chunks large enough that system calls do not dominate
+```
+
+## pcsx2-223 — Issue barriers only when a shader reads what it writes
+
+### Generic form
+Before:
+```text
+function draw(g, d):
+    barrier(g)                           // the shader might read what was just drawn
+    submit_draw(d)
+```
+After:
+```text
+function draw(g, d):
+    reads = d.blend == IN_SHADER or d.tests_target_alpha or d.texture == g.target
+    if reads and g.drawn_since_barrier:
+        barrier(g)
+        g.drawn_since_barrier = false
+    submit_draw(d)
+    g.drawn_since_barrier = true
+// counted, 1 in 10 draws reads the target: 91 barriers for 1,000 draws instead of 1,000
+// primitives of one draw that overlap each other still need a barrier in between, or framebuffer fetch
 ```
 
 ## pcsx2-226 — Persist compiled shader binaries keyed by source hash
@@ -1958,6 +2144,124 @@ function copy_rows(dst, dst_stride, src, src_stride, width, rows):
 // loses for spans of 2 MB and more on the Windows C library: 0.45-0.6x of 4 KB row copies
 ```
 
+## pcsx2-245 — Preload a block's operands into free registers at entry
+
+### Generic form
+Before:
+```text
+function compile(block, slots):
+    for i in 0..len(block):
+        for r in block[i].reads:
+            ensure_loaded(slots, r)      // the load lands right before its first use
+        emit_op(block[i])
+```
+After:
+```text
+function compile(block, slots):
+    preload(block, slots)
+    for i in 0..len(block):
+        for r in block[i].reads:
+            ensure_loaded(slots, r)
+        emit_op(block[i])
+function preload(block, slots):
+    left = count_free(slots)             // only free ones: nothing is evicted for a guess
+    written = []
+    for i in 0..len(block):
+        for r in block[i].reads:
+            if left == 0:
+                return
+            if not contains(written, r) and not is_loaded(slots, r):
+                ensure_loaded(slots, r)
+                left -= 1
+        extend(written, block[i].writes) // later reads get the new value: nothing to load
+// counted, the same number of loads; simulated with 4 cycles for a load and one instruction per cycle:
+// 16.4 instead of 25.9 cycles for a block of 12 instructions
+// a block that is often left early loads values that it does not need
+```
+
+## pcsx2-247 — Specialize instructions whose source is a hardwired zero register
+
+### Generic form
+Before:
+```text
+function emit_add(d, a, b):              // register 0 of the guest always reads as 0
+    emit("load", T0, a)
+    emit("load", T1, b)
+    emit("add", T0, T1)
+    emit("store", d, T0)
+```
+After:
+```text
+function emit_add(d, a, b):
+    if d == 0:
+        return                           // writes to it are lost
+    if a == 0 and b == 0:
+        emit("store constant", d, 0)
+    else if a == 0 or b == 0:
+        emit("load", T0, a + b)          // the other one: a plain copy
+        emit("store", d, T0)
+    else:
+        emit("load", T0, a)
+        emit("load", T1, b)
+        emit("add", T0, T1)
+        emit("store", d, T0)
+// counted, 1 in 3 operands is register 0: 2.2x fewer instructions
+// not for forms that can raise an overflow, or loads: a load to register 0 still touches the address
+```
+
+## pcsx2-249 — Skip a mode-register reload when the mode is unchanged
+
+### Generic form
+Before:
+```text
+function emit_with_mode(c, mode, op):
+    emit(c, "set mode", mode)            // tens of cycles
+    emit(c, op)
+    emit(c, "set mode", USUAL)
+```
+After:
+```text
+function emit_with_mode(c, mode, op):    // c.mode: the mode at this place in the code
+    if c.mode != mode:
+        emit(c, "set mode", mode)
+        c.mode = mode
+    emit(c, op)
+function end_block(c):                   // also before calls and side exits
+    if c.mode != USUAL:
+        emit(c, "set mode", USUAL)
+        c.mode = USUAL                   // the next block starts with it
+// counted, 1 in 3 operations needs another mode, often several in a row: 3.1x fewer switches
+```
+
+## pcsx2-251 — Fast-forward idle countdown loops to the next event
+
+### Generic form
+Before:
+```text
+function run_countdown(m, until):        // the guest's loop: n = n - 1; jump back if n is not 0
+    while m.time < until:
+        m.n = (m.n - 1) & 0xffffffff
+        m.time += LOOP_TIME
+        if m.n == 0:
+            m.pc += LOOP_SIZE
+            return
+```
+After:
+```text
+function run_countdown(m, until):        // the loop has no other effect: checked when it is compiled
+    if m.time >= until:
+        return
+    left = m.n
+    if left == 0:
+        left = 0x100000000               // 0 wraps round first
+    k = min(left, ceil((until - m.time) / LOOP_TIME))
+    m.n = (m.n - k) & 0xffffffff
+    m.time += k * LOOP_TIME
+    if k == left:
+        m.pc += LOOP_SIZE
+// counted: 1 step instead of up to 900 for each time slice, the same end state
+```
+
 ## pcsx2-252 — Inline a rare-case check as a branchless compare
 
 ### Generic form
@@ -2014,6 +2318,32 @@ function to_int32(x):                        // x is not NaN
     return convert(x) xor (0 - too_big)      // flips all bits of MIN_INT32: MAX_INT32
 // 1.23-1.4x for values out of range half of the time
 // true for x86; other processors clamp both sides already, and some languages leave the case undefined
+```
+
+## pcsx2-258 — Skip work at compile time when masks make it dead
+
+### Generic form
+Before:
+```text
+function emit_blend(dst, src, write, fill):              // one bit for each of 4 lanes
+    emit("load", T0, src)
+    emit("blend constant", T0, fill)
+    emit("blend into", dst, T0, write)
+```
+After:
+```text
+function emit_blend(dst, src, write, fill):              // both masks are known here
+    if write == 0:
+        return                           // nothing is changed
+    if (write & ~fill & 15) != 0:        // some lane that is written comes from src
+        emit("load", T0, src)
+    if (write & fill) != 0:
+        emit("blend constant", T0, fill)
+    if write == 15:
+        emit("store", dst, T0)
+    else:
+        emit("blend into", dst, T0, write)
+// counted, all pairs of masks: 1.3x fewer instructions; where src can fault the load must stay
 ```
 
 ## pcsx2-259 — Replace a memory mask constant with a register blend
@@ -2208,6 +2538,133 @@ function parse(text):
             here = there
 // 1.35-1.4x with three letters at random; nearer to 2x the fewer matches are taken
 // if longest_match also updates tables, a skipped call must still make that update
+```
+
+## pcsx2-269 — Keep several batches open and resume the one that matches
+
+### Generic form
+Before:
+```text
+function add_draw(q, d):                 // one open batch
+    if q.key != d.key:
+        flush(q)
+        q.key = d.key
+    extend(q.vertices, d.vertices)
+```
+After:
+```text
+function add_draw(q, d):                 // q.open: up to 4 batches {key, vertices, box}, oldest first
+    hit = none
+    for b in q.open:
+        if b.key == d.key:
+            hit = b
+        else if hit != none and overlaps(b.box, d.box):
+            hit = none                   // a later batch touches the same pixels: the order counts
+    if hit == none:
+        for b in q.open:
+            if b.key == d.key:           // two with one key would be mixed up
+                flush_all(q)
+                break
+        if len(q.open) == 4:
+            flush_all(q)
+        hit = {key: d.key, vertices: [], box: EMPTY_BOX}
+        append(q.open, hit)
+    extend(hit.vertices, d.vertices)
+    hit.box = union(hit.box, d.box)
+function flush_all(q):
+    for b in q.open:
+        set_state(b.key)
+        draw(b.vertices)
+    clear(q.open)
+// counted, 1,000 small draws with 6 keys in random order: 560 batches instead of 839
+// sorting everything (melonds-109) gives 6, but only where the order does not matter at all
+```
+
+## pcsx2-272 — Pipeline GPU readback and encoding across frames and threads
+
+### Generic form
+Before:
+```text
+function capture(g, frame):
+    start_copy(frame.image, g.staging)
+    wait_for_gpu(g.staging)              // everything stops until the GPU has caught up
+    encode(map_memory(g.staging), frame.id)
+```
+After:
+```text
+function capture(g, frame):              // g.ring: N entries {buffer, id: none}; g.at starts as 0
+    e = g.ring[g.at % N]
+    if e.id != none:                     // N frames old: done by now, so the wait is short
+        wait_for_gpu(e.buffer)
+        encode(map_memory(e.buffer), e.id)               // or copy it out for another thread
+    start_copy(frame.image, e.buffer)
+    e.id = frame.id
+    g.at += 1
+function finish(g):                      // the last N frames are still under way
+    for k in 0..N:
+        e = g.ring[(g.at + k) % N]       // oldest first
+        if e.id != none:
+            wait_for_gpu(e.buffer)
+            encode(map_memory(e.buffer), e.id)
+            e.id = none
+// simulated, the GPU works one frame behind, N = 3: 2.0x more frames in the same time
+// the picture comes N frames later: not for a value that is needed at once
+```
+
+## pcsx2-273 — Merge dirty rectangles into fewer uploads
+
+### Generic form
+Before:
+```text
+function upload_changes(t):              // t.dirty: rectangles in the order of the writes
+    for r in t.dirty:
+        copy_rect(t, r)                  // many calls, and pixels that several of them cover
+    clear(t.dirty)
+```
+After:
+```text
+function upload_changes(t):
+    out = []
+    for r in t.dirty:
+        n = r
+        k = 0
+        while k < len(out):
+            u = union(n, out[k])
+            if area(u) <= area(n) + area(out[k]) + CALL_COST:    // in pixels, e.g. 4,096
+                n = u
+                remove(out, out[k])
+                k = 0                    // the larger one may now meet others
+            else:
+                k += 1
+        append(out, n)
+    for r in out:
+        copy_rect(t, r)                  // reads the newest pixels, so the order does not matter
+    clear(t.dirty)
+// counted, 8 small changes, scattered / close together: 6.9 / 1.1 calls instead of 8,
+// 1.6% / 2.3% of the pixels; one rectangle around all (duckstation-327): 1 call, 61% / 2.4%
+```
+
+## pcsx2-274 — Prove no overlap before paying for a hazard copy or barrier
+
+### Generic form
+Before:
+```text
+function draw_with_feedback(g, d):       // d reads from the image that it draws into
+    copy_image(g.target, g.temp)
+    d.source = g.temp
+    submit_draw(d)
+```
+After:
+```text
+function draw_with_feedback(g, d):       // reads: every pixel that filtering can touch, so 1 more
+    r = grow(d.read_box, 1)
+    if overlaps(r, d.write_box):
+        c = intersect(r, FULL)
+        copy_rect(g.target, g.temp, c)   // only what is read
+        d.source = g.temp
+    submit_draw(d)                       // no overlap: nothing that it reads can change
+// counted, random boxes, 18% of them overlap: 104x fewer pixels copied
+// needs an interface that allows this when the areas do not meet; some always want a barrier
 ```
 
 ## pcsx2-278 — Lay out filter coefficients for SIMD multiply-add
@@ -2461,4 +2918,33 @@ function touched(surfaces, by_page, at, size):        // by_page[p]: ranges that
     return out
 // 23-76x for writes of 64 bytes among 2,000 ranges in 4 MB
 // 0.03-0.09x for one write that covers everything
+```
+
+## pcsx2-298 — Cache pipeline objects under a packed state selector
+
+### Generic form
+Before:
+```text
+function get_pipeline(c, s):
+    for p in c.list:
+        if p.shader == s.shader and p.blend == s.blend and p.depth == s.depth and p.format == s.format:
+            return p.object
+    o = create_pipeline(s)
+    append(c.list, {shader: s.shader, blend: s.blend, depth: s.depth, format: s.format, object: o})
+    return o
+```
+After:
+```text
+function get_pipeline(c, s):             // c.last_key starts as none
+    k = s.shader | (s.blend << 12) | (s.depth << 18) | (s.format << 22)          // each fits its field
+    if k == c.last_key:
+        return c.last
+    o = c.map[k]
+    if o == none:
+        o = create_pipeline(s)           // with the cache on disk that the interface offers
+        c.map[k] = o
+    c.last_key = k
+    c.last = o
+    return o
+// counted, 300 pipelines: 1 lookup instead of 149 comparisons of a whole state on average
 ```

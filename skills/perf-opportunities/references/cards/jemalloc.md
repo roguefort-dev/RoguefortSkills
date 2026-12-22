@@ -95,7 +95,7 @@ Lens: algorithms · Source: jemalloc
 Principle: In linked-structure splices, reorder the writes so a field you are about to overwrite holds the intermediate value, removing temporaries and type parameters.
 Why it is faster: Fewer live values and writes in a tiny hot primitive; in concurrent variants fewer writes also shrink the race window.
 Applies elsewhere: Native / systems: Intrusive list libraries, kernel `list_splice`. • Embedded: Ring-list primitives in RTOS queues.
-Watch out: micro-level; only worth it in primitives used everywhere, and needs tests for self-splice cases.
+Watch out: micro-level; only worth it in primitives used everywhere, and needs tests for self-splice cases. Measured: joining two lists with a field as the temporary against two local variables: 0.7-0.9x, also with -C target-cpu=native. The value is written and read back at once. Use it only where a macro has no way to declare a variable.
 Seen in jemalloc: c9d56cddf2 2020-04-01 `qr_meld` swaps the prev pointers first, then fixes `->next`, dropping a temporary.
 
 ### jemalloc-013 — Let callers supply what they know, and encode rare cases so a cheap test can rule them out without a lookup

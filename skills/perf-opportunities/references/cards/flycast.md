@@ -1,4 +1,4 @@
-# Flycast — technique cards (128)
+# Flycast — technique cards (127)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -985,14 +985,6 @@ Why it is faster: —
 Applies elsewhere: incremental backup through dirty-page tracking, GPU drivers tracking CPU writes to mapped buffers, browsers invalidating cached layout.
 Watch out: —
 Seen in Flycast: `VramLocks` is an array of per-page `std::vector<vram_block*>`. `VramLockedWriteOffset` invalidates every texture on the faulting page and unprotects it. `NeedsUpdate()` returns true if `dirty` is set or `palette_hash != pal_hash_16[tcw.PalSelect]`. `CollectCleanup` evicts textures that have been dirty for more than 120 frames. current code: core/rend/TexCache.cpp, core/rend/TexCache.h
-
-### flycast-218 — Shadow API state to skip redundant driver calls, and pool object names
-Lens: gpu-rendering · Source: Flycast
-Principle: Every GL call costs driver validation even when it changes nothing. Keep a CPU-side copy of the state and issue the call only on a real change. Generate texture names in batches rather than one at a time.
-Why it is faster: —
-Applies elsewhere: state trackers in bgfx and sokol, connection pools, ID preallocation in databases (sequence caching).
-Watch out: —
-Seen in Flycast: `GLCache::BindTexture` checks `if (texture != _texture)` before calling `glBindTexture`. The blend, depth, cull, program and capability setters do the same. `GenTexture()` refills with `glGenTextures(TEXTURE_ID_CACHE_SIZE /*32*/, _texture_ids)` and returns `_texture_ids[--_texture_cache_size]`. current code: core/rend/gles/glcache.h
 
 ### flycast-221 — Recompile a small program only when it changes, and skip it when empty
 Lens: jit-interpreters · Source: Flycast

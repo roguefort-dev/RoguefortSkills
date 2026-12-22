@@ -1,4 +1,4 @@
-# Lens: jit-interpreters (207 techniques)
+# Lens: jit-interpreters (206 techniques)
 
 Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches.
 
@@ -62,7 +62,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-333 | Specialise on known config at compile time, otherwise jump through a routine table | When a conversion is parameterised by a register that is usually constant, emit an inline specialised conversion when the value is known at compile time.
 - dolphin-334 | Describe handlers as data so a code generator can inline the simple ones | Instead of opaque callbacks, describe each device register as "constant", "direct pointer plus mask" or "complex function". (also: Flycast)
 - duckstation-019 | Link translated blocks to skip the dispatcher | Going back to a central dispatcher after every block means a hash lookup and an indirect branch.
-- duckstation-021 | Keep guest state in host registers and write it back lazily | A naive translator loads guest registers from memory and stores them back for every instruction.
+- duckstation-021 | Keep guest state in host registers and write it back lazily | A naive translator loads guest registers from memory and stores them back for every instruction. (also: PCSX2, Flycast)
 - duckstation-022 | Emit three-operand forms to avoid extra moves | On ISAs that have `op dst, src1, src2`, copying the left operand into the destination first wastes an instruction.
 - duckstation-024 | Pick the cheaper equivalent instruction | Several instruction sequences often compute the same thing with different latency, throughput, size or macro-fusion behaviour.
 - duckstation-047 | Write the hot dispatch loop in generated code | A C++ loop that calls into JIT code pays for a call frame, callee-saved register spills and an indirect return on every block. (also: Flycast)
@@ -76,7 +76,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-097 | Unroll checks whose trip count is known when the code is generated | If a loop's bounds are known when the code is generated, emit a straight-line sequence of specialized tests instead of calling a generic helper.
 - duckstation-098 | Order operations to keep fewer values live at once | Register pressure depends on how many values are live at the same time.
 - duckstation-130 | Dispatch through a two-level table of code pointers and link blocks directly | If every jump between compiled fragments goes through a hash-map lookup, the dispatcher becomes the bottleneck. (also: PCSX2)
-- duckstation-135 | Liveness-driven register allocation with constant propagation in a block compiler | A simple JIT loads guest registers from memory and stores them back on every instruction.
+- duckstation-135 | Liveness-driven register allocation with constant propagation in a block compiler | A simple JIT loads guest registers from memory and stores them back on every instruction. (also: PCSX2)
 - duckstation-136 | Prefer callee-saved registers for values that cross calls | If a long-lived value sits in a caller-saved register, every out-of-line helper call forces a spill and a reload around it. (also: ares)
 - duckstation-137 | Specialize compiled code on values observed at compile time | When you compile at run time, you can see the program's actual state.
 - duckstation-138 | Reorder instructions to remove pipeline-hazard bookkeeping | Architectural quirks such as branch delay slots force a naive translator to emit extra state handling.
@@ -157,7 +157,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-204 | Don't switch contexts for slices too small to do useful work | Entering and leaving a component (a JIT, a coroutine, a worker) has a fixed cost. (also: ares)
 - pcsx2-205 | Key compiled-code caches by the entry the code was compiled from | If the cache is indexed by where execution resumes rather than where the compiled unit starts, a resumed run misses and recompiles code it already has.
 - pcsx2-239 | Specialise generated kernels on per-batch constants | If a value is constant across a whole batch (every vertex has the same depth, say), compile or select a kernel variant that treats it as a constant.
-- pcsx2-244 | Keep guest registers in host registers for the life of a block | A JIT that loads each guest register from memory before every use and stores it after every write spends most of its time on memory traffic. (also: Flycast)
 - pcsx2-245 | Preload a block's operands into free registers at entry | If registers are free when a block starts, scan ahead and load the values the block will read into them up front.
 - pcsx2-246 | Replace emitted store sequences with one shared wide-copy routine | Emitting one immediate store per word to restore a state struct bloats every block that needs it.
 - pcsx2-247 | Specialize instructions whose source is a hardwired zero register | When an operand is architecturally always zero, the general instruction does wasted work.
@@ -185,7 +184,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-130 | Register allocator: discard dead values instead of writing them back | Spilling a register normally stores it to memory.
 - ppsspp-131 | Cache a derived host pointer in the register itself | If every memory access computes `base + guest_addr`, keep the register in "pointer form" by setting its upper bits to the base once.
 - ppsspp-192 | Emit the compact instruction encoding when operands fit | On ISAs with short encodings (RISC-V C, Thumb), have the code emitter pick the 16-bit form automatically whenever the registers and immediates fit.
-- ppsspp-220 | Fold constant branches and forward stores to loads in the IR | Two classic cleanup passes. If both operands of a conditional exit are known constants, the branch is always or never taken, so replace it with a jump or delete it. If a load reads the same address and width…
+- ppsspp-220 | Fold constant branches and forward stores to loads in the IR | Two classic cleanup passes. If both operands of a conditional exit are known constants, the branch is always or never taken, so replace it with a jump or delete it. If a load reads the same address and width… (also: DuckStation)
 - ppsspp-221 | Peephole-fuse common instruction pairs into one op | Look for adjacent instruction pairs that appear together very often, and emit a single fused op for each.
 - ppsspp-222 | Keep vector values in vector form across operations | On a SIMD backend, splitting a 4-lane value into scalars and recombining it costs shuffles and extra register traffic.
 - ppsspp-224 | Low-level code generation habits for hot generated loops | Small choices in an emitter add up in hot loops.

@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (24 cards)
+# Before/after examples for libuv cards (27 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -339,6 +339,97 @@ After:
 ```text
 attributes.stack_size = 1 MiB    // measured maximum + margin
 worker = create_thread(run, attributes)
+```
+
+## libuv-069 — Use a zero-byte probe to wait for data on completion-based I/O, then read what is available
+
+### Generic form
+Before:
+```text
+function start_reading(c):
+    c.buffer = allocate(65536)           // bound to the request until something arrives
+    post_read(c, c.buffer)
+function on_read(c, n):
+    handle(c, c.buffer, n)
+    start_reading(c)
+```
+After:
+```text
+function start_reading(c):
+    post_read(c, none)                   // 0 bytes: completes when there is something to read
+function on_ready(c):
+    for k in 0..32:                      // a limit: other connections want their turn too
+        b = take_buffer()
+        n = read_now(c, b)               // does not wait
+        if n == WOULD_BLOCK:
+            give_back(b)
+            break
+        if n <= 0:                       // end of the stream, or an error
+            give_back(b)
+            close(c)
+            return
+        handle(c, b, n)
+        give_back(b)
+    start_reading(c)
+// simulated, 10,000 connections, 1% active: 1 buffer in use at a time instead of 10,000
+// one step more for each message: for a few very busy connections the first way is better
+```
+
+## libuv-072 — Multiplex many watchers onto one kernel notification object
+
+### Generic form
+Before:
+```text
+function watch(w, path, handler):
+    o = open_notifier()                  // one descriptor for each path; the system limits their number
+    add_path(o, path)
+    register(w.loop, o, handler)
+```
+After:
+```text
+function watch(w, path, handler):        // w.notifier starts as none; w.by_number: map
+    if w.notifier == none:
+        w.notifier = open_notifier()
+        register(w.loop, w.notifier, w)
+    n = add_path(w.notifier, path)       // the same path gives the same number again
+    if w.by_number[n] == none:
+        w.by_number[n] = []
+    append(w.by_number[n], handler)
+function on_events(w, events):
+    for e in events:
+        list = w.by_number[e.number]
+        if list != none:                 // may have been removed since the event was queued
+            for h in copy_of(list):
+                h.call(e)
+// counted, 1,000 paths: 1 descriptor instead of 1,000
+// one queue for all: when it overflows, every path has to be looked at again
+```
+
+## libuv-074 — Narrow OS event subscriptions to your own source and throttle the handler
+
+### Generic form
+Before:
+```text
+function on_hook(e):                     // called for every window of every program
+    if e.process == WANTED:
+        v = read_title(e.window)
+        tell_listeners(v)
+```
+After:
+```text
+function start(s):
+    subscribe(WANTED, s)                 // the system leaves out all other programs
+function on_hook(s, e):
+    s.pending = true                     // nothing else in here
+function on_timer(s):                    // at most every 50 ms, on another thread
+    if s.pending:
+        s.pending = false                // first: a change from now on is seen next time
+        v = read_title(s.window)
+        if v != s.last:
+            s.last = v
+            tell_listeners(v)
+// simulated, bursts of 100 events, 1 program in 20 is the wanted one: 493 -> 115 calls to listeners
+// a value that changes and changes back within 50 ms is never reported
 ```
 
 ## libuv-084 — Harvest many events per wait, and keep polling while the buffer comes back full

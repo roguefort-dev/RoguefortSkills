@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (86 cards)
+# Before/after examples for postgresql cards (91 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -326,6 +326,36 @@ for each partition:
         emit(row);  row_number += 1
 ```
 
+## postgresql-033 — Offer alternative algorithms and decide by cost, or defer the decision to run time
+
+### Generic form
+Before:
+```text
+function group_counts(rows):
+    m = map()                            // always by hashing, however many groups there are
+    for r in rows:
+        add_one(m, r)
+    return m
+```
+After:
+```text
+function group_counts(rows, groups):     // groups: estimate
+    if is_sorted_by_index(rows):
+        return count_runs(rows)          // no memory at all
+    if groups * ENTRY <= MEMORY:
+        return count_by_hash(rows, groups)             // may still find out that the estimate was wrong
+    return count_runs(external_sort(rows))
+function count_by_hash(rows, groups):
+    m = map()
+    for i in 0..len(rows):
+        add_one(m, rows[i])
+        if len(m) * ENTRY > MEMORY:
+            return merge(m, count_runs(external_sort(rows[i + 1..])))
+    return m
+// counted, 100,000 groups, MEMORY for 1,000: at most 1,001 entries instead of 100,000; 50 groups:
+// no sorting
+```
+
 ## postgresql-034 — Compile expression trees into flat step programs with specialized steps
 
 ### Generic form
@@ -351,6 +381,72 @@ for s in steps:
 return top
 ```
 
+## postgresql-035 — Pass decoded column arrays between operators and decode records once
+
+### Generic form
+Before:
+```text
+function sum_two(rows):              // each row: fields one after the other, each with its length first
+    s = 0
+    for r in rows:
+        s += number(field(r, 3)) * number(field(r, 5))   // each call walks from the start of the row
+    return s
+```
+After:
+```text
+function sum_two(rows, at):              // at: scratch list of positions
+    s = 0
+    for r in rows:
+        p = 0
+        for k in 0..=5:                  // up to the last field that is needed, and no further
+            at[k] = p
+            p += 1 + r[p]
+        s += number_at(r, at[3]) * number_at(r, at[5])
+    return s
+// counted, fields 3 and 5 of 8: 6 steps over a field for each row instead of 8
+// the positions point into the row: use them before its page is given back
+```
+
+## postgresql-037 — Build hash joins that obey a memory budget and survive bad estimates
+
+### Generic form
+Before:
+```text
+function build(rows):
+    b = filled(ESTIMATE, none)           // stays like this, however wrong the estimate was
+    for r in rows:
+        k = hash(r.key) % len(b)
+        b[k] = {row: r, next: b[k]}
+    return b
+```
+After:
+```text
+function build(rows):                    // the number of buckets is a power of 2
+    b = filled(START, none)
+    n = 0
+    for r in rows:
+        if r.key == none:
+            continue                     // can never match in an inner join
+        if n == len(b):
+            b = grow(b)
+        k = hash(r.key) & (len(b) - 1)
+        b[k] = {row: r, next: b[k]}
+        n += 1
+    return b
+function grow(b):
+    c = filled(len(b) * 2, none)
+    for e in b:
+        while e != none:
+            next = e.next
+            k = hash(e.row.key) & (len(c) - 1)
+            e.next = c[k]                // the entries move, nothing is allocated for them
+            c[k] = e
+            e = next
+    return c
+// counted, 100,000 rows where 1,000 were expected: 1.4 entries looked at per search instead of 50
+// one key that occurs very often stays in one chain however large the table is
+```
+
 ## postgresql-038 — Aggregate by hashing and spill only what does not fit
 
 ### Generic form
@@ -368,6 +464,36 @@ for row in rows:
 emit all slots
 // over the memory limit: keep updating existing groups and write rows of new
 // groups to partitions by hash.  Sorting wins on sorted input or nearly unique keys
+```
+
+## postgresql-039 — Keep aggregate transition state cheap, shared and incremental
+
+### Generic form
+Before:
+```text
+function moving_sum(v, w):               // the sum of the last w values, for each place
+    out = []
+    for i in 0..len(v):
+        s = 0
+        for k in max(0, i - w + 1)..=i:
+            s += v[k]
+        append(out, s)
+    return out
+```
+After:
+```text
+function moving_sum(v, w):               // whole numbers; w >= 1
+    out = []
+    s = 0
+    for i in 0..len(v):
+        s += v[i]
+        if i >= w:
+            s -= v[i - w]
+        append(out, s)
+    return out
+// 100,000 values: 3.4-4.0x for w = 4, 5.4x for 16, 25-41x for 256
+// floating point: the errors stay in the sum, and one infinity spoils all that follows
+// minimum and maximum cannot be taken back: keep a queue of candidates for them
 ```
 
 ## postgresql-040 — Decouple index lookups from row fetches with a TID bitmap
@@ -2235,4 +2361,32 @@ function build_leaves(keys):
     return pages
 // simulated, 5% more keys at random places: 4 page splits instead of 498, for 11% more pages
 // for data that never changes, fill the pages
+```
+
+## postgresql-217 — Keep telemetry in memory and persist it rarely, on demand
+
+### Generic form
+Before:
+```text
+function on_change(s, k, v):
+    s.values[k] = v
+    write_file(PATH, serialize(s.values))
+```
+After:
+```text
+function on_change(s, k, v):
+    s.values[k] = v                      // in shared memory: readers look here
+    s.changed = true
+function on_request(s, t):               // somebody needs the file; t: time of the request
+    if s.written < t - 500 and s.changed:                // written starts as -INFINITY, times in ms
+        save(s, t)                       // several requests in a row share one file
+function on_exit(s, t):
+    if s.changed:
+        save(s, t)
+function save(s, t):
+    s.changed = false
+    write_file(PATH, serialize(s.values))
+    s.written = t
+// counted, 1,000 changes and 2 requests per second: 61 files written in 1 minute instead of 60,000
+// after a crash the values are lost since the last file
 ```

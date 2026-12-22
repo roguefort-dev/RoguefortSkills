@@ -1225,6 +1225,35 @@ static opus_uint32 icwrs(int _n,const int *_y){
 
 ## opus-022 — Index a lookup cache on geometrically spaced levels instead of every integer
 
+### Generic form
+Before:
+```text
+function table_for(q):                   // q: 1 to 4,096
+    if cache[q] == none:
+        cache[q] = make_table(q)         // up to 4,096 tables
+    return cache[q]
+```
+After:
+```text
+function table_for(q):                   // cache: 48 entries
+    k = level_of(q)
+    if cache[k] == none:
+        cache[k] = make_table(value_of(k))
+    return cache[k]
+function level_of(q):                    // 4 levels for each doubling
+    if q < 4:
+        return q - 1
+    e = floor_log2(q)
+    return (e - 1) * 4 - 1 + ((q >> (e - 2)) & 3)
+function value_of(k):                    // the smallest q of the level
+    if k < 3:
+        return k + 1
+    e = floor((k + 1) / 4) + 1
+    return (4 + (k + 1) % 4) << (e - 2)
+// counted, all values of q: 44 tables instead of 4,096; the value used is at most 20% below q
+// differs by design: only where the caller accepts the coarser value, e.g. a quality setting
+```
+
 ### Opus 164a2296 2009-07-22 · `libcelt/rate.c` · `compute_alloc_cache`
 Signal: A per-configuration table with one entry for every integer value up to a large maximum, where callers would accept a coarser, geometrically spaced set of values.
 Source: https://github.com/xiph/opus/commit/164a2296 (BSD-3-Clause)

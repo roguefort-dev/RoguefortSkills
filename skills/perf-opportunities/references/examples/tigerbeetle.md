@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (76 cards)
+# Before/after examples for tigerbeetle cards (77 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -1941,6 +1941,28 @@ function make_room(s):                   // only when all slots are taken
     return old
 // one store per message instead of a list operation; the scan runs once per new connection
 // a few hundred connections at most
+```
+
+## tigerbeetle-162 — Log only slow sections, with a stack trace
+
+### Generic form
+Before:
+```text
+function timed(name, work):
+    t = now()
+    work()
+    write_log(text("$ took $", name, now() - t))         // thousands of lines that say nothing
+```
+After:
+```text
+function timed(name, work, limit):
+    t = now()
+    work()
+    d = now() - t
+    if d >= limit:
+        write_log(text("$ took $", name, d))
+// counted, 10,000 sections of which 12 are slow: 12 lines instead of 10,000
+// also count the calls, or nobody knows whether 12 is many; a stack trace here needs a rate limit
 ```
 
 ## tigerbeetle-164 — Use a fixed-memory histogram for latency percentiles

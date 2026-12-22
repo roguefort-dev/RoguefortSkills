@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (50 cards)
+# Before/after examples for tokio cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -680,6 +680,60 @@ scanSlots(lock):                         # one copy, not inlined
 generic wait<Clock>(lock, deadline):
     scanSlots(lock)
     sleepUntil<Clock>(deadline)
+```
+
+## tokio-063 — Skip re-registering a callback that is identical to the stored one
+
+### Generic form
+Before:
+```text
+function poll_ready(s, waker):
+    if s.ready:
+        return true
+    s.waker = clone(waker)               // two atomic counts at every poll: the new and the old one
+    return false
+```
+After:
+```text
+function poll_ready(s, waker):           // s.waker starts as none; only this task touches it here
+    if s.ready:
+        return true
+    if s.waker == none or not same_target(s.waker, waker):
+        s.waker = clone(waker)
+    return false
+// counted, a task polls 100 times before it is ready: 1 copy instead of 100
+// if another thread can take the waker, change it only under the protocol of the state word
+```
+
+## tokio-068 — Allocation-free combinators: state on the stack, a bitmask for bookkeeping
+
+### Generic form
+Before:
+```text
+function join_all(tasks, cx):            // called again at each wake-up
+    done = true
+    for t in tasks:
+        if not t.finished:
+            t.finished = poll(t, cx)     // all that are left, whoever has sent the wake-up
+            done = done and t.finished
+    return done
+```
+After:
+```text
+function join_all(j, tasks, cx):         // j.left: a bit for each task, all set; at most 64
+    now = swap(j.woken, 0)             // starts with all bits set; before polling, or a wake-up is lost
+    now = now & j.left
+    while now != 0:
+        k = count_trailing_zeros(now)
+        now = now & (now - 1)
+        if poll(tasks[k], cx):
+            j.left = j.left ^ (1 << k)
+    return j.left == 0
+function wake(j, k, waker):              // each task gets a waker of its own that knows k
+    fetch_or(j.woken, 1 << k)
+    wake_task(waker)
+// counted, 40 tasks, one ready after the other: 80 polls instead of 860
+// cheap tasks: polling all of them is as good and needs no wakers of its own
 ```
 
 ## tokio-070 — Put a single-atomic fast path in front of every lock

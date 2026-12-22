@@ -1,6 +1,6 @@
 # Technique library
 
-6695 distinct optimization techniques mined from the commit histories of 79 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3358 cross-project duplicates folded).
+6671 distinct optimization techniques mined from the commit histories of 79 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3382 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
@@ -11,9 +11,9 @@
 | amortization | 167 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 258 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 145 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 240 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| branching-fast-paths | 239 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
 | cpu-microopt | 651 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 267 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| compiler-build | 264 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 308 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 549 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 422 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
@@ -22,14 +22,14 @@
 | io | 324 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 205 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 173 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
-| jit-interpreters | 207 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
-| gpu-rendering | 266 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
+| jit-interpreters | 206 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
+| gpu-rendering | 250 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 58 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
 | compression | 100 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 32 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
-| platform | 131 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
-| observability | 179 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
+| platform | 129 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
+| observability | 178 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
 | other | 54 | Techniques that fit no other lens. |
 
 ## Sources (cards/<prefix>.md)
@@ -46,9 +46,9 @@
 | crossbeam | crossbeam | 31 |
 | curl | curl | 92 |
 | dav1d | dav1d | 50 |
-| Dolphin | dolphin | 243 |
+| Dolphin | dolphin | 240 |
 | DuckDB | duckdb | 144 |
-| DuckStation | duckstation | 257 |
+| DuckStation | duckstation | 253 |
 | Envoy | envoy | 116 |
 | esbuild | esbuild | 31 |
 | Faiss | faiss | 72 |
@@ -57,7 +57,7 @@
 | FFTW | fftw | 33 |
 | FidelityFX | ffx | 41 |
 | Filament | filament | 97 |
-| Flycast | flycast | 128 |
+| Flycast | flycast | 127 |
 | fmt | fmt | 57 |
 | Folly | folly | 70 |
 | H2O | h2o | 86 |
@@ -74,10 +74,10 @@
 | liquid-dsp | liquiddsp | 53 |
 | LuaJIT | luajit | 70 |
 | LZ4 | lz4 | 38 |
-| melonDS | melonds | 118 |
+| melonDS | melonds | 117 |
 | memcached | memcached | 90 |
 | memchr | memchr | 24 |
-| Mesen2 | mesen2 | 120 |
+| Mesen2 | mesen2 | 118 |
 | meshoptimizer | meshopt | 76 |
 | mGBA | mgba | 171 |
 | mimalloc | mimalloc | 39 |
@@ -87,20 +87,20 @@
 | nginx | nginx | 137 |
 | oneTBB | onetbb | 42 |
 | Opus | opus | 71 |
-| PCSX2 | pcsx2 | 223 |
+| PCSX2 | pcsx2 | 218 |
 | Pebble | pebble | 103 |
 | PFFFT | pffft | 19 |
 | PostgreSQL | postgresql | 128 |
-| PPSSPP | ppsspp | 223 |
+| PPSSPP | ppsspp | 218 |
 | Rayon | rayon | 46 |
 | RE2 | re2 | 58 |
 | Redis | redis | 173 |
 | ripgrep | ripgrep | 52 |
-| RocksDB | rocksdb | 159 |
+| RocksDB | rocksdb | 158 |
 | Seastar | seastar | 107 |
 | simdjson | simdjson | 77 |
 | simdutf | simdutf | 42 |
-| Snes9x | snes9x | 117 |
+| Snes9x | snes9x | 115 |
 | SoundTouch | soundtouch | 10 |
 | speexdsp | speexdsp | 39 |
 | SQLite | sqlite | 170 |

@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (43 cards)
+# Before/after examples for ares cards (49 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -326,6 +326,81 @@ on run at entry e:
     run(front[e])
 ```
 
+## ares-052 — Emit short direct calls when the target is within reach
+
+### Generic form
+Before:
+```text
+function emit_call(c, target):           // machine code for x86-64
+    append(c.code, {op: "load address", value: target, size: 10})
+    append(c.code, {op: "call register", size: 2})
+    c.at += 12
+```
+After:
+```text
+function emit_call(c, target):           // c.at: address of the next instruction
+    d = target - (c.at + 5)              // counted from the end of the short call
+    if -0x80000000 <= d and d <= 0x7fffffff:
+        append(c.code, {op: "call relative", value: d, size: 5})
+        c.at += 5
+    else:
+        append(c.code, {op: "load address", value: target, size: 10})
+        append(c.code, {op: "call register", size: 2})
+        c.at += 12
+// counted, 95% of the targets within 2 GB: 2.3x fewer bytes for calls, and no indirect jump to predict
+// code that is moved after it was written needs its distances corrected
+```
+
+## ares-054 — Share one exit sequence per generated function
+
+### Generic form
+Before:
+```text
+function emit_function(c, body):
+    emit(c, PROLOGUE)
+    for ins in body:
+        emit(c, ins)
+        if ins.can_stop:
+            skip = emit_jump_if_zero(c)
+            emit(c, EPILOGUE)            // restores the registers and returns: 8 bytes or more
+            patch_to_here(c, skip)
+    emit(c, EPILOGUE)
+```
+After:
+```text
+function emit_function(c, body):
+    emit(c, PROLOGUE)
+    exits = []
+    for ins in body:
+        emit(c, ins)
+        if ins.can_stop:
+            append(exits, emit_jump_if_not_zero(c))      // not taken on the normal way
+    for e in exits:
+        patch_to_here(c, e)              // all of them come to the one at the end
+    emit(c, EPILOGUE)
+// counted, 30 instructions of which 10 can stop: 226 instead of 306 bytes
+```
+
+## ares-056 — Address state relative to a base register, biased so offsets fit in one byte
+
+### Generic form
+Before:
+```text
+function emit_load_field(c, r):          // registers of the guest: 32 of 8 bytes, base at entry 0
+    d = r * 8
+    if -128 <= d and d <= 127:
+        emit(c, "load", BASE, d, 4)      // distance in one byte: only entries 0 to 15
+    else:
+        emit(c, "load", BASE, d, 7)
+```
+After:
+```text
+function emit_load_field(c, r):          // BASE was set to the address of entry 16 at the entry
+    d = (r - 16) * 8                     // -128..=120: always fits in one byte
+    emit(c, "load", BASE, d, 4)
+// counted, all 32 registers used alike: 4 instead of 5.5 bytes for each access
+```
+
 ## ares-063 — Model only the cost of a cache, not its contents
 
 ### Generic form
@@ -377,6 +452,27 @@ function line(m, start, n, palette):
     return out
 // reading: 2.4-2.7x for whole lines, 1.5-1.6x for random pixels
 // writing is 7-8x slower and memory is 3x as large: pays only when reads far outnumber writes
+```
+
+## ares-070 — Track state from events instead of polling a syscall
+
+### Generic form
+Before:
+```text
+function is_pressed(k):
+    return ask_system_for_key(k)         // a system call, thousands of times per frame
+```
+After:
+```text
+function on_key(s, k, down):             // called by the system when something changes
+    s.down[k] = down
+function on_focus_lost(s):
+    for k in 0..len(s.down):
+        s.down[k] = false                // the release goes to another window
+function is_pressed(s, k):
+    return s.down[k]
+// counted, 1,000 questions and 1 change per frame: 1 event instead of 1,000 calls
+// the state changes only while events are handled: inside a frame all questions agree
 ```
 
 ## ares-071 — Make huge bitmaps sparse: hash table of 64-bit words
@@ -794,6 +890,73 @@ function hit(line, tag):
 function fill(line, tag): line.key = tag | 1
 function drop(line): line.key = 0
 // 1.2x, in cache and with 1 million lines
+```
+
+## ares-131 — Store emulated flags in the host's bit layout
+
+### Generic form
+Before:
+```text
+function set_flags(host):                // the host's flags after an operation -> those of the guest
+    f = 0
+    if (host & HOST_CARRY) != 0: f = f | GUEST_CARRY
+    if (host & HOST_ZERO) != 0: f = f | GUEST_ZERO
+    if (host & HOST_SIGN) != 0: f = f | GUEST_SIGN
+    if (host & HOST_OVERFLOW) != 0: f = f | GUEST_OVERFLOW
+    return f
+```
+After:
+```text
+function set_flags(host):                // kept in the layout of the host
+    return host & (HOST_CARRY | HOST_ZERO | HOST_SIGN | HOST_OVERFLOW)
+function read_as_guest(f):               // only when the program looks at the whole register
+    g = 0
+    if (f & HOST_CARRY) != 0: g = g | GUEST_CARRY
+    if (f & HOST_ZERO) != 0: g = g | GUEST_ZERO
+    if (f & HOST_SIGN) != 0: g = g | GUEST_SIGN
+    if (f & HOST_OVERFLOW) != 0: g = g | GUEST_OVERFLOW
+    return g
+// counted, 1 read in 50 operations: 6.9x fewer steps
+// some hosts invert the carry of a subtraction: correct that where it is produced
+```
+
+## ares-134 — Resolve argument moves as a parallel copy
+
+### Generic form
+Before:
+```text
+function move_args(moves):               // list of {to, from}, all registers; each to occurs once
+    for m in moves:
+        emit("push", m.from)             // through memory, so that no move destroys a source
+    for m in reversed(moves):
+        emit("pop", m.to)
+```
+After:
+```text
+function move_args(moves):               // SPARE: a register that is neither source nor target
+    todo = []
+    for m in moves:
+        if m.to != m.from:
+            append(todo, {to: m.to, from: m.from})
+    while len(todo) > 0:
+        k = 0
+        while k < len(todo) and is_source(todo, todo[k].to):
+            k += 1
+        if k < len(todo):
+            emit("move", todo[k].to, todo[k].from)       // nobody needs the old value there
+            remove(todo, todo[k])
+        else:                            // only rings are left: open one of them
+            emit("move", SPARE, todo[0].from)
+            old = todo[0].from
+            for m in todo:
+                if m.from == old:
+                    m.from = SPARE
+function is_source(todo, r):
+    for m in todo:
+        if m.from == r:
+            return true
+    return false
+// counted, random moves of up to 6 arguments: 2.7 moves instead of 6.0 pushes and pops
 ```
 
 ## ares-136 — Turn per-access timing calls into a counter add

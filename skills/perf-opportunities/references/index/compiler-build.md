@@ -1,4 +1,4 @@
-# Lens: compiler-build (267 techniques)
+# Lens: compiler-build (264 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -166,12 +166,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-090 | Turn off safety instrumentation and frame pointers in release builds | Compiler security checks (MSVC `/sdl`), inlining limited to explicitly marked functions, and kept frame pointers each cost a little on every call.
 - mesen2-091 | Turn a runtime constant into a template parameter and pick the instance once | If a value such as a scale factor is fixed for the lifetime of an object but read in the innermost loop, make it a template parameter. (also: libjpeg-turbo, Tantivy)
 - mesen2-092 | Pass call-site facts as template flags to strip branches from shared hooks | When one hook function serves several callers and each caller already knows which subset of the work applies, add a compile-time flag parameter with a default value.
-- mesen2-126 | Reselect a specialized function pointer when the mode changes | If a hot operation takes a parameter that changes rarely, such as a speed setting, generate one unrolled version per value.
+- mesen2-126 | Reselect a specialized function pointer when the mode changes | If a hot operation takes a parameter that changes rarely, such as a speed setting, generate one unrolled version per value. (also: PPSSPP)
 - mesen2-127 | Put a hot loop and its callees in the same translation unit | If a driver loop lives in one source file and the per-step functions live in another, every step is an opaque call.
 - mesen2-142 | Parallelize the link-time optimization step | Whole-program LTO gives the best code, but its link step runs on one thread by default and becomes the build bottleneck.
 - mesen2-143 | Compile the managed front end ahead of time | JIT-compiled runtimes spend startup time compiling methods and warming up.
 - mesen2-157 | Use static polymorphism (CRTP) for hot customization points | When a base algorithm needs per-variant hooks that are called millions of times a second, template the base on the derived class and call the hooks through a cast to it.
-- mesen2-158 | Pick a hardware-configuration-specialized step function at load | If a configuration is fixed for a whole session, such as which add-on hardware is present, compile the per-tick function once for each configuration and choose one through a member function pointer.
 - meshopt-069 | Turn off unrolling and automatic vectorisation for hand-tuned downloadable modules | If the hot loops of a module are already written with explicit vector code, stop the compiler from unrolling and vectorising the remaining ones.
 - mgba-031 | Default to optimized builds, feed profiles back, and benchmark headless | Make Release the default build, use profile-guided optimization so the compiler lays out code from real traces, add likely/unlikely hints, and keep a reproducible headless benchmark that can turn subsystems…
 - mgba-049 | Branch hints, and verify they actually expand | `__builtin_expect` lets the compiler lay out the hot path as fall-through and move cold code out of line. (also: zstd)
@@ -200,7 +199,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-188 | Let the compiler target the real CPU and assume strict aliasing | Default build flags target an old baseline and disable assumptions that enable optimization.
 - pcsx2-232 | Force-inline tiny wrappers and mark leaf classes final | Compilers do not reliably inline constructors of SIMD wrapper types or accessors defined in another file.
 - pcsx2-233 | Allow the compiler to fuse multiply-add | Some compilers keep `a*b+c` as two rounded operations by default. (also: Jolt Physics)
-- pcsx2-287 | Run a backward liveness pass and fold known constants before emitting code | Before generating code for a block, walk it backwards and record, per instruction, which registers are used later and where each is last used.
 - pffft-019 | Reshape a kernel when the compiler runs out of registers | If a kernel is much slower than its instruction count suggests, look for spills in the compiled code.
 - ppsspp-008 | Compile a format descriptor into a step-function list, and cache it | Interpreting a format description per element means re-testing the same flags millions of times. (also: memcached, LuaJIT)
 - ppsspp-035 | Normalize cache keys so irrelevant bits don't create variants | If a cache key includes fields that have no effect in the current mode, you get duplicate entries and repeated expensive builds. (also: PCSX2, Dolphin, Flycast, Filament)
@@ -215,7 +213,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-246 | Mark impossible switch defaults unreachable | A dense switch compiles to a jump table guarded by a range check. (also: DuckStation)
 - ppsspp-247 | Read every source into temporaries before writing any destination | When source and destination are elements of the same array, the compiler must assume the first store may change the next load. (also: Abseil)
 - ppsspp-286 | A final pass that rewrites code into interpreter-friendly variants | Run a last lowering pass that specializes common shapes into cheaper opcodes, such as a two-operand form when the destination equals the source.
-- ppsspp-289 | Pick a template-specialized function from a state ID | Pack the pipeline state that matters into a compact ID, then select a function instantiated for those constants once per state change.
 - rayon-024 | Pass whole runs between pipeline stages, not single items | Give each stage of a push pipeline a "consume this whole run" operation next to "consume one item", and implement it in every stage.
 - rayon-027 | Combine many parts as a balanced tree rather than a chain | When a macro, template or builder joins n components with a two-way operation, group them so that the nesting depth is log n and not n.
 - re2-052 | Fix a sentinel at a compile-time constant so the hot loop needs no register for it | If a loop compares with a value that varies per instance only because of how things were numbered, change the numbering so the value is always the same constant.

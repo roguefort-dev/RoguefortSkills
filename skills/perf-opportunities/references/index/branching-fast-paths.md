@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (240 techniques)
+# Lens: branching-fast-paths (239 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -46,7 +46,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. (also: speexdsp)
 - duckstation-068 | Hoist rarely true or invariant work out of the inner loop | If a check inside a per-sample or per-block loop is true only once, or depends on a mode that can't change mid-loop, move it outside. (also: PFFFT, Mesen2, Snes9x)
 - duckstation-069 | Merge duplicated branches into one data-dependent expression | If two branches run the same arithmetic with different constants, select the constant (which compiles to a cmov) and run the arithmetic once.
-- duckstation-094 | Fold branches whose outcome is decided by a constant | A conditional branch on a value that is fixed (for example, a hardwired zero register) always goes the same way.
 - duckstation-101 | Decode addresses with masks instead of a switch | When address regions are aligned powers of two, a lookup can be done with AND, compare and shift.
 - duckstation-148 | Tell the compiler which branches are cold or impossible | Marking error and edge paths `[[unlikely]]` makes the compiler lay them out of line, so the hot path falls straight through and stays dense in the instruction cache. (also: Seastar)
 - duckstation-195 | Skip the read in read-modify-write when nothing will be kept | If the new value fully overwrites the destination (no blending, no masking, no partial lanes), the load of the old value is wasted bandwidth.

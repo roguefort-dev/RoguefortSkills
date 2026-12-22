@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (63 cards)
+# Before/after examples for jemalloc cards (66 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -1320,6 +1320,35 @@ function take_block(p):
 // up to KEEP blocks stay in memory for nothing
 ```
 
+## jemalloc-122 — Return memory in stages: cheapest reversible hint first, hard release later
+
+### Generic form
+Before:
+```text
+function each_second(a, now):
+    for r in copy_of(a.dirty):           // unused pages that still have their memory
+        if now - r.since >= DELAY:
+            remove(a.dirty, r)
+            release_now(r)               // the next use of it faults for every page
+```
+After:
+```text
+function each_second(a, now):
+    for r in copy_of(a.dirty):
+        if now - r.since >= DELAY:
+            remove(a.dirty, r)
+            mark_as_reclaimable(r)       // cheap; only taken away when memory gets short
+            r.since = now
+            append(a.lazy, r)
+    for r in copy_of(a.lazy):
+        if now - r.since >= DELAY2:
+            remove(a.lazy, r)
+            release_now(r)
+// allocation takes from dirty first, then from lazy
+// simulated, areas come back after 1 to 30 s, delays of 10 s each: 2.0x fewer areas that fault again
+// memory marked like this still counts for the process until it is really taken
+```
+
 ## jemalloc-123 — Make each release syscall cover as much memory as possible
 
 ### Generic form
@@ -1382,6 +1411,32 @@ function zeroed(pool, n):
     return map_fresh(n)                  // the kernel zeroes each page at its first use
 // 16 MB: 190 us -> 4 us if hardly touched; but if every page is used, fresh pages cost 5x MORE
 // up to 256 KB clearing is faster than the system call alone
+```
+
+## jemalloc-127 — Purge oldest and emptiest first, from a cheap list, and finish the block that crosses the line
+
+### Generic form
+Before:
+```text
+function purge(a, target):               // give memory back until at most target pages are unused
+    sort_by(a.free, "size")              // all of them, at every call
+    while a.pages > target:
+        r = pop(a.free)
+        k = min(r.size, a.pages - target)
+        release(r, k)                    // may cut a block in two
+        a.pages -= k
+        if k < r.size:
+            append(a.free, {size: r.size - k, since: r.since})
+```
+After:
+```text
+function purge(a, target):               // a.free: in the order in which they became free
+    while a.pages > target:
+        r = pop_first(a.free)            // unused for longest, so least likely to be wanted soon
+        release(r, r.size)               // all of it, even if that is more than asked for
+        a.pages -= r.size
+// counted, 500 free blocks: no sorting; blocks released within 100 steps of becoming free: 3,353, now 0
+// (the newest free block is the first to be used again)
 ```
 
 ## jemalloc-130 — Do not let partial release break huge pages
@@ -1592,4 +1647,35 @@ for each event:
         record(read_clock() - start)
     else:
         handle(event)
+```
+
+## jemalloc-157 — Use the cheapest synchronization that keeps counters correct
+
+### Generic form
+Before:
+```text
+function count_alloc(s):                 // called with s.mutex held
+    fetch_add(s.allocs, 1)               // a locked instruction, although no other writer can be here
+function read_total(shards):
+    n = 0
+    for s in shards:
+        lock(s.mutex)                    // the reader stops the work that it wants to observe
+        n += load(s.allocs)
+        unlock(s.mutex)
+    return n
+```
+After:
+```text
+function count_alloc(s):                 // called with s.mutex held, like every other write to it
+    v = load(s.allocs)
+    store(s.allocs, v + 1)               // plain moves for the processor, but never half a value
+function count_free(s):                  // called without the lock: here it has to be one step
+    fetch_add(s.frees, 1)
+function read_total(shards):
+    n = 0
+    for s in shards:
+        n += load(s.allocs)              // no lock: a value that was right a moment ago
+    return n
+// simulated with random schedules: no count lost; count_free with a load and a store instead: 43% lost
+// so a writer that is added later must hold the lock as well, or use fetch_add
 ```

@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (128 cards)
+# Before/after examples for sqlite cards (135 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -229,6 +229,35 @@ function replace(list, key, value):
     list[lower_bound(list, key)].value = value           // same size, same place
 // 10x with 32 records, 64-70x with 4,000
 // only when the new record has the same size and key; otherwise take the general path
+```
+
+## sqlite-011 — Shape linked structures for the dominant operations
+
+### Generic form
+Before:
+```text
+function remove_entry(h, e):
+    if h.first == e:
+        h.first = e.next
+    else:
+        p = h.first
+        while p.next != e:               // or a test for the first entry with a list in both directions
+            p = p.next
+        p.next = e.next
+```
+After:
+```text
+function add_entry(h, e):
+    e.next = h.first
+    if e.next != none:
+        e.next.back = place_of(e, "next")
+    h.first = e
+    e.back = place_of(h, "first")        // the place that points to e: in the head or in another entry
+function remove_entry(e):
+    write_place(e.back, e.next)          // no special case for the first one, h is not even needed
+    if e.next != none:
+        e.next.back = e.back
+// counted, chains of 8: 0 steps instead of 3.9; entries cannot be moved without correcting two places
 ```
 
 ## sqlite-012 — Shortcut trivial, degenerate and no-op inputs before the general algorithm
@@ -486,6 +515,31 @@ function run(orders, customers):
 // inner joins only: a filter on the optional side of an outer join gives another result
 ```
 
+## sqlite-022 — Rewrite predicates into forms an index can use
+
+### Generic form
+Before:
+```text
+function find_prefix(index, prefix):     // name LIKE 'abc%'
+    out = []
+    for e in index:                      // every entry
+        if starts_with(e, prefix):
+            append(out, e)
+    return out
+```
+After:
+```text
+function find_prefix(index, prefix):     // index is sorted by the same rules as the comparison
+    out = []
+    i = lower_bound(index, prefix)
+    while i < len(index) and starts_with(index[i], prefix):
+        append(out, index[i])
+        i += 1
+    return out
+// counted, 100,000 names, 5 found: 22 entries looked at instead of 100,000
+// LIKE that ignores case needs an index that ignores case; a pattern that starts with % gains nothing
+```
+
 ## sqlite-023 — Stream intermediate results instead of materializing them
 
 ### Generic form
@@ -555,6 +609,36 @@ function plan_cost(outer_rows, inner_cost, outer_cost):
     return log_add(outer_rows + inner_cost, outer_cost)      // a product is a sum
 // 0.43x against doubles: the gain is 2 bytes per estimate, no overflow, the same plan on every machine
 // steps of 7%: closer costs compare as equal, so fix the order of ties
+```
+
+## sqlite-028 — Bound the planner's own work: fast paths, beam search and budgets
+
+### Generic form
+Before:
+```text
+function order_joins(t):                 // one plan, always extended by the cheapest table
+    return beam(t, 1)
+```
+After:
+```text
+function beam(t, width):                 // width: 1 for 1 table, 5 for 2, 8 to 18 for more
+    plans = []
+    for i in 0..t.n:
+        append(plans, {set: 1 << i, rows: t.rows[i], cost: 0})
+    for round in 1..t.n:
+        next = map()                     // the best plan for each set of tables
+        for p in plans:
+            for i in 0..t.n:
+                b = 1 << i
+                if (p.set & b) == 0 and connected(t, p.set, b):
+                    q = join(t, p, {set: b, rows: t.rows[i], cost: 0})
+                    if next[q.set] == none or q.cost < next[q.set].cost:
+                        next[q.set] = q
+        plans = cheapest(next, width)
+    return plans[0]
+// counted, 8 tables, random sizes: cost compared with the best order (duckdb-028): 1 plan at each
+// step 1.4x, 8 plans 1.0x, for 28 and 118 joins tried instead of 214
+// only plans that add one table at a time: a join of two joins is never found
 ```
 
 ## sqlite-031 — Stop as soon as the answer is fixed
@@ -663,6 +747,36 @@ function count_either(rows, by_key, by_amount, limit, amount):
     return n
 // 290-305x when 0.1% of 100,000 rows match; still 7-10x at 50% if only counting
 // if the rows themselves are fetched by id, a full scan wins for large shares
+```
+
+## sqlite-037 — Do modifications in one pass and never repeat a seek
+
+### Generic form
+Before:
+```text
+function delete_where(t, test):
+    ids = []
+    for id in t.rows:
+        if test(t.rows[id]):
+            append(ids, id)
+    for id in ids:
+        seek(t, id)                      // finds each row a second time
+        delete_here(t)
+```
+After:
+```text
+function delete_where(t, test, simple):  // simple: no trigger, and test does not read t elsewhere
+    if not simple:
+        delete_in_two_passes(t, test)
+        return
+    c = first(t)
+    while c != none:
+        n = next(t, c)                   // before c is gone
+        if test(t.rows[c]):
+            delete_at(t, c)
+        c = n
+// counted, 1 row in 3 deleted: no second search instead of 3,349 for 10,000 rows
+// an UPDATE that moves rows forward in the index it walks along would meet them again: two passes
 ```
 
 ## sqlite-039 — Build persistent access paths for the query shapes you expect
@@ -2800,6 +2914,32 @@ else:
     c = compare_any(a, b)
 ```
 
+## sqlite-136 — Peephole and whole-program passes over generated bytecode, with measured reverts
+
+### Generic form
+Before:
+```text
+function finish(code):
+    return code
+```
+After:
+```text
+function finish(code):                   // is_target: some jump leads there
+    out = []
+    for c in code:
+        p = none
+        if len(out) > 0:
+            p = out[len(out) - 1]
+        if (c.op == COPY and p != none and p.op == COPY and not c.is_target and
+                c.from == p.from + p.n and c.to == p.to + p.n and not overlaps(p, c)):
+            p.n += c.n                   // one instruction for several registers
+        else:
+            append(out, copy_record(c))
+    return out
+// counted, code with rows of copies: 1.9x fewer instructions
+// jump targets must be translated to the new places; better still: do not produce the single copies
+```
+
 ## sqlite-137 — Self-patching instructions: do one-time work on first execution and rewrite the opcode
 
 ### Generic form
@@ -2932,6 +3072,39 @@ function once(i):
 // 3.8x with 4,096 flags of which 4 are used per run, 0.93x with 8 flags; 4 bytes per flag instead of 1
 ```
 
+## sqlite-146 — Compress parser tables
+
+### Generic form
+Before:
+```text
+function next_state(t, state, token):
+    return t.full[state][token]          // most entries say: error
+```
+After:
+```text
+function next_state(t, state, token):   // all rows lie in one list, shifted so that they do not collide
+    i = t.shift[state] + token
+    if t.owner[i] == token:              // owner has as many entries as the longest shift + tokens
+        return t.action[i]
+    return t.default[state]
+function build(t, rows, tokens):         // rows[s]: map from token to action; the fullest ones first
+    for s in by_size(rows):
+        k = 0
+        while collides(t, rows[s], k):
+            k += 1
+        for token in rows[s]:
+            t.owner[k + token] = token
+            t.action[k + token] = rows[s][token]
+        t.shift[s] = k
+function collides(t, row, k):
+    for token in row:
+        if t.owner[k + token] != none:
+            return true
+    return contains(t.shift, k)          // two rows at one place could not be told apart
+// counted, 300 states, 60 tokens, 1 in 12 entries used: 3,484 entries instead of 18,000, for one
+// compare more
+```
+
 ## sqlite-147 — Generate the keyword recognizer offline: packed strings, a tuned hash, early rejects
 
 ### Generic form
@@ -2967,6 +3140,32 @@ After:
 cc -O3 -DFEATURES="a,b" -c library.c
 # or generate a single file with just those parts
 make-single-file --with-a --with-b
+```
+
+## sqlite-155 — Never write or log data whose content does not matter
+
+### Generic form
+Before:
+```text
+function free_page(t, p):
+    log_old_content(t, p)                // for going back
+    write_page(t, p, ZEROS)
+    append(t.free, p)
+```
+After:
+```text
+function free_page(t, p):
+    if p >= t.pages_at_start:            // new in this transaction: going back just cuts it off
+        append(t.free, p)
+        return
+    if not contains(t.logged, p):
+        log_old_content(t, p)            // the old content is needed to go back, once
+        t.logged[p] = true
+    append(t.free, p)                    // what a free page contains is never read
+function use_free_page(t):
+    return pop(t.free)                   // already logged, or new: just write to it
+// counted: no page written to free a page, before 1 each time
+// only if the page was logged before: a page that was free already at the start needs no log at all
 ```
 
 ## sqlite-156 — Don't read what you will overwrite, discard, or not inspect

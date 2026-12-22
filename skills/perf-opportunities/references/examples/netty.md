@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (59 cards)
+# Before/after examples for netty cards (61 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -1220,6 +1220,40 @@ function detach():                           // owner, once; no retain() afterwa
 // the owner's own reference is one of up, so it still calls release(); freed exactly once in 300 races
 ```
 
+## netty-128 — Preallocate native scratch memory per I/O thread, size it to the real limit, allocate it as one block
+
+### Generic form
+Before:
+```text
+function send_all(t, parts):
+    v = allocate(len(parts) * 16)        // the array for the system call, made for each call
+    for i in 0..len(parts):
+        v[i] = {address: parts[i].address, size: len(parts[i])}
+    sent = write_vector(v, len(parts))
+    free(v)
+    return sent
+```
+After:
+```text
+function send_all(t, parts):             // t.vector: one for each thread, IOV_MAX entries
+    sent = 0
+    i = 0
+    while i < len(parts):
+        n = min(len(parts) - i, IOV_MAX) // the system takes no more in one call
+        want = 0
+        for k in 0..n:
+            t.vector[k] = {address: parts[i + k].address, size: len(parts[i + k])}
+            want += len(parts[i + k])
+        got = write_vector(t.vector, n)
+        sent += got
+        if got < want:
+            return sent                  // the socket is full
+        i += n
+    return sent
+// counted: 0 allocations instead of 1 for each call, and lists longer than IOV_MAX work
+// not across a point where another task of this thread can run: it would use the same array
+```
+
 ## netty-138 — Mirror kernel state in user space and skip syscalls that change nothing
 
 ### Generic form
@@ -1238,6 +1272,32 @@ poll():
         return NONE
     enterKernel(GET_EVENTS)
     return takeOrNone()
+```
+
+## netty-140 — Bound queued output with water marks and stop reading when behind
+
+### Generic form
+Before:
+```text
+function send(c, b):
+    append(c.queue, b)                   // a slow receiver: grows without limit
+    c.queued += len(b)
+```
+After:
+```text
+function send(c, b):                     // c.open starts as true
+    append(c.queue, b)
+    c.queued += len(b)
+    if c.open and c.queued > HIGH:
+        c.open = false
+        stop_reading(c.source)           // what is read there turns into output here
+function on_written(c, n):
+    c.queued -= n
+    if not c.open and c.queued < LOW:    // well below HIGH, or it switches all the time
+        c.open = true
+        start_reading(c.source)
+// simulated, a receiver at a tenth of the speed: 65 KB queued at most instead of 9,000
+// LOW must be enough to keep the line busy until new input has come
 ```
 
 ## netty-141 — Copy small payloads, pass large ones by reference

@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (41 cards)
+# Before/after examples for h2o cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -1119,4 +1119,30 @@ function on_event(c, e):
         write_trace(c.id, to_text(e))
 // counted, 200 events per connection, RATIO of 1%: the filter runs 20,000x less often or better
 // a new filter only concerns connections that open later, unless you store its version with c.traced
+```
+
+## h2o-156 — Measure event-loop iteration time, and use it both as a metric and as a control input
+
+### Generic form
+Before:
+```text
+function after_round(l, d):              // d: time of this round
+    append(l.times, d)
+    if len(l.times) > N:
+        pop_first(l.times)
+    l.average = sum(l.times) / len(l.times)
+function may_do_extra_work(l):
+    return true
+```
+After:
+```text
+function after_round(l, d):             // l.times: N zeros; l.at, l.total, l.filled start as 0; d in ns
+    l.total += d - l.times[l.at]
+    l.times[l.at] = d
+    l.at = (l.at + 1) % N
+    l.filled = min(l.filled + 1, N)
+    l.average = l.total / l.filled
+function may_do_extra_work(l):           // e.g. a second copy of a request to cut the longest waits
+    return l.average < BUSY
+// counted, N = 32: 1 addition and 1 subtraction instead of 32 additions; whole numbers, so no drift
 ```

@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (46 cards)
+# Before/after examples for memcached cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -1202,6 +1202,32 @@ background thread:
         store_release(read_pos, end)
 ```
 
+## memcached-147 — Fan out by rendering once and copying into a buffer per consumer
+
+### Generic form
+Before:
+```text
+function log(watchers, rec):
+    for w in watchers:
+        if w.wants(rec.kind):
+            append_text(w.buffer, format(rec))           // formatted again for each of them
+```
+After:
+```text
+function log(watchers, rec):
+    text = none
+    for w in watchers:
+        if w.wants(rec.kind):
+            if text == none:
+                text = format(rec)       // only if somebody wants it, and then once
+            if len(w.buffer) + len(text) > w.limit:
+                w.skipped += 1           // a slow reader loses records, the others do not
+            else:
+                append_text(w.buffer, text)
+// counted, 4 watchers that each take half of the kinds: 2.1x fewer calls of format
+// many watchers and long records: share one buffer with a reference count instead
+```
+
 ## memcached-148 — Maintain statistics incrementally instead of scanning on demand
 
 ### Generic form
@@ -1230,4 +1256,35 @@ function size_stats(cache):
     return copy_of(cache.bins)
 // the question takes as long as copying the bins, however many items there are
 // what came before tracking was turned on is missing; turn it on at the start to have it all
+```
+
+## memcached-149 — Make bulk introspection non-blocking, bounded and lean
+
+### Generic form
+Before:
+```text
+function dump(c, out):
+    lock(c.mutex)
+    for i in c.items:
+        write_socket(out, describe(i))   // a slow client stops every request
+    unlock(c.mutex)
+```
+After:
+```text
+function dump(c, out):                   // c.items: slots; they are reused, not moved
+    limit = len(c.items)                 // what is added later is not part of the dump
+    at = 0
+    while at < limit:
+        text = []
+        lock(c.mutex)
+        for k in at..min(at + BATCH, limit):
+            if c.items[k] != none:
+                append(text, describe(c.items[k]))
+        unlock(c.mutex)
+        at += BATCH
+        if len(text) > 0:
+            write_socket(out, text)      // no lock held
+// simulated, 10,000 items, BATCH 100, 1 ms for a write: the longest time with the lock 0.1 ms
+// instead of 8,580
+// not a picture of one moment: an item can change between two batches
 ```

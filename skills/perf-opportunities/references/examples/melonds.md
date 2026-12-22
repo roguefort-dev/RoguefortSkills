@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (65 cards)
+# Before/after examples for melonds cards (77 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -746,6 +746,96 @@ function hash_steps(xs, shift):      // store shift = log2(scale) instead
 // no gain in a loop vectorised with AVX-512
 ```
 
+## melonds-058 — Allocate registers with lookahead over the block
+
+### Generic form
+Before:
+```text
+function pick_victim(slots, block, i):   // no slot is free; skips those of instruction i
+    v = none
+    for s in slots:
+        if s.used != i and (v == none or s.used < v.used):
+            v = s                        // used longest ago, whether or not it comes back
+    return v
+```
+After:
+```text
+function count_uses(block, left):        // left: a 0 for each guest register; once for each block
+    for ins in block:
+        for r in ins.reads:
+            left[r] += 1
+        for r in ins.writes:
+            left[r] += 1
+function pick_victim(slots, left, i):    // left[r] goes down by 1 at every use that is compiled
+    v = none
+    for s in slots:
+        if s.used != i and (v == none or left[s.reg] < left[v.reg]):
+            v = s                        // the fewest uses in the rest of the block
+    return v
+// counted, blocks of 40 instructions, 6 registers for 16 guest registers: loads and stores
+// used longest ago 36.6, fewest uses left 29.2, cost score (dolphin-330) 26.5, best possible order 26.2
+// costs one pass over the block, no search at each eviction
+```
+
+## melonds-061 — Grow blocks across predictable branches (superblocks)
+
+### Generic form
+Before:
+```text
+function build_block(pc):
+    ops = []
+    while true:
+        i = decode(pc)
+        append(ops, i)
+        if i.is_jump:
+            return ops
+        pc += 1
+```
+After:
+```text
+function build_block(pc):                // MAX: e.g. 32 instructions
+    ops = []
+    seen = []
+    while len(ops) < MAX and not contains(seen, pc):     // a loop ends the block
+        append(seen, pc)
+        i = decode(pc)
+        append(ops, i)
+        if i.is_jump and i.target == none:
+            return ops                   // computed: not known here
+        if i.is_jump and not i.has_condition:
+            pc = i.target                // go on there: no jump is needed any more
+        else:
+            pc += 1                      // a jump with a condition becomes a side exit
+    append(ops, {is_jump: true, target: pc, has_condition: false})
+    return ops
+// counted, random code with a jump in 1 of 6 instructions: 3.1x fewer changes of block
+// writes to any of the parts must discard the block; the same code may be compiled several times
+```
+
+## melonds-063 — Constant-fold loads from read-mostly data, with invalidation
+
+### Generic form
+Before:
+```text
+function emit_load(c, block, addr):      // addr is known: a constant next to the code
+    emit(c, "load", addr)
+```
+After:
+```text
+function emit_load(c, block, addr):
+    if is_rom(addr) or not c.changes[addr >> 8]:
+        emit(c, "constant", read(addr))
+        append(block.depends, addr)      // a write there discards the block, like one to its code
+    else:
+        emit(c, "load", addr)
+function on_write(c, addr):              // only for pages that some block depends on
+    for b in blocks_that_depend_on(addr):
+        discard(b)
+        c.changes[addr >> 8] = true      // next time: a real load
+// counted, 400 loads of which 5 see their value change: 400 -> 5 loads in the code, each of the
+// changed ones compiled again once
+```
+
 ## melonds-065 — Speculate on the region observed at first execution, with a cheap guard
 
 ### Generic form
@@ -763,6 +853,37 @@ if page_class[address >> PAGE_BITS] == site.region:      // region is a constant
 else:
     v = load_helper(address)
 // helps when a site keeps hitting one region; mixed sites mispredict the guard
+```
+
+## melonds-066 — Track code pages at fine granularity for cheap self-modifying-code checks
+
+### Generic form
+Before:
+```text
+function on_store(m, a, v):
+    m.mem[a] = v
+    for b in m.blocks:                   // every store looks at every compiled block
+        if b.start <= a and a < b.end:
+            b.valid = false
+```
+After:
+```text
+function add_block(m, b):                // PAGE: 256 bytes
+    for p in floor(b.start / PAGE)..=floor((b.end - 1) / PAGE):
+        append(m.pages[p], b)
+function on_store(m, a, v):
+    m.mem[a] = v
+    list = m.pages[floor(a / PAGE)]
+    if len(list) > 0:                    // one load and compare in the generated code
+        for b in copy_of(list):
+            if b.start <= a and a < b.end:
+                discard(m, b)
+function discard(m, b):
+    b.valid = false
+    for p in floor(b.start / PAGE)..=floor((b.end - 1) / PAGE):
+        remove(m.pages[p], b)
+// counted, 500 blocks, stores mostly to data: 4058x fewer blocks looked at, but 1 test for each store
+// without that test: page protection (melonds-089), where data and code do not share a page
 ```
 
 ## melonds-069 — Count budgets down so the sign flag is your exit test
@@ -878,6 +999,43 @@ if need[i] is empty: r = compute(instruction)
 else:                r = compute(instruction);  state.flags = flags_of(r, inputs)
 ```
 
+## melonds-081 — Fuse adjacent operations into one at decode time
+
+### Generic form
+Before:
+```text
+function step(m):                        // a long call is two instructions, each with half the distance
+    i = decode(m.mem[m.pc])
+    if i.op == CALL_FIRST:
+        m.link = m.pc + 2 + i.value * 4096
+        m.pc += 1
+    else if i.op == CALL_SECOND:
+        t = m.link + i.value
+        m.link = m.pc + 1
+        m.pc = t
+    else:
+        run_other(m, i)
+```
+After:
+```text
+function decode_block(m, pc, n):         // once for each block, not at every run
+    out = []
+    end = pc + n
+    while pc < end:
+        i = decode(m.mem[pc])
+        if i.op == CALL_FIRST and pc + 1 < end:
+            j = decode(m.mem[pc + 1])
+            if j.op == CALL_SECOND:
+                append(out, {op: CALL, target: pc + 2 + i.value * 4096 + j.value, link: pc + 2})
+                pc += 2
+                continue
+        append(out, i)                   // a half on its own stays as it is
+        pc += 1
+    return out
+// counted: 1 operation instead of 2, and the target is a constant that can be linked directly
+// an interrupt can no longer come between the halves; a jump to the second half needs its own block
+```
+
 ## melonds-082 — Fold statically known costs into one update per block
 
 ### Generic form
@@ -918,6 +1076,65 @@ After:
 if branch is taken and now < next_event:
     passes = ceil((next_event - now) / loop_cost)
     now += passes * loop_cost            // nothing can change before the event
+```
+
+## melonds-089 — Use page protection as a write barrier for cached derived data
+
+### Generic form
+Before:
+```text
+function on_store(m, a, v):              // mostly nothing is derived from that page
+    m.mem[a] = v
+    if m.has_code[a >> 12]:
+        discard_blocks_in(m, a >> 12)
+        m.has_code[a >> 12] = false
+```
+After:
+```text
+function on_compiled(m, page):
+    if not m.has_code[page]:
+        m.has_code[page] = true
+        protect(page, READ_ONLY)         // before the source is read, or a change is missed
+function on_store(m, a, v):
+    store_or_fault(m, a, v)              // the plain machine instruction: no test
+function on_fault(m, a, v):              // from the signal handler; afterwards the store runs again
+    if not m.has_code[a >> 12]:
+        crash()
+    discard_blocks_in(m, a >> 12)
+    m.has_code[a >> 12] = false
+    protect(a >> 12, READ_WRITE)
+    store_or_fault(m, a, v)
+// simulated, a test 2 steps, a fault 3,000, a block 500, 1,000,000 stores: none near code 10,600
+// steps instead of 2.0 million, but 41.0 million instead of 5.0 million when data in the same page
+// as code is written all the time
+```
+
+## melonds-091 — Recycle invalidated artifacts by content hash
+
+### Generic form
+Before:
+```text
+function get_code(m, b):
+    if b.code == none:                   // discarded by a write into its page
+        b.code = compile(m, b.start, b.end)
+    return b.code
+```
+After:
+```text
+function on_discard(m, b):               // hash: 64 bits or more, or also compare a copy of the source
+    m.parked[key_of(b.start, b.hash)] = b.code           // keep it; a limit on the number is needed
+    b.code = none
+function get_code(m, b):
+    if b.code == none:
+        b.hash = hash(m.mem[b.start..b.end])
+        b.code = m.parked[key_of(b.start, b.hash)]       // none if it was never seen
+        if b.code == none:
+            b.code = compile(m, b.start, b.end)
+        else:
+            remove(m.parked, key_of(b.start, b.hash))
+    return b.code
+// simulated, compile 500 steps, hash 20, 90% of the writes miss the block itself: 7.6x fewer steps
+// code that is new each time only pays for the hash; then stop compiling it (duckstation-091)
 ```
 
 ## melonds-092 — Direct-mapped lookup tables instead of hashing for dense keys
@@ -1049,6 +1266,82 @@ for each output sample:
     out = clamp16((s[i]*w[0] + s[i+1]*w[1] + s[i+2]*w[2] + s[i+3]*w[3]) >> 14)
     pos += step
 // the source needs 3 readable samples past the last position
+```
+
+## melonds-109 — Batch draw calls by sorting on a state key
+
+### Generic form
+Before:
+```text
+function draw_all(list):
+    for d in list:
+        set_state(d.key)
+        draw(d.first, d.count)
+```
+After:
+```text
+function draw_all(list, index):          // only when a depth test decides which pixel wins
+    sort_by(list, "key")                 // key: all state as one number; the costliest in the top bits
+    clear(index)
+    i = 0
+    while i < len(list):
+        k = list[i].key
+        start = len(index)
+        while i < len(list) and list[i].key == k:
+            for v in 0..list[i].count:
+                append(index, list[i].first + v)
+            i += 1
+        set_state(k)
+        draw_indexed(index, start, len(index) - start)
+// counted, 1,000 draws with 6 keys: 6 draw calls instead of 1,000
+// blended ones must keep their order: sort them by depth, or use pcsx2-269
+```
+
+## melonds-110 — Replace full pipeline drains with fences and double buffers
+
+### Generic form
+Before:
+```text
+function hand_over(p):                   // the producer gives its picture to another thread
+    draw_picture(p.target)
+    wait_for_all_gpu_work()              // both processors take turns instead of overlapping
+    p.shown = p.target
+```
+After:
+```text
+function hand_over(p):                  // p.targets: 2 entries {image, fence: none}; p.back starts as 0
+    t = p.targets[p.back]
+    draw_picture(t)
+    t.fence = add_fence()                // marks this place in the queue
+    submit()                             // without it the fence may never be reached
+    p.shown = t
+    p.back = 1 - p.back
+function show(p):                        // on the other thread
+    t = p.shown
+    gpu_wait(t.fence)                    // the GPU waits, not this thread
+    draw_to_window(t)
+// simulated, 6 ms of CPU and 8 ms of GPU work for each picture: 8 ms per picture instead of 14
+// before drawing into a target again the producer must know that showing it is finished:
+// a second fence, or a third target
+```
+
+## melonds-114 — Let a time slice stretch slightly to absorb a nearby event
+
+### Generic form
+Before:
+```text
+function next_slice(now, event):
+    return min(event - now, MAX_SLICE)
+```
+After:
+```text
+function next_slice(now, event):         // event: time of the next one; MARGIN: e.g. MAX_SLICE / 8
+    d = event - now
+    if d <= MAX_SLICE + MARGIN:
+        return d                         // reaches the event at once, no tiny slice after a full one
+    return MAX_SLICE
+// counted, events 1 to 200 apart, MAX_SLICE 64: 1.1x fewer slices
+// what relies on a slice of at most MAX_SLICE must allow for the margin
 ```
 
 ## melonds-116 — Declare constant tables constexpr
@@ -1268,6 +1561,71 @@ if wanted_fields > o.field_count:
 if not search(o, text, slots):
   return false
 return convert(slots)
+```
+
+## melonds-134 — Two-level tile binning with bitmasks
+
+### Generic form
+Before:
+```text
+function bin(tris, tiles):               // tiles: W x H small ones of 8 x 8 pixels
+    for t in tris:
+        for tile in tiles:
+            if touches(t, tile):
+                append(tile.list, t.number)
+```
+After:
+```text
+function bin(tris, blocks):           // blocks: 8 x 8 small tiles each; done for 32 triangles at a time
+    for g in 0..ceil(len(tris) / 32):
+        for b in blocks:
+            m = 0
+            for i in g * 32..min(g * 32 + 32, len(tris)):
+                if touches(tris[i], b):
+                    m = m | (1 << (i - g * 32))
+            if m != 0:                   // most blocks see nothing of this group
+                for tile in b.tiles:
+                    rest = m
+                    while rest != 0:
+                        k = count_trailing_zeros(rest)
+                        rest = rest & (rest - 1)
+                        if touches(tris[g * 32 + k], tile):
+                            tile.masks[g] = tile.masks[g] | (1 << k)
+// counted, 250 triangles up to 24 pixels wide, 256 x 192 pixels: 7.9x fewer tests; the bits keep
+// the order
+```
+
+## melonds-135 — Bucket GPU work by pipeline state with a counting sort, then dispatch per bucket
+
+### Generic form
+Before:
+```text
+function shade(items):
+    for i in items:
+        set_variant(i.variant)           // or one program with a branch for each variant in it
+        shade_one(i)
+```
+After:
+```text
+function shade(items):
+    count = filled(VARIANTS, 0)
+    for i in items:
+        count[i.variant] += 1            // on the GPU: atomic
+    start = filled(VARIANTS + 1, 0)
+    for v in 0..VARIANTS:
+        start[v + 1] = start[v] + count[v]
+    next = copy_of(start)
+    sorted = filled(len(items), none)
+    for i in items:
+        sorted[next[i.variant]] = i
+        next[i.variant] += 1
+    for v in 0..VARIANTS:
+        if count[v] > 0:
+            set_variant(v)
+            for k in start[v]..start[v + 1]:             // one dispatch over exactly this range
+                shade_one(sorted[k])
+// counted, 5,000 items of 12 variants: 12 changes of the program instead of 4,582
+// with atomics on a GPU the order inside a variant is not fixed: only for items that do not overlap
 ```
 
 ## melonds-139 — Cache compiled program binaries keyed by source hash, and compile incrementally

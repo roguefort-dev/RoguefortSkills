@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (84 cards)
+# Before/after examples for nginx cards (85 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -2235,4 +2235,30 @@ test_triangle(t):
 test_mesh(m):
     scoped_timer("test_mesh")          // one timer for the whole loop
     for t in m: test_triangle(t)
+```
+
+## nginx-150 — Shed load from a cheap, sampled resource metric
+
+### Generic form
+Before:
+```text
+function on_request(r):
+    if read_memory_use() > LIMIT:        // a system call, or a file to parse, for each request
+        reject(r)
+        return
+    serve(r)
+```
+After:
+```text
+function on_request(s, r):               // s.checked starts as none
+    t = cached_seconds()                 // set once in each round of the event loop
+    if s.checked != t:
+        s.checked = t
+        s.over = read_memory_use() > LIMIT
+    if s.over:
+        reject(r)                        // a small ready answer
+        return
+    serve(r)
+// counted, 20,000 requests per second: 1 reading instead of 20,000
+// a burst within one second can go over the limit: leave some room
 ```

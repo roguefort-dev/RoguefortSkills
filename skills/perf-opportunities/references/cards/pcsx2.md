@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (223)
+# PCSX2 — technique cards (218)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -185,14 +185,6 @@ Why it is faster: —
 Applies elsewhere: `glMapBufferRange` with exact ranges, zero-copy network receive into application buffers, decoding images directly into canvas pixel buffers.
 Watch out: —
 Seen in PCSX2: `GSTexture::Map` gained an optional `GSVector4i* r`. On DX9 it passes the rectangle to `LockRect`, and `ReadTextureNP` writes into the locked bits instead of a static 4 MB `_aligned_malloc` buffer (Odin Sphere went back to 40–50 fps). The texture cache then tracks valid blocks per page with counts (`m_blocks`) and returns early when the texture is fully valid. 4bc698d69 2009-05 “GSdx: just fixing slow texture uploads with dx9” · 7c2e51157 2009-06 “GSdx: dx9 texture uploads should be at least as fast as before”
-
-### pcsx2-033 — Skip redundant graphics API state calls
-Lens: gpu-rendering · Source: PCSX2
-Principle: Each driver call has fixed overhead, so setting the same state, or opening and closing a scene, for every draw adds up quickly. Bracket the whole frame once, compare new state with what is already bound before calling the API, and don't unbind resources between draws when the next draw rebinds them.
-Why it is faster: —
-Applies elsewhere: WebGL state-caching wrappers, Vulkan/Metal command encoders that diff pipeline state, React reconciliation skipping unchanged DOM properties.
-Watch out: —
-Seen in PCSX2: DX9 `BeginScene`/`EndScene` moved from every `SetupDATE`/draw into `Flip`, once per frame (Issue 256). `OMSetDepthStencilState` folds the stencil ref into the state object, so its `m_dss != dss` check now covers both. DX10/11 no longer call `PSSetShaderResources(NULL,NULL)` on every draw. db8feac8c 2009-06 “GSdx: the BeginScene/EndScene optimization for dx9” · 8e979f1b9 2009-06 “GSdx: moved 16 bit texture processing from gpu to cpu” · a0828bc8f 2009-07 “Don't clear some shaders at each drawcall (in dx10)”
 
 ### pcsx2-035 — Size producer–consumer queues for bursty workloads
 Lens: concurrency · Source: PCSX2
@@ -890,14 +882,6 @@ Applies elsewhere: dirty-page diffing in editors' autosave. Skip rewriting confi
 Watch out: A hash per output can replace the snapshot, but check that the file on disk is still in place.
 Seen in PCSX2: `FolderMemoryCard` copies a page into `m_oldDataCache` on its first write. `RemoveUnchangedDataFromCache` compares old and new pages (`memcmp` over `PageSize`) for files whose metadata is unchanged, and erases matching pages from `m_cache` before the flush. 6bd578ccb 2015-07 “FolderMemoryCard: Reduce unnecessary file I/O by only flushing files that have actually changed” • Also seen in esbuild (esbuild-066): 3153032c7d 2023-01-13 Rebuilds skip writing files that have not changed since last time, and delete outputs that are no longer produced. • c6cd557f8e 2023-08-06 Output files expose a hash, and the build context retains hashes for comparison between builds.
 
-### pcsx2-149 — Stream through a persistently mapped ring buffer
-Lens: gpu-rendering · Source: PCSX2
-Principle: Mapping and unmapping a buffer for every upload, or calling sub-data, costs a driver round trip and sometimes a sync. Map one large buffer once with persistent flags, write into it as a ring that wraps at the end, and issue a single barrier before drawing. More buffers in the pool mean less waiting on ones still in use.
-Why it is faster: —
-Applies elsewhere: Vulkan or D3D12 upload heaps used as ring buffers. Shared-memory ring buffers between processes. Persistent mmap for log writers.
-Watch out: —
-Seen in PCSX2: `GSVertexArrayOGL` maps its VBO/IBO once with `GL_MAP_PERSISTENT_BIT` (and without COHERENT). Each upload `memcpy`s to `m_buffer_ptr + m_start*m_stride` and wraps to 0 when full. `GSDeviceOGL::BeforeDraw` issues `GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT`. A replay test went from 60 to 76 fps. Separately, `PBO_POOL_SIZE` went from 4 to 8 to reduce texture-upload conflicts. ce9827632 2015-04 “gsdx-ogl: improve speed of vertex streaming” · b32f808fd 2015-04 “gsdx-ogl: increase the number of pbo”
-
 ### pcsx2-150 — Don't run a cheap pre-pass under an expensive exact pass
 Lens: gpu-rendering · Source: PCSX2
 Principle: When an exact method already handles a case, a coarse pre-filter in front of it only adds work. Choose one path per case, not both.
@@ -929,14 +913,6 @@ Why it is faster: —
 Applies elsewhere: skip overflow-checked arithmetic when bounds analysis shows it is safe. Choose int16 storage when column stats fit. Skip clamping in image filters when the input range is known.
 Watch out: —
 Seen in PCSX2: In `ACC_BLEND_FULL` mode, the renderer used to switch to software blending for nearly every non-trivial blend. It now calls `GetAlphaMinMax()` when needed and requires software blending only if `m_vt.m_alpha.max > 128` (or `FIX > 128`), because only then can the coefficient exceed 1. The commit reports a massive speed-up at that accuracy level. 9f92f6319 2015-08 “gsdx-ogl: Use GetAlphaMinMax to limit the scope of FULL accurate blending”
-
-### pcsx2-156 — Restrict clears, copies and readbacks to the touched region
-Lens: gpu-rendering · Source: PCSX2
-Principle: Full-surface operations cost in proportion to the surface size, not the work, and they get worse as resolution scales up. Compute a bounding box for the affected area, then scissor the clear, copy only that rectangle, or read back only those pixels.
-Why it is faster: —
-Applies elsewhere: dirty-rectangle repaint in UI toolkits. Partial texture updates in WebGL (`texSubImage2D`). Range requests instead of whole-file downloads.
-Watch out: —
-Seen in PCSX2: DATE setup now keeps `GL_SCISSOR_TEST` on and scissors to the primitive bounding box before the stencil clean. `ComputeBoundingBox` was factored out and reused for the HDR colclip copy. GPU→CPU reads in `GSTextureOGL::Map` use `glReadPixels(r->x, r->y, r->width(), r->height())` instead of the whole texture. With partial invalidation disabled, target reads were limited to the needed rectangle, because one game read a 1280×448 target for 24×12 texels; that gave a 2× speed-up on Champions of Norrath. 6e386df53 2015-04 “gsdx-ogl: avoid to clean fully texture in DATE” · e026f1bac 2015-07 “gsdx-ogl: implement a fast accurate colclip algo” · da741e294 2016-03 “gsdx-ogl: optimize GPU->CPU memory transfer size” · c43b1ac20 2016-03 “gsdx tc: extend the fast invalidation hack to limit the size of target read”
 
 ### pcsx2-157 — Set state once instead of toggling and restoring it
 Lens: gpu-rendering · Source: PCSX2
@@ -1434,14 +1410,6 @@ Applies elsewhere: sampling profilers instead of instrumentation, `getrusage`/`Q
 Watch out: —
 Seen in PCSX2: The `GSPerfMon::Start/Stop` calls around each worker draw (`WorkerDraw0..N` timers with `__rdtsc`) were removed. `PerformanceMetrics` now reads per-thread CPU time for each software-renderer thread (`GetGSSWThreadUsage`) once per update. 206f80c5f 2022-03 “GS: Compute SW CPU per-thread not per-draw”
 
-### pcsx2-244 — Keep guest registers in host registers for the life of a block
-Lens: jit-interpreters · Source: PCSX2 · Also: Flycast
-Principle: A JIT that loads each guest register from memory before every use and stores it after every write spends most of its time on memory traffic. Give the guest registers a slot in the host register allocator, use a liveness pass to decide which are worth holding, and write them back only at block exits or calls.
-Why it is faster: —
-Applies elsewhere: register promotion of hot locals in bytecode VMs, and scalar replacement of struct fields in an optimizing compiler.
-Watch out: —
-Seen in PCSX2: microVU kept the 16 VU integer registers (VI) in memory. It now caches them in x86 GPRs, shared with the EE register allocator. A new `X86TYPE_VIREG` class and `_allocIfUsedVItoX86()` allocate a VI only if `EEINST_VIUSEDTEST(vireg)` shows a later use in the block. A `MODE_COP2` flag keeps it off registers reserved for VU0. 00d768a6b 2022-12 “x86/microVU: Add VI caching” • Also seen in Flycast (flycast-046): The ARM64 and x64 dynarecs first sent every guest register access through memory. They now subclass the shared `RegAlloc` with `Arm64RegAlloc` (`core/rec-ARM64/arm64_regalloc.h`: W19–W26 and S8–S15) and `X64RegAlloc` (`core/rec-x64/x64_regalloc.h`: RBX, RBP, R12–R15 and XMM8–15). `regalloc.DoAlloc(block)` runs before code is emitted, and opcodes use `regalloc.MapRegister(op.rd)` as their operands. Later the x64 version maps vector and 64-bit operands to XMM registers too (“explode spans”). a9a2aad8f 2019-01 “arm64: use register spans allocation. Implement some opcodes natively” · a2cd9d7af 2019-01 “x64 dynarec: use register alloc spans, implement native opcodes” · e241613b8 2019-01 “x64 dynarec: implemented swaplb, fipr, ftrv, frswap and other fixes”
-
 ### pcsx2-245 — Preload a block's operands into free registers at entry
 Lens: jit-interpreters · Source: PCSX2
 Principle: If registers are free when a block starts, scan ahead and load the values the block will read into them up front. Later instructions then find their operands already in registers and do not stall on loads scattered through the body.
@@ -1635,12 +1603,12 @@ Watch out: —
 Seen in PCSX2: The Vulkan backend now requires `VK_KHR_push_descriptor` and checks `maxPushDescriptors >= NUM_TFX_TEXTURES`. The texture, RT and PrimMin bindings moved into set 1, which is pushed, replacing per-frame allocations. `GSDeviceVK.cpp` shrank by about 300 lines. cf523d421 2023-08 “GS/Vulkan: Use push descriptors instead of per-frame allocations”
 
 ### pcsx2-272 — Pipeline GPU readback and encoding across frames and threads
-Lens: io · Source: PCSX2
+Lens: io · Source: PCSX2 · Also: Dolphin, Flycast
 Principle: A synchronous readback stalls the CPU until the GPU catches up, and encoding inline stalls the render thread on top of that. Queue the readbacks into a ring of N staging textures, map each one a few frames later, and hand mapped frames to an encoder thread through a condition variable.
 Why it is faster: —
 Applies elsewhere: pixel-buffer-object ring buffers for screenshots, and the asynchronous capture pipelines in OBS-style recorders.
 Watch out: —
-Seen in PCSX2: `GSCapture` keeps `std::array<PendingFrame, NUM_FRAMES_IN_FLIGHT * 2>` entries, each a `GSDownloadTexture` moving through the states `Unused → NeedsMap → NeedsEncoding`. A dedicated `s_encoder_thread` waits on `s_frame_ready_cv`, and the OSD shows its CPU usage as "CAP". dedcf21a3 2023-01 “GSCapture: Make readback for capture asynchronous” · 6834367a3 2023-01 “GS: Move video capture encoding onto its own thread”
+Seen in PCSX2: `GSCapture` keeps `std::array<PendingFrame, NUM_FRAMES_IN_FLIGHT * 2>` entries, each a `GSDownloadTexture` moving through the states `Unused → NeedsMap → NeedsEncoding`. A dedicated `s_encoder_thread` waits on `s_frame_ready_cv`, and the OSD shows its CPU usage as "CAP". dedcf21a3 2023-01 “GSCapture: Make readback for capture asynchronous” · 6834367a3 2023-01 “GS: Move video capture encoding onto its own thread” • Also seen in Dolphin (dolphin-216): Frame dumping used to call `glReadPixels` into a `std::vector` and encode on the render thread. Now there is an `m_frame_dump_thread`, two PBOs read back one frame late via `glMapBufferRange`, `glBufferData` runs only when width or height differs, and a `==`/`!=` typo that recreated the dump texture every frame was fixed. d79840078f 2016-10 “Renderer: Threaded frame dumping.” · f6a6cc9c67 2016-10 “OGL: Use PBO for framedump, with async readback.” · 741debe229 2016-11 “OGL: Avoid reallocation of frame dumping PBO.” · 2687c55cf6 2018-04 “Renderer: Only recreate frame dump texture if dimensions differ” • Also seen in Flycast (flycast-127): Render-to-texture copies back to emulated VRAM now `glReadPixels` into `gl.rtt.pbo` (`GL_PIXEL_PACK_BUFFER`, `GL_STREAM_READ`). The data is picked up later by `readAsyncPixelBuffer()` through `glMapBufferRange`. 24d172bd5 2021-04 “gl: use async PBO to copy texture back to vram”
 
 ### pcsx2-273 — Merge dirty rectangles into fewer uploads
 Lens: gpu-rendering · Source: PCSX2
@@ -1713,14 +1681,6 @@ Why it is faster: —
 Applies elsewhere: NaN-boxing and pointer tagging in JS engines, and the "present" bit in hardware page tables.
 Watch out: —
 Seen in PCSX2: `VTLBVirtual` holds `value = host_base - vaddr_page` for RAM, or a handler ID with `POINTER_SIGN_BIT` set. `isHandler(vaddr)` is `(sptr)(value + vaddr) < 0` and `assumePtr(vaddr)` is `value + vaddr`, so one add serves both the test and the address. Handlers come from a `RWFT[5][2][128]` table indexed by width and direction. current code: pcsx2/vtlb.h
-
-### pcsx2-287 — Run a backward liveness pass and fold known constants before emitting code
-Lens: compiler-build · Source: PCSX2
-Principle: Before generating code for a block, walk it backwards and record, per instruction, which registers are used later and where each is last used. The allocator can then drop dead values without writing them back, and a constant-propagation bitmask lets instructions with constant inputs be folded at compile time.
-Why it is faster: —
-Applies elsewhere: liveness analysis and SCCP in optimizing compilers, and the analysis passes in baseline JITs.
-Watch out: —
-Seen in PCSX2: Each `EEINST` carries per-register `regs[34]`, `fpuregs[33]`, `vfregs[34]` and `viregs[16]` bytes with `EEINST_LIVE`, `EEINST_USED` and `EEINST_LASTUSE` bits. `GPR_IS_CONST1`/`GPR_IS_CONST2` test `g_cpuHasConstReg`, and `g_cpuConstRegs[32]` holds the values. `GPR_IS_DIRTY_CONST` tracks constants that have not yet been flushed. current code: pcsx2/x86/iCore.h, pcsx2/x86/iR5900.h
 
 ### pcsx2-288 — Look up compiled variants by a packed key, falling back to a move-to-front list
 Lens: algorithms · Source: PCSX2

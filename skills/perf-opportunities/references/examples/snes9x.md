@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (67 cards)
+# Before/after examples for snes9x cards (70 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -694,6 +694,29 @@ function enlarge(src, w, h, out):
 // the writes jump between 4 rows at a time: very wide outputs may miss the cache more often
 ```
 
+## snes9x-095 — Drop to a low-frequency timer while idle
+
+### Generic form
+Before:
+```text
+function main_loop(m):
+    while not m.quit:
+        handle_events(m)
+        if not m.paused:                 // paused: this loop still keeps one core busy
+            run_frame(m)
+```
+After:
+```text
+function main_loop(m):
+    while not m.quit:
+        if m.paused:
+            wait_for_event(m, 100)       // sleeps; returns after 100 ms or when there is an event
+        handle_events(m)
+        if not m.paused:
+            run_frame(m)
+// simulated, 10 seconds paused: 99 rounds instead of 999,999
+```
+
 ## snes9x-099 — Swap the whole dispatch table when a mode bit changes
 
 ### Generic form
@@ -852,6 +875,32 @@ on advance(dt):
 # exact, never drifts; still one division per call
 # if dt never changes, stepping by floor(dt * NUM / DEN) and
 # its remainder with one compare was 2.4 to 4.4x faster
+```
+
+## snes9x-116 — Interleave co-processors in bounded bursts
+
+### Generic form
+Before:
+```text
+function run_both(a, b, until):
+    while a.time < until:
+        run_one(a)
+        while b.time < a.time:
+            run_one(b)                      // from one processor to the other after each instruction
+```
+After:
+```text
+function run_both(a, b, until):          // when a touches something shared: sync(b, a.time) first
+    while a.time < until:
+        stop = min(a.time + BURST, until)
+        while a.time < stop:
+            run_one(a)
+        sync(b, a.time)
+function sync(b, t):
+    while b.time < t:
+        run_one(b)
+// counted, BURST of 64 cycles, 1 access to shared memory in 100 instructions: 16x fewer switches,
+// and the same result
 ```
 
 ## snes9x-121 — Decode-on-demand cache with write invalidation
@@ -1494,6 +1543,40 @@ function differ(T, p, q):
          or abs((a & 0x0000FF) - (b & 0x0000FF)) > 6)
 // 3.1-3.6x in a baseline x86-64 build when 80% of pairs are equal
 // slower (0.4-0.6x) where AVX-512 vectorises the arithmetic; 0.66x on 65536 random pairs
+```
+
+## snes9x-161 — Exploit symmetry: one kernel, permuted inputs
+
+### Generic form
+Before:
+```text
+function draw_corners(n, out):           // n: the 9 pixels around, row by row; out: 2 x 2 pixels
+    out[0] = n[4]
+    if n[3] == n[1] and n[3] != n[7] and n[1] != n[5]:
+        out[0] = n[3]
+    out[1] = n[4]
+    if n[1] == n[5] and n[1] != n[3] and n[5] != n[7]:
+        out[1] = n[5]
+    out[2] = n[4]
+    if n[7] == n[3] and n[7] != n[5] and n[3] != n[1]:
+        out[2] = n[7]
+    out[3] = n[4]
+    if n[5] == n[7] and n[5] != n[1] and n[7] != n[3]:
+        out[3] = n[7]
+```
+After:
+```text
+function draw_corners(n, out):
+    out[0] = corner(n[4], n[3], n[1], n[7], n[5])
+    out[1] = corner(n[4], n[5], n[1], n[7], n[3])        // left and right exchanged
+    out[2] = corner(n[4], n[3], n[7], n[1], n[5])        // above and below exchanged
+    out[3] = corner(n[4], n[5], n[7], n[1], n[3])
+function corner(mid, side, above, below, other):
+    if side == above and side != below and above != other:
+        return side
+    return mid
+// counted: 1 rule to test and to vectorize instead of 4 (here 4x less code for it); with hundreds of
+// lines for each corner the smaller code also stays in the instruction cache
 ```
 
 ## snes9x-162 — Precompute linear-filter responses per input value

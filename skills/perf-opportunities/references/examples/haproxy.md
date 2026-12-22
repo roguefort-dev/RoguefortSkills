@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (116 cards)
+# Before/after examples for haproxy cards (117 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -2866,6 +2866,33 @@ function on_event(c, bits):
             return
 // counted: 6 calls -> 2 for a connection with one short message that the peer closes
 // the flags and the hang-up bit are not there on every platform: keep the long way
+```
+
+## haproxy-150 — Size each read to what the next layer will consume in one step
+
+### Generic form
+Before:
+```text
+function read_some(c):
+    n = read(c.fd, c.buffer, c.used, SIZE - c.used)      // as much as fits: 1 record and a half
+    c.used += n
+function consume(c):
+    while c.used >= RECORD:
+        handle(c.buffer, RECORD)
+        move_down(c.buffer, RECORD, c.used - RECORD)     // copies the rest to the front
+        c.used -= RECORD
+```
+After:
+```text
+function read_some(c):
+    n = read(c.fd, c.buffer, c.used, RECORD - c.used)    // what is missing for one step
+    c.used += n
+function consume(c):
+    if c.used == RECORD:
+        handle(c.buffer, RECORD)         // the whole buffer can also be handed on as it is
+        c.used = 0
+// counted, records of 16 KB in a buffer of 24 KB: 0 bytes moved instead of 8.0 KB per record,
+// with 1.0x as many reads
 ```
 
 ## haproxy-157 — Tell the transport more data follows so writes coalesce into full segments

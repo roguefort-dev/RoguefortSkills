@@ -1,4 +1,4 @@
-# melonDS — technique cards (118)
+# melonDS — technique cards (117)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### melonds-NNN " melonds.md
 
@@ -563,12 +563,12 @@ Watch out: —
 Seen in melonDS: The GL renderer stores each `RendererPolygon`'s `IndicesOffset`/`EdgeIndicesOffset` into one `GL_ELEMENT_ARRAY_BUFFER` instead of raw client pointers. `RenderPolygonBatch` extends a run while `PrimType` and `RenderKey` match, then issues one `glDrawElements`. `de19ce62` added a direct three-index path for plain triangles via a shared `SetupVertex` helper. `8a3a8b7c` added opacity (bit `0x4000`) to `RenderKey` so batches never mix passes that must stay separate. de19ce62 2020-08 “3D/GL: ...add quicker codepath for triangles...” · 21dbca95 2020-11 “use proper index buffers” · 8a3a8b7c 2021-01 “include polygon attr opaqueness for translucent polygons in render key”
 
 ### melonds-110 — Replace full pipeline drains with fences and double buffers
-Lens: gpu-rendering · Source: melonDS
+Lens: gpu-rendering · Source: melonDS · Also: Snes9x
 Principle: `glFinish`-style calls stall the CPU until the GPU has drained all queued work, which serializes the two processors. Fence only the specific resource being handed between threads, wait on the GPU side where possible, double-buffer the shared target so producer and consumer use different copies, and flush the command stream once per frame instead of after every pass.
 Why it is faster: —
 Applies elsewhere: Vulkan semaphores and fences per frame-in-flight, WebGL `fenceSync`, Metal triple-buffered uniform rings, and video players handing decoded frames over with sync objects instead of `glFinish`.
 Watch out: —
-Seen in melonDS: The emulator thread renders into `CompScreenOutputTex[2]`, double-buffered in `40aae154`. The Qt paint thread displays the other texture. `64c6654d` replaced `glFinish()` on both sides with `glFenceSync` after producing (`FrontBufferSyncs`) and after consuming (`FrontBufferReverseSyncs`), plus `glWaitSync` on the opposite side. `a3f4aaf5` removed per-chunk `glFlush` calls from `RenderSceneChunk`/`RenderFrame` and issued one flush per frame. a3f4aaf5 2021-01 “call glFlush only once...” · 40aae154 2021-02 “prevent race condition around framebuffers” · 64c6654d 2021-02 “use syncs instead of glFinish”
+Seen in melonDS: The emulator thread renders into `CompScreenOutputTex[2]`, double-buffered in `40aae154`. The Qt paint thread displays the other texture. `64c6654d` replaced `glFinish()` on both sides with `glFenceSync` after producing (`FrontBufferSyncs`) and after consuming (`FrontBufferReverseSyncs`), plus `glWaitSync` on the opposite side. `a3f4aaf5` removed per-chunk `glFlush` calls from `RenderSceneChunk`/`RenderFrame` and issued one flush per frame. a3f4aaf5 2021-01 “call glFlush only once...” · 40aae154 2021-02 “prevent race condition around framebuffers” · 64c6654d 2021-02 “use syncs instead of glFinish” • Also seen in Snes9x (snes9x-082): With `VK_EXT_swapchain_maintenance1`, the swapchain is created with a `SwapchainPresentModesCreateInfoEXT` list. `set_vsync` then changes the present mode per present instead of recreating the swapchain, and `device.waitIdle()` before recreation became `wait_on_frames()`. In Qt's "reduce input lag" path, `context->wait_idle()` became `swapchain->wait_on_frames()`. A follow-up attached the present fence to the swapchain image rather than to the frame slot, so `begin_frame` waits only on `frame.fence`. 5949bbab 2024-06 “Vulkan: Utilize VK_EXT_swapchain_maintenance1.” · 2e25b70c 2024-06 “Vulkan: Associate new fence with swapchain image, not frame resources.”
 
 ### melonds-111 — Lay out GPU-shared structs to the API's alignment rules
 Lens: gpu-rendering · Source: melonDS
@@ -809,14 +809,6 @@ Why it is faster: —
 Applies elsewhere: partial vertex-buffer updates, tile-based remote desktop protocols (VNC dirty rects), WebGL canvas texture streaming, incremental snapshots of file blocks.
 Watch out: —
 Seen in melonDS: In `GLRenderer2D`, VRAM writes set bits in `VRAMDirty_ABG` and similar maps at `VRAMDirtyGranularity = 512`. Per update, `bgDirty.CheckRange(0, dirtybits)` gates any upload. The loop over `bgDirty.Data[i]` skips clean 64-bit words and uploads only the dirty rows of `VRAMTex_BG`. Extended palettes are handled the same way through `CheckRange`. ba317e2e 2026-01 “blackmagic3 - brand new OpenGL 2D renderer (#2553)”
-
-### melonds-146 — Pack per-row parameters into spare channels of the data the shader already reads
-Lens: gpu-rendering · Source: melonDS
-Principle: If a parameter varies per row and is passed as a uniform, you need one draw per row or you get it wrong. Write the parameter into unused bits of a per-row texel that the shader already fetches. Mid-frame changes then come through for free, with no extra uploads or draws.
-Why it is faster: —
-Applies elsewhere: encoding material IDs in G-buffer alpha, per-instance data in texture rows, metadata in spare pixel bits of video frames.
-Watch out: —
-Seen in melonDS: The OpenGL compositor set the 3D layer's X scroll once per frame with `glUniform1i(Comp3DXPosLoc, ...)`. `GPU2D_Soft::DrawScanline` now writes `(xpos << 24) | ((xpos & 0x100) << 15)` into the per-line control word (`dst[256*3]`), and the shader rebuilds it from `mbright.a`/`mbright.b`. The uniform was removed. e234385c 2024-06 “OpenGL: add support for changing BG0HOFS midframe. fixes #2072”
 
 ### melonds-147 — Resample by recording deltas only when the signal changes
 Lens: algorithms · Source: melonDS

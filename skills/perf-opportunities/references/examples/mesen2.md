@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (72 cards)
+# Before/after examples for mesen2 cards (77 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -480,6 +480,48 @@ function snapshot(log, p):                   // one reader at a time, never the 
     return s
 // 7x per record (3 ns -> 0.45 ns); a snapshot waits for the next checkpoint instead of a lock
 // if the producer can stop for good, it must set paused first, or the reader hangs
+```
+
+## mesen2-037 — Throttle and filter UI refresh notifications
+
+### Generic form
+Before:
+```text
+function on_change(v):                   // thousands of times per second
+    repaint(v)
+```
+After:
+```text
+function on_change(v):
+    v.changes += 1                       // all that the producer does
+function on_timer(v):                    // e.g. 30 times per second, on the UI thread
+    n = v.changes
+    if n != v.painted:                   // painted starts as 0
+        v.painted = n                    // before painting: a change meanwhile counts for the next time
+        repaint(v)
+// simulated, 5,000 changes per second for a tenth of the time: 40 repaints in 10 seconds instead of
+// 5,000
+// the last change is shown up to one interval late, but never lost
+```
+
+## mesen2-039 — Draw only the visible range, with a fast path for simple content
+
+### Generic form
+Before:
+```text
+function draw_list(v):
+    for i in 0..row_count(v.data):
+        draw_row(fetch_row(v.data, i), i * ROW - v.scroll)               // clipped away by the window
+```
+After:
+```text
+function draw_list(v):                   // all rows are ROW pixels high
+    first = max(0, floor(v.scroll / ROW))
+    last = min(row_count(v.data), ceil((v.scroll + v.height) / ROW))
+    for i in first..last:
+        draw_row(fetch_row(v.data, i), i * ROW - v.scroll)
+// counted, 100,000 rows, 40 fit in the window: 41 rows fetched and drawn instead of 100,000
+// rows of different height: keep the sums of the heights and search in them
 ```
 
 ## mesen2-040 — Cache a failed prefix in incremental search
@@ -1242,6 +1284,34 @@ function load_state(state, src):             // now and then
 // not when loading is as frequent as saving and the table is expensive
 ```
 
+## mesen2-107 — Track dirtiness and skip uploads and presents when nothing changed
+
+### Generic form
+Before:
+```text
+function on_timer(v):
+    draw_overlay(v.canvas, v.overlay)
+    upload(v.canvas)
+    present(v)                           // the same picture again
+```
+After:
+```text
+function on_timer(v):                    // v.shown starts as none
+    changed = v.frame_ready
+    if v.shown == none or not same(v.shown, v.overlay):  // the values that it is drawn from, not its pixels
+        draw_overlay(v.canvas, v.overlay)
+        upload(v.canvas)
+        v.shown = copy_of(v.overlay)
+        changed = true
+    if not changed:
+        return
+    v.frame_ready = false
+    present(v)
+// counted, a timer 4 times as fast as the frames, the overlay changes once per second: 3.9x fewer
+// presents, 218x fewer uploads
+// after the window was covered or resized: set frame_ready, or it stays empty
+```
+
 ## mesen2-109 — Double-buffer frames so the producer never waits on the consumer
 
 ### Generic form
@@ -1276,6 +1346,39 @@ function draw(shared):                       // owns shared.front between calls
     show(shared.front)                       // outside the lock; may show a frame twice
 // the lock is held for a few stores instead of the whole of show, and the copy is gone
 // three buffers, not two: one drawn into, one ready, one shown
+```
+
+## mesen2-112 — Batch UI notifications during bulk changes
+
+### Generic form
+Before:
+```text
+function add_all(list, items):
+    for x in items:
+        append(list.items, x)
+        notify(list)                     // each listener sorts or paints everything again
+```
+After:
+```text
+function begin_update(list):             // list.nested and list.changed start as 0 and false
+    list.nested += 1
+function end_update(list):               // also when an error leaves the bulk change early
+    list.nested -= 1
+    if list.nested == 0 and list.changed:
+        list.changed = false
+        notify(list)
+function add(list, x):
+    append(list.items, x)
+    if list.nested > 0:
+        list.changed = true
+    else:
+        notify(list)
+function add_all(list, items):
+    begin_update(list)
+    for x in items:
+        add(list, x)
+    end_update(list)
+// counted, 5,000 items: 1 notification instead of 5,000, none for an empty list
 ```
 
 ## mesen2-118 — Filter rules when they are installed, not when they are checked
@@ -1348,6 +1451,26 @@ function run(accesses, chip):                // chip.has_hook: declared once at 
     return s
 // 2.5-3.0x when the hook is empty
 // no loss measured (1.0-1.8x) when the hook is used, since the flag never changes
+```
+
+## mesen2-126 — Reselect a specialized function pointer when the mode changes
+
+### Generic form
+Before:
+```text
+function run_step(s):
+    for k in 0..s.speed:                 // the speed changes a few times per hour
+        tick_one(s)
+```
+After:
+```text
+function set_speed(s, n):
+    s.speed = n
+    s.step = STEPS[n]                    // functions made for 1, 2, 3 and 4 ticks, without a loop
+function run_step(s):
+    s.step(s)
+// set s.step whenever s.speed changes, also when a saved state is loaded
+// a tick of about 1 ns: 1.0-1.7x for 1 tick, 0.9-2.9x for 2 and 3, 1.4-3.3x for 4
 ```
 
 ## mesen2-130 — Embed a small lookup table by value in an inline-able helper

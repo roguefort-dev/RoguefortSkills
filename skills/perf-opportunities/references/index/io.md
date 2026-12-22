@@ -214,7 +214,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-146 | Keep the last file handle open and skip redundant seeks | Opening a file, seeking and closing it again for every small access costs system calls and path resolution.
 - pcsx2-148 | Flush only data that actually changed | Snapshot each page before its first write. (also: esbuild)
 - pcsx2-237 | Keep connections open and batch commands | Accepting a new socket for every request pays connection setup each time and can exhaust OS socket tables.
-- pcsx2-272 | Pipeline GPU readback and encoding across frames and threads | A synchronous readback stalls the CPU until the GPU catches up, and encoding inline stalls the render thread on top of that.
+- pcsx2-272 | Pipeline GPU readback and encoding across frames and threads | A synchronous readback stalls the CPU until the GPU catches up, and encoding inline stalls the render thread on top of that. (also: Dolphin, Flycast)
 - pebble-152 | Store large or cold values apart from keys, and read them lazily | Keep the frequently scanned part (keys and small values) dense.
 - pebble-153 | Reference data by logical ID so files can be rewritten without touching referrers | A pointer into another file should hold a stable logical ID (block, ordinal), not a physical byte offset.
 - pebble-155 | Let the log writer's queue absorb device hiccups, bounded only by a natural limit | Between producers and the thread that writes and syncs, allow enough queued buffers that a brief device slowdown does not block every producer.

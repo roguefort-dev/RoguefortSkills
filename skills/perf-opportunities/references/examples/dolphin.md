@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (127 cards)
+# Before/after examples for dolphin cards (150 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -117,6 +117,42 @@ function translate(block):
     return code
 // 3.7-3.9x where 8 of 11 instructions computed values that nobody read
 // instructions that can fault count as side effects, or the state at the fault is wrong
+```
+
+## dolphin-008 — Instrument once, then recompile with what you observed
+
+### Generic form
+Before:
+```text
+function compile(b):
+    for ins in b.code:
+        if ins.is_access:
+            emit_access_any(ins)         // tests which kind of memory it is, on every run
+        else:
+            emit_op(ins)
+```
+After:
+```text
+function compile(b):                     // b.seen: kinds of memory for each instruction, 0 at first
+    for i in 0..len(b.code):
+        ins = b.code[i]
+        if not ins.is_access:
+            emit_op(ins)
+        else if b.runs < TRIAL:          // first version: also records what it meets
+            emit_access_any_and_record(ins, i)
+        else if b.seen[i] == RAM:
+            emit_access_ram_or_fail(ins) // one compare in front; on failure: on_miss
+        else:
+            emit_access_any(ins)
+function on_enter(b):                    // only the first version calls this
+    b.runs += 1
+    if b.runs == TRIAL:
+        compile(b)
+function on_miss(b, i, kind):
+    b.seen[i] = b.seen[i] | kind         // not only RAM any more
+    compile(b)
+// simulated, 95% of the instructions only ever meet RAM, 10,000 runs of each block: 2.2x fewer steps
+// code that runs a few times only pays for being compiled twice
 ```
 
 ## dolphin-014 — Run the work on the calling thread instead of handing it off
@@ -794,6 +830,27 @@ function evict(line):
 // every way to change the data must set dirty, or the change is lost
 ```
 
+## dolphin-071 — Snapshot and restore cached state around a side exit
+
+### Generic form
+Before:
+```text
+function emit_side_exit(c, cond):        // c.slots: which guest register each machine register holds
+    flush_all(c)                         // stores the dirty ones, forgets all of them
+    emit_jump_if(cond, EXIT)
+```
+After:
+```text
+function emit_side_exit(c, cond):
+    skip = emit_jump_if_not(cond)
+    saved = copy_state(c.slots)          // a copy of each entry, not of the references
+    flush_all(c)                         // only on the way out
+    emit_jump(EXIT)
+    c.slots = saved                      // the main path still has everything in registers
+    patch_target(skip)
+// counted, a block with 4 side exits, none taken: 11.1 instead of 27.5 loads and stores
+```
+
 ## dolphin-075 — Move per-execution decisions from the dispatcher to compile time
 
 ### Generic form
@@ -1172,6 +1229,88 @@ function f(bits, tree, s, e):          // s < e
 // 14x (100 keys) to 60x (100k) when 1% of queries are near a key; no gain if all are
 ```
 
+## dolphin-117 — Emit checks only where analysis shows they're needed
+
+### Generic form
+Before:
+```text
+function compile(block):
+    for ins in block:
+        emit_op(ins)
+        emit_check()                     // load a flag, compare, jump: after every instruction
+```
+After:
+```text
+function compile(block):
+    for ins in block:
+        emit_op(ins)
+        if ins.can_raise:                // set by a pass over the block before
+            emit_check()
+function raise_from_outside(m, flag):    // interrupts do not come from an instruction here
+    m.pending = m.pending | flag
+    m.budget = 0                         // the test at the end of the block now takes the slow way
+// counted, 1 in 12 instructions can raise something: 11x fewer checks
+// an interrupt is seen at the next end of a block, not at the next instruction
+```
+
+## dolphin-120 — Track what each unlinked jump waits for, and relink precisely
+
+### Generic form
+Before:
+```text
+function on_compiled(cache, b):          // exits to code that did not exist yet go to the dispatcher
+    cache.blocks[b.start] = b
+    cache.since += 1
+    if cache.since == 10 and cache.unlinked > 0:
+        discard_all(cache)               // so that new blocks can link: compiles everything again
+        cache.since = 0
+```
+After:
+```text
+function on_compiled(cache, b):          // cache.waiting[a]: blocks that have an exit to address a
+    cache.blocks[b.start] = b
+    for a in b.exits:
+        if cache.blocks[a] == none:      // the block itself is in there already
+            if cache.waiting[a] == none:
+                cache.waiting[a] = []
+            append(cache.waiting[a], b.start)
+    list = cache.waiting[b.start]
+    remove(cache.waiting, b.start)       // first: compiling them may come back to here
+    if list != none:
+        for w in list:
+            if cache.blocks[w] != none:  // it may have been discarded meanwhile
+                recompile_with_links(cache, w)
+// counted, a program of 200 blocks: 186 blocks compiled again instead of 1,530
+// where a jump can be patched in place nothing needs to be compiled again (duckstation-336)
+```
+
+## dolphin-123 — Shadow the state you set and drop no-op updates
+
+### Generic form
+Before:
+```text
+function draw_all(draws):
+    for d in draws:
+        set_pipeline(d.pipeline)
+        set_texture(d.texture)
+        draw(d.first, d.count)
+```
+After:
+```text
+function draw_all(s, draws):             // s.pipeline and s.texture start as none
+    for d in draws:
+        if s.pipeline != d.pipeline:
+            set_pipeline(d.pipeline)
+            s.pipeline = d.pipeline      // some interfaces drop the texture here: then s.texture = none
+        if s.texture != d.texture:
+            set_texture(d.texture)
+            s.texture = d.texture
+        draw(d.first, d.count)
+// anything else that sets state behind its back must set s back to none
+// counted, 1,000 draws, a key repeats 60% of the time: 1,491 calls instead of 3,000; also joining
+// equal neighbours (ppsspp-003) 608; several open batches (pcsx2-269) 534; sorted (melonds-109) 12
+```
+
 ## dolphin-125 — Pack composite keys into one integer and use a hash map
 
 ### Generic form
@@ -1239,6 +1378,28 @@ function get(cache, key, levels):
     return {entry: cache[key], use: levels}
 // requests alternating between 3 and 5 levels: 16 us per pair before, 2 ns after
 // only for attributes that can be restricted at use time
+```
+
+## dolphin-128 — Rotate through several streaming buffers to avoid CPU–GPU stalls
+
+### Generic form
+Before:
+```text
+function fill(g, data):
+    wait_for_gpu(g.buffer)               // it still reads what the last frame wrote
+    copy_into(g.buffer, 0, data)
+    draw_from(g.buffer)
+```
+After:
+```text
+function fill(g, data):                  // g.buffers: 3 of them; g.next starts as 0
+    b = g.buffers[g.next]
+    g.next = (g.next + 1) % len(g.buffers)
+    wait_for_gpu(b)                      // done long ago, as a rule
+    copy_into(b, 0, data)
+    draw_from(b)
+// simulated, the GPU takes as long as the CPU for each frame: 2.0x more frames in the same time
+// one frame more memory for each buffer; many small pieces: one ring (duckstation-007)
 ```
 
 ## dolphin-140 — Move containers through queues instead of copying them
@@ -1329,6 +1490,41 @@ function is_positive(): return last > 0
 // flags that do not follow from the value (overflow, carry) need a wider last or their own field
 ```
 
+## dolphin-150 — Fuse common instruction pairs into one host operation
+
+### Generic form
+Before:
+```text
+function translate(code):
+    out = []
+    for i in 0..len(code):
+        append(out, op_for(code[i]))     // each guest instruction by itself
+    return out
+```
+After:
+```text
+function translate(code):                // is_target: some jump leads to this instruction
+    out = []
+    i = 0
+    while i < len(code):
+        f = none
+        if i + 1 < len(code) and not code[i + 1].is_target:
+            f = fused(code[i], code[i + 1])              // none if there is no such form
+        if f != none:
+            append(out, f)
+            i += 2
+        else:
+            append(out, op_for(code[i]))
+            i += 1
+    return out
+function fused(a, b):
+    if a.op == LOAD_HIGH and b.op == OR_LOW and b.src == a.dst and b.dst == a.dst:
+        return {op: CONSTANT, dst: a.dst, value: (a.value << 16) | b.value}
+    return none
+// counted, code with such a pair in 1 of 8 places: 1.1x fewer operations
+// the first result must be needed by the second only, or be overwritten by it as here
+```
+
 ## dolphin-154 — Avoid false dependencies and domain-crossing penalties
 
 ### Generic form
@@ -1347,6 +1543,34 @@ for i in 0..n:
 // a CPU or compiler can break the dependency already (some compilers zero the register first): measure it
 ```
 
+## dolphin-157 — Speculate on observed state, guard it, recompile on failure
+
+### Generic form
+Before:
+```text
+function compile(b):
+    emit_read_mode()
+    for ins in b.code:
+        emit_general(ins)                // handles every mode, on every run
+```
+After:
+```text
+function compile(b, mode):               // mode: its value right now; b.failed starts as false
+    if b.failed or mode != USUAL:
+        emit_read_mode()
+        for ins in b.code:
+            emit_general(ins)
+        return
+    emit_leave_if_mode_is_not(USUAL, b)  // one test at the start of the block
+    for ins in b.code:
+        emit_for(USUAL, ins)
+function on_guard_failed(b, mode):       // before anything of the block has run
+    b.failed = true                      // never guess here again
+    discard(b)
+    compile(b, mode)
+// simulated, 200 blocks, 5% of them see another mode at times: 3.5x fewer steps
+```
+
 ## dolphin-158 — Narrow the slow path to exactly the inputs that need it
 
 ### Generic form
@@ -1361,6 +1585,49 @@ function to_int(x):
     return exact_convert(x)                  // very large values and not-a-number only
 // 1.9x when all values are in range
 // the test must be exact: compare once over the borders with the slow routine
+```
+
+## dolphin-161 — Generate a decoder specialized to each input format
+
+### Generic form
+Before:
+```text
+function decode_all(fmt, data, n, out):  // fmt: list of {kind, scale}
+    p = 0
+    for i in 0..n:
+        for f in fmt:
+            if f.kind == U8:
+                append(out, data[p] * f.scale)
+                p += 1
+            else if f.kind == U16:
+                append(out, (data[p] | (data[p + 1] << 8)) * f.scale)
+                p += 2
+            else:
+                p += f.skip
+```
+After:
+```text
+function decode_all(cache, fmt, data, n, out):
+    k = key_of(fmt)                      // every field that has an influence on the code
+    if cache[k] == none:
+        cache[k] = compile_text(generate(fmt))
+    cache[k](data, n, out)
+function generate(fmt):                  // straight code: every offset and scale is a constant
+    code = ["p = 0; repeat(n) {"]
+    at = 0
+    for f in fmt:
+        if f.kind == U8:
+            append(code, text("push(out, data[p + $] * $);", at, f.scale))
+            at += 1
+        else if f.kind == U16:
+            append(code, text("push(out, (data[p + $] | (data[p + $] << 8)) * $);", at, at + 1, f.scale))
+            at += 2
+        else:
+            at += f.skip                 // costs nothing
+    append(code, text("p += $; }", at))
+    return code
+// counted: no test per field, 6,000 -> 0 for 1,000 records of 6 fields
+// pays from some thousand records per format; keep the plain loop for the rest and as a check
 ```
 
 ## dolphin-162 — Table-driven byte shuffles for byte-swap and widening in one step
@@ -1651,6 +1918,30 @@ for w in 0..word_count:
 # no gain when nearly every bit is set
 ```
 
+## dolphin-174 — Upload shader constants as one buffer, only when dirty
+
+### Generic form
+Before:
+```text
+function set_constant(g, i, v):
+    set_uniform(i, v)                    // one call for each value
+```
+After:
+```text
+function set_constant(g, i, v):          // g.values: copy of all constants
+    if g.values[i] != v:
+        g.values[i] = v
+        g.dirty = true
+function before_draw(g):                 // g.dirty starts as true
+    if g.dirty:
+        at = push_to_ring(g.values)      // the whole block; what earlier draws use stays as it is
+        bind_uniforms(at, len(g.values))
+        g.dirty = false
+// counted, 1,000 draws, 6 of 32 constants set for each, 1 in 10 is a new value: 398 calls instead
+// of 6,000
+// a very large block: split it by how often its parts change
+```
+
 ## dolphin-178 — Track "already clear" to skip redundant resets, and use memset when you do clear
 
 ### Generic form
@@ -1880,6 +2171,37 @@ After:
 #define MAX16(a,b) _max(a,b)
 ```
 
+## dolphin-197 — Track a value's current representation and convert only on demand
+
+### Generic form
+Before:
+```text
+function read_as(c, r, want, tmp):       // values are always kept in the wide form
+    if want == SINGLE:
+        emit("narrow", tmp, r)
+        return tmp
+    return r
+function write_as(c, r, form):
+    if form == SINGLE:
+        emit("widen", r, r)
+```
+After:
+```text
+function read_as(c, r, want, tmp):       // c.form[r]: the form r has now; one tmp for each operand
+    if c.form[r] == want:
+        return r
+    if want == SINGLE:
+        emit("narrow", tmp, r)
+        return tmp                       // r keeps its value: narrowing may lose digits
+    emit("widen", r, r)                  // exact, so r can stay in this form
+    c.form[r] = WIDE
+    return r
+function write_as(c, r, form):
+    c.form[r] = form                     // nothing to emit
+// counted, chains of single precision operations with 1 wide one in 10: 5.3x fewer conversions
+// where two paths meet, and at exits, everything must be in the form that is expected there
+```
+
 ## dolphin-200 — Merge adjacent loads and stores into wide or paired ones
 
 ### Generic form
@@ -1893,6 +2215,29 @@ const RIFF = the bytes "RIFF" read as one 32-bit word     // in the byte order o
 function is_riff(p): return load32(p) == RIFF             // 4 bytes must be readable
 // 4.9-8.4x over 1,024 records, for rare matches and for frequent ones
 // use a load that allows unaligned addresses
+```
+
+## dolphin-201 — Pick the shortest encoding for constants and idioms
+
+### Generic form
+Before:
+```text
+function emit_constant(r, v):            // v: 0 to 2^64 - 1, x86-64
+    emit("move 64", r, v, 10)
+```
+After:
+```text
+function emit_constant(r, v):
+    if v == 0:
+        emit("xor", r, 0, 2)             // also sets the flags: not between a compare and its jump
+    else if v < 0x100000000:
+        emit("move 32", r, v, 5)         // clears the upper half
+    else if v >= 0xffffffff80000000:
+        emit("move signed 32", r, v, 7)
+    else:
+        emit("move 64", r, v, 10)
+// counted, constants as they occur in code (half are small, some addresses): 6.4 instead of 10.0 bytes;
+// from a register that already has a value close by (ppsspp-054): 6.5; both together: 5.1
 ```
 
 ## dolphin-203 — Hardware CRC32 as a fast hash, with independent lanes
@@ -1934,6 +2279,30 @@ while i + size(block) <= n:
     store_vectors(dst + i, block)
     i += size(block)
 copy(dst + i, block, n - i)      # tail
+```
+
+## dolphin-207 — Detect spin loops and jump time forward
+
+### Generic form
+Before:
+```text
+function run(m, until):
+    while m.time < until:
+        m.time += run_block(m, m.pc)     // a jump to itself: every round changes nothing
+```
+After:
+```text
+function run(m, until):                  // until: time of the next event
+    while m.time < until:
+        if waits_for_ever(m.pc):
+            m.time = until               // only an event can change anything
+        else:
+            m.time += run_block(m, m.pc)
+function waits_for_ever(pc):             // decided once, when the block is compiled
+    ins = decode(pc)
+    return ins.is_plain_jump and ins.target == pc
+// counted, half of the time spent waiting: 6x fewer blocks run
+// time then ends at the event, not up to one round later: differs by design
 ```
 
 ## dolphin-208 — Follow unconditional branches to build longer traces
@@ -2009,6 +2378,67 @@ function find(root, path):
         if n == null: return -1
     return n.id
 // about 190x in a tree of 144 entries, when the full path is built for each node
+```
+
+## dolphin-217 — Compile specialized code in the background and use a generic fallback meanwhile
+
+### Generic form
+Before:
+```text
+function get_program(c, key):
+    if c.ready[key] == none:
+        c.ready[key] = compile(key)      // the frame waits for it: visible as a hitch
+    return c.ready[key]
+```
+After:
+```text
+function get_program(c, key):
+    if c.ready[key] != none:
+        return c.ready[key]
+    if not contains(c.asked, key):
+        c.asked[key] = true
+        push_front(c.jobs, key)          // needed now: in front of what is compiled ahead
+    return c.general                     // one large program that tests everything while it runs
+function worker(c):                      // on other threads
+    while true:
+        key = wait_for_job(c.jobs)
+        p = compile(key)
+        store_ready(c, key, p)           // under a lock, or taken over at the start of a frame
+// simulated, 40 programs of 50 ms, frames of 10 ms, general one 14 ms: the longest frame 14 ms, not 60
+// needs the general program compiled at the start, and tested as well as the others
+```
+
+## dolphin-220 — Binary-search a dynamic index instead of switching on it
+
+### Generic form
+Before:
+```text
+function select(a, i):                   // some shader compilers test the cases one after another
+    if i == 0: return a[0]
+    if i == 1: return a[1]
+    if i == 2: return a[2]
+    if i == 3: return a[3]
+    if i == 4: return a[4]
+    if i == 5: return a[5]
+    if i == 6: return a[6]
+    return a[7]
+```
+After:
+```text
+function select(a, i):                   // where an index that is computed is slow or not allowed
+    if i < 4:
+        if i < 2:
+            if i < 1: return a[0]
+            return a[1]
+        if i < 3: return a[2]
+        return a[3]
+    if i < 6:
+        if i < 5: return a[4]
+        return a[5]
+    if i < 7: return a[6]
+    return a[7]
+// counted: 3 tests, not 4.4 on average and 7 at most; write it with a generator
+// where the compiler makes a jump table or a real index of it, the plain form is as good
 ```
 
 ## dolphin-221 — Stay in integer arithmetic when the range allows it
@@ -2110,6 +2540,51 @@ for (key, value) in references_into(settings):
     total += len(key) + len(value)
 // 73-82x for 200 entries of about 25 bytes each: 400 allocations fewer
 // the references end when the map changes: copy only the entries that must outlive the loop
+```
+
+## dolphin-236 — Defer device-to-host readbacks until a synchronization point
+
+### Generic form
+Before:
+```text
+function on_copy_command(g, c):
+    start_copy(c)
+    wait_for_gpu(g)                      // the guest might look at the memory
+    write_guest_memory(c)
+```
+After:
+```text
+function on_copy_command(g, c):
+    start_copy(c)                        // into a staging buffer
+    append(g.pending, c)
+function on_sync(g):                     // the guest waits for the GPU here, so it cannot look earlier
+    if len(g.pending) == 0:
+        return
+    wait_for_gpu(g)                      // once for all of them
+    for c in g.pending:                  // in this order: later ones may overwrite earlier ones
+        write_guest_memory(c)
+    clear(g.pending)
+// counted, 1 to 12 copies between two syncs: 6.6x fewer waits
+// a program that reads without a sync sees old data: keep the old way as an option
+```
+
+## dolphin-237 — Submit work to the device only once a batch is big enough
+
+### Generic form
+Before:
+```text
+function on_event(g):                    // e.g. the guest sets a marker: work may be sent off early
+    submit(g)
+```
+After:
+```text
+function on_event(g):
+    if g.draws >= MIN_DRAWS:             // draws since the last submit
+        submit(g)                        // sets g.draws to 0
+function on_must(g):                     // end of the frame, or somebody waits for a result
+    if g.draws > 0:
+        submit(g)
+// counted, frames of 2,000 draws with 300 events, MIN_DRAWS is 100: 20 submits instead of 301 in each
 ```
 
 ## dolphin-239 — Cache remote data in tiles and fetch only the tile that was asked for
@@ -2240,6 +2715,32 @@ function refresh(settings):
 // every way of changing the setting must run the callback
 ```
 
+## dolphin-254 — Turn a byte- or halfword-aligned bit insert into a narrow store
+
+### Generic form
+Before:
+```text
+function emit_insert(dst, src, mask):    // dst = (dst & ~mask) | (src & mask)
+    emit("move", TMP, src)
+    emit("and", TMP, mask)
+    emit("and", dst, ~mask & 0xffffffff)
+    emit("or", dst, TMP)
+```
+After:
+```text
+function emit_insert(dst, src, mask):
+    if mask == 0xff:
+        emit("move low 8", dst, src)     // the other bits of dst stay
+    else if mask == 0xffff:
+        emit("move low 16", dst, src)
+    else:
+        emit("move", TMP, src)
+        emit("and", TMP, mask)
+        emit("and", dst, ~mask & 0xffffffff)
+        emit("or", dst, TMP)
+// counted: 1 instruction instead of 4; some processors take an extra cycle to join the parts later
+```
+
 ## dolphin-255 — Use liveness to skip computing results nobody reads
 
 ### Generic form
@@ -2346,6 +2847,28 @@ function run_loop(s):                        // chosen when this pattern is reco
 // only for plain memory: device registers, a range that wraps or that holds the loop itself go the slow way
 ```
 
+## dolphin-264 — Limit spill and flush sets to registers the instruction actually touches
+
+### Generic form
+Before:
+```text
+function after_instruction(slots, op):   // op.live: guest registers that are read later in the block
+    for s in slots:
+        if s.reg != none and not contains(op.live, s.reg):
+            flush(s)                     // also tries those that this instruction never touched
+```
+After:
+```text
+function after_instruction(slot_of, op): // slot_of[r]: the slot that holds r, or none
+    for r in op.touched:                 // its inputs and outputs, without repeats: at most 3 or 4
+        if slot_of[r] != none and not contains(op.live, r):
+            flush(slot_of[r])
+            slot_of[r] = none
+// only a register that was just used can have died here; all others were dealt with before
+// counted, 16 slots: 9.9x fewer slots looked at, the same flushes
+// a value that is loaded ahead of its use must be live, or it stays until the end of the block
+```
+
 ## dolphin-267 — Replace per-field conditionals with bit arithmetic
 
 ### Generic form
@@ -2445,6 +2968,27 @@ function send_states(net, states):       // default for each field: 0; up to 8 f
     send_and_wait(net, out)              // one message: an idle state takes 2 bytes
 // one round trip instead of one per state
 // both sides have to agree on the order of the fields and on the defaults
+```
+
+## dolphin-273 — Remove dimensions from the specialization key to cut variant count
+
+### Generic form
+Before:
+```text
+function program_key(s):
+    return s.blend | (s.fog << 3) | (s.alpha_ref << 5)   // 8 bits of alpha_ref: 256 times the programs
+```
+After:
+```text
+function program_key(s):
+    k = s.blend
+    if s.blend != OPAQUE_NO_FOG:         // fog has no influence there: always the same value
+        k = k | (s.fog << 3)
+    return k
+function before_draw(s):
+    set_uniform(ALPHA_REF, s.alpha_ref)  // the program reads it: one load more
+// counted, 2,000 states of a program that changes all three: 29 programs instead of 1,764
+// keep in the key what decides about loops or texture reads, not what is only a number
 ```
 
 ## dolphin-275 — Build dispatch and size tables at compile time, and inline the lookups
@@ -2695,6 +3239,33 @@ pop():
     while load_acquire(tail) == head: wait
     v = buf[head mod CAP]
     store_release(head, head + 1)
+```
+
+## dolphin-300 — Coalesce adjacent OS mappings into one call
+
+### Generic form
+Before:
+```text
+function map_pages(table):               // table[i]: page of the file that belongs at place i, or none
+    for i in 0..len(table):
+        if table[i] != none:
+            map_view(i, table[i], 1)     // a system call for each page
+```
+After:
+```text
+function map_pages(table):
+    i = 0
+    while i < len(table):
+        if table[i] == none:
+            i += 1
+            continue
+        n = 1
+        while i + n < len(table) and table[i + n] == table[i] + n:
+            n += 1                       // follows directly in the file as well
+        map_view(i, table[i], n)
+        i += n
+// counted, tables with runs of 1 to 64 pages: 32x fewer calls
+// some systems can only remove a view as a whole: keep the list of runs for that
 ```
 
 ## dolphin-302 — Iterate the small collection and probe the large one
@@ -3011,6 +3582,70 @@ function next_event(events, now):            // owner: the only thread that touc
     return heap_pop_due(events.heap, now)    // none if nothing is due; the owner pushes directly
 // 8x per check when nothing is due (3 ns -> 0.4 ns)
 // an event from another thread is seen at the owner's next check, not at once
+```
+
+## dolphin-330 — Spill choice by a cheap cost score with bounded lookahead
+
+### Generic form
+Before:
+```text
+function pick_victim(slots, block, i):   // no slot is free; skips those of instruction i
+    v = none
+    for s in slots:
+        if s.used != i and (v == none or s.used < v.used):
+            v = s
+    return v
+```
+After:
+```text
+function pick_victim(slots, block, i):
+    v = none
+    best = INFINITY
+    for s in slots:
+        if s.used != i:
+            c = cost(s, block, i)
+            if c < best:
+                best = c
+                v = s
+    return v
+function cost(s, block, i):
+    c = 0
+    if s.dirty:
+        c = STORE_COST                   // must be written back; e.g. 8
+    for k in 1..=LOOK:                   // LOOK: e.g. 16; the time stays linear in long blocks
+        if i + k >= len(block):
+            return c
+        if contains(block[i + k].reads, s.reg):
+            return c + LOOK + 1 - k      // read soon: it would have to be loaded again
+        if contains(block[i + k].writes, s.reg):
+            return 0                     // the old value is dead: neither store nor load
+    return c
+// counted, blocks of 40 instructions, 6 registers for 16 guest registers: 26.5 loads and stores,
+// against 36.6 for "used longest ago" and 29.2 for "fewest uses left" (melonds-058)
+// all three drop a dead value without a store (ppsspp-130)
+```
+
+## dolphin-334 — Describe handlers as data so a code generator can inline the simple ones
+
+### Generic form
+Before:
+```text
+function read_register(dev, addr):       // called by the generated code, also for a plain field
+    return dev.handlers[addr](addr)
+```
+After:
+```text
+function emit_read(c, dev, addr):        // addr is known when the code is generated
+    h = dev.handlers[addr]               // described as data, not only as a function
+    if h.kind == CONSTANT:
+        emit("load constant", h.value)
+    else if h.kind == FIELD:
+        emit("load field", h.place)
+        if h.mask != ALL_ONES:
+            emit("and", h.mask)
+    else:
+        emit("call", h.function, addr)
+// counted, a device where 7 of 10 registers are constants or fields: 3.3x fewer calls
 ```
 
 ## dolphin-335 — Self-replacing function pointer for runtime CPU dispatch, plus a sampled hash

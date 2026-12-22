@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (56 cards)
+# Before/after examples for varnish cards (60 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -1450,4 +1450,116 @@ copy the payload to p + HEADER
 store_release(header at p, tag)          // record becomes visible here
 // readers load the header with acquire and stop at an empty one
 // slightly slower for records of a few words
+```
+
+## varnish-161 — Format straight into the log buffer's free space, and size the buffer to a transaction
+
+### Generic form
+Before:
+```text
+function log(v, fmt, args):
+    t = format(fmt, args)                // into a temporary buffer
+    if v.used + len(t) > SIZE:
+        flush(v)
+    copy_into(v.buffer, v.used, t)
+    v.used += len(t)
+```
+After:
+```text
+function log(v, fmt, args):              // format_into returns the full length, even if it did not fit
+    n = format_into(v.buffer, v.used, SIZE - v.used, fmt, args)
+    if n > SIZE - v.used:
+        flush(v)                         // sends 0..v.used and sets v.used to 0
+        n = min(format_into(v.buffer, 0, SIZE, fmt, args), SIZE)         // a longer one is cut
+    v.used += n
+// counted, records of 10 to 90 bytes, SIZE 4,096: 0 bytes copied, 1.2% of the records formatted twice
+```
+
+## varnish-162 — Frame the log so readers can skip and seek
+
+### Generic form
+Before:
+```text
+function find_kind(log, kind):
+    at = 0
+    while at < len(log):                 // every reader looks at every record
+        n = log[at].size
+        if log[at].kind == kind:
+            handle(log[at])
+        at += 1
+```
+After:
+```text
+function write_batch(log, records, id):
+    append(log, {kind: BATCH, id: id, count: len(records)})
+    for r in records:
+        append(log, r)
+function find_kind(log, wanted_id, kind):
+    at = 0
+    while at < len(log):
+        b = log[at]                      // always the head of a batch here
+        if b.id == wanted_id:
+            for k in at + 1..at + 1 + b.count:
+                if log[k].kind == kind:
+                    handle(log[k])
+        at += 1 + b.count                // the rest of the batch is not looked at
+// counted, batches of 40 records, 1 id in 100 wanted: 29x fewer records looked at
+```
+
+## varnish-166 — Maintain the segment index as an append-only log readers tail incrementally
+
+### Generic form
+Before:
+```text
+function publish_index(f, segments):     // at every new or removed segment
+    write_file(f, format_all(segments))
+function read_index(f):
+    return parse_all(read_file(f))
+```
+After:
+```text
+function add(f, s):
+    append(f.lines, {op: ADD, name: s})
+    f.live += 1
+function drop(f, s):
+    append(f.lines, {op: DROP, name: s})
+    f.live -= 1
+    if len(f.lines) > 2 * f.live + 16:
+        rewrite(f)                       // a new file with the live ones only, under a new number
+function refresh(r, f):                  // r.at and r.known: what this reader has seen
+    if r.number != f.number:
+        r.number = f.number
+        r.at = 0
+        clear(r.known)
+    for k in r.at..len(f.lines):
+        if f.lines[k].op == ADD:
+            r.known[f.lines[k].name] = true
+        else:
+            remove(r.known, f.lines[k].name)
+    r.at = len(f.lines)
+// counted, 1,000 segments, 5,000 changes, a reader after each: 560x fewer lines read, 560x fewer
+// written
+```
+
+## varnish-168 — Instrument decision points with counters, not log lines
+
+### Generic form
+Before:
+```text
+function with_lock(m, work):
+    write_log("waiting for the lock")    // on every way through
+    lock(m)
+    work()
+    unlock(m)
+```
+After:
+```text
+function with_lock(m, work):
+    if not try_lock(m):
+        fetch_add(m.contended, 1)        // before waiting, so that a long wait shows at once
+        lock(m)
+    work()
+    unlock(m)
+// simulated, 4 threads: 1 addition in 49% of the calls and nothing in the others
+// no fair order: who comes with try_lock can overtake those that wait
 ```

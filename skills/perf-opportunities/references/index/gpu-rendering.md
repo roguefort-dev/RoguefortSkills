@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (266 techniques)
+# Lens: gpu-rendering (250 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -6,8 +6,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 
 - ares-112 | Don't emit duplicated output that the presenter can scale | Writing every line twice into a framebuffer doubles the memory traffic and the work for every later pass.
 - ares-163 | Batch GPU commands and wait only at explicit sync points | Collect emulated display-list words into a local buffer and enqueue whole commands to the GPU backend asynchronously.
-- dolphin-020 | Batch many small draws into one call | Fixed per-call overhead dominates when a frame issues thousands of tiny draws. (also: Flycast)
-- dolphin-021 | Upload contiguous ranges in one call | If an API accepts a count, send adjacent registers or array slots in one call rather than looping one slot at a time.
 - dolphin-022 | Reuse resources instead of destroying and recreating them | Creating a texture or device buffer allocates driver memory, validates it and possibly syncs. (also: DuckStation)
 - dolphin-025 | Upload in the narrowest format and let the GPU build mipmaps | Expanding single-channel data to RGBA on the CPU quadruples the bytes decoded, copied and uploaded.
 - dolphin-026 | Move per-pixel decoding to a GPU compute kernel | Texture and color-format decoding is fully data-parallel: every output block depends only on its own input bytes.
@@ -24,25 +22,23 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-174 | Upload shader constants as one buffer, only when dirty | Setting uniforms one by one per draw costs a driver call each. (also: DuckStation)
 - dolphin-175 | Stream dynamic data through pinned or persistently mapped memory | For data rewritten every frame, a buffer the GPU reads directly from client memory avoids the driver's staging copy and the map/unmap round trips.
 - dolphin-176 | Choose cheaper shader primitives and integer arithmetic | In generated shaders, call the specialized built-in (`exp2(x)` rather than `pow(2.0, x)`), because not every driver rewrites it.
-- dolphin-216 | Pipeline GPU readback with double-buffered async transfers | A synchronous read from GPU memory stalls the CPU until the GPU has finished. (also: Flycast)
 - dolphin-217 | Compile specialized code in the background and use a generic fallback meanwhile | Compiling a specialized variant on the critical path causes a hitch the first time each variant is needed.
 - dolphin-220 | Binary-search a dynamic index instead of switching on it | Some compilers and drivers lower a `switch` on a runtime value into a linear if-else chain.
 - dolphin-228 | Let the GPU consume formats it supports natively | Decompressing or reformatting data on the CPU before upload costs CPU time and bandwidth.
 - dolphin-229 | Choose upload paths with the least driver overhead | Persistent coherent mappings avoid per-write flush calls, and default-usage resources updated through the driver's copy path avoid map/unmap synchronization.
 - dolphin-236 | Defer device-to-host readbacks until a synchronization point | Reading results back from an asynchronous device (GPU, DMA engine, remote service) forces the host to wait until the device drains its queue.
 - dolphin-237 | Submit work to the device only once a batch is big enough | Every submission has a fixed cost: driver overhead, a kernel transition, lost overlap.
-- dolphin-273 | Remove dimensions from the specialization key to cut variant count | Each field in a compiled-variant cache key multiplies the number of variants to compile and keep.
+- dolphin-273 | Remove dimensions from the specialization key to cut variant count | Each field in a compiled-variant cache key multiplies the number of variants to compile and keep. (also: DuckStation)
 - dolphin-283 | Turn on the optimizer for generated GPU code in release builds | Shader translators often default to unoptimized output with debug info kept, so validation and debugging tools are easier to use.
 - duckstation-001 | Batch draw calls and flush only when state really changes | Every draw call costs driver and CPU time that does not depend on how many triangles it carries. (also: Flycast, Box2D)
-- duckstation-002 | Move per-draw parameters into vertex data so batches stay intact | If a parameter differs between draws and lives in a uniform, each change forces a new draw call.
+- duckstation-002 | Move per-draw parameters into vertex data so batches stay intact | If a parameter differs between draws and lives in a uniform, each change forces a new draw call. (also: PPSSPP)
 - duckstation-003 | Decode data on the fly in the shader instead of building derived copies | Building an intermediate resource for each source configuration (for example, a decoded texture per palette and page) costs passes and forces work to be split up. (also: Flycast)
-- duckstation-007 | Stream uploads through a ring buffer instead of temporary allocations | Allocating a temporary array for each upload and then handing it to the driver costs an allocation plus an extra copy.
+- duckstation-007 | Stream uploads through a ring buffer instead of temporary allocations | Allocating a temporary array for each upload and then handing it to the driver costs an allocation plus an extra copy. (also: PCSX2)
 - duckstation-008 | Upload raw data and convert it on the GPU | Converting pixel formats on the CPU doubles the bytes sent and runs serially.
 - duckstation-009 | Shrink data on the GPU before reading it back | GPU→CPU readbacks stall the pipeline and are limited by bus bandwidth.
 - duckstation-011 | Present a sub-rectangle of the source instead of copying it out | If the next stage can read a region of an existing resource, pass it the source plus a rectangle instead of copying that region into a new resource.
 - duckstation-013 | Use the dedicated copy primitive instead of a general-purpose path | APIs often offer both a general operation (blit or draw with scaling, filtering and state) and a narrow one (raw copy).
 - duckstation-070 | Convert every primitive type to triangles so draws batch together | Each primitive topology (lines, points, triangles) needs its own pipeline or draw call.
-- duckstation-071 | Shadow graphics API state and skip redundant calls and queries | Driver calls cost CPU time even when they change nothing, and `glGet*` queries can stall the pipeline.
 - duckstation-072 | Specialize shaders and vertex formats to the features actually enabled | Generic shaders that clamp, filter or carry extra attributes "just in case" pay in bandwidth and ALU on every vertex and fragment. (also: PPSSPP)
 - duckstation-075 | Keep snapshots on the GPU and reuse their storage | If saved state only needs to be restored, never inspected, copy it GPU-to-GPU instead of reading it back to the CPU.
 - duckstation-077 | Allocate immutable texture storage | If you declare a texture's size, format and mip count once with immutable storage, the driver can lay it out up front and skip per-use completeness and validation checks. (also: PCSX2)
@@ -60,17 +56,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-174 | Cull primitives on the CPU before they reach the batch | Clamp a primitive's bounds to the clip rectangle once.
 - duckstation-175 | Import host memory so the GPU reads into it directly | GPU-to-CPU readbacks normally land in a driver staging buffer and then get copied again into application memory.
 - duckstation-204 | Keep uploaded results resident on the device, not just on the host | Caching decoded data in RAM still costs a host-to-device copy every time it is used.
-- duckstation-206 | Turn baked-in constants into uniforms to collapse variants | Each value baked into generated code as a literal multiplies the number of distinct programs.
 - duckstation-207 | Enable expensive optional features only in the programs that use them | Some driver paths get slower when a program merely declares a feature (framebuffer fetch, dual-source blending), even if it never uses it.
 - duckstation-208 | Choose the copy method that keeps the current render pass alive | On tile-based GPUs, ending a render pass flushes tile memory to DRAM, which costs a lot.
 - duckstation-209 | Draw and clear only the pixels that need it | Fill rate and memory bandwidth scale with the pixels touched.
 - duckstation-210 | Compare batch-break keys against current state, not derived copies | Draw batching ends a batch whenever the state key changes.
 - duckstation-249 | Skip render passes that would have no effect | An intermediate pass costs a full-screen read and write of bandwidth.
-- duckstation-251 | Don't break a render pass unless you must | On tiled GPUs and modern APIs, ending and restarting a render pass flushes tile memory and can force load and store operations.
 - duckstation-252 | Keep a small dedicated buffer for per-draw constants | Streaming a handful of per-draw constants through a big shared uniform ring brings alignment padding (often 256 bytes), map and unmap bookkeeping, and descriptor rebinding with every draw.
 - duckstation-253 | Do the CPU work before blocking on a fence, when it's safe | When the CPU must wait for submitted GPU work, check whether the next per-frame resource is already free.
 - duckstation-255 | Reuse an intermediate result you already have instead of copying it | If an earlier step has already produced the image or buffer a later step needs, pass that object along.
-- duckstation-327 | Track a dirty rectangle so clears and copies cover only what changed | Keep the union of the areas actually written since the last reset.
+- duckstation-327 | Track a dirty rectangle so clears and copies cover only what changed | Keep the union of the areas actually written since the last reset. (also: PCSX2)
 - duckstation-328 | Skip redundant graphics-API state updates, and batch the ones you do make | Re-binding descriptors or setting state that hasn't changed, or isn't used, costs CPU in the driver.
 - duckstation-329 | Write GPU readback results with a compute shader directly into the destination buffer | The render-to-texture, copy-to-staging, read-back path adds a full intermediate surface and copy.
 - duckstation-330 | Change presentation mode per present instead of recreating the swap chain | Recreating a swap chain to toggle vsync is expensive and causes hitches, so with blocking vsync people skip presents instead.
@@ -169,14 +163,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-182 | Don't fetch attributes the shader variant never reads | Every declared vertex attribute costs input-assembler bandwidth even if the shader ignores it.
 - flycast-183 | Follow vendor best-practice hints for sampler state | Some GPUs run a slower sampler path when the three wrap modes differ or when LOD clamping is enabled, even for 2-D textures that never use them.
 - flycast-184 | Don't throw away compiled pipelines on a resize | Compiled GPU pipelines are expensive to create and don't depend on framebuffer size.
-- flycast-218 | Shadow API state to skip redundant driver calls, and pool object names | Every GL call costs driver validation even when it changes nothing.
 - jolt-079 | Simulate a few guide elements and derive the visible ones from them | Run the expensive model on a sparse set and compute the dense output as a weighted blend of a few guides.
 - jolt-080 | Replace pairwise interactions by averages in a grid, added up in fixed point | Let every element add its quantity and weight to the surrounding grid cells and read back the local average.
 - melonds-051 | Read GPU results back asynchronously through a staging buffer | A synchronous readback stalls the CPU until the GPU has finished every queued command. (also: x264)
 - melonds-052 | Keep big data on the GPU; send it a small per-pixel recipe | If the CPU does the final composition, a high-resolution GPU image has to cross the bus every frame.
 - melonds-053 | Submit GPU work early and don't let presentation block the producer | GL drivers can hold commands in a client-side queue.
 - melonds-109 | Batch draw calls by sorting on a state key | GPU drivers charge per draw call and per state change.
-- melonds-110 | Replace full pipeline drains with fences and double buffers | `glFinish`-style calls stall the CPU until the GPU has drained all queued work, which serializes the two processors.
+- melonds-110 | Replace full pipeline drains with fences and double buffers | `glFinish`-style calls stall the CPU until the GPU has drained all queued work, which serializes the two processors. (also: Snes9x)
 - melonds-111 | Lay out GPU-shared structs to the API's alignment rules | Uniform and constant buffers have strict alignment and size rules (std140: 16-byte multiples).
 - melonds-132 | Don't do filtering on the CPU path when a GPU path exists | Smooth image scaling in a CPU 2D painter is a per-pixel resample that can eat the whole frame budget.
 - melonds-134 | Two-level tile binning with bitmasks | A tiled GPU rasteriser first assigns primitives to screen tiles so each tile only shades what touches it.
@@ -184,14 +177,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-136 | Let the GPU size its own dispatches (indirect dispatch) | If the CPU needs a count the GPU just produced, it must stall on a readback.
 - melonds-137 | Specialised shader permutations plus redundant-state elision | One "uber" shader that branches on mode flags pays for the worst-case register count everywhere.
 - melonds-145 | Upload only the dirty sub-ranges of a GPU texture | Re-uploading a whole texture each frame wastes bus bandwidth when only a few blocks changed.
-- melonds-146 | Pack per-row parameters into spare channels of the data the shader already reads | If a parameter varies per row and is passed as a uniform, you need one draw per row or you get it wrong.
 - mesen2-037 | Throttle and filter UI refresh notifications | A producer that can emit thousands of updates per second will swamp a UI thread that redraws on each one.
 - mesen2-038 | Use the renderer's native pixel format | If bitmaps are stored in a format other than the one the drawing backend composites in, every draw converts each pixel. (also: Snes9x)
 - mesen2-039 | Draw only the visible range, with a fast path for simple content | Virtualize a large view: ask the data source for just the visible rows, and bound the loop by row count rather than pixel height.
 - mesen2-071 | Keep long-lived device resources across sessions | Tearing down and rebuilding a renderer, connection or context on each new document repeats setup work that rarely changes. (also: Snes9x)
-- mesen2-107 | Track dirtiness and skip uploads and presents when nothing changed | A render loop that wakes on a timer redraws and re-uploads overlays even when they are identical to last time.
-- mesen2-112 | Batch UI notifications during bulk changes | Each "changed" event can trigger a full re-render or re-sort of every listener.
-- mesen2-114 | Use virtualizing controls for large or growing content | Generic text boxes and repeaters build layout for the whole content, so selection, scrolling and updates cost O(total size).
+- mesen2-107 | Track dirtiness and skip uploads and presents when nothing changed | A render loop that wakes on a timer redraws and re-uploads overlays even when they are identical to last time. (also: PPSSPP, Flycast)
+- mesen2-112 | Batch UI notifications during bulk changes | Each "changed" event can trigger a full re-render or re-sort of every listener. (also: PPSSPP)
 - mesen2-115 | Bind once at the container instead of walking ancestors per item | Bindings that search the visual tree for an ancestor (`$parent[...]`) are resolved per templated item and fail noisily before the tree is attached.
 - meshopt-094 | Compute every case and select, and decode in units of whole input bytes | On wide parallel hardware, write a decoder so that every lane performs the same reads and arithmetic for every code, and choose results with selects.
 - mgba-033 | Write shader math in the GPU's native vector float types | Older GPUs emulate integer operations. Express the math in floats and pack paired scalar work into vec2 and dot operations so it maps onto the GPU's vector lanes.
@@ -199,7 +190,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-065 | Allocate textures once, update in place, describe native layout | Re-specifying a texture every frame can force the driver to reallocate. (also: Flycast)
 - mgba-099 | Flush and upload only the bytes you wrote; bind state only when it changes | Cache maintenance and GPU upload costs scale with the bytes touched.
 - mgba-121 | Record changes in a shadow copy plus dirty bits, then flush in batches | Collect work while the state stays the same and submit it as one batch when the state changes. (also: Filament)
-- mgba-122 | Store per-line parameters as arrays the shader indexes | If a parameter changes along one axis of a batch, move it from per-draw state into per-element data (a uniform array, vertex attribute or texture) that the shader indexes.
+- mgba-122 | Store per-line parameters as arrays the shader indexes | If a parameter changes along one axis of a batch, move it from per-draw state into per-element data (a uniform array, vertex attribute or texture) that the shader indexes. (also: melonDS)
 - mgba-124 | Fuse passes whose output is consumed immediately | When each pass's output is only read by the next pass, merge them into one and keep the intermediate values in registers.
 - mgba-127 | Bake fixed pipeline state into objects once | Don't respecify state on every call. Build state objects once, look up handles at setup, and bind with a single call.
 - mgba-130 | Group draws by state and flush caches once per frame | Flush a batch only when its state key (texture) changes.
@@ -209,15 +200,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-191 | Let the platform's audio hardware or OS mixer do rate conversion | On weak CPUs, give dedicated DSPs or the system mixer data at your native rate and let them resample it, instead of doing the math on the CPU.
 - mgba-212 | Submit rather than drain the GPU; queue commands to the API's owner thread | `glFinish` blocks the CPU until the GPU has finished all queued work.
 - pcsx2-032 | Write uploads straight into mapped destination memory | Decoding into a static staging buffer and then copying into a GPU resource touches every byte twice.
-- pcsx2-033 | Skip redundant graphics API state calls | Each driver call has fixed overhead, so setting the same state, or opening and closing a scene, for every draw adds up quickly.
 - pcsx2-082 | Age out idle pooled resources | An object pool avoids the cost of creating objects, but without a limit it keeps every object ever made and pins memory (or VRAM) after a spike.
 - pcsx2-083 | Size buffers to the content actually seen, not the worst case | Allocating every buffer at the largest size you might ever need multiplies fill, clear and bandwidth costs for the common smaller case.
 - pcsx2-120 | Bind context-global resources once | Some bindings belong to the context rather than to the object you are drawing with.
 - pcsx2-123 | Don't allocate an output nobody reads | A pass that exists only to write depth or stencil doesn't need a colour target.
 - pcsx2-124 | Index shared vertices instead of duplicating them | Expanding strips and fans into independent triangles copies each shared vertex up to three times. (also: DuckStation)
-- pcsx2-149 | Stream through a persistently mapped ring buffer | Mapping and unmapping a buffer for every upload, or calling sub-data, costs a driver round trip and sometimes a sync.
 - pcsx2-150 | Don't run a cheap pre-pass under an expensive exact pass | When an exact method already handles a case, a coarse pre-filter in front of it only adds work.
-- pcsx2-156 | Restrict clears, copies and readbacks to the touched region | Full-surface operations cost in proportion to the surface size, not the work, and they get worse as resolution scales up.
 - pcsx2-157 | Set state once instead of toggling and restoring it | Saving state, changing it and restoring it around each operation doubles the driver calls.
 - pcsx2-160 | Move work from a stage that needs a barrier into one that doesn't | If an exact result in a fixed-function stage needs the full feedback path (read back, then barrier), compute the hard part earlier, where it is cheap and exact, and leave the fixed unit only a simple…
 - pcsx2-163 | Declare only the bindings each program uses | Some drivers revalidate every active binding when any one of them changes.
@@ -237,17 +225,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-274 | Prove no overlap before paying for a hazard copy or barrier | Sampling from the render target being drawn normally needs a copy or a barrier.
 - pcsx2-276 | Stage constant data into device-local memory | Reading constants directly from CPU-visible upload heaps makes the GPU fetch them over the bus on every access.
 - pcsx2-298 | Cache pipeline objects under a packed state selector | Creating GPU pipeline objects is expensive. (also: Flycast)
-- ppsspp-003 | Defer and merge many small submissions into one batch | Fixed per-call overhead dominates when each call carries little data.
-- ppsspp-030 | Skip presenting a frame that hasn't changed | Copying the back buffer to the screen costs bandwidth and may block on vsync. (also: Flycast)
+- ppsspp-003 | Defer and merge many small submissions into one batch | Fixed per-call overhead dominates when each call carries little data. (also: Dolphin, Flycast)
 - ppsspp-031 | Tell tiled GPUs the old contents are garbage | Mobile tile-based GPUs must load the previous framebuffer contents into tile memory unless told they are irrelevant. (also: DuckStation)
-- ppsspp-033 | Coalesce many small uploads into one call | When all elements of an array-valued parameter changed, upload them in one call over a contiguous staging array instead of one call per element.
-- ppsspp-066 | Filter redundant state changes before they reach the driver | Graphics and device APIs often do validation or flush work on every call, even when the value is unchanged.
+- ppsspp-033 | Coalesce many small uploads into one call | When all elements of an array-valued parameter changed, upload them in one call over a contiguous staging array instead of one call per element. (also: Dolphin)
 - ppsspp-070 | Push per-element fixups into the shader | A transformation applied to every element on the CPU before upload, such as a channel reorder or a sign flip, can usually be one swizzle or multiply in the shader, where it costs nothing.
 - ppsspp-072 | Remove false dependencies that force batches to be split | A batching pipeline often flushes on any state change, including changes that don't affect pending work.
 - ppsspp-108 | Know metadata at generation time instead of querying the driver | If you generate code yourself, you already know which inputs it uses.
 - ppsspp-123 | Early-out in a shader when the effect would not be visible | A costly per-pixel filter is pointless when its output can't differ visibly from a plain sample.
 - ppsspp-138 | Stream GPU uploads through linear sub-allocated buffers | Creating a new image or memory allocation per upload is slow, and so is locking a resource the GPU may still be reading. (also: Filament)
-- ppsspp-147 | Encode a per-item flag into the data to keep a batch together | When a small state change would split a batch, check whether that state can be expressed in the batched data instead.
 - ppsspp-152 | Make rejected pixels invisible instead of discarding them | A `discard` in a fragment shader stops the GPU from doing depth and stencil testing before shading, and it is costly on tile-based GPUs.
 - ppsspp-162 | Merge consecutive passes that target the same output | On tiled GPUs, each render pass loads the framebuffer from memory and stores it back.
 - ppsspp-163 | Tell the hardware what you won't need, and fold transitions into the pass | Mark attachments whose contents aren't needed after a pass as "don't care" for storing, so the GPU skips writing them back.
@@ -263,7 +248,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-049 | Stream uploads through write-only, invalidated pixel buffers | Write each frame into a mapped pixel-unpack buffer and upload from it asynchronously instead of passing a CPU pointer to `glTexSubImage2D`.
 - snes9x-080 | Throttle right before present, inside the output driver | Frame pacing done far from the swap (in the main loop) gets jitter from all the work in between.
 - snes9x-081 | Bound frames in flight separately from swapchain size | Allocating per-frame CPU resources (command buffers, fences, descriptor sets) for every swapchain image ties latency to however many images the driver hands back.
-- snes9x-082 | Wait on a specific fence instead of idling the whole device | A device-wide idle wait drains every queue and stalls the pipeline.
 - snes9x-083 | Choose the presentation mode for the latency goal | FIFO blocks the producer on vblank. Mailbox replaces the queued image without blocking. Immediate presents with tearing. Pick per mode: FIFO for vsync, immediate or else mailbox when vsync is off, and mailbox… (also: Flycast)
 - snes9x-084 | Wait for actual presentation to keep CPU and display in lockstep | Fences only report when the GPU has finished.
 - snes9x-085 | Make pipeline barriers as narrow as possible | A barrier that names `ALL_GRAPHICS` stages and broad access masks forces the GPU to drain more work than it needs to. (also: Filament)

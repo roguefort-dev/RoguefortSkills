@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (74 cards)
+# Before/after examples for nats cards (77 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -2046,4 +2046,82 @@ function on_pong(l, rtt):                // l.rtt starts at the first value
         l.level = level
 // computed with a fast codec, 400 MB/s and 2.5x smaller: 2.3x sooner at 100 Mbit/s, 0.3x at 10 Gbit/s
 // the round trip only stands in for the speed: a slow line nearby is judged wrong
+```
+
+## nats-188 — Split monitoring data into static, sampled and live parts
+
+### Generic form
+Before:
+```text
+function get_status(s):
+    return {name: s.name, version: s.version, cpu: measure_cpu(),
+        memory: read_memory_use(), clients: s.clients}
+```
+After:
+```text
+function start(s):
+    s.fixed = {name: s.name, version: s.version}         // never changes
+    sample(s)
+function sample(s):                      // by a timer, e.g. every second
+    store(s.cpu, measure_cpu())
+    store(s.memory, read_memory_use())
+    store(s.sampled_at, now())
+function get_status(s):
+    return {fixed: s.fixed, cpu: load(s.cpu), memory: load(s.memory),
+        sampled_at: load(s.sampled_at), clients: load(s.clients)}
+// counted, 50 questions per second: 50x fewer measurements, and an answer never waits for one
+```
+
+## nats-189 — Bounded diagnostic history in a ring with its own lock
+
+### Generic form
+Before:
+```text
+function on_closed(s, info):
+    lock(s.mutex)
+    append(s.closed, copy_of(info))      // grows for ever, under the lock of the whole server
+    unlock(s.mutex)
+```
+After:
+```text
+function on_closed(s, info):             // info is not changed any more: no copy
+    lock(s.closed.mutex)                 // a lock of its own
+    s.closed.ring[s.closed.total % N] = info
+    s.closed.total += 1
+    unlock(s.closed.mutex)
+function last_closed(s):                 // oldest first
+    out = []
+    lock(s.closed.mutex)
+    for k in max(0, s.closed.total - N)..s.closed.total:
+        append(out, s.closed.ring[k % N])
+    unlock(s.closed.mutex)
+    return out
+// counted: N entries, however many there were; total also tells how many are missing
+```
+
+## nats-191 — Rate-limit and deduplicate hot-path logging; guard trace formatting
+
+### Generic form
+Before:
+```text
+function on_slow_consumer(c):
+    write_log(text("slow consumer $", c.name))       // thousands per second, just when there is no time
+```
+After:
+```text
+function on_slow_consumer(l, c, t):      // l.seen: map from place to {last, left_out}
+    log_limited(l, "slow consumer", c, t)
+function log_limited(l, place, c, t):    // place: a constant, not the finished text
+    e = l.seen[place]
+    if e == none:
+        e = {last: 0 - INTERVAL, left_out: 0}
+        l.seen[place] = e
+    if t - e.last < INTERVAL:
+        e.left_out += 1
+        return                           // no text was built
+    write_log(text("$ $, $ more since the last one", place, c.name, e.left_out))
+    e.last = t
+    e.left_out = 0
+// counted, 1,000 per second for 1 minute, INTERVAL 1 s: 60 lines instead of 60,000
+// what comes after the last line is only reported with the next one: print the rest from a timer
 ```

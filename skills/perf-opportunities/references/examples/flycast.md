@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (42 cards)
+# Before/after examples for flycast cards (53 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -358,6 +358,24 @@ function f(x, y):
 // negative zero counts as negative here
 ```
 
+## flycast-035 — Put the FPU in fast mode and reprogram it only when the mode changes
+
+### Generic form
+Before:
+```text
+function set_mode(m):
+    write_control_register(m)            // waits for all operations under way
+```
+After:
+```text
+function set_mode(s, m):                 // s.mode: what this thread has set last; starts as none
+    if s.mode != m:
+        write_control_register(m)
+        s.mode = m
+// counted, 100,000 calls where 1 in 50 brings another mode: 2,000 writes
+// library code that changes the register must restore it, or set s.mode to none afterwards
+```
+
 ## flycast-036 — Swap through a scalar temporary, not a temporary array
 
 ### Generic form
@@ -402,6 +420,63 @@ function install(name, version):
     write_program(data)
 ```
 
+## flycast-041 — Send input across the boundary when it changes, not every frame
+
+### Generic form
+Before:
+```text
+function each_frame(i):
+    for k in 0..4:
+        send_across(k, i.state[k])       // an expensive border, for a state that is mostly the same
+```
+After:
+```text
+function on_input(i, k, v):              // from the event handler, at once
+    if i.state[k] != v:
+        i.state[k] = v
+        send_across(k, v)
+function on_connect(i):                  // the other side starts without a state
+    for k in 0..4:
+        send_across(k, i.state[k])
+// counted, 60 frames per second, 5 changes per second: 48x fewer calls, and no wait for the next frame
+```
+
+## flycast-048 — Remember which register already holds a value
+
+### Generic form
+Before:
+```text
+function emit_block(ops):
+    for o in ops:
+        for k in 0..len(o.reads):
+            emit("load", k, o.reads[k])
+        emit_op(o)                       // result in register 0
+        emit("store", 0, o.dst)
+```
+After:
+```text
+function emit_block(ops):
+    held = filled(4, none)               // which value each scratch register has
+    for o in ops:
+        for k in 0..len(o.reads):
+            if held[k] != o.reads[k]:
+                j = index_of(held, o.reads[k])
+                if j == none:
+                    emit("load", k, o.reads[k])
+                else:
+                    emit("move", k, j)
+                held[k] = o.reads[k]
+        emit_op(o)
+        held[0] = none                   // the operation overwrote it
+        for k in 0..4:
+            if held[k] == o.dst:
+                held[k] = none           // an old copy
+        emit("store", 0, o.dst)
+        held[0] = o.dst
+// calls that destroy the registers, and jump targets, must set all of held to none
+// counted, half of the operations use the last result: 2.0x fewer loads; stores stay as they are
+```
+
 ## flycast-050 — Map 4-wide math onto SIMD lanes
 
 ### Generic form
@@ -422,6 +497,30 @@ function transform(m, points, out):
         v = points[p]
         out[p] = c0 * v[0] + c1 * v[1] + c2 * v[2] + c3 * v[3]     // each v[j] copied to 4 lanes
 // 1.5x for one point, 1.2-1.6x for 1,024: the compiler already vectorises part of the plain form
+```
+
+## flycast-057 — Check the time budget inside each block, and branch out only when it runs out
+
+### Generic form
+Before:
+```text
+function run(m):
+    while true:
+        run_block(m)                     // returns after each block
+        m.left -= m.last_cost
+        if m.left < 0:
+            serve_events(m)              // sets m.left again
+```
+After:
+```text
+function block_code(m, b):               // at the start of each block; blocks jump to each other
+    m.left -= b.cost                     // m.left stays in a register
+    if m.left < 0:                       // predicted: not taken
+        serve_events(m)
+    run_body(m, b)
+    jump_to(b.next)
+// counted, 1 event in 40 blocks: 0 returns to the outer loop instead of 4,000
+// the event is served before the block that crosses the line, not after it: differs by design
 ```
 
 ## flycast-063 — Compile small fixed programs into straight-line native code
@@ -596,6 +695,82 @@ function step(cpu, w):
 // an optimising compiler often removes unused decoding by itself: look at the code
 ```
 
+## flycast-095 — Give volatile entries their own cache area so they don't flush the stable ones
+
+### Generic form
+Before:
+```text
+function room_for(c, size):
+    if c.main.used + size > c.main.size:
+        discard_all(c.main)              // a few blocks that change all the time fill it up
+        c.main.used = 0
+    c.main.used += size
+    return c.main
+```
+After:
+```text
+function room_for(c, size, start):       // c.failures[start]: how often its source had changed
+    a = c.main
+    if c.failures[start] > 5:
+        a = c.small                      // e.g. 1/8 of the size
+    if a.used + size > a.size:
+        discard_all(a)
+        a.used = 0
+    a.used += size
+    return a
+// counted, 2,000 blocks of which 10 change in every frame: 0 stable blocks compiled again
+// instead of 282,580
+```
+
+## flycast-097 — Offer a cheaper validation level
+
+### Generic form
+Before:
+```text
+function still_valid(m, b):              // before every run of the block
+    for i in 0..b.words:
+        if m.mem[b.start + i] != b.copy[i]:
+            return false
+    return true
+```
+After:
+```text
+function still_valid(m, b):
+    if m.mem[b.start] != b.copy[0]:
+        return false
+    return b.quick or same_rest(m, b)    // quick: chosen by the user, or for code from a loader
+function same_rest(m, b):
+    for i in 1..b.words:
+        if m.mem[b.start + i] != b.copy[i]:
+            return false
+    return true
+// counted, blocks of 16 words: 1 compare instead of 16; finds 100% of the changes when other code
+// is loaded over it, but only 6% when a single word is patched: then the block runs with old code
+```
+
+## flycast-100 — Jump straight past trampoline blocks
+
+### Generic form
+Before:
+```text
+function link_exit(site, target):
+    patch_jump(site, block_at(target))   // the block there may only jump on to another one
+```
+After:
+```text
+function link_exit(site, target):
+    patch_jump(site, block_at(final_target(target)))
+function final_target(a):
+    for hop in 0..8:                     // a limit: jumps can form a ring
+        ins = decode(a)
+        if not ins.is_plain_jump:        // no condition, no register written, nothing in the delay slot
+            return a
+        a = ins.target
+    return a
+// counted, 1 in 6 targets is only a jump: 1.2x fewer blocks entered
+// the skipped jumps must be counted in the time of the block, and watched for writes like its own code
+```
+
 ## flycast-107 — Flat page table for translation, with partial flushes
 
 ### Generic form
@@ -643,6 +818,32 @@ function offset(S, x, y):
 // slower (0.7-0.8x) in a baseline build with warm tables; no gain with a single size
 ```
 
+## flycast-126 — Record uploads into one command buffer per frame
+
+### Generic form
+Before:
+```text
+function upload_texture(g, t):
+    cb = begin_commands()                // allocated, submitted and waited for by itself
+    record_copy(cb, t)
+    submit(cb)
+```
+After:
+```text
+function upload_texture(g, t):           // g.uploads starts as none
+    if g.uploads == none:
+        g.uploads = begin_commands()
+    record_copy(g.uploads, t)
+function end_frame(g, draws):
+    if g.uploads != none:
+        submit_both(g.uploads, draws)    // the uploads first, in the same call
+        g.uploads = none
+    else:
+        submit(draws)
+// counted, 12 uploads in a frame: 1 submit instead of 13
+// the staging memory must live until the frame is done
+```
+
 ## flycast-128 — Pack per-element records into fewer bits
 
 ### Generic form
@@ -667,6 +868,36 @@ function total(words):                       // unsigned 32-bit words, only what
     return s
 // 7-27x for 2 million records, which no longer fit in cache as 32-byte structs
 // 1.3x (baseline) to 6.6x (native vectors) for 1,000 records
+```
+
+## flycast-129 — Cache descriptor bindings by resource identity
+
+### Generic form
+Before:
+```text
+function bind_texture(g, t, s):
+    d = allocate_set()
+    write_set(d, t.view, sampler_for(s))
+    bind_set(d)
+```
+After:
+```text
+function bind_texture(g, t, s):          // g.sets: map; the number of a view is never used twice
+    k = key_of(t.view.number, s)
+    d = g.sets[k]
+    if d == none:
+        d = allocate_set()
+        write_set(d, t.view, sampler_for(s))
+        g.sets[k] = d
+    bind_set(d)
+function on_texture_freed(g, t):         // when the GPU is done with it as well
+    for s in 0..SAMPLERS:
+        k = key_of(t.view.number, s)
+        if g.sets[k] != none:
+            free_set(g.sets[k])
+            remove(g.sets, k)
+// counted, 2,000 draws in a frame with 150 textures: 2,000 sets written in every frame -> 150 in the
+// first one, then none
 ```
 
 ## flycast-137 — Pool large per-frame objects and recycle idle ones
@@ -716,6 +947,36 @@ function drain(queue, spare):                // spare: an empty list
     return spare
 // without clearing: 2-2.5x for 4 KB in cache, 1.5x for 1 MB
 // swap costs the same for any number of packets
+```
+
+## flycast-145 — Primitive restart instead of degenerate triangles
+
+### Generic form
+Before:
+```text
+function join_strips(strips):            // strips: lists of vertex numbers
+    out = []
+    for s in strips:
+        if len(out) > 0:
+            append(out, out[len(out) - 1])               // empty triangles between two strips
+            append(out, s[0])
+            if len(out) % 2 == 1:
+                append(out, s[0])        // the strip must begin at an even place: facing side
+        extend(out, s)
+    return out
+```
+After:
+```text
+function join_strips(strips):            // the pipeline is set to treat RESTART as the end of a strip
+    out = []
+    for s in strips:
+        if len(out) > 0:
+            append(out, RESTART)         // the largest index value: not a vertex
+        extend(out, s)
+    return out
+// counted, strips of 4 to 12 vertices: 9.2 index values per strip and no empty triangle, instead of
+// 10.6
+// and 4.4 empty ones; as separate triangles 18.5 values, but then also joined with fans and lists
 ```
 
 ## flycast-146 — Do shared work once in the producer, not in every consumer
@@ -812,6 +1073,27 @@ function on_step_while_in(cpu, from, to):    // runs next to the thing that it s
     return pc
 // counted: 7 round trips -> 1
 // the server has to look for "stop" itself, or a loop without end blocks it
+```
+
+## flycast-179 — Hash the payload and skip uploads that would change nothing
+
+### Generic form
+Before:
+```text
+function upload(t, data):
+    send_to_gpu(t, data)
+```
+After:
+```text
+function upload(t, data):                // t.sum and t.size start as none
+    h = hash(data)                       // 64 bits; the data goes through the cache once
+    if t.sum == h and t.size == len(data):
+        return
+    send_to_gpu(t, data)
+    t.sum = h
+    t.size = len(data)
+// counted, a table written 60 times a second that changes 3 times a second: 20x fewer uploads
+// data that always changes: only the cost of the hash; a flag set by the writer is cheaper still
 ```
 
 ## flycast-186 — Fault in content by segment, tracked with a bitmap

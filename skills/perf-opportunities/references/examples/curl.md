@@ -5456,6 +5456,37 @@ bool Curl_connalive(struct connectdata *conn)
 
 ## curl-132 — Use poll() with a compact, deduplicated descriptor list instead of select()
 
+### Generic form
+Before:
+```text
+function wait(items, timeout):           // items: list of {fd, events}; the same fd can occur twice
+    sets = [new_bits(1024), new_bits(1024)]              // a descriptor of 1,024 or more does not fit
+    top = 0
+    for i in items:
+        set_bits(sets, i.fd, i.events)
+        top = max(top, i.fd)
+    n = select(top + 1, sets, timeout)   // the system looks at every number up to top
+    return n
+```
+After:
+```text
+function wait(items, timeout, list, place):              // place[fd]: index in list, starts as none
+    clear(list)
+    for i in items:
+        k = place[i.fd]
+        if k == none:
+            place[i.fd] = len(list)
+            append(list, {fd: i.fd, events: i.events, got: 0})
+        else:
+            list[k].events = list[k].events | i.events
+    n = poll(list, timeout)              // got can also have the bits for an error or a hang-up
+    for e in list:
+        place[e.fd] = none               // ready for the next call
+    return n
+// counted, 20 descriptors with numbers up to 1,000: 20 entries for the system to look at instead of 953
+// thousands of descriptors that stay the same: epoll or kqueue, which remember the list
+```
+
 ### curl eed47311f8 2007-03-27 · `lib/select.c` · `Curl_select`
 Signal: an event loop waits with select() on fd_set bitmaps sized by the highest descriptor number, which is bounded by FD_SETSIZE and makes the kernel scan every bit up to maxfd
 Source: https://github.com/curl/curl/commit/eed47311f8 (curl)

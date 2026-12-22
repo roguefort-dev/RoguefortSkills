@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (44 cards)
+# Before/after examples for seastar cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -734,6 +734,66 @@ next():
     return channel.take()
 ```
 
+## seastar-091 — Combinators: check readiness first, build shared state only on the slow path
+
+### Generic form
+Before:
+```text
+function when_all(list):
+    s = {left: len(list), results: filled(len(list), none), done: new_promise()}
+    for i in 0..len(list):
+        on_ready(list[i], s, i)          // one more object for each, also for those that are ready
+    return s.done
+```
+After:
+```text
+function when_all(list):
+    k = 0
+    while k < len(list) and list[k].ready:
+        k += 1
+    if k == len(list):
+        out = []
+        for f in list:
+            append(out, f.value)         // a value or an error, as in the slow way
+        return ready_with(out)
+    if len(list) == 1:
+        return map_to_list(list[0])
+    return when_all_slow(list)
+// counted, 95% of the operations are ready at once, lists of 3: 7.2x fewer objects
+// both ways must give errors in the same order: test them against each other
+```
+
+## seastar-095 — Wait for N operations with one continuation, starting from the last
+
+### Generic form
+Before:
+```text
+function wait_all(list, w):
+    w.left = len(list)
+    for f in list:
+        f.waiter = w                     // one wake-up of w for each of them
+function on_wake(w):
+    w.left -= 1
+    if w.left == 0:
+        finish(w)
+```
+After:
+```text
+function wait_all(list, w):
+    w.list = list
+    on_wake(w)
+function on_wake(w):                     // from the last to the first
+    while len(w.list) > 0:
+        f = w.list[len(w.list) - 1]
+        if not f.ready:
+            f.waiter = w                 // only this one
+            return
+        pop(w.list)                      // all that became ready meanwhile fall out here
+    finish(w)
+// counted, 32 operations that end in random order: 3.8 wake-ups instead of 32
+// for one thread: with several, ready and waiter have to be tested and set in one step
+```
+
 ## seastar-097 — Hand results along a chain by relinking, and run the successor next
 
 ### Generic form
@@ -898,6 +958,33 @@ function fill(d):                        // LIMIT: requests per second * seconds
 // the bulk requests take as long as before; a LIMIT that is too low leaves the device idle
 ```
 
+## seastar-122 — Read completions straight from the shared ring; skip the syscall
+
+### Generic form
+Before:
+```text
+function reap(r, out):
+    n = system_call_get_events(r, out)   // also when nothing has finished
+    return n
+```
+After:
+```text
+function reap(r, out):                 // r: ring shared with the kernel; only this thread takes from it
+    head = r.head                        // nobody else writes it; SIZE: a power of 2
+    tail = load_acquire(r.tail)          // the events before tail are complete
+    n = 0
+    while head != tail and n < MAX:
+        append(out, r.events[head % SIZE])
+        head = (head + 1) & 0xffffffff
+        n += 1
+    if n > 0:
+        store_release(r.head, head)      // once: now the kernel may use the places again
+    return n
+// simulated with random schedules: every event once and in order; no system call instead of 1 for
+// each look
+// check the version of the ring first, and keep the system call for kernels with another layout
+```
+
 ## seastar-124 — Keep the disk busy ahead of the consumer, and adapt the depth to how it consumes
 
 ### Generic form
@@ -1051,4 +1138,29 @@ for each allocation of size s:
     else:
         thread_local_left = -ln(random in (0, 1]) * MEAN_BYTES
         lock; records.append(details); unlock
+```
+
+## seastar-156 — Export metrics incrementally; never build the whole report in one go
+
+### Generic form
+Before:
+```text
+function export_all(families, out):
+    text = []
+    for f in families:
+        for s in f.series:
+            append(text, format(s))
+    write_to(out, text)                  // the whole report in memory, and nothing else runs meanwhile
+```
+After:
+```text
+function export_all(families, out):
+    for f in families:
+        text = []
+        for s in f.series:
+            append(text, format(s))
+        write_to(out, text)              // the stream has a buffer of fixed size
+        yield_if_needed()                // other tasks; families must not be removed meanwhile
+// counted, 200 families of 1 to 100 series: 108x less text in memory at once
+// values of different families are from slightly different times
 ```

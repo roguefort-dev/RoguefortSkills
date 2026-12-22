@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (109 cards)
+# Before/after examples for duckdb cards (113 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -661,6 +661,37 @@ function count_year(blocks, y):
 // 170-270x for one year out of 23 in data stored in time order
 // data in random order skips nothing; the cheaper test per row remains
 // compute the range in the time zone that year_of uses
+```
+
+## duckdb-028 — Order joins by cost with exact search, bounded by a budget
+
+### Generic form
+Before:
+```text
+function order_joins(t):                 // in the order in which they were written
+    p = {set: 1, rows: t.rows[0], cost: 0}
+    for i in 1..t.n:
+        p = join(t, p, {set: 1 << i, rows: t.rows[i], cost: 0})
+    return p
+```
+After:
+```text
+function order_joins(t):                 // t.n: at most 12, above that use sqlite-028
+    best = filled(1 << t.n, none)
+    for i in 0..t.n:
+        best[1 << i] = {set: 1 << i, rows: t.rows[i], cost: 0}
+    for s in 1..(1 << t.n):              // every part of s is a smaller number: done before
+        a = (s - 1) & s
+        while a > 0:
+            b = s ^ a
+            if a > b and best[a] != none and best[b] != none and connected(t, a, b):
+                p = join(t, best[a], best[b])
+                if best[s] == none or p.cost < best[s].cost:
+                    best[s] = p
+            a = (a - 1) & s              // the next smaller part of s
+    return best[(1 << t.n) - 1]          // none if the tables are not all connected
+// counted, 8 tables, random sizes: cost compared with the best order: as written 13.8x, 1 plan at
+// each step 1.4x, 8 plans (sqlite-028) 1.0x, this 1x; joins tried: 28, 118 and 214
 ```
 
 ## duckdb-030 — Pick the build side by size, and by what it lets you filter
@@ -1331,6 +1362,29 @@ function upper_all(codes, dictionary):       // the batch stays encoded
     return codes, [to_upper(s) for s in dictionary]
 // 76-119x for 8,192 rows with 16 distinct strings (uppercase, then hash)
 // 0.97-1.04x when every row differs
+```
+
+## duckdb-068 — Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw
+
+### Generic form
+Before:
+```text
+function store_block(values):
+    return {codec: PACKED, data: encode(PACKED, values)}
+```
+After:
+```text
+function store_block(values):            // CODECS: constant, run length, difference, packed
+    best = RAW
+    size = raw_size(values)
+    for c in CODECS:
+        s = estimate(c, values, size)    // stops as soon as it is over size; INFINITY: not possible
+        if s < size:
+            best = c
+            size = s
+    return {codec: best, data: encode(best, values)}
+// counted, columns of 4 kinds, bytes: always packed 2,881, best for each block 1,187
+// the smallest is not always the fastest to read: give fast ones a small advantage for hot data
 ```
 
 ## duckdb-069 — Narrow values before materializing them (frame of reference on intermediates)
@@ -2380,6 +2434,37 @@ function checkpoint(db):                 // u.dirty is set by each change; new u
 // the file gets holes over time: reuse the freed places, and compact now and then
 ```
 
+## duckdb-122 — Group commit: one fsync for many committers, with I/O outside the lock
+
+### Generic form
+Before:
+```text
+function commit(d, t):
+    lock(d.mutex)
+    append_to_log(d, t.data)             // the large part, while all others wait
+    append_to_log(d, t.marker)
+    sync(d.log)
+    unlock(d.mutex)
+```
+After:
+```text
+function commit(d, t):                   // d.written, d.synced: positions in the log
+    write_reserved(d, t.data)            // its own part of the log: several can write at once
+    lock(d.mutex)
+    append_to_log(d, t.marker)
+    d.written += 1
+    mine = d.written
+    unlock(d.mutex)
+    lock(d.sync_mutex)
+    if d.synced < mine:                  // else somebody else's sync has covered it
+        upto = load(d.written)           // everything appended so far goes along
+        sync(d.log)
+        d.synced = upto
+    unlock(d.sync_mutex)
+// simulated, 8 threads: 15 syncs for 40 commits instead of 40
+// one thread alone gains nothing; the marker holds a checksum of the data, as both are synced together
+```
+
 ## duckdb-124 — Turn random point accesses into computed seeks or sorted batches
 
 ### Generic form
@@ -2438,6 +2523,35 @@ function table(db, name):                // under a lock if several threads can 
     return t
 // opening costs one small read, whatever the number of tables
 // the first use of each table waits; do not let a cheap command touch them all
+```
+
+## duckdb-126 — Overlap I/O with compute through async queues with memory backpressure
+
+### Generic form
+Before:
+```text
+function write_out(blocks):
+    for b in blocks:
+        r = compute(b)
+        write_file(r)                    // the processor waits for the disk
+```
+After:
+```text
+function write_out(q, blocks):           // q.queued starts as 0, q.error as none
+    for b in blocks:
+        r = compute(b)
+        while q.queued + len(r) > MAX_QUEUED and q.queued > 0:
+            wait_for_one(q)              // lowers q.queued; may set q.error
+        if q.error != none:
+            fail(q.error)
+        q.queued += len(r)
+        start_write(q, r)
+    while q.queued > 0:                  // an error can still come with the last one
+        wait_for_one(q)
+    if q.error != none:
+        fail(q.error)
+// simulated, 10 ms to compute and 8 ms to write each block: 1.8x sooner; never more than MAX_QUEUED
+// bytes, except for one block that is larger than that
 ```
 
 ## duckdb-127 — Flush in right-sized batches, sized by the expected volume per destination

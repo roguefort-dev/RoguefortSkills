@@ -1,14 +1,14 @@
-# PPSSPP — technique cards (223)
+# PPSSPP — technique cards (218)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ppsspp-NNN " ppsspp.md
 
 ### ppsspp-003 — Defer and merge many small submissions into one batch
-Lens: gpu-rendering · Source: PPSSPP
+Lens: gpu-rendering · Source: PPSSPP · Also: Dolphin, Flycast
 Principle: Fixed per-call overhead dominates when each call carries little data. Record requests in a queue, keep merging them while they are compatible, and submit once when an incompatible state change or the queue limit forces a flush. Rewriting strips and fans as one indexed triangle list lets different primitive shapes share a single submission. Track whether the merged pieces were already sequential, and skip the index buffer entirely when it would map i to i.
 Why it is faster: —
 Applies elsewhere: batching SQL inserts into one transaction, Nagle-style coalescing of small network writes, sprite batching in 2D game engines, grouping DOM writes into one animation frame.
 Watch out: —
-Seen in PPSSPP: `IndexGenerator` converts points, lists, strips, fans and rectangles into a shared index buffer so several PSP draw calls become one `glDrawElements`. `SubmitPrim` later only records a `DeferredDrawCall` (pointers, prim, index bounds). `DecodeVerts()` runs at `Flush()`, which happens when `!indexGen.PrimCompatible(prim)` or `numDrawCalls >= MAX_DEFERRED_DRAW_CALLS`. `IndexGenerator` records `seenPrims_` plus `SEEN_INDEX8`/`SEEN_INDEX16` bits. When only plain lists were seen, the draw engine uses `glDrawArrays` without an element buffer. A later change adds `pureCount_` so a single triangle strip is drawn natively with no generated indices. 4eeab83389 2012-12 “Add IndexGenerator.cpp/h which will later be used to combine small draw calls into large indexed draw calls” · 8ff96bbcd8 2013-01 “Defer vertex decoding until flush. Track draw calls so that they can be cached later.” · 1b35964445 2012-12 “Avoid using indexed draws when unnecessary.” · e15b580df6 2013-01 “Avoid using an element buffer in more cases.” · b52d21bd4a 2013-04 “Don't use an index buffer for single triangle strips.”
+Seen in PPSSPP: `IndexGenerator` converts points, lists, strips, fans and rectangles into a shared index buffer so several PSP draw calls become one `glDrawElements`. `SubmitPrim` later only records a `DeferredDrawCall` (pointers, prim, index bounds). `DecodeVerts()` runs at `Flush()`, which happens when `!indexGen.PrimCompatible(prim)` or `numDrawCalls >= MAX_DEFERRED_DRAW_CALLS`. `IndexGenerator` records `seenPrims_` plus `SEEN_INDEX8`/`SEEN_INDEX16` bits. When only plain lists were seen, the draw engine uses `glDrawArrays` without an element buffer. A later change adds `pureCount_` so a single triangle strip is drawn natively with no generated indices. 4eeab83389 2012-12 “Add IndexGenerator.cpp/h which will later be used to combine small draw calls into large indexed draw calls” · 8ff96bbcd8 2013-01 “Defer vertex decoding until flush. Track draw calls so that they can be cached later.” · 1b35964445 2012-12 “Avoid using indexed draws when unnecessary.” · e15b580df6 2013-01 “Avoid using an element buffer in more cases.” · b52d21bd4a 2013-04 “Don't use an index buffer for single triangle strips.” • Also seen in Dolphin (dolphin-020): `VertexManager` first collected `s_vertexFirstOffset`/`s_vertexGroupSize` per primitive type and called `glMultiDrawArrays` once per group instead of `glDrawArrays` per strip. The commit reports about 10% in one case. Later, an `IndexGenerator` (`AddStrip`, `AddFan`, `AddQuads`) rewrote every primitive into triangle, line or point lists. Batches only break when that render primitive changes, and each flush is a single `glDrawElements` (or `glDrawArrays` when the batch holds only lists). `MAX_BUFFER_SIZE` also grew from 0x4000 to 0x50000. 90c9810b85 2009-02 “Use glMultiDrawArrays instead of glDrawArrays, which significantly reduces the number of OpenGL calls” · 29808cdde2 2009-09 “OpenGL: commit rodolfoosvaldobogado's … speedup patches.” • Also seen in Flycast (flycast-070): `DrawModVols` in `gldraw.cpp` used to switch VBOs and draw a full-screen quad (`glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)`) to sum up each closed modifier volume. It now tracks `mod_base` and issues `glDrawArrays(GL_TRIANGLES, mod_base*3, (end - mod_base)*3)` over the volume's own triangles. 6871061ca 2018-06 “Modifier Volumes: summing up with triangles is faster than using a quad.”
 
 ### ppsspp-004 — Process unique elements once, then expand by index
 Lens: algorithms · Source: PPSSPP
@@ -170,14 +170,6 @@ Applies elsewhere: TTL sweeps in Redis-like caches, incremental GC slices, cron-
 Watch out: —
 Seen in PPSSPP: `TextureCache::Decimate()` and the vertex-array decimation return early until `decimationCounter_` reaches zero (`TEXCACHE_DECIMATION_INTERVAL 13`, "prime to other decimation intervals"). `FramebufferManager::DecimateFBOs(bool force)` keeps FBOs for `FBO_OLD_AGE = 10` frames normally, but is forced right after a new FBO is created and stays aggressive for `FBO_OLD_FORCE_RETAIN_FRAMES`. `TextureCache::Invalidate` with `force` used to `glDeleteTextures` and erase the entry; it now sets `STATUS_UNRELIABLE` so the next `SetTexture` rehashes it. `sceKernelDcacheWritebackAll` no longer calls `gpu->InvalidateCache(0, -1)`, since "Some games seem to use this a lot". 61d419b2ec 2013-08 “Don't scan for something to decimate every frame. Actually costs perf.” · 79e3c66514 2013-04 “Adjust FBO decimation to optimize for creation.” · 6ab6045baf 2013-01 “Throw away unused FBOs.” · ca943f070c 2013-02 “Don't delete cache invalidated textures.” · d657fc9fa2 2013-01 “Disable clearing all the GPU's cache on sceKernelCacheWritebackAll, the performance penalty was too big.”
 
-### ppsspp-030 — Skip presenting a frame that hasn't changed
-Lens: gpu-rendering · Source: PPSSPP · Also: Flycast
-Principle: Copying the back buffer to the screen costs bandwidth and may block on vsync. Track a dirty flag on the displayed buffer and skip the copy/flip when nothing was drawn since the last present. This roughly halves the work for content that updates at half the display rate. When a frame does present late, adaptive vsync shows it immediately instead of waiting a whole refresh period.
-Why it is faster: —
-Applies elsewhere: damage tracking in compositors, skipping `requestAnimationFrame` work when state is unchanged, e-ink displays refreshing only on change.
-Watch out: —
-Seen in PPSSPP: `hleEnterVblank` calls `gpu->CopyDisplayToOutput()` only inside `if (gpu->FramebufferDirty())`. `GLES_GPU::FramebufferDirty()` now checks `vfb->dirtyAfterDisplay` in buffered mode too, which the commit says speeds up 30fps games. When `gl_extensions.EXT_swap_control_tear` is available, `GLES_GPU` calls `glstate.SetVSyncInterval(-interval)`; the negative interval enables tearing on late frames. Both the constructor and `BeginFrame()` do this. a41cd7bdba 2013-07 “Save some work when the displayed buffer isn't dirty.” · b5d5291a58 2013-07 “Avoid unnecessary buffer flips even when buffered rendering is on.” · 1256d5528d 2013-07 “Use EXT_swap_control_tear when available to ensure that VSync never slows things down” • Also seen in Flycast (flycast-151): The DX9 and DX11 ImGui drivers called `Present()` unconditionally. Each driver now keeps `frameRendered`. It is set by `Renderer::Present()` through `imguiDriver->setFrameRendered()`, or when the GUI is open. `present()` runs `if (frameRendered) theDX11Context.Present(); frameRendered = false;`. The GL driver now only counts ImGui rendering when `gui_is_open()`. 8f01ef90c 2022-02 “gl,dx9,dx11: only render frame when Renderer::present() has been called”
-
 ### ppsspp-031 — Tell tiled GPUs the old contents are garbage
 Lens: gpu-rendering · Source: PPSSPP · Also: DuckStation
 Principle: Mobile tile-based GPUs must load the previous framebuffer contents into tile memory unless told they are irrelevant. Clearing (or discarding) right after binding a render target lets the driver skip that full read of the old contents.
@@ -187,12 +179,12 @@ Watch out: —
 Seen in PPSSPP: `GLES_GPU::SetRenderFrameBuffer` issues a clear right after `fbo_bind_as_render_target(vfb->fbo)` because "Tiled renderers are much faster if we clear FBOs before rendering". d9c9a9102a 2013-01 “Tiled renderers are much faster if we clear FBOs before rendering.” • Also seen in DuckStation (duckstation-110): When the display framebuffer will be fully overwritten (non-interlaced output), the GL renderer now calls `glInvalidateFramebuffer(GL_DRAW_FRAMEBUFFER, 1, {GL_COLOR_ATTACHMENT0})` if GL 4.3 or GLES 3.0 is available. 51fb23c85 2021-06 “GPU/OpenGL: Invalidate display framebuffer where possible”
 
 ### ppsspp-033 — Coalesce many small uploads into one call
-Lens: gpu-rendering · Source: PPSSPP
+Lens: gpu-rendering · Source: PPSSPP · Also: Dolphin
 Principle: When all elements of an array-valued parameter changed, upload them in one call over a contiguous staging array instead of one call per element. Fall back to per-element updates only when just a few are dirty.
 Why it is faster: —
 Applies elsewhere: `bufferSubData` over one contiguous range, batching Redis `MSET`, sending one diff patch instead of many small ones.
 Watch out: —
-Seen in PPSSPP: `LinkedShader::updateUniforms()` converts every bone matrix into `float allBones[8 * 16]`. If every bone's `DIRTY_BONEMATRIX` bit is set it calls `glUniformMatrix4fv(u_bone, numBones, …)` once; otherwise it uploads only the dirty ones. 9af5499b21 2013-05 “Optimize bone matrix updates.”
+Seen in PPSSPP: `LinkedShader::updateUniforms()` converts every bone matrix into `float allBones[8 * 16]`. If every bone's `DIRTY_BONEMATRIX` bit is set it calls `glUniformMatrix4fv(u_bone, numBones, …)` once; otherwise it uploads only the dirty ones. 9af5499b21 2013-05 “Optimize bone matrix updates.” • Also seen in Dolphin (dolphin-021): `VertexShaderManager` now uploads transform, post-transform, texture and projection matrices with `SetMultiVSConstant4fv(start, count, ptr)`, which maps to one `SetVertexShaderConstantF(..., count)`, instead of three or four `SetVSConstant4fv` calls. The commit reports a "very tiny speedup". 52ea8a0fd1 2009-09 “D3D supports setting multiple shader constants at once, so let's add support for that.”
 
 ### ppsspp-034 — Accumulate invalidations and apply them on switch, not by broadcast
 Lens: laziness · Source: PPSSPP
@@ -273,14 +265,6 @@ Why it is faster: —
 Applies elsewhere: using `fstat` on an open fd, `os.scandir` instead of `listdir` plus per-file `stat`, reusing an HTTP keep-alive connection after a HEAD probe.
 Watch out: —
 Seen in PPSSPP: `File::GetSize()` calls `stat64` once and checks `IsDirectory(file_info)` on the result, where it used to call `Exists()` (its own stat) first. `constructBlockDevice` reads the 4-byte magic, `fseek`s back to 0, and passes the `FILE*` to `CISOFileBlockDevice`/`FileBlockDevice`, which no longer reopen by filename. a9e7a9ce3d 2013-07 “Improve performance of File::GetSize().” · 61b510b753 2013-06 “Open ISOs very slightly faster by not reopening”
-
-### ppsspp-045 — Suspend redraw and preallocate during bulk UI inserts
-Lens: platform · Source: PPSSPP
-Principle: UI widgets that repaint and grow storage on every insert become quadratic when filled with thousands of rows. Turn off redraw, reserve capacity up front, insert everything, then re-enable redraw and repaint once.
-Why it is faster: —
-Applies elsewhere: building a DOM fragment off-document before attaching, `beginUpdate/endUpdate` on grid controls, `reserve()` before bulk vector pushes.
-Watch out: —
-Seen in PPSSPP: `SymbolMap::FillSymbolListBox`/`FillSymbolComboBox` send `WM_SETREDRAW FALSE` and `LB_INITSTORAGE`/`CB_INITSTORAGE` sized to `entries.size()` before the loop, then `WM_SETREDRAW TRUE` plus one `RedrawWindow`. 82dd2780f5 2013-05 “Improve perf when loading a large debug map file.”
 
 ### ppsspp-046 — Make sure the optimizer and fast paths are actually on
 Lens: compiler-build · Source: PPSSPP · Also: liquid-dsp, Opus, CMSIS-DSP
@@ -409,14 +393,6 @@ Why it is faster: —
 Applies elsewhere: serializers that write through a local cursor, IIR filters with state in locals, JS loops caching `this.x`, header-only vector math libraries (GLM, DirectXMath).
 Watch out: —
 Seen in PPSSPP: `IndexGenerator` loops now use `u16 *outInds = inds_; … inds_ = outInds;`. The commit notes that walking arrays with member variables “throws off the MSVC optimizer”. Loops step `i += 3` over `numVerts`. The VAG ADPCM `DecodeBlock` holds `s_1`/`s_2` and the predictor coefficients in locals, and inlines `DecodeSample` (the comment says “to avoid bouncing to memory”). `ComputeFragmentShaderID` builds `int id0` locally, which drops a `memset` and repeated `id->d[0] |=` stores, and it folds the enable bit into the existing `if`. The commit reports 12.5% less time for that function. `Vec3/Vec4::FromRGB/ToRGB/FromRGBA/ToRGBA`, which are SSE unpack/convert sequences, moved from `Math3D.cpp` into `Math3D.h`. The commit message says this is so they don't have to store the value. cd57e8a09d 2013-10 “never walk arrays with member variables” · af46d17b94 2013-10 “Optimize index generator” · 0de71f27cb 2014-01 “Optimize the VAGADPCM decoder.” · 1209bc7ba4 2014-03 “Optimize ComputeFragmentShaderID() a bit.” · 416df17088 2014-03 “Inline From/ToRGB(A) to avoid losing SSE.”
-
-### ppsspp-066 — Filter redundant state changes before they reach the driver
-Lens: gpu-rendering · Source: PPSSPP
-Principle: Graphics and device APIs often do validation or flush work on every call, even when the value is unchanged. Shadow the current state on the CPU and issue only real changes. When switching configurations, apply just the difference between the old and new sets.
-Why it is faster: —
-Applies elsewhere: WebGL state wrappers, React's diffing of DOM attributes, a GPIO driver that writes a register only when the pin value changes, avoiding redundant CSS style writes.
-Watch out: —
-Seen in PPSSPP: When a shader changes, `LinkedShader::use(vertType, previous)` computes `enable = attrMask & ~previous->attrMask` and `disable = ~attrMask & previous->attrMask` and calls `glEnable/DisableVertexAttribArray` only for those bits. The D3D9 `dx_state.h` wrappers now compare before calling `SetRenderState`/`SetSamplerState` (about 3%). `fbo.cpp` tracks `currentDrawHandle_`/`currentReadHandle_` and skips duplicate `glBindFramebuffer` calls. 0a4750909e 2013-10 “Try to avoid unnecessary calls to glEnable/DisableVertexAttribArray” · d987cfea37 2014-08 “d3d: Cache sampler/render state like in GL.” · f1ec201dbc 2014-08 “Cache bound fbos, allow unbinding only read.”
 
 ### ppsspp-067 — Intersect dirty bits with an “applicable” mask computed once
 Lens: laziness · Source: PPSSPP
@@ -906,14 +882,6 @@ Applies elsewhere: a bytecode VM that fuses the 5 most frequent opcodes into a f
 Watch out: Measured: 1.15-1.24x at 95% hot commands, 0.72-0.89x at 50% in random order.
 Seen in PPSSPP: In `GPUCommon`'s PRIM handling, the "inner interpreter" that keeps consuming draw commands now also handles `OFFSETADDR`, `TEXSCALEU/V`, `TEXOFFSETU/V`, `CULL`, `BONEMATRIXNUMBER`, and a `CALL` that is detected as a 12-word bone-matrix upload (`FastLoadBoneMatrix`). Redundant `VERTEXTYPE` writes are now detected with `data ^ vertexType`, masking off the bits that don't matter. The commit reports about 4% faster in God of War. 50de13d3d7 2018-03 “Optimize the "inner interpreter" for God of War character drawing” · cfc353ee81 2018-04 “handle cull mode by indices, improve performance for GVGNP”
 
-### ppsspp-147 — Encode a per-item flag into the data to keep a batch together
-Lens: gpu-rendering · Source: PPSSPP
-Principle: When a small state change would split a batch, check whether that state can be expressed in the batched data instead. Then the batch keeps going and nothing gets flushed. Each break costs a full submit, so absorbing the change into the payload keeps the batches large.
-Why it is faster: —
-Applies elsewhere: put a per-sprite flip bit in the vertex data instead of changing pipeline state; send a per-row "op" column in a bulk SQL insert instead of separate statements.
-Watch out: —
-Seen in PPSSPP: A change to the cull mode used to end a deferred draw batch. Each `DeferredDrawCall` now records its `cullMode`. `IndexGenerator::TranslateStrip` flips the triangle winding (`wind = cullMode == 1 ? 2 : 1`) for strips with the opposite cull face, and the inner interpreter now treats `GE_CMD_CULL` as non-breaking. cfc353ee81 2018-04 “handle cull mode by indices, improve performance for GVGNP, refer to #10172”
-
 ### ppsspp-148 — Group hot globals by how often they are used together
 Lens: memory-layout · Source: PPSSPP
 Principle: Variables that are declared next to each other usually sit next to each other in memory. Order globals and function-pointer tables by how often they are used, so the hot entries share a few cache lines. Where possible, call the resolved target directly rather than going through a trampoline.
@@ -1347,12 +1315,12 @@ Watch out: —
 Seen in PPSSPP: The SSE and NEON paths of `IndexGenerator::AddStrip` used to compute and store three offset vectors no matter how many triangles there were. They now store `offsets0` only, add `offsets1` only if `numTris > 2`, and enter the loop only if `numTris > 5`. The `decodeCounter_` member is copied into a local around the decode loop. 77da36c03f 2023-06 “SSE addstrip: Add the early-outs.”
 
 ### ppsspp-220 — Fold constant branches and forward stores to loads in the IR
-Lens: jit-interpreters · Source: PPSSPP
+Lens: jit-interpreters · Source: PPSSPP · Also: DuckStation
 Principle: Two classic cleanup passes. If both operands of a conditional exit are known constants, the branch is always or never taken, so replace it with a jump or delete it. If a load reads the same address and width that a store just wrote, reuse the stored register in place of the load.
 Why it is faster: —
 Applies elsewhere: SCCP and store-to-load forwarding in LLVM, and `NODE_ENV` dead-code elimination in JS bundlers.
 Watch out: —
-Seen in PPSSPP: In `IRPassSimplify.cpp`, `PropagateConstants` now evaluates `ExitToConstIfEq/Neq/GtZ/...` when its sources are immediates. On pass it writes `ExitToConst` and skips the following exit. On fail it drops the instruction. The commit says this is “common for the first cycle of loops”. The new `OptimizeLoadsAfterStores` pass checks whether `Store32` is followed by `Load32` with the same base and offset, and similarly for other widths, and rewrites the load. The commit calls these loads-after-stores “surprisingly not that uncommon.” 3f97545f99 2023-08 “irjit: Reduce exits from constants.” · bd0beb68a4 2024-06 “Add new IR optimization pass, OptimizeLoadsAfterStores”
+Seen in PPSSPP: In `IRPassSimplify.cpp`, `PropagateConstants` now evaluates `ExitToConstIfEq/Neq/GtZ/...` when its sources are immediates. On pass it writes `ExitToConst` and skips the following exit. On fail it drops the instruction. The commit says this is “common for the first cycle of loops”. The new `OptimizeLoadsAfterStores` pass checks whether `Store32` is followed by `Load32` with the same base and offset, and similarly for other widths, and rewrites the load. The commit calls these loads-after-stores “surprisingly not that uncommon.” 3f97545f99 2023-08 “irjit: Reduce exits from constants.” · bd0beb68a4 2024-06 “Add new IR optimization pass, OptimizeLoadsAfterStores” • Also seen in DuckStation (duckstation-094): MIPS `bgez $zero, target` is an idiom for "branch always". The recompiler now sets `Condition::Always` when `rs == Reg::zero` and loads `lhs` only when the condition isn't Always. e8ac1fca8 2021-06 “CPU/Recompiler: Optimize bgez zero, addr to unconditional”
 
 ### ppsspp-221 — Peephole-fuse common instruction pairs into one op
 Lens: jit-interpreters · Source: PPSSPP
@@ -1519,7 +1487,7 @@ Lens: compiler-build · Source: PPSSPP · Also: DuckStation
 Principle: A dense switch compiles to a jump table guarded by a range check. If the default case truly cannot happen, tell the compiler with `__builtin_unreachable()` or `__assume(0)`. It then drops the bounds check, and the dispatch is a single indirect jump. Keep a crash in that slot for debug builds.
 Why it is faster: —
 Applies elsewhere: bytecode VMs, protocol decoders over a closed enum, state machines in embedded firmware.
-Watch out: —
+Watch out: Measured: a switch over 16 operations with an impossible default marked unreachable: 1.0x for random operations, 0.6x and with -C target-cpu=native 1.2x for a repeating pattern. Measure it in the real loop first.
 Seen in PPSSPP: A new `UNREACHABLE()` macro expands to `Crash()` in debug builds and to the compiler hint in release builds. It replaced the `default:` of the IR interpreter's main switch (“so the compiler can optimize better (remove the range check)”) and some Vulkan queue-runner switches. c3dfddebd7 2025-10 “IR interpreter: Improve code gen for the main interpreter loop” • Also seen in DuckStation (duckstation-277): The interpreter now switches on `static_cast<u8>(inst.op.GetValue())` instead of on the enum, and its fetch and trace paths gained `[[unlikely]]` hints. Together these give up to 20% in interpreter-bound games. The GTE dispatcher replaced `default: Panic()` with every unused opcode listed as `[[unlikely]] case N:`, followed by `DefaultCaseIsUnreachable()`. The I-cache fill and the MDEC command decoder got the same treatment. 667e1147a 2026-06 “CPU: Add branch hints to interpreter dispatch” · 2b5baa1b8 2026-06 “CPU: Add more branch hints to interpreter” · 0b700d1b8 2026-06 “GTE: Eliminate bounds check in dispatcher” · 91273f2b3 2026-06 “CPU: Eliminate default branch in icache fill” · 4ac22708f 2026-10 “MDEC: Turn state dispatcher into a jump table”
 
 ### ppsspp-247 — Read every source into temporaries before writing any destination
@@ -1753,14 +1721,6 @@ Why it is faster: —
 Applies elsewhere: image loaders with fast paths for RGBA8, protobuf parsers specialized per message, database scan kernels per column type.
 Watch out: —
 Seen in PPSSPP: When the decoder is set up, `vtype == (TC_8BIT | COL_5551 | POS_16BIT)` sets `jitted_ = &VtxDec_Tu8_C5551_Ps16` (or the `_NoPrescale` variant), skipping the JIT entirely. Other formats use the JIT or the `StepFunction` tables (`tcstep_prescale[4]`, `colstep[8]`, …), which `DecodeVerts` loops over per vertex. current code: GPU/Common/VertexDecoderCommon.cpp
-
-### ppsspp-289 — Pick a template-specialized function from a state ID
-Lens: compiler-build · Source: PPSSPP
-Principle: Pack the pipeline state that matters into a compact ID, then select a function instantiated for those constants once per state change. The per-pixel loop calls through one pointer with all format branches compiled away.
-Why it is faster: —
-Applies elsewhere: blitters in 2D graphics libraries (Skia's specialized pipelines), codec kernels chosen per bit depth, SQL operators templated on column types.
-Watch out: —
-Seen in PPSSPP: `GetSpanFunc(id)` switches on `id.fbFormat` to `PickSpanFunc<GE_FORMAT_565>` and the other formats. `GetSingleFunc` returns `&DrawSinglePixel<clearMode, fmt>`. The sampler is templated on `<GETextureFormat, swizzled, GEPaletteFormat>`. Values the ID doesn't hash, such as strides and fog color, sit in a `cached` sub-struct. current code: GPU/Software/DrawPixel.cpp, GPU/Software/Sampler.cpp, GPU/Software/FuncId.h
 
 ### ppsspp-291 — Hand tasks to idle workers' private queues, with separate compute and I/O pools
 Lens: concurrency · Source: PPSSPP

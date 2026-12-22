@@ -1,7 +1,32 @@
-# Before/after examples for ppsspp cards (135 cards)
+# Before/after examples for ppsspp cards (150 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
+
+## ppsspp-003 — Defer and merge many small submissions into one batch
+
+### Generic form
+Before:
+```text
+function add_draw(q, d):
+    set_state(d.key)
+    draw(d.vertices)
+```
+After:
+```text
+function add_draw(q, d):                 // q.key starts as none, q.vertices as an empty list
+    if q.key != d.key or len(q.vertices) + len(d.vertices) > MAX:
+        flush(q)
+        q.key = d.key
+    extend(q.vertices, d.vertices)       // strips and fans: as separate triangles, see duckstation-070
+function flush(q):                       // also at the end, and before anything reads the image
+    if len(q.vertices) == 0:
+        return
+    set_state(q.key)
+    draw(q.vertices)
+    q.vertices = []
+// counted, 1,000 draws, a key repeats 60% of the time: 608 calls instead of 3,000; see dolphin-123
+```
 
 ## ppsspp-004 — Process unique elements once, then expand by index
 
@@ -451,6 +476,42 @@ pipeline = cache.getOrCreate(key)
 bindBuffer(buffer, bufferOffset)   // at draw time
 ```
 
+## ppsspp-036 — Constant-fold through known register values at code-generation time
+
+### Generic form
+Before:
+```text
+function emit_add(c, d, a, b):
+    emit("load", T0, a)
+    emit("add from", T0, b)
+    emit("store", d, T0)
+```
+After:
+```text
+function emit_add(c, d, a, b):           // c.known[r]: its value if that is a constant, or none
+    x = c.known[a]
+    y = c.known[b]
+    if x != none and y != none:
+        c.known[d] = (x + y) & 0xffffffff
+        return                           // no code; memory gets it at the end of the block
+    if x != none:
+        a = b                            // the constant goes second
+        y = x
+    emit("load", T0, a)
+    if y == none:
+        emit("add from", T0, b)
+    else if y != 0:
+        emit("add constant", T0, y)
+    emit("store", d, T0)
+    c.known[d] = none
+function end_block(c):                   // also before calls and side exits
+    for r in 0..len(c.known):
+        if c.known[r] != none:
+            emit("store constant", r, c.known[r])
+            c.known[r] = none
+// counted, blocks of 20 additions, 3 of 8 registers set to constants before: 1.1x fewer instructions
+```
+
 ## ppsspp-038 — Inline the common case, branch out to the slow path
 
 ### Generic form
@@ -488,6 +549,33 @@ op = code[pc]
 handler = g.dispatch[op]
 g.hot[pc & 63] -= 1
 g.vm_state = RUNNING
+```
+
+## ppsspp-042 — Deduplicate constants and flush instruction caches incrementally
+
+### Generic form
+Before:
+```text
+function add_constant(c, v):
+    append(c.pool, v)
+    return len(c.pool) - 1
+function end_block(c):
+    flush_instruction_cache(c.start, c.size)             // the whole code area
+```
+After:
+```text
+function add_constant(c, v):          // c.seen: map, emptied with the pool; v: the bits, not the number
+    k = c.seen[v]
+    if k == none:
+        k = len(c.pool)
+        append(c.pool, v)
+        c.seen[v] = k
+    return k
+function end_block(c):
+    flush_instruction_cache(c.block_start, c.at - c.block_start)
+    c.block_start = c.at
+// counted, 300 uses of 40 constants: 40 entries instead of 300
+// the pool must stay within reach of the instructions that use it: start a new one after some KB
 ```
 
 ## ppsspp-046 — Make sure the optimizer and fast paths are actually on
@@ -820,6 +908,34 @@ for i in 0..n:
   q[i] = (abs(coef[i]) * recip) >> k
 ```
 
+## ppsspp-054 — Build constants from values you already have
+
+### Generic form
+Before:
+```text
+function emit_constant(r, v, regs):
+    emit("move 64", r, v, 10)
+    regs[r] = v
+```
+After:
+```text
+function emit_constant(r, v, regs):      // regs[x]: the constant that x holds now, or none
+    for x in 0..len(regs):
+        if regs[x] != none:
+            d = v - regs[x]
+            if d == 0 and x == r:
+                return
+            if -128 <= d and d <= 127:
+                emit("add to", r, x, d, 4)               // r = x + d in one instruction
+                regs[r] = v
+                return
+    emit("move 64", r, v, 10)
+    regs[r] = v
+// every other write to a register must set its entry to none, and so must a jump target
+// counted, constants as they occur in code: 6.5 instead of 10.0 bytes, 5.1 with the
+// shortest encoding for the rest (dolphin-201), which alone gives 6.4
+```
+
 ## ppsspp-057 — Keep short vectors in SIMD registers and move them whole
 
 ### Generic form
@@ -944,6 +1060,26 @@ After:
 function upload(target, source, w, h, stride):
     store_rows(target, source, w, h, stride)         // the consumer steps by the stride itself
 // 2.1-2.3x for 64x64 and 480x272 pixels of 4 bytes: one pass instead of two
+```
+
+## ppsspp-072 — Remove false dependencies that force batches to be split
+
+### Generic form
+Before:
+```text
+function set_state(g, name, v):
+    if g.state[name] != v:
+        flush(g)                         // for every change
+        g.state[name] = v
+```
+After:
+```text
+function set_state(g, name, v):         // USED_BY_BATCH: what the vertices in the queue still depend on
+    if g.state[name] != v:
+        if contains(USED_BY_BATCH, name):
+            flush(g)
+        g.state[name] = v                // others were applied when the vertices were added
+// counted, half of the changes only concern the transformation done on the CPU: 2.0x fewer batches
 ```
 
 ## ppsspp-077 — Detect change with sampled hashes and staggered rechecks
@@ -1394,6 +1530,38 @@ on ask(input):
 // loses when inputs rarely repeat; a direct array is faster for dense ids
 ```
 
+## ppsspp-108 — Know metadata at generation time instead of querying the driver
+
+### Generic form
+Before:
+```text
+function draw(g, p, values):
+    for name in values:
+        at = ask_driver_for_location(p, name)            // text search in the driver, for each draw
+        if at >= 0:
+            set_uniform(at, values[name])
+```
+After:
+```text
+function generate(p, s):
+    code = []
+    p.uses = []
+    if s.fog:
+        append(code, FOG_CODE)
+        append(p.uses, "fog")            // noted where the code is written
+    if s.alpha_test:
+        append(code, ALPHA_CODE)
+        append(p.uses, "alpha_ref")
+    p.program = compile(code)
+    p.at = map()
+    for name in p.uses:
+        p.at[name] = ask_driver_for_location(p.program, name)
+function draw(g, p, values):
+    for name in p.uses:
+        set_uniform(p.at[name], values[name])
+// counted, 1,000 draws with 20 programs: 17 questions to the driver instead of 2,000
+```
+
 ## ppsspp-109 — Parse and split without temporary allocations
 
 ### Generic form
@@ -1639,6 +1807,60 @@ function translate(block):
     return out
 // 1.2-1.6x together with the removal of dead writes, for a constant built in 5 steps
 // start again with "nothing known" where a jump can enter
+```
+
+## ppsspp-130 — Register allocator: discard dead values instead of writing them back
+
+### Generic form
+Before:
+```text
+function free_slot(s, block, i):         // before instruction i
+    if s.reg != none:
+        emit_store(s.n, s.reg)
+    s.reg = none
+    s.dirty = false
+```
+After:
+```text
+function free_slot(s, block, i):
+    if s.reg != none and s.dirty and not is_dead(s.reg, block, i):
+        emit_store(s.n, s.reg)
+    s.reg = none
+    s.dirty = false
+function is_dead(r, block, i):
+    for k in i..min(i + LOOK, len(block)):
+        if contains(block[k].reads, r) or block[k].can_leave:
+            return false                 // can_leave: a branch or a fault shows the state outside
+        if contains(block[k].writes, r):
+            return true
+    return false                         // not known: the code after the block may read it
+// counted, random blocks with 1 exit in 10 instructions: 2.4x fewer stores
+```
+
+## ppsspp-131 — Cache a derived host pointer in the register itself
+
+### Generic form
+Before:
+```text
+function emit_access(c, op, v, r, d):    // r: register with a guest address
+    emit("add", T0, BASE, r)
+    emit(op, v, T0, d)
+```
+After:
+```text
+function emit_access(c, op, v, r, d):    // c.is_pointer[r]: starts as false
+    if not c.is_pointer[r]:
+        emit("add", r, BASE, r)          // from now on r holds the address in the host
+        c.is_pointer[r] = true
+    emit(op, v, r, d)
+    if op == "load":
+        c.is_pointer[v] = false          // v has a new value: a plain one
+function as_number(c, r):                // before any other use, and before r is stored
+    if c.is_pointer[r]:
+        emit("subtract", r, r, BASE)
+        c.is_pointer[r] = false
+// counted, runs of 1 to 8 accesses through one register: 1.4x fewer instructions
+// BASE aligned so that the lower half is 0: a store of the lower 32 bits needs no subtraction
 ```
 
 ## ppsspp-134 — Use the widest load/store the data allows
@@ -1926,6 +2148,32 @@ function weights(u, v):
 // 0.3x when the pairs never repeat, and the map then grows without end
 ```
 
+## ppsspp-157 — Hoist invariant products and use the smallest matrix that does the job
+
+### Generic form
+Before:
+```text
+function transform(points, bones, world):
+    for p in points:
+        r = zero()
+        for w in p.weights:
+            add_to(r, scale(apply(multiply(world, bones[w.bone]), p.pos), w.value))
+        p.out = r
+```
+After:
+```text
+function transform(points, bones, world, m):             // m: a matrix for each bone, scratch
+    for b in 0..len(bones):
+        m[b] = multiply(world, bones[b]) // does not depend on the point
+    for p in points:
+        r = zero()
+        for w in p.weights:
+            add_to(r, scale(apply(m[w.bone], p.pos), w.value))
+        p.out = r
+// counted, 1,000 points with 4 weights, 20 bones: 20 products of matrices instead of 4,000
+// fewer points than bones: compute a product at its first use
+```
+
 ## ppsspp-159 — Check an atomic flag before taking a lock
 
 ### Generic form
@@ -1982,6 +2230,67 @@ function read_block(tex, w, x, y, off, turned):
             out[(4 * j + i + off) & 15] = tex[(v % w) * w + u % w]
     return out
 // 2.3-2.4x when all blocks are plain; the test is wasted work for the others
+```
+
+## ppsspp-162 — Merge consecutive passes that target the same output
+
+### Generic form
+Before:
+```text
+function run_passes(passes):
+    for p in passes:
+        begin_pass(p.target, LOAD)
+        for d in p.draws:
+            draw(d)
+        end_pass(p.target, STORE)
+```
+After:
+```text
+function run_passes(passes):             // the whole frame was recorded first
+    out = []
+    for p in passes:
+        k = len(out) - 1
+        while k >= 0 and out[k].target != p.target and not depends(p, out[k]):
+            k -= 1                       // p may move in front of out[k]
+        if k >= 0 and out[k].target == p.target:
+            extend(out[k].draws, p.draws)
+            extend(out[k].reads, p.reads)
+        else:
+            append(out, {target: p.target, draws: copy_of(p.draws), reads: copy_of(p.reads)})
+    for p in out:
+        begin_pass(p.target, LOAD)
+        for d in p.draws:
+            draw(d)
+        end_pass(p.target, STORE)
+function depends(p, q):                  // targets are different here
+    return contains(p.reads, q.target) or contains(q.reads, p.target)
+// counted, frames of 20 passes on 4 targets: 2.3x fewer loads and stores of a whole image
+```
+
+## ppsspp-163 — Tell the hardware what you won't need, and fold transitions into the pass
+
+### Generic form
+Before:
+```text
+function end_pass(p):
+    for a in p.attachments:
+        store_to_memory(a)               // a tile based GPU writes each one out
+    for a in p.attachments:
+        barrier(a, READABLE)
+```
+After:
+```text
+function plan_pass(p, later):            // later: passes that follow in this frame
+    for a in p.attachments:
+        a.store = a.kept or read_by_any(later, a)       // kept: needed after the frame, or by the guest
+        if a.store:
+            a.final_layout = READABLE    // the change is part of the end of the pass
+function end_pass(p):
+    for a in p.attachments:
+        if a.store:
+            store_to_memory(a)
+// counted, color, depth and stencil, only color is read later: 1 image written instead of 3, no barrier
+// an attachment that is not stored has undefined contents: later passes must clear it, not load it
 ```
 
 ## ppsspp-165 — Fixed-size and stack buffers instead of heap containers on hot paths
@@ -2324,6 +2633,34 @@ else:
     r = table[x & 1023]              // or masked shifts
 ```
 
+## ppsspp-187 — Restructure compute shaders around the input, and drop needless square roots
+
+### Generic form
+Before:
+```text
+function scale_up(src, w, h):            // N x N pixels for each one of the source
+    out = filled(w * N * h * N, 0)
+    for y in 0..h * N:
+        for x in 0..w * N:
+            e = analyse(src, floor(x / N), floor(y / N))         // the same for N * N pixels
+            out[y * w * N + x] = shade(e, x % N, y % N)
+    return out
+```
+After:
+```text
+function scale_up(src, w, h):            // a compute shader: one run for each source pixel
+    out = filled(w * N * h * N, 0)
+    for y in 0..h:
+        for x in 0..w:
+            e = analyse(src, x, y)
+            for j in 0..N:
+                for i in 0..N:
+                    out[(y * N + j) * w * N + x * N + i] = shade(e, i, j)
+    return out
+// counted, N = 4: 16x fewer runs of analyse
+// writes to a storage image can be slower than drawing: pays when analyse is the larger part
+```
+
 ## ppsspp-189 — Sequence counters instead of a side tracking table
 
 ### Generic form
@@ -2448,6 +2785,29 @@ begin_pass(color, depth,
            load = { color: CLEAR, depth: CLEAR })
 draw_scene()
 end_pass(store = { color: KEEP, depth: DISCARD })
+```
+
+## ppsspp-199 — Batch API calls into arrays, and narrow what each barrier waits for
+
+### Generic form
+Before:
+```text
+function prepare(images):
+    for i in images:
+        barrier([{image: i, wait_for: EVERYTHING, before: EVERYTHING}])  // the GPU runs empty each time
+```
+After:
+```text
+function prepare(images):
+    list = []
+    for i in images:
+        if i.layout == READABLE:
+            continue                     // done before, and not written since
+        append(list, {image: i, wait_for: i.last_use, before: FRAGMENT_READ})
+        i.layout = READABLE
+    if len(list) > 0:
+        barrier(list)
+// counted, 8 images: 1 call instead of 8, and work of other stages goes on
 ```
 
 ## ppsspp-202 — Canonicalize state from the actual data to reach a cheaper path
@@ -2671,6 +3031,41 @@ function add_strip(out, base, n):            // out has room for whole groups of
     add_strip_long(out, base, n)             // the loop above
 // 1.3-1.5x for 2 triangles, 1.2-1.4x for 5, 0.90x for 40
 // choose the exits from a histogram of real sizes
+```
+
+## ppsspp-220 — Fold constant branches and forward stores to loads in the IR
+
+### Generic form
+Before:
+```text
+function clean_up(ops):
+    return ops
+```
+After:
+```text
+function clean_up(ops, known):           // known: map from register to constant, for this block
+    out = []
+    last = none                          // the last store: {addr, off, size, value}
+    for o in ops:
+        if o.op == BRANCH_IF_EQUAL and known[o.a] != none and known[o.b] != none:
+            if known[o.a] == known[o.b]:
+                append(out, {op: JUMP, target: o.target})
+                return out               // the rest is never reached
+            continue                     // never taken: drop it
+        if o.op == LOAD and last != none and same_place(o, last):
+            append(out, {op: MOVE, dst: o.dst, src: last.value})
+        else:
+            append(out, o)
+        if o.op == STORE:
+            last = o
+        note_constants(known, o)
+        if last != none and o.op != STORE and (o.dst == last.addr or o.dst == last.value):
+            last = none                  // the register does not hold the same any more
+    return out
+function same_place(o, s):
+    return o.addr == s.addr and o.off == s.off and o.size == s.size and is_plain_memory(o)
+// counted, random blocks: 1.1x fewer loads and branches
+// a narrow store followed by a load needs the value cut to size as well: here only full words
 ```
 
 ## ppsspp-221 — Peephole-fuse common instruction pairs into one op
@@ -3195,6 +3590,27 @@ function optimize(b):
         merge_vectors(b)
 // counted, blocks of 20 instructions, few with vectors: 2.2x fewer instructions read by passes
 // a bit may be set for nothing, but must never be missing
+```
+
+## ppsspp-257 — Read trapping system registers once
+
+### Generic form
+Before:
+```text
+function cpu_kind():
+    return read_id_register()            // some systems catch this and answer in the kernel: about 1 us
+```
+After:
+```text
+kind = none
+function cpu_kind():
+    if kind == none:
+        k = read_id_register()
+        if k == 0:
+            k = SAFE_DEFAULT             // hidden by the system
+        kind = k                         // threads that come here together write the same value
+    return kind
+// counted, 10,000 calls: 1 read; not for a value that differs between the cores of one machine
 ```
 
 ## ppsspp-258 — Re-validate cached results by hash only when the invalidation is ambiguous
