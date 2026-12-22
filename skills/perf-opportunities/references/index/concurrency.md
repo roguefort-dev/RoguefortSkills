@@ -1,4 +1,4 @@
-# Lens: concurrency (516 techniques)
+# Lens: concurrency (518 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -107,6 +107,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-323 | Spin-wait with CPU pause hints, spaced by elapsed time | Busy-wait loops should issue `pause` (x86) or `isb`/`yield` (ARM) between polls.
 - duckstation-324 | Keep a persistent worker thread instead of starting and stopping it | Creating and joining threads whenever a feature toggles or media changes adds latency and failure points.
 - duckstation-326 | Produce directly into the shared ring buffer, and move heavy transforms to the consumer thread | Have the producer write into the consumer's ring buffer through a begin/end-write span.
+- entt-069 | Make synchronisation opt-in when most users run a single thread | A library that uses atomics for safety makes every user pay for them.
 - envoy-109 | Build shared state once on a coordinator, publish immutable snapshots to per-thread slots | Construct config, routing tables and derived structures on the main thread, freeze them, and post a pointer to every worker, which installs it in a thread-local slot. (also: memcached)
 - envoy-110 | Take shared locks at setup time, not on the request path | If an operation needs a global lock (interning a name, registering a metric), do it when the long-lived object is created and hand the request path a resolved handle.
 - envoy-111 | Shrink critical sections: swap queues out, move bookkeeping out, lock once per batch | Under a lock, do only what needs mutual exclusion.
@@ -122,7 +123,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-080 | Scale the interval between checks with the number of threads | If work is cut into chunks so that a cancel request can be noticed, the chunk size must reflect the total throughput.
 - faiss-084 | Build one hash table in parallel by address range | Let the high bits of the slot number define a partition.
 - faiss-085 | Merge two sorted runs in parallel by splitting at pivots | Sorting segments in parallel leaves the merges as a serial bottleneck.
-- faiss-086 | Release the interpreter's global lock around native work | When a scripting language calls native code that runs long and does not touch interpreter objects, release the global lock for that time.
+- faiss-086 | Release the interpreter's global lock around native work | When a scripting language calls native code that runs long and does not touch interpreter objects, release the global lock for that time. (also: Brotli)
 - ffmpeg-208 | Run dependent work items on separate threads, synchronised only by "how far has my dependency got" | When item N+1 depends on item N only spatially (it reads regions of N's output), give each item its own thread. (also: x264)
 - ffmpeg-209 | Parallelise a 2-D raster with top/left dependencies as a wavefront of row threads | If each cell depends on its left neighbour and on cells up to k columns ahead in the row above, rows can run on separate threads as long as each stays k+1 cells behind the row above.
 - ffmpeg-210 | Let any idle worker take the next independent task, with scratch state owned per worker | For work units with no mutual dependencies (intra-only frames, slices of a quantiser search), feed a shared task queue that any free worker pulls from, and reorder results on output.
@@ -141,7 +142,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-058 | Spawn only one half when splitting a range and keep working on the other | Recursive range splitting usually creates two child jobs and leaves the parent idle. (also: Rayon)
 - filament-060 | Run other queued jobs while waiting for a job to finish | A thread that waits for a group of jobs should take and execute pending jobs, and go to sleep only when no work is left. (also: Jolt Physics, Rayon, Box2D)
 - filament-063 | Run an urgently needed job on the waiting thread and cancel obsolete ones | If a thread needs a result whose job is still queued, waiting for a worker adds the whole queue delay.
-- filament-067 | Delay reuse of ids until every reader has passed the epoch | A freed slot may still be referenced by a subsystem that has not processed the removal.
+- filament-067 | Delay reuse of ids until every reader has passed the epoch | A freed slot may still be referenced by a subsystem that has not processed the removal. (also: LMDB)
 - flycast-010 | Decouple producer and renderer with a single-slot queue that drops when busy | Run rendering on its own thread and give it one pending-work slot.
 - flycast-033 | Split the output into bands, one per thread, with all mutable state per thread | Divide the frame into horizontal bands and let each thread rasterize every primitive clipped to its own band.
 - flycast-037 | Keep blocking work off the UI or event thread, and don't over-parallelize it | Directory scans, network fetches, log generation and the main emulation loop all block whatever thread they run on.
@@ -251,6 +252,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-063 | Make asynchronous signals ordinary loop events, and keep them from interrupting sleeps | Have the signal handler do almost nothing (write a small record to a pipe and bump a counter) and handle everything in the event loop.
 - libuv-064 | Create helper threads lazily, with explicit stacks reserved rather than committed | Don't start a thread until its feature is used. (also: dav1d)
 - libuv-065 | Check cheaply whether a blocking call is needed before handing it to a worker or blocking the loop | Before sending a potentially blocking operation to the thread pool, ask a cheap non-blocking question that may show it is unnecessary.
+- lmdb-044 | Give each reader thread its own cache-line-sized slot and keep it | Readers of a versioned structure only have to announce which version they use.
 - lz4-057 | Make a sequential stream parallel by priming each segment with the preceding window | If the state at any point depends only on the last W items, a segment can start anywhere: rebuild its state from the W items before it, and then process the segment.
 - lz4-058 | Start workers only when a job finds all existing ones busy | The requested thread count is an upper limit, not a target.
 - lz4-060 | Give a sequential stage its own thread next to the parallel one | Some stages must see the data in order, such as a stream checksum, and cannot be split.
@@ -421,7 +423,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-047 | Give each worker its own stack and steal only when it runs dry | For recursive work, push children to the worker's own LIFO deque, and let idle workers take batches from others. (also: Rayon)
 - ripgrep-048 | Detect completion by counting active workers, not pending items | Work is finished when all workers are idle and the queues are empty.
 - rocksdb-158 | Hold the lock only to snapshot or publish state; do I/O and heavy work outside it | Under a shared mutex, take references or swap pointers and nothing else. (also: memcached, NATS, Pebble, mGBA, ares, DuckDB, Varnish, HAProxy, jemalloc, Kafka, curl, Netty, PostgreSQL, Tokio, dav1d, PPSSPP, nginx)
-- rocksdb-159 | Defer frees, destruction and logging until after unlock, or hand them to a background thread | Under the lock, collect what must be freed, deleted or logged into a local list or buffer. (also: Varnish, Pebble, Tokio, Folly)
+- rocksdb-159 | Defer frees, destruction and logging until after unlock, or hand them to a background thread | Under the lock, collect what must be freed, deleted or logged into a local list or buffer. (also: Varnish, Pebble, Tokio, Folly, LMDB)
 - rocksdb-160 | Group commit: one leader performs the serialized step for all waiting writers | When many threads each need an expensive serialized operation (log append plus fsync), let the first arrival become leader, combine everyone queued behind it into one operation, then wake the followers.
 - rocksdb-161 | Shard contended state, and choose the shard without creating new contention | Split a structure protected by one lock into independent shards selected by hash, current CPU or a thread-local random number. (also: Pebble, HAProxy, Kafka, PostgreSQL, Folly)
 - rocksdb-162 | Give each independently written hot variable its own cache line | Pad or align per-shard, per-core and heavily written fields (counters, mutexes) to cache-line boundaries so different cores don't invalidate each other's lines. (also: H2O, NATS, Tokio, PostgreSQL, mimalloc, Aeron, Redis, nginx, HAProxy, jemalloc, Netty, PCSX2, Seastar, DuckStation, dav1d, Rayon, oneTBB)
@@ -467,7 +469,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-179 | Let readers ignore entries past their snapshot instead of locking an append-only index | For an append-only shared structure, give each reader a high-water mark captured at start, and have it ignore entries beyond that mark.
 - sqlite-180 | Parallelize independent bulk work and stream the final merge | Split large sorts into memory-sized runs sorted on worker threads, merge incrementally, and feed the final merge directly to the consumer instead of materializing it.
 - sqlite-181 | Order side effects so concurrent observers never see a state that forces a retry | Publish a version or generation number only after the change it describes is complete, so other actors see a consistent state and do not spin in restart loops.
-- tigerbeetle-089 | Software-pipeline read → compute → write with double buffers | Split a streaming job into I/O and CPU stages with at least two buffers per stage.
+- tigerbeetle-089 | Software-pipeline read → compute → write with double buffers | Split a streaming job into I/O and CPU stages with at least two buffers per stage. (also: LMDB)
 - tigerbeetle-090 | Schedule by resource availability, and let the pipeline emerge | Replace a hand-coded pipeline with one dispatcher loop.
 - tigerbeetle-091 | Pace background work into fixed per-slot quotas, recomputed every slot | Divide a periodic background job (compaction, metadata cleanup) by the number of foreground slots before its deadline.
 - tigerbeetle-092 | Partition concurrent jobs so they can never touch the same data | Schedule parallel jobs in phases where, by construction, no item is shared.

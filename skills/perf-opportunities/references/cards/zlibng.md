@@ -3,12 +3,12 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### zlibng-NNN " zlibng.md
 
 ### zlibng-004 — Replace a heap by sorted input plus a queue when new items appear in rising order
-Lens: algorithms · Source: zlib-ng · Also: libdeflate
+Lens: algorithms · Source: zlib-ng · Also: libdeflate, Brotli
 Principle: In a merge process where every new item is at least as large as the ones before it, new items form a sorted queue by themselves. Sort the initial items once, then the minimum is always at the head of one of two queues.
 Why it is faster: Each heap operation costs a logarithmic number of steps with unpredictable branches. The two-queue form needs one comparison per extraction, and the initial sort of small integer keys is a linear counting sort.
 Applies elsewhere: Web / backend: Merging event streams that each arrive in time order. • Native / systems: Huffman and optimal-merge construction, timers with a constant timeout (append only). • Audio / DSP / graphics: Entropy code construction per block in codecs. • Embedded: Two small arrays instead of a heap, with bounded time.
-Watch out: The argument needs non-negative keys and a combining step that never yields less than its inputs. Watch for overflow of the summed key. Ties must be resolved by a fixed rule if the output has to be reproducible.
-Seen in zlib-ng: 1a5bf164 2026-08-10 Replaced the heap in Huffman tree construction with a counting sort and a two-queue merge; output is identical because the order is total. • 893c0fb5 2026-08-10 Counts the digits for both sort passes during the scan that collects the symbols. • 37ccc804 2026-08-10 Skips the second pass when the histogram shows that all high bytes are zero. • Also seen in libdeflate (libdeflate-003): 6a982b7ac7 2014-12-27 The first import (deflate_compress.c) sorted the symbols once and built the tree with two indices in a single array, storing only parent links. • a66b766f5e 2022-05-22 Tested first for two leaves or two merged nodes, the usual cases, before the mixed one.
+Watch out: The argument needs non-negative keys and a combining step that never yields less than its inputs. Watch for overflow of the summed key. Ties must be resolved by a fixed rule if the output has to be reproducible. A maximum-value sentinel at the end of both queues removes the tests for an empty queue.
+Seen in zlib-ng: 1a5bf164 2026-08-10 Replaced the heap in Huffman tree construction with a counting sort and a two-queue merge; output is identical because the order is total. • 893c0fb5 2026-08-10 Counts the digits for both sort passes during the scan that collects the symbols. • 37ccc804 2026-08-10 Skips the second pass when the histogram shows that all high bytes are zero. • Also seen in libdeflate (libdeflate-003): 6a982b7ac7 2014-12-27 The first import (deflate_compress.c) sorted the symbols once and built the tree with two indices in a single array, storing only parent links. • a66b766f5e 2022-05-22 Tested first for two leaves or two merged nodes, the usual cases, before the mixed one. • Also seen in Brotli (brotli-015): c66e4e3 2013-10-23 The import builds Huffman trees this way: sorted leaves, parents appended in ascending order, and a sentinel behind each part. • 1bf1b0a 2016-01-08 A faster variant for quality 1 uses the same merge; when a code gets too long, both raise a minimum count and retry.
 
 ### zlibng-005 — Use the order in which nodes were created instead of recording a visiting order
 Lens: algorithms · Source: zlib-ng
@@ -179,12 +179,12 @@ Watch out: Lanes are narrow: the number of items must stay below the lane maximu
 Seen in zlib-ng: 801f8247 2025-12-09 Counted the code lengths of a block with vector adds, following zlib-dougallj. • f921e202 2025-12-12 Changed the lookup from an unaligned sliding window over 32 bytes to an aligned 256-byte table, because unaligned loads are slow on older x86 and small ARM cores. • 9b3bae8a 2026-03-07 Altivec version, with a small gain.
 
 ### zlibng-053 — Compute cheap derived values, or fix them at compile time, instead of loading them
-Lens: memory-layout · Source: zlib-ng
+Lens: memory-layout · Source: zlib-ng · Also: Brotli
 Principle: A mask that is size minus one does not need its own field. If the size itself never varies, make it a constant.
 Why it is faster: One subtraction on a value already in a register is cheaper than another load. A constant can be folded into the instruction and lets the compiler simplify shifts and loops.
 Applies elsewhere: Web / backend: Bundler-inlined constants instead of configuration look-ups in hot code. • Native / systems: Hash tables with power-of-two capacity, ring buffers, fixed page sizes. • Audio / DSP / graphics: Fixed block sizes known when compiling let loops be unrolled fully. • Embedded: Saves RAM as well as cycles.
 Watch out: Fixed sizes remove a tuning option; zlib-ng keeps a build option for small memory. Do not recompute anything that needs a division.
-Seen in zlib-ng: e7bb6db0 2020-08-21 Replaced the fields for hash bits, size and mask by compile-time constants. • 2c7fbfba 2025-12-05 Computes the window mask instead of storing it in the state. • b9aeb4aa 2025-12-07 Did the same for the number of window bits.
+Seen in zlib-ng: e7bb6db0 2020-08-21 Replaced the fields for hash bits, size and mask by compile-time constants. • 2c7fbfba 2025-12-05 Computes the window mask instead of storing it in the state. • b9aeb4aa 2025-12-07 Did the same for the number of window bits. • Also seen in Brotli (brotli-050): 5f39d60 2015-05-07 The ARM decoder path computes `~(0xffffffff << n)` in place of a mask-table load. • c0ba6d6 2015-11-06 The mask helper uses the shift when the width is a compile-time constant and keeps `kBitMask` for the others.
 
 ### zlibng-054 — Create a large buffer only when a call actually has to leave data in it
 Lens: allocation · Source: zlib-ng

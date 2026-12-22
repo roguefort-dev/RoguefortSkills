@@ -115,12 +115,12 @@ Watch out: For dense random words the loop count is unpredictable, and a hardwar
 Seen in BLAKE3: d0c8fc1 2020-01-21 Replaced the fallback bit count in the C code; the message says it loops once for every set bit rather than once for each bit position to the right of the highest one.
 
 ### blake3-019 — Write the plain idiom when the compiler can select a better instruction from it
-Lens: compiler-build · Source: BLAKE3
+Lens: compiler-build · Source: BLAKE3 · Also: LMDB
 Principle: A hand-chosen trick fixes one instruction, while a well-known idiom tells the compiler what is meant. If the target range includes machines with a direct instruction for the operation, the plain form can compile to that instruction. Compare the machine code of both forms on each target.
 Why it is faster: The optimiser recognises shift-shift-OR as a rotate and emits a single rotate where the machine has one. A shuffle by table can hide the intent and be lowered to something worse on a given compiler version. The plain form also needs no constant loads.
 Applies elsewhere: Web / backend: Use built-in array and string methods the engine knows, not manual loops that imitate them. • Native / systems: Byte swaps, bit counts and saturating adds are recognised in their standard source forms. • Audio / DSP / graphics: Write clamp, mix and dot with shader built-ins, so that the driver can fuse them. • Embedded: Write multiply-accumulate plainly so the compiler can use the DSP instruction.
 Watch out: This depends on compiler version, so note the reason beside the code and check again after upgrades. On targets where the compiler misses the idiom, the explicit form is the right choice. Measured for this catalogue on a Ryzen 9 7900X: for a byte-aligned rotation without vector rotate instructions, the plain idiom ran at 0.58x to 0.97x of an explicit byte shuffle.
-Seen in BLAKE3: 021c7b6 2019-12-22 Switched the AVX2 code to simple shift rotations; the comment says they do better on Skylake and later and that LLVM can turn them into AVX-512 rotates. • 8d3f338 2020-01-10 Corrected the comment: the shuffle version lost on recent chips because of an LLVM bug, with a link to the report.
+Seen in BLAKE3: 021c7b6 2019-12-22 Switched the AVX2 code to simple shift rotations; the comment says they do better on Skylake and later and that LLVM can turn them into AVX-512 rotates. • 8d3f338 2020-01-10 Corrected the comment: the shuffle version lost on recent chips because of an LLVM bug, with a link to the report. • Also seen in LMDB (lmdb-027): 172d825 2017-03-12 Rewrote the hash loop this way and says it drops loop pessimisations which were optimisations 20 years ago.
 
 ### blake3-023 — Return a full vector of results from recursion so inner nodes are batched too
 Lens: simd · Source: BLAKE3

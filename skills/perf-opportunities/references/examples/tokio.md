@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (52 cards)
+# Before/after examples for tokio cards (53 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -703,6 +703,30 @@ function poll_ready(s, waker):           // s.waker starts as none; only this ta
     return false
 // counted, a task polls 100 times before it is ready: 1 copy instead of 100
 // if another thread can take the waker, change it only under the protocol of the state word
+```
+
+## tokio-066 — One static vtable per concrete type, with thin handles to a single block
+
+### Generic form
+Before:
+```text
+// every handle carries its own copies of the function pointers
+struct Handle:
+    data, poll_fn, drop_fn, wake_fn
+
+poll(handle):
+    return handle.poll_fn(handle.data)
+```
+After:
+```text
+// one constant table per concrete type T, created at compile time
+constant TABLE_T = { poll: poll_T, drop: drop_T, wake: wake_T }
+
+struct Header:                 // first field of the single allocated block
+    table                      // points to TABLE_T; must match the block's type
+
+poll(block):                   // every handle is just the block's address
+    return block.table.poll(block)
 ```
 
 ## tokio-068 — Allocation-free combinators: state on the stack, a bitmask for bookkeeping

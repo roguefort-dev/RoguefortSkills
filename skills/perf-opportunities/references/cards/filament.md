@@ -355,12 +355,12 @@ Watch out: Removal from the queue must be atomic with the worker’s pop. The ca
 Seen in Filament: 083bff62e 2023-08-08 Takes an urgent shader compile out of the thread-pool queue and runs it on the caller. • 675d8bc5b 2026-02-05 Marks a destroyed program as cancelled, because prewarming it could mean five pipeline compilations.
 
 ### filament-067 — Delay reuse of ids until every reader has passed the epoch
-Lens: concurrency · Source: Filament
+Lens: concurrency · Source: Filament · Also: LMDB
 Principle: A freed slot may still be referenced by a subsystem that has not processed the removal. Tag the slot with the current epoch, and recycle it only when all readers have announced a later one.
 Why it is faster: Readers pay one store per pass, not a lock or a reference count per access. Subsystems may index by raw slot because it cannot change meaning under them.
 Applies elsewhere: Web / backend: Delay deletion of old asset versions until clients move on. • Native / systems: Lock-free structures and read-copy-update. • Audio / DSP / graphics: Resources used by frames in flight. • Embedded: Deferred frees between interrupt and main loop.
-Watch out: One stalled reader stops all reclamation. Bound the backlog, and unregister idle readers.
-Seen in Filament: 3969941f0 2026-07-15 Adds epoch-based reclamation to the entity manager, so component managers can track entities by raw index.
+Watch out: One stalled reader stops all reclamation. Bound the backlog, and unregister idle readers. List freed blocks per version and reclaim whole batches, counting roots that must survive a crash as readers.
+Seen in Filament: 3969941f0 2026-07-15 Adds epoch-based reclamation to the entity manager, so component managers can track entities by raw index. • Also seen in LMDB (lmdb-037): b802bcf 2012-07-05 The page allocator takes a stored list only if its transaction is older than all readers and one more transaction behind, because the previous meta page may still be the one that survives a crash. • a35f9b2 2012-09-17 Made the scan for the oldest reader safe by giving idle readers the largest number.
 
 ### filament-068 — Control quality from measured time with a median, headroom and a low-pass
 Lens: scheduling · Source: Filament

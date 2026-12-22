@@ -43,12 +43,12 @@ Watch out: Headers often differ from the body. Refresh the decision regularly, a
 Seen in libdeflate: 69a7ca07fd 2021-12-31 Raised the minimum match length for data with few distinct byte values, such as DNA sequences, from a 4 KiB sample and later from the running counts. The search depth caps the value. • 074ef7db98 2022-01-04 Computed the value for each block in the slowest mode, to classify its statistics better. • 5c4cbdacaf 2023-07-22 Skipped the adjustment for inputs below 512 bytes, where another block type is likely to win.
 
 ### libdeflate-010 — Map effort levels to different algorithms, not only different limits
-Lens: algorithms · Source: libdeflate
+Lens: algorithms · Source: libdeflate · Also: Brotli
 Principle: An algorithm has a useful range. Beyond it, more depth gives little, and a simpler method with larger limits, or a stronger method with smaller ones, is the better deal. Measure the trade-off curve and place each level on its best algorithm.
 Why it is faster: Turning up one parameter runs into diminishing returns. Switching the method changes the cost structure: a low level can drop chains entirely, and a high level can afford several optimisation passes.
 Applies elsewhere: Web / backend: Search quality tiers, image resizing presets, report precision settings. • Native / systems: Sort, join and allocation strategies chosen by size. • Audio / DSP / graphics: Resampler or reverb quality settings with different structures. • Embedded: Select a method per power mode.
-Watch out: Every algorithm needs tests and maintenance. Check that the levels stay ordered: a higher level must not be both slower and worse on typical data.
-Seen in libdeflate: 1b3eaf2f13 2021-12-31 Added the two-step look-ahead variant. • f7d3a70d4c 2021-12-31 Moved levels 8 and 9 from the iterative method to the two-step variant with deep limits. • 5e9226fff8 2022-01-01 Gave level 1 its own compressor with a simple bucket table and no block splitting.
+Watch out: Every algorithm needs tests and maintenance. Check that the levels stay ordered: a higher level must not be both slower and worse on typical data. When a size hint takes part in the choice, a wrong hint may cost only speed, never correctness.
+Seen in libdeflate: 1b3eaf2f13 2021-12-31 Added the two-step look-ahead variant. • f7d3a70d4c 2021-12-31 Moved levels 8 and 9 from the iterative method to the two-step variant with deep limits. • 5e9226fff8 2022-01-01 Gave level 1 its own compressor with a simple bucket table and no block splitting. • Also seen in Brotli (brotli-019): b4f39bf 2014-10-28 Uses smaller effort settings below quality 9 and compile-time switches for the cost model and the dictionary. • 7cde616 2015-05-07 Gives each quality level its own hasher type and skips optimisation stages for quality 4 and below. • 2048189 2016-07-26 Uses the forgetful-chain hasher for qualities 5 to 9 with small windows and collects the thresholds in one header. • c94c6f8 2018-10-02 The tool selects the smallest sufficient window for each file.
 
 ### libdeflate-012 — Offer a whole-buffer interface with a size bound instead of a stream
 Lens: algorithms · Source: libdeflate

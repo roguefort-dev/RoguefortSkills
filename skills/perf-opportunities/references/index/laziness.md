@@ -1,4 +1,4 @@
-# Lens: laziness (427 techniques)
+# Lens: laziness (432 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -27,6 +27,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-006 | Postpone only the merge that might turn out to be the last one | When the final step of a reduction must be done differently (a flag, a different rounding, an end marker), a streaming producer cannot know whether the present merge is final.
 - blake3-007 | Save the inputs of the last step and decide its variant later | When a computation ends in one step that has several variants, stop just before that step and keep its inputs in a small record.
 - box2d-016 | Merge groups at once, smaller into larger, and postpone splits until they matter | Joining two groups is cheap if members of the smaller one are moved.
+- brotli-022 | Check once whether a selector map is constant, then use a loop that never evaluates the selector | If a table chosen per item turns out to be the same for every selector value, find that out when the map is loaded and run a loop with the table fixed.
+- brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic.
+- brotli-025 | Detect regions that cannot benefit and route them around the expensive stage | Some embedded data, for example base64 text or already compressed payloads, never yields matches.
 - cmsisdsp-001 | Represent a matrix-vector product as a lazy expression fused into its consumer | Model a matrix-vector product as a non-owning lazy expression that computes small blocks of output rows on demand, so it can be fused with surrounding elementwise operations such as accumulation without…
 - croaring-022 | Stop counting as soon as the decision is settled | When a count is only compared with a threshold, pass the threshold in and return once it is exceeded.
 - croaring-025 | Recognise the absorbing value and stop working on that part | Many operations have a value that ends the calculation: a full set in a union, an empty set in an intersection, zero in a product.
@@ -36,7 +39,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - crossbeam-008 | Give up an optional global scan as soon as it cannot succeed or someone else is doing it | If a task such as "check whether all threads have moved on" is only an attempt and will be repeated anyway, end it at the first counterexample.
 - crossbeam-010 | Enter the expensive section only when the count really reaches zero | Releasing a reference is a plain atomic decrement.
 - curl-036 | Add optional pipeline stages and bookkeeping only when a consumer exists | Insert writer layers, filters, queries and state-tracking structures only when the feature that needs them is active; initialize protocol state at the moment the protocol is actually switched to.
-- curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing. (also: hashbrown, crossbeam)
+- curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing. (also: hashbrown, crossbeam, EnTT)
 - dav1d-008 | Point at constant defaults instead of copying them for each job | If a job starts from a constant table and usually writes its own copy later, keep a pointer that can refer to the read-only original.
 - dav1d-009 | Decide once per frame whether a stage has any work | If the settings can switch off a stage or a colour plane entirely, compute a small mask of active parts at frame start.
 - dav1d-010 | Back up shared pixels only if the neighbour will be modified | An in-place filter keeps original border samples for the next cell.
@@ -111,7 +114,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-011 | Keep a view of the packed data and decode only what is requested | Large packages usually hold many variants, and a run uses a few.
 - filament-012 | Put preparation inside the pass so that culling removes it too | A frame graph drops passes whose output nobody reads.
 - flycast-084 | Watch address ranges cheaply and act only when dirty | Rather than re-presenting a buffer every frame, set a dirty flag when a write lands inside the watched range, using a test of `!dirty` first so most writes pay one load and a branch.
-- flycast-186 | Fault in content by segment, tracked with a bitmap | Loading and decrypting a whole image up front makes startup proportional to image size.
+- flycast-186 | Fault in content by segment, tracked with a bitmap | Loading and decrypting a whole image up front makes startup proportional to image size. (also: LMDB)
 - flycast-190 | Turn on the expensive mode only when the guest actually needs it | Full address translation slows every memory access.
 - flycast-200 | Schedule polling only when the device exists, and poll less often | A periodic poll event on the emulated timeline costs time even when nothing listens.
 - fmt-012 | Copy a configuration only if this call modifies it | When a shared, parsed configuration may need per-call changes, test for that need first.
@@ -127,7 +130,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-032 | Make unused features cost nothing: one cheap test at the call site | When an optional subsystem (filters, tracing, quotas, reuse, TLS options) is not configured, skip every call, argument evaluation and counter update for it behind a single predictable flag test. (also: Envoy, jemalloc)
 - haproxy-033 | Re-run only what changed: gate re-evaluation on change flags | On each wakeup, check cheaply what actually changed (event cause, buffer flags, relevant inputs) and re-run only the stages whose inputs changed; keep built results until something invalidates them.
 - haproxy-034 | Test for "nothing to do" before calling the expensive routine | Before calling cleanup, send, GC, formatting or encoding code, test cheaply whether there is anything for it to do (empty list, nothing queued, nothing freed, no room for output) and return early. (also: Aeron, Varnish, libuv, PostgreSQL, Folly, mold, Jolt Physics)
-- haproxy-036 | Derive values when read instead of maintaining them on every write | If a value is written constantly but read rarely, or can be computed from state that exists anyway, store the raw inputs and compute the value on read. (also: memcached, PostgreSQL, jemalloc)
+- haproxy-036 | Derive values when read instead of maintaining them on every write | If a value is written constantly but read rarely, or can be computed from state that exists anyway, store the raw inputs and compute the value on read. (also: memcached, PostgreSQL, jemalloc, EnTT)
 - haproxy-038 | Skip the search when state already proves the answer | If existing state guarantees the result of a search (all candidates saturated, a scan just failed and nothing changed), return that result directly or back off instead of searching again.
 - haproxy-039 | Give the common or trivial case its own minimal path | Detect inputs that need much less than the general algorithm (count only, full and contiguous, never-emitted variants) and run a tight specialized loop, falling back to the generic code for the rest.
 - haproxy-040 | Abandon doomed work early and skip preparation for objects about to die | Check for cancellation or errors before starting a costly operation, and when an object is taken over only to be destroyed, skip the steps that would make it reusable. (also: Varnish)
@@ -157,6 +160,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-017 | Ask only for the data you will use | When an API can return optional outputs (peer address, extra metadata), pass NULL or pick the narrowest variant, so the provider never computes or copies them.
 - libuv-018 | Stream results in caller-sized batches instead of materializing everything | Instead of an API that reads, allocates and sorts every result before returning, offer an iterator that fills a caller-provided array of N entries per call. (also: CRoaring)
 - liquiddsp-019 | Skip expensive per-sample stages until the state machine needs them | Keep updating cheap history buffers on every sample, but run costly computations such as a full correlation or a frequency-correction mixer only when the current state uses their output, for example after…
+- lmdb-008 | Find the position with read-only access before making pages writable | In a copy-on-write structure, search first and check whether the operation will change anything.
+- lmdb-009 | Use kept counters to skip the most expensive level of a tree walk | To free a whole tree, only the numbers of its pages are needed, and those of the leaves are already listed in their parents.
 - luajit-014 | Keep memory pre-initialised instead of clearing it at each use | Initialise a stack or pool once when it is created or grown, and define what stale content is allowed.
 - luajit-015 | Borrow input memory and copy only on the first write | Let a buffer refer to existing immutable data with a "borrowed" mark.
 - luajit-017 | Save only the slots that differ from what is already stored | For each point where execution may need to be restored, keep a sparse list of (slot, value) pairs for slots that were changed.
@@ -224,7 +229,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-176 | Cache per-job derived values; invalidate only on explicit events | If a loop over N items keeps recomputing values that depend only on the job's setup, compute them once when the job starts and store them with it. (also: melonDS, FastNoiseLite)
 - mgba-182 | Compute config-derived flags at the coarsest granularity at which they can change | Booleans that depend only on configuration should be computed once per span in which that configuration is constant.
 - mgba-185 | Update idle entities lazily, with only an overflow-prevention catch-up | Silent or inactive subsystems don't need full-rate updates.
-- mgba-188 | Guard optional observers once, at the top | When nobody is listening, skip all of the observer-related work behind a single check, rather than testing for the listener inside every step.
+- mgba-188 | Guard optional observers once, at the top | When nobody is listening, skip all of the observer-related work behind a single check, rather than testing for the listener inside every step. (also: EnTT)
 - mgba-199 | Recompute the aggregate mode whenever a subscriber leaves | When any one subscriber can switch on an expensive instrumentation mode, the system must recompute the combined mode when a subscriber unsubscribes.
 - mgba-201 | Apply all deltas first, then materialize once | To reach a target version through a chain of deltas, apply every cheap delta to the raw representation and rebuild the expensive live state once at the end, instead of after each step.
 - mgba-202 | Block when the work has become a no-op | If a loop's work no longer produces any visible effect, move to a waiting state instead of spinning.
@@ -348,7 +353,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-017 | Classify input from a prefix and from the parts you touch anyway | When a whole-file property only decides how to treat a file, check a bounded prefix plus the regions that are about to be used, rather than scanning everything first.
 - ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it. (also: esbuild)
 - rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx)
-- rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload.
+- rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload. (also: LMDB)
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP)
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it.
 - seastar-031 | Pay nothing for features that are off or data that is empty | Gate setup, allocation and serialization on whether the feature is configured, and on whether the data has ever been populated. (also: PCSX2, mGBA)
@@ -416,10 +421,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - yyjson-008 | Delay a destructive write until the byte is no longer needed | To end a token in place, a terminator must overwrite the separator, which the parser still has to read.
 - yyjson-009 | Derive error details from the position only after a failure | During parsing, keep nothing but the current position.
 - zlibng-008 | Zero only the part of a buffer that a read could reach, and remember how far you got | If a scan may read slightly beyond the valid data, those bytes must be defined, though their value is irrelevant.
-- zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too. (also: LZ4)
+- zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too. (also: LZ4, Brotli)
 - zstd-022 | Bail out early when a cheap signal says the work won't pay | Before an expensive transform, look at a statistic you already have or can sample cheaply (the most frequent symbol's count, a whole-unit size estimate, an already tiny result) and skip straight to the…
 - zstd-023 | Defer index maintenance until a query needs it | If many inserted items will never be searched, make insertion O(1) by appending them to an unsorted run, and sort them into the real structure only when a lookup touches that bucket.
-- zstd-024 | Don't index what a long or repetitive match covers | After a very long match, or inside a short repeating pattern, indexing every covered position costs work proportional to the match while adding almost nothing. (also: zlib-ng)
+- zstd-024 | Don't index what a long or repetitive match covers | After a very long match, or inside a short repeating pattern, indexing every covered position costs work proportional to the match while adding almost nothing. (also: zlib-ng, Brotli)
 - zstd-025 | Insert only a few representative positions after a hit | After a successful match in a fast single-probe scheme, don't backfill every skipped position.
 - zstd-026 | Index only the part of the reference data the index can hold | If reference data is much larger than the index can remember, older entries get evicted anyway.
 - zstd-027 | Reference or swap instead of copying | When data already sits in a buffer that outlives the operation, point at it rather than duplicating it.

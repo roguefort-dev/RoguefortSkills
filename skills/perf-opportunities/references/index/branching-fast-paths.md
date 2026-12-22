@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (239 techniques)
+# Lens: branching-fast-paths (243 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -17,6 +17,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
 - box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read.
 - box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items.
+- brotli-043 | Test once whether a ring copy wraps, and run a loop without masks when it does not | Before copying inside a ring buffer, compare both end positions with the ring size.
 - cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape.
 - croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left.
 - croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors. (also: Rayon)
@@ -43,7 +44,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-304 | Null object instead of null checks | If a pointer may be "nothing", install a do-nothing implementation instead of null.
 - duckstation-026 | Count up toward a deadline instead of updating two counters | Maintaining both "elapsed" and "remaining" counters doubles the stores on a very hot path.
 - duckstation-027 | Check rare conditions only where they can arise | A validity check on every iteration costs a compare and a branch each time.
-- duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. (also: speexdsp)
+- duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. (also: speexdsp, Brotli)
 - duckstation-068 | Hoist rarely true or invariant work out of the inner loop | If a check inside a per-sample or per-block loop is true only once, or depends on a mode that can't change mid-loop, move it outside. (also: PFFFT, Mesen2, Snes9x)
 - duckstation-069 | Merge duplicated branches into one data-dependent expression | If two branches run the same arithmetic with different constants, select the constant (which compiles to a cmov) and run the arithmetic once.
 - duckstation-101 | Decode addresses with masks instead of a switch | When address regions are aligned powers of two, a lookup can be done with AND, compare and shift.
@@ -52,6 +53,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-290 | Guard expensive calls with the cheapest condition that makes them pointless | Before calling an eligibility check or bookkeeping hook, test the trivial condition under which its result can't matter.
 - duckstation-301 | Go branchless where the outcome is data-dependent and unpredictable | A saturation branch costs nothing when it's almost always taken one way, and about 15 cycles each time it mispredicts.
 - duckstation-312 | Early-out when an increment doesn't cross any threshold | The slow path in an accumulate-then-check routine is only needed when the new value crosses a boundary.
+- entt-028 | Split a mixed-source batch into one loop per source | If each item comes from a reuse list while it lasts and from fresh storage afterwards, the source changes only once.
+- entt-031 | Check one key against the smallest extent, then use unchecked lookups | When the same key is looked up in several tables, compare it with the smallest table size once.
 - faiss-038 | Split a loop whose branch depends only on the index | If a loop body asks whether the index is in the first or the second half, the answer is known in advance.
 - ffmpeg-074 | Compute context indices with comparison sums and small transition tables instead of if-chains | Where code picks one of a few contexts or modes from thresholds or from counters of what was seen so far, compute the index as a sum of comparison results, or keep a small "node" state and step it through a…
 - ffmpeg-075 | Turn multi-way data-dependent kernels into conditional selects | Small kernels whose control flow depends on comparing data values (median of three, four-way sign cases, per-edge filter decisions) can be computed for all cases with compares that produce masks, then blended. (also: x264)
@@ -92,7 +95,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-026 | Swap exceptional values for an ordinary sentinel, count them, and restore them at the end | If a few special values, such as NaN, would need extra checks in the hot loop, replace them in a pre-pass with a normal value that ends up in a known place, and remember only how many there were.
 - highway-027 | Issue two independent lookups unconditionally when skipping the second would create a dependency | If the second of two lookups can be computed without the result of the first, do both and OR the results.
 - highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf, yyjson, fmt)
-- highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng, libdeflate)
+- highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng, libdeflate, Brotli)
 - highway-031 | Let callers declare what they know about the input and drop the special cases | Offer compile-time flags for facts such as "no subnormals", "non-negative", "at least one vector" or "padded to a full vector".
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
 - jolt-026 | Find the lowest free slot with a bit scan and claim it with an atomic OR | Keep slot occupancy in one machine word.
@@ -111,6 +114,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-033 | Test for the minimum useful run with one word compare | If only runs of at least four count, compare four bytes at once with a word filled with the first byte.
 - libdeflate-035 | Write separate loops for finding the first hit and for improving it | A search has two phases with different tests: get any hit, then beat it.
 - libdeflate-036 | Skip alignment and set-up work for short input | Preparation such as aligning a pointer costs the same for every call but pays back per byte.
+- lmdb-021 | Mark idle entries with the value that can never win the comparison | When scanning entries for a minimum, let inactive ones hold the largest possible number.
 - luajit-039 | Predict the common case from the source, run a fast version, revert if wrong | When the shape of the code strongly suggests which case will occur, emit an operation specialised for it.
 - luajit-043 | Test at the bottom of the loop and enter through one check | Turn "while" loops into one guard before the loop plus a test at the end of the body.
 - luajit-048 | Return to the general path when a rare phase needs full state | If a specialised path would need a lot of extra code to support a rare event, let it leave to the general implementation, which already handles the event.
@@ -118,22 +122,22 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-052 | Pass on what an earlier stage has already checked | Let each stage record the highest limit it has verified.
 - lz4-028 | Peel the first iteration out of a loop that usually runs once | When a loop most often ends at its first test, write that first step as straight code with its own branch, and keep the loop for the rest.
 - lz4-029 | Select between two memory regions with a conditional move | When an index falls unpredictably into one of two regions, compute the base address with a data selection and do one load, instead of branching to two copies of the code. (also: zlib-ng)
-- lz4-030 | Skip a validity check on the path whose own condition already implies it | A fast path often tests something stricter than the general validity rule. (also: hashbrown)
+- lz4-030 | Skip a validity check on the path whose own condition already implies it | A fast path often tests something stricter than the general validity rule. (also: hashbrown, EnTT)
 - lz4-032 | Order the tests so that the predictable, selective one comes first | When a candidate must pass several independent tests, start with the one that settles nearly every case the same way, even if it looks more expensive, and leave the coin-flip test for the few survivors.
 - melonds-006 | Keep an active-set bitmask to skip idle units | If a hot loop updates N units and most are usually disabled, maintain a bitmask of the active ones whenever their configuration changes.
 - melonds-017 | Split a loop by region so classification happens once per region | If a loop body begins with "which zone is this element in?" and the zones are contiguous (head, middle, tail), write one loop per zone with the zone's logic built in. (also: Opus, FFmpeg, FFTW, LZ4)
-- melonds-018 | Clamp loop bounds up front instead of bounds-checking each iteration | Clip the iteration range to the valid interval once, before the loop. (also: zstd, FFmpeg, speexdsp)
+- melonds-018 | Clamp loop bounds up front instead of bounds-checking each iteration | Clip the iteration range to the valid interval once, before the loop. (also: zstd, FFmpeg, speexdsp, Brotli)
 - melonds-020 | Fold an enable flag into a threshold so one compare covers both cases | "If feature X is on, test `v <= ref`; otherwise test `v == 0`" turns into a single comparison once the threshold is precomputed as `ref` when the feature is on and as the neutral value when it is off.
 - melonds-031 | Check several coordinates against power-of-two bounds with one OR and mask | With a power-of-two size, a coordinate is out of range exactly when it has bits set above the size bits. (also: mGBA)
 - melonds-042 | Overlay several exit flags on one word and test them together | If the hot loop has to stop for any of N rare reasons, store the reasons as bytes in a union with a single integer.
 - melonds-055 | Store power-of-two scale factors as shift counts | If a scale factor is always 1, 2, 4 and so on, store log2 of it.
 - melonds-069 | Count budgets down so the sign flag is your exit test | If a budget counts up toward a limit, you need a compare against the limit. (also: jemalloc, Folly)
 - melonds-107 | Early-out for units that can't produce output | In a loop over many components, check cheaply whether each one can affect the result this tick, because it is disabled, powered down or degenerate, and skip it before any per-tick work. (also: Flycast)
-- melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. (also: Mesen2)
+- melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. (also: Mesen2, EnTT)
 - memchr-011 | Combine hit masks first, then extract a single position | To find the first position where any of several conditions holds, OR their bitmasks and count trailing zeros once.
 - memchr-012 | Choose the strategy once and store its function next to its data | When an object picks one of several algorithms at construction, store a function pointer together with an untagged union of the algorithm states.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.
-- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament, oneTBB)
+- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament, oneTBB, EnTT, LMDB)
 - mesen2-018 | Shape hot-loop control flow around the common case | Put the frequent case in the first branch, move rare code into a separate non-inlined function, and hoist calls that every branch makes.
 - mesen2-048 | Occupancy map to skip empty positions | If every output position has to search a small list of objects for one that covers it, mark the covered positions in a byte array once per row.
 - mesen2-054 | Answer "anything pending?" with a single mask test | If a status check loops over sources or calls a general query with a wildcard argument, store the state as bitmasks and test `active & ~disabled` directly.

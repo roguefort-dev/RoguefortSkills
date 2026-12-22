@@ -1,4 +1,4 @@
-# Lens: io (324 techniques)
+# Lens: io (331 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -26,6 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-040 | Shape one system call so that its result answers several questions | Before choosing a path, code often asks separately: what kind of file is it, how big is it, is it big enough?
 - blake3-041 | Size the I/O buffer for the widest batch the consumer can use | A copy loop's buffer sets the largest batch that the processing stage ever sees.
 - box2d-076 | Save and restore state as raw arrays guarded by a layout fingerprint | If state consists of arrays without pointers, write a count followed by the raw bytes of each array.
+- brotli-079 | Parse optimistically and restore a small checkpoint when the input runs out | Save the few variables that describe the reader position before a multi-part item.
 - curl-123 | Trust readiness: read until EAGAIN instead of probing before each read | If an outer event loop already said a descriptor is ready, read from it until it reports would-block. (also: Netty, memcached)
 - curl-125 | Fill the caller's buffer instead of returning one record per call | A layer that decodes framed input should keep decoding until the caller's buffer is nearly full or the source would block.
 - curl-126 | Make every socket operation non-blocking | Never let a thread block on connect, read or write.
@@ -154,6 +155,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-097 | Make kernel busy-polling optional, not the default | A polling thread that spins to avoid submission syscalls should be an explicit opt-in, with known-bad kernel versions refused.
 - libuv-098 | Set up shared rings so the hot path never faults or indirects | Prefault shared-memory rings at creation, map them in one region when possible, and drop index tables that are always the identity.
 - libuv-099 | Cancel in-flight async operations directly | Cancel a specific outstanding request through the OS cancel call rather than by issuing a dummy request that supersedes it.
+- lmdb-051 | Commit by overwriting the older of two fixed root slots | Write all new data to unused places, flush, then write one small root record into the slot that does not hold the current root.
+- lmdb-052 | Write the tiny commit record through a synchronous handle, or let the next commit flush it | A commit often ends with a small record followed by a second full flush.
+- lmdb-053 | Use the data-only sync, and the full one only when the file has grown | A data-only sync skips file metadata such as the modification time.
+- lmdb-054 | Join neighbouring dirty blocks into one gathered, positioned write | Walk the dirty blocks in file order and collect them while each begins where the last one ended.
+- lmdb-055 | Let trusted writers modify the mapping itself and drop private copies | Normally a writer keeps changed pages in heap buffers and writes them at commit.
+- lmdb-059 | Stamp each block with its version and back up only the newer ones | Write the version of the committing transaction into every block header.
 - lz4-067 | Keep buffer addresses and file positions equal modulo the page size | After reading a small header, the following large reads start at an odd file position.
 - lz4-068 | Map the input file so that workers read it in place | With a pool of workers, a central reader copies everything twice: into its buffer, then into the job's buffer. (also: x264)
 - melonds-129 | Serialise into a memory buffer, then write once | Thousands of small `fread`/`fwrite` calls each pay library locking and bookkeeping. (also: libjpeg-turbo)
@@ -261,11 +268,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-141 | Detect sequential access and read ahead in growing windows | When reads turn out to be sequential, replace many small reads with large prefetches into a buffer you own. (also: Pebble, Tantivy)
 - rocksdb-142 | Double-buffer sequential reads so I/O overlaps consumption | While the consumer drains buffer A, an async read fills buffer B. (also: PCSX2)
 - rocksdb-143 | Never read past what the query can use: clip prefetch and skip blocks using bounds and cache state | Use the caller's limits (upper bound, prefix, declared scan ranges) and what is already cached to shrink every read to the bytes that will actually be consumed and are actually missing.
-- rocksdb-144 | Tell the kernel how you will access a file, through the mechanism that actually serves the reads | Declare random or sequential access, drop pages you won't reuse, and call OS readahead explicitly for known-sequential reads. (also: Pebble, HAProxy, libdeflate)
+- rocksdb-144 | Tell the kernel how you will access a file, through the mechanism that actually serves the reads | Declare random or sequential access, drop pages you won't reuse, and call OS readahead explicitly for known-sequential reads. (also: Pebble, HAProxy, libdeflate, LMDB)
 - rocksdb-145 | Fetch a file's metadata region in one read, sized exactly | When opening a file means reading several metadata structures from a known region (footer, indexes, properties), read that whole region at once.
 - rocksdb-146 | Write back incrementally behind the writer instead of one giant sync at the end | Ask the OS to start writing dirty data every N bytes, a little behind the current write offset, and cap how much unsynced data can pile up. (also: Pebble, PostgreSQL, Redis)
 - rocksdb-147 | Throttle and deprioritize background I/O to protect foreground latency | Put bulk maintenance I/O (compaction, flush, deletion, backup) behind a rate limiter and a lower I/O priority, and keep it from queue-jumping user reads in device caches. (also: PostgreSQL)
-- rocksdb-148 | Bypass the OS page cache when you cache yourself or read data only once | Use direct I/O (or explicit eviction) for data that the application caches on its own, and for read-once bulk scans. (also: TigerBeetle)
+- rocksdb-148 | Bypass the OS page cache when you cache yourself or read data only once | Use direct I/O (or explicit eviction) for data that the application caches on its own, and for read-once bulk scans. (also: TigerBeetle, LMDB)
 - rocksdb-149 | Read straight into the final destination, or let the storage layer lend its buffer | Skip bounce buffers whenever alignment or format already allows it. (also: memcached, LuaJIT)
 - rocksdb-150 | Preallocate and reuse file space so syncs don't update metadata | Reserve a file's expected size up front (and trim the unused tail at close), or recycle already-written files. (also: Pebble, Kafka, PostgreSQL, Varnish, H2O, mold)
 - rocksdb-153 | Pay for durability syscalls only where the filesystem needs them, and keep bookkeeping off the sync path | Fsync is the most expensive call on the write path.
@@ -295,7 +302,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-155 | Never write or log data whose content does not matter | An undo/redo log only needs entries whose old or new content will ever be read.
 - sqlite-156 | Don't read what you will overwrite, discard, or not inspect | Before fetching a block, ask whether its current content will be used. (also: PostgreSQL)
 - sqlite-157 | Compare before writing: dirty only what really changed | When the new content may equal the old, compare first and skip the write. (also: RocksDB)
-- sqlite-158 | Overwrite in place instead of delete-plus-insert or append | When a replacement has the same size and shape as the original, write it over the old bytes.
+- sqlite-158 | Overwrite in place instead of delete-plus-insert or append | When a replacement has the same size and shape as the original, write it over the old bytes. (also: LMDB)
 - sqlite-159 | Create logs and coordination files only when what they protect can actually happen | Undo journals, statement savepoints and multi-file commit records exist to handle a specific failure or rollback.
 - sqlite-160 | Scale commit work to what was actually written | A commit protocol should cost nothing for participants that wrote nothing. (also: PostgreSQL)
 - sqlite-161 | Invalidate and recycle log files instead of deleting and recreating them | Deleting a file is a directory-metadata operation, often followed by a directory sync.

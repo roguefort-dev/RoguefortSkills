@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (77 cards)
+# Before/after examples for melonds cards (78 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -1778,6 +1778,22 @@ function mix(src):                           // the caller checks for room; cap 
     head += len(src)                         // with a reader on another thread: store with release order
 // 1.5-2.7x for blocks of 32 samples, 1.0-1.2x for 735
 // samples can be read as soon as they are mixed, not a block later
+```
+
+## melonds-151 — Use a type tag and static_cast instead of dynamic_cast
+
+### Generic form
+Before:
+```text
+holds(box, wanted):
+    info = box.operations(GET_TYPE, box)     // indirect call for the type record
+    return info.hash == wanted.hash
+```
+After:
+```text
+// box.type_hash is written whenever a value is stored
+holds(box, wanted):
+    return box.type_hash == wanted.hash      // wanted.hash is a constant
 ```
 
 ## melonds-153 — Direct-mapped, tagged lookup table for translated code

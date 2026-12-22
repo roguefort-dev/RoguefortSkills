@@ -1,4 +1,4 @@
-# Lens: scheduling (188 techniques)
+# Lens: scheduling (191 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -23,6 +23,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-081 | Wait for the part of the input that is actually read | Record during an early pass what each unit of work will really touch: the lowest line of each reference, or a bitmask of references used.
 - dav1d-083 | Size pipeline depth with the square root of the thread count | If two forms of parallelism multiply (items in flight times workers per item), giving each about the square root of the thread count keeps all threads busy.
 - dav1d-084 | Enable look-ahead buffering only if the feature that needs it is active | Holding back an item until the next one arrives is sometimes necessary to decide which to output.
+- entt-070 | Derive a parallel schedule from declared reads and writes | Let each task state which resources it reads and which it writes.
 - envoy-123 | Eliminate superlinear work from config ingestion | Config load paths run once per resource, so any per-insert scan, per-insert erase or repeated expensive lookup turns into O(n²) at scale.
 - envoy-124 | Share one parsed copy of config, by reference, across all consumers | Parse each named resource once and let every subscriber and child hold a reference to it, instead of each keeping its own copy.
 - envoy-125 | Validate by constructing once, then commit the same object | Do not build a throwaway object just to validate config and then build it again to apply it.
@@ -94,6 +95,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-102 | Recompute the remaining timeout from real elapsed time after an interrupted wait | When a timed wait returns early (signal, spurious wakeup, chunked timeout), subtract the time actually elapsed from the deadline rather than restarting or subtracting the requested amount.
 - libuv-103 | Stop early timed-wait returns from turning into spin loops | If the clock is coarser than the wait primitive, credit the requested timeout to loop time when the wait timed out; if an API keeps returning slightly early, grow the residual timeout instead of re-waiting…
 - libuv-104 | Collect expired timers before running any callback | Move every currently expired timer out of the timer structure into a ready list, then run the callbacks from that list.
+- lmdb-048 | Limit the search for a perfect fit, in proportion to the request | Searching the free list for a contiguous run may never succeed when it is fragmented.
+- lmdb-049 | Move the cleanup trigger away when a sweep finds nothing | Start sweeping a table well before it is full.
 - luajit-118 | Raise the retry cost after a failure, add randomness, then give up | After a failed attempt at an expensive optimisation, increase the number of events needed for the next attempt and add a few random bits.
 - luajit-119 | Weight the triggers so that the better candidate fires first | When several events compete to start an optimisation and one gives better results, let it count faster.
 - lz4-064 | Hand work to others before doing your own share of the bookkeeping | When a thread has both something to delegate and something to do itself, delegate first.

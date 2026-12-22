@@ -1,4 +1,4 @@
-# Lens: compiler-build (264 techniques)
+# Lens: compiler-build (268 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -22,7 +22,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-110 | ThinLTO with an incremental cache | Full LTO re-optimizes the whole program on every link.
 - ares-111 | Keep frequently changing constants out of widely included headers | A value that changes every release, if it is defined in a header everything includes, forces a full rebuild each time it changes. (also: H2O)
 - ares-134 | Resolve argument moves as a parallel copy | When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other.
-- blake3-019 | Write the plain idiom when the compiler can select a better instruction from it | A hand-chosen trick fixes one instruction, while a well-known idiom tells the compiler what is meant.
+- blake3-019 | Write the plain idiom when the compiler can select a better instruction from it | A hand-chosen trick fixes one instruction, while a well-known idiom tells the compiler what is meant. (also: LMDB)
+- brotli-056 | Compute derivable tables at start-up or on first use instead of shipping them | If a large constant table can be produced by a few lines of code, leave it zero-initialised in the binary and fill it once.
 - cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size…
 - croaring-057 | Expose only the hot fields so accessors can be inlined | Keep a type opaque, but publish a small structure with its most used fields and make it the first member of the private one.
 - crossbeam-026 | Let the compiler choose a native atomic by size and alignment and fall back to a lock only otherwise | In a generic atomic container, test at compile time whether the type has the size and at least the alignment of an integer atomic.
@@ -42,7 +43,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse. (also: FidelityFX, xxHash, LZ4, yyjson, Box2D)
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant. (also: speexdsp)
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly. (also: Folly)
-- dolphin-250 | Make the callable or flag a template parameter instead of a runtime value | Type-erased callables (`std::function`) and runtime bool flags block inlining and add indirect calls or branches. (also: Flycast)
+- dolphin-250 | Make the callable or flag a template parameter instead of a runtime value | Type-erased callables (`std::function`) and runtime bool flags block inlining and add indirect calls or branches. (also: Flycast, EnTT)
 - dolphin-294 | Encode small constants in the instruction instead of materialising them | Many ISAs can encode a small immediate, or a hard-wired zero register, directly in the instruction. (also: PPSSPP, hashbrown)
 - dolphin-299 | Track known constants separately from where values live | Keep "value is a known constant" as its own fact, apart from "value is in a host register" and "value is in memory".
 - dolphin-316 | Reuse values already in registers instead of rematerialising or allocating temporaries | A code generator should check whether a needed value is already in some register, and whether the destination can double as scratch.
@@ -52,7 +53,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-029 | Compile diagnostics out of hot functions | Even untaken logging or assertion code makes a function bigger. (also: Rayon)
 - duckstation-030 | Choose build flags for throughput: LTO on, unneeded mitigations off | Link-time optimisation lets the compiler inline and specialise across files.
 - duckstation-059 | Pass inputs and let the callee recompute derived values | At a call boundary, every argument costs a register move and keeps a value alive across the call.
-- duckstation-061 | Use plain function pointers with a context pointer instead of std::function | `std::function` type-erases through a heap-allocated or small-buffer callable and an extra indirect call.
+- duckstation-061 | Use plain function pointers with a context pointer instead of std::function | `std::function` type-erases through a heap-allocated or small-buffer callable and an extra indirect call. (also: EnTT)
 - duckstation-067 | Force-inline hot leaf helpers and keep cold paths out of line | Inlining small helpers called per element removes call overhead and lets the compiler optimize across what were call boundaries.
 - duckstation-103 | Specialize hot loops with templates, but limit how many variants you create | Turning runtime flags into template parameters takes per-pixel branches out of the inner loop, and a table of function pointers picks the variant once per call.
 - duckstation-104 | Hide symbols and drop unused language runtime features | With default visibility, a shared object's calls to its own functions go through the PLT and cannot be inlined, because ELF allows another library to interpose those symbols.
@@ -69,6 +70,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-332 | Enable allocator and aliasing build options for release binaries | Some defaults leave speed on the table. Opting into the Windows segment heap gives better small-allocation behavior and lower fragmentation. Strict aliasing (`-fstrict-aliasing`, which clang-cl does not…
 - duckstation-341 | Pre-instantiate every combination of hot flags into a function-pointer table | Template the inner loop on each boolean or enum that changes per draw, such as shading, texture mode or transparency, and instantiate all the combinations. (also: Flycast, Mesen2)
 - duckstation-346 | Raise the ISA baseline and use whole-program optimization in release builds | Set a realistic minimum ISA (SSE4.1 on x86-64, NEON-VFPv4 on ARMv7) so every translation unit can use those instructions without dispatch.
+- entt-045 | Hash constant strings at compile time and compare integers at run time | Names that appear in source code never change, so their hash can be a constant.
+- entt-048 | Use one operation function per type instead of a set of function pointers | A type-erased wrapper needs copy, move, destroy and compare for each stored type.
 - esbuild-033 | Generate the construct that the target runtime executes fastest | A code generator can choose among constructs that give the same result for valid programs.
 - esbuild-034 | Replace constant lookups with their values across module boundaries | If a named constant's value is known when code is generated, write the literal at each use.
 - faiss-058 | Give each compiled variant its own symbol | When the same header is compiled several times with different instruction-set flags, inline functions and templates get identical names.
@@ -102,7 +105,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-204 | Let the build tool run compiler processes across projects in parallel | The compiler's per-file parallelism (`/MP`) stops at project boundaries.
 - flycast-215 | Specialise the parser per record type and continue through a function pointer | Use template parameters for the record layout so each vertex format compiles to straight-line code.
 - fmt-060 | Erase argument types at the call and keep one shared worker | Let the generic function do nothing but turn its arguments into a uniform array of tagged values.
-- fmt-062 | Store one function pointer instead of a virtual interface | If an abstraction has a single overridable operation that is rarely called, keep its address as a plain field.
+- fmt-062 | Store one function pointer instead of a virtual interface | If an abstraction has a single overridable operation that is rarely called, keep its address as a plain field. (also: EnTT)
 - fmt-064 | Validate constant input at compile time | Patterns, queries and schemas that are literals in the source can be checked by the compiler.
 - fmt-069 | Write hot headers so that unoptimised builds stay small | Debug builds translate every abstraction literally.
 - fmt-072 | Replace a heavy dependency by the few lines you need | Measure what each included header costs.
@@ -132,6 +135,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-052 | Make the build select hand-vectorized kernel sources per target ISA | When a project ships hand-vectorized implementations of a kernel, the build system must choose the variant matching the target (including every target name that has the ISA, and the widest available) instead…
 - liquiddsp-053 | Detect SIMD support at configure time with header and compile tests | Probe the toolchain at configure time, by checking intrinsic headers or compiling a small intrinsic test program, and enable the vectorized code paths automatically when the test passes, rather than… (also: speexdsp)
 - liquiddsp-055 | Enable instruction sets per source file when dispatching at runtime | When a binary contains kernels for several ISAs selected at runtime, enable each extension only in the file that implements it, using a target pragma or attribute, instead of adding every ISA flag to the…
+- lmdb-028 | Place rarely used functions in a separate code section | Mark setup, teardown, configuration and dump functions so that the linker puts them away from the hot ones.
 - luajit-080 | Write the small helper on the caller's side of the language boundary | If the hot loop is in one language and calls a tiny function in another, move that function, or the loop, to the same side.
 - luajit-081 | Merge neighbouring initialisations into one range operation | When statements each set one slot of a consecutive range to the same value, extend the previous operation instead of emitting another.
 - luajit-083 | Fuse a producer into its only consumer | If a temporary result is created only to be passed to the next operation, replace the pair with a combined operation.
@@ -159,12 +163,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-008 | Unroll small fixed-count loops | When a loop's trip count is a small constant, or one of a few known values, writing out the body removes loop overhead and index arithmetic. (also: ares, FFmpeg)
 - mesen2-020 | Profile-guided optimization from representative workloads | Build an instrumented binary, run it on realistic inputs, and recompile with the recorded profile. (also: x264)
 - mesen2-050 | Force-inline tiny hot helpers and single-call-site functions | The compiler's inliner works from heuristics and often leaves small accessors and once-called stage functions out of line, especially across translation units.
-- mesen2-051 | Split cold paths out of a hot function | Move large, rarely taken blocks (end-of-line processing, DMA transfers, slow modes) into separate non-inlined functions. (also: PFFFT, LZ4, melonDS, mGBA)
+- mesen2-051 | Split cold paths out of a hot function | Move large, rarely taken blocks (end-of-line processing, DMA transfers, slow modes) into separate non-inlined functions. (also: PFFFT, LZ4, melonDS, mGBA, Brotli)
 - mesen2-059 | Turn off runtime hardening in the hot module and default to LTO | Stack-cookie checks and control-flow-guard instrumentation add work to every function call and indirect call.
 - mesen2-088 | Check that your inlining macros mean what you think on every compiler | Portability shims that `#define` a compiler keyword can silently replace a strong hint with a weak one on a compiler that already understood the original.
 - mesen2-089 | Make sure the optimization flags reach the compiler | In make, a variable set on the command line overrides every `+=` in the makefile.
 - mesen2-090 | Turn off safety instrumentation and frame pointers in release builds | Compiler security checks (MSVC `/sdl`), inlining limited to explicitly marked functions, and kept frame pointers each cost a little on every call.
-- mesen2-091 | Turn a runtime constant into a template parameter and pick the instance once | If a value such as a scale factor is fixed for the lifetime of an object but read in the innermost loop, make it a template parameter. (also: libjpeg-turbo, Tantivy)
+- mesen2-091 | Turn a runtime constant into a template parameter and pick the instance once | If a value such as a scale factor is fixed for the lifetime of an object but read in the innermost loop, make it a template parameter. (also: libjpeg-turbo, Tantivy, Brotli)
 - mesen2-092 | Pass call-site facts as template flags to strip branches from shared hooks | When one hook function serves several callers and each caller already knows which subset of the work applies, add a compile-time flag parameter with a default value.
 - mesen2-126 | Reselect a specialized function pointer when the mode changes | If a hot operation takes a parameter that changes rarely, such as a speed setting, generate one unrolled version per value. (also: PPSSPP)
 - mesen2-127 | Put a hot loop and its callees in the same translation unit | If a driver loop lives in one source file and the per-step functions live in another, every step is an opaque call.
@@ -226,7 +230,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-092 | Remove async hops: fuse continuations, drop wrappers, de-futurize synchronous code | Every continuation, background fiber or future in a hot path is an allocation and a scheduler round trip.
 - seastar-093 | Embed the wake-up record in memory that already exists | Make long-lived objects their own task, put a blocked thread's wake-up continuation on its own stack, make a coroutine's awaiter the wait-list node, and co-allocate state with the task that frees it.
 - seastar-094 | One reusable task per async loop, not one continuation per iteration | Implement async loops as a single heap state object that re-arms itself on each pending step and keeps iterating synchronously while steps are ready.
-- seastar-095 | Wait for N operations with one continuation, starting from the last | To wait for many futures, keep one state object that waits on a single pending future at a time, starting with the last; when it wakes, sweep every future that completed meanwhile before waiting again.
+- seastar-095 | Wait for N operations with one continuation, starting from the last | To wait for many futures, keep one state object that waits on a single pending future at a time, starting with the last; when it wakes, sweep every future that completed meanwhile before waiting again. (also: LMDB)
 - seastar-096 | Carry errors as values through async chains; never throw to convert | Move the exception object (or error code) through the chain as data, check `failed()` before extracting values, pass exception handles by rvalue, and when a rethrow is unavoidable, inline it.
 - seastar-097 | Hand results along a chain by relinking, and run the successor next | When one async result simply forwards to another promise, splice the two links together instead of adding a forwarding continuation; when a result arrives for a chained continuation, run that continuation… (also: Folly)
 - seastar-099 | Let nested coroutine frames live inside the caller (heap allocation elision) | When a callee coroutine is awaited immediately and finishes before the caller resumes, place its frame inside the caller's frame instead of on the heap.
@@ -250,7 +254,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-124 | Policy templates for pixel kernels, picked once per batch | Express each kernel variant as a template combining small policy types (blend op × pixel plotter × tile walker). (also: Highway)
 - snes9x-150 | Paste opcode bodies into one switch, build as one unit | Put all opcode cases in a single `switch` by including generated fragment files, and compile the component's sources as one translation unit.
 - tantivy-060 | Override bulk operations in adapters and wrappers | An interface often has a slow default for iteration and range reads, built from single reads.
-- tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon)
+- tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon, EnTT)
 - tokio-061 | Make type-dependent branches compile-time constants | When a branch depends only on properties of a type (size, alignment, capability), express it as a compile-time constant so the untaken arm is never instantiated.
 - tokio-062 | De-genericize internals and compile out unused subsystems | Internal types that are generic only for flexibility nobody uses should be made concrete.
 - tokio-063 | Skip re-registering a callback that is identical to the stored one | When interest is re-registered on every poll, compare the new waker or callback with the stored one by identity and replace it only if it would wake something different.

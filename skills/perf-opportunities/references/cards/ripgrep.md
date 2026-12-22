@@ -291,12 +291,12 @@ Watch out: Appending on error leaves partial output; record the length and trunc
 Seen in ripgrep: c9ebcbd8ab 2024-06-05 Rewrote pattern escaping so the resulting string is the only allocation. The message doubts that it matters much overall. • 068a63ea25 2026-06-29 Copies only the needed suffix of an owned path rather than cloning it all and draining the front.
 
 ### ripgrep-043 — Make the empty instance free to build and free to query
-Lens: allocation · Source: ripgrep
+Lens: allocation · Source: ripgrep · Also: EnTT
 Principle: If most instances of a structure turn out empty, give them a constant representation with no heap parts, and return early from every query.
 Why it is faster: Creating pools, tables and compiled automata for nothing costs allocations at each node of a hierarchy and cache misses at each query. A length check up front removes both.
 Applies elsewhere: Web / backend: Share one immutable empty permission set or header map. • Native / systems: Do not allocate a bucket array until the first insert. • Audio / DSP / graphics: Represent a silent buffer by a flag that mixers test. • Embedded: Use a null callback list with a single check rather than an allocated table.
 Watch out: Code that assumes the pool or program exists must be guarded at every entry point.
-Seen in ripgrep: ab64da73ab 2018-04-24 Made the empty ignore matcher construct without going through the builder. • c5e744cb43 2026-10-15 The builder itself returns the empty matcher when no rules were given, so no scratch pools are created.
+Seen in ripgrep: ab64da73ab 2018-04-24 Made the empty ignore matcher construct without going through the builder. • c5e744cb43 2026-10-15 The builder itself returns the empty matcher when no rules were given, so no scratch pools are created. • Also seen in EnTT (entt-062): 516a9209b7 2021-07-07 "no zero sized allocations on construction": both arrays of the sparse set start as null, and resize and release check for it.
 
 ### ripgrep-044 — Swap the allocator only on platforms where the default is slow
 Lens: allocation · Source: ripgrep

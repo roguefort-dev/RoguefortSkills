@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (121 cards)
+# Before/after examples for rocksdb cards (122 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -2514,6 +2514,24 @@ function finish(w):
     sync(w.f)                            // still needed: a started write is not yet durable
 // simulated: 7% of the file is left for the last sync
 // no gain in total time; it needs a system call that starts write-back without waiting
+```
+
+## rocksdb-148 — Bypass the OS page cache when you cache yourself or read data only once
+
+### Generic form
+Before:
+```text
+function backup(source_map, length, path):
+    out = open(path, WRITE | CREATE_NEW)
+    write_all(out, source_map, length)
+```
+After:
+```text
+// length is a multiple of the block size and source_map is block-aligned
+// the same bytes are written; only their stay in the page cache differs
+function backup(source_map, length, path):
+    out = open(path, WRITE | CREATE_NEW | UNCACHED)
+    write_all(out, source_map, length)
 ```
 
 ## rocksdb-149 — Read straight into the final destination, or let the storage layer lend its buffer

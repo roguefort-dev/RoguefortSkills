@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (81 cards)
+# Before/after examples for kafka cards (82 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -1002,6 +1002,31 @@ function valid(name):
     return true
 // 3.8x against a small backtracking matcher compiled per call, names of 6 to 25 bytes
 // a regex engine that compiles the pattern ahead narrows this; keep the pattern in the tests
+```
+
+## kafka-093 — Release OS resources deterministically instead of leaving them to the garbage collector
+
+### Generic form
+Before:
+```text
+class NativeStream:
+    fn finalize():                     // runs late, or never
+        native_free(handle)
+stream = new NativeStream()
+use(stream)                            // freed some time after it is unreachable
+```
+After:
+```text
+class NativeStream:
+    fn close():                        // safe to call twice
+        if handle != 0:
+            native_free(handle)
+            handle = 0
+stream = new NativeStream()
+try:
+    use(stream)
+finally:
+    stream.close()                     // memory returns at once
 ```
 
 ## kafka-094 — Pick the runtime collection that matches the key type and sharing pattern

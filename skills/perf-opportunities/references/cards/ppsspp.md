@@ -1059,12 +1059,12 @@ Watch out: —
 Seen in PPSSPP: `SavedataParam::LoadSFO` now calls `ReadEntireFile` directly and returns a bool, dropping the separate `GetFileInfo(sfoPath).exists` check. `MetaFileSystem::ReadEntireFile` gets the size with `SeekFile(END)`/`GetSeekPos` on the open handle instead of a path-based `GetFileInfo`. 36079b86d0 2021-09 “Optimize away a couple of existence checks” · 8e2b73b05f 2021-09 “Optimize MetaFileSystem::ReadEntireFile”
 
 ### ppsspp-178 — A coarse index into a sorted linked structure
-Lens: algorithms · Source: PPSSPP
+Lens: algorithms · Source: PPSSPP · Also: Brotli
 Principle: Finding an address in a linked list of ranges is O(n). Split the address space into fixed slices and keep an array of the first node covering each slice. A lookup then jumps to `heads[addr / SLICE]` and walks only a few nodes. Splits and merges update just the slices they touch.
 Why it is faster: —
 Applies elsewhere: skip lists, page tables, bucketed timer wheels, an offset index over a log file.
 Watch out: —
-Seen in PPSSPP: `MemSlabMap` (the debugger's memory-tagging map) gained `heads_` with 16384 slices over 1 GB, maintained by `FillHeads` on split and merge. This tracking runs on every block transfer, and a later commit also removed the heap allocation from that path. a62aa4746b 2021-02 “Debugger: Speed up lookup using an index.” · ecb84987ef 2022-09 “Remove allocation from the heaviest MemBlockInfo path (BlockTransfer).”
+Seen in PPSSPP: `MemSlabMap` (the debugger's memory-tagging map) gained `heads_` with 16384 slices over 1 GB, maintained by `FillHeads` on split and merge. This tracking runs on every block transfer, and a later commit also removed the heap allocation from that path. a62aa4746b 2021-02 “Debugger: Speed up lookup using an index.” · ecb84987ef 2022-09 “Remove allocation from the heaviest MemBlockInfo path (BlockTransfer).” • Also seen in Brotli (brotli-039): 19d86fb 2021-08-04 The decoder's compound dictionary of up to 15 chunks has a 256-entry `block_map`, built on first use, to find the chunk for an address.
 
 ### ppsspp-179 — Compile asynchronously and key caches by futures
 Lens: concurrency · Source: PPSSPP

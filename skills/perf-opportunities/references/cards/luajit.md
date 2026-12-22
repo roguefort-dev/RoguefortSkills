@@ -227,12 +227,12 @@ Watch out: It is valid only if the later stage can be reached in no other way th
 Seen in LuaJIT: c1658ddcf1 2010-02-21 "Eliminate redundant stack checks": a side trace inherits the top slot its parent has verified and emits a check only for a higher slot.
 
 ### luajit-054 — Start fetching the next item while the current one is still finishing
-Lens: cpu-microopt · Source: LuaJIT
+Lens: cpu-microopt · Source: LuaJIT · Also: Brotli
 Principle: Split the "get next item" step into parts and interleave those parts with the tail of the current item's work. The next item's address must not depend on the result still being computed.
 Why it is faster: On an in-order core every load leaves idle slots until its value arrives. Filling those slots with the last instructions of the current item hides the load latency, and an early known jump target lets the front end fetch ahead. Out-of-order cores do much of this on their own.
 Applies elsewhere: Web / backend: Request page N+1 while page N is being processed. • Native / systems: Interpreters, linked list walks and record scanners on in-order cores. • Audio / DSP / graphics: Load the next coefficient or sample before the multiply of the current one has finished. • Embedded: Cortex-M and similar in-order cores with multi-cycle flash or memory loads.
 Watch out: store(result) must not change the item that was loaded early. Loading past the end must be guarded, as in the snippet.
-Seen in LuaJIT: 9dc98280d2 2010-09-17 The PowerPC interpreter splits the instruction fetch into two halves so that the second half can be scheduled between the last instructions of the running operation. • 28b98acd75 2011-08-10 Tuning for the e300 core: the jump register is loaded early, so that the target is known when the branch is reached.
+Seen in LuaJIT: 9dc98280d2 2010-09-17 The PowerPC interpreter splits the instruction fetch into two halves so that the second half can be scheduled between the last instructions of the running operation. • 28b98acd75 2011-08-10 Tuning for the e300 core: the jump register is loaded early, so that the target is known when the branch is reached. • Also seen in Brotli (brotli-074): 94cd708 2015-08-10 Added `PreloadSymbol` and `ReadPreloadedSymbol`; the literal loop fetches the next first-level entry before writing the current literal. • c0ba6d6 2015-11-06 Kept the pair in the streaming decoder, with the preload skipped in the safe build because input may be missing.
 
 ### luajit-056 — Write a value with one store of the width that will be read
 Lens: cpu-microopt · Source: LuaJIT
@@ -467,12 +467,12 @@ Watch out: Inputs from outside can contain arbitrary NaN patterns, so canonicali
 Seen in LuaJIT: 55b1695971 2009-12-08 lj_obj.h defines 8-byte values whose upper half is a type tag for all non-number types: "The FPU only generates one type of NaN". • cb481ddc8f 2015-01-03 Extends the scheme to 64-bit references: "Actually NaN tagging with 47 bit pointers and 13+4 bit tags."
 
 ### luajit-101 — Store many small records as one flat typed array
-Lens: memory-layout · Source: LuaJIT
+Lens: memory-layout · Source: LuaJIT · Also: EnTT
 Principle: Replace an array of small objects by a single block of fixed-layout records with the narrowest suitable field types. Access becomes base plus index times size.
 Why it is faster: Each small object carries a header, a key table or pointers, and its own allocation. A flat block removes these, the collector sees one object, and neighbouring records are neighbours in the cache.
 Applies elsewhere: Web / backend: Typed arrays or one binary buffer instead of arrays of objects. • Native / systems: Arrays of values, not arrays of pointers. • Audio / DSP / graphics: Pixels, vertices, particles, sample frames. • Embedded: Packed records in one static buffer.
 Watch out: Narrow fields truncate and wrap. If loops touch only one field, separate arrays per field may be better still.
-Seen in LuaJIT: e985aeda84 2011-01-20 The documentation compares both forms for a 400 x 400 pixel image. Memory falls from 22 Megabytes to 640 Kilobytes ("35x less"), and the time of the compiled code from 9.57 seconds to 0.48 seconds, "a factor of 20x faster".
+Seen in LuaJIT: e985aeda84 2011-01-20 The documentation compares both forms for a 400 x 400 pixel image. Memory falls from 22 Megabytes to 640 Kilobytes ("35x less"), and the time of the compiled code from 9.57 seconds to 0.48 seconds, "a factor of 20x faster". • Also seen in EnTT (entt-063): ab3abf23ed 2022-08-20 "avoid allocations for meta_template_node": the optional node became a plain member, and an arity of zero means it is absent. • 991f66e1a3 2025-06-16 The scheduler's vector holds its handlers by value instead of shared pointers, which removes one allocation for each attached process.
 
 ### luajit-104 — Carry neighbouring values across iterations in locals
 Lens: memory-layout · Source: LuaJIT · Also: CRoaring

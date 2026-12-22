@@ -347,12 +347,12 @@ Watch out: It creates a hidden link between the phases, so name the array neutra
 Seen in libjpeg-turbo: 4a6b730364 1992-03-17 The version 3 colour quantiser reuses the histogram of the first pass as storage for the colour mapping in the second. Comments in the source describe the double use.
 
 ### jpegturbo-067 — Pack all fields of a state-table entry into one word
-Lens: memory-layout · Source: libjpeg-turbo
+Lens: memory-layout · Source: libjpeg-turbo · Also: Brotli
 Principle: If every step of a state machine reads several small fields of the same entry, combine them into a single integer and extract them with shifts. Also encode flags of the state itself so that updating becomes an exclusive-or.
 Why it is faster: One load fetches everything instead of three or four loads from separate tables. The table shrinks and occupies fewer cache lines. A switch flag stored in the same bit position as in the state byte is applied by XOR without a branch.
 Applies elsewhere: Web / backend: Tokenizers and protocol parsers: next state, action and flags in one table entry. • Native / systems: Interpreters with packed opcode descriptors, and finite-state entropy decoders. • Audio / DSP / graphics: Adaptive codecs such as ADPCM, where step size and index change go together. • Embedded: Reduces flash accesses with wait states. Check the byte order for tables generated externally.
 Watch out: Field widths limit later extension. Use compile-time checks that all values fit, and hide extraction behind a named function. Measured for this catalogue on a Ryzen 9 7900X: with 65536 decisions or fewer in a baseline build, it tied at 0.99x to 1.00x.
-Seen in libjpeg-turbo: 1e247ac854 1998-03-28 The arithmetic coding extension stores probability estimate, both successor states and the switch flag in one 32-bit entry. Each statistics bin is a single byte containing the more probable symbol and the state index.
+Seen in libjpeg-turbo: 1e247ac854 1998-03-28 The arithmetic coding extension stores probability estimate, both successor states and the switch flag in one 32-bit entry. Each statistics bin is a single byte containing the more probable symbol and the state index. • Also seen in Brotli (brotli-059): 21c118b 2017-04-05 The Java decoder reads each packed table entry once into a local and splits it there. • 9402ac5 2018-09-27 On 32-bit Arm the Huffman entry became one 32-bit word holding bit count and value, read with a single load.
 
 ### jpegturbo-068 — Use a one-unit work buffer when a single pass is enough
 Lens: memory-layout · Source: libjpeg-turbo

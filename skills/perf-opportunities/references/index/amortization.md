@@ -1,4 +1,4 @@
-# Lens: amortization (167 techniques)
+# Lens: amortization (173 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -16,6 +16,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-021 | Improve a tree with local rotations on the ancestor walk you already do | After an insertion you must walk up to refresh bounds and heights.
 - box2d-022 | Store padded keys in an index so that small movements need no update | Index a slightly enlarged box, and touch the index only when the true box leaves the stored one.
 - box2d-023 | Stop propagating a dirty mark at the first ancestor that already has it | When marks travel from leaf to root, an ancestor that is already marked guarantees that everything above it is marked too.
+- brotli-028 | Append bookkeeping events to small logs and reconcile them in batches | If every operation has to be tracked, for example allocations for later clean-up, append it to a fixed array.
 - croaring-029 | Switch from in-place inserts to one merge pass when the structure must change | Inserting many keys into a sorted array one by one moves the tail each time.
 - croaring-030 | Answer sorted queries in one pass that carries the running prefix | When many rank or prefix-sum queries arrive in ascending order, keep the running total and the position from the previous query and only process the stretch between the two. (also: Tantivy)
 - crossbeam-012 | Batch small deferred frees, but push large ones out at once | Deferred reclamation collects items in a thread-local bag by count.
@@ -24,6 +25,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-055 | Group many small operations so fixed per-call costs are paid once | Appends, updates, lookups and shared-state publications each carry locks, bookkeeping and storage calls.
 - duckdb-056 | Replace many small sorts with one large sort keyed by group | Instead of sorting each group's buffer separately, prefix every row with its group id, run one sort on (group, keys), and hand each contiguous run to its consumer.
 - duckdb-057 | Keep setup alive across iterations of an iterative computation | In loops of query-like work (recursive CTEs, fixed-point solvers), reset and reuse operators, hash tables and filters instead of rebuilding them each round.
+- entt-016 | Compact by filling known holes from the end in one pass | When the holes are already linked in a list, compaction needs no scan for them.
+- entt-017 | Maintain a join result as members change instead of recomputing it | When the same multi-set query runs far more often than its inputs change, store the result.
+- entt-019 | Take a queue as a batch and clear it once | To deliver queued events, fix the batch first, by its length or by swapping the queue with an empty one.
 - envoy-031 | Coalesce cross-thread posts: one scheduled publish per batch, only when something changed | Instead of posting a task to every worker per changed item, append items to a pending set and schedule a single publish when the set goes from empty to non-empty, or once per event-loop iteration.
 - envoy-033 | Update aggregates at coarse points, not on every mutation or event | Instead of firing a callback per buffer change to keep gauges exact, or appending a record per event, update accounting after each read or write call and fold repeated events into fixed-size aggregates…
 - envoy-034 | Expire many entries with one timer armed for the oldest | Keep entries in access order (an LRU list) and arm a single timer for the oldest entry's expiry.
@@ -83,6 +87,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-023 | Keep sliding-window reads contiguous with an oversized buffer and rare memmove | Implement a sliding window over an array longer than the window, append at an advancing offset, and move the tail back with one memmove only when the end is reached, so every read is a contiguous pointer with… (also: FFmpeg)
 - liquiddsp-024 | Prepare filter coefficients once in a kernel-specific object | Instead of calling a dot-product routine with raw coefficient pointers for every output, create a kernel object at filter construction that copies the coefficients into the layout the vector kernel wants…
 - liquiddsp-025 | Build sub-plans, tables and scratch buffers at plan creation, not per execute | When a transform needs auxiliary data that depends only on its configuration (index permutations, the spectrum of a fixed kernel, sub-transform plans and their work buffers), create it once when the plan is… (also: speexdsp)
+- lmdb-012 | Merge sparse pages only far below the split point, and inner pages only when they must | Splitting happens at 100 % full and leaves halves of about 50 %.
+- lmdb-013 | When a buffer is full, evict a fraction of it and keep what is in use | On overflow, write out only a part of the dirty blocks, for example an eighth.
 - luajit-020 | Swap the meaning of a mark instead of clearing all marks | Use two values for "not visited in this round" and alternate between them.
 - luajit-021 | Record the changed container once, not each stored value | When an incremental scan must notice later changes, mark the whole container as "scan again" at its first write.
 - lz4-018 | Choose between clearing and reusing a table from the job size | Reusing a dirty table is free up front and costs something per lookup; clearing has a fixed cost and makes each lookup cheaper.
@@ -149,11 +155,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later. (also: LuaJIT)
 - sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x, Folly, Tantivy)
 - sqlite-051 | Check rare conditions periodically, not on every step | Poll for interrupts, progress callbacks and rare error flags only at loop back-edges or every N units of work.
-- sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg, mold, Faiss)
+- sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg, mold, Faiss, Brotli)
 - sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy, Abseil)
 - tigerbeetle-033 | Make the batch the unit of the API, and fill it to the limit | Design every operation to take many items.
 - tigerbeetle-035 | Process whole blocks in tight loops, and emit only full blocks | Do not pull one value at a time through an iterator that can block on I/O mid-merge.
-- tigerbeetle-036 | Apply bulk changes as one structural edit, and coalesce adjacent ranges | Provide bulk operations that rebalance or update metadata once for many elements: batch insert and remove, word-wide range set, and one system call per contiguous range instead of one per item.
+- tigerbeetle-036 | Apply bulk changes as one structural edit, and coalesce adjacent ranges | Provide bulk operations that rebalance or update metadata once for many elements: batch insert and remove, word-wide range set, and one system call per contiguous range instead of one per item. (also: EnTT)
 - varnish-031 | Buffer records per thread or transaction, flush to the shared ring in one batch | Each worker or transaction appends records to a private buffer and copies the whole batch into the shared ring with one locked reservation, at the end of the transaction or when full.
 - varnish-033 | Make each syscall carry more work | Submit interest-list changes together with the wait call, fetch many ready events per wait, drain many queued items per read from a hand-off pipe, and read whole buffers instead of a byte at a time.
 - varnish-034 | Move from item-at-a-time push to batched, non-blocking pull | Instead of a callback iterator that delivers one buffer per call and may block, let the consumer pull a batch: storage fills a caller-provided scatter array with many extents, returns "try again" plus a…

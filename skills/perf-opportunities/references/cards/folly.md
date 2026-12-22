@@ -331,12 +331,12 @@ Watch out: Do not copy uninitialised bytes to a file or network peer, since that
 Seen in Folly: a2c4f8cf58 2020-04-06 The single-writer fixed hash map is copied with one memory copy when the capacities match. • cb36f3c849 2021-07-08 `small_vector` copies its whole inline storage for trivially copyable types, which avoids a branchy loop. • 459cd15ab0 2026-12-18 Made that map's element trivial, so new storage is no longer initialised slot by slot.
 
 ### folly-085 — Use blocks of slots with a free list for stable addresses
-Lens: memory-layout · Source: Folly
+Lens: memory-layout · Source: Folly · Also: EnTT
 Principle: If elements need fixed addresses under insertion and erasure, allocate them in blocks, reuse erased slots through a free list, and skip holes when scanning.
 Why it is faster: A linked list or an array of owning pointers needs one allocation and one miss per element. Blocks keep neighbours together, and reuse costs a pop. Skipping runs of erased slots keeps scans proportional to live elements.
 Applies elsewhere: Web / backend: Track live connections with stable handles. • Native / systems: Object pools, intrusive node owners and entity stores. • Audio / DSP / graphics: Particles, voices or scene nodes that come and go. • Embedded: Fixed-size blocks give a bounded, fragmentation-free pool.
-Watch out: Reused addresses can alias old handles. Add a generation number if stale handles are possible. Measured for this catalogue on a Ryzen 9 7900X: with 90% of slots erased, or in about 2 MB or less, scanning a pointer list was as fast or up to 2.4x faster.
-Seen in Folly: 4499027182 2026-11-06 Introduced the `hive` container for code that needs both stable references and fast full scans. • efc4854996 2026-11-09 Insertion into an erased slot no longer reads the previous link of the free list's head, since it is always empty; erase-and-insert churn became a few percent faster.
+Watch out: Reused addresses can alias old handles. Add a generation number if stale handles are possible. Measured for this catalogue on a Ryzen 9 7900X: with 90% of slots erased, or in about 2 MB or less, scanning a pointer list was as fast or up to 2.4x faster. Compact at a quiet moment when the share of holes grows, because a walk still visits every hole.
+Seen in Folly: 4499027182 2026-11-06 Introduced the `hive` container for code that needs both stable references and fast full scans. • efc4854996 2026-11-09 Insertion into an erased slot no longer reads the previous link of the free list's head, since it is always empty; erase-and-insert churn became a few percent faster. • Also seen in EnTT (entt-015): d49e7ba4b2 2021-06-21 Added in-place deletion as a per-type policy, with a free list inside the packed array and tombstones for dead positions. • 24a7cc0deb 2026-03-02 The function that performs it was reduced to one exchange in the sparse entry and one combined write in the packed entry.
 
 ### folly-088 — Embed a lock in two spare bits of an existing word
 Lens: memory-layout · Source: Folly

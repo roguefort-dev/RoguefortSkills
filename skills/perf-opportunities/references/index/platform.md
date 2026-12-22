@@ -1,4 +1,4 @@
-# Lens: platform (129 techniques)
+# Lens: platform (130 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -67,6 +67,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-077 | Pick the cheapest flush primitive that still gives the durability or ordering you promised | Platforms offer several flush strengths (full cache flush, barrier, plain fsync, data-only sync).
 - libuv-078 | Offer a memory-mapped read/write path where the OS makes buffered calls expensive | For workloads that benefit, read and write files through a file mapping, with views aligned to the OS allocation granularity and clipped to end-of-file, and with page-fault errors turned into ordinary I/O…
 - libuv-080 | Report I/O sizes that match the physical device | When your layer reports a preferred I/O size to callers, report one that matches the underlying hardware sector or page size, so their buffers are aligned with it.
+- lmdb-062 | Let an operating system lock tell whether a process is still alive | Each process takes a one-byte file lock at an offset equal to its process number and holds it for life.
 - melonds-077 | Keep hot globals in the low 2 GB so generated code can address them directly | On x86-64, a memory operand carries only a signed 32-bit displacement.
 - melonds-089 | Use page protection as a write barrier for cached derived data | If you cache something derived from memory, such as compiled code or a parsed structure, you need to know when the source changes. (also: Flycast)
 - melonds-142 | Reserve address space up front, commit views on demand | To map emulated or arena memory at fixed offsets, first reserve a large contiguous virtual range with no access (`PROT_NONE` mmap, or Windows placeholders), then map file views into slots of it as needed.

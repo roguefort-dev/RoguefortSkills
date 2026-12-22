@@ -851,12 +851,12 @@ Watch out: —
 Seen in Flycast: The M1 and M4 cartridge buffers dropped from `u8 buffer[32768]` to 1 KB and 2 KB, and `enc_fill()` now runs only when a DMA consumes the buffer. This fixed frame drops in vf4evoct. GD-ROM DMA buffers shrank to 16 sectors, and HLE BIOS reads are scheduled in chunks. Cartridge DMA now copies 1 KB per scheduler event: `std::min<int>(SB_GDLEN - SB_GDLEND, 1024) * dmaXferDelay`. 96aac6613 2024-11 “naomi: improve performance of M1 and M4 carts dma” · c860807fe 2024-11 “gdrom: reduce dma buffer size. reios: schedule dma reads by chunks” · d7c168f40 2024-10 “naomi: copy cart dma data in chunks”
 
 ### flycast-186 — Fault in content by segment, tracked with a bitmap
-Lens: laziness · Source: Flycast
+Lens: laziness · Source: Flycast · Also: LMDB
 Principle: Loading and decrypting a whole image up front makes startup proportional to image size. Split it into fixed segments, keep one "loaded" bit per segment, and load and decrypt a segment the first time a read touches it. Startup becomes nearly instant, and data that is never read is never processed.
 Why it is faster: —
 Applies elsewhere: demand paging, lazily loaded container image layers, virtual file systems that fetch blocks on read.
 Watch out: Measured: when every segment is read anyway, loading by segment ran at 0.5x to 0.56x.
-Seen in Flycast: `GDCartridge` no longer reads and DES-decrypts the whole DIMM image at load. It keeps `std::vector<bool> loadedSegments` with `SEGMENT_SIZE = 16_KB`, and every DMA or pointer request calls `loadSegments(addr, size)`, which reads and decrypts only the missing segments. This shortened load times and avoided Android ANRs. fbd52a72d 2024-11 “naomi: load and decrypt gd-rom on demand”
+Seen in Flycast: `GDCartridge` no longer reads and DES-decrypts the whole DIMM image at load. It keeps `std::vector<bool> loadedSegments` with `SEGMENT_SIZE = 16_KB`, and every DMA or pointer request calls `loadSegments(addr, size)`, which reads and decrypts only the missing segments. This shortened load times and avoided Android ANRs. fbd52a72d 2024-11 “naomi: load and decrypt gd-rom on demand” • Also seen in LMDB (lmdb-010): b89f8fc 2017-06-29 Added page encryption; a mask in each entry records which of its 16 pages have been decrypted. • 8dc526c 2020-10-11 Uses the same mask for checksums, so that each page is checked once per mapping.
 
 ### flycast-189 — Keep block-entry checks out of the common mode
 Lens: jit-interpreters · Source: Flycast

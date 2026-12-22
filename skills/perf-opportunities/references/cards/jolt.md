@@ -203,12 +203,12 @@ Watch out: The border must be as wide as the reach of the neighbour access, on e
 Seen in Jolt Physics: 5bd04af8 2025-02-07 Active edge calculation for height fields works in blocks and uses at most 64K of temporary memory, at the price of duplicating a few calculations.
 
 ### jolt-053 — Keep the free list in the empty slots and mark it with the low pointer bit
-Lens: memory-layout · Source: Jolt Physics
+Lens: memory-layout · Source: Jolt Physics · Also: EnTT
 Principle: An array of aligned pointers has spare low bits. Store the index of the next free slot in an empty entry, shifted left by one with the lowest bit set.
 Why it is faster: No separate free list or occupancy array is needed. Finding a free slot takes constant time, and a scan recognises empty slots from the word it has loaded anyway.
 Applies elsewhere: Web / backend: Handle tables in native add-ons. • Native / systems: Object tables and entity stores. • Audio / DSP / graphics: Voice or texture handle pools. • Embedded: Static object tables without extra RAM.
 Watch out: Every access must test the bit before using the pointer. Handles need a generation number to detect reuse. Measured for this catalogue on a Ryzen 9 7900X: bursts of 100 removals and inserts ran 0.74-0.81x as fast as a separate index stack, and a baseline-build scan testing the bit 0.25-0.33x as fast as a null test
-Seen in Jolt Physics: 686ab6ab 2021-08-12 BodyManager.h stores the list of freed body ids in the body pointer array this way. A sequence number per slot becomes part of the body id, so an old id does not match a new body.
+Seen in Jolt Physics: 686ab6ab 2021-08-12 BodyManager.h stores the list of freed body ids in the body pointer array this way. A sequence number per slot becomes part of the body id, so an old id does not match a new body. • Also seen in EnTT (entt-060): 936db30e58 2018-02-20 "Fewer allocations, faster destroy": the vector of available entities disappeared. Its place was taken by a `next` index and links stored in the index bits of the dead entities, whose version bits stay in the same word. • d49e7ba4b2 2021-06-21 The packed array uses the same scheme for holes: a deleted position stores the previous list head next to the tombstone mark.
 
 ### jolt-056 — Run the encoder once without output to learn the exact size
 Lens: allocation · Source: Jolt Physics

@@ -1107,12 +1107,12 @@ Watch out: —
 Seen in mGBA: `_sample` used to build a 2-element array and call `mAudioBufferWrite(buf, s, 1)` once per frame. It now calls `mAudioBufferWrite(buf, (int16_t*) currentSamples, n)` once, because `mStereoSample[]` is already interleaved. 3f54bcbc8 2024-04 “GB, GBA Audio: More efficient sample writing”
 
 ### mgba-188 — Guard optional observers once, at the top
-Lens: laziness · Source: mGBA
+Lens: laziness · Source: mGBA · Also: EnTT
 Principle: When nobody is listening, skip all of the observer-related work behind a single check, rather than testing for the listener inside every step.
 Why it is faster: —
 Applies elsewhere: `if (log.enabled) { build record }`, or skipping analytics serialization when no sink is attached.
-Watch out: —
-Seen in mGBA: The per-frame callbacks, the `mAudioBufferAvailable` query and the `postAudioBuffer` call now all sit under one `if (audio->p->stream)`. 2bce03023 2024-04 “GB, GBA Audio: Refactor stream code to do less when no stream is present”
+Watch out: With no listener registered, replace the whole per-item loop by the bulk version of the operation.
+Seen in mGBA: The per-frame callbacks, the `mAudioBufferAvailable` query and the `postAudioBuffer` call now all sit under one `if (audio->p->stream)`. 2bce03023 2024-04 “GB, GBA Audio: Refactor stream code to do less when no stream is present” • Also seen in EnTT (entt-013): 11b7a45c32 2019-01-25 Clearing a component type resets the pool in one call if the destruction signal has no listener. • c673b9b17c 2023-01-09 The signal mixin forwards whole ranges to the underlying storage when nothing is connected to the destruction signal, and reviews insertion as well.
 
 ### mgba-189 — Give queues skip and early-exit operations that only move indices
 Lens: allocation · Source: mGBA · Also: Tokio

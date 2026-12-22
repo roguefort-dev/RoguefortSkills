@@ -1718,5 +1718,37 @@
  "haproxy-142": {
   "before": "fn create_group(node, count):\n  group = allocate(count)\n  initialise(group)              // pages land on the caller's node\n  group.bind_workers_to(node)\n  return group",
   "after": "fn create_group(node, count):\n  previous = current_affinity()\n  bind_this_thread(node)         // first, so that new pages land on node\n  group = allocate(count)\n  initialise(group)\n  bind_this_thread(previous)\n  group.bind_workers_to(node)\n  return group"
+ },
+ "sqlite-055": {
+  "before": "struct Decoder:\n    HeaderScratch header       // used only while a header is parsed\n    BodyTables    body         // used only between two headers",
+  "after": "struct Decoder:\n    union:                     // the state machine never needs both at once\n        HeaderScratch header\n        BodyTables    body     // must be rebuilt after each header"
+ },
+ "pebble-071": {
+  "before": "buf = new_array(limit, 0)                // the full window, even for a few bytes\nn = 0\nfor chunk in chunks:                     // total size never exceeds limit\n    copy(buf, n, chunk, 0, len(chunk))\n    n += len(chunk)\nreturn [n, checksum(buf, n)]",
+  "after": "buf = new_array(min(limit, 16), 0)       // or the exact size if it is known\nn = 0\nfor chunk in chunks:\n    if n + len(chunk) > len(buf):\n        bigger = new_array(min(limit, max(2 * len(buf), n + len(chunk))), 0)\n        copy(bigger, 0, buf, 0, n)       // old and new coexist for a moment\n        buf = bigger\n    copy(buf, n, chunk, 0, len(chunk))\n    n += len(chunk)\nreturn [n, checksum(buf, n)]"
+ },
+ "kafka-093": {
+  "before": "class NativeStream:\n    fn finalize():                     // runs late, or never\n        native_free(handle)\nstream = new NativeStream()\nuse(stream)                            // freed some time after it is unreachable",
+  "after": "class NativeStream:\n    fn close():                        // safe to call twice\n        if handle != 0:\n            native_free(handle)\n            handle = 0\nstream = new NativeStream()\ntry:\n    use(stream)\nfinally:\n    stream.close()                     // memory returns at once"
+ },
+ "melonds-151": {
+  "before": "holds(box, wanted):\n    info = box.operations(GET_TYPE, box)     // indirect call for the type record\n    return info.hash == wanted.hash",
+  "after": "// box.type_hash is written whenever a value is stored\nholds(box, wanted):\n    return box.type_hash == wanted.hash      // wanted.hash is a constant"
+ },
+ "varnish-051": {
+  "before": "make_handle(registry, id):\n    return handle{descriptor: copy(registry.descriptors[id])}    // copies every field\n\nname_of(handle):\n    return handle.descriptor.name",
+  "after": "// precondition: descriptors outlive the handles and do not move\nmake_handle(registry, id):\n    return handle{descriptor: address_of(registry.descriptors[id])}\n\nname_of(handle):\n    return handle.descriptor->name"
+ },
+ "tigerbeetle-089": {
+  "before": "function export(source, out):\n    buffer = allocate(CAPACITY)\n    used = 0\n    for block in source:               // each block fits in the buffer\n        if used + block.size > CAPACITY:\n            write_all(out, buffer, used)\n            used = 0\n        copy(buffer + used, block)\n        used += block.size\n    write_all(out, buffer, used)",
+  "after": "// full[] starts as 0 = free; side = 0, used = 0. Writer thread, from side 0: wait for\n// full[side] != 0; stop at END; write buf[side]; full[side] = 0; side ^= 1; repeat\nfunction hand_over():\n    full[side] = used\n    side ^= 1\n    wait until full[side] == 0\n    used = 0\nfor block in source:\n    if used + block.size > CAPACITY:\n        hand_over()\n    copy(buf[side] + used, block)\n    used += block.size\nif used > 0:\n    hand_over()\nfull[side] = END                       // then join the writer"
+ },
+ "varnish-085": {
+  "before": "function read_value(page_no, offset, length):\n    frame = pool.find(page_no)\n    if frame is none:\n        frame = pool.evict_one()\n        read_file(file, page_no * PAGE, frame.bytes, PAGE)\n        pool.bind(page_no, frame)\n    result = allocate(length)\n    copy(result, frame.bytes + offset, length)\n    return result",
+  "after": "// once, at open:\nbase = map_file(file, READ_ONLY, SHARED)\n\n// The view stays valid only while the caller's snapshot is open.\n// Before returned a private copy; after returns a view of the same bytes.\nfunction read_value(page_no, offset, length):\n    return view(base + page_no * PAGE + offset, length)"
+ },
+ "rocksdb-148": {
+  "before": "function backup(source_map, length, path):\n    out = open(path, WRITE | CREATE_NEW)\n    write_all(out, source_map, length)",
+  "after": "// length is a multiple of the block size and source_map is block-aligned\n// the same bytes are written; only their stay in the page cache differs\nfunction backup(source_map, length, path):\n    out = open(path, WRITE | CREATE_NEW | UNCACHED)\n    write_all(out, source_map, length)"
  }
 }

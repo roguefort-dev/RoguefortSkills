@@ -85,7 +85,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-213 | Emit conditional-select instead of a branch in generated code | A data-dependent branch in hot generated code mispredicts whenever the outcome is irregular.
 - duckstation-214 | Keep tiny slow paths inline, and reload values instead of spilling them | Moving cold code to a far section helps when it is large.
 - duckstation-215 | Use plain jumps, not calls, for tail transfers | Branch-and-link pushes a return address onto the CPU's return-stack predictor.
-- duckstation-216 | Reset only the used prefix of a large buffer | If a buffer is filled from the front, record a high-water mark and clear or flush only up to it on reset.
+- duckstation-216 | Reset only the used prefix of a large buffer | If a buffer is filled from the front, record a high-water mark and clear or flush only up to it on reset. (also: Brotli)
 - duckstation-217 | Base JIT space reservations on real code expansion | A JIT flushes its whole code cache when free space drops below the worst case for the next block.
 - duckstation-275 | Port the JIT backend from a similar ISA | A JIT is only fast on architectures that have a backend.
 - duckstation-314 | Pick instruction forms that encode the operation directly | In a code generator, many patterns have a shorter encoding.

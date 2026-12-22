@@ -51,12 +51,12 @@ Watch out: —
 Seen in PCSX2: `BaseBlocks` no longer takes a `size`, and `New()` no longer returns null at `EE_NUMBLOCKS` (1<<15) or `PSX_NUMBLOCKS` (1<<12). The vector just reserves 0x4000 and grows, so the EE and IOP recompilers stop calling `recResetEE`/`recResetIOP` merely because the block count hit the limit. a7cbcae4b 2009-05 “removing the legacy limit on the number of recompiled blocks (was causing recompilers to reset the code buffers way more than necessary)”
 
 ### pcsx2-014 — Store entries by value in a sorted array and binary-search it
-Lens: memory-layout · Source: PCSX2
+Lens: memory-layout · Source: PCSX2 · Also: LMDB
 Principle: A vector of pointers to separately allocated records costs a pointer chase and a likely cache miss per comparison. Store the records contiguously in address order, and look them up by binary search, including reverse lookups by output address.
 Why it is faster: —
 Applies elsewhere: symbol tables for profilers that map PCs to functions, interval maps for memory regions, read-mostly sorted arrays replacing `std::map`.
-Watch out: —
-Seen in PCSX2: `BASEBLOCKS`, a `vector<BASEBLOCKEX*>` with special cases for 0 and 1 elements, became `BaseBlocks` holding `std::vector<BASEBLOCKEX>` with reserved capacity. `GetByX86(ip)` is a binary search over `fnptr` with a bounds check against `x86size`, and the accessors are now `__forceinline`. 801d71f7f 2009-03 “Fixes for the new block manager optimizations” · 4d8769ecc 2009-04 “Implemented another block lookup method” · 9513be547 2009-04 “retained a minor optimization”
+Watch out: New block numbers are often the highest, so most inserts into the sorted array are plain appends.
+Seen in PCSX2: `BASEBLOCKS`, a `vector<BASEBLOCKEX*>` with special cases for 0 and 1 elements, became `BaseBlocks` holding `std::vector<BASEBLOCKEX>` with reserved capacity. `GetByX86(ip)` is a binary search over `fnptr` with a bounds check against `x86size`, and the accessors are now `__forceinline`. 801d71f7f 2009-03 “Fixes for the new block manager optimizations” · 4d8769ecc 2009-04 “Implemented another block lookup method” · 9513be547 2009-04 “retained a minor optimization” • Also seen in LMDB (lmdb-030): 1aa5105 2011-08-14 Replaced the queue of dirty pages by an array of page numbers and pointers in number order.
 
 ### pcsx2-015 — Skip computing outputs that no consumer ever reads
 Lens: jit-interpreters · Source: PCSX2

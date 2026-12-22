@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (60 cards)
+# Before/after examples for varnish cards (62 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -514,6 +514,27 @@ copy(out, o, sep, 0, m)
 o = o + m
 ```
 
+## varnish-051 — Point at one shared immutable descriptor instead of copying per instance
+
+### Generic form
+Before:
+```text
+make_handle(registry, id):
+    return handle{descriptor: copy(registry.descriptors[id])}    // copies every field
+
+name_of(handle):
+    return handle.descriptor.name
+```
+After:
+```text
+// precondition: descriptors outlive the handles and do not move
+make_handle(registry, id):
+    return handle{descriptor: address_of(registry.descriptors[id])}
+
+name_of(handle):
+    return handle.descriptor->name
+```
+
 ## varnish-052 — Don't write statistics into read-mostly cached data
 
 ### Generic form
@@ -771,6 +792,32 @@ function value_of(table, slots, h):          // h = {id, slot, generation}
     return slots[h.slot].value
 // 4,096 slots: 4.5x when the slots are not reused, 1.1x when half of the handles are stale
 // every reuse of a slot must raise its generation, and slot memory must stay readable
+```
+
+## varnish-085 — Back the cache with a large mmap'd file and steer the kernel's paging
+
+### Generic form
+Before:
+```text
+function read_value(page_no, offset, length):
+    frame = pool.find(page_no)
+    if frame is none:
+        frame = pool.evict_one()
+        read_file(file, page_no * PAGE, frame.bytes, PAGE)
+        pool.bind(page_no, frame)
+    result = allocate(length)
+    copy(result, frame.bytes + offset, length)
+    return result
+```
+After:
+```text
+// once, at open:
+base = map_file(file, READ_ONLY, SHARED)
+
+// The view stays valid only while the caller's snapshot is open.
+// Before returned a private copy; after returns a view of the same bytes.
+function read_value(page_no, offset, length):
+    return view(base + page_no * PAGE + offset, length)
 ```
 
 ## varnish-094 — Don't run printf machinery when nothing needs formatting

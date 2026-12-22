@@ -99,12 +99,12 @@ Watch out: The table takes cache space from other data; about 650 exponents need
 Seen in fmt: 028a422eef 2026-11-16 Took over zmij with an optional table of exponent strings that holds text and length in eight bytes per exponent.
 
 ### fmt-021 — Store a tiny lookup table inside an integer constant
-Lens: lookup-tables · Source: fmt · Also: LuaJIT
+Lens: lookup-tables · Source: fmt · Also: LuaJIT, Brotli
 Principle: A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer. Index it by shifting and masking. The key must be bounded so that the shift stays inside the word.
 Why it is faster: The table is part of the instruction stream or one constant load, with no separate cache line. Shift and mask are single-cycle operations.
 Applies elsewhere: Web / backend: Character class tests in validators. • Native / systems: Decoding instruction lengths from opcode bits. • Audio / DSP / graphics: Step patterns and small permutations packed in a word. • Embedded: Avoids a table in RAM or a slow flash read.
 Watch out: On 32-bit machines a 64-bit variable shift takes several instructions. Values larger than the field width silently spill into the next entry. Measured for this catalogue on a Ryzen 9 7900X: it only tied with a 32-entry byte table, 0.98x to 1.13x; on mostly ASCII text a predicted branch was 3.3x to 6x faster than either. Sixteen results of four bits fit in one 64-bit constant, which can replace a switch on a type.
-Seen in fmt: d9bc5f1320 2023-03-03 Replaced the string-literal table for the length of a UTF-8 sequence by a packed 64-bit constant. • Also seen in LuaJIT (luajit-034): 5140b40b44 2010-10-11 lua_type() maps internal tags to public type numbers with one 64-bit constant on 64-bit machines, instead of choosing between two 32-bit halves.
+Seen in fmt: d9bc5f1320 2023-03-03 Replaced the string-literal table for the length of a UTF-8 sequence by a packed 64-bit constant. • Also seen in LuaJIT (luajit-034): 5140b40b44 2010-10-11 lua_type() maps internal tags to public type numbers with one 64-bit constant on 64-bit machines, instead of choosing between two 32-bit halves. • Also seen in Brotli (brotli-038): 94cd708 2015-08-10 Distance short codes use the constants `0xaaafff1b` and `0xfa5fa500` as tables of 2-bit values. • cdca91b 2017-03-06 The encoder does the same with `0x520D40` when it combines insert and copy codes. • 4b2b2d4 2019-04-12 Another decoder table is packed into `0x605142`.
 
 ### fmt-022 — Encode a sparse yes/no table as run lengths and exceptions
 Lens: lookup-tables · Source: fmt
@@ -307,12 +307,12 @@ Watch out: The worker can no longer specialise, so tiny hot calls may prefer a d
 Seen in fmt: beb00edf73 2014-09-23 Passed argument types separately from the values, which prepared the compact argument list for variadic calls. • cf04d98d06 2015-03-24 Encoded all argument types of a call in one integer, so that the array holds only values. • cad876be4c 2024-09-06 Simplified the call site to one aggregate of descriptor and values. • 4fcb22bf65 2026-09-06 Describes the benchmark behind the size claims: 100 translation units with several calls each, compared with other formatting methods.
 
 ### fmt-062 — Store one function pointer instead of a virtual interface
-Lens: compiler-build · Source: fmt
+Lens: compiler-build · Source: fmt · Also: EnTT
 Principle: If an abstraction has a single overridable operation that is rarely called, keep its address as a plain field. All other operations are ordinary inline code on shared fields. The slow operation handles every difference between variants.
 Why it is faster: There is no table per class, no run-time type data and no virtual destructor, which reduces binary size. The hot path tests size against capacity and never makes an indirect call.
 Applies elsewhere: Web / backend: One flush callback on a response writer. • Native / systems: Stream readers with a refill function. • Audio / DSP / graphics: Block sources that expose a buffer and one "render next block" pointer. • Embedded: Driver structures with a single callback in place of a class hierarchy.
 Watch out: The callback has to leave the fields consistent, including when it cannot grow. With several overridable operations, a shared constant table of pointers is smaller per object.
-Seen in fmt: 63ce170853 2024-01-02 Replaced the virtual grow function of the buffer by a function pointer. • e253b371b2 2020-04-19 Held the allocator as a member rather than a base class, so that no type information is generated for it.
+Seen in fmt: 63ce170853 2024-01-02 Replaced the virtual grow function of the buffer by a function pointer. • e253b371b2 2020-04-19 Held the allocator as a member rather than a base class, so that no type information is generated for it. • Also seen in EnTT (entt-036): c5679b208f 2019-12-31 Similar idea in the registry's group data: a virtual base class gave way to plain function pointers. • e216144d07 2021-07-29 "optimize single function vtables": the type of the table member is picked at compile time, a function pointer for one-function concepts and a pointer to the table otherwise.
 
 ### fmt-064 — Validate constant input at compile time
 Lens: compiler-build · Source: fmt

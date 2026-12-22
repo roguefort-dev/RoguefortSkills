@@ -1,0 +1,14 @@
+[
+ {
+  "drop": "brotli-066",
+  "winner": "original",
+  "start": "hash four overlapping 4-byte keys at adjacent positions",
+  "result": "one load plus shifts ran at 0.82x to 1.02x natively and 0.65x to 0.76x in the baseline build against four loads, for 1,000 to 1,000,000 bytes and tables of 2^12 and 2^17 entries"
+ },
+ {
+  "drop": "brotli-080",
+  "winner": "brotli-081",
+  "start": "read a million bit fields of mixed widths from a byte stream",
+  "result": "as fast as or slower than brotli-081 or a single bit index with one wide load per field in every tested case; up to 2.3x slower than the bit index when the widths were known beforehand"
+ }
+]

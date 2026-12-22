@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (77 cards)
+# Before/after examples for tigerbeetle cards (78 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -1043,6 +1043,41 @@ function find(set, key):             // set.tags[i] = top byte of keys[i], 16 by
     return none
 // 1.9-3x, half the lookups being misses
 // comparing the tags in a scalar loop was slower than comparing the keys (0.6-0.8x)
+```
+
+## tigerbeetle-089 — Software-pipeline read → compute → write with double buffers
+
+### Generic form
+Before:
+```text
+function export(source, out):
+    buffer = allocate(CAPACITY)
+    used = 0
+    for block in source:               // each block fits in the buffer
+        if used + block.size > CAPACITY:
+            write_all(out, buffer, used)
+            used = 0
+        copy(buffer + used, block)
+        used += block.size
+    write_all(out, buffer, used)
+```
+After:
+```text
+// full[] starts as 0 = free; side = 0, used = 0. Writer thread, from side 0: wait for
+// full[side] != 0; stop at END; write buf[side]; full[side] = 0; side ^= 1; repeat
+function hand_over():
+    full[side] = used
+    side ^= 1
+    wait until full[side] == 0
+    used = 0
+for block in source:
+    if used + block.size > CAPACITY:
+        hand_over()
+    copy(buf[side] + used, block)
+    used += block.size
+if used > 0:
+    hand_over()
+full[side] = END                       // then join the writer
 ```
 
 ## tigerbeetle-091 — Pace background work into fixed per-slot quotas, recomputed every slot

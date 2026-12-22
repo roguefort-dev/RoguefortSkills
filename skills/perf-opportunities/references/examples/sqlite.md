@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (135 cards)
+# Before/after examples for sqlite cards (136 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -1129,6 +1129,23 @@ struct Object:          // 24 bytes
     data: 64-bit
     flag: 8-bit
     kind: 8-bit         // 6 bytes left for later fields
+```
+
+## sqlite-055 — Overlap mutually exclusive fields and move rare fields to side objects
+
+### Generic form
+Before:
+```text
+struct Decoder:
+    HeaderScratch header       // used only while a header is parsed
+    BodyTables    body         // used only between two headers
+```
+After:
+```text
+struct Decoder:
+    union:                     // the state machine never needs both at once
+        HeaderScratch header
+        BodyTables    body     // must be rebuilt after each header
 ```
 
 ## sqlite-056 — Pack booleans into a flag word and size each field to its range

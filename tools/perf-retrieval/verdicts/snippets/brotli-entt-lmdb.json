@@ -1,0 +1,6 @@
+{
+ "tokio-066": {
+  "before": "// every handle carries its own copies of the function pointers\nstruct Handle:\n    data, poll_fn, drop_fn, wake_fn\n\npoll(handle):\n    return handle.poll_fn(handle.data)",
+  "after": "// one constant table per concrete type T, created at compile time\nconstant TABLE_T = { poll: poll_T, drop: drop_T, wake: wake_T }\n\nstruct Header:                 // first field of the single allocated block\n    table                      // points to TABLE_T; must match the block's type\n\npoll(block):                   // every handle is just the block's address\n    return block.table.poll(block)"
+ }
+}

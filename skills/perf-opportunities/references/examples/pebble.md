@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (68 cards)
+# Before/after examples for pebble cards (69 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -964,6 +964,32 @@ function retire(b):                          // nobody reads b any more
         free_pages(old)
 // 40x for 64 MB of which every page is touched (4.4 ms -> 0.1 ms)
 // 64 MB stay in use while nobody needs them: release the spare after an idle time
+```
+
+## pebble-071 — Grow preallocated buffers with demand
+
+### Generic form
+Before:
+```text
+buf = new_array(limit, 0)                // the full window, even for a few bytes
+n = 0
+for chunk in chunks:                     // total size never exceeds limit
+    copy(buf, n, chunk, 0, len(chunk))
+    n += len(chunk)
+return [n, checksum(buf, n)]
+```
+After:
+```text
+buf = new_array(min(limit, 16), 0)       // or the exact size if it is known
+n = 0
+for chunk in chunks:
+    if n + len(chunk) > len(buf):
+        bigger = new_array(min(limit, max(2 * len(buf), n + len(chunk))), 0)
+        copy(bigger, 0, buf, 0, n)       // old and new coexist for a moment
+        buf = bigger
+    copy(buf, n, chunk, 0, len(chunk))
+    n += len(chunk)
+return [n, checksum(buf, n)]
 ```
 
 ## pebble-075 — Do not let small or stale references pin large memory

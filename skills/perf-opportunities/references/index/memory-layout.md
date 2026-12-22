@@ -1,10 +1,10 @@
-# Lens: memory-layout (549 techniques)
+# Lens: memory-layout (561 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-088 | Clone the first bytes of a circular array after its end so block loads never wrap | A block load that starts near the end of a circular array would have to be split. (also: hashbrown, Jolt Physics)
+- abseil-088 | Clone the first bytes of a circular array after its end so block loads never wrap | A block load that starts near the end of a circular array would have to be split. (also: hashbrown, Jolt Physics, Brotli)
 - abseil-089 | Let tiny tables fill completely and cap only large ones | The load-factor limit exists to keep probe sequences short.
 - abseil-090 | Keep the low part of a counter inline and visit the rest once every 128 steps | A hot counter does not need all its bits in the hot word.
 - abseil-092 | Move whole elements with a block copy when the type allows it | Moving an element to new memory is usually "construct a copy, destroy the original". (also: Folly)
@@ -35,6 +35,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-049 | Allocate the two children of a tree node side by side in one cache line | A traversal nearly always tests both children of a node, so allocate them as a pair at an even index and let the pair fill exactly one aligned line.
 - box2d-050 | Keep filter bits and payload out of traversal nodes and test them at the leaves | Store in a node only what is needed to decide where to go next.
 - box2d-053 | Move inactive records out of the arrays the hot loop walks | Keep one set of dense arrays for active items and other sets for sleeping or disabled ones.
+- brotli-067 | Split analysis from output with a compact buffer of packed decisions | Let a first pass write each decision as one word that holds code and argument, with raw items in a separate array.
+- brotli-068 | Lay out a cost table so that the inner loop walks along memory | If for each input symbol every model is evaluated, store the costs of one symbol for all models next to each other: `cost[symbol * models + model]` rather than one table per model.
+- brotli-069 | Keep only what the backward pass of a dynamic program needs | The forward pass often needs full costs for just the current row.
 - cmsisdsp-043 | Transpose the right-hand matrix into scratch so dot products read contiguous rows | Before a matrix multiply, copy the right-hand matrix transposed into a scratch buffer so every dot product walks two contiguous rows instead of one row and one strided column.
 - cmsisdsp-044 | Block and pack matrix multiply operands to fit cache levels | Split a large matrix multiply into blocks whose sizes are derived from the L1, L2 and L3 cache sizes, copy each block of both operands into contiguous packed buffers, and run a small register-tiled…
 - croaring-073 | Keep flat side arrays for whole-collection passes over a tree | If objects are found through a tree but some operations visit all of them in any order, keep a dense array of pointers plus a parallel array of small type tags.
@@ -73,7 +76,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-064 | Inline small payloads into pointer slots and use spare pointer bits as tags | When most payloads are tiny (a short prefix, a single row id), store them inside the 8-byte word that would otherwise point to them, and use bits the pointer never needs to say which case applies. (also: Abseil)
 - duckdb-065 | Align and pad record fields, but only when something needs alignment | Pad fixed-width records so fields that need natural alignment (aggregate states, SIMD-loaded values) start on aligned addresses, and leave the padding out when nothing in the record needs it.
 - duckdb-066 | Co-locate on disk what is read together | If storage blocks mix columns, reading one column drags in the others.
-- duckstation-010 | Process buffers where they lie instead of copying them first | Copying data into a staging buffer "to be safe" costs bandwidth and cache space for every byte.
+- duckstation-010 | Process buffers where they lie instead of copying them first | Copying data into a staging buffer "to be safe" costs bandwidth and cache space for every byte. (also: Brotli)
 - duckstation-012 | Never read back from write-combined memory | Mapped GPU upload buffers are usually write-combining and uncached. (also: Dolphin, Jolt Physics)
 - duckstation-032 | Copy bulk transfers with a single memcpy | Moving a block word by word through a general access function pays dispatch, bounds and side-effect checks on every word.
 - duckstation-074 | Keep upload/download buffers persistently mapped | Mapping and unmapping a GPU buffer for every transfer costs driver round-trips and can implicitly synchronize.
@@ -86,7 +89,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-160 | Size lookup tables to the reachable domain and drop the bounds check | If upstream code already clamps the key range, a table sized for a wider range wastes memory and cache, and a per-lookup range test re-checks a guarantee that already holds.
 - duckstation-162 | Bulk-copy ring-buffer ranges with memcpy for trivial types | Popping N elements from a circular buffer one at a time costs a modulo and a branch per element. (also: Snes9x)
 - duckstation-179 | Size and share buffers by actual need, not worst case | Buffers sized for the largest possible configuration, and multiplied across N history slots, waste a lot of memory. (also: Aeron, NATS, Flycast, FFmpeg)
-- duckstation-198 | Make unused template members take zero bytes | When a field exists only in some instantiations, an empty placeholder type still takes at least one byte and its alignment padding, which bloats every object. (also: Seastar, fmt)
+- duckstation-198 | Make unused template members take zero bytes | When a field exists only in some instantiations, an empty placeholder type still takes at least one byte and its alignment padding, which bloats every object. (also: Seastar, fmt, EnTT)
 - duckstation-200 | Store data in the format the consumer can use as-is | If the destination can accept the source's bit layout directly, choose that format. (also: mGBA, Snes9x, Dolphin)
 - duckstation-218 | Map only the hot alias of a mirrored memory region | Mapping every mirror of a region with the MMU makes all of them fast, but each protection change then needs one `mprotect` per mirror.
 - duckstation-234 | Guarantee alignment so vector loads can be aligned | If a buffer's size is padded to a multiple of the vector width and its start is aligned, you can drop the unaligned-load variants, the prologue and epilogue loops, and any split-cache-line accesses. (also: FFmpeg, liquid-dsp)
@@ -96,6 +99,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-283 | Store a fixed-capacity container inline instead of behind a heap pointer | A container whose capacity is a small compile-time constant can live inside its owning struct. (also: melonDS)
 - duckstation-285 | Keep optional-value flags in a shared bitmask | `std::optional<T>` adds a bool that usually rounds up to `alignof(T)`, so a struct with many optional fields doubles in size.
 - duckstation-315 | Place co-accessed fields adjacently and load them as a pair | If two fields are always read together, put them next to each other and enforce it with `static_assert(offsetof(...))`.
+- entt-049 | Pair a sparse index with a packed array so lookup and iteration are both cheap | Keep the members packed in one contiguous array and let a second array, indexed by id, say where each member sits.
+- entt-051 | Grow a packed array by adding fixed-size pages instead of reallocating it | Store the elements in equally sized pages reached through a small page table.
+- entt-052 | Store membership only when the attached value carries no data | A marker that has no fields is fully described by the set of ids that carry it.
+- entt-053 | Keep hash-map entries in a packed array and chain them by index | Let the buckets hold only the position of the first entry, and store all entries contiguously, each with the position of the next one in its chain.
+- entt-056 | Keep live items as a prefix and recycle the tail | Hold live and free items in one array with a single boundary: everything before it is live, everything after it is free and ready for reuse.
+- entt-057 | Keep matching rows in the same leading positions of several arrays | When a loop always reads the same columns together, arrange those arrays so that rows present in all of them occupy positions 0 to n in the same order.
 - envoy-036 | Keep rarely-set sub-objects out of line and share one immutable default | When most instances leave a large optional part unset, store a null pointer instead of an inline member, and have the accessor return a reference to one process-wide default object when it is null. (also: Folly)
 - envoy-037 | Encode absence in the representation you already have | Use a nullable pointer, not an optional-of-pointer or optional-of-reference, and use an optional rather than a container when the relationship is zero-or-one.
 - envoy-038 | Pack many mostly-unset optional scalars into a sparse struct with presence bits | Replace N separate optional fields of the same type with presence bits plus a compact array that holds only the values that are set, and allocate the group only when any of them is set.
@@ -172,12 +181,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fnl-015 | Store small vector tables as flat number arrays indexed by a masked hash | Keep a table of 2- or 3-component vectors as one flat array with the row size rounded up to a power of two.
 - folly-080 | Keep values in a dense array and hash only small indices to them | Put entries in a contiguous array and let the hash slots hold 32-bit positions in it.
 - folly-082 | Copy the whole fixed block instead of each live element | If elements can be copied as raw bytes and the storage is small or has the same capacity, copy the complete block.
-- folly-085 | Use blocks of slots with a free list for stable addresses | If elements need fixed addresses under insertion and erasure, allocate them in blocks, reuse erased slots through a free list, and skip holes when scanning.
+- folly-085 | Use blocks of slots with a free list for stable addresses | If elements need fixed addresses under insertion and erasure, allocate them in blocks, reuse erased slots through a free list, and skip holes when scanning. (also: EnTT)
 - folly-088 | Embed a lock in two spare bits of an existing word | When millions of objects each need rare locking, use two bits, one for held and one for waiters, inside a byte that also stores data.
 - folly-091 | Store short strings inside the string object | Reuse the bytes of pointer, length and capacity as character storage for short strings.
 - h2o-035 | Track in-flight items in an append-only chain of fixed-size blocks of tagged records | Store an ordered stream of heterogeneous records (a packet header followed by its frames, each with a callback) contiguously in chained fixed-size blocks.
 - h2o-036 | Size each record to its variant, not to the largest member of the union | When records of different kinds share one tagged-union struct, copy or submit only the bytes the given variant uses.
-- haproxy-049 | Put the fields used together on the hot path in the same cache line | Order a record's fields by how often and how close together they are accessed. (also: Mesen2, PCSX2)
+- haproxy-049 | Put the fields used together on the hot path in the same cache line | Order a record's fields by how often and how close together they are accessed. (also: Mesen2, PCSX2, Brotli)
 - haproxy-050 | Remove padding holes and narrow over-wide fields | Reorder members by size so that alignment wastes no bytes. (also: Dolphin, libuv, Varnish, Opus, Envoy, PostgreSQL, DuckStation)
 - haproxy-051 | Size storage to what is actually used: unions, real bounds, no worst-case arrays | Fields that are never live at the same time should share storage. (also: jemalloc, libuv, dav1d)
 - haproxy-052 | Use small fixed-size codes in place of strings and general containers | Convert values that come from a known set to integers or enums once, represent small bounded sets as bitmasks, and keep a hash next to (or instead of) a string that is only ever compared for equality.
@@ -206,12 +215,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-049 | Store bounds in a smaller format, rounded outwards | Bounds used for rejection may be larger than the data but never smaller. (also: Tantivy)
 - jolt-050 | Store references as small offsets from a base per block | If the items of a block refer to things that lie close together, store one full base per block and a byte per reference.
 - jolt-052 | Work in tiles with a small overlap to cap temporary memory | If a pass needs intermediate values for the whole input but uses only near neighbours, process tiles and compute the intermediate values for the tile plus its border.
-- jolt-053 | Keep the free list in the empty slots and mark it with the low pointer bit | An array of aligned pointers has spare low bits.
+- jolt-053 | Keep the free list in the empty slots and mark it with the low pointer bit | An array of aligned pointers has spare low bits. (also: EnTT)
 - jpegturbo-061 | Write straight into the destination and use a bounce buffer only when space runs short | Check once per block whether the destination has room for the worst-case output. (also: yyjson)
 - jpegturbo-064 | Let an identity stage hand on its input pointer instead of copying | Define the interface of a pipeline stage so that it returns where its output is, rather than filling a buffer given by the caller. (also: Tantivy)
 - jpegturbo-065 | Provide context rows by rearranging pointers instead of moving rows | A filter that needs rows above and below the current group can address its rows through a pointer list.
 - jpegturbo-066 | Give the same array a second meaning when its first purpose is finished | If two phases need arrays of the same shape and the first is no longer needed when the second begins, use one array for both.
-- jpegturbo-067 | Pack all fields of a state-table entry into one word | If every step of a state machine reads several small fields of the same entry, combine them into a single integer and extract them with shifts.
+- jpegturbo-067 | Pack all fields of a state-table entry into one word | If every step of a state machine reads several small fields of the same entry, combine them into a single integer and extract them with shifts. (also: Brotli)
 - jpegturbo-068 | Use a one-unit work buffer when a single pass is enough | If data can be passed on immediately, let the producer reuse a small buffer that is filled and consumed unit by unit.
 - kafka-044 | Renumber entities to dense integers and keep per-entity data in primitive arrays | When a computation works over a fixed set of entities, give each one a small integer id once.
 - kafka-046 | Use variable-length integers and zero-cost optional fields in serialized formats | Encode lengths and counts as varints, so small values take one byte.
@@ -232,13 +241,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-025 | Remove an index table whose mapping is always the identity | If an indirection array maps slot i to entry i, fill it once at setup or eliminate it entirely, instead of rewriting or reading through it on every operation.
 - libuv-026 | Size static tables to what is actually accessed | Audit statically allocated tables: reserve only the entries the access pattern touches, and keep a static first segment for the common case rather than the worst case.
 - liquiddsp-069 | Order matrix multiply loops so the innermost loop is unit-stride | For row-major matrices, use the i-k-j loop order: broadcast one element of the left matrix and accumulate it times a contiguous row of the right matrix into a contiguous output row, instead of a dot product… (also: CMSIS-DSP)
+- lmdb-029 | Write a length-prefixed slice from the middle of an array without copying | A record format wants a count followed by values, and the values already lie in a larger array.
+- lmdb-032 | Keep small offsets in key order and let the items lie in any order | Divide a page into an array of offsets that grows from the front and items that are added from the back.
+- lmdb-033 | Drop offsets and headers when all entries have the same size | If every key in a table has the same size and there is no separate value, store the keys as a plain array and keep the size once per table.
 - luajit-094 | Count events in a small table indexed by a hash of the address | To find hot spots, hash the address of the site into a small fixed array of narrow counters instead of storing one counter per site.
 - luajit-096 | Store the pointer the hot path needs and derive the others from it | If a record holds a reference to an object and the hot path always follows it to reach a second address, store that second address instead.
 - luajit-097 | Store the type tag inside the unused bit patterns of a double | A double has a huge number of not-a-number patterns, and hardware produces only one of them.
-- luajit-101 | Store many small records as one flat typed array | Replace an array of small objects by a single block of fixed-layout records with the narrowest suitable field types.
+- luajit-101 | Store many small records as one flat typed array | Replace an array of small objects by a single block of fixed-layout records with the narrowest suitable field types. (also: EnTT)
 - luajit-104 | Carry neighbouring values across iterations in locals | If an iteration reads an element that the previous one has read or written, keep it in a local variable. (also: CRoaring)
 - lz4-048 | Use narrower table entries when the input is small enough to allow it | If every position in the input fits in 16 bits, store 16-bit entries and use the same memory for twice as many slots.
-- lz4-049 | Store links as short distances in a ring sized to the window | If only the last W items can ever be referenced, a chain needs no absolute positions: store, in a ring of W entries, how far back the previous item with the same key lies.
+- lz4-049 | Store links as short distances in a ring sized to the window | If only the last W items can ever be referenced, a chain needs no absolute positions: store, in a ring of W entries, how far back the previous item with the same key lies. (also: Brotli)
 - lz4-051 | Copy a small input next to its history so that one contiguous loop suffices | Working with history in one buffer and new input in another needs a two-region loop.
 - lz4-052 | Expand in place by loading the input at the end of the output buffer | Put the compact input at the end of a buffer slightly larger than the result, and expand forwards from the beginning.
 - melonds-009 | Flatten configuration into a page-granular lookup table | When attributes depend on address ranges that change rarely, such as permissions, latency or cacheability, expand the range list into one table entry per page each time the configuration changes.
@@ -342,7 +354,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-097 | Store identical lookup-table rows once and index into them | When generated or computed tables contain many identical rows, emit each distinct row once, trimmed to its useful length and stored in the narrowest type, and use a small index of offsets or aliases.
 - opus-101 | Align small two-field structs so they load in one access | Give a struct of two 16-bit fields 4-byte alignment so a 32-bit CPU can load or store it with one word access.
 - pcsx2-010 | Group hot lookup tables into one cache-aligned block | Placing related hot tables as separate globals lets the linker scatter them. (also: fmt)
-- pcsx2-014 | Store entries by value in a sorted array and binary-search it | A vector of pointers to separately allocated records costs a pointer chase and a likely cache miss per comparison.
+- pcsx2-014 | Store entries by value in a sorted array and binary-search it | A vector of pointers to separately allocated records costs a pointer chase and a likely cache miss per comparison. (also: LMDB)
 - pcsx2-022 | Deduplicate constants in a pool using a small hash | Appending a fresh copy of every constant that generated code references fills the constant area quickly and forces resets.
 - pcsx2-023 | On reset, clear only what is actually stale | A reset routine that wipes every buffer, including large regions that are rebuilt or never read before being overwritten, turns each reset into a visible stall.
 - pcsx2-052 | Power-of-two ring buffer with masked indices | If a ring buffer's size is a power of two, wrapping an index is just `(pos + n) & mask`.
@@ -422,7 +434,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-067 | Flatten chains of branch nodes into one contiguous list | Binary "try this, else that" nodes that only lead to other nodes carry no work.
 - re2-068 | Keep the list of holes to patch inside the holes themselves | While building linked code, fields whose target is not yet known are unused memory.
 - re2-069 | Repeat an immutable subtree by reference, not by copy | If nodes never change after construction, the same child can appear in several places.
-- redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL)
+- redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL, LMDB)
 - redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2, Folly, crossbeam)
 - redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold, esbuild)
 - redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers. (also: CRoaring)
@@ -495,8 +507,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-048 | Pass the summary the reader needs instead of the raw data | Before copying an array between components, look at what the receiver does with it.
 - speexdsp-049 | Size each history buffer by how far back it is really read | Give each delay line the length of its furthest look-back plus one block, instead of one generous common size.
 - speexdsp-050 | Keep high precision for updating and a narrow copy for reading | State that is built from many tiny increments needs many bits, but the loop that applies it may not.
-- sqlite-054 | Shrink hot structs: group fields by size and put hot fields first | Order fields so the compiler inserts no padding, put the fields the hot path touches (or copies, or must initialize) at the front, and move build-time-only or rarely used fields out of runtime objects. (also: NATS, DuckStation, LuaJIT)
-- sqlite-055 | Overlap mutually exclusive fields and move rare fields to side objects | If two fields are never valid at the same time, store them in a union with a tag. (also: libuv, jemalloc, TigerBeetle, curl)
+- sqlite-054 | Shrink hot structs: group fields by size and put hot fields first | Order fields so the compiler inserts no padding, put the fields the hot path touches (or copies, or must initialize) at the front, and move build-time-only or rarely used fields out of runtime objects. (also: NATS, DuckStation, LuaJIT, EnTT)
+- sqlite-055 | Overlap mutually exclusive fields and move rare fields to side objects | If two fields are never valid at the same time, store them in a union with a tag. (also: libuv, jemalloc, TigerBeetle, curl, Brotli, LMDB)
 - sqlite-056 | Pack booleans into a flag word and size each field to its range | Store related booleans as bits of one integer, use the narrowest integer type that holds the field's real range, and group flags that are copied together so one assignment moves them. (also: curl, DuckStation)
 - sqlite-057 | Encode each stored value in the fewest bytes, and omit what can be inferred | Offer enough size classes that each value uses the smallest width that holds it, store sorted IDs as deltas, and leave out bytes the reader can reconstruct (terminators, counts, trailing defaults).
 - sqlite-058 | Use a flat, directly searchable representation instead of a pointer structure | Store data in a compact contiguous encoding that can be searched and edited in place, such as a sorted offset array inside a page or a binary document format, instead of building a linked or pointer-rich…
@@ -508,7 +520,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-066 | Index only the entries that have data | A start-offset array with one entry per row is wasteful when most rows are empty.
 - tantivy-068 | Hold short lists fully decoded instead of giving each a block cursor | A streaming cursor over a compressed list carries decode buffers of a fixed size.
 - tantivy-069 | Choose the counting structure from the known key range | When the largest key is known before the scan, choose the container by it: replicated counters for a handful of keys, a flat array for thousands, a paged array for millions, and a hash map beyond that.
-- tantivy-070 | Allocate a direct-index table page by page | Split a large key range into pages of a fixed power-of-two size, and keep a directory of page pointers.
+- tantivy-070 | Allocate a direct-index table page by page | Split a large key range into pages of a fixed power-of-two size, and keep a directory of page pointers. (also: EnTT)
 - tantivy-071 | Use one collector with group numbers instead of an object per group | Nested grouping often clones a tree of collector objects for every group.
 - tantivy-072 | Buffer pairs by partition before touching per-group state | When rows hit many groups in random order, do not update the group state at once.
 - tantivy-073 | Start with a hash set and switch to a bitmap once it is dense | For a set of small integers with a known maximum, begin with a hash set.
@@ -535,7 +547,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-048 | Encode rules as flat, persistable byte programs with embedded precompiled code | Represent a filter or invalidation rule as one byte string (header, flags, opcodes, precompiled regex bytecode) rather than a linked graph of nodes.
 - varnish-049 | Store the length with constant strings | Give compile-time string constants (header names, keywords) a length-prefix byte, so lookups never call `strlen` and can reject candidates by length before comparing bytes. (also: LZ4)
 - varnish-050 | Delete fields that are derivable, repeated, or debug-only | A pointer repeated in every chunk that the owner already knows, or a field used only by asserts or an unused feature, is pure per-instance cost.
-- varnish-051 | Point at one shared immutable descriptor instead of copying per instance | Put constant per-type data (name, function, properties) in a single static descriptor, and give each instance one pointer to it.
+- varnish-051 | Point at one shared immutable descriptor instead of copying per instance | Put constant per-type data (name, function, properties) in a single static descriptor, and give each instance one pointer to it. (also: EnTT)
 - varnish-052 | Don't write statistics into read-mostly cached data | Hit counters and last-use timestamps written into otherwise read-only cached objects dirty their pages and cache lines.
 - volk-052 | Provide unaligned-load twins so misaligned buffers keep the widest vector path | For each vector kernel that requires aligned buffers, add a twin at the same register width that uses unaligned loads and stores, and let the dispatcher choose by pointer alignment. (also: FFmpeg)
 - x264-072 | Keep search history as a shared tree and copy only an index | Dynamic programming over a sequence keeps several live paths.
@@ -543,12 +555,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - xxhash-035 | Drop the build-only half of a structure once it is finished | Some structures need auxiliary data only while being built.
 - yyjson-048 | Pack kind and length in one word and test or compare them together | Store type, subtype and length of a variant value in a single machine word, with the type in the low byte and the length above it.
 - yyjson-050 | Keep the open-node stack inside the nodes by reusing a field that is filled later | While a node is open, a field such as its final size is still unknown.
-- zlibng-053 | Compute cheap derived values, or fix them at compile time, instead of loading them | A mask that is size minus one does not need its own field.
+- zlibng-053 | Compute cheap derived values, or fix them at compile time, instead of loading them | A mask that is size minus one does not need its own field. (also: Brotli)
 - zstd-044 | Store compact offsets from a movable base instead of pointers | Keep positions as 32-bit (or narrower) offsets from a base pointer that you can move.
 - zstd-045 | Store values at the narrowest width, and patch rare outliers out of band | Size table elements to the largest value they actually hold (U8 bit counts, U16 lengths).
-- zstd-047 | Keep a small fingerprint next to each entry so false candidates die without a second load | Store a few bits of an independent hash beside, or inside, each table entry.
+- zstd-047 | Keep a small fingerprint next to each entry so false candidates die without a second load | Store a few bits of an independent hash beside, or inside, each table entry. (also: Brotli)
 - zstd-048 | Align hot tables and rows to cache lines | Start every hot table, and every fixed-size row inside it, on a 64-byte boundary so one logical row maps to exactly one or two cache lines.
-- zstd-049 | Fixed-size buckets used as rings with an in-band head | Give each hash bucket a fixed number of slots and insert by moving a small head cursor, overwriting the oldest entry.
+- zstd-049 | Fixed-size buckets used as rings with an in-band head | Give each hash bucket a fixed number of slots and insert by moving a small head cursor, overwriting the oldest entry. (also: Brotli)
 - zstd-050 | Give read-mostly data its own lookup-optimised layout | When a structure is built once and searched many times, lay it out for lookup alone: put the first candidates inline in a cache-line bucket and store the rest of each chain contiguously, addressed by a packed…
 - zstd-051 | Group state by lifetime so it can be cloned or shared as a block | Put tables that are always copied or shared together next to each other in one sub-structure. (also: dav1d)
 - zstd-052 | Map several buffers into one monotonic index space | When two regions are searched together, give them disjoint, increasing index ranges so one comparison tells you which region an index is in, and no index is ever negative.
