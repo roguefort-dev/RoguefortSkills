@@ -27,12 +27,12 @@ Watch out: —
 Seen in PCSX2: The EE and IOP block managers fill `recLUT` (now a static `uptr recLUT[0x10000]`) with the address of `JITCompile`. The dispatcher went from a `PC_GETBLOCK` lookup, a `startpc` compare and a conditional recompile to `mov ecx,[recLUT+esi*4]; jmp [ecx+ebx*2]`. `JITCompile` recompiles the block and jumps into it. 482505d24 2009-03 “Improved block managers for EE/IOP recompilers! … replacing NULL/invalid pointer checks with a direct link to a JIT dispatcher” · 801d71f7f 2009-03 “Fixes for the new block manager optimizations… a bit more speed even”
 
 ### pcsx2-010 — Group hot lookup tables into one cache-aligned block
-Lens: memory-layout · Source: PCSX2
+Lens: memory-layout · Source: PCSX2 · Also: fmt
 Principle: Placing related hot tables as separate globals lets the linker scatter them. They can then conflict in the cache, and performance shifts with unrelated code changes. Put them in one struct aligned to a cache line, so their placement is fixed and they don't evict each other.
 Why it is faster: —
 Applies elsewhere: packet-processing lookup tables in DPDK, per-core counters padded to cache lines, interpreters keeping dispatch and register tables together.
-Watch out: —
-Seen in PCSX2: The vtlb's `pmap`, `vmap` and `RWFT[5][2][128]` handler table were moved into one `PCSX2_ALIGNED(64, MapData vtlbdata)`, and every access went through it. The commit message blames a 30% slowdown in an earlier revision on “bad cacheline coloring”. c5b366095 2009-03 “Fix for some random slowdown introduced in 815 (bad cacheline coloring caused a random 30% speed drop)”
+Watch out: Order the members by use, reach them through one base pointer and put rare variants last.
+Seen in PCSX2: The vtlb's `pmap`, `vmap` and `RWFT[5][2][128]` handler table were moved into one `PCSX2_ALIGNED(64, MapData vtlbdata)`, and every access went through it. The commit message blames a 30% slowdown in an earlier revision on “bad cacheline coloring”. c5b366095 2009-03 “Fix for some random slowdown introduced in 815 (bad cacheline coloring caused a random 30% speed drop)” • Also seen in fmt (fmt-083): 028a422eef 2026-11-16 Took over zmij, whose static data is ordered so that the values needed for a float fit in one cache line. • ffdc3fdbd9 2024-07-24 Aligned the digit-pair table so that no entry straddles a hardware boundary.
 
 ### pcsx2-011 — Inline the fast path and share out-of-line slow-path stubs
 Lens: jit-interpreters · Source: PCSX2

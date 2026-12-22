@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (16 cards)
+# Before/after examples for seastar cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -279,6 +279,23 @@ onStepDone(inner, outer):
     else:
         outer.forwardTo = inner       # later callbacks go to inner
 # the state change must be atomic
+```
+
+## seastar-103 — Pay for generic code only where it is used: compile-time and instantiation diet
+
+### Generic form
+Before:
+```text
+// header: every file that uses it compiles the body again
+generic fn format_core<CHAR>(buffer, pattern, args) { ... 500 lines ... }
+```
+After:
+```text
+// header
+generic fn format_core<CHAR>(buffer, pattern, args) { ... }
+extern template format_core<char>          // do not generate here
+// library source file, compiled once
+template format_core<char>
 ```
 
 ## seastar-106 — Batch cross-core messages so one index write publishes many items

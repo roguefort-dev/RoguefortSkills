@@ -1,4 +1,4 @@
-# Lens: concurrency (476 techniques)
+# Lens: concurrency (477 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -128,6 +128,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-082 | Pass absolute deadlines to timed waits | POSIX `pthread_cond_timedwait` takes an absolute time.
 - flycast-171 | Gate data-parallel code on the compiler's own feature macro | Enable OpenMP whenever the toolchain supports it, and guard the parallel code with the standard `_OPENMP` macro instead of a hand-maintained “no OpenMP” define.
 - flycast-198 | Bound the producer–consumer queue and drop stale frames | An unbounded queue between the emulation and render threads lets the producer run arbitrarily far ahead, which builds latency and drift.
+- fmt-093 | Hold one lock for the whole operation, and buffer when callbacks may lock | Taking a lock once around a series of small writes is cheaper than locking for each.
 - folly-111 | Pay for protection only on slots known to be occupied | When visiting each element needs an expensive step, such as a memory fence, a lock or a reference count, use an occupancy bitmap to skip empty slots first.
 - folly-114 | Read many shared values relaxed, then fence once | When scanning a set of atomics whose order among themselves is irrelevant, use relaxed loads for all and one acquire fence after the loop.
 - folly-115 | Link a run privately and publish it with one atomic operation | Before pushing items to a shared list, collect consecutive items with the same destination into a private chain.

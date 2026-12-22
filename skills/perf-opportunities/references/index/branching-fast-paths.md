@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (211 techniques)
+# Lens: branching-fast-paths (218 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -64,6 +64,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-034 | Compare and range-check floats as integers | IEEE-754 floats that are non-negative sort the same way as their bit patterns read as signed integers.
 - flycast-109 | Replace if-chains with a switch on dense keys | A long chain of equality tests runs in linear time.
 - flycast-178 | Stop the per-tick pipeline as soon as the unit goes idle | If an early stage of a per-sample pipeline can switch the unit off, skip the remaining stages for that tick.
+- fmt-026 | Test several fields for their defaults with one comparison | When a fast path requires several fields to hold their default values, transform each so that its default becomes zero and combine them with OR.
+- fmt-027 | Index a table of layouts instead of branching on the shape | When outputs differ only in where the pieces go, describe each shape by a few offsets in a table.
+- fmt-029 | Collect all rare cases behind a single test | Find one condition that is true for all ordinary inputs, and test only that on the hot path.
+- fmt-032 | Test membership in a small set with a shift and a mask | If the candidates are small integers below the word size, represent the set as a constant bit mask.
+- fmt-033 | Call the grow routine only after an inline comparison | Compare the free space with the need in line, and enter the reserve function only if it is too small.
+- fmt-036 | Peek one token ahead for the usual short form | Within a parser, check whether the next characters form the most frequent complete construct, and finish it on the spot.
+- fmt-037 | Decode variable-length items with tables of masks and shifts | Read the maximum length at once, look the actual length up from the first byte, and use it to index masks and shifts.
 - fnl-005 | Branch once on the region and evaluate only the neighbours that region needs | When the region a sample falls in decides which neighbours matter, test the region first and write each case with its own constant offsets.
 - fnl-010 | Turn a sign test into a +1/-1 factor and a mask with integer conversion | For a fraction with a known small range, truncating a shifted value to an integer gives 0 or -1.
 - folly-042 | Compare directly when a container holds at most one element | If a hash table has zero or one entries, answer a lookup by comparing with that entry and never compute the hash.
@@ -76,7 +83,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-025 | Pick a specialised small-size kernel through a table indexed by the rounded-up log2 of the size | When small inputs have several fixed-size kernels, compute the size class as ceil(log2(n)) and call through a table.
 - highway-026 | Swap exceptional values for an ordinary sentinel, count them, and restore them at the end | If a few special values, such as NaN, would need extra checks in the hot loop, replace them in a pre-pass with a normal value that ends up in a known place, and remember only how many there were.
 - highway-027 | Issue two independent lookups unconditionally when skipping the second would create a dependency | If the second of two lookups can be computed without the result of the first, do both and OR the results.
-- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf, yyjson)
+- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf, yyjson, fmt)
 - highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng, libdeflate)
 - highway-031 | Let callers declare what they know about the input and drop the special cases | Offer compile-time flags for facts such as "no subnormals", "non-negative", "at least one vector" or "padded to a full vector".
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
@@ -160,7 +167,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-160 | Fast path for the aligned, full-size case | General code that handles every offset, size and permutation is slow for the usual case.
 - ppsspp-184 | Reject or short-circuit the common trivial case first | Put the cheapest test for "nothing to do" at the top of a costly routine: fully outside the bounds, no clipping needed, lane masked off, channel unused.
 - ppsspp-202 | Canonicalize state from the actual data to reach a cheaper path | Configured state is often more general than what the data in use can produce.
-- ppsspp-205 | Cheap pre-check before the expensive path | Put an inexpensive test first that settles the common case.
+- ppsspp-205 | Cheap pre-check before the expensive path | Put an inexpensive test first that settles the common case. (also: fmt)
 - ppsspp-226 | Tighten an interpreter's dispatch loop | In an interpreter's hottest loop, every instruction counts.
 - ppsspp-268 | Route to the vectorized general path when the scalar fast path won't apply | A "fast" special-case routine is often fast only for a narrow set of states and falls back to slow per-element work otherwise.
 - ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly.
@@ -178,7 +185,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-024 | Compare only the bits a fast path consumes | If a window yields 16 or 64 mask bits but the fast path uses the first 12, mask the rest away before the comparison.
 - simdutf-025 | Special-case the removal of exactly one element | When a block contains a single unwanted element, delete it with two copies: the part before it, and the part after it shifted down by one.
 - simdutf-030 | Patch rare corrections one by one, dense ones with a whole-block select | After computing a mask of elements to correct, choose by its popcount: for a few set bits, store each correction on its own; above a threshold, blend the replacement over the entire block.
-- snes9x-006 | Use non-short-circuit boolean operators on cheap conditions | `&&` and `||` require a conditional jump per operand. (also: zstd)
+- snes9x-006 | Use non-short-circuit boolean operators on cheap conditions | `&&` and `||` require a conditional jump per operand. (also: zstd, fmt)
 - snes9x-043 | Return early on writes that change nothing | If writing a control register sets off expensive recomputation (rescheduling timers, rebuilding derived state), compare the new value with the stored one and return when they match. (also: FFmpeg)
 - snes9x-059 | Give hot, narrow access paths their own accessor | If a generic read or write routine checks for special regions (I/O, overlays), every access pays for those checks even when the address can never land there.
 - snes9x-064 | Use count-leading-zeros instead of a shift loop to normalise | Normalising a fixed-point number (shifting left until the top bit is set and counting the shifts) is a data-dependent loop.

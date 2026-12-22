@@ -8,7 +8,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-090 | Offer an opt-in coarse mode that batches fine-grained steps | When precision costs a lot and only some users need it, make it a switch.
 - ares-097 | Store a counter in the unit its hottest consumer uses | If a counter is converted on every read in a hot loop, for example multiplied by a clock ratio, store it already scaled.
 - cmsisdsp-048 | Encode long generated call sequences as a table-driven dispatch loop | When generated code would emit a long straight-line sequence of calls in a fixed order, such as a static schedule, emit an array of indices into a table of polymorphic objects and run it with a small loop.
-- dolphin-037 | Hoist expensive lookups out of hot paths | Singleton accessors, plugin registries, symbol-table lookups and OS time calls look cheap at the call site but can involve locks, maps or syscalls.
+- dolphin-037 | Hoist expensive lookups out of hot paths | Singleton accessors, plugin registries, symbol-table lookups and OS time calls look cheap at the call site but can involve locks, maps or syscalls. (also: fmt)
 - dolphin-048 | Replace a general math call with its special case | Library functions like `pow` handle arbitrary exponents with logs and exponentials.
 - dolphin-051 | Suspend redraws and narrow scans during bulk UI work | Inserting thousands of items into a visible widget can trigger a layout and repaint after each insert.
 - dolphin-079 | Make sure one-time initialization really runs only once | A "build the table if it is empty" guard that tests a table entry can fail silently when that entry is legitimately zero after the build, so the table is rebuilt on every call.

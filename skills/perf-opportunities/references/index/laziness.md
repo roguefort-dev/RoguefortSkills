@@ -1,4 +1,4 @@
-# Lens: laziness (419 techniques)
+# Lens: laziness (421 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -107,6 +107,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-186 | Fault in content by segment, tracked with a bitmap | Loading and decrypting a whole image up front makes startup proportional to image size.
 - flycast-190 | Turn on the expensive mode only when the guest actually needs it | Full address translation slows every memory access.
 - flycast-200 | Schedule polling only when the device exists, and poll less often | A periodic poll event on the emulated timeline costs time even when nothing listens.
+- fmt-012 | Copy a configuration only if this call modifies it | When a shared, parsed configuration may need per-call changes, test for that need first.
+- fmt-013 | Do not build an options object for default handling | If a request carries no options, call a function that takes none.
 - folly-014 | Do not maintain state that is about to be destroyed | In destructors and overwriting paths, leave out flushes, resets and bookkeeping whose result nobody will read.
 - folly-015 | Do not read data in the constructor | Constructing a reader should set pointers only.
 - folly-017 | Return an input unchanged when a merge has nothing to add | When combining several handles, drop empty and repeated ones first.

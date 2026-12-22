@@ -1,4 +1,4 @@
-# Lens: simd (283 techniques)
+# Lens: simd (285 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -111,6 +111,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-028 | Shade four pixels per instruction with lane masks | Evaluate interpolants as plane equations for four pixels at once (`x*ddx + y*ddy + c` in SSE registers).
 - flycast-050 | Map 4-wide math onto SIMD lanes | A 4-element dot product or a 4×4 matrix-vector multiply written as scalar code takes 16 multiplies and a chain of dependent adds.
 - flycast-157 | Use fused multiply-add when the CPU has it | One FMA instruction replaces a multiply and an add: half the instructions, one fewer register move, and one rounding step instead of two. (also: FFmpeg, PFFFT)
+- fmt-079 | Format three small fields with one multiplication | Place several small numbers in separate lanes of one wide integer.
+- fmt-080 | Jump to the next delimiter with a vectorised search | When special bytes are rare in long text, use the platform's byte search to find the next one and handle everything before it as one block.
 - folly-077 | Split text by turning each vector compare into a bitmask | Compare a whole register of characters with the delimiter, convert the result to a bitmask and emit one field for each set bit.
 - highway-068 | Partition in place with vectors by parking the ends in registers and always reading the fuller side | To partition an array in place with whole-vector stores, first hold a few blocks from both ends in registers.
 - highway-069 | Split a vector into both output sides with one permute and two overlapping full-width stores | A partition usually packs the accepted lanes for one output and the rejected lanes for the other.

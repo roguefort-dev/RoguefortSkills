@@ -1,4 +1,4 @@
-# Lens: lookup-tables (131 techniques)
+# Lens: lookup-tables (136 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
 - ffmpeg-070 | Index the lookup table directly by the natural input and size it to the reachable range | Choose the table's domain so the hot path does a plain index with no scaling, clamp or sign handling, and derive its size from the parameters at setup.
 - ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR)
-- fftw-013 | Replace a big table by two square-root-sized ones | If f(a + b) can be derived from f(a) and f(b), split the index into high and low bits and store one table for each.
+- fftw-013 | Replace a big table by two square-root-sized ones | If f(a + b) can be derived from f(a) and f(b), split the index into high and low bits and store one table for each. (also: fmt)
 - fftw-014 | Store a few coefficients and compute the rest by multiplication | When a kernel needs many powers of one base, load a logarithmic subset and form the others by products inside the kernel.
 - fftw-015 | Keep a small table of index multiples | When a kernel reads elements at many multiples of a run-time stride, precompute the products once per plan and index through the table.
 - ffx-015 | Bake per-frame random values once into a small tile | If each pixel draws its random numbers from a repeating tile, there are only as many distinct values per frame as texels in the tile.
@@ -46,6 +46,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-166 | Dispatch through per-entry function pointers instead of flag tests | Give every entry in a table (here, hardware registers) its own read and write function pointers, defaulting to a plain storage accessor or an “invalid” stub.
 - flycast-213 | Table-driven state machine with a "slow path" bit | Pack the current state and the relevant input bits into one index, and store the next state plus a "needs handling" flag in a byte table.
 - flycast-224 | Full-width opcode dispatch table and timeslice batching | With 16-bit opcodes, a 65,536-entry table of handler pointers decodes any instruction with one load.
+- fmt-018 | Fold a threshold comparison into one addition with carry | To compute a base value plus one when a number reaches a threshold, store `(base << 32) - threshold` style constants.
+- fmt-020 | Precompute complete encoded pieces for a small domain | When a value has only a few hundred possible outcomes, store the final bytes for each one, padded to a register width.
+- fmt-021 | Store a tiny lookup table inside an integer constant | A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer.
+- fmt-022 | Encode a sparse yes/no table as run lengths and exceptions | A predicate over a large domain is mostly long runs of equal answers with isolated exceptions.
+- fmt-024 | Build a sparse lookup table at compile time | When all keys are known at build time but sparse, generate an open-addressed hash table as constant data.
 - folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99". (also: yyjson)
 - highway-020 | Replace a large precombined table by a compact index table plus arithmetic | A table with one full record per slot repeats the same symbol data many times.
 - highway-021 | Compute the interval index with a small polynomial and place the interval borders accordingly | If you design the intervals yourself, choose borders that a cheap monotonic function can hit.

@@ -1,4 +1,4 @@
-# Lens: memory-layout (493 techniques)
+# Lens: memory-layout (499 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -77,7 +77,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-160 | Size lookup tables to the reachable domain and drop the bounds check | If upstream code already clamps the key range, a table sized for a wider range wastes memory and cache, and a per-lookup range test re-checks a guarantee that already holds.
 - duckstation-162 | Bulk-copy ring-buffer ranges with memcpy for trivial types | Popping N elements from a circular buffer one at a time costs a modulo and a branch per element. (also: Snes9x)
 - duckstation-179 | Size and share buffers by actual need, not worst case | Buffers sized for the largest possible configuration, and multiplied across N history slots, waste a lot of memory. (also: Aeron, NATS, Flycast, FFmpeg)
-- duckstation-198 | Make unused template members take zero bytes | When a field exists only in some instantiations, an empty placeholder type still takes at least one byte and its alignment padding, which bloats every object. (also: Seastar)
+- duckstation-198 | Make unused template members take zero bytes | When a field exists only in some instantiations, an empty placeholder type still takes at least one byte and its alignment padding, which bloats every object. (also: Seastar, fmt)
 - duckstation-200 | Store data in the format the consumer can use as-is | If the destination can accept the source's bit layout directly, choose that format. (also: mGBA, Snes9x, Dolphin)
 - duckstation-218 | Map only the hot alias of a mirrored memory region | Mapping every mirror of a region with the MMU makes all of them fast, but each protection change then needs one `mprotect` per mirror.
 - duckstation-227 | Make hot singletons static objects, not heap pointers | A global `unique_ptr<T>` costs an extra dependent load on every access and can't be resolved at link time.
@@ -144,6 +144,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-177 | Port the virtual-memory fast path to a constrained OS | Mapping guest memory into one reserved host range lets generated code access it with a single base+offset load.
 - flycast-208 | Tag the page table's pointer bits with a handler id or mirror shift | Base pointers aligned to 256 bytes leave their low bits free.
 - flycast-217 | Invalidate cached conversions by page write faults, and evict by age | Re-hashing every texture each frame is too slow.
+- fmt-082 | Leave the gap while writing instead of shifting afterwards | If a separator has to go inside a sequence, produce the part behind it, then the separator, then the part before it.
+- fmt-084 | Pack the type tags of a short list into one integer | If a list has few elements and each tag needs only a few bits, store all tags in a single integer constant.
+- fmt-085 | Keep rare metadata in a hidden slot before the array | If only a few arrays need extra data, reserve one element in front of the first one and set a flag.
+- fmt-087 | Carry a very short string and its length in one integer | A string of up to three bytes fits in a 32-bit integer together with its length in the top byte.
+- fmt-088 | Write to one buffer type and adapt destinations at the edges | Let the core produce into contiguous memory only.
+- fmt-089 | Recognise a wrapped container and append in bulk | A generic element-by-element output often hides a contiguous container.
 - fnl-015 | Store small vector tables as flat number arrays indexed by a masked hash | Keep a table of 2- or 3-component vectors as one flat array with the row size rounded up to a power of two.
 - folly-080 | Keep values in a dense array and hash only small indices to them | Put entries in a contiguous array and let the hash slots hold 32-bit positions in it.
 - folly-082 | Copy the whole fixed block instead of each live element | If elements can be copied as raw bytes and the storage is small or has the same capacity, copy the complete block.
@@ -264,7 +270,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-026 | Store intermediates at the consumer's precision | If the final consumer only needs N bits, buffer at N bits.
 - mgba-041 | Take the instrumented path only when instrumentation is on, and use arrays, not lists | Choose a per-step slow path only when a hook could fire.
 - mgba-045 | Fewer specialised handlers can beat more: mind the I-cache | Over-specialising, such as one function per constant operand, inflates code size. (also: ares)
-- mgba-047 | Explicit shift/mask flags instead of compiler bitfields | Pack related booleans into one integer with generated inline get and set helpers.
+- mgba-047 | Explicit shift/mask flags instead of compiler bitfields | Pack related booleans into one integer with generated inline get and set helpers. (also: fmt)
 - mgba-075 | Cache a range-keyed dispatch decision behind a swappable fast path | When an expensive decode (address map, route table) gives the same answer across a range, cache the target pointer together with the range bounds.
 - mgba-088 | Index by byte offset when you already have one | Writing `((T*)base)[off >> k]` shifts right only for the hardware to scale back left.
 - mgba-111 | Overwrite the whole word instead of updating packed fields | Setting individual bitfields compiles to load-old-word, mask, OR, store.
@@ -299,7 +305,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-045 | Audit the per-connection memory of library defaults | Libraries can quietly allocate large state for each session for features you never use.
 - opus-097 | Store identical lookup-table rows once and index into them | When generated or computed tables contain many identical rows, emit each distinct row once, trimmed to its useful length and stored in the narrowest type, and use a small index of offsets or aliases.
 - opus-101 | Align small two-field structs so they load in one access | Give a struct of two 16-bit fields 4-byte alignment so a 32-bit CPU can load or store it with one word access.
-- pcsx2-010 | Group hot lookup tables into one cache-aligned block | Placing related hot tables as separate globals lets the linker scatter them.
+- pcsx2-010 | Group hot lookup tables into one cache-aligned block | Placing related hot tables as separate globals lets the linker scatter them. (also: fmt)
 - pcsx2-014 | Store entries by value in a sorted array and binary-search it | A vector of pointers to separately allocated records costs a pointer chase and a likely cache miss per comparison.
 - pcsx2-022 | Deduplicate constants in a pool using a small hash | Appending a fresh copy of every constant that generated code references fills the constant area quickly and forces resets.
 - pcsx2-023 | On reset, clear only what is actually stale | A reset routine that wipes every buffer, including large regions that are rebuilt or never read before being overwritten, turns each reset into a visible stall.

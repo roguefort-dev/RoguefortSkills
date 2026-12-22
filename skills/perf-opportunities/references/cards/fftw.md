@@ -83,12 +83,12 @@ Watch out: The registry needs a lock if objects are activated from several threa
 Seen in FFTW: 4d3d49e4 2002-07-13 Shared the tables of the prime-size algorithm between plans by integer key. • c1c28b63 2002-07-21 Allowed a table to be shared by plans that need fewer rows of it. • bc377e92 2004-03-22 Ignored a field that some table kinds do not use when comparing keys.
 
 ### fftw-013 — Replace a big table by two square-root-sized ones
-Lens: lookup-tables · Source: FFTW
+Lens: lookup-tables · Source: FFTW · Also: fmt
 Principle: If f(a + b) can be derived from f(a) and f(b), split the index into high and low bits and store one table for each. Combine the two entries with one operation.
 Why it is faster: Storage and set-up drop from n entries to about two times the square root of n, so both tables fit in L1. Each lookup costs one extra combine step, here a complex multiplication, and one rounding.
 Applies elsewhere: Web / backend: Split a large id-to-offset map into page and slot tables. • Native / systems: Modular exponentiation with fixed bases, CRC combine tables. • Audio / DSP / graphics: Phasor generation for long transforms and chirps. • Embedded: Fine sine from a coarse and a fine table in little flash.
-Watch out: The combine step adds rounding error. Hold the tables in higher precision than the result.
-Seen in FFTW: 9bc90955 2003-05-15 Used two smaller coefficient tables in the general twiddle step. • de2f6ff5 2005-12-21 Added a faster coefficient generator. • 3c4889a0 2006-01-03 Used the square-root-sized table when internal precision exceeds that of the data, so that no accuracy is lost, and direct sine and cosine otherwise.
+Watch out: The combine step adds rounding error. Hold the tables in higher precision than the result. For rounded table values, compare every recovered entry with the true value at build time.
+Seen in FFTW: 9bc90955 2003-05-15 Used two smaller coefficient tables in the general twiddle step. • de2f6ff5 2005-12-21 Added a faster coefficient generator. • 3c4889a0 2006-01-03 Used the square-root-sized table when internal precision exceeds that of the data, so that no accuracy is lost, and direct sine and cosine otherwise. • Also seen in fmt (fmt-019): 2768af2388 2018-04-29 Kept only every eighth cached power of ten for the shortest-float algorithm. • 0c8ffe9b0f 2020-09-18 Offered a compressed cache in which entries are recovered with a ratio of 27, next to the full table. • 1882a7a2c1 2022-01-12 Chose a rounding for the cache under which the separate table of recovery errors became unnecessary. • a731c73fd5 2025-11-23 Made the full table the default unless size is optimised; the changelog gives roughly 10 to 25% faster float formatting and 22.07 ns against 29.55 ns per value in its benchmark.
 
 ### fftw-014 — Store a few coefficients and compute the rest by multiplication
 Lens: lookup-tables · Source: FFTW

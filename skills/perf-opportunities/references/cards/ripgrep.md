@@ -219,12 +219,12 @@ Watch out: With keys of many lengths the mask fills up and the test never reject
 Seen in ripgrep: 1752fb78f1 2026-10-23 Added the mask to literal glob tables: warm replay of real path sets improved 9–14% and serial walks of one tree 3.6–5.1%, while one parallel walk was 3.5% slower and building one rule went from 379 to 387 ns.
 
 ### ripgrep-033 — Format integers backwards into a fixed stack buffer
-Lens: cpu-microopt · Source: ripgrep · Also: Folly
+Lens: cpu-microopt · Source: ripgrep · Also: Folly, fmt
 Principle: The decimal length of a bounded integer is bounded, so a small stack array suffices. Fill it from the last position and return the used slice.
 Why it is faster: Digits emerge least significant first, so filling backwards needs neither a reversal nor a digit count. It bypasses generic formatting machinery and heap allocation, which matters when a number is printed on every line.
 Applies elsewhere: Web / backend: Serialise numeric ids in a hot JSON encoder. • Native / systems: Write timestamps and counters in a logger without the format machinery. • Audio / DSP / graphics: Update on-screen numeric meters without allocating on the UI thread. • Embedded: Print integers over a UART without linking the full formatted-print library.
 Watch out: Size the buffer for the full type range and handle zero with a do-while shape. Signed values need the sign and the minimum value treated separately. Do not reserve for a single number; the append already knows the exact length.
-Seen in ripgrep: 1659fb9b43 2023-09-30 Hand-rolled the decimal formatting for line numbers, columns and offsets in the printer. • Also seen in Folly (folly-110): d51ca1761c 2016-06-23 Appended by pointer and length rather than by an iterator pair; one 64-bit test went from 228 to 211 ns. • 27d52d0f1a 2026-11-16 Skipped the reserve for single numbers, because it counted digits that formatting counts again.
+Seen in ripgrep: 1659fb9b43 2023-09-30 Hand-rolled the decimal formatting for line numbers, columns and offsets in the printer. • Also seen in Folly (folly-110): d51ca1761c 2016-06-23 Appended by pointer and length rather than by an iterator pair; one 64-bit test went from 228 to 211 ns. • 27d52d0f1a 2026-11-16 Skipped the reserve for single numbers, because it counted digits that formatting counts again. • Also seen in fmt (fmt-001): 65d47e5e09 2013-09-09 Added a stand-alone integer formatter whose object holds the buffer and exposes the position of the first character. • 58fcf0c0da 2015-08-05 Simplified the writer to a single pointer that is decremented before each store. • 1f8f5450b5 2020-06-14 Made the digit writer return both ends, so that a caller with an oversized buffer does not need the exact count.
 
 ### ripgrep-034 — Compile out result details nobody reads
 Lens: compiler-build · Source: ripgrep · Also: RE2

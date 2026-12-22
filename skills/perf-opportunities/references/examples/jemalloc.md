@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (36 cards)
+# Before/after examples for jemalloc cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -562,6 +562,29 @@ noinline alloc_slow(size, throws):
   if slot == NULL and throws:
     return call_handler(size)
   return slot
+```
+
+## jemalloc-063 — Force-inline every layer of the hot call chain
+
+### Generic form
+Before:
+```text
+fn generate(value, handler):         // called through handler pointers
+    ...
+    handler.on_digit(d)
+fn pack(a, rest...):                 // recursion blocks inlining
+    return tag_of(a) | (pack(rest...) << 4)
+```
+After:
+```text
+always_inline fn generate(value, handler):
+    ...
+    handler.on_digit(d)              // body merged into the caller
+always_inline fn pack(args...):
+    result = 0; shift = 0
+    for a in args:                   // expanded at compile time
+        result |= tag_of(a) << shift; shift += 4
+    return result
 ```
 
 ## jemalloc-065 — Merge adjacent tests into one comparison

@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (70 cards)
+# Before/after examples for ppsspp cards (71 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -1400,6 +1400,21 @@ begin_pass(color, depth,
            load = { color: CLEAR, depth: CLEAR })
 draw_scene()
 end_pass(store = { color: KEEP, depth: DISCARD })
+```
+
+## ppsspp-205 — Cheap pre-check before the expensive path
+
+### Generic form
+Before:
+```text
+if cp < 0x20 or cp == 0x7f or cp == '"' or cp == '\\': return true
+return not is_printable(cp)          // also runs for plain letters
+```
+After:
+```text
+if cp < 0x80:
+    return cp < 0x20 or cp == 0x7f or cp == '"' or cp == '\\'
+return not is_printable(cp)
 ```
 
 ## ppsspp-213 — Flat hash tables and cheap hashes for small keys

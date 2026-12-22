@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (21 cards)
+# Before/after examples for flycast cards (22 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -416,6 +416,22 @@ function read(f, addr):                      // the size is a multiple of the 16
     return f.image[addr]
 // 1 MB image: 9-13x when 1% of it is touched, 3.4-4x at 10%
 // loses when all of it is touched (0.5-0.56x with 2,000 reads); then load eagerly or in the background
+```
+
+## flycast-203 — Move heavy implementations out of widely included headers
+
+### Generic form
+Before:
+```text
+// format.h: interface, implementation, ranges, dates, dynamic arguments
+include "format.h"                   // in every file that logs a line
+```
+After:
+```text
+// base.h:   print declarations, argument packing, compile-time checks
+// format.h: includes base.h, adds the implementation
+// args.h, ranges.h, chrono.h: rarely needed parts
+include "base.h"                     // files that only print
 ```
 
 ## flycast-215 — Specialise the parser per record type and continue through a function pointer

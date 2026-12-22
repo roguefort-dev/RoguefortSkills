@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (34 cards)
+# Before/after examples for simdjson cards (35 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -300,6 +300,24 @@ After:
 for i in 0..n:                    // one vector step per 16+ lanes
     c = in[i]
     member[i] = (HI[c >> 4] & LO[c & 15]) != 0
+```
+
+## simdjson-041 — Move constant work to compile time: paths, keys and fixed output fragments
+
+### Generic form
+Before:
+```text
+fn render(pattern, args):
+    for piece in parse(pattern):         // parsed on every call
+        write piece or matching argument
+```
+After:
+```text
+const PROGRAM = compile("x={} y={}")     // at build time or once
+//  = [text("x="), arg(0), text(" y="), arg(1)]
+fn render(args):
+    for op in PROGRAM:                   // unrolled when constant
+        op.run(out, args)
 ```
 
 ## simdjson-044 — Write a fixed batch unconditionally and advance by the true count

@@ -1,4 +1,4 @@
-# Lens: algorithms (693 techniques)
+# Lens: algorithms (701 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -73,7 +73,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-303 | Store contiguous runs as intervals, not individual elements | If a set mostly consists of contiguous runs, store it as a sorted map of [from, to) intervals.
 - dolphin-323 | Classify by decoded fields, not by comparing names | If a classification can be made from integer fields, test those fields directly instead of comparing strings such as mnemonics or type names, which costs a call and a byte loop per check.
 - dolphin-325 | Binary-heap event queue on a plain vector, with a countdown "slice" until the next event | Keep scheduled events in a vector managed as a min-heap: insertion and pop-min are O(log n), and the vector can still be serialised or edited arbitrarily. (also: ares)
-- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached)
+- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt)
 - duckdb-003 | Hunt down hidden quadratic and exponential behavior | Backtracking matchers, repeated insert-in-the-middle, recursive rewriters and pairwise graph scans are fine on small inputs and catastrophic on large ones.
 - duckdb-004 | Choose the sort algorithm by key shape, size and presortedness | No single sort wins everywhere. Radix sort is best for short fixed-width keys, insertion sort for tiny buckets, branchless pdqsort for tie-heavy or long keys, and run detection for presorted input. A k-way… (also: PostgreSQL)
 - duckdb-005 | Encode composite keys into one byte-comparable string | Transform each ordering column (null flag, sign-flipped big-endian integers, string prefixes, direction) so that comparing the concatenated bytes with `memcmp` gives the correct multi-column order.
@@ -172,6 +172,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-121 | Use the expensive algorithm only when the input needs it | Exact per-element ordering is costly. When metadata says the order is already defined, fall back to the cheap path. A coarser, cheaper option can also be offered as a tradeoff against accuracy.
 - flycast-146 | Do shared work once in the producer, not in every consumer | If several back ends each sort or reorganize the same input, move that step into the common stage that builds the data and store the result there.
 - flycast-149 | Hoist per-state decoding out of per-item loops | If a value derived from state (an unpacked color, a decoded flag) changes only when the state changes, compute it at that moment and keep the result.
+- fmt-002 | Replace arbitrary-precision arithmetic with a bounded fixed-point computation | Work out how many bits an exact or provably sufficient answer needs in the worst case.
+- fmt-003 | Try a cheap approximation that knows when it may be wrong | Compute with limited precision and carry an error bound.
+- fmt-004 | Remove a large factor first, then continue in a narrower type | When repeated steps strip factors from a number, test for one large power first.
+- fmt-005 | Stop computing where the input holds no more information | Find the largest amount of output that can differ from a constant, and compute only that much.
+- fmt-006 | Compute a power by squaring and take out the factors of two | Exponentiation by squaring needs a number of multiplications proportional to the bit length of the exponent.
+- fmt-007 | Measure output by counting instead of producing it | When only the length is needed, run the same producer with a sink that counts and discards.
+- fmt-008 | Copy runs between special characters as blocks | When most characters pass through unchanged, search for the next one that needs treatment and copy everything before it in one step.
+- fmt-010 | Collect all needed results in a single pass | When several properties of the same data are needed, compute them in one traversal.
 - fnl-001 | Replace chained random-table reads by one multiply-and-mix hash | A seeded hash of integer coordinates can come from combining pre-multiplied coordinates and applying a multiplication, rather than from nested reads of a shuffled byte table.
 - folly-001 | Count displaced keys per bucket instead of leaving tombstones | In an open-addressed table, keep in each bucket group a small saturating count of the keys that wanted it but were placed further along.
 - folly-002 | Skip the duplicate check when the caller already knows the key is new | Offer an insert variant for callers that have proved the key absent, such as when copying a table or right after a failed lookup.
@@ -315,7 +323,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memchr-004 | Track how much a prefilter skips and turn it off when it stops paying | A prefilter is a bet that candidates are rare.
 - memchr-005 | Split the pattern at a critical position to get linear search with constant memory | Compare the right part of the pattern first, then the left.
 - memchr-006 | Skip a whole window when its last element cannot be in the pattern | Summarise the pattern as a 64-bit set indexed by the low six bits of each byte.
-- memchr-007 | Use the algorithm with the cheapest set-up when the input is tiny | Choose by input size before building anything. (also: libdeflate)
+- memchr-007 | Use the algorithm with the cheapest set-up when the input is tiny | Choose by input size before building anything. (also: libdeflate, fmt)
 - memchr-008 | Compare windows by a rolling hash whose base is two | Keep a hash of the current window and update it as the window moves: remove the outgoing element, double, add the incoming one.
 - memchr-009 | Run a pattern automaton as bits in one integer | Give every pattern position one bit. A 256-entry table holds, for each byte, the positions where it does not fit. Each text byte then updates all partial matches at once with one OR and one shift.
 - mesen2-025 | Hash map lookup behind a coarse bitmap filter | A linear scan of a rule list on every memory access grows with the number of rules.
@@ -626,7 +634,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-009 | Drive recursive and best-first evaluation from a work queue | Evaluate fixpoints breadth-first from one FIFO queue instead of copying "current" and "next" tables each round.
 - sqlite-010 | Edit in place with the minimum movement | When a structure changes a little, change only that part.
 - sqlite-011 | Shape linked structures for the dominant operations | Keep data only on leaves so interior nodes have high fanout.
-- sqlite-012 | Shortcut trivial, degenerate and no-op inputs before the general algorithm | Test for the empty, the unchanged and the most common simple argument first, and answer those directly. (also: simdjson, DuckDB)
+- sqlite-012 | Shortcut trivial, degenerate and no-op inputs before the general algorithm | Test for the empty, the unchanged and the most common simple argument first, and answer those directly. (also: simdjson, DuckDB, fmt)
 - sqlite-013 | Prune tree walks that cannot find anything | Mark nodes that cannot contain what a walker looks for (leaves, node kinds that cannot yield the property), and return "prune" as soon as a subtree's answer is known.
 - sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx)
 - sqlite-015 | Step forward a bounded number of times, then fall back to a seek | When the next target is probably only a few entries ahead, step forward linearly. (also: RocksDB)
@@ -655,7 +663,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-004 | Match the hash function to the threat model and the table | For in-memory tables where adversarial collisions are not the concern, use a fast non-cryptographic hash, and pick the table size or index mapping so the hash's weak bits do not decide the bucket.
 - varnish-005 | Indexed binary heap for deadlines, with in-place re-keying | Keep deadlines in a binary min-heap and store each element's heap index inside the element, so peek is O(1) and insert, delete and re-key of an arbitrary element are O(log n) without searching.
 - varnish-006 | Lay out an implicit tree so each walk touches few pages | A classic implicit heap puts children at 2i and 2i+1, so every level of a sift lands on a new memory page.
-- varnish-012 | Normalize large rule sets, then match by binary search over a sorted table | Before compiling a rule list, drop rules contained in broader ones and merge adjacent ones; for very large sets, emit non-overlapping entries as a sorted table searched by binary search instead of generating…
+- varnish-012 | Normalize large rule sets, then match by binary search over a sorted table | Before compiling a rule list, drop rules contained in broader ones and merge adjacent ones; for very large sets, emit non-overlapping entries as a sorted table searched by binary search instead of generating… (also: fmt)
 - varnish-013 | Build a temporary index only for a bulk phase | If a structure is ideal for steady state but terrible for a bulk pattern (many keyed lookups into an ordered list), overlay an auxiliary index that exists only during the bulk phase and only supplies a…
 - varnish-014 | Two indexes for two access patterns | One structure keyed by a mutable value (a count) cannot also find entries by identity.
 - varnish-018 | Order linear lists so scans hit usable entries first | If a list must be scanned linearly, arrange it so likely matches are near the head: move active entries to the front, park in-progress entries at the tail, and keep it sorted so a search can stop early.

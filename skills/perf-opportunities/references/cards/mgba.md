@@ -315,12 +315,12 @@ Watch out: —
 Seen in mGBA: `struct ARMMemory` went from five typed load callbacks to `load32/16/8`, all returning `uint32_t`. Handlers apply `ARM_SXT_8/16` themselves. This was mostly an API cleanup, with a modest performance effect. 6d18b9aea 2015-01 “GBA Memory: Simplify memory API and use fixed bus width”
 
 ### mgba-047 — Explicit shift/mask flags instead of compiler bitfields
-Lens: memory-layout · Source: mGBA
+Lens: memory-layout · Source: mGBA · Also: fmt
 Principle: Pack related booleans into one integer with generated inline get and set helpers. The layout is explicit and endian-safe, and many flags can be read or written with a single word access instead of compiler-dependent read-modify-write code.
 Why it is faster: —
 Applies elsewhere: a feature-flag bitset in a `Uint32Array`; register access macros in embedded HALs.
-Watch out: —
-Seen in mGBA: Unions of `unsigned p0:1` fields were replaced by `DECL_BITFIELD`/`DECL_BITS` accessors (`RTCCommandDataGetCommand`, `GBATimerFlagsIsEnable`) and a `pinState & mask` word. The savestate audio flags were packed into one word read with a single `LOAD_32`. Portability was the main motive. f80406efb 2015-03 “GBA: Replace RTC bitpacked structs with bitfields” · dd17c6f8b 2015-03 “GBA: Eliminate bitpacked struct for GPIO devices” · 576ba689f 2015-10 “GBA: Bitfield-ize GBATimer flags” · 2b655a146 2015-10 “GBA Audio: Bitfield-ize audio and use LOAD_32” • Also seen in mGBA (mgba-225): `DECL_BITFIELD`/`DECL_BITS` generate `static inline` `Is/Get/Set/Fill/Clear` functions from `EXT_BITS`/`INS_BITS`. current code: include/mgba-util/common.h
+Watch out: Small enumerations and short fields fit the same word, and one compare then tests the whole record.
+Seen in mGBA: Unions of `unsigned p0:1` fields were replaced by `DECL_BITFIELD`/`DECL_BITS` accessors (`RTCCommandDataGetCommand`, `GBATimerFlagsIsEnable`) and a `pinState & mask` word. The savestate audio flags were packed into one word read with a single `LOAD_32`. Portability was the main motive. f80406efb 2015-03 “GBA: Replace RTC bitpacked structs with bitfields” · dd17c6f8b 2015-03 “GBA: Eliminate bitpacked struct for GPIO devices” · 576ba689f 2015-10 “GBA: Bitfield-ize GBATimer flags” · 2b655a146 2015-10 “GBA Audio: Bitfield-ize audio and use LOAD_32” • Also seen in mGBA (mgba-225): `DECL_BITFIELD`/`DECL_BITS` generate `static inline` `Is/Get/Set/Fill/Clear` functions from `EXT_BITS`/`INS_BITS`. current code: include/mgba-util/common.h • Also seen in fmt (fmt-086): 50a8c3e9bf 2024-08-10 Moved the format specification into one packed data word with accessor functions. • b906c321f0 2024-08-11 Removed the remaining bit-fields from it. • 01914f0389 2025-01-12 Used `unsigned` rather than `size_t` for the small internal quantities.
 
 ### mgba-048 — Cheapest decisive test first; clamp rare limits after the loop
 Lens: branching-fast-paths · Source: mGBA

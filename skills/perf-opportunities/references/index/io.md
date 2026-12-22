@@ -1,4 +1,4 @@
-# Lens: io (336 techniques)
+# Lens: io (338 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -103,6 +103,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-194 | Point existing file code at a memory stream | When a serialiser already writes to a `FILE*`, the fastest way to keep a snapshot in RAM is to give it a memory-backed `FILE*`.
 - flycast-196 | Load previews asynchronously and cap their resolution | Thumbnails only need to be thumbnail-sized.
 - flycast-201 | Send as soon as data arrives, and replace timer polling with posted work | Holding output until a frame delimiter appears, or draining a queue on a timer, adds latency equal to the wait.
+- fmt-094 | Use an unsynchronised, larger buffer for output with one owner | Standard streams lock on every call and use small buffers.
+- fmt-097 | Give a stream interface your own buffer rather than a string stream | When a library insists on writing to its stream type, supply a minimal sink that appends to the buffer you already have.
 - folly-150 | Cache the writable range instead of walking to it | A writer that appends small values should hold the current position and end of the writable tail itself.
 - folly-151 | Read from chained buffers through a flat current-segment window | A cursor over chained buffers should hold only the current segment's position and end.
 - folly-152 | Give decoders the size they need and stop when it is exceeded | If the output size is known, decode in one call into a buffer of that size.
@@ -249,7 +251,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-190 | Spread I/O across frames with a time budget and a loader thread | Loading assets on demand inside a frame causes hitches.
 - ppsspp-206 | Defer metadata queries until a caller needs the answer | Opening a file does not mean the caller will ask for its size or start sector.
 - ppsspp-208 | Touch only the bytes the answer needs | Many questions about a file can be answered without reading or rewriting it.
-- redis-153 | Buffer in user space so you make one syscall per block, not per field | A producer or consumer that works in tiny pieces (fields, headers, single values) should go through a user-space buffer, with a syscall only when the buffer is full or at an explicit flush. (also: ares, curl, FFTW, mGBA, FFmpeg, dav1d)
+- redis-153 | Buffer in user space so you make one syscall per block, not per field | A producer or consumer that works in tiny pieces (fields, headers, single values) should go through a user-space buffer, with a syscall only when the buffer is full or at an explicit flush. (also: ares, curl, FFTW, mGBA, FFmpeg, dav1d, fmt)
 - redis-154 | Use a readiness event loop indexed by fd, on the best poller the OS offers | Keep per-fd event slots in an array indexed by the descriptor so registration is O(1), and use a poller whose cost scales with ready descriptors (epoll, kqueue, event ports) rather than all watched descriptors.
 - redis-156 | Gather scattered buffers into one syscall (writev) | When output is spread over several buffers (header, static buffer, list of chunks), pass them all to one scatter-gather call instead of one write per buffer or copying them together first. (also: H2O, Varnish, Kafka, Netty, Tokio)
 - redis-157 | Read straight into the parse buffer, and adopt big payloads without copying | Read from the socket directly into the growable buffer the parser uses, not into a stack buffer that is then appended.

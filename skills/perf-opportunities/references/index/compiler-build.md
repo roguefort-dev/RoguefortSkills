@@ -1,16 +1,16 @@
-# Lens: compiler-build (233 techniques)
+# Lens: compiler-build (241 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-067 | Compile the slow paths once and describe each type with a small table of facts | Generic containers get a full copy of every function for each element type.
-- abseil-068 | Convert arguments to one canonical type before entering generic code | Generic functions called with a string object, a C string and a view are compiled three times although they do the same thing.
+- abseil-068 | Convert arguments to one canonical type before entering generic code | Generic functions called with a string object, a C string and a view are compiled three times although they do the same thing. (also: fmt)
 - abseil-071 | Pick the mask type whose width has the instruction you want | A 16-lane compare yields 16 bits, but storing it in a 16-bit integer can cost extra conversions, and useful instructions such as "clear lowest set bit" exist only for 32 and 64 bits.
 - abseil-073 | Check that outlining a slow path does not cost the fast path | Moving rare code out of an inlined function helps when the call can be the last action.
 - abseil-077 | Let inline assembly accept memory operands | When an instruction is wrapped in inline assembly, describe its operand as memory instead of a register holding an address.
 - abseil-078 | Do not emit clean-up for states that cannot occur | After an early return on error, the remaining code knows the result is good.
-- abseil-079 | Move instructions from the call site into the callee | When a macro or helper is used in thousands of places, count the instructions per use.
+- abseil-079 | Move instructions from the call site into the callee | When a macro or helper is used in thousands of places, count the instructions per use. (also: fmt)
 - abseil-080 | Identify a type by the address of a static object | Give each type one static byte and use its address as identity.
 - ares-010 | Generate fast and exact variants from one description | Describe the behavior once in a small DSL and generate both a coarse version and a fine-grained version from it.
 - ares-021 | Remove type-erased callbacks from hot paths | A `std::function`-style member is checked and then called indirectly on every use, and the compiler can't inline it.
@@ -35,7 +35,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one. (also: melonDS)
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
 - dolphin-159 | Let liveness drive register-cache spills and loads | A register allocator that knows which values are still needed can write a dead value back once, at its last use, rather than at every branch.
-- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly)
+- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt)
 - dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse. (also: FidelityFX, xxHash, LZ4, yyjson)
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant. (also: speexdsp)
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly. (also: Folly)
@@ -92,16 +92,24 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-164 | Make fixed values visible as compile-time constants | An option that can no longer change, or a pointer to a fixed address, still costs a load and a test on every use if it is stored as a mutable global.
 - flycast-165 | Specialize on access width with templates, not a runtime size argument | A handler that takes `u32 sz` and branches on 1/2/4 pays that switch on every call, and it can't return a correctly typed value.
 - flycast-173 | Compile translation units in parallel | MSVC compiles a project's source files one at a time unless you pass `/MP`.
-- flycast-203 | Move heavy implementations out of widely included headers | Code defined in a header is re-parsed and re-instantiated by every file that includes it.
+- flycast-203 | Move heavy implementations out of widely included headers | Code defined in a header is re-parsed and re-instantiated by every file that includes it. (also: fmt)
 - flycast-204 | Let the build tool run compiler processes across projects in parallel | The compiler's per-file parallelism (`/MP`) stops at project boundaries.
 - flycast-215 | Specialise the parser per record type and continue through a function pointer | Use template parameters for the record layout so each vertex format compiles to straight-line code.
+- fmt-060 | Erase argument types at the call and keep one shared worker | Let the generic function do nothing but turn its arguments into a uniform array of tagged values.
+- fmt-062 | Store one function pointer instead of a virtual interface | If an abstraction has a single overridable operation that is rarely called, keep its address as a plain field.
+- fmt-064 | Validate constant input at compile time | Patterns, queries and schemas that are literals in the source can be checked by the compiler.
+- fmt-069 | Write hot headers so that unoptimised builds stay small | Debug builds translate every abstraction literally.
+- fmt-072 | Replace a heavy dependency by the few lines you need | Measure what each included header costs.
+- fmt-073 | Refer to a heavy optional type through an opaque pointer | If an interface only passes a rarely used, expensive type along, store an untyped pointer to it.
+- fmt-075 | Merge call sites that differ only in data | If several branches end in the same expensive generic call with different arguments, compute the arguments in the branches and call once at the end.
+- fmt-076 | Keep the names of generic instantiations short | Full type names, including all template parameters, end up in the symbol table.
 - fnl-014 | Mark tiny hot helpers for inlining and heavy bodies for full optimisation | In a runtime that compiles on the fly, hints tell the compiler to inline small leaf functions and to skip the quick low-quality tier for long numeric ones.
 - highway-060 | Share one compiled implementation among key types by mapping them to one unsigned form | Signed integers, enums and pointers can be mapped to unsigned integers in an order-preserving way: flip the sign bit, or do nothing.
 - highway-061 | Choose between a tree and a chain according to the number of registers | Tree-shaped reductions have low latency but keep many intermediate values alive.
 - highway-063 | Compile an additional version in which a run-time size is a constant | If hardware or data has a size that varies in theory but takes one or two values in practice, build a separate version for them with the size as a compile-time constant.
 - highway-064 | Phrase the cold path differently so that the compiler does not move its work into the hot loop | If the rare branch recomputes an expression that the loop condition also uses, the compiler may compute it once, up front, and block a better combined instruction. (also: yyjson)
 - highway-065 | Let rarely called slow paths save registers themselves so that the fast path does not have to | Mark cold functions with a calling convention in which the callee saves nearly all registers. (also: Abseil)
-- highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil)
+- highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil, fmt)
 - jpegturbo-049 | Determine the word size in the build system and verify that the fast path is compiled in | Code paths chosen by preprocessor macros fall back silently if a macro is missing on a platform.
 - kfr-033 | Search for the shortest instruction sequence at build time | When a fixed transformation must be composed of a small set of cheap primitives, let a build-time search find the minimum chain.
 - libdeflate-052 | Move the hot loop into its own function that is never inlined | Put the performance-critical loop in a separate function that receives only what it needs, and pass rarely used state through a small context struct.
@@ -202,7 +210,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-099 | Let nested coroutine frames live inside the caller (heap allocation elision) | When a callee coroutine is awaited immediately and finishes before the caller resumes, place its frame inside the caller's frame instead of on the heap.
 - seastar-100 | Amortize producer/consumer switches: buffered generators and direct transfer | Let a generator fill a small fixed buffer and suspend only when it is full; when no preemption is pending, transfer control directly to the other coroutine instead of through the scheduler.
 - seastar-101 | Count the moves in generic plumbing | In template glue that every async call expands, construct values in their final place, return references to internal state, move the user's callable exactly once, and keep function shapes simple enough for…
-- seastar-103 | Pay for generic code only where it is used: compile-time and instantiation diet | Instantiate only what is used (`if constexpr`, class templates instead of local classes), avoid recursive metaprogramming, instantiate common specializations once, collapse unused parameters, and convert to a…
+- seastar-103 | Pay for generic code only where it is used: compile-time and instantiation diet | Instantiate only what is used (`if constexpr`, class templates instead of local classes), avoid recursive metaprogramming, instantiate common specializations once, collapse unused parameters, and convert to a… (also: fmt)
 - seastar-104 | Shrink dependency fan-out: header diet and no static constructors | Keep widely included headers small: move heavy or rarely used inline code out of line, split monolithic utility headers, drop redundant includes and avoid static initializers in library code.
 - simdutf-041 | Generate the trusting variant from the checking kernel by a compile-time flag | If callers can promise valid input, instantiate the same kernel with the checks removed at compile time. (also: yyjson)
 - simdutf-042 | Drop run-time dispatch when the build already decides the answer | If the compile target guarantees a feature level, or only one implementation is compiled in, call it directly.
@@ -214,12 +222,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-040 | Enable link-time / whole-program optimization | Without LTO the compiler cannot inline or specialize across source files, so hot calls between modules (CPU core to memory map, renderer to PPU) remain real calls. (also: ares, mGBA)
 - snes9x-041 | Choose optimization levels per compiler, and keep the safe ones | The same flag means different things on different compilers.
 - snes9x-062 | Don't std::move a local return value | Writing `return std::move(local);` prevents named return value optimization, so the compiler must move-construct instead of building the object directly in the caller's slot.
-- snes9x-065 | Make local lookup tables static const | A `const` array declared inside a function without `static` has automatic storage. (also: Highway)
+- snes9x-065 | Make local lookup tables static const | A `const` array declared inside a function without `static` has automatic storage. (also: Highway, fmt)
 - snes9x-092 | Replace a huge unrolled switch with compact rules, then force inlining | Thousands of lines of generated case code blow out the instruction cache.
 - snes9x-118 | Compile one source file twice with renamed symbols | To run two instances of the same engine against different state, include the implementation twice, with macros that rename its globals and entry points the second time.
 - snes9x-124 | Policy templates for pixel kernels, picked once per batch | Express each kernel variant as a template combining small policy types (blend op × pixel plotter × tile walker). (also: Highway)
 - snes9x-150 | Paste opcode bodies into one switch, build as one unit | Put all opcode cases in a single `switch` by including generated fragment files, and compile the component's sources as one translation unit.
-- tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly)
+- tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt)
 - tokio-061 | Make type-dependent branches compile-time constants | When a branch depends only on properties of a type (size, alignment, capability), express it as a compile-time constant so the untaken arm is never instantiated.
 - tokio-062 | De-genericize internals and compile out unused subsystems | Internal types that are generic only for flexibility nobody uses should be made concrete.
 - tokio-063 | Skip re-registering a callback that is identical to the stored one | When interest is re-registered on every poll, compare the new waker or callback with the stored one by identity and replace it only if it would wake something different.

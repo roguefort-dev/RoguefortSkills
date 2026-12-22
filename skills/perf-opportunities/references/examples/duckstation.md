@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (62 cards)
+# Before/after examples for duckstation cards (63 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -817,6 +817,22 @@ for i in 0..n:
     b = (v + dst[i]) / 2
     dst[i] = (b and blend_mask) or (v and not blend_mask)
 // one copy for all settings; up to 2x slower than the exact copy when most flags are off
+```
+
+## duckstation-198 — Make unused template members take zero bytes
+
+### Generic form
+Before:
+```text
+struct Buffer:
+    inline: byte[500]
+    allocator: DefaultAllocator      // empty type, but takes 8 bytes padded
+```
+After:
+```text
+struct Buffer:
+    inline: byte[500]
+    no_storage_if_empty allocator: DefaultAllocator
 ```
 
 ## duckstation-216 — Reset only the used prefix of a large buffer

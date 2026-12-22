@@ -971,12 +971,12 @@ Watch out: —
 Seen in Flycast: DCNet's `PPPSocket::send(u8)` appends to `sendBuffer` and calls `doSend()` right away. It no longer waits for a `0x7e` PPP flag or a full buffer. The modem read path uses `io_context::post()` instead of a timer and the `TsQueue<u8> fromModem`. 305cae496 2025-03 “dcnet: don't try to detect ppp frames on output. send data immediately” · 0414a9050 2025-02 “dcnet: don't use timer for modem. better error reporting. race condition”
 
 ### flycast-203 — Move heavy implementations out of widely included headers
-Lens: compiler-build · Source: Flycast
+Lens: compiler-build · Source: Flycast · Also: fmt
 Principle: Code defined in a header is re-parsed and re-instantiated by every file that includes it. Moving a large class body into a single `.cpp` cuts compile time and rebuild fan-out without changing behaviour.
 Why it is faster: —
 Applies elsewhere: pimpl idiom, precompiled headers, forward declarations in public APIs.
 Watch out: —
-Seen in Flycast: About 620 lines of the SH4 SSA optimizer (`SSAOptimizer::Optimize`, its passes and helpers) moved from `ssa.h` to a new `ssa.cpp`. Driver helpers became `static` and `ngen.h` lost four declarations. 30b42a8a7 2026-02 “sh4 dyna: lighter headers”
+Seen in Flycast: About 620 lines of the SH4 SSA optimizer (`SSAOptimizer::Optimize`, its passes and helpers) moved from `ssa.h` to a new `ssa.cpp`. Driver helpers became `static` and `ngen.h` lost four declarations. 30b42a8a7 2026-02 “sh4 dyna: lighter headers” • Also seen in fmt (fmt-071): 94edb1a71c 2017-12-06 Added a light header for the core interface. • e01d26e1a4 2020-11-09 Moved dynamic argument lists into their own header. • 79f1506fe3 2024-01-09 Introduced a smaller base header beneath the core one. • 4331abed26 2024-01-10 Moved the function that returns a string out of it. For 11.0 the changelog compares 100 files: 19.0 s before, 4.8 s after.
 
 ### flycast-204 — Let the build tool run compiler processes across projects in parallel
 Lens: compiler-build · Source: Flycast

@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (39 cards)
+# Before/after examples for snes9x cards (40 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -26,6 +26,20 @@ function tick4(m):                           // called with m.step == 0 and time
     m.time += 4
 // 4.5-5.0x for four steps in one call
 // only where nothing outside looks at the state between the steps
+```
+
+## snes9x-006 — Use non-short-circuit boolean operators on cheap conditions
+
+### Generic form
+Before:
+```text
+if is_exact and (significand % 2 != 0):   // two jumps
+    significand -= 1
+```
+After:
+```text
+if is_exact & ((significand & 1) == 1):   // one jump
+    significand -= 1
 ```
 
 ## snes9x-007 — Rebuild derived data at the writer, not with a check in the reader

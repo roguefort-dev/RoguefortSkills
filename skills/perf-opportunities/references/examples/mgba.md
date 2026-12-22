@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (53 cards)
+# Before/after examples for mgba cards (54 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -289,6 +289,26 @@ function fill(x):                    // x below 16, unsigned 64-bit
     v = v | (v << 16)
     return v | (v << 32)
 // 2.3-3.1x; x * 0x1111111111111111 gave 3.7-3.8x where a 64-bit multiply is fast
+```
+
+## mgba-047 — Explicit shift/mask flags instead of compiler bitfields
+
+### Generic form
+Before:
+```text
+struct Options:
+    type: byte; align: byte; sign: byte
+    alternate: bool; localized: bool; fill: 4 bytes
+opts = Options{0, 0, 0, false, false, " "}     // several stores
+```
+After:
+```text
+struct Options:
+    bits: u32                        // type 0..3, align 3..6, sign 6..8, ...
+    fill: 4 bytes
+fn align(o):        return (o.bits >> 3) & 7
+fn set_align(o, a): o.bits = (o.bits & ~(7 << 3)) | (a << 3)
+opts = Options{DEFAULT_BITS, " "}              // two stores
 ```
 
 ## mgba-074 — Unroll to the natural group size; handle the ragged edges separately

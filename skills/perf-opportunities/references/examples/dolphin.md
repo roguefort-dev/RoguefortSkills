@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (66 cards)
+# Before/after examples for dolphin cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -301,6 +301,25 @@ function sum_record(bus, a):
     return s
 // 5-5.6x with four regions
 // only valid while the mapping cannot change during the walk
+```
+
+## dolphin-037 — Hoist expensive lookups out of hot paths
+
+### Generic form
+Before:
+```text
+fn write_time(out, time, locale):
+    if locale != platform_neutral_locale():     // library call each time
+        convert_encoding(...)
+```
+After:
+```text
+fn neutral_locale():
+    static handle = platform_neutral_locale()   // first call only
+    return handle
+fn write_time(out, time, locale):
+    if locale != neutral_locale():
+        convert_encoding(...)
 ```
 
 ## dolphin-041 — Use a fixed-capacity ring buffer for streaming queues

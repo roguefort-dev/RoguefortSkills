@@ -1338,5 +1338,45 @@
  "jemalloc-134": {
   "before": "function resize(block, new_size):\n    fresh = allocate(new_size)\n    copy(fresh, block, block.size)\n    release(block)\n    return fresh",
   "after": "# free_list is sorted by address\nfunction resize(block, new_size):\n    next = first free chunk above block in free_list\n    if next exists and block.address + block.size == next.address\n            and block.size + next.size >= new_size:\n        remove_or_shrink(next, taken = new_size - block.size)\n        block.size = new_size\n        return block                          # nothing copied\n    fresh = allocate(new_size)\n    copy(fresh, block, block.size)\n    release(block)\n    return fresh"
+ },
+ "dolphin-037": {
+  "before": "fn write_time(out, time, locale):\n    if locale != platform_neutral_locale():     // library call each time\n        convert_encoding(...)",
+  "after": "fn neutral_locale():\n    static handle = platform_neutral_locale()   // first call only\n    return handle\nfn write_time(out, time, locale):\n    if locale != neutral_locale():\n        convert_encoding(...)"
+ },
+ "snes9x-006": {
+  "before": "if is_exact and (significand % 2 != 0):   // two jumps\n    significand -= 1",
+  "after": "if is_exact & ((significand & 1) == 1):   // one jump\n    significand -= 1"
+ },
+ "ppsspp-205": {
+  "before": "if cp < 0x20 or cp == 0x7f or cp == '\"' or cp == '\\\\': return true\nreturn not is_printable(cp)          // also runs for plain letters",
+  "after": "if cp < 0x80:\n    return cp < 0x20 or cp == 0x7f or cp == '\"' or cp == '\\\\'\nreturn not is_printable(cp)"
+ },
+ "simdjson-041": {
+  "before": "fn render(pattern, args):\n    for piece in parse(pattern):         // parsed on every call\n        write piece or matching argument",
+  "after": "const PROGRAM = compile(\"x={} y={}\")     // at build time or once\n//  = [text(\"x=\"), arg(0), text(\" y=\"), arg(1)]\nfn render(args):\n    for op in PROGRAM:                   // unrolled when constant\n        op.run(out, args)"
+ },
+ "jemalloc-063": {
+  "before": "fn generate(value, handler):         // called through handler pointers\n    ...\n    handler.on_digit(d)\nfn pack(a, rest...):                 // recursion blocks inlining\n    return tag_of(a) | (pack(rest...) << 4)",
+  "after": "always_inline fn generate(value, handler):\n    ...\n    handler.on_digit(d)              // body merged into the caller\nalways_inline fn pack(args...):\n    result = 0; shift = 0\n    for a in args:                   // expanded at compile time\n        result |= tag_of(a) << shift; shift += 4\n    return result"
+ },
+ "seastar-103": {
+  "before": "// header: every file that uses it compiles the body again\ngeneric fn format_core<CHAR>(buffer, pattern, args) { ... 500 lines ... }",
+  "after": "// header\ngeneric fn format_core<CHAR>(buffer, pattern, args) { ... }\nextern template format_core<char>          // do not generate here\n// library source file, compiled once\ntemplate format_core<char>"
+ },
+ "flycast-203": {
+  "before": "// format.h: interface, implementation, ranges, dates, dynamic arguments\ninclude \"format.h\"                   // in every file that logs a line",
+  "after": "// base.h:   print declarations, argument packing, compile-time checks\n// format.h: includes base.h, adds the implementation\n// args.h, ranges.h, chrono.h: rarely needed parts\ninclude \"base.h\"                     // files that only print"
+ },
+ "pcsx2-010": {
+  "before": "const MULTIPLIERS = [...]            // wherever the linker puts them\nconst MASKS = [...]\nconst POWERS = [...]                 // large table in between\nconst ZEROS = [...]",
+  "after": "align(64) const HOT = {\n    multipliers: [...],              // used by every call: first line\n    masks: [...],\n    zeros: [...],\n    align(64) powers: [...],         // large table starts on its own line\n}\nbase = address_of(HOT)               // one base for all accesses"
+ },
+ "mgba-047": {
+  "before": "struct Options:\n    type: byte; align: byte; sign: byte\n    alternate: bool; localized: bool; fill: 4 bytes\nopts = Options{0, 0, 0, false, false, \" \"}     // several stores",
+  "after": "struct Options:\n    bits: u32                        // type 0..3, align 3..6, sign 6..8, ...\n    fill: 4 bytes\nfn align(o):        return (o.bits >> 3) & 7\nfn set_align(o, a): o.bits = (o.bits & ~(7 << 3)) | (a << 3)\nopts = Options{DEFAULT_BITS, \" \"}              // two stores"
+ },
+ "duckstation-198": {
+  "before": "struct Buffer:\n    inline: byte[500]\n    allocator: DefaultAllocator      // empty type, but takes 8 bytes padded",
+  "after": "struct Buffer:\n    inline: byte[500]\n    no_storage_if_empty allocator: DefaultAllocator"
  }
 }

@@ -1283,12 +1283,12 @@ Watch out: —
 Seen in PPSSPP: The x86 pixel JIT computes `readsDstPixel`. When it is false, the code emits `PXOR dstReg,dstReg` and does not load the framebuffer. `DrawEngineCommon` tracks `anyCCWOrIndexed_` and `seenPrims_` so it can skip `DecodeInds()` entirely. `CreateGraphicsPipeline` skips variants that need depth or an input attachment when the render-pass type has neither. 6e6535c263 2022-09 “softjit: Skip reading dst pixel where blended out.” · 61acce195c 2023-10 “Avoid decoding indices when we don't need them.” · 9f3dfe7ebe 2022-09 “Vulkan: Don't compile pipeline variants that don't make sense given their flags.”
 
 ### ppsspp-205 — Cheap pre-check before the expensive path
-Lens: branching-fast-paths · Source: PPSSPP
+Lens: branching-fast-paths · Source: PPSSPP · Also: fmt
 Principle: Put an inexpensive test first that settles the common case. Examples: is anything queued, did the value change, does the text fit unwrapped. The costly work then runs only when the test fails.
 Why it is faster: —
 Applies elsewhere: layout engines that measure single-line text before wrapping, `if (dirty)` before re-rendering, and length comparison before byte comparison.
-Watch out: —
-Seen in PPSSPP: `BinManager::Flush` returns immediately when `queueRange_.x1 == 0x7FFFFFFF` (nothing queued), and the framebuffer/depth-buffer address handlers flush only `if (diff)`. `TextDrawer::MeasureStringRect` measures the plain string first and runs the wrapping path only if `plainW > bounds.w`. e2929fb395 2022-09 “softgpu: Skip flushing on no change.” · ce980af01e 2024-10 “TextDrawer: Improve performance for text wrapping (by measuring without wrapping first)”
+Watch out: Let the cheap test return in both directions, positive and negative, for the whole common range.
+Seen in PPSSPP: `BinManager::Flush` returns immediately when `queueRange_.x1 == 0x7FFFFFFF` (nothing queued), and the framebuffer/depth-buffer address handlers flush only `if (diff)`. `TextDrawer::MeasureStringRect` measures the plain string first and runs the wrapping path only if `plainW > bounds.w`. e2929fb395 2022-09 “softgpu: Skip flushing on no change.” · ce980af01e 2024-10 “TextDrawer: Improve performance for text wrapping (by measuring without wrapping first)” • Also seen in fmt (fmt-038): 5e2ffc74b6 2026-12-22 Returned the final answer for ASCII characters before the Unicode table lookup in debug output.
 
 ### ppsspp-206 — Defer metadata queries until a caller needs the answer
 Lens: io · Source: PPSSPP

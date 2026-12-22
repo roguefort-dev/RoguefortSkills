@@ -1,4 +1,4 @@
-# Lens: cpu-microopt (576 techniques)
+# Lens: cpu-microopt (591 techniques)
 
 Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks.
 
@@ -10,10 +10,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-048 | Return the small thing and let the caller rebuild the big one | A result struct with three or more words is returned through memory on common calling conventions.
 - abseil-049 | Construct directly in the final state | A copy constructor that first zeroes the object and then assigns to it writes every byte twice.
 - abseil-055 | Replace the division in "size for this load" by shifts that round up | To find the capacity that keeps n elements below a 7/8 load you would divide by 7.
-- abseil-056 | Split a number into decimal digits inside one register | Divide an eight-digit value into two halves, then into four pairs, then into eight digits, keeping all parts in lanes of one 64-bit word.
+- abseil-056 | Split a number into decimal digits inside one register | Divide an eight-digit value into two halves, then into four pairs, then into eight digits, keeping all parts in lanes of one 64-bit word. (also: fmt)
 - abseil-057 | Detect overflow against a stored limit rather than by dividing | While parsing digits, `value * base` overflows exactly when the value is above `MAX / base`.
-- abseil-058 | Replace a nearly linear integer table by a multiply and shift | Tables of `floor(n * constant)` can be computed as `(n * M) >> K` when the range is bounded. (also: yyjson)
-- abseil-059 | Emit long decimal numbers nine digits at a time from a word array | A big binary value can be printed by dividing an array of 32-bit words by one billion again and again, or for fractions by multiplying by ten and taking the integer overflow. (also: Folly)
+- abseil-058 | Replace a nearly linear integer table by a multiply and shift | Tables of `floor(n * constant)` can be computed as `(n * M) >> K` when the range is bounded. (also: yyjson, fmt)
+- abseil-059 | Emit long decimal numbers nine digits at a time from a word array | A big binary value can be printed by dividing an array of 32-bit words by one billion again and again, or for fractions by multiplying by ten and taking the integer overflow. (also: Folly, fmt)
 - abseil-061 | Mix with one wide multiply and fold the halves together | To hash a word, XOR it into the state, multiply by a large odd constant to double width, and XOR the high half with the low half.
 - abseil-062 | Add the length cheaply when the data itself is mixed well | The length must influence a hash so that concatenated fields cannot be confused.
 - abseil-063 | Finish with the instruction that already performs the reduction | After folding data to a 128-bit remainder, the classic final step uses more multiplications to reduce it.
@@ -51,7 +51,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-101 | Write byte assembly in a form the compiler turns into one instruction | Assemble big-endian integers from consecutive bytes with unsigned shifts in the canonical pattern, and compilers emit a single `bswap`/`movbe` load.
 - curl-102 | Call the platform's modern primitive for CPU-heavy work | For hashing and crypto, use the current OS API, which can be orders of magnitude faster than legacy ones, instead of an old API or a portable fallback.
 - curl-108 | Put each function in its own section and let the linker drop the unreferenced ones | Compile with per-function and per-data sections and link with section garbage collection (`-ffunction-sections -fdata-sections -Wl,--gc-sections`, `/Gy /OPT:REF`, `-dead_strip`), so anything no entry point…
-- curl-109 | Export only the public API and give internals internal linkage | Hide every symbol that isn't public API (`-fvisibility=hidden` with explicit export markers, export filters) and make single-file helpers `static`. (also: libuv, speexdsp)
+- curl-109 | Export only the public API and give internals internal linkage | Hide every symbol that isn't public API (`-fvisibility=hidden` with explicit export markers, export filters) and make single-file helpers `static`. (also: libuv, speexdsp, fmt)
 - curl-110 | Compile out diagnostic strings and the work that only feeds them | Let builds remove verbose logging entirely, both the strings and any computation whose only consumer is a log line. (also: dav1d)
 - curl-111 | Make disabled features remove their fields, table entries and slots too | A build switch should remove a feature's struct members, enum entries, table rows and preallocated backend slots as well as its code, so every instance shrinks.
 - curl-113 | Use what the platform or a dependency already ships instead of bundling a copy | When the OS or an already-linked library provides a well-tested function or data set, use it and delete the private implementation or table.
@@ -130,6 +130,21 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-028 | Approximate powers and trigonometry with float bits and short polynomials | When a small error is acceptable, use the exponent field of a float as a rough logarithm, or fit a parabola with one correction term.
 - filament-029 | Replace general bilinear sampling by an average when positions are fixed | When every sample falls exactly between four pixels, as when halving an image, all bilinear weights are one quarter.
 - filament-030 | Compare angles through squared dot products and identities, not inverse trigonometry | A threshold on an angle can be tested on its sine or cosine directly, and squaring both sides removes the vector normalization.
+- fmt-039 | Take the high half of a product from the native widening multiplication | Fixed-point scaling usually needs only the upper word of a full product.
+- fmt-040 | Keep arithmetic as narrow as the values | Instantiate or select the algorithm for the narrowest type that holds the value, rather than widening everything to the largest type.
+- fmt-041 | Insert a sentinel bit instead of testing for zero | Bit-scan instructions are undefined or slow for zero.
+- fmt-045 | Copy the last partial block into a padded scratch buffer | If the inner loop always reads a fixed block, run it over the data as long as a full block is available.
+- fmt-046 | Settle four outcomes by comparison before each division | When a loop divides only to find out how many steps remain, compare against several constants first and divide by a larger step.
+- fmt-047 | Index a table with the fraction bits left by a reciprocal multiplication | Multiplying by a scaled reciprocal gives the quotient in the high bits and the remainder, as a fraction, in the bits below.
+- fmt-048 | Peel digits off the front of a fixed-point fraction | Scale the number once so that its leading digits form the integer part of a fixed-point value.
+- fmt-050 | Replace double-word division by a constant with a precomputed reciprocal | Compilers turn division by a constant into a multiplication only for native widths.
+- fmt-051 | Derive digit counts for power-of-two bases from the bit length | In base 2^k each digit covers exactly k bits.
+- fmt-054 | Test divisibility and divide with one modular multiplication | Multiplying by the inverse of an odd divisor modulo the word size gives the exact quotient when the division has no remainder, and a very large number otherwise.
+- fmt-055 | Read quotient and divisibility from different bits of one product | For a small bounded number, `n * M` with a rounded-up reciprocal M holds the quotient in the top bits.
+- fmt-056 | Choose the scale so that a decimal split becomes a bit split | When a scaled number is to be split into a head and one more digit, scale it so that the head is the integer part.
+- fmt-057 | Round half to even with one biased addition | Rounding to a multiple of a power of two means adding something and clearing the low bits.
+- fmt-058 | Detect tag conflicts in several fields with one addition | Give each field in a packed word a small tag and one spare bit above it.
+- fmt-059 | Turn an alignment option into a shift amount | The share of padding that goes to the left is all, none or half of it.
 - fnl-011 | Multiply the grid index by the hash constant once, then step by adding the constant | A coordinate hash usually multiplies each integer coordinate by a large odd constant.
 - fnl-012 | Slice several independent choices out of one hash | A 32-bit hash holds more randomness than one small table index uses.
 - fnl-013 | Compute the next point's falloff from the previous one with a linear correction | For squared distances, |p - c|^2 = |p|^2 - 2*p.c + |c|^2.
@@ -184,7 +199,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-057 | Split off the sign bit to use an unsigned-by-signed multiply without overflow | If only an unsigned-times-signed byte multiply with pairwise add is available, write a signed byte as a = low7 - high, where both parts are valid unsigned bytes.
 - highway-058 | Emulate a carry-less multiply by spreading bits so that carries fall into gaps | Divide each operand into four parts that contain every fourth bit.
 - jemalloc-062 | Make the fast path a leaf that tail-calls a same-signature slow path | Write the common case as a function that calls nothing and, when it cannot finish, ends with `return slow(same args)`. (also: mimalloc, Abseil, simdutf)
-- jemalloc-063 | Force-inline every layer of the hot call chain | Layered abstractions (public API, internal wrapper, arena, cache) are free only if all of them are inlined into the entry point.
+- jemalloc-063 | Force-inline every layer of the hot call chain | Layered abstractions (public API, internal wrapper, arena, cache) are free only if all of them are inlined into the entry point. (also: fmt)
 - jemalloc-065 | Merge adjacent tests into one comparison | Reorder or re-encode values so that two or three conditions are caught by a single compare, and move the rarer distinction inside the unlikely branch. (also: FFmpeg, yyjson)
 - jemalloc-071 | Do not load what the fast path does not need | Reading a field you might not use still costs a cache line and possibly a TLB entry.
 - jemalloc-072 | Keep register pressure low on the hot path and invariants in registers in loops | Values that the fast path references but never uses still occupy registers or force spills.
@@ -278,7 +293,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mimalloc-024 | Read adjacent hot fields together, modify copies, write them back together | Load the few fields an operation needs in one go, work on local copies, and store them next to each other.
 - mimalloc-025 | Randomise between a few sequential streams instead of fully | If order must be unpredictable but speed matters, divide the range in a small number of streams, walk each one sequentially, and choose the next stream at random.
 - mimalloc-026 | Align hot function entries and keep branches inside fetch blocks | Ask the compiler to align the few hottest functions, and to avoid jumps that cross a 32-byte boundary on CPUs where that disables the decoded-instruction cache. (also: LZ4)
-- mimalloc-027 | Cover variable sizes with overlapping writes instead of a loop | For sizes within a small range, write one block at the start and one that ends exactly at the end, and let them overlap in the middle. (also: zlib-ng, Abseil, Folly)
+- mimalloc-027 | Cover variable sizes with overlapping writes instead of a loop | For sizes within a small range, write one block at the start and one that ends exactly at the end, and let them overlap in the middle. (also: zlib-ng, Abseil, Folly, fmt)
 - mimalloc-028 | Store a reciprocal next to a divisor that is fixed at run time | If many values are divided by a divisor that is only known at run time but rarely changes, compute ceil(2^64 / d) once when d is set. (also: melonDS, Highway, Folly)
 - mimalloc-029 | Test divisibility with a single multiply and compare | With the reciprocal r = ceil(2^64 / d), a 32-bit n is a multiple of d exactly when n*r mod 2^64 is smaller than r.
 - mimalloc-031 | Compute a log-linear bucket from the highest set bit | Divide each power-of-two range into a fixed number of equal steps.
@@ -312,8 +327,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-104 | Shape loops by hand: fuse passes the compiler will not merge, split loops that defeat it | When two passes run over the same data (copy, then validate), fuse them into one loop if the compiler does not. (also: Opus)
 - netty-105 | Avoid runtime-generated identity hashes: use a cheap counter id and identity-based sentinels | Give objects that serve as hash keys a cheap precomputed id (a sequence number) instead of relying on the runtime's identity hash.
 - netty-106 | Bound long uninterruptible operations, and remove the workaround when the runtime fixes it | A single huge intrinsic copy can block the runtime's safepoints, and with them GC and profiling.
-- netty-107 | Inline tiny bulk operations below a size threshold | General bulk routines (memset, memcpy, native fills) have a fixed call overhead. (also: zlib-ng)
-- nginx-089 | Put the common case first, and measure what "common" really is | Order branches, switch cases and short-circuit conditions so the most frequent and cheapest-to-decide input exits first. (also: Snes9x, H2O, SQLite, FFmpeg, RocksDB, Dolphin, PCSX2, mGBA, PPSSPP, Abseil)
+- netty-107 | Inline tiny bulk operations below a size threshold | General bulk routines (memset, memcpy, native fills) have a fixed call overhead. (also: zlib-ng, fmt)
+- nginx-089 | Put the common case first, and measure what "common" really is | Order branches, switch cases and short-circuit conditions so the most frequent and cheapest-to-decide input exits first. (also: Snes9x, H2O, SQLite, FFmpeg, RocksDB, Dolphin, PCSX2, mGBA, PPSSPP, Abseil, fmt)
 - nginx-090 | Work a machine word at a time instead of a byte at a time | Load or accumulate 4-8 bytes in one register and compare or store them as one integer. (also: NATS)
 - nginx-092 | Help the compiler: hoist repeated loads into locals and delete work that cannot change the result | Cache a repeatedly dereferenced pointer chain in a local variable. (also: Envoy)
 - nginx-093 | Scan read-only until the first change, and write only from there | Split a transform into a tight read-only loop that finds the first byte needing change, and a second loop that writes. (also: yyjson)
@@ -401,7 +416,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-136 | Prefetch the next node while working on the current one | In a single pointer-chasing walk, issue a prefetch for the next node (and the bucket you are about to read) as soon as its address is known, then do the comparison work on the current node. (also: RocksDB)
 - redis-137 | Prefetch several levels ahead of a sequential iterator, at staggered distances | When scanning a whole pointer-based structure, the top-level array is sequential but the objects it points to are scattered.
 - redis-139 | Prefetch a fixed, tuned distance ahead in streaming kernels | In a fast loop over a large buffer, the hardware prefetcher may not run far enough ahead to hide DRAM latency. (also: xxHash, PPSSPP, VOLK, Abseil)
-- ripgrep-033 | Format integers backwards into a fixed stack buffer | The decimal length of a bounded integer is bounded, so a small stack array suffices. (also: Folly)
+- ripgrep-033 | Format integers backwards into a fixed stack buffer | The decimal length of a bounded integer is bounded, so a small stack array suffices. (also: Folly, fmt)
 - rocksdb-111 | Let the compiler see the concrete type: devirtualize and monomorphize hot calls | On hot paths, replace dynamic dispatch (virtual calls, interfaces, function pointers, runtime type switches) with calls the compiler can resolve statically, so it can inline and specialize them. (also: Aeron, Envoy, jemalloc, Pebble, Netty, Folly)
 - rocksdb-116 | Decode once; compare in encoded form without materializing objects | Parse a search key a single time and pass the decoded form into every comparison, and compare stored records directly in their encoded bytes instead of building temporary objects. (also: Envoy)
 - rocksdb-117 | One lookup, no hidden copies: container and parameter hygiene | Hash or search a key once and reuse the result, move heavy values instead of copying them, and pass read-only parameters by reference. (also: PCSX2)
@@ -466,7 +481,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-032 | Add a group at full precision, then shift once | In integer dot products, do not scale each product before adding.
 - speexdsp-033 | Merge a scale factor into the shift that already follows | If a value is divided by a power of two and then goes through a fixed-point multiply that ends in a rounding shift, leave out the first step and shift further at the end.
 - speexdsp-034 | Use the wider accumulator only in the modes that can show the difference | Long sums of small floats gather rounding error in single precision.
-- sqlite-092 | Split hot and cold paths: tiny inline fast path, out-of-line slow path | When a function usually finishes trivially, keep only that check in a small function and move the rare, heavy work into a separate function that is never inlined. (also: Aeron, Envoy, H2O, jemalloc, libuv, simdjson, zstd, Netty, Seastar, HAProxy, RocksDB, Tokio, Mesen2, PPSSPP, FFmpeg, xxHash, zlib-ng, RE2, Folly, yyjson)
+- sqlite-092 | Split hot and cold paths: tiny inline fast path, out-of-line slow path | When a function usually finishes trivially, keep only that check in a small function and move the rare, heavy work into a separate function that is never inlined. (also: Aeron, Envoy, H2O, jemalloc, libuv, simdjson, zstd, Netty, Seastar, HAProxy, RocksDB, Tokio, Mesen2, PPSSPP, FFmpeg, xxHash, zlib-ng, RE2, Folly, yyjson, fmt)
 - sqlite-093 | Control inlining deliberately: force it where it pays, block it where it hurts | Do not leave inlining entirely to compiler heuristics. (also: PostgreSQL, Seastar, FFmpeg, dav1d)
 - sqlite-095 | Keep the critical path minimal: move rare work, checks and stores to the branches that need them | Any computation, validation or store that only some branches need belongs inside those branches, not at the top of the function or loop body. (also: meshoptimizer, simdutf)
 - sqlite-096 | Test the usually-false precondition at the call site | If a callee usually returns immediately (no triggers, no listeners, NULL argument, feature disabled), put that one-flag test in front of the call so the call never happens in the common case. (also: Dolphin, Mesen2, PPSSPP, x264)
@@ -494,7 +509,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-121 | Match arithmetic width to the hardware, with cheap overflow checks | Use native-width integers and detect overflow with a wraparound test, handle the common small-operand case of wide arithmetic natively, and avoid operations the target CPU lacks.
 - sqlite-122 | Replace a width switch with one wide load or store plus a table-driven shift | When a value is stored in one of several byte widths, read or write the maximum width once and shift by a per-width amount, instead of branching on the width.
 - sqlite-123 | Write narrow number parsers that classify as they go | Replace general library parsing with a routine specialized for your input form that accumulates digits in integers, reports what kind of number it saw, and requires one canonical input form.
-- sqlite-124 | Format numbers without a general formatter: dedicated routines, two digits at a time, bulk fills | For hot conversions to text, write the digits directly instead of interpreting a format string, emit two digits per division, and fill runs of padding or digits with one bulk operation.
+- sqlite-124 | Format numbers without a general formatter: dedicated routines, two digits at a time, bulk fills | For hot conversions to text, write the digits directly instead of interpreting a format string, emit two digits per division, and fill runs of padding or digits with one bulk operation. (also: fmt)
 - sqlite-125 | Treat floating-point values as integers when testing or splitting them | Answer questions about an IEEE-754 double (is it NaN?
 - sqlite-126 | Convert between binary floats and decimal with integer arithmetic | Represent decimal scaling as a 64-bit mantissa times a normalized power of ten and do the arithmetic with integer (128-bit) multiplies, instead of extended-precision or double-double floating point.
 - sqlite-148 | Let builds remove whole features and debug machinery at compile time | Put optional features, debug checks, statistics and threading support behind compile-time switches so they vanish from builds that do not want them, and place optional APIs in separate translation units so… (also: jemalloc, simdjson, curl, simdutf)
@@ -518,7 +533,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-092 | Budget the compiler's own time: data tables for huge inputs, no optimization for run-once code | When code generation is on the reload path, the compiler's own time is part of the system's cost.
 - varnish-093 | Compile regular expressions once, natively, and only for the answer you need | Treat regexes as programs. Compile them when the configuration loads, JIT them to machine code, and store the compiled form with the data that reuses it. Ask the engine only for what you consume: match or…
 - varnish-094 | Don't run printf machinery when nothing needs formatting | A format call with no conversions (or only `"%s"`) should become a plain copy.
-- varnish-095 | Format and convert numbers and dates with integer arithmetic and tables | Replace generic conversions (floating-point printf, strftime and strptime, text round-trips, power-of-two division) with fixed-format integer code on hot paths.
+- varnish-095 | Format and convert numbers and dates with integer arithmetic and tables | Replace generic conversions (floating-point printf, strftime and strptime, text round-trips, power-of-two division) with fixed-format integer code on hot paths. (also: fmt)
 - varnish-096 | Turn strings and enums into small integers, bits or pointers, then dispatch by table | Classify a string field once into an enum bit or a canonical pointer.
 - varnish-098 | Make time cheap: one numeric representation, few clock reads, the fastest clock source | Represent time as a single scalar, read the clock as rarely as correctness allows, and choose the clock primitive by measurement on each platform.
 - varnish-100 | Make expensive checking switchable; keep only cheap asserts always on | Sort consistency checks by cost. Cheap ones stay on. Expensive ones can be compiled out. Verbose diagnostics sit behind a runtime bit, so production pays one bit test. (also: Envoy)

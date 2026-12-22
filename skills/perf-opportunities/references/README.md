@@ -1,25 +1,25 @@
 # Technique library
 
-6199 distinct optimization techniques mined from the commit histories of 65 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2651 cross-project duplicates folded).
+6256 distinct optimization techniques mined from the commit histories of 66 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2693 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 693 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 419 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| algorithms | 701 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 421 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 144 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 244 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 131 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 211 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 576 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 233 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 283 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 493 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| lookup-tables | 136 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 218 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 591 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| compiler-build | 241 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| simd | 285 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 499 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 402 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 476 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| concurrency | 477 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 157 | Event scheduling, task queues, timers, pacing, latency and fairness. |
-| io | 336 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
+| io | 338 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 212 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 181 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
 | jit-interpreters | 220 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
@@ -28,7 +28,7 @@
 | compression | 83 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 31 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
-| platform | 119 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
+| platform | 120 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
 | observability | 170 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
 | other | 54 | Techniques that fit no other lens. |
 
@@ -52,6 +52,7 @@
 | FidelityFX | ffx | 41 |
 | Filament | filament | 97 |
 | Flycast | flycast | 132 |
+| fmt | fmt | 57 |
 | Folly | folly | 70 |
 | H2O | h2o | 88 |
 | HAProxy | haproxy | 167 |

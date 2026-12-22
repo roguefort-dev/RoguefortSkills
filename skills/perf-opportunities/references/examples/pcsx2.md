@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (50 cards)
+# Before/after examples for pcsx2 cards (51 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -24,6 +24,27 @@ for each output sample:
         dry += s[v] and dry_mask[v]
         wet += s[v] and wet_mask[v]
 // gains where the vector set has no 32-bit multiply (plain x86-64); equal to the multiply with AVX2 or newer
+```
+
+## pcsx2-010 — Group hot lookup tables into one cache-aligned block
+
+### Generic form
+Before:
+```text
+const MULTIPLIERS = [...]            // wherever the linker puts them
+const MASKS = [...]
+const POWERS = [...]                 // large table in between
+const ZEROS = [...]
+```
+After:
+```text
+align(64) const HOT = {
+    multipliers: [...],              // used by every call: first line
+    masks: [...],
+    zeros: [...],
+    align(64) powers: [...],         // large table starts on its own line
+}
+base = address_of(HOT)               // one base for all accesses
 ```
 
 ## pcsx2-014 — Store entries by value in a sorted array and binary-search it
