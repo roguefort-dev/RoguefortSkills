@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (156 cards)
+# Before/after examples for sqlite cards (157 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -4251,4 +4251,29 @@ function refresh(db, me):
         me.data = read_pages(db)             // may be newer than v: then it is read once more
 // in 1,000 random schedules, 319 left the reader with old data for good; now none
 // no change in speed on one machine; it also removes repeated reloads
+```
+
+## sqlite-182 — Measure with deterministic instruction counts on a fixed, representative workload
+
+### Generic form
+Before:
+```text
+fn measure(operation, n) {
+  let start = clock()
+  for i in 0..n { operation(i) }
+  return { per_second: n / (clock() - start) } // moves by some percent from
+}                                              // run to run
+```
+After:
+```text
+fn measure(operation, n) {
+  let start = clock(), count = instructions_retired() // of this thread
+  for i in 0..n { operation(i) }
+  return {
+    per_second: n / (clock() - start),
+    // hardly changes between runs, so a change of one percent is visible;
+    // says nothing about cache misses and stalls
+    instructions: (instructions_retired() - count) / n
+  }
+}
 ```

@@ -379,12 +379,12 @@ Watch out: Vector merges write whole registers past the current end, so the safe
 Seen in CRoaring: d6f3a0fdee 2016-04-23 In-place union of a list into a run container moves the runs to the end of their buffer first. • 84fe3c8b0b 2023-03-14 In-place vector intersection writes over its first input and keeps a few values in a temporary until it is safe to store them.
 
 ### croaring-077 — Give tree nodes a layout that fits their number of children
-Lens: memory-layout · Source: CRoaring
+Lens: memory-layout · Source: CRoaring · Also: ScyllaDB
 Principle: Use several node formats: small sorted key arrays for few children, an index table for a medium number, and a directly indexed array for many. Convert when the count crosses a limit. Collapse chains with only one child into a stored prefix.
 Why it is faster: A 256-way array for two children wastes kilobytes and cache lines, while a sorted array is slow for many. Matching the layout to the count keeps each step to one or two lines, and the wide radix keeps the tree shallow. Every operation needs code for all formats.
 Applies elsewhere: Web / backend: Route or prefix tries: small nodes as arrays, large ones as maps. • Native / systems: In-memory indexes, IP routing tables and symbol tries. • Audio / DSP / graphics: Sparse voxel trees with bit-mask nodes for few children and dense bricks for many. • Embedded: Compact command tries in flash: a linear list for few options, a table for many.
 Watch out: Grow and shrink limits should differ slightly, or a node at the limit is converted back and forth.
-Seen in CRoaring: 0225f2107d 2024-01-08 Added an adaptive radix tree with nodes for 4, 16, 48 and 256 children for the high 48 bits of 64-bit values. • f4bb67a16d 2024-01-20 Medium nodes track their free child slots in a bit mask, so an insert takes the lowest set bit without a search, and new nodes need no cleared child array.
+Seen in CRoaring: 0225f2107d 2024-01-08 Added an adaptive radix tree with nodes for 4, 16, 48 and 256 children for the high 48 bits of 64-bit values. • f4bb67a16d 2024-01-20 Medium nodes track their free child slots in a bit mask, so an insert takes the lowest set bit without a search, and new nodes need no cleared child array. • Also seen in ScyllaDB (scylladb-061): a5bd68ae5d 2021-02-15 Introduced a radix tree with 7-bit digits. Nodes grow through several layouts: digits plus values for sparse ones, a plain array for dense ones. A node with one child is left out and its child keeps the skipped prefix. The message says that inner nodes take about 1% of the memory and therefore always use the direct form.
 
 ### croaring-083 — Make the iterator a plain value that caches its current block
 Lens: allocation · Source: CRoaring · Also: Tantivy

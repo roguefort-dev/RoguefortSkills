@@ -1,4 +1,4 @@
-# Lens: networking (197 techniques)
+# Lens: networking (199 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -18,7 +18,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - capnp-070 | Let the reply state that no clean-up message will be needed | Protocols often end an exchange with a message that releases state on the other side.
 - capnp-071 | Carry a small payload inside the opening message instead of opening a stream for it | A stream needs messages to open, write, acknowledge and close. (also: Polars)
 - clickhouse-114 | Give the first attempt a short timeout and later ones the normal one | When a service usually answers in milliseconds but sometimes hangs, let the first try fail fast and retry on another connection.
-- clickhouse-115 | Ask a second replica when the first is late, without dropping the first | If no data arrives within a short hedge delay, send the same request to another replica and keep both running.
+- clickhouse-115 | Ask a second replica when the first is late, without dropping the first | If no data arrives within a short hedge delay, send the same request to another replica and keep both running. (also: ScyllaDB)
 - clickhouse-117 | Request exactly the bytes you will read so that the connection can be reused | Send a closed byte range even if it ends at the end of the object.
 - clickhouse-118 | Put random characters at the front of object names | Object stores partition their key space by prefix and limit the request rate per partition.
 - curl-142 | Wait for an in-progress connection instead of opening a parallel one | When a connection to the same origin is still handshaking and might support multiplexing, queue the new request on it.
@@ -80,7 +80,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-148 | Long-poll: let the server hold a read until there is enough data or a deadline passes | A read request carries a minimum size and a maximum wait; the server parks it and answers when either condition is met, instead of the client polling on a timer.
 - kafka-149 | Wake parked requests on exactly the state changes they wait for, promptly and without flooding | Every event that can satisfy a waiter must trigger a completion check for it, completions must run right after the triggering work releases its locks, a completed waiter must be removed from every key it…
 - kafka-152 | Incremental sessions: let the server remember a large request and send only changes | When a client repeats a big, mostly-unchanged request (thousands of partitions), cache it server-side under a session id; later requests carry only additions, changes and removals, and responses omit entries…
-- kafka-153 | Piggyback control information on the data path instead of a separate round trip | Have the regular request carry what the server needs (last fetched epoch, replica watermark) and the regular response carry what the client needs (divergence point, new leader), so no extra request is required. (also: NATS)
+- kafka-153 | Piggyback control information on the data path instead of a separate round trip | Have the regular request carry what the server needs (last fetched epoch, replica watermark) and the regular response carry what the client needs (divergence point, new leader), so no extra request is required. (also: NATS, ScyllaDB)
 - kafka-154 | One fetcher per source node, fetching many streams per request | Replace a thread and connection per replicated stream with one shared fetcher per source that issues multi-stream requests, and apply membership changes for many streams as one batch.
 - kafka-155 | Bound total bytes per response and items per poll, but always allow progress | Cap a response by total bytes across all entries and a poll by record count, while always permitting at least one message so oversized records cannot stall.
 - kafka-156 | Bound in-flight memory per connection: read one request at a time and mute when memory is short | Read at most one request per connection, stop reading from the socket until it completes, pause reads when a shared memory budget is exhausted, and bound queues by bytes rather than by count.
@@ -168,6 +168,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-172 | Parse several requests ahead of execution | Decode up to N complete requests from the input buffer and extract their keys before executing the first, so later stages can prefetch, batch or offload them. (also: Valkey)
 - redis-173 | Let one-way bulk streams coalesce packets (leave Nagle on) | `TCP_NODELAY` helps request/response latency but sends many tiny packets on a one-way stream where nobody waits for a reply.
 - redis-174 | Piggyback liveness on gossip instead of all-to-all heartbeats | If every node must hear from every other node directly, traffic grows as N².
+- scylladb-100 | Send fewer reads to machines with a cold cache | Choose among copies in proportion to 1 / (1 - hit rate), so that all have the same number of cache misses.
+- scylladb-105 | Compare hashes of small ranges and send only missing rows | To bring two copies in line, both read the same small range into memory and compare one combined hash.
 - seastar-136 | Steer each connection to the core that owns its state | Make the hardware, the kernel or the port number decide which core handles a flow, so packets and requests arrive where the connection state already lives and never need a cross-core hop. (also: memcached)
 - seastar-138 | Push per-byte and per-packet work to the NIC | Use hardware checksum, segmentation (TSO/UFO), receive coalescing (LRO), CRC and VLAN stripping so the CPU handles large logical packets and never touches every byte.
 - seastar-139 | Run the network stack in the application, polling the device | For dedicated high-rate servers, drive the NIC from user space with poll-mode drivers and a TCP/IP stack running on the same core as the application.

@@ -1,4 +1,4 @@
-# Lens: compression (108 techniques)
+# Lens: compression (110 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -14,7 +14,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers. (also: Tantivy, Polars, ClickHouse)
 - duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd)
 - duckdb-069 | Narrow values before materializing them (frame of reference on intermediates) | Before data enters anything that buffers, hashes, sorts or spills it, use known value ranges to subtract the minimum and cast to the smallest unsigned type that fits.
-- duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits. (also: Tantivy)
+- duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits. (also: Tantivy, ScyllaDB)
 - duckdb-071 | Dictionary-encode repetitive strings per block, with a purpose-built builder | Store each distinct value once per block and replace occurrences with small (bitpacked) codes.
 - duckdb-072 | Encode runs, constants and sparse bitmaps compactly | Store repetitive data as (value, run length) pairs.
 - duckdb-073 | Push filters and row selections into the decoder | Give each codec two operations: "which rows match this predicate" (evaluated on encoded data where possible) and "decode only these rows".
@@ -71,6 +71,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-114 | Store layer weights as 8-bit integers in a blocked layout | Store a large weight matrix as 8-bit integers in small interleaved blocks, quantise the input vector to 8 bits, accumulate in a scaled integer domain and rescale once at the end.
 - polars-116 | Walk set bits a word at a time, and treat full words as a range | To visit the positions selected by a bitmap, load a whole word, skip it when zero, extract set bits one by one when mixed, and emit a plain counted loop when it is all ones. (also: Valkey)
 - polars-117 | Combine a mask of a mask with a bit-deposit, not through index lists | When a second mask describes only the items that passed a first mask, expand it into the positions of the first mask's ones, a word at a time.
+- scylladb-107 | Read a variable-length number with one wide load | When the first byte tells how many bytes follow, load eight bytes at once and shift away those that do not belong to the number.
+- scylladb-108 | Write the usual short number and its padding with one store | When a number nearly always fits in two bytes and is followed by padding, compute both bytes with a few bit operations and write them together with the zero padding in one wide store.
 - simdjson-087 | Parse decimals as an exact integer mantissa plus a power, with a tiny correctly-rounded fast path | Accumulate the digits into a 64-bit integer and track the decimal exponent, then convert with one multiply by a precomputed power. (also: meshoptimizer, yyjson, Valkey)
 - simdjson-088 | Own the rare slow path: bigint comparison instead of decimal simulation, and no locale-dependent library calls | When a fast algorithm needs a fallback, make that fallback self-contained and algorithmically cheap, because adversarial or unusual inputs live there and library calls bring hidden costs.
 - simdjson-089 | Check and convert eight ASCII digits as one 64-bit word (SWAR) | Load 8 digit bytes as a single integer, test them all for digit-ness with two mask operations, and combine them into a number with three multiply-shift steps instead of eight dependent multiply-adds. (also: Valkey)

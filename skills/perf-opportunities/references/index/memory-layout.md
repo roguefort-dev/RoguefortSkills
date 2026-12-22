@@ -1,4 +1,4 @@
-# Lens: memory-layout (571 techniques)
+# Lens: memory-layout (572 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -15,7 +15,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-101 | Store the common result inside the pointer word | A result type that is usually "OK" or a bare code fits into one word: set the lowest bit for an inline code and leave it clear for a pointer to a heap object with details.
 - abseil-103 | Replace a pointer to common metadata by a small index | If most objects refer to one of a few dozen strings, store an index of some bits into a shared table.
 - aeron-037 | Lay out fields by which thread uses them and how often | Order the fields of a structure so that the fields one code path uses together sit on the same line, fields written by different threads sit in different blocks, and cold configuration and references go to… (also: mimalloc, Folly, crossbeam)
-- aeron-038 | Write shared cache lines only when something actually changed | A store to a line that other cores read invalidates their copies even when the stored value is identical.
+- aeron-038 | Write shared cache lines only when something actually changed | A store to a line that other cores read invalidates their copies even when the stored value is identical. (also: ScyllaDB)
 - aeron-039 | Design shared-memory control blocks line by line | In a memory-mapped or shared metadata block, give each independently written counter its own line or line pair, co-locate the fields a reader always needs together on one line, and align every atomically…
 - aeron-040 | Flatten pointer chains on hot paths | Each pointer hop (object → wrapper → buffer → field) is a dependent load that cannot start until the previous one finishes.
 - aeron-041 | Read and write messages in place with flyweights over raw bytes | Do not decode messages into objects. Overlay a reusable accessor (a flyweight) or a set of static (buffer, offset) functions on the bytes, and read or write fields directly at fixed offsets. (also: Cap'n Proto)
@@ -48,7 +48,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-073 | Keep flat side arrays for whole-collection passes over a tree | If objects are found through a tree but some operations visit all of them in any order, keep a dense array of pointers plus a parallel array of small type tags.
 - croaring-075 | Use indices for links so that a copy is a block copy | If nodes refer to each other by index into arrays and not by pointer, a clone is one block copy per array.
 - croaring-076 | Move the input to the end of its own buffer and merge toward the front | To merge a second list into an array with spare room, first move the array's content up by the length of the second list.
-- croaring-077 | Give tree nodes a layout that fits their number of children | Use several node formats: small sorted key arrays for few children, an index table for a medium number, and a directly indexed array for many.
+- croaring-077 | Give tree nodes a layout that fits their number of children | Use several node formats: small sorted key arrays for few children, an index table for a medium number, and a directly indexed array for many. (also: ScyllaDB)
 - crossbeam-031 | Store the variant tag in the handle and point straight at the concrete object | If a public handle hides several implementations, make the handle a tag plus a pointer to the concrete object instead of a pointer to a wrapper that contains a tag.
 - crossbeam-034 | Store a small constant in the low bits of the reference count | If an object carries a small number that never changes, such as a height or size class, place it in the low bits of an atomic count and count in steps above it.
 - curl-048 | Drop per-node pointers no operation needs; store small indices or tags instead | Audit every pointer in a frequently instantiated node: remove back-links that are never followed, and replace pointers with narrower IDs or enum tags where possible. (also: jemalloc)
@@ -294,7 +294,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-033 | Bulk-copy blocks instead of per-element virtual calls | Dumping memory one byte at a time through a virtual accessor makes one indirect call per byte.
 - mesen2-034 | Snapshot source data once, then compute from the copy | Fetch shared source buffers once per refresh and pass raw pointers to the computation, rather than calling getters inside per-pixel helpers.
 - mesen2-058 | Trim per-element bookkeeping to what consumers read | For a side array with one record per byte of a large address space, every field costs memory and cache traffic on every access.
-- mesen2-062 | Bulk-copy arrays of plain values instead of per-element encoding | If elements are trivially copyable and the stored layout matches memory (single bytes, or a little-endian host), one `memcpy` or range insert replaces a per-element loop with per-byte shifts. (also: Dolphin, Jolt Physics)
+- mesen2-062 | Bulk-copy arrays of plain values instead of per-element encoding | If elements are trivially copyable and the stored layout matches memory (single bytes, or a little-endian host), one `memcpy` or range insert replaces a per-element loop with per-byte shifts. (also: Dolphin, Jolt Physics, ScyllaDB)
 - mesen2-063 | Serialize only the live part of fixed-capacity buffers | A fixed-size array with a count field usually holds far fewer live entries than its capacity.
 - mesen2-067 | Bind references to cache entries instead of copying structs | Writing `T x = table[i]` in a loop copies the whole struct on every iteration.
 - mesen2-086 | Cap auxiliary stacks that unusual input can grow without bound | Bookkeeping that assumes balanced push and pop (calls and returns, open and close tags) can grow forever on input that never pops.
@@ -343,7 +343,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-051 | Size node classes to the observed distribution, with the header in one cache line | In adaptive containers, keep hot per-node metadata in one fixed-size header that fits a cache line, size inline storage to real key lengths, and add capacity classes where real fan-out clusters.
 - nats-052 | Lay out precomputed results the way the consumer iterates them | Shape a cached result for its hot loop: partition it into flat arrays by handling kind, use slices rather than maps for anything iterated per message, and sort entries so consecutive items share a destination.
 - nats-053 | Prefer a simple fast encoding over a clever compact one | Measure both CPU and bytes before adopting a space-optimizing encoder; a small size gain rarely justifies a large CPU cost on a hot path.
-- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil, Cap'n Proto, Polars, ClickHouse, Valkey)
+- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil, Cap'n Proto, Polars, ClickHouse, Valkey, ScyllaDB)
 - netty-040 | Keep ASCII protocol text as bytes, not as wide strings | Header names, methods, status lines and pass-through payloads are ASCII on the wire. (also: ripgrep)
 - nginx-034 | Shrink the objects you allocate per request or connection | Any object that exists once per unit of concurrency should be as small as possible. (also: Netty, Seastar, Pebble)
 - nginx-038 | Key on compact binary forms, not text, and store only what the index does not already hold | Use the native binary form of a key (a 4-byte IPv4 address, a 16-byte digest) instead of its text form.
@@ -392,13 +392,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-043 | Precompute expensive read-time facts at write time and store them as per-row bits | The writer already compares neighbours and knows things readers would pay to rediscover, such as "this row is shadowed" or "this value is stored out of line".
 - pebble-044 | Encode "same prefix as previous" bits so readers find the next distinct key without comparing | Store a bit per entry (or a "prefix changed" bitmap) saying whether its key prefix differs from the previous entry.
 - pebble-045 | Put small block-wide summaries in the header to unlock fast paths | Record facts about the whole block when writing it, such as the maximum key length or "all suffixes are of type X".
-- pebble-047 | Keep the field each comparison needs inline in the node, already decoded | Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links. (also: Folly)
+- pebble-047 | Keep the field each comparison needs inline in the node, already decoded | Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links. (also: Folly, ScyllaDB)
 - pffft-026 | Buffer each output stream until a whole cache line can be written | When a loop scatters small vectors to several output streams, collect enough results per stream to fill a full cache line and store them back to back.
 - pffft-027 | Handle the edge cases of a row while the row is still in cache | Kernels often do the first element, the middle and the last element of every row in three separate loops over all rows.
 - polars-077 | Edit the shared byte buffer directly when lengths do not change | If a replacement is as long as what it replaces, offsets and lengths stay valid. (also: ClickHouse)
 - postgresql-067 | Give the hottest struct a hard size budget | When one struct is touched on every step of a hot loop, such as an interpreter instruction, keep it within one cache line. (also: Varnish)
 - postgresql-068 | Compute addresses from layout instead of storing pointers | If an object always sits at a known offset (base + index*size, or right after its header), compute its address rather than storing a pointer or a pointer table. (also: memcached, Abseil)
-- postgresql-069 | Size headers and arrays to the actual value | Most variable-length values are small, so give them a short header.
+- postgresql-069 | Size headers and arrays to the actual value | Most variable-length values are small, so give them a short header. (also: ScyllaDB)
 - postgresql-070 | Use a slimmer format where some fields are not needed | Data that never leaves memory (sort buffers, hash tables, spill files) does not need the fields that only persistent storage uses.
 - postgresql-071 | Strip in-memory alignment padding when writing out | Alignment padding helps CPU access but is useless on disk or in an index.
 - postgresql-072 | Precompute field offsets and decode records in one pass | For records with variable-width fields, cache the constant byte offsets of the leading fixed-width columns.
@@ -418,7 +418,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-017 | Ping-pong between scratch buffers to avoid in-place shuffling | Expanding data in place forces backwards iteration and temporary blocks to avoid overwriting unread input.
 - ppsspp-028 | Write the first contributor instead of clearing and then accumulating | Zeroing a buffer and then adding every source into it costs one extra full pass. (also: Eigen)
 - ppsspp-047 | Reset state by copying a prebuilt template | If an object goes back to the same initial state over and over, build that state once and restore it with a single `memcpy`. (also: x264, LuaJIT)
-- ppsspp-059 | Hold rarely used heavy members behind a pointer | An embedded container in every element of a large array costs construction, destruction and memory for every element, even when it is almost always empty. (also: H2O, memcached, Pebble, curl, Netty, Polars)
+- ppsspp-059 | Hold rarely used heavy members behind a pointer | An embedded container in every element of a large array costs construction, destruction and memory for every element, even when it is almost always empty. (also: H2O, memcached, Pebble, curl, Netty, Polars, ScyllaDB)
 - ppsspp-069 | Let the consumer read with a stride instead of repacking | If data sits inside a wider buffer, many APIs (GL unpack row length, `memcpy2D`, image views) can read it in place with a pitch.
 - ppsspp-106 | Open-addressing hash map with a separate state array | Node-based hash maps chase pointers and allocate on every insert. (also: Netty, Aeron)
 - ppsspp-134 | Use the widest load/store the data allows | Moving a 12-byte record as three 32-bit moves, or a 16-bit field as two byte loads plus an OR, costs extra instructions and ports. (also: mGBA)
@@ -480,6 +480,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-069 | Store a per-block summary in the index so data can be read later, or never | Keep enough about each data block in the index (its first key) that merges and range checks can be decided without loading the block. (also: ClickHouse)
 - rocksdb-071 | Encode a sorted key set as a succinct trie | Represent index keys as a level-ordered bitmap trie with rank/select support, dense bitmaps near the root and sparse label arrays below, so seeks work directly on the compact encoding.
 - rocksdb-072 | Use a separate, flat format for data that lives entirely in memory | Formats built for disk (compressed blocks, restart points, a block cache) waste CPU when the data is fully RAM-resident.
+- scylladb-067 | Store only what can differ, and rebuild the rest | A general type often has a field that is the same for every entry of a certain table.
 - seastar-039 | Pack the discriminant into values the payload can never take | If a field's legal values leave gaps (null, small integers that are never valid pointers, low bits that alignment leaves zero, padding), store the variant tag or a flag in those gaps instead of a separate… (also: memcached, Varnish, Tokio, hashbrown)
 - seastar-040 | Link metadata with 32-bit indices instead of pointers | Inside a single array or arena, refer to other elements by a 32-bit index rather than a 64-bit pointer. (also: mimalloc, meshoptimizer, LuaJIT, Polars)
 - seastar-042 | Keep big objects off small stacks, and size stacks to their need | In fiber or green-thread runtimes, give each stack only what its code needs, and move large buffers out of stack frames into members or one shared heap object. (also: ares)

@@ -1,0 +1,20 @@
+[
+ {
+  "drop": "scylladb-086",
+  "winner": "rocksdb-023",
+  "start": "writers fill the memory; a flush starts when it is full and gives all of it back at the end",
+  "result": "limit at half with written rows counted as free: longest stop 0.50 s and 91 MB/s with writers faster than the disk (150 and 300 MB/s against 100), 50-90 MB/s with 50 and 90, 14.4-43.3 in two kinds of bursts; writers slowed smoothly between 40% and the full budget (rocksdb-023): longest stop 0.00 s and 90.8-90.9 MB/s with writers faster than the disk (150 and 300 MB/s against 100), 50-89.8 MB/s with 50 and 90, 15.8-47.3 in two kinds of bursts; a counting model of an hour, same in all runs"
+ },
+ {
+  "drop": "scylladb-056",
+  "winner": "sqlite-093",
+  "start": "code made of many small functions in layers, some of which stay calls with the default limits",
+  "result": "with a limit of 2,500 1.02-1.18x against opt-level 3, with 1,000 1.01-1.11x; the same functions marked inline(always) 1.11-1.30x at 248-257 KB instead of 257-267, marked inline 1.10-1.19x at 181-189 KB; one and 24 places of use, 3 runs, both builds"
+ },
+ {
+  "drop": "scylladb-062",
+  "winner": "netty-036",
+  "start": "each object has a list of its own with mostly one to a few items",
+  "result": "speed-up over a list for each object, build / read. One item: ends marked 12.9-26.3x / 1.04-1.56x, netty-036 32.7-36.6x / 1.42-2.62x. 1 to 3 items: ends marked 5.27-5.99x / 0.76-0.92x, duckdb-063 6.52-7.71x / 0.90-1.26x. 0 to 40 items: 0.48-0.55x / 0.26-0.77x, duckdb-063 2.11-2.60x / 0.98-1.68x. Both take 12 bytes for one item; 4 runs (3 with 0 to 40 items), both builds"
+ }
+]

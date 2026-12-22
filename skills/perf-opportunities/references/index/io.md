@@ -1,4 +1,4 @@
-# Lens: io (284 techniques)
+# Lens: io (285 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -55,8 +55,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-121 | Write bulk data as it is produced; commit by linking, log pointers not payload | For large writes, persist finished blocks to their final location right away.
 - duckdb-122 | Group commit: one fsync for many committers, with I/O outside the lock | Do transaction-private I/O before taking the commit lock, append only a small marker under the lock, and let concurrent committers share one durable sync. (also: PostgreSQL, Pebble, Kafka)
 - duckdb-124 | Turn random point accesses into computed seeks or sorted batches | Do not reach item k by scanning items 0..k-1, and do not fetch rows one at a time in random order. (also: PostgreSQL)
-- duckdb-125 | Open lazily: read metadata only when it is first touched | On open, read only top-level pointers. Deserialize per-table, per-column and per-segment metadata, delete info, indexes and logs on first use, and skip payloads that a pass does not need. (also: Pebble, Polars, ClickHouse)
-- duckdb-126 | Overlap I/O with compute through async queues with memory backpressure | Hand writes and reads to an asynchronous queue so compute threads keep working. (also: zstd)
+- duckdb-125 | Open lazily: read metadata only when it is first touched | On open, read only top-level pointers. Deserialize per-table, per-column and per-segment metadata, delete info, indexes and logs on first use, and skip payloads that a pass does not need. (also: Pebble, Polars, ClickHouse, ScyllaDB)
+- duckdb-126 | Overlap I/O with compute through async queues with memory backpressure | Hand writes and reads to an asynchronous queue so compute threads keep working. (also: zstd, ScyllaDB)
 - duckdb-127 | Flush in right-sized batches, sized by the expected volume per destination | Buffer small appends and flush them together.
 - duckdb-130 | Ingest in bulk: parse raw, convert by column, never seek backwards, bound detection | Read input in large sequential buffers, split it into raw fields with a tight state machine, then convert whole columns in bulk. (also: Polars)
 - duckdb-131 | Stream through bounded buffers instead of loading whole inputs or outputs | Process files and outputs in fixed-size pieces (hash 8 KB at a time, write one column chunk at a time, flush when buffered bytes pass a per-thread budget), so peak memory is constant.
@@ -149,7 +149,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-119 | Tier cold values to flash, keeping a tiny in-RAM pointer header | Keep keys and metadata in RAM, write cold values to SSD, and replace each in-memory object with a small header (page id, page version, offset).
 - memcached-120 | Write flash append-only through page buffers, and invalidate with page versions | Copy objects into a large in-RAM buffer for the active page and flush it sequentially.
 - memcached-121 | Place data in separate write streams by expected lifetime | Route writes into different pages by kind: short-TTL, compacted survivors, chunked, cold, old.
-- memcached-123 | Flush to the slower tier ahead of need, driven by a free-memory watermark | Keep a reserve of free memory and start demoting data to the slower tier whenever the reserve dips, instead of waiting until allocation fails.
+- memcached-123 | Flush to the slower tier ahead of need, driven by a free-memory watermark | Keep a reserve of free memory and start demoting data to the slower tier whenever the reserve dips, instead of waiting until allocation fails. (also: ScyllaDB)
 - memcached-124 | Drive devices independently instead of striping them | Give each storage device its own active pages and route writes per device, rather than putting them behind RAID striping.
 - mesen2-042 | Sort and truncate by cheap metadata before reading contents | To show the top N items of a large set, rank them by cheap filesystem metadata, keep N, and open only those.
 - mesen2-043 | Sample inputs as late as possible, and sleep in short slices | For latency, read user input after the frame-pacing sleep, right before the frame that uses it, not before the sleep. (also: Snes9x)
@@ -222,10 +222,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-060 | Read the directory once and answer existence checks from the listing | Before probing for several optional files in a directory you will enumerate anyway, enumerate first and test the names in memory. (also: esbuild)
 - rocksdb-138 | Submit every independent read before waiting on any of them | When one request needs several reads that don't depend on each other, issue them all at once (vectored, async or thread-pooled) and then wait. (also: Kafka, Tantivy, PostgreSQL)
 - rocksdb-139 | Suspend instead of block: keep many I/Os in flight per thread behind a synchronous-looking API | Turn each blocking read into a suspension point (coroutine, async task) backed by an async I/O engine.
-- rocksdb-140 | Sort pending reads by offset and merge neighbours into fewer, larger I/Os | Collect the reads you know you will need, sort them by position, and merge ranges that touch or nearly touch (up to a gap threshold). (also: DuckDB, Tantivy, Polars)
-- rocksdb-141 | Detect sequential access and read ahead in growing windows | When reads turn out to be sequential, replace many small reads with large prefetches into a buffer you own. (also: Pebble, Tantivy, Polars)
+- rocksdb-140 | Sort pending reads by offset and merge neighbours into fewer, larger I/Os | Collect the reads you know you will need, sort them by position, and merge ranges that touch or nearly touch (up to a gap threshold). (also: DuckDB, Tantivy, Polars, ScyllaDB)
+- rocksdb-141 | Detect sequential access and read ahead in growing windows | When reads turn out to be sequential, replace many small reads with large prefetches into a buffer you own. (also: Pebble, Tantivy, Polars, ScyllaDB)
 - rocksdb-142 | Double-buffer sequential reads so I/O overlaps consumption | While the consumer drains buffer A, an async read fills buffer B. (also: PCSX2)
-- rocksdb-143 | Never read past what the query can use: clip prefetch and skip blocks using bounds and cache state | Use the caller's limits (upper bound, prefix, declared scan ranges) and what is already cached to shrink every read to the bytes that will actually be consumed and are actually missing.
+- rocksdb-143 | Never read past what the query can use: clip prefetch and skip blocks using bounds and cache state | Use the caller's limits (upper bound, prefix, declared scan ranges) and what is already cached to shrink every read to the bytes that will actually be consumed and are actually missing. (also: ScyllaDB)
 - rocksdb-144 | Tell the kernel how you will access a file, through the mechanism that actually serves the reads | Declare random or sequential access, drop pages you won't reuse, and call OS readahead explicitly for known-sequential reads. (also: Pebble, HAProxy, libdeflate, LMDB, nginx, Redis)
 - rocksdb-145 | Fetch a file's metadata region in one read, sized exactly | When opening a file means reading several metadata structures from a known region (footer, indexes, properties), read that whole region at once.
 - rocksdb-146 | Write back incrementally behind the writer instead of one giant sync at the end | Ask the OS to start writing dirty data every N bytes, a little behind the current write offset, and cap how much unsynced data can pile up. (also: Pebble, PostgreSQL, Redis)
@@ -237,6 +237,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-155 | Shape I/O to the device's physical units: no straddling reads, full-stripe writes | Pad logical blocks so a random read never crosses a page or storage unit boundary, and fill write buffers completely before flushing so the storage receives aligned, full-size writes.
 - rocksdb-156 | Choose mmap or pread by concurrency and storage speed, by measuring | Memory-mapped reads avoid syscalls and copies for a single thread, but page faults and address-space lock contention can cap throughput under many threads on fast storage. (also: Polars, libuv)
 - rocksdb-157 | Prepare the next file in the background so the switch is instant | When the foreground will predictably need a new resource (next log file), create and open it ahead of time on another thread, and keep a synchronous fallback. (also: Dragonfly)
+- scylladb-098 | Split large files in runs and free inputs during the merge | Write a sorted file as a sequence of parts that do not overlap.
 - seastar-117 | Batch I/O submissions and completion accounting per loop iteration, but bound the delay | Queue I/O requests and submit them together once per event-loop pass, and likewise account completions once per pass, so one syscall and one shared-state update cover many operations. (also: Netty)
 - seastar-119 | Cap in-flight device requests at the knee, sized by Little's law | Keep only as many requests outstanding at a device as it needs to reach peak throughput (concurrency = throughput × latency); queue the rest in the application, where they can be prioritised. (also: Pebble)
 - seastar-121 | Funnel every event source into one asynchronous completion mechanism | Turn socket readiness, timers, cross-thread wakeups and disk I/O into operations on a single completion queue, so one submit and one reap service all of them. (also: TigerBeetle)
@@ -257,7 +258,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-158 | Overwrite in place instead of delete-plus-insert or append | When a replacement has the same size and shape as the original, write it over the old bytes. (also: LMDB)
 - sqlite-159 | Create logs and coordination files only when what they protect can actually happen | Undo journals, statement savepoints and multi-file commit records exist to handle a specific failure or rollback.
 - sqlite-160 | Scale commit work to what was actually written | A commit protocol should cost nothing for participants that wrote nothing. (also: PostgreSQL)
-- sqlite-161 | Invalidate and recycle log files instead of deleting and recreating them | Deleting a file is a directory-metadata operation, often followed by a directory sync.
+- sqlite-161 | Invalidate and recycle log files instead of deleting and recreating them | Deleting a file is a directory-metadata operation, often followed by a directory sync. (also: ScyllaDB)
 - sqlite-162 | Keep scratch data in memory or fast storage; spill only past a threshold | Data that never has to survive a crash should not go through durable storage. (also: PostgreSQL, H2O)
 - sqlite-163 | Ask the storage what it guarantees and drop safeguards it makes redundant | Journaling and padding exist to survive torn or non-atomic writes.
 - sqlite-164 | Make storage access sequential: allocate adjacent and ascending, bulk-load in order | Place logically adjacent data at physically adjacent, ascending offsets, and when building a structure from sorted input, fill blocks fully in order.

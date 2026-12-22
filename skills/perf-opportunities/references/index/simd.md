@@ -1,4 +1,4 @@
-# Lens: simd (326 techniques)
+# Lens: simd (327 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -152,7 +152,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-074 | Find the position of an extreme value by tracking a block number per lane | To find the index of the minimum, keep the best value and the number of the block that supplied it in each lane.
 - highway-075 | Build the offset-by-one vector from two registers instead of loading it again | Comparing each element with its neighbour needs the vector at i and the one at i+1. (also: simdutf)
 - highway-076 | Pack two results into one horizontal sum by giving each lane a combined weight | A horizontal sum is linear, so one sum can return several facts if they occupy separate bit ranges.
-- highway-077 | Find a slot in a sorted node by counting smaller keys instead of binary searching | In a sorted block of bounded size, the lower bound of x equals the number of keys below x. (also: Abseil)
+- highway-077 | Find a slot in a sorted node by counting smaller keys instead of binary searching | In a sorted block of bounded size, the lower bound of x equals the number of keys below x. (also: Abseil, ScyllaDB)
 - highway-078 | Rewrite a comparison into the form your instruction set has natively | Comparisons can be restated: a <= b is max(a, b) == b, count(a <= b) is n - count(a > b), and for integers a < x is a <= x - 1 if x > 0.
 - highway-080 | Give each lane and thread its own non-overlapping random stream through jump-ahead | A generator with a linear state update can be advanced by a huge number of steps at once.
 - highway-081 | Turn a comparison result into a 64-bit integer with four bits per byte | If there is no instruction to collect one bit per lane, view the 16 mask bytes as eight 16-bit units, shift each right by four and keep the low byte. (also: Folly)
@@ -266,9 +266,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-038 | Count matching bytes in a whole word with exact zero-byte arithmetic | To count one byte value, XOR a machine word with that byte repeated, turn each zero byte into one flag bit and add the population count.
 - rocksdb-130 | Test many candidates per instruction instead of branching per candidate | When a query checks several independent positions (filter probe bits, hash-table slots), compute and test them all at once with vector instructions and combine the results, instead of a loop that exits early… (also: Jolt Physics, Box2D)
 - rocksdb-131 | Work a machine word at a time (SWAR, popcount, parity) | Treat a 64-bit integer as eight bytes or 64 flags: compare, test and count many elements per ordinary integer instruction, with `ctz`, `popcount` and parity finishing the job. (also: simdutf)
+- scylladb-057 | OR all bytes together and test the result once | To check that no byte has a certain bit, OR the data word by word and look at the bit at the end.
 - simdjson-067 | Turn each block of bytes into 64-bit bitmasks with compare plus movemask | Compare a whole register of bytes against a splatted character and collapse the result to one bit per byte, so all later logic operates on 64-bit integers with a few ALU ops per block instead of a loop per…
 - simdjson-068 | Fold validation into the bulk vector pass, with a whole-block ASCII fast path | Run validation on bytes already loaded in vector registers during the main scan, and test a whole block for "all ASCII" once so the full check runs only on blocks that need it; move per-token checks from… (also: Dragonfly)
-- simdjson-069 | Validate a multi-byte grammar with three nibble-table lookups ANDed together | Encode each error class as a bit, map three nibbles (high and low nibble of the previous byte, high nibble of the current byte) through 16-entry tables to bitsets of the errors they could take part in, and…
+- simdjson-069 | Validate a multi-byte grammar with three nibble-table lookups ANDed together | Encode each error class as a bit, map three nibbles (high and low nibble of the previous byte, high nibble of the current byte) through 16-entry tables to bitsets of the errors they could take part in, and… (also: ScyllaDB)
 - simdjson-070 | Compact (left-pack) selected bytes with shuffle masks or a hardware compress instruction | To delete arbitrary elements from a vector without branches, compute a keep-mask, pack the kept bytes to the front with a precomputed shuffle (or a native compress), store the full vector and advance the… (also: x264, Highway, Faiss, Polars)
 - simdjson-071 | Size each loop step to the register file: wide enough to fill the machine, narrow enough not to spill | Process as many independent blocks per iteration as the ISA's register count supports, and advance by the native vector width; tune the step per ISA rather than once for all.
 - simdjson-073 | Extract masks and "any set?" answers cheaply on ISAs without movemask | On ISAs lacking a byte movemask, amortize mask building over several vectors (bit weights plus pairwise adds, or deinterleaving loads), use narrowing shifts for position queries, and pick the cheapest… (also: zstd, memchr, simdutf)

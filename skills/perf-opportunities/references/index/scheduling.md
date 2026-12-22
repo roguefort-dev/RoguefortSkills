@@ -1,4 +1,4 @@
-# Lens: scheduling (193 techniques)
+# Lens: scheduling (194 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -157,6 +157,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-052 | Traverse depth first when each open node holds state | Trees are usually wider than deep. If visiting a node creates state that lives until its subtree is finished, use a stack rather than a queue so that few nodes are open at a time.
 - ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container. (also: mold)
 - ripgrep-055 | Let idle workers sleep briefly rather than spin on an empty queue | If a queue offers no blocking wait, or finishing is signalled separately, back off with a short sleep between polls.
+- scylladb-090 | Start another reader only when all present ones wait | Admit a new unit of work only if every active one is blocked on something other than the processor.
 - seastar-015 | Poll while busy, then switch sources to wake-up mode and sleep when idle | After a short idle period, ask every event source to arm a wake-capable notification (any source can veto if work raced in), then block. (also: Tokio, libuv)
 - seastar-016 | Bound cooperative run time with a time quota, not a task count | A cooperative scheduler should yield to I/O polling when a fixed time slice has elapsed, measured by a timer that sets a flag, rather than after N tasks or continuations.
 - seastar-017 | Make the "time to yield" flag nearly free to set and to check | Have the time-slice signal land as a plain memory write that hot code polls with a relaxed load, ideally written by the kernel or hardware directly, so neither setting nor checking it needs signals, wakeups…

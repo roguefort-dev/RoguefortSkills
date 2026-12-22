@@ -411,12 +411,12 @@ Watch out: Only for requests that may be repeated safely. If the service is slow
 Seen in ClickHouse: a950595c24 2023-11-19 Adaptive timeouts for S3: the first attempt uses low send and receive timeouts. Requests that are expected to be slow, such as completing a multipart upload, deletes and patches, keep the long one.
 
 ### clickhouse-115 — Ask a second replica when the first is late, without dropping the first
-Lens: networking · Source: ClickHouse
+Lens: networking · Source: ClickHouse · Also: ScyllaDB
 Principle: If no data arrives within a short hedge delay, send the same request to another replica and keep both running. Use the first that answers and cancel the other. Restart the delay while progress is being made.
 Why it is faster: The slowest few percent of answers come from temporary causes at one server. A second independent request is unlikely to be slow as well, and it is sent only for the late few percent.
 Applies elsewhere: Web / backend: Reads from replicated stores and search shards. • Native / systems: Duplicate reads from mirrored disks. • Audio / DSP / graphics: Requesting a media segment from a second CDN when the buffer runs low.
-Watch out: The latency differs by design. Only for idempotent reads, and limit hedges to a small share of requests, or an overloaded cluster receives double load.
-Seen in ClickHouse: cb122160ae 2021-03-03 Hedged requests for remote queries: a further connection is opened when none was established, or no data came, within the set timeouts. The first connection to send a non-empty progress or data packet wins; after progress the replica is no longer changed.
+Watch out: The latency differs by design. Only for idempotent reads, and limit hedges to a small share of requests, or an overloaded cluster receives double load. Set the delay at the 99th percentile of recent answer times; that costs about one more request in a hundred.
+Seen in ClickHouse: cb122160ae 2021-03-03 Hedged requests for remote queries: a further connection is opened when none was established, or no data came, within the set timeouts. The first connection to send a non-empty progress or data packet wins; after progress the replica is no longer changed. • Also seen in ScyllaDB (scylladb-102): 6723748aff 2015-08-23 Added the read executors that contact one more replica when the answer is late, or always. • 4659800ab9 2016-06-16 Let the user set the waiting time. • 9e85921006 2021-06-13 Measured the time of each single request to a replica for the percentile. Before, the measured value contained the effect of the second requests, a feedback that the message describes in detail.
 
 ### clickhouse-117 — Request exactly the bytes you will read so that the connection can be reused
 Lens: networking · Source: ClickHouse

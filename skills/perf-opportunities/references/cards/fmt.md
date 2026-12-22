@@ -195,12 +195,12 @@ Watch out: Every extra width duplicates code. Negating the most negative value n
 Seen in fmt: 3017fc6fb7 2014-02-17 Improved 32-bit integer formatting by parameterising the digit writer on the integer type. • e9b2191689 2014-02-19 Added a 32-bit digit counter next to the 64-bit one.
 
 ### fmt-041 — Insert a sentinel bit instead of testing for zero
-Lens: cpu-microopt · Source: fmt · Also: Valkey
+Lens: cpu-microopt · Source: fmt · Also: Valkey, ScyllaDB
 Principle: Bit-scan instructions are undefined or slow for zero. When the top bit is unused, shift the word left by one and set the lowest bit. The scan then always finds something, and the constant folds into the result.
 Why it is faster: The zero test and its branch or conditional move vanish. Folding the constant subtraction also lets the compiler cancel the correction it adds for reversed bit numbering.
 Applies elsewhere: Web / backend: Finding the end of a delimiter-terminated chunk in a word-wise scan. • Native / systems: Slot searches in occupancy bit masks with a guard bit at the end. • Audio / DSP / graphics: Headroom estimation that must also handle a silent block. • Embedded: Avoids a branch on cores whose scan returns a special value for zero.
 Watch out: The sentinel must not change valid results, so it needs a bit that real data never uses. The formula depends on which end holds the first byte. Measured for this catalogue on a Ryzen 9 7900X: in a native build it was within 0.97x to 1.07x of a leading-zero count that is defined for zero. Set the bit at an upper limit, and the count of trailing zeros also never exceeds that limit.
-Seen in fmt: 028a422eef 2026-11-16 Took over zmij with this scan for the last nonzero digit; its comment explains the avoided range check and the folded subtraction. • Also seen in Valkey (valkey-054): 744b13e302 2024-08-28 The HyperLogLog pattern length uses the count instruction. The guard bit was present before, to end the loop. • e3a958b501 2026-12-03 Calls the compiler builtin directly and explains that the guard keeps its argument from being zero.
+Seen in fmt: 028a422eef 2026-11-16 Took over zmij with this scan for the last nonzero digit; its comment explains the avoided range check and the folded subtraction. • Also seen in Valkey (valkey-054): 744b13e302 2024-08-28 The HyperLogLog pattern length uses the count instruction. The guard bit was present before, to end the loop. • e3a958b501 2026-12-03 Calls the compiler builtin directly and explains that the guard keeps its argument from being zero. • Also seen in ScyllaDB (scylladb-040): d43ad8738c 2021-02-15 Added byte searches in arrays of 16 and 32 entries for the radix tree. The compare gives a mask, a bit after the last position is ORed in and the count of trailing zeros is the result.
 
 ### fmt-045 — Copy the last partial block into a padded scratch buffer
 Lens: cpu-microopt · Source: fmt

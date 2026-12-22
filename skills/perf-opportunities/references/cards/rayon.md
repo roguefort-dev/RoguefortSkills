@@ -27,12 +27,12 @@ Watch out: For short sequences a simple serial loop wins. Partial orders need ca
 Seen in Rayon: 3bbce41 2017-01-25 Replaced the reduction in cmp and partial_cmp by find_first, since such comparisons "are entirely decided by the first unequal elements".
 
 ### rayon-004 — Search in parallel blocks of doubling size
-Lens: algorithms · Source: Rayon
+Lens: algorithms · Source: Rayon · Also: ScyllaDB
 Principle: When a parallel search will probably stop early, process the input as a sequence of blocks. Work in parallel inside a block and check for a result between blocks. Double the block size each time.
 Why it is faster: Splitting the whole input in halves sends most workers to regions that a sequential search would never have reached. Small first blocks keep the wasted work proportional to the position of the match. Doubling keeps the number of synchronisation points logarithmic when the match is late or missing.
 Applies elsewhere: Web / backend: Scanning log segments newest first, a few at a time, until enough hits exist. • Native / systems: Parallel search, speculative execution and test runners that stop at the first failure. • Audio / DSP / graphics: Looking for the first transient or scene cut in a long recording. • Embedded: Scanning a journal for its end marker.
-Watch out: Each block boundary is a barrier where fast workers wait for slow ones. If the match is usually far away, start with a larger block. Measured for this catalogue on a Ryzen 9 7900X: with cheap tests on 50,000 to 1,000,000 items it ran at 0.15x to 1.0x of one full parallel search with pruning, even for early matches.
-Seen in Rayon: 1a49db3 2021-02-04 Added iteration by blocks of given sizes, recommended for find_first. The documentation describes a search for which two threads give no speed-up at all without blocks, because everything right of the middle is useless work.
+Watch out: Each block boundary is a barrier where fast workers wait for slow ones. If the match is usually far away, start with a larger block. Measured for this catalogue on a Ryzen 9 7900X: with cheap tests on 50,000 to 1,000,000 items it ran at 0.15x to 1.0x of one full parallel search with pruning, even for early matches. For a page of a range scan, start with one part and double only while the parts come back empty or short.
+Seen in Rayon: 1a49db3 2021-02-04 Added iteration by blocks of given sizes, recommended for find_first. The documentation describes a search for which two threads give no speed-up at all without blocks, because everything right of the middle is useless work. • Also seen in ScyllaDB (scylladb-080): 3a6f397fd0 2018-04-11 Added a reader over all shards that starts with one shard at a time. It increases the read-ahead exponentially, up to the number of shards, when a buffer is empty after moving to the next one. • 5c5c77746e 2024-11-07 Turned this read-ahead off for repair by default. Repair reads much more than a page, so the number of readers kept growing and filled the queue for permits.
 
 ### rayon-005 — Walk trees with an explicit stack and give away its oldest half
 Lens: algorithms · Source: Rayon

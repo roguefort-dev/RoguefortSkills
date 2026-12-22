@@ -1846,5 +1846,9 @@
  "volk-023": {
   "before": "fn accumulate(n, ar, ai, br, bi) {\n  let re = 0\n  let im = 0\n  for i in 0..n {\n    let t = ai[i] * bi[i]\n    let u = ai[i] * br[i]\n    re += ar[i] * br[i] - t              // product first, then the sum\n    im += ar[i] * bi[i] + u\n  }\n  return [re, im]\n}",
   "after": "fn accumulate(n, ar, ai, br, bi) {\n  let re = 0\n  let im = 0\n  for i in 0..n {\n    re -= ai[i] * bi[i]                  // each line is one multiply-add\n    re += ar[i] * br[i]\n    im += ai[i] * br[i]\n    im += ar[i] * bi[i]\n  }\n  return [re, im]                        // rounding can differ\n}"
+ },
+ "sqlite-182": {
+  "before": "fn measure(operation, n) {\n  let start = clock()\n  for i in 0..n { operation(i) }\n  return { per_second: n / (clock() - start) } // moves by some percent from\n}                                              // run to run",
+  "after": "fn measure(operation, n) {\n  let start = clock(), count = instructions_retired() // of this thread\n  for i in 0..n { operation(i) }\n  return {\n    per_second: n / (clock() - start),\n    // hardly changes between runs, so a change of one percent is visible;\n    // says nothing about cache misses and stalls\n    instructions: (instructions_retired() - count) / n\n  }\n}"
  }
 }
