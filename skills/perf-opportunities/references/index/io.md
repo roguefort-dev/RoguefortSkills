@@ -1,4 +1,4 @@
-# Lens: io (338 techniques)
+# Lens: io (342 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -185,6 +185,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-194 | Use positional I/O instead of seek, write, seek back | Writing at an offset with `lseek`/`write`/`lseek` costs three or four syscalls and races on the shared file cursor. (also: Aeron)
 - mgba-196 | Wait on event sources with a timeout instead of blocking | A loop that serves several sources should never park indefinitely in one blocking read.
 - mgba-233 | Memory-map large files and use anonymous mappings for big zeroed arenas | Mapping a file avoids copying it through read().
+- mold-090 | Overwrite the existing output file instead of creating a new one | If the previous output still exists, open it, set the new size and write into it.
+- mold-091 | Move the deletion of a large old file off the critical path | Unlinking a big file makes the file system free all its blocks and cached pages.
+- mold-094 | Compare one final parallel write with writing ranges in the background | Writing finished ranges while others are still being computed looks like free overlap, but it competes for memory bandwidth and kernel locks.
+- mold-096 | Recognise the same file by device and inode before parsing it | The same file is often reached through several paths and links.
 - netty-137 | Do as much I/O as possible per readiness event | When the OS says a socket is ready, keep reading (or accepting) until it is empty or a fairness budget runs out, and stop as soon as a short read proves it is drained. (also: memcached)
 - netty-138 | Mirror kernel state in user space and skip syscalls that change nothing | Keep a cheap user-space copy of state the kernel also tracks (interest mask, connection state, pending submissions) and make the syscall only when the desired state actually differs. (also: H2O, Folly)
 - netty-140 | Bound queued output with water marks and stop reading when behind | Track bytes queued but not yet written; above a high water mark tell producers to pause (and stop reading input that would create more output), and resume below a lower mark. (also: H2O, libuv, HAProxy)
@@ -337,7 +341,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-137 | Make closing a socket never block a worker | Use lingering close only for orderly shutdowns, abort with linger 0 on timeouts, set dropped sockets non-blocking before `close()`, and half-close with `shutdown(SHUT_WR)` when another component still watches…
 - varnish-138 | Pace and shed at the front door under overload | When descriptors, sessions or threads run out, add a growing sleep to the accept loop and drop new connections past a cap, while keeping work that is already cheap to finish.
 - varnish-139 | Expire idle connections from a deadline-ordered structure, swept on a timer | Find timed-out idle connections by looking only at the earliest deadlines, from a structure ordered by deadline, on a periodic tick rather than on every event; stagger the ticks of multiple loops.
-- varnish-140 | Reserve file blocks up front with the filesystem's preallocation call | Preallocate a file-backed store or segment with `fallocate`/`posix_fallocate` so later writes into the mapping never hit holes, falling back to writing zeros only where required. (also: H2O)
+- varnish-140 | Reserve file blocks up front with the filesystem's preallocation call | Preallocate a file-backed store or segment with `fallocate`/`posix_fallocate` so later writes into the mapping never hit holes, falling back to writing zeros only where required. (also: H2O, mold)
 - varnish-142 | Bound descriptor-closing loops by the real highest fd, or close them in one call | Before exec, close inherited descriptors with `close_range`/`closefrom` when available, otherwise loop only up to the highest fd actually in use, and never re-evaluate the limit inside the loop. (also: H2O)
 - varnish-143 | Ask the kernel once for everything you need | Request the full length in one read and loop only on short reads, reuse information a previous call already returned, and prefer one full-duplex channel over two one-way ones.
 - yyjson-061 | Save parser state only at token boundaries and plant a stop byte at the end of the data | To parse input that arrives in pieces, record a resume point after each finished token.

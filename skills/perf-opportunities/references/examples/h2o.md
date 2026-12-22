@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (22 cards)
+# Before/after examples for h2o cards (23 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -201,6 +201,29 @@ function dispatch(table, batch):
             i += 1
 // 2.4-2.9x with runs of 8 items per connection, 4.3-4.8x with runs of 64
 // loses (0.65x) when neighbours never share a connection and the lookup is a cheap in-memory hash
+```
+
+## h2o-039 — Borrow instead of copying: pass slices and shared references, and copy only when the source is about to change
+
+### Generic form
+Before:
+```text
+for c in input:                        // byte by byte into a buffer
+  if is_space(c):
+    if token.length > 0: out.push(copy(token)); token.clear()
+  else: token.append(c)
+if token.length > 0: out.push(copy(token))
+```
+After:
+```text
+i = 0
+while i < input.length:
+  if is_space(input[i]): i += 1; continue
+  start = i
+  while i < input.length and not is_space(input[i]):
+    i += 1
+  out.push(view(input, start, i))      // bytes start..i, no copy
+// tokens with quotes or escapes take a separate path that copies
 ```
 
 ## h2o-043 — Reserve header space and fill in the length after the payload is written

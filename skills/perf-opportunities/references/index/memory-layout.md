@@ -1,4 +1,4 @@
-# Lens: memory-layout (499 techniques)
+# Lens: memory-layout (504 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -124,7 +124,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffx-028 | Split an image into interleaved layers before sampling widely | For a kernel with wide, sparse taps, reorder the image so that every second pixel in x and y forms its own quarter-size layer.
 - ffx-029 | Quantise side data to a few bits and pack it next to the main value | Edge weights, flags and confidence values rarely need more than a couple of bits.
 - filament-038 | Ship compact seed data and expand it into the fast form at startup | Store the smallest representation that determines a table, and derive the convenient runtime format once at load. (also: dav1d)
-- filament-039 | Reuse the record of the left or upper neighbour when the content is equal | Neighbouring cells of a spatial grid often hold the same set.
+- filament-039 | Reuse the record of the left or upper neighbour when the content is equal | Neighbouring cells of a spatial grid often hold the same set. (also: mold)
 - filament-040 | Keep one list with a type field when the consumer treats all types alike | If two item kinds share most of their processing, store them in one array with a small type field instead of two arrays with two counts.
 - filament-041 | Map a ring buffer twice in a row so records never split at the end | Reserve twice the address range and map the same physical pages in both halves.
 - filament-042 | Store bones as rotation, translation and scale instead of matrices | A rigid transform with scale has at most ten degrees of freedom.
@@ -256,7 +256,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-155 | Map address pages with a pointer table | Split the address space into fixed-size pages and keep an array of pointers to the backing memory of each page, or to a handler for it. (also: Snes9x)
 - mesen2-168 | Upscale by building one row, then copying it | For nearest-neighbour upscaling, each output row is repeated `scale` times. (also: libjpeg-turbo)
 - meshopt-077 | Keep only indices in the hash table and compare through the source array | For deduplication or lookup of items that already live in an array, store just the 32-bit index in an open-addressing table and hash and compare the item it refers to.
-- meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array. (also: libjpeg-turbo)
+- meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array. (also: libjpeg-turbo, mold)
 - meshopt-079 | Store the neighbour data the consumer reads, not a pointer back to it | Look at what the hot traversal does with each adjacency entry.
 - meshopt-080 | Use 8-bit wrapping counters for values that only steer a heuristic | If a counter is nearly always small and influences only which candidate is tried first, store it in one byte and allow overflow.
 - meshopt-081 | Copy the current digit to a small array before a pass with random access | In an indirect radix sort each pass reads keys in the order of the previous pass, which is random.
@@ -280,6 +280,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-230 | Pack sort key and payload into one word; generate one inner loop per mode | Put the priority and flags in the high bits and the colour in the low bits of one 32-bit word, so depth testing is a single integer compare on data already loaded.
 - mimalloc-040 | Split one global free list into many small per-region lists | Give every small region of memory (here 64 KiB, holding blocks of one size) its own free list instead of one list per size class.
 - mimalloc-043 | Reserve chunks for one request size to limit fragmentation | Tag each chunk of a shared map with the size class that was first allocated from it, and search chunks with a matching tag before untagged ones.
+- mold-053 | Store the parts of a hash slot together, padded to a power of two | Parallel arrays for key, length and value cost several cache misses per lookup.
+- mold-058 | Keep a mostly empty table as 4-byte handles into dense pools | When a file format defines many slots but few of them hold an object, store a small integer per slot and put the objects in dense pools.
+- mold-059 | Cache string lengths in one byte, with a logarithmic lower bound for long ones | Short strings are the common case. Store their exact length in one byte. For longer strings, store a code for a power-of-two lower bound and find the terminator by scanning from there. Strings must be…
+- mold-060 | Store the rare exceptions, not a slot per element | If only a few elements of a huge array need extra data, keep a sorted list of those elements or attach the data to the shared target.
+- mold-062 | Copy the attributes a serial loop needs into a dense array first | If a loop that cannot be parallel reads two or three small fields through pointers, collect those fields into a compact array with a parallel pass.
 - nats-046 | Encode monotonic integers as varint deltas from a base, at the precision needed | When persisted values are mostly integers close to a known floor (sequence numbers, timestamps), write each as a variable-length delta from that floor, and drop precision the reader does not need.
 - nats-047 | Keep binary payloads and machine-only fields out of text envelopes | Do not wrap a binary payload in JSON, do not encode optional internal fields as text headers, and do not pretty-print data only machines read.
 - nats-048 | Serialize only the fields the reader needs | For data that is persisted, replicated or returned many times, project out fields the receiver never uses, omit empty fields, and return detail lists only on request.
@@ -384,7 +389,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-069 | Repeat an immutable subtree by reference, not by copy | If nodes never change after construction, the same child can appear in several places.
 - redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL)
 - redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2, Folly)
-- redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others.
+- redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold)
 - redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers.
 - redis-064 | Store numbers as machine integers, tagged with an encoding | When a value parses as an integer, store the integer itself (even inside the pointer field) and record the representation in a small per-object encoding tag.
 - redis-065 | Use variable-length length/type prefixes and spend spare tag bits on tiny values | Most lengths and integers are small: encode them in one byte, use more bytes only for large values, and pack the type tag and even tiny immediate values into the same byte.
@@ -430,7 +435,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-024 | Put variable-length strings in one length-prefixed bump arena, and roll it back for temporaries | Write decoded strings sequentially into one buffer owned by the parser, each prefixed with its length; reset the arena pointer per document and restore it after temporary use.
 - simdjson-026 | Over-allocate output buffers so writes can be fixed-size and unconditional | Give output buffers slack beyond the worst-case logical size so code can always write a fixed number of bytes (or entries) and then advance by the real count. (also: yyjson)
 - simdjson-027 | Satisfy padding without copying: check for existing slack, map zero pages, or copy only the tail | Before copying input into a padded buffer, look for padding that already exists (spare capacity, trailing whitespace, a page), and if there is none, copy only the bytes near the end instead of the whole input.
-- simdjson-028 | Reserve a header slot and back-fill it once when the enclosed content is done | When writing a container or length-prefixed record, advance the cursor past a placeholder on open, and write the header once on close with the final size, count or end offset.
+- simdjson-028 | Reserve a header slot and back-fill it once when the enclosed content is done | When writing a container or length-prefixed record, advance the cursor past a placeholder on open, and write the header once on close with the final size, count or end offset. (also: mold)
 - simdjson-029 | Make in-memory tag values directly usable as the public type and as comparison constants | Choose the internal tag encoding so that the public type enum is the tag itself, and test for an expected type by comparing the whole word against a precomputed constant.
 - simdutf-058 | Store too much, and let the next store cover the excess | A kernel that produces 12 or 48 useful bytes in a 16- or 64-byte register may store the full register if a later store is certain to overwrite the surplus.
 - snes9x-009 | Clear large tables row by row, on first use | Zeroing a big 2-D scratch table every pass touches memory that is mostly never used. (also: Filament)

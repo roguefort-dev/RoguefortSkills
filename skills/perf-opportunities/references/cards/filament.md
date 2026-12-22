@@ -243,12 +243,12 @@ Watch out: Startup work adds up across many tables, so build rarely used ones on
 Seen in Filament: fb6c9f8b7 2019-11-16 Stores a 16x16 blue-noise pattern as 256 bytes and expands it at startup to a half-float texture with the cosine, sine and radius jitter; the comment gives 256 bytes against 3 KiB in the binary. • Also seen in dav1d (dav1d-017): ceeb535d94 2024-01-03 Derives quantiser matrices at run time by transposing and subsampling others: about 50 kB of data became about 35 kB. • 83ec5b689a 2023-05-12 Makes the generated tables global, so they are built once and shared by all instances. • d437510e9d 2023-07-06 Removes redundant sign variants of the wedge tables, about 50 kB. • 9b12dacff0 2023-05-12 Removes duplicated and constant tables, about 3 kB.
 
 ### filament-039 — Reuse the record of the left or upper neighbour when the content is equal
-Lens: memory-layout · Source: Filament
+Lens: memory-layout · Source: Filament · Also: mold
 Principle: Neighbouring cells of a spatial grid often hold the same set. Before emitting a new record, compare with the previous cell and then with the one above, and point to the existing record on a match.
 Why it is faster: Two fixed-size comparisons replace a hash table and catch most duplicates, because spatial coherence puts them next to each other. Less output means less to upload and more cache hits for the reader.
 Applies elsewhere: Web / backend: Merge equal adjacent cells and styles in exported tables. • Native / systems: Run-length and copy-above modes in bitmap indexes and image formats. • Audio / DSP / graphics: Light lists per tile, palette rows and tile maps. • Embedded: Delta records that repeat the previous configuration block.
-Watch out: It misses duplicates that lie further apart. Entries that share a record must be treated as read-only.
-Seen in Filament: b3d758f3b 2018-08-03 filament/src/Froxel.cpp in the initial import reuses one record for a run of consecutive cells with equal light sets. • c8c61fdb8 2018-08-20 Compares with the left neighbour first and then the one above, which saves 10 to 30% of the record space, and treats empty cells before everything else.
+Watch out: It misses duplicates that lie further apart. Entries that share a record must be treated as read-only. In a one-dimensional stream, compare each new block with the last handful of stored ones.
+Seen in Filament: b3d758f3b 2018-08-03 filament/src/Froxel.cpp in the initial import reuses one record for a run of consecutive cells with equal light sets. • c8c61fdb8 2018-08-20 Compares with the left neighbour first and then the one above, which saves 10 to 30% of the record space, and treats empty cells before everything else. • Also seen in mold (mold-099): 772848c286 2026-12-20 Let identical location and range lists share bytes by comparing with the last four stored; ClickHouse debug sections shrank by 165.2 MB. • 3ad3a700a6 2026-12-20 Shared string offset tables between compilation units, which saved 105.8 MB for ClickHouse and 166.1 MB for TensorFlow.
 
 ### filament-040 — Keep one list with a type field when the consumer treats all types alike
 Lens: memory-layout · Source: Filament
@@ -323,12 +323,12 @@ Watch out: A view must not outlive the source. Look for the same pattern in help
 Seen in Filament: 820f551ee 2020-06-30 A string constructor taking position and length from a C string first built a string of the complete shader text for each line; passing the advanced pointer with the length removed that.
 
 ### filament-055 — Give parallel writers their output slots with a prefix sum
-Lens: concurrency · Source: Filament
+Lens: concurrency · Source: Filament · Also: mold
 Principle: When each input produces a known number of outputs, a running sum of the counts gives the exact position of each input's results. Workers can then fill one shared array with no lock, atomic counter or later merge.
 Why it is faster: The scan is a cheap serial pass over small integers, and it replaces contention on a shared cursor. The output order is deterministic and the total size is known before allocation.
 Applies elsewhere: Web / backend: Assemble a large response from parts rendered in parallel at known positions. • Native / systems: Parallel compaction, sparse matrix construction and radix sort. • Audio / DSP / graphics: Command buffers, instance data and GPU compute append without atomics. • Embedded: Lay out variable-length records for a scatter-gather DMA transfer.
-Watch out: Counts must not change between the scan and the fill. Give jobs large enough ranges that they do not share cache lines at the borders.
-Seen in Filament: b3d758f3b 2018-08-03 filament/src/RenderPass.cpp in the initial import stores summed primitive counts beside the renderables, sizes the command buffer from the last sum and lets jobs write at their own offset.
+Watch out: Counts must not change between the scan and the fill. Give jobs large enough ranges that they do not share cache lines at the borders. If counts are unknown, run a counting pass with the same test first, or keep its results as a bitmap.
+Seen in Filament: b3d758f3b 2018-08-03 filament/src/RenderPass.cpp in the initial import stores summed primitive counts beside the renderables, sizes the command buffer from the last sum and lets jobs write at their own offset. • Also seen in mold (mold-004): 68fceadb7d 2026-08-23 Replaced 147,000 vectors holding 1.1 million relocations; the serial flattening had cost about 10 ms. • 19ae69dd61 2026-08-01 Had each producer report its exact count and write into its slice; a Firefox release link went from 0.483 s to 0.473 s. • 21042fa988 2026-08-23 Flattened per-file member lists into prefix-summed ranges, replacing a serial copy of about 10 ms. • a0d65078e0 2026-09-02 Wrote 3 million debug entries into prefix-summed ranges; the step went from 54 ms to 23 ms. • 3bb56a5d22 2026-09-02 Moved staged objects into arena ranges in parallel; integration went from 31 ms to 16 ms. • bfc1daf49c 2026-12-19 Reserved the full symbol array and filled 1.27 million entries in parallel, 101 ms to 27 ms.
 
 ### filament-058 — Spawn only one half when splitting a range and keep working on the other
 Lens: concurrency · Source: Filament

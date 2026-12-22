@@ -163,12 +163,12 @@ Watch out: Set the limit from legitimate use, and return a clear error. If the p
 Seen in RE2: 0a38cba 2010-03-02 The first release limits tree walks that may be exponential by a maximum number of visits, after which the walker returns a safe default. • b57cac0 2015-04-02 Rejects nested repetitions whose combined count exceeds 1000 copies of the innermost item; the message says this is a port of the check in the Go package.
 
 ### re2-023 — Combine many patterns into one machine and scan the input once
-Lens: algorithms · Source: RE2
+Lens: algorithms · Source: RE2 · Also: mold
 Principle: Instead of running each of k matchers over the same input, merge them into one automaton whose final states carry the ids of the patterns that match.
 Why it is faster: The input is read once rather than k times, and per element there is one transition however many patterns there are. The combined machine can have many states, so it needs lazy construction or a memory cap.
 Applies elsewhere: Web / backend: Match all alert rules or routes against an event in one pass. • Native / systems: Virus signatures, lexers with many token kinds, log classification. • Audio / DSP / graphics: Detect several gestures or keywords from one feature stream. • Embedded: Combine several byte-pattern triggers in one serial-port monitor.
-Watch out: Combined state counts may explode with patterns that begin with wildcards. Plan what happens at the memory limit, since there may be no fallback that yields all ids.
-Seen in RE2: c334dcc 2010-07-15 Adds an experimental set class that compiles many expressions into one alternation, each with its own match id. • 4f47841 2016-07-03 Fixes the memory accounting for these machines. • f7ad022 2017-10-04 Makes tracking of the ids cheaper.
+Watch out: Combined state counts may explode with patterns that begin with wildcards. Plan what happens at the memory limit, since there may be no fallback that yields all ids. For a handful of patterns simple comparisons win, so measure the pattern count from which the automaton pays.
+Seen in RE2: c334dcc 2010-07-15 Adds an experimental set class that compiles many expressions into one alternation, each with its own match id. • 4f47841 2016-07-03 Fixes the memory accounting for these machines. • f7ad022 2017-10-04 Makes tracking of the ids cheaper. • Also seen in mold (mold-023): 455e729393 2021-12-17 Merged all patterns into one regular expression. • 27147dfe32 2021-12-18 Used a faster regular-expression library; linking a Qt library took about 30% less time. • d0c1c4db19 2022-01-02 Replaced it by an Aho-Corasick automaton, taking a pass from 1.10 s to 0.05 s. • cc32a6d559 2025-06-07 Flattened the nodes of the trie into arrays. • dac20fa243 2025-06-05 Built a bit-vector automaton for general wildcards. • dd06a8969b 2026-07-31 Used the bit-vector automaton from 64 patterns up; with 128 patterns the pass went from 1.00 s to 0.197 s. • 8eae808223 2022-01-22 Undid a conversion of the trie to a full state table, because it was slower.
 
 ### re2-024 — Record a result where it occurs instead of carrying a marker along
 Lens: algorithms · Source: RE2

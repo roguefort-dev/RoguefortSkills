@@ -314,6 +314,28 @@ function same_number(n, text):               // n: unsigned 32 bits
 
 ## netty-059 — Share immutable instances for markers, empty results and defaults
 
+### Generic form
+Before:
+```text
+for i in 0..n:
+  objects[i] = new_object()
+  if is_discarded(i):
+    clear(objects[i])                  // nobody will look at it
+  else:
+    initialise(objects[i], i)
+```
+After:
+```text
+PLACEHOLDER = one cleared, immutable object
+for i in 0..n:
+  if is_discarded(i):
+    objects[i] = PLACEHOLDER
+  else:
+    objects[i] = new_object()
+    initialise(objects[i], i)
+// writers must test: objects[i] is PLACEHOLDER
+```
+
 ### Opus 40603b2f 2010-08-25 · `libcelt/modes.c` · `celt_mode_create`
 Signal: A factory function that finds a matching entry in a table of constant objects and then mallocs and memcpy's it into a fresh instance that is never modified.
 Source: https://github.com/xiph/opus/commit/40603b2f (BSD-3-Clause)

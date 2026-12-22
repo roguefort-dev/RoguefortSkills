@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (81 cards)
+# Before/after examples for duckdb cards (84 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -1217,6 +1217,23 @@ put(p):
     set bit i of free
 ```
 
+## duckdb-081 — Choose and tune the general-purpose allocator, and size requests to its classes
+
+### Generic form
+Before:
+```text
+// default: the system allocator
+link(program, system_libc)
+```
+After:
+```text
+// one global replacement, no source changes
+link(program, thread_caching_allocator, system_libc)
+// verify that it is really in use:
+assert allocator_version() is not none
+// compare wall time and peak memory on real inputs
+```
+
 ## duckdb-082 — Start small, grow geometrically, and pre-size when the size is known
 
 ### Generic form
@@ -1337,6 +1354,21 @@ for i in 0..n:                       # out needs one spare slot
 ```
 
 ## duckdb-096 — Hoist invariant work and checks out of the hot loop
+
+### Generic form
+Before:
+```text
+for name in names:                     // short strings
+  i = find(name, ".suffix.")           // prepares a searcher each time
+  use(name[0..i] if i != NONE else name)
+```
+After:
+```text
+searcher = prepare_search(".suffix.")  // once, reusable by all threads
+for name in names:
+  i = searcher.find(name)
+  use(name[0..i] if i != NONE else name)
+```
 
 ### Opus 5da938b2 2011-01-21 · `libcelt/bands.c` · `anti_collapse`
 Signal: A nested loop over channels then bands whose inner body recomputes transcendental or division-based values that depend only on the band index.
@@ -1905,6 +1937,45 @@ if len(local) > 0:                           // the final flush
     lock(m); shared.append_all(local); unlock(m)
 // 5x on 1 thread, 44x on 4, 21x on 12
 // rows of different workers interleave differently, and show up later
+```
+
+## duckdb-140 — Right-size parallelism to the data and the memory
+
+### Generic form
+Before:
+```text
+pool = thread_pool(all_cores)          // 128 on a large server
+start(pool, build_tables)              // stops scaling near 12
+run(pool, copy_sections)               // competes with it for cores
+```
+After:
+```text
+pool = thread_pool(min(all_cores, 32)) // measured program-wide knee
+small = sub_pool(pool, clamp(pool.size * 3 / 8, 1, 12))
+start(small, build_tables)
+run(pool, copy_sections)               // keeps the other threads
+```
+
+## duckdb-141 — Preserve order under parallelism with batch indexes and a minimum in-flight watermark
+
+### Generic form
+Before:
+```text
+state = default_options()
+for arg in arguments:
+  if is_option(arg): update(state, arg)
+  else: inputs.push(open_and_parse(arg, state))
+```
+After:
+```text
+state = default_options()
+for (i, arg) in arguments:             // cheap serial pass
+  if is_option(arg): update(state, arg)
+  else: jobs.push(position = i, arg, copy(state))
+parallel for job in jobs:              // archives may add more jobs
+  my_results.push(job.position, open_and_parse(job.arg, job.state))
+inputs = concatenate(all my_results)
+sort(inputs) by position
 ```
 
 ## duckdb-144 — Make sequential-looking work splittable: search for split points, resync at boundaries

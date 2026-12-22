@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (56 cards)
+# Before/after examples for rocksdb cards (59 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -434,6 +434,54 @@ for each unit in packet:
     emit(reference(packet.buffer), offset = unit.offset, size = unit.size)
   else:
     buf = allocate(...); rewrite into buf; emit(buf)
+```
+
+## rocksdb-086 — Reserve address space up front and let the OS commit pages lazily
+
+### Generic form
+Before:
+```text
+base = map_memory(MAX_SIZE, READ_WRITE)   // whole range is charged
+function allocate(size):
+  at = top.fetch_add(size)
+  return base + at
+```
+After:
+```text
+base = map_memory(MAX_SIZE, NO_ACCESS)    // address space only
+CHUNK = 64 MiB
+function allocate(size):
+  at = top.fetch_add(size, relaxed)
+  if at + size > MAX_SIZE: fail("arena is full")
+  if at + size > committed.load(acquire):
+    lock(mutex)
+    if at + size > committed:              // recheck
+      end = align_up(at + size, CHUNK)     // MAX_SIZE is a multiple
+      make_writable(base + committed, end - committed)
+      committed.store(end, release)
+    unlock(mutex)
+  return base + at
+```
+
+## rocksdb-087 — Don't free memory the OS is about to reclaim
+
+### Generic form
+Before:
+```text
+main():
+  context = build_everything()
+  write_output(context)
+  destroy(context)                     // walks millions of objects
+  return 0
+```
+After:
+```text
+main():
+  context = build_everything()
+  write_output(context)
+  remove_temporary_files()
+  flush(stdout); flush(stderr)
+  exit_immediately(0)                  // no destructors, no free
 ```
 
 ## rocksdb-088 — Compute derived values when their inputs change, not on every read
@@ -890,6 +938,22 @@ function insert(hash):
     line[a] = 1; line[b] = 1
     return present
 # false positives differ; an inserted hash is always found in both
+```
+
+## rocksdb-137 — Raise TLB reach with huge pages for large random-access structures
+
+### Generic form
+Before:
+```text
+table = map_anonymous(bytes, PREPOPULATE)
+// one thread zeroes everything here while the others wait
+parallel for key in keys: insert(table, key)
+```
+After:
+```text
+table = map_anonymous(bytes)           // lazily backed
+advise_huge_pages(table, bytes)        // a hint; may be ignored
+parallel for key in keys: insert(table, key)   // faults are spread
 ```
 
 ## rocksdb-140 — Sort pending reads by offset and merge neighbours into fewer, larger I/Os

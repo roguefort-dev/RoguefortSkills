@@ -611,12 +611,12 @@ Watch out: —
 Seen in ares: 32X bus and I/O paths now call `internalStep(n)`. When the SH-2 recompiler is enabled this is `regs.CCR += clocks`; otherwise it calls `step(clocks)` as before. 048d0e331 2025-02 “md: add internalStep function for 32x recompiler”
 
 ### ares-138 — Overlap work and wait only when its result is consumed
-Lens: concurrency · Source: ares · Also: TigerBeetle, Filament
+Lens: concurrency · Source: ares · Also: TigerBeetle, Filament, mold
 Principle: Hand the expensive operation to a worker thread and keep going. Block on its completion only at the point where the result is needed. A pair of monotonic sequence counters (submitted and completed) makes "wait until done" a simple spin on one comparison.
 Why it is faster: —
 Applies elsewhere: futures resolved lazily; GPU fences checked at present time; async I/O with completion counters.
-Watch out: —
-Seen in ares: Textured PS1 draws used to call `renderer.synchronize()` right after queueing so their texture-cache cost could be measured. Now the GPU records `textureCyclesAtQueue` and calls `finishPendingRender()` only when `io.pcounter` reaches 0. `synchronize()` spins on `completedSequence != workSequence`, which replaced a sentinel command pushed through the queue. 5d093ad9e 2026-10 “ps1: run textured draws in parallel to the cpu” • Also seen in TigerBeetle (tigerbeetle-102): ecb18d7e8b 2020-07-17 "Move notifications out of the critical path": the 202 ACK is sent right after the batch commits, not after the downstream POST. • 54e7cb156e 2023-09-06 "Start manifest log compaction on the first beat of each half bar. Don't block on manifest compaction until the last beat ... May as well batch them to maximize NVMe utilization." • 60b8677a1b 2026-03-10 "remove write & read stall from the end of beat": "there is no fundamental reason for us to stall on the completion of this IO at the end of the beat ... we can actually afford to let the write IO run up till the checkpoint". `ResourcePool` gains `iop_release_resume`. • Also seen in Filament (filament-071): 1dfc7fd5a 2018-12-10 Runs light culling as a job in parallel with object culling. • 418aebb2a 2018-12-10 Starts assigning lights to cells before the shadow pass instead of after it, so both overlap. • b3d758f3b 2018-08-03 filament/src/RenderPass.cpp in the initial import already starts the light assignment at the top of the colour pass, with the comment that it has no dependencies.
+Watch out: Split a late phase by its real dependencies, and start each part as soon as its own inputs are final.
+Seen in ares: Textured PS1 draws used to call `renderer.synchronize()` right after queueing so their texture-cache cost could be measured. Now the GPU records `textureCyclesAtQueue` and calls `finishPendingRender()` only when `io.pcounter` reaches 0. `synchronize()` spins on `completedSequence != workSequence`, which replaced a sentinel command pushed through the queue. 5d093ad9e 2026-10 “ps1: run textured draws in parallel to the cpu” • Also seen in TigerBeetle (tigerbeetle-102): ecb18d7e8b 2020-07-17 "Move notifications out of the critical path": the 202 ACK is sent right after the batch commits, not after the downstream POST. • 54e7cb156e 2023-09-06 "Start manifest log compaction on the first beat of each half bar. Don't block on manifest compaction until the last beat ... May as well batch them to maximize NVMe utilization." • 60b8677a1b 2026-03-10 "remove write & read stall from the end of beat": "there is no fundamental reason for us to stall on the completion of this IO at the end of the beat ... we can actually afford to let the write IO run up till the checkpoint". `ResourcePool` gains `iop_release_resume`. • Also seen in Filament (filament-071): 1dfc7fd5a 2018-12-10 Runs light culling as a job in parallel with object culling. • 418aebb2a 2018-12-10 Starts assigning lights to cells before the shadow pass instead of after it, so both overlap. • b3d758f3b 2018-08-03 filament/src/RenderPass.cpp in the initial import already starts the light assignment at the top of the colour pass, with the comment that it has no dependencies. • Also seen in mold (mold-086): f554cfef24 2026-07-24 Read debug-index inputs in a low-priority arena during other passes; a Chromium debug link went from 2.255 s to 2.175 s. • 6a9ecbad23 2026-07-25 Built the index tables after offsets were fixed but before the copy finished; 1.975 s became 1.900 s. • 8041014c3e 2026-10-03 Undid a similar move in a scheduler without priorities, because a foreground pass could pick up a long background piece and wait up to 200 ms for it.
 
 ### ares-139 — Prefetch the predicted next item on a background thread
 Lens: concurrency · Source: ares
@@ -659,12 +659,12 @@ Watch out: —
 Seen in ares: On first boot the N64 cartridge RTC was initialized to the epoch and then `advance()`d by about 1.7 billion seconds. It now encodes `localtime(time(0))` straight into RAM and advances only when restoring a saved timestamp. e6130f66e 2026-08 “n64: speed up first boot of games with RTC”
 
 ### ares-145 — Sort once at construction rather than at every use
-Lens: algorithms · Source: ares
+Lens: algorithms · Source: ares · Also: mold
 Principle: If a collection does not change after it is built, sort it once when it is created. Every later reader then sees sorted data without repeating the sort.
 Why it is faster: —
 Applies elsewhere: materialized sorted indexes; sorting configuration lists at load time.
-Watch out: —
-Seen in ares: `Emulator::construct()` ends with `std::sort(emulators..., emuComparer)`. The sorts in the emulator and firmware settings panels were removed. 88bd79842 2026-01 “Sort once when vector is created”
+Watch out: A consumer that needs a subset filters the sorted list, which keeps the order.
+Seen in ares: `Emulator::construct()` ends with `std::sort(emulators..., emuComparer)`. The sorts in the emulator and firmware settings panels were removed. 88bd79842 2026-01 “Sort once when vector is created” • Also seen in mold (mold-033): bb5398172b 2026-09-02 Sorted the exported symbols once for both the symbol table and the export trie; each sort had cost about 150 ms, and layout went from 507 ms to 162 ms.
 
 ### ares-147 — Align context-save buffers for the widest stores used
 Lens: memory-layout · Source: ares

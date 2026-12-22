@@ -1,4 +1,4 @@
-# Lens: concurrency (474 techniques)
+# Lens: concurrency (476 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-087 | Tiered synchronization budgets between cooperating threads | Synchronizing every participant on every step is correct but slow.
 - ares-088 | Synchronize at communication points, not every tick | Two concurrently simulated agents only need to agree on time when one of them observes the other.
 - ares-089 | Cut a batch short when something needs attention | If a worker runs a batch of N units between checkpoints, give it a way to zero its remaining budget when an event comes up that the batch boundary would otherwise delay, such as a deferred interrupt or a…
-- ares-138 | Overlap work and wait only when its result is consumed | Hand the expensive operation to a worker thread and keep going. (also: TigerBeetle, Filament)
+- ares-138 | Overlap work and wait only when its result is consumed | Hand the expensive operation to a worker thread and keep going. (also: TigerBeetle, Filament, mold)
 - ares-139 | Prefetch the predicted next item on a background thread | If the next input can usually be predicted, decode it on a worker thread while the current one is used.
 - ares-150 | Cooperative coroutines with a hand-written register swap | Running each emulated chip as a coroutine on one OS thread turns a context switch into saving and restoring the callee-saved registers and jumping.
 - curl-105 | Do check, modify and clean-up in one critical section | When an operation needs several steps on shared state (look up, check staleness, take a reference, enforce limits, prune), do them in one lock acquisition instead of several lock/unlock pairs. (also: jemalloc, Tokio)
@@ -59,14 +59,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-318 | Build off-lock, then swap under the lock | If a shared structure is rebuilt from scratch, build it in a local variable without holding the lock, then take the lock only to swap it in.
 - dolphin-324 | Drain a shared queue into a private buffer in batches | When a consumer polls a lock-protected queue one item at a time, take the lock only when its private buffer runs dry, and swap the whole shared queue in at once. (also: libuv, memcached, Varnish)
 - dolphin-326 | Let other threads post to a single-threaded structure through a side queue | Keep a hot data structure owned by one thread with no locks.
-- duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep)
-- duckdb-134 | Partition by key hash so every shared piece has exactly one owner | Scatter data by a few bits of the key hash into partitions.
+- duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep, mold)
+- duckdb-134 | Partition by key hash so every shared piece has exactly one owner | Scatter data by a few bits of the key hash into partitions. (also: mold)
 - duckdb-136 | Skip locks the data model makes unnecessary | If data is immutable after a point (sealed, finalized, read-only), or a cheap atomic flag can show that nothing has changed, read it without the mutex. (also: jemalloc, NATS)
 - duckdb-137 | Keep hot writes core-local: per-thread accumulators, per-CPU counters, padded lines | Do not have every thread write to the same counter or cache line in an inner loop. (also: Kafka, Pebble, Netty, x264)
 - duckdb-138 | Publish to shared structures in batches, or sort first to coalesce lock acquisitions | Do not take a shared lock per chunk or per row. (also: jemalloc)
 - duckdb-139 | Feed workers from one shared queue of long-lived tasks; block, don't spin | Put every available unit of work (across partitions and pipelines) into one lock-free queue.
-- duckdb-140 | Right-size parallelism to the data and the memory | Pick the thread count per operation from input size, available memory and plan shape.
-- duckdb-141 | Preserve order under parallelism with batch indexes and a minimum in-flight watermark | Tag each input batch with a monotonically increasing index, let threads process batches in any order, and have the sink emit or flush batches in index order once the minimum index still in flight has passed…
+- duckdb-140 | Right-size parallelism to the data and the memory | Pick the thread count per operation from input size, available memory and plan shape. (also: mold)
+- duckdb-141 | Preserve order under parallelism with batch indexes and a minimum in-flight watermark | Tag each input batch with a monotonically increasing index, let threads process batches in any order, and have the sink emit or flush batches in index order once the minimum index still in flight has passed… (also: mold)
 - duckdb-142 | Hunt down the remaining serial phases | After the main loop is parallel, profile for single-threaded tails (checkpoints, data generation, destructors, memsets, schema inference, mask building, materialization) and turn each one into tasks.
 - duckdb-143 | Push-based pipelines with explicit sinks; stream instead of materializing | Structure execution as pipelines: a source produces chunks that are pushed through operators into a sink, and each pipeline owns local and global state.
 - duckdb-144 | Make sequential-looking work splittable: search for split points, resync at boundaries | Find independent split points so threads need no coordination during the work.
@@ -112,7 +112,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-034 | Let the host application run your parallel loops | A library should accept a callback of the form "run these n jobs and return".
 - ffx-031 | Let the last worker to finish carry on with the next stage | Workers that complete a stage increment an atomic counter.
 - ffx-033 | Update a global statistic from a subset of threads and rescale it | A global average for control purposes does not need every element.
-- filament-055 | Give parallel writers their output slots with a prefix sum | When each input produces a known number of outputs, a running sum of the counts gives the exact position of each input's results.
+- filament-055 | Give parallel writers their output slots with a prefix sum | When each input produces a known number of outputs, a running sum of the counts gives the exact position of each input's results. (also: mold)
 - filament-058 | Spawn only one half when splitting a range and keep working on the other | Recursive range splitting usually creates two child jobs and leaves the parent idle.
 - filament-060 | Run other queued jobs while waiting for a job to finish | A thread that waits for a group of jobs should take and execute pending jobs, and go to sleep only when no work is left.
 - filament-063 | Run an urgently needed job on the waiting thread and cancel obsolete ones | If a thread needs a result whose job is still queued, waiting for a worker adds the whole queue delay.
@@ -136,7 +136,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-124 | Send short critical sections to the thread that holds the lock | Waiters publish a small function to execute, and the current lock holder runs several of them before releasing.
 - folly-128 | Keep two copies so readers never wait for the writer | Protect a small payload by a sequence number and two slots.
 - folly-130 | Assign queue slots by fetch-and-add tickets | For a bounded multi-producer multi-consumer queue, take a ticket with one atomic addition.
-- folly-131 | Drop erase and resize to get wait-free reads | If a map only grows and its maximum size is known, use a fixed table whose entries are published once and never moved or removed.
+- folly-131 | Drop erase and resize to get wait-free reads | If a map only grows and its maximum size is known, use a fixed table whose entries are published once and never moved or removed. (also: mold)
 - folly-132 | Pick a shard from the current CPU and the cache layout | Divide shared data into stripes and choose the stripe from the CPU that runs the code.
 - folly-134 | Count references in thread-local memory until teardown | While a main owner is alive, let each thread add and subtract in its own counter without knowing the total.
 - folly-135 | Reserve references in bulk inside the pointer word | An atomic shared pointer can carry a small local count next to the address.
@@ -154,7 +154,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-103 | Give each thread its own copy; combine only on the rare read | Keep counters, lists and queues that every thread updates as one instance per thread. (also: H2O, memcached, Envoy)
 - haproxy-105 | Skip locks and atomics when ownership proves nobody else can touch the data | Use the information you already have (a single-thread mode, an ownership mask, the scope of an object, a "maybe shared" flag) to decide cheaply that an object is thread-confined, and then access it with plain… (also: Netty, Seastar)
 - haproxy-107 | Separate write-hot fields from read-mostly fields | Keep configuration and other read-mostly data on cache lines that no thread writes, and move frequently written fields (counters, queue lengths, atomics) to their own aligned lines or to a dedicated "read…
-- haproxy-108 | Read before writing shared memory; write only on a real change | Before a store, CAS or fetch-op on a shared line, load the current value and skip the write if it would not change anything, or if another thread already holds the flag you wanted to set. (also: PostgreSQL, Seastar, mimalloc)
+- haproxy-108 | Read before writing shared memory; write only on a real change | Before a store, CAS or fetch-op on a shared line, load the current value and skip the write if it would not change anything, or if another thread already holds the flag you wanted to set. (also: PostgreSQL, Seastar, mimalloc, mold)
 - haproxy-109 | Replace locks with atomic operations on independent fields | When a field only needs to be correct on its own (a counter, a refcount, a maximum, a state word whose new value depends only on its old value), update it with an atomic add, OR or CAS loop outside any lock,… (also: PostgreSQL, Dolphin, H2O, Pebble)
 - haproxy-110 | Pack related state into one word so one atomic op updates it | Store flags, small indices, a lock bit or a counter that must change together in the halves or bits of one 32- or 64-bit word, so one atomic load gives a consistent snapshot and one CAS or fetch-op changes… (also: libuv, RocksDB, PostgreSQL, Tokio)
 - haproxy-111 | Make each CAS count: small window, good guess, use the returned value | Do all computation that does not depend on the outcome outside the CAS loop, seed the expected value with the most likely current value, and use the value returned by fetch-add or a failed CAS instead of…
@@ -163,7 +163,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-115 | Prepare outside the lock, publish or detach with one pointer swap | Build a new object without holding any lock and install it with an atomic exchange. (also: nginx)
 - haproxy-116 | Give independent sub-structures their own locks | Do not reuse a big object's lock for an unrelated part of it. (also: Tokio, NATS)
 - haproxy-117 | Use read locks for lookups and upgrade only when a change is needed | When most accesses only read, use a reader-writer lock: look up under the shared lock and bump refcounts atomically. (also: Kafka, NATS)
-- haproxy-118 | Decide without the lock whether you need the lock at all | Before taking a lock, check with a plain or atomic read whether there is work to do: an empty list, an unchanged expiry, a disabled feature, an exhausted budget, or a flag saying nobody has observed the data. (also: Pebble, Varnish, PostgreSQL, PPSSPP, SoundTouch)
+- haproxy-118 | Decide without the lock whether you need the lock at all | Before taking a lock, check with a plain or atomic read whether there is work to do: an empty list, an unchanged expiry, a disabled feature, an exhausted budget, or a flag saying nobody has observed the data. (also: Pebble, Varnish, PostgreSQL, PPSSPP, SoundTouch, mold)
 - haproxy-120 | Combine many writers into one: queue them, let a leader do one operation | When many threads would each CAS or lock the same hot location, have them append to a cheap side list instead, and let one leader (the last arrival, or a drain task) perform a single combined operation for… (also: jemalloc, PostgreSQL)
 - haproxy-121 | Elect a single doer with one atomic bit; everyone else leaves | For a rare slow-path action (reporting drops, waking readers), keep a bit meaning "a thread is already doing this", in its own word or inside a counter. (also: NATS)
 - haproxy-122 | Trylock, and skip or defer when someone else holds the lock | For work that is idempotent, best-effort or can be done later (draining a queue, repositioning in a tree, expiry, logging), try the lock a bounded number of times. (also: jemalloc, memcached, PostgreSQL, Seastar, mimalloc)
@@ -175,7 +175,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-128 | Replace an object lock with per-thread "running" bits | Before touching a shared object, each thread sets its own bit in a running mask; exclusive operations wait until the mask is empty.
 - haproxy-129 | Hand off work between threads through rings of small, contiguous entries | Give each consumer thread its own ring. Producers reserve space with a CAS and then publish; entries are small (a pointer, or a size header plus payload that never wraps), and head and tail sit on separate…
 - haproxy-130 | Pick the cheapest lock primitive that fits, and keep waiting in user space | Use a plain mutual-exclusion lock where no readers exist, a user-space spinlock or futex where a heavyweight library lock would enter the kernel, and interpose your own lock implementation for third-party… (also: Netty)
-- haproxy-131 | Give each thread its own scratch state for non-reentrant library calls | Replace shared scratch buffers and library functions that serialise internally with per-thread buffers, reentrant `_r` variants, or a small per-thread cache of recent results. (also: Envoy)
+- haproxy-131 | Give each thread its own scratch state for non-reentrant library calls | Replace shared scratch buffers and library functions that serialise internally with per-thread buffers, reentrant `_r` variants, or a small per-thread cache of recent results. (also: Envoy, mold)
 - haproxy-132 | Use per-thread PRNG streams where statistical randomness is enough | For load balancing, jitter, sampling and IDs that do not need cryptographic strength, give each thread its own fast generator (xorshift or xoshiro family), seeded so the streams never overlap (jump-ahead). (also: jemalloc, NATS, Pebble, Kafka)
 - haproxy-133 | Read a thread-local or coarsened copy of a hot global | If every thread reads a value that others keep updating (a clock, a date), use a thread-local copy on the fast path and consult the global only near a boundary.
 - haproxy-134 | Allow lossy updates for estimates | For moving averages and similar estimators, try the CAS once and give up if it fails, because another thread has just fed the estimator.
@@ -270,6 +270,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mimalloc-052 | Start each thread at a different place in a shared search | When threads search the same array for a free entry, derive the start position from a thread number modulo the part in use, and wrap around.
 - mimalloc-053 | Clear bits first and repair on failure instead of looping on CAS | To claim a mask of bits that is very likely still set, clear it unconditionally with one atomic AND and look at the returned old value.
 - mimalloc-056 | Let one thread do the expensive growth and the others look again | If a shared resource runs out, take a lock only for the growth.
+- mold-075 | Resolve races with an atomic minimum over a total rank | When several candidates compete for one owner, give each candidate a unique rank and let threads race with an atomic minimum.
+- mold-078 | Confine probing to one shard so later passes can split the table freely | Divide an open-addressing table into equal regions and wrap linear probing inside a region.
 - nats-100 | Match the lock mode to the real access, in both directions | Take a shared lock on paths that only read, so readers run in parallel.
 - nats-104 | Bound concurrent blocking syscalls with a semaphore, sized for the device | In runtimes where a goroutine blocked in a syscall pins an OS thread, thousands of concurrent file operations spawn thousands of threads.
 - nats-105 | Batch-drain queue: mutex plus slice (or list) plus a 1-slot signal, instead of channels | Producers append under a short mutex and signal only on the empty-to-non-empty transition.
@@ -383,7 +385,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-162 | Give each independently written hot variable its own cache line | Pad or align per-shard, per-core and heavily written fields (counters, mutexes) to cache-line boundaries so different cores don't invalidate each other's lines. (also: H2O, NATS, Tokio, PostgreSQL, mimalloc, Aeron, Redis, nginx, HAProxy, jemalloc, Netty, PCSX2, Seastar, DuckStation, dav1d)
 - rocksdb-163 | Publish an immutable, refcounted snapshot of shared state, and cache it per thread | Bundle the pointers a reader needs into one immutable object. (also: Pebble)
 - rocksdb-164 | Lock-free readers through immutable nodes and release/acquire publication | If published data is never modified or freed while readers may see it, readers need no locks.
-- rocksdb-166 | Use the weakest atomic operation that is still correct | Counters need atomicity, not ordering, so use relaxed operations. (also: ripgrep)
+- rocksdb-166 | Use the weakest atomic operation that is still correct | Counters need atomicity, not ordering, so use relaxed operations. (also: ripgrep, mold)
 - rocksdb-167 | Cut shared refcount traffic: borrow, share one owner, or replicate per core | Every `shared_ptr` copy or cache Ref/Release is an atomic on a shared line. (also: Envoy, Folly)
 - rocksdb-168 | Try the cheap unsynchronized path first; take the lock only when the check fails | Do the operation optimistically (atomic flag check, naive pass, lock-free grab), validate, and fall back to the careful or locked algorithm only on the rare miss. (also: Kafka, jemalloc, H2O)
 - rocksdb-169 | Let writers insert into a shared structure in parallel, or buffer privately and merge once | Instead of serializing all inserts behind one writer, use a CAS-based structure with per-core allocation.
@@ -463,7 +465,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-118 | Read shared structures without the lock: optimistic reads, pinned boundaries, deferred reclamation | Let readers traverse without the lock and fall back to locking only when they detect a concurrent change.
 - varnish-119 | Measure lock contention cheaply before optimizing it | Wrap all mutexes in one layer. Count contention with "trylock first; if busy, increment a counter, then block", and aggregate by lock class into shared counters rather than logging each event.
 - xxhash-037 | Give each thread a slice of the key space instead of sharing a structure | To deduplicate or join in parallel without locks, let every worker scan the whole input and keep only items whose hash falls in its own partition.
-- zstd-127 | Parallelise by cutting work into self-contained units whose outputs simply concatenate | Split the input into chunks that each produce a valid, independent output, so workers share nothing while running and results join by concatenation.
+- zstd-127 | Parallelise by cutting work into self-contained units whose outputs simply concatenate | Split the input into chunks that each produce a valid, independent output, so workers share nothing while running and results join by concatenation. (also: mold)
 - zstd-128 | Create more jobs than threads, with a size cap tied to how far each job looks back | Don't split into exactly N pieces for N threads. (also: LZ4)
 - zstd-130 | Let each parallel unit read a tail of its predecessor as context | Give each chunk a read-only window into the end of the previous chunk, so cross-boundary redundancy is not lost.
 - zstd-131 | Acquire per-job resources inside the worker, release them early, and pool uniform buffers | Reserve contexts and output buffers when a worker starts a job, not when the job is queued. (also: Filament, LZ4)

@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (77 cards)
+# Before/after examples for redis cards (78 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -1018,6 +1018,29 @@ After:
 // node = { flags, next[0], next[1], ... } in one block
 for i in 0..n:
   node = mem[node + NEXT + cls[input[i]]]   // one load
+```
+
+## redis-061 — Order, narrow and derive struct fields to kill padding and fit a smaller size class
+
+### Generic form
+Before:
+```text
+struct Section:
+  contents: pointer, length            // 16 bytes
+  name: pointer, length                // 16 bytes
+  header: pointer                      // 8 bytes
+  is_alive, is_visited, is_code, is_data: bool   // 4 bytes
+```
+After:
+```text
+struct Section:
+  contents: pointer                    // length is header.size
+  file: u32                            // finds the header
+  header_index: u32
+  name_length: u16                     // pointer comes from the header
+  flags: u8                            // one bit per boolean
+function header(s): return files[s.file].headers[s.header_index]
+function length(s): return header(s).size
 ```
 
 ## redis-064 — Store numbers as machine integers, tagged with an encoding

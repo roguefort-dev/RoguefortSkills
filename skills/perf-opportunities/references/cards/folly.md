@@ -435,12 +435,12 @@ Watch out: Non-blocking variants need a compare-and-swap, because a ticket canno
 Seen in Folly: 8b26063954 2013-06-28 Added `MPMCQueue`: fixed capacity allocated in advance, with most of the work of enqueue and dequeue done in parallel. • 0d13183a2c 2017-12-02 Allocated its wait table statically, so its operations do not allocate.
 
 ### folly-131 — Drop erase and resize to get wait-free reads
-Lens: concurrency · Source: Folly
+Lens: concurrency · Source: Folly · Also: mold
 Principle: If a map only grows and its maximum size is known, use a fixed table whose entries are published once and never moved or removed.
 Why it is faster: Without removal there is nothing to reclaim, so readers need no hazard pointer, lock or epoch. Lookups are plain acquire loads, and iteration is always safe. A wrong capacity estimate cannot be corrected later.
 Applies elsewhere: Web / backend: Intern tables for metric names or feature flags. • Native / systems: Symbol and type tables in compilers. • Audio / DSP / graphics: Preset or sample registries filled at load time. • Embedded: Device registries that are built once at boot.
-Watch out: Two threads may insert the same key at once, so recheck the chain when the swap fails. Plan for what happens when it is full.
-Seen in Folly: 53e6886f69 2015-06-15 Brought `AtomicUnorderedInsertMap` into Folly, with wait-free reads, lock-free inserts and safe iteration for callers that can predict capacity.
+Watch out: Two threads may insert the same key at once, so recheck the chain when the swap fails. Plan for what happens when it is full. With open addressing, claim an empty slot by compare-and-swap, write the value, then publish the key with release.
+Seen in Folly: 53e6886f69 2015-06-15 Brought `AtomicUnorderedInsertMap` into Folly, with wait-free reads, lock-free inserts and safe iteration for callers that can predict capacity. • Also seen in mold (mold-071): 41b2fa7375 2021-07-12 Replaced a general concurrent map for merging 70 million debug strings into 2 million; linking clang-13 with debug info went from about 3.6 s to about 2.5 s. • e0d44b6678 2021-07-12 An earlier step that changed to a different library map because the locking one did badly under high contention. • 0d4193f564 2022-12-10 Weakened the orderings to acquire on lookup, acquire-release on the claim and release on publication. • e74760e780 2022-01-25 Added the ARM yield hint next to the x86 pause hint in the short wait for a claimed slot. • c60d1d0877 2024-03-06 Switched to a stronger hash after a weak one produced long probe runs and hit the probe limit.
 
 ### folly-132 — Pick a shard from the current CPU and the cache layout
 Lens: concurrency · Source: Folly

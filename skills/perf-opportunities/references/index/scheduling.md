@@ -1,4 +1,4 @@
-# Lens: scheduling (157 techniques)
+# Lens: scheduling (161 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -96,6 +96,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-108 | Spread periodic scans over time and sleep until the earliest deadline | Walk a large table in slices with sleeps between them, rather than in one burst.
 - memcached-109 | Give background retries a total time budget with a per-item cap | Bound how long a background phase waits overall, then cap the wait for each item, so it neither gives up too early (losing work) nor falls hopelessly behind.
 - mimalloc-060 | Reclaim shared work only when it fits the thread that found it | When a thread touches an orphaned resource it could adopt it.
+- mold-082 | Traverse graphs with work stealing, and recurse a few levels before creating a task | For parallel reachability, do not synchronise after every frontier.
+- mold-084 | Loop over unique entities, not over every reference to them | If a property belongs to a symbol, a user or a texture, compute it by walking the table of those entities.
+- mold-088 | Serialise memory-hungry processes with a system-wide lock | A build system starts jobs by core count and knows nothing about their memory use.
+- mold-089 | Move everything order-independent out of the serial loop | A loop that must be serial usually carries work that does not need to be.
 - netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached, Folly)
 - netty-014 | Submit effect-free tasks without waking the loop | Some tasks only need to run in order before the next task that has a visible effect.
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.
@@ -111,7 +115,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing.
 - re2-080 | Leave the cached fast path when it stops paying for itself | A cache-based algorithm is only fast while entries are reused.
 - ripgrep-052 | Traverse depth first when each open node holds state | Trees are usually wider than deep. If visiting a node creates state that lives until its subtree is finished, use a stack rather than a queue so that few nodes are open at a time.
-- ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container.
+- ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container. (also: mold)
 - ripgrep-055 | Let idle workers sleep briefly rather than spin on an empty queue | If a queue offers no blocking wait, or finishing is signalled separately, back off with a short sleep between polls.
 - seastar-014 | Turn every event source into a poller checked by one loop | On a dedicated core, check each event source (I/O completions, timers, signals, cross-thread queues, helper-thread results) by reading memory or making a zero-timeout call once per loop iteration, instead of…
 - seastar-015 | Poll while busy, then switch sources to wake-up mode and sleep when idle | After a short idle period, ask every event source to arm a wake-capable notification (any source can veto if work raced in), then block.

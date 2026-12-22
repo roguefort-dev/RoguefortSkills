@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (67 cards)
+# Before/after examples for haproxy cards (68 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -1623,6 +1623,27 @@ while exchange_acquire(flag, true):
         repeat delay times: cpu_pause()
         if delay > 512: yield_thread()
         delay = min(delay * 2, 1024)
+```
+
+## haproxy-131 — Give each thread its own scratch state for non-reentrant library calls
+
+### Generic form
+Before:
+```text
+function open_input(path):
+  fd = open(path)
+  text = error_text(last_error())      // global lock, every call
+  if fd is not valid: fail(path + ": " + text)
+  return fd
+```
+After:
+```text
+function open_input(path):
+  fd = open(path)
+  if fd is not valid:
+    code = last_error()                // read it before other calls
+    fail(path + ": " + error_text_reentrant(code, my_thread_buffer))
+  return fd
 ```
 
 ## haproxy-133 — Read a thread-local or coarsened copy of a hot global

@@ -1,0 +1,6 @@
+{
+ "kafka-046": {
+  "before": "for v in values:                 // mostly small, unsigned\n    write_u64(out, v)            // always 8 bytes",
+  "after": "for v in values:                 // 7 bits per byte, low bits first\n    while v >= 128:\n        out.push((v & 127) | 128)    // high bit: more bytes follow\n        v = v >> 7\n    out.push(v)\n\nread(in):\n    v = 0; shift = 0\n    loop:\n        b = in.next()            // fail if the input ends here\n        v = v | ((b & 127) << shift)     // v and the shift are 64-bit\n        if b < 128: return v\n        shift = shift + 7        // fail if it exceeds 63"
+ }
+}

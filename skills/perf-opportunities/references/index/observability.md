@@ -1,4 +1,4 @@
-# Lens: observability (170 techniques)
+# Lens: observability (171 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -25,7 +25,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-161 | Create metric objects once per long-lived owner, and look them up before deriving | Build stats structs in the factory or cluster that outlives connections and pass references down; when a stat may already exist, probe the registry before running expensive derivation such as tag extraction.
 - envoy-162 | Don't allocate metrics that may never be incremented | Create metric blocks only when the feature that updates them is configured, split large blocks by update pattern, and instantiate the traffic-dependent group on first use.
 - envoy-163 | Plain atomic counters with latched deltas and a used flag | Store each counter as a few atomics (value, pending increment, used), increment lock-free from any thread, and have the periodic flusher take deltas with an atomic exchange and skip stats never touched.
-- envoy-164 | Per-thread caches in front of a locked metrics store | Give each worker a thread-local cache from name to metric so only the first lookup touches the locked central store, key the cache by pointers into existing name storage, and hold references rather than…
+- envoy-164 | Per-thread caches in front of a locked metrics store | Give each worker a thread-local cache from name to metric so only the first lookup touches the locked central store, key the cache by pointers into existing name storage, and hold references rather than… (also: mold)
 - envoy-165 | Per-thread histograms swapped and merged off the hot path | Each worker records into its own log-linear histogram; at flush time the main thread asks workers to swap active and backup buffers and merges the idle buffers, so writers never contend with the merge.
 - envoy-166 | Bracket metric flushes so sinks write once | Give metric sinks begin and end hooks around each flush so they can fill one large buffer and write it once, and compute per-flush derived data once.
 - envoy-167 | Iterate the authoritative store instead of snapshotting it | For periodic exports, walk the single canonical container under its lock with a callback, and report its size first so consumers can reserve output once, instead of building a temporary vector of every item.
@@ -83,6 +83,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memchr-031 | Benchmark across input size, hit density and hostile inputs, and check every answer | A search or filter has no single speed. Measure a matrix of input sizes against match frequency, add inputs designed to defeat the heuristics, time construction separately, and assert that each run returns…
 - memchr-032 | Offer optional logging of which strategy was selected | Code that chooses among algorithms at run time should be able to say what it chose.
 - mimalloc-066 | Pack two counters in one word and update both with one addition | When a hot path must update two small counters, place them in the halves of one word and add a constant with a one in each half.
+- mold-104 | Compare variants in rotating order and reject disturbed samples | Small improvements vanish in noise if one version is measured after the other.
 - nats-188 | Split monitoring data into static, sampled and live parts | Compute invariant fields once at creation, sample expensive probes (CPU, RSS) on a background timer into atomics, and read live counters with atomic loads, so a monitoring request does no expensive work.
 - nats-189 | Bounded diagnostic history in a ring with its own lock | Keep the last N diagnostic records (closed connections) in a fixed ring indexed by total modulo capacity, guarded by a lock separate from the main server lock, and hand over references instead of copies.
 - nats-190 | Make periodic telemetry cheap: gate on interest, ramp, cap rate, isolate | Do not build events nobody subscribes to; send status broadcasts often at startup and back off; cap their rate; serve static identity data under a read lock; and run heavy diagnostics on their own queue or…

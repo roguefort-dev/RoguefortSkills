@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (26 cards)
+# Before/after examples for varnish cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -195,6 +195,26 @@ function run(stages, x):
         if s.is_error(x): return error       // release resources in the caller, not in a later stage
     return x
 // error found by the first of 8 cheap stages: 15x when every input fails, 1.8-1.9x at 50%, a tie at 0%
+```
+
+## varnish-030 — Delete checks, features and optimizations that no longer pay
+
+### Generic form
+Before:
+```text
+parallel for v in nodes:
+  if done[v]:
+    next[v] = digest[v]
+    continue
+  next[v] = combine(digest, edges[v])
+  if next[v] == digest[v]:            // extra read and compare
+    done[v] = true
+```
+After:
+```text
+parallel for v in nodes:
+  // for a done node this recomputes the same value
+  next[v] = combine(digest, edges[v])
 ```
 
 ## varnish-038 — Split hot bookkeeping fields away from the bulky object
@@ -580,6 +600,22 @@ for item in items:
 parallel for item in items:
   masks[item] = build_masks(records[item])
   render(records[item], masks[item])
+```
+
+## varnish-140 — Reserve file blocks up front with the filesystem's preallocation call
+
+### Generic form
+Before:
+```text
+fd = create_new(path)
+allocate_blocks(fd, size)              // unconditional
+```
+After:
+```text
+fd = create_new(path)
+truncate(fd, size)
+if filesystem_of(fd) is not in_memory:
+  allocate_blocks(fd, size)            // a hint; ignore failure
 ```
 
 ## varnish-158 — Lock only to reserve space; publish by writing the header last behind a barrier

@@ -1,4 +1,4 @@
-# Lens: platform (120 techniques)
+# Lens: platform (122 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -76,6 +76,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-224 | Hide byte order behind macros that compile to the host's native swapping load | Accesses in a foreign byte order should compile to a single instruction on every host: a plain load when the orders match, otherwise a bswap intrinsic or a byte-reversed load instruction.
 - mimalloc-064 | Ask for an aligned address first, repair only if refused | When the system may return any address but you need a strongly aligned one, propose addresses from your own counter in an unused range.
 - mimalloc-065 | Prefer memory of the local NUMA node, and make the single-node case free | Tag big areas with their node, search local ones first and others as fallback.
+- mold-101 | Finish the work in a child process and let the parent exit at once | A process that has mapped gigabytes needs a long time to die, because the kernel must tear down its mappings.
+- mold-102 | Give input pages back in parallel before the process ends | Unmapping at process exit runs on one thread.
 - netty-124 | Bypass the portable abstraction with a thin native layer over the OS primitive | When a portable runtime API (the JDK selector, a generic event library) adds bookkeeping, synchronization or semantics you do not need, call the OS primitive (edge-triggered epoll, io_uring) directly through…
 - netty-125 | Cross the native boundary rarely: batch inside one call, cache results, skip calls whose answer is known | Every managed-to-native call costs far more than a normal call. (also: Kafka)
 - netty-126 | Pass plain numbers across the boundary: addresses, byte arrays, error codes, packed results | Native functions should take memory addresses and lengths (not managed buffer objects), return raw bytes (not formatted strings or managed objects built in C), report errors as numeric codes (format the…
@@ -103,7 +105,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-186 | Bit-deposit and extract instructions for format conversion, gated by vendor | BMI2 `PDEP`/`PEXT` scatter and gather arbitrary bit fields in one instruction, replacing chains of shifts and masks when expanding packed pixel formats.
 - ppsspp-257 | Read trapping system registers once | On some kernels, reading a CPU identification register from user space traps and is emulated, which costs on the order of a microsecond.
 - re2-081 | Make tables constant and remove start-up constructors | Declare lookup tables as constants of plain types so that they live in read-only memory, and create the few objects that need code on first use instead of before main.
-- ripgrep-062 | Choose memory mapping or buffered reads from the shape of the workload | Mapping suits a few large files; reading into a reused buffer suits many small ones.
+- ripgrep-062 | Choose memory mapping or buffered reads from the shape of the workload | Mapping suits a few large files; reading into a reused buffer suits many small ones. (also: mold)
 - ripgrep-063 | Delay-load libraries that only a rare path calls | A dynamic library imported for a fallback path is still loaded and initialised at each start.
 - simdjson-076 | Detect what the OS enables, not only what the CPU advertises | Before selecting wide-vector kernels, confirm the operating system saves the corresponding register state, gate dependent features on their prerequisites, and order probes so missing basics return early. (also: libjpeg-turbo)
 - simdjson-077 | Enable ISA extensions per code region, per compiler, where they help | Wrap each ISA's whole implementation in one target-attribute region so the compiler may use that ISA's instructions there (and inline helpers into each other) while the rest of the binary stays baseline; add…

@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (30 cards)
+# Before/after examples for kafka cards (31 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -400,6 +400,31 @@ function total_load(moves, load):    // moves hold ids; load is a plain array
     return s
 // 28-34x when the events already carry ids; 3.2x when each event's name is first looked up for four attributes
 // renumber when the set of names changes
+```
+
+## kafka-046 — Use variable-length integers and zero-cost optional fields in serialized formats
+
+### Generic form
+Before:
+```text
+for v in values:                 // mostly small, unsigned
+    write_u64(out, v)            // always 8 bytes
+```
+After:
+```text
+for v in values:                 // 7 bits per byte, low bits first
+    while v >= 128:
+        out.push((v & 127) | 128)    // high bit: more bytes follow
+        v = v >> 7
+    out.push(v)
+
+read(in):
+    v = 0; shift = 0
+    loop:
+        b = in.next()            // fail if the input ends here
+        v = v | ((b & 127) << shift)     // v and the shift are 64-bit
+        if b < 128: return v
+        shift = shift + 7        // fail if it exceeds 63
 ```
 
 ## kafka-055 — Return views of collections instead of materializing unions, translations, sublists or defensive copies

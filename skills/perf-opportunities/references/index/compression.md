@@ -1,4 +1,4 @@
-# Lens: compression (83 techniques)
+# Lens: compression (85 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -51,6 +51,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-095 | Pack small groups at a fixed bit width and escape outliers with a sentinel | Split a byte stream into small fixed groups and give each group the narrowest width that suits most of its values.
 - meshopt-099 | Encode references against a short ring of recent items and an expected next value | If references mostly repeat something recent or continue an increasing sequence, spend a few bits on "next in sequence" or "k steps back in a small ring".
 - meshopt-100 | Shape the format around the decoder and drop features that cost it more than they save | Data is usually written once and read many times.
+- mold-097 | Encode clustered positions as a base plus bitmaps | Sorted, aligned positions that come in dense runs need far less than one word each.
+- mold-098 | Give the shortest codes to the most frequent entries | In a format with variable-length integers, the numbering of a table is free to choose.
 - opus-114 | Store layer weights as 8-bit integers in a blocked layout | Store a large weight matrix as 8-bit integers in small interleaved blocks, quantise the input vector to 8 bits, accumulate in a scaled integer domain and rescale once at the end.
 - simdjson-087 | Parse decimals as an exact integer mantissa plus a power, with a tiny correctly-rounded fast path | Accumulate the digits into a 64-bit integer and track the decimal exponent, then convert with one multiply by a precomputed power. (also: meshoptimizer, yyjson)
 - simdjson-088 | Own the rare slow path: bigint comparison instead of decimal simulation, and no locale-dependent library calls | When a fast algorithm needs a fallback, make that fallback self-contained and algorithmically cheap, because adversarial or unusual inputs live there and library calls bring hidden costs.

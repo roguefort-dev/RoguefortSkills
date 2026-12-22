@@ -187,12 +187,12 @@ Watch out: The gain is an instruction or two, so it matters only in very short, 
 Seen in mimalloc: 44d030ba9d 2020-09-24 "fuse used decrement with test for slightly better codegen". • d08b4219e9 2024-03-18 Rewrites the same decrement again for better generated code in v3. • 5e1d08b03c 2026-07-21 Comparing the old value with 1 gave better code with clang on arm64, comparing the new value with 0 is used elsewhere.
 
 ### mimalloc-038 — Give compile-time constants an inline entry that folds the dispatch
-Lens: compiler-build · Source: mimalloc
+Lens: compiler-build · Source: mimalloc · Also: mold
 Principle: Offer a small inline function for arguments known at compile time. It selects the specialised routine with ordinary conditions, which the compiler evaluates.
 Why it is faster: Object sizes in typed code are constants. In a normal call the callee must test the size at run time although the caller knew the answer. In the inline form only the call to the right routine remains.
 Applies elsewhere: Web / backend: Specialised functions for fixed shapes, instead of one generic function with an options object. • Native / systems: Templates or generics that switch on sizeof(T), memcpy with constant length, format strings parsed at compile time. • Audio / DSP / graphics: Kernels with fixed channel count or filter order chosen at compile time. • Embedded: Pin and register helpers that collapse to one store when the pin is a constant.
-Watch out: With a size that is not constant this adds a branch and code at each call site. The threshold becomes part of the binary interface, since it is compiled into callers.
-Seen in mimalloc: d07a375487 2026-08-01 Adds the constant-size malloc, zalloc and free inline functions and bases the typed macros on them. • ff8e7de74f 2026-08-06 Makes more of the malloc path available for inlining. • c638b42956 2026-09-09 Adds variants that take the size in words.
+Watch out: With a size that is not constant this adds a branch and code at each call site. The threshold becomes part of the binary interface, since it is compiled into callers. It suits byte functions such as an append or hash update that often get a constant 8 or 16 bytes.
+Seen in mimalloc: d07a375487 2026-08-01 Adds the constant-size malloc, zalloc and free inline functions and bases the typed macros on them. • ff8e7de74f 2026-08-06 Makes more of the malloc path available for inlining. • c638b42956 2026-09-09 Adds variants that take the size in words. • Also seen in mold (mold-049): c16fedd568 2026-10-02 Forced inlining and added an 8-byte update for the folding hash; the rounds used 15% less CPU time. • 1fa4e34cec 2024-05-11 Restructured a condition so that the compiler could turn the copy into inline instructions. • fb80d619ae 2026-07-24 Forced inlining of the relocation decoder callback; on an Asahi ARM machine a link went from 2.36 s to 1.85 s.
 
 ### mimalloc-039 — Find an all-ones byte with word arithmetic or a vector compare
 Lens: simd · Source: mimalloc

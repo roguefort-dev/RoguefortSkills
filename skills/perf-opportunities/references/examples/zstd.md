@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (66 cards)
+# Before/after examples for zstd cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -1374,6 +1374,29 @@ function decode(block, code):
     return decode_single(block, build_single(code))
 // two symbols per lookup, table included: 1.7x for 60,000 symbols of about 2 bits
 // 0.43x for 500 symbols, 0.95-0.97x for 60,000 symbols of 7 bits: that is why the choice must be made
+```
+
+## zstd-127 — Parallelise by cutting work into self-contained units whose outputs simply concatenate
+
+### Generic form
+Before:
+```text
+stream = header()
+stream += compress(data, finish = true)
+stream += checksum(data)
+```
+After:
+```text
+n = max(1, ceil(size / SHARD))         // empty input: one empty shard
+parallel for i in 0..n:
+  piece = data[i * SHARD..min((i + 1) * SHARD, size)]
+  part[i] = compress(piece, end_at_byte_boundary, finish = (i == n - 1))
+  check[i] = checksum(piece)
+total = check[0]
+for i in 1..n:
+  total = combine(total, check[i], length of piece i)
+stream = header() + concatenate(part) + total
+// decompresses to the same data; the compressed bytes differ
 ```
 
 ## zstd-128 — Create more jobs than threads, with a size cap tied to how far each job looks back

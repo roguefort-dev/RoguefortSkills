@@ -1378,5 +1378,69 @@
  "duckstation-198": {
   "before": "struct Buffer:\n    inline: byte[500]\n    allocator: DefaultAllocator      // empty type, but takes 8 bytes padded",
   "after": "struct Buffer:\n    inline: byte[500]\n    no_storage_if_empty allocator: DefaultAllocator"
+ },
+ "duckdb-096": {
+  "before": "for name in names:                     // short strings\n  i = find(name, \".suffix.\")           // prepares a searcher each time\n  use(name[0..i] if i != NONE else name)",
+  "after": "searcher = prepare_search(\".suffix.\")  // once, reusable by all threads\nfor name in names:\n  i = searcher.find(name)\n  use(name[0..i] if i != NONE else name)"
+ },
+ "envoy-164": {
+  "before": "function get(key):\n  lock_shared(mutex)\n  entry = map.find(key)\n  unlock_shared(mutex)\n  if entry is none:\n    entry = create_under_exclusive_lock(key)   // rechecks the map\n  return entry",
+  "after": "function get(key, my_cache):              // my_cache belongs to one worker\n  entry = my_cache.find(key)\n  if entry is not none: return entry        // nearly always\n  lock_shared(mutex)\n  entry = map.find(key)\n  unlock_shared(mutex)\n  if entry is none:\n    entry = create_under_exclusive_lock(key)   // rechecks the map\n  my_cache.insert(key, entry)\n  return entry"
+ },
+ "snes9x-039": {
+  "before": "compile(\"passes.cc\")                   // instantiates all targets\n// one job that runs for many seconds",
+  "after": "for target in targets:                 // independent parallel jobs\n  generate(\"passes.target.cc\", \"#define TARGET target\",\n           \"#include passes.cc\")\n  compile(\"passes.target.cc\", precompiled_header = \"common.h\")"
+ },
+ "redis-061": {
+  "before": "struct Section:\n  contents: pointer, length            // 16 bytes\n  name: pointer, length                // 16 bytes\n  header: pointer                      // 8 bytes\n  is_alive, is_visited, is_code, is_data: bool   // 4 bytes",
+  "after": "struct Section:\n  contents: pointer                    // length is header.size\n  file: u32                            // finds the header\n  header_index: u32\n  name_length: u16                     // pointer comes from the header\n  flags: u8                            // one bit per boolean\nfunction header(s): return files[s.file].headers[s.header_index]\nfunction length(s): return header(s).size"
+ },
+ "netty-059": {
+  "before": "for i in 0..n:\n  objects[i] = new_object()\n  if is_discarded(i):\n    clear(objects[i])                  // nobody will look at it\n  else:\n    initialise(objects[i], i)",
+  "after": "PLACEHOLDER = one cleared, immutable object\nfor i in 0..n:\n  if is_discarded(i):\n    objects[i] = PLACEHOLDER\n  else:\n    objects[i] = new_object()\n    initialise(objects[i], i)\n// writers must test: objects[i] is PLACEHOLDER"
+ },
+ "rocksdb-086": {
+  "before": "base = map_memory(MAX_SIZE, READ_WRITE)   // whole range is charged\nfunction allocate(size):\n  at = top.fetch_add(size)\n  return base + at",
+  "after": "base = map_memory(MAX_SIZE, NO_ACCESS)    // address space only\nCHUNK = 64 MiB\nfunction allocate(size):\n  at = top.fetch_add(size, relaxed)\n  if at + size > MAX_SIZE: fail(\"arena is full\")\n  if at + size > committed.load(acquire):\n    lock(mutex)\n    if at + size > committed:              // recheck\n      end = align_up(at + size, CHUNK)     // MAX_SIZE is a multiple\n      make_writable(base + committed, end - committed)\n      committed.store(end, release)\n    unlock(mutex)\n  return base + at"
+ },
+ "duckdb-081": {
+  "before": "// default: the system allocator\nlink(program, system_libc)",
+  "after": "// one global replacement, no source changes\nlink(program, thread_caching_allocator, system_libc)\n// verify that it is really in use:\nassert allocator_version() is not none\n// compare wall time and peak memory on real inputs"
+ },
+ "h2o-039": {
+  "before": "for c in input:                        // byte by byte into a buffer\n  if is_space(c):\n    if token.length > 0: out.push(copy(token)); token.clear()\n  else: token.append(c)\nif token.length > 0: out.push(copy(token))",
+  "after": "i = 0\nwhile i < input.length:\n  if is_space(input[i]): i += 1; continue\n  start = i\n  while i < input.length and not is_space(input[i]):\n    i += 1\n  out.push(view(input, start, i))      // bytes start..i, no copy\n// tokens with quotes or escapes take a separate path that copies"
+ },
+ "rocksdb-087": {
+  "before": "main():\n  context = build_everything()\n  write_output(context)\n  destroy(context)                     // walks millions of objects\n  return 0",
+  "after": "main():\n  context = build_everything()\n  write_output(context)\n  remove_temporary_files()\n  flush(stdout); flush(stderr)\n  exit_immediately(0)                  // no destructors, no free"
+ },
+ "zstd-127": {
+  "before": "stream = header()\nstream += compress(data, finish = true)\nstream += checksum(data)",
+  "after": "n = max(1, ceil(size / SHARD))         // empty input: one empty shard\nparallel for i in 0..n:\n  piece = data[i * SHARD..min((i + 1) * SHARD, size)]\n  part[i] = compress(piece, end_at_byte_boundary, finish = (i == n - 1))\n  check[i] = checksum(piece)\ntotal = check[0]\nfor i in 1..n:\n  total = combine(total, check[i], length of piece i)\nstream = header() + concatenate(part) + total\n// decompresses to the same data; the compressed bytes differ"
+ },
+ "haproxy-131": {
+  "before": "function open_input(path):\n  fd = open(path)\n  text = error_text(last_error())      // global lock, every call\n  if fd is not valid: fail(path + \": \" + text)\n  return fd",
+  "after": "function open_input(path):\n  fd = open(path)\n  if fd is not valid:\n    code = last_error()                // read it before other calls\n    fail(path + \": \" + error_text_reentrant(code, my_thread_buffer))\n  return fd"
+ },
+ "duckdb-141": {
+  "before": "state = default_options()\nfor arg in arguments:\n  if is_option(arg): update(state, arg)\n  else: inputs.push(open_and_parse(arg, state))",
+  "after": "state = default_options()\nfor (i, arg) in arguments:             // cheap serial pass\n  if is_option(arg): update(state, arg)\n  else: jobs.push(position = i, arg, copy(state))\nparallel for job in jobs:              // archives may add more jobs\n  my_results.push(job.position, open_and_parse(job.arg, job.state))\ninputs = concatenate(all my_results)\nsort(inputs) by position"
+ },
+ "duckdb-140": {
+  "before": "pool = thread_pool(all_cores)          // 128 on a large server\nstart(pool, build_tables)              // stops scaling near 12\nrun(pool, copy_sections)               // competes with it for cores",
+  "after": "pool = thread_pool(min(all_cores, 32)) // measured program-wide knee\nsmall = sub_pool(pool, clamp(pool.size * 3 / 8, 1, 12))\nstart(small, build_tables)\nrun(pool, copy_sections)               // keeps the other threads"
+ },
+ "varnish-140": {
+  "before": "fd = create_new(path)\nallocate_blocks(fd, size)              // unconditional",
+  "after": "fd = create_new(path)\ntruncate(fd, size)\nif filesystem_of(fd) is not in_memory:\n  allocate_blocks(fd, size)            // a hint; ignore failure"
+ },
+ "rocksdb-137": {
+  "before": "table = map_anonymous(bytes, PREPOPULATE)\n// one thread zeroes everything here while the others wait\nparallel for key in keys: insert(table, key)",
+  "after": "table = map_anonymous(bytes)           // lazily backed\nadvise_huge_pages(table, bytes)        // a hint; may be ignored\nparallel for key in keys: insert(table, key)   // faults are spread"
+ },
+ "varnish-030": {
+  "before": "parallel for v in nodes:\n  if done[v]:\n    next[v] = digest[v]\n    continue\n  next[v] = combine(digest, edges[v])\n  if next[v] == digest[v]:            // extra read and compare\n    done[v] = true",
+  "after": "parallel for v in nodes:\n  // for a done node this recomputes the same value\n  next[v] = combine(digest, edges[v])"
  }
 }

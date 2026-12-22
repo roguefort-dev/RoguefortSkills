@@ -1,4 +1,4 @@
-# Lens: amortization (144 techniques)
+# Lens: amortization (146 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -75,6 +75,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-034 | Remove repeated references once, before the passes that follow | If several passes walk a list with repeated entries and each filters or tolerates the repeats, make one compact list without duplicates first.
 - mimalloc-014 | Let the fast list run dry so maintenance piggybacks on the slow path | Put recycled items on a second list instead of the one you allocate from.
 - mimalloc-015 | Take a shared list in one exchange and never walk it to append | To drain a concurrent stack, exchange its head with "empty" and own the whole chain.
+- mold-035 | Share one helper between all users in a window | If many users near each other need the same intermediate, create it once per window and let all of them refer to it.
+- mold-037 | Recompute only what a late change affects | When a late discovery invalidates a few results, do not restart the whole phase.
 - nats-033 | Wait briefly while a batch is still growing, then flush | After a write kick, delay the flush a little so more data joins the same write.
 - nats-034 | Batch replicated proposals up to count and byte caps, and always flush the tail | Gather queued items into one replicated append until a byte limit or an entry-count limit is reached, send immediately when a cap is hit, and always send the leftover at the end.
 - nats-035 | Put a floor on how often event-driven background work runs | Work triggered by events or short deadlines (expiry timers, pending scans, broadcasts, pruning) can fire far more often than needed.
@@ -106,7 +108,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-029 | Cap the work per incremental step, not just the useful work | Incremental algorithms (rehash, cursor scan, sampling) count useful items, but pathological data makes them visit huge numbers of useless slots.
 - redis-030 | Resize with hysteresis, and pause auto-resize during bulk mutations | Grow and shrink thresholds should be far apart (grow at 100% fill, shrink at 1/8) so a structure near a boundary does not thrash.
 - redis-031 | Chunk long operations and service the event loop between chunks | When one operation cannot be avoided (loading a giant key, emptying a huge table), split it into bounded chunks and process events, progress callbacks or keep-alives between them.
-- redis-032 | Amortize expensive checks: test every N iterations or after a threshold delta | If a check (read the clock, compute global memory, update a peak) costs more than the loop body, run it every N iterations, or only once a cheap local counter has moved past a threshold.
+- redis-032 | Amortize expensive checks: test every N iterations or after a threshold delta | If a check (read the clock, compute global memory, update a peak) costs more than the loop body, run it every N iterations, or only once a cheap local counter has moved past a threshold. (also: mold)
 - redis-033 | Process a rotating slice of a large population per tick | Do not touch every client or database on each timer tick (O(N) per tick). (also: mimalloc)
 - redis-034 | Expire lazily on access plus an adaptive background sweep | Check TTLs when a key is read, which costs nothing for keys nobody reads.
 - redis-035 | Spread large catch-up work across commands and a timer continuation | When a limit is suddenly far exceeded (memory over maxmemory after a big rehash allocation or a lowered limit), do not fix it all in the current request.
@@ -126,7 +128,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later.
 - sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x, Folly)
 - sqlite-051 | Check rare conditions periodically, not on every step | Poll for interrupts, progress callbacks and rare error flags only at loop back-edges or every N units of work.
-- sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg)
+- sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg, mold)
 - sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy, Abseil)
 - tigerbeetle-033 | Make the batch the unit of the API, and fill it to the limit | Design every operation to take many items.
 - tigerbeetle-035 | Process whole blocks in tight loops, and emit only full blocks | Do not pull one value at a time through an iterator that can block on I/O mid-merge.

@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (50 cards)
+# Before/after examples for snes9x cards (51 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -164,6 +164,22 @@ After:
 m = n - n % 8          # n is already a multiple of 8
 for i in 0..m:         # no tail loop is needed
     sum += a[i] * b[i]
+```
+
+## snes9x-039 — Split heavy template instantiations across translation units
+
+### Generic form
+Before:
+```text
+compile("passes.cc")                   // instantiates all targets
+// one job that runs for many seconds
+```
+After:
+```text
+for target in targets:                 // independent parallel jobs
+  generate("passes.target.cc", "#define TARGET target",
+           "#include passes.cc")
+  compile("passes.target.cc", precompiled_header = "common.h")
 ```
 
 ## snes9x-043 — Return early on writes that change nothing
