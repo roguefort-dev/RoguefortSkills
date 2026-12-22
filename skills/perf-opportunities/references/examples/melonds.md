@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (80 cards)
+# Before/after examples for melonds cards (81 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -1368,6 +1368,34 @@ static const opus_int16 freq_table_Q16[ 27 ] = {
 static const char * const error_strings[8] = {
    "success", "invalid argument", /* ... */
 };
+```
+
+## melonds-118 — Acquire costly resources only while they are in use
+
+### Generic form
+Before:
+```text
+function start(app):
+    app.microphone = open_device("microphone")    // open until the program ends
+function read_sound(app):
+    return read_samples(app.microphone)
+```
+After:
+```text
+function update_device(app):             // call it when one of the three changes
+    want = app.running and not app.paused and app.uses_microphone
+    if want and app.microphone == none:
+        app.microphone = open_device("microphone")    // none if it is missing or not allowed
+    else if not want and app.microphone != none:
+        close_device(app.microphone)
+        app.microphone = none
+function read_sound(app):
+    if app.microphone == none:
+        return SILENCE
+    return read_samples(app.microphone)
+// counted: the device is open for 13 instead of 100% of the time
+// opening can take long and may ask the user for leave: do it off the main thread, and do not close
+// it for a pause of a second
 ```
 
 ## melonds-120 — Store instead of read-modify-write when the result is known

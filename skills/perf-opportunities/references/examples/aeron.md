@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (69 cards)
+# Before/after examples for aeron cards (71 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -415,6 +415,35 @@ if compare_and_swap(tail_index, tail, tail + 1):
 // an unused spare is kept for the retry and freed on return
 ```
 
+## aeron-028 — Coalesce small messages into one transmission unit up to a size cap
+
+### Generic form
+Before:
+```text
+function send_loop(q, conn):
+    loop:
+        m = wait_and_pop(q)
+        write(conn, m)                   // a call for every small message
+```
+After:
+```text
+function send_loop(q, conn):
+    loop:
+        m = wait_and_pop(q)              // sleeps only if nothing is there
+        out = [m]
+        size = len(m)
+        while q.count > 0 and size + len(q.first) <= MAX_UNIT:    // no waiting for more
+            m = pop_front(q)
+            append(out, m)
+            size += len(m)
+        write_all(conn, out)             // one call; a message larger than MAX_UNIT goes alone
+// timed, messages of 100 bytes over TCP on one machine, a call costs about 10 us: at 1,000,000 a
+// second 13 messages in a call and 10x less work,
+// median age 21 us, where one call for each falls behind for good; at 10,000 a second the same as
+// one call for each
+// it never waits, so batches form only when messages come faster than they are sent
+```
+
 ## aeron-029 — Batch naturally: drain what is available, then publish progress or flush once
 
 ### Generic form
@@ -438,6 +467,33 @@ function drain(ring):
     return end - h
 // 1,024 small items: 5-6x; 7-12x while a producer polls the head
 // a long batch keeps producers waiting for space: LIMIT well below the ring size
+```
+
+## aeron-030 — Bound the work per cycle, and tune the bound per path
+
+### Generic form
+Before:
+```text
+function duty_cycle(l):
+    for s in l.sources:
+        while s.count > 0:
+            handle(pop_front(s))         // one busy source, and the others wait
+```
+After:
+```text
+function duty_cycle(l):                  // returns the amount of work: 0 means it may rest
+    done = 0
+    for i in 0..len(l.sources):
+        s = l.sources[(l.start + i) % len(l.sources)]
+        for k in 0..s.limit:             // larger where a call costs much, smaller where others wait
+            if s.count == 0:
+                break
+            handle(pop_front(s))
+            done += 1
+    l.start = (l.start + 1) % max(len(l.sources), 1)    // not always the same one first
+    return done
+// simulated, a burst of 1,500 from one source: the others wait at most 5 instead of 1,501 steps
+// a limit that is too small pays the fixed cost of a round for little work
 ```
 
 ## aeron-031 — Run secondary work at a lower rate: every Nth cycle, on idle, or on a deadline

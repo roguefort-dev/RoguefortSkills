@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (80 cards)
+# Before/after examples for mesen2 cards (82 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -1460,6 +1460,30 @@ function add_all(list, items):
 // counted, 5,000 items: 1 notification instead of 5,000, none for an empty list
 ```
 
+## mesen2-113 — Tell listeners what kind of reload happened so they can skip unneeded work
+
+### Generic form
+Before:
+```text
+function on_loaded(view, event):
+    view.notes = read_notes(event.file)
+    view.symbols = parse_symbols(event.file)
+    view.position = 0
+```
+After:
+```text
+function on_loaded(view, event):         // event.reason: NEW or RESTART
+    view.position = 0                    // this belongs to every start
+    if event.reason == RESTART and view.file == event.file and view.version == event.version:
+        return                           // same content: notes and symbols are still right
+    view.notes = read_notes(event.file)
+    view.symbols = parse_symbols(event.file)
+    view.file = event.file
+    view.version = event.version
+// counted, nine of ten events are restarts: 96 instead of 600 files read
+// the version catches content that was changed on the disk between two starts
+```
+
 ## mesen2-118 — Filter rules when they are installed, not when they are checked
 
 ### Generic form
@@ -1662,6 +1686,33 @@ function zeroed(n):
     if n == 0: return []             // no allocation
     return allocate_zeroed(n)        // one block; the allocator may hand out pages that are already zero
 // 1.3x for 16 elements, 8x for 1,000, over 100x for 1 million
+```
+
+## mesen2-140 — Don't invalidate a cache that is already empty
+
+### Generic form
+Before:
+```text
+function new_view(v):
+    v.tiles = {}
+    refresh(v)
+function refresh(v):
+    for k in all_keys(v.tiles, MAX_TILES):    // the whole range, although nothing was drawn yet
+        mark_dirty(v, k)
+    load_settings(v)
+```
+After:
+```text
+function new_view(v):
+    v.tiles = {}
+    refresh(v, true)
+function refresh(v, first):
+    if not first:                        // a new view has nothing that could be out of date
+        for k in all_keys(v.tiles, MAX_TILES):
+            mark_dirty(v, k)
+    load_settings(v)
+// counted: 0 instead of 4,096 marks when a view is opened
+// only the constructor may pass true
 ```
 
 ## mesen2-147 — Prune rules that can never match, once at load time

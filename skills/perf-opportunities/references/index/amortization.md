@@ -1,11 +1,11 @@
-# Lens: amortization (175 techniques)
+# Lens: amortization (173 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-024 | Purge tombstones in place by relabelling states instead of allocating a new table | When a table is full of deleted markers rather than elements, rebuild it inside its own memory: turn every special byte to empty and every full byte to "pending", then walk the pending elements and put each… (also: hashbrown, Jolt Physics)
-- aeron-028 | Coalesce small messages into one transmission unit up to a size cap | Scan forward over as many ready, contiguous small items as fit in one unit (an MTU, a frame, a page) and emit them in a single operation, without waiting on a timer to accumulate more.
+- aeron-028 | Coalesce small messages into one transmission unit up to a size cap | Scan forward over as many ready, contiguous small items as fit in one unit (an MTU, a frame, a page) and emit them in a single operation, without waiting on a timer to accumulate more. (also: NATS)
 - aeron-029 | Batch naturally: drain what is available, then publish progress or flush once | Consume everything that is ready up to a limit, then do the per-batch cost once: one head update, one write call.
 - aeron-030 | Bound the work per cycle, and tune the bound per path | Cap the items, bytes or scans processed per loop iteration so one source cannot starve the others or stall the loop.
 - aeron-031 | Run secondary work at a lower rate: every Nth cycle, on idle, or on a deadline | Keep the per-iteration loop to the latency-critical data path. (also: crossbeam)
@@ -50,7 +50,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-028 | Skip the restore step between tasks with the same context | When consecutive tasks need the same ambient state, change it only when the next task differs. (also: oneTBB)
 - h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS, Netty, Envoy, memcached, FFmpeg, Seastar, Cap'n Proto)
 - h2o-023 | Accumulate control-plane changes and reconcile them once | Do not issue a kernel call for every interest change or submission.
-- h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL)
+- h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL, Varnish)
 - h2o-025 | Switch strategies at a measured break-even size | A technique with a fixed setup cost (compression framing, creating a pipe, zero-copy bookkeeping) pays off only above some payload size. (also: Abseil)
 - h2o-027 | Group a received batch by destination before dispatching | After pulling many items in one go, hand consecutive items for the same destination (connection, partition, tenant) to it in one call, so lookup and state setup are paid once per run rather than once per item.
 - h2o-029 | Acknowledge in batches sized to the flow | Do not acknowledge every packet. Let the sender ask for an ACK every N packets, with N derived from a fraction of the congestion window, and tolerate small reordering before sending an immediate ACK.
@@ -104,7 +104,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-035 | Share one helper between all users in a window | If many users near each other need the same intermediate, create it once per window and let all of them refer to it.
 - mold-037 | Recompute only what a late change affects | When a late discovery invalidates a few results, do not restart the whole phase.
 - nats-033 | Wait briefly while a batch is still growing, then flush | After a write kick, delay the flush a little so more data joins the same write.
-- nats-034 | Batch replicated proposals up to count and byte caps, and always flush the tail | Gather queued items into one replicated append until a byte limit or an entry-count limit is reached, send immediately when a cap is hit, and always send the leftover at the end.
 - nats-035 | Put a floor on how often event-driven background work runs | Work triggered by events or short deadlines (expiry timers, pending scans, broadcasts, pruning) can fire far more often than needed.
 - nats-036 | Perform bulk operations under one lock acquisition, suspending per-item cache upkeep | When many items change together (a connection closing with thousands of subscriptions), take the lock once for the whole batch.
 - nats-037 | Aggregate per-item notifications into one | Accumulate deltas across a batch and fire a single callback, with a single lock release and reacquire, instead of one per item.
@@ -163,7 +162,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-035 | Process whole blocks in tight loops, and emit only full blocks | Do not pull one value at a time through an iterator that can block on I/O mid-merge.
 - tigerbeetle-036 | Apply bulk changes as one structural edit, and coalesce adjacent ranges | Provide bulk operations that rebalance or update metadata once for many elements: batch insert and remove, word-wide range set, and one system call per contiguous range instead of one per item. (also: EnTT)
 - varnish-031 | Buffer records per thread or transaction, flush to the shared ring in one batch | Each worker or transaction appends records to a private buffer and copies the whole batch into the shared ring with one locked reservation, at the end of the transaction or when full.
-- varnish-033 | Make each syscall carry more work | Submit interest-list changes together with the wait call, fetch many ready events per wait, drain many queued items per read from a hand-off pipe, and read whole buffers instead of a byte at a time.
 - varnish-034 | Move from item-at-a-time push to batched, non-blocking pull | Instead of a callback iterator that delivers one buffer per call and may block, let the consumer pull a batch: storage fills a caller-provided scatter array with many extents, returns "try again" plus a…
 - varnish-036 | Process large sets in bounded batches with a resumable bookmark | When collecting work into fixed scratch space, loop in rounds instead of failing when it fills; release the lock between rounds and resume from a referenced bookmark element rather than from per-element…
 - varnish-037 | Drain the backlog before re-checking expensive status | While a consumer has work and no interruptions, keep dispatching; check an expensive health or status call once per drained backlog, not between every batch.

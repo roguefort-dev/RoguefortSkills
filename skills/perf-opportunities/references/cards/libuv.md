@@ -1,4 +1,4 @@
-# libuv — technique cards (61)
+# libuv — technique cards (60)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### libuv-NNN " libuv.md
 
@@ -153,14 +153,6 @@ Why it is faster: A heap-allocated context plus a trampoline costs a malloc and 
 Applies elsewhere: Native / systems: pass a static function plus context pointer instead of boxing closures for thread or task spawn. • Embedded: RTOS task creation with direct entry and argument. • Web / backend: avoid wrapping callbacks in fresh closures on hot registration paths.
 Watch out: Casting function pointers relies on calling-convention compatibility (here `void(*)(void*)` vs `void*(*)(void*)`); verify on every target ABI.
 Seen in libuv: 3064ae98e5 2016-10-14 `uv_thread_create()` removes `struct thread_ctx` and `uv__thread_start` and calls `pthread_create(tid, attr, (void*(*)(void*)) entry, arg)`.
-
-### libuv-040 — Resolve optional entry points and load heavyweight libraries once, then keep them
-Lens: caching · Source: libuv
-Principle: Look up dynamically loaded functions (`GetProcAddress`, `dlsym`, framework bundles) once, under a once-guard, store the pointers, and keep the libraries loaded for the process lifetime.
-Why it is faster: Symbol lookup hashes strings and walks symbol tables; `dlopen`/`dlclose` per call adds relocation and initializer work. Caching turns every later call into a pointer test and an indirect call, and lets one binary use newer APIs where present without failing on older systems.
-Applies elsewhere: Native / systems: GL/Vulkan dispatch tables; plugin hosts caching vtables. • Web / backend: cache reflection `Method` objects, compiled regexes, and loaded codec/ICU data instead of reloading per request. • Data / databases: keep UDF/extension libraries loaded and their symbols resolved per session, not per call. • Embedded: resolve ROM/bootloader function tables once at boot.
-Watch out: Keeping libraries loaded has lifecycle costs (destructor ordering, fork safety); libuv's version was reverted twice for regressions unrelated to speed, so test teardown paths.
-Seen in libuv: fc26321890 2011-08-11 `pGetQueuedCompletionStatusEx` resolved once and used if the OS supports it. • a2ee4854c6 2011-08-12 Windows: ntdll functions loaded dynamically at init. • e67b9a37a0 2011-08-15 `pSetFileCompletionNotificationModes` resolved once. • 9f0dc2601e 2012-04-25 "fetch pointer for CancelIoEx on startup". • 87f3530a1e 2012-06-02 `NtQuerySystemInformation` resolved at startup. • e7f4e9ecca 2017-11-03 `SetWinEventHook` resolved once in `uv_winapi_init()`. • 00c6b1649d 2018-11-02 macOS process title: ApplicationServices/CoreFoundation loaded once and closed in a `UV_DESTRUCTOR`: "Speeds up process_title_threadsafe by about 10x" (reverted in `97e86dde` for an unrelated regression). • 038eacfbf4 2019-10-08 Relanded, reverted again in `565cdd16`. • a0530ce77e 2019-12-08 `uv__mkostemp_initonce()` via `uv_once` instead of `dlsym(RTLD_DEFAULT, "mkostemp")` on every `uv_fs_mkstemp()`. • 4685be236b 2020-07-01 `uv__hrtime_init_once()` caches `mach_timebase_info` and `dlsym("mach_continuous_time")`. • cc23e204d7 2024-03-20 The `preadv`/`pwritev` pointer from `dlsym` cached in an `_Atomic uintptr_t`; `a6ddf41e` tries `preadv64` first. • 82351168b3 2025-01-24 `[GS]etThreadDescription` resolved through `uv_once`. • e764a95af5 2026-11-14 Darwin process title: LaunchServices/CoreFoundation lookups cached in a static struct, "about 10x faster", finally sticking.
 
 ### libuv-044 — Read before you write atomically, and use exchange when there is no retry loop
 Lens: cpu-microopt · Source: libuv · Also: Folly, crossbeam, oneTBB

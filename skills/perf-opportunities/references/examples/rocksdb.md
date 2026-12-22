@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (125 cards)
+# Before/after examples for rocksdb cards (133 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -455,6 +455,37 @@ function pick(l, below):                 // below: the files of the next level
 // some ranges may never be picked: now and then take the oldest file
 ```
 
+## rocksdb-021 — Bound the size and fanout of each unit of background work
+
+### Generic form
+Before:
+```text
+function next_job(level, below):
+    return {inputs: level.files, others: below.files}    // hours of work, and no end in sight
+```
+After:
+```text
+function next_job(level, below, far):    // files are in order of their keys and do not overlap
+    job = {inputs: [], others: [], size: 0}
+    for f in level.files:
+        others = overlapping(below, f)
+        size = f.size
+        for o in others:
+            if not contains(job.others, o):
+                size += o.size
+        if len(job.inputs) > 0 and job.size + size > MAX_JOB:
+            break
+        append(job.inputs, f)
+        for o in others:
+            if not contains(job.others, o):
+                append(job.others, o)
+        job.size += size
+    return job                           // the outputs are cut where they overlap too much of far
+// counted: the largest job reads 100 instead of 770 units, every overlapping file is included, and
+// at least one file always gets done
+// many small jobs rewrite the files at their edges more than once
+```
+
 ## rocksdb-022 — Size levels from the actual data so ratios stay regular
 
 ### Generic form
@@ -606,6 +637,30 @@ function pick(l0, base):
     return {files: len(l0), into: 1}
 // simulated, base 100x as large as one file: 2.8x fewer bytes written
 // only neighbours in age may be merged; bound the size, or the same bytes go round and round
+```
+
+## rocksdb-028 — Skip merges and searches whose result changes nothing
+
+### Generic form
+Before:
+```text
+function compact(level, below):
+    job = pick(level, below)
+    merge_and_write(job)
+```
+After:
+```text
+function compact(level, below):
+    job = pick(level, below)
+    if len(job.inputs) == 0:
+        return
+    if len(job.inputs) == 1 and len(job.others) == 0 and not needs_rewrite(job.inputs[0]):
+        move_down(job.inputs[0], level, below)    // only the list of files changes
+        return
+    merge_and_write(job)
+// simulated, nine of ten files are new keys at the end: 1,499 instead of 5,859 units written
+// needs_rewrite: another compression for the lower level, or deletions that can be dropped there; a
+// file that is moved again and again never gets cleaned
 ```
 
 ## rocksdb-030 — Reorganize data based on observed read cost, and retire the heuristic when it stops paying
@@ -1017,6 +1072,26 @@ function value_of(entry):                    // called only for the entry at the
     return entry.block[entry.pos].value
 // 50x for the first 10 keys of 16 files with separate ranges, 4,096 entries per block
 // nothing when every block is read in the end; the entry must keep its file open
+```
+
+## rocksdb-050 — Don't create empty or no-op artifacts
+
+### Generic form
+Before:
+```text
+function flush(db):
+    seal_buffer(db)                      // a new log file and a new, empty table, each second
+    write_table(db, db.sealed)
+```
+After:
+```text
+function flush(db):
+    if db.buffer.count == 0:             // deletions count as content
+        return
+    seal_buffer(db)
+    write_table(db, db.sealed)
+// counted, a write in every tenth second: 202 instead of 2,000 files
+// whoever waits for this flush has to be told all the same that it is done
 ```
 
 ## rocksdb-051 — Update long-lived derived state by diff, not by full rebuild
@@ -1838,6 +1913,77 @@ function read(block, purpose):
 // 0.55x when foreground readers ask for the bulk data right afterwards: let such data in
 ```
 
+## rocksdb-098 — Warm the cache with data you just wrote
+
+### Generic form
+Before:
+```text
+function flush(store, records):
+    for block in cut_into_blocks(records):
+        write_block(store.file, block)   // and the first reader fetches it from there again
+```
+After:
+```text
+function flush(store, records):
+    for block in cut_into_blocks(records):
+        id = write_block(store.file, block)
+        insert(store.cache, id, block, LOW)    // must not push out what is known to be used
+// simulated, 3,000 reads that prefer new blocks: 997 instead of 1090 from the disk
+// not for blocks that a rewrite of old data produces, nor for bulk loads: they push out what is in
+// use
+```
+
+## rocksdb-099 — Put metadata and write buffers under the same memory budget as cached data
+
+### Generic form
+Before:
+```text
+function open_store(size):
+    return {blocks: new_cache(size), indexes: {}, write_buffers: []}    // two of them unlimited
+function add_index(s, file, index):
+    s.indexes[file] = index
+```
+After:
+```text
+function open_store(shared):             // shared: one cache for all stores of the process
+    return {cache: shared, write_buffers: []}
+function add_index(s, file, index):
+    insert(s.cache, file, index, size_of(index), HIGH)
+function grow_write_buffer(s, b, n):
+    if not reserve(s.cache, n):          // an entry without data: pushes out blocks instead
+        flush_oldest_buffer(s)           // the reservation of that buffer is given back
+        reserve_always(s.cache, n)
+    b.size += n
+// simulated: never more than 105 of 100 units in use, where the indexes alone would have grown to
+// 2,832
+// an index that is evicted costs a read before each block: give it a high priority or pin it
+```
+
+## rocksdb-101 — Pin what is expensive to rebuild instead of letting it compete
+
+### Generic form
+Before:
+```text
+function insert(c, key, value):
+    add_entry(c, key, value)
+    while c.size > c.limit:
+        delete_entry(c, c.tail)          // perhaps the dictionary that all the blocks need
+```
+After:
+```text
+function insert(c, key, value, owner):
+    if value.needed_by_all and value.size <= owner.pin_left:
+        owner.pinned[key] = value        // lives as long as the owner, outside of the order
+        owner.pin_left -= value.size
+        return
+    add_entry(c, key, value)
+    while c.size > c.limit:
+        delete_entry(c, c.tail)
+// simulated, with a scan now and then: 3 instead of 1,186 times that something needed by all blocks
+// of a file is built again
+// pinned memory is lost for the rest: give it a budget, and let go of it with its file
+```
+
 ## rocksdb-102 — Keep only evictable entries on the eviction list, and work outside the lock
 
 ### Generic form
@@ -1962,6 +2108,59 @@ if order_is_irrelevant:
   sort(items)
 key = (flags, items)
 s = cache.get_or_build(key)
+```
+
+## rocksdb-108 — Add a compressed in-memory tier between RAM and storage
+
+### Generic form
+Before:
+```text
+function get_block(c, id):
+    b = c.plain[id]
+    if b == none:
+        b = unpack(disk_read(id))        // the packed form is thrown away
+        put(c.plain, id, b)
+    return b
+```
+After:
+```text
+function get_block(c, id):
+    b = c.plain[id]
+    if b == none:
+        p = c.packed[id]                 // the bytes exactly as they are on the disk
+        if p == none:
+            p = disk_read(id)
+            put(c.packed, id, p)         // each of the two has its own limit in bytes
+        b = unpack(p)
+        put(c.plain, id, b)
+    return b
+// timed, blocks of 16 KB that pack 6.5 times smaller, 16 us to unpack; simulated with these numbers
+// and 100 us per disk read:
+// half of the same memory for packed blocks 25 instead of 50 us per lookup, 16 instead of 43% from
+// the disk
+// no gain if the plain blocks fit into the memory, or if the data hardly shrinks
+```
+
+## rocksdb-109 — Erase entries whose backing object is gone
+
+### Generic form
+Before:
+```text
+function delete_file(store, file):
+    remove_from_disk(file)               // its blocks stay in the cache until they are the oldest
+```
+After:
+```text
+function delete_file(store, file):       // no reader has the file open any more
+    blocks = file.block_ids              // known from its index, so no search in the cache
+    remove_from_disk(file)
+    in_background(erase_blocks, store.cache, blocks)
+function erase_blocks(cache, blocks):
+    for id in blocks:                    // ids must never be given to another file later
+        erase_if_unused(cache, id)       // one that is in use goes with its last reference
+// simulated, files replaced often: 282 instead of 362 misses per 1,000 with the same cache
+// with an LRU order old blocks leave soon by themselves; it matters more for orders that protect
+// blocks which were used often
 ```
 
 ## rocksdb-110 — Use fixed-size keys that are themselves well-mixed hashes

@@ -1523,12 +1523,12 @@ Watch out: —
 Seen in DuckStation: Toggling cover titles or localized titles called `m_model->refresh()`. It now emits `dataChanged(index(0, Column_Cover), index(rowCount()-1, Column_Cover), {Qt::DisplayRole})`, which covers just the affected column and role. d499d8e2d 2025-08 “Qt: Avoid a full reset when toggling show cover titles / localized titles”
 
 ### duckstation-268 — Poll inputs only when something consumes them
-Lens: platform · Source: DuckStation
+Lens: platform · Source: DuckStation · Also: Flycast
 Principle: High-rate sources such as gyros, accelerometers and sensors cost CPU and bus bandwidth even when nothing reads them. Enable polling only when there is a binding or a listener. Drop unwanted events at the source instead of forwarding them to another thread to be discarded there.
 Why it is faster: —
 Applies elsewhere: registering Android sensor listeners only while visible, unsubscribing websocket topics when no widget needs them, gating GPS on mobile.
-Watch out: —
-Seen in DuckStation: `InputManager` gained `HasAnyBindingsForSubclass()` and `UpdateInputSubclassPolling()`. The SDL source now enables sensor reports only for devices with bindings. The binding dialog's hook returns `StopProcessingEvent` for sensor events when sensor mapping is off, so they are never forwarded to the UI thread. 682c9c643 2026-02 “InputManager: Only enable sensor polling if there are bindings”
+Watch out: Use the slowest interval that the protocol tolerates.
+Seen in DuckStation: `InputManager` gained `HasAnyBindingsForSubclass()` and `UpdateInputSubclassPolling()`. The SDL source now enables sensor reports only for devices with bindings. The binding dialog's hook returns `StopProcessingEvent` for sensor events when sensor mapping is off, so they are never forwarded to the UI thread. 682c9c643 2026-02 “InputManager: Only enable sensor polling if there are bindings” • Also seen in Flycast (flycast-200): The broadband adapter's receive poll went from `SH4_MAIN_CLOCK / 10000` (100 µs) to `1_sh4ms`. `bba_Init()` now runs only if `config::EmulateBBA` is set on a console or Atomiswave, so other games schedule no poll event. 5543a95c4 2026-10 “bba: start polling only when needed. Increase poll interval to 1 ms”
 
 ### duckstation-269 — Use a plain function pointer and inline payload for queued commands
 Lens: allocation · Source: DuckStation · Also: Filament

@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (139 cards)
+# Before/after examples for duckstation cards (144 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -526,6 +526,35 @@ function run_until(timer, end):
 // a write to count, target or mode must compute the event again
 ```
 
+## duckstation-063 — Use coarse time slices by default and fine ones only when needed
+
+### Generic form
+Before:
+```text
+function run(a, b, end):
+    t = 0
+    while t < end:
+        t += FINE                        // always short, for the few programs that need it
+        run_until(a, t)
+        run_until(b, t)
+```
+After:
+```text
+function run(a, b, end):
+    t = 0
+    while t < end:
+        slice = COARSE
+        if t < b.fine_until:             // set when a and b talk to each other: t + FINE_FOR
+            slice = FINE
+        t = min(t + slice, end)
+        b.wake_early = false             // a write from a to b sets it, and ends the slice of a
+        t = run_until_or_wake(a, b, t)   // returns the time that a has reached
+        run_until(b, t)
+// counted, the units talk every 700 steps: 12,202 instead of 93,706 switches, and a message is seen
+// no later than before
+// b must be able to ask for fine slices as well, when it waits for a
+```
+
 ## duckstation-066 — Pad buffers with history so boundary checks disappear
 
 ### Generic form
@@ -600,6 +629,37 @@ function add_shape(q, s):                // everything becomes triangles
         extend(q.vertices, v)
 // counted, shapes of 3 kinds in random order: 1 draw call instead of 346
 // lines can differ by a pixel from what the hardware draws; more vertices: see flycast-145
+```
+
+## duckstation-078 — Defer destroying GPU objects until the frame's fence passes
+
+### Generic form
+Before:
+```text
+function destroy(gpu, object):
+    wait_until_idle(gpu)
+    free_object(gpu, object)
+```
+After:
+```text
+function destroy(gpu, object):
+    append(gpu.frames[gpu.current].dead, object)    // work of this frame may still use it
+function begin_frame(gpu):
+    gpu.current = (gpu.current + 1) % FRAMES
+    f = gpu.frames[gpu.current]
+    wait_for_fence(gpu, f.fence)         // already passed unless the processor is FRAMES ahead
+    for object in f.dead:
+        free_object(gpu, object)
+    f.dead = []
+function shut_down(gpu):                 // the lists of all frames are freed here
+    wait_until_idle(gpu)
+    for f in gpu.frames:
+        for object in f.dead:
+            free_object(gpu, object)
+        f.dead = []
+// simulated, 500 frames with one object destroyed in each: 1 instead of 500 waits for the graphics
+// processor
+// memory comes back some frames later: when it runs out, wait after all
 ```
 
 ## duckstation-079 — Convert pixel formats with SIMD directly into mapped memory
@@ -1136,6 +1196,40 @@ function write_trusted(m, a, v):         // loaders and debuggers; tell discard_
 // 10,000 tests
 ```
 
+## duckstation-140 — Materialize a base register on first use, not up front
+
+### Generic form
+Before:
+```text
+function translate(code, out):
+    emit(out, "load base")               // in every block, also if it never touches memory
+    for op in code:
+        if op.needs_base:
+            emit(out, "use base " + op.name)
+        else:
+            emit(out, op.name)
+```
+After:
+```text
+function translate(code, out):
+    loaded = false
+    for op in code:
+        if op.is_target:                 // can be reached by another way, without the load
+            loaded = false
+        if op.needs_base:
+            if not loaded:
+                emit(out, "load base")
+                loaded = true
+            emit(out, "use base " + op.name)
+        else:
+            emit(out, op.name)
+        if op.may_change_base:           // a call, or a register that is reused
+            loaded = false
+// counted, half of 500 short blocks use no memory: no load in those, 276 instead of 500 loads in
+// all
+// a block with many calls or jump targets loads more often than once at the top would
+```
+
 ## duckstation-142 — Bake an indirection, not a value, when the value can change
 
 ### Generic form
@@ -1555,6 +1649,39 @@ function before_read(g, r):              // r: from the smallest to the largest 
         g.uploaded = none
 // counted, draws on the left, some uploads on the right, reads of 20 x 20 on the right: 2.2x fewer
 // syncs
+```
+
+## duckstation-170 — Compile shaders lazily and persist compiled pipelines
+
+### Generic form
+Before:
+```text
+function start(gpu):
+    for v in ALL_VARIANTS:
+        gpu.pipelines[v] = compile(source_of(v))
+function use(gpu, v):
+    bind(gpu, gpu.pipelines[v])
+```
+After:
+```text
+function start(gpu):
+    gpu.pipelines = {}
+    gpu.saved = read_saved(gpu.driver_version)    // empty after an update of the driver
+function use(gpu, v):
+    p = gpu.pipelines[v]
+    if p == none:
+        blob = gpu.saved[v]
+        if blob != none:
+            p = load_compiled(blob)      // none if the driver does not accept it
+        if p == none:
+            p = compile(source_of(v))    // a pause at the first use in the first run
+            gpu.saved[v] = compiled_form(p)    // written to the disk when the program ends
+        gpu.pipelines[v] = p
+    bind(gpu, p)
+// counted, 40 of 300 variants used: 40 instead of 300 compilations in the first run, none before it
+// starts, 0 in the second run
+// the first use can be seen as a pause: compile on another thread, or prepare the variants that are
+// sure to come
 ```
 
 ## duckstation-171 — Prune variant permutations that can never be used
@@ -2103,6 +2230,35 @@ device_copy(frame, surface)          # queued behind the decode
 return surface
 # only when downloading to host memory:
 download(surface, host_buffer); wait_until_device_idle()
+```
+
+## duckstation-222 — Defer heavyweight callbacks out of the fast path to a safe point
+
+### Generic form
+Before:
+```text
+function store_word(cpu, address, value):
+    if address == CONTROL:
+        cpu.must_leave = true            // fast code is left at once, state is written back
+        apply_control(cpu, value)
+        return
+    cpu.memory[address] = value
+```
+After:
+```text
+function store_word(cpu, address, value):
+    if address == CONTROL:               // allowed only if nobody can see the difference
+        append(cpu.pending, value)       // all of them, in order
+        cpu.next_event = min(cpu.next_event, cpu.time)    // the next check is soon enough
+        return
+    cpu.memory[address] = value
+function at_boundary(cpu):               // the loop comes here when time >= next_event
+    list = cpu.pending
+    cpu.pending = []                     // before the calls: they may add new ones
+    for value in list:
+        apply_control(cpu, value)
+// counted: 0 instead of 71 times that fast code is left, the same calls in the same order
+// if later instructions depend on the effect, it has to happen at once
 ```
 
 ## duckstation-224 — Make disabled diagnostics nearly free

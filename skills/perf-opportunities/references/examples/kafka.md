@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (86 cards)
+# Before/after examples for kafka cards (95 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -452,6 +452,62 @@ function checkpoint(store, offsets):
 // needs a single writer: another process changing the store makes "last" wrong
 ```
 
+## kafka-031 — Concentrate items so batches fill, and keep batches whole
+
+### Generic form
+Before:
+```text
+function place(p, record):
+    p.next = (p.next + 1) % p.count
+    return p.next                        // every destination has a thin batch
+```
+After:
+```text
+function place(p, record):               // for records without a key only
+    if p.used >= BATCH_SIZE:             // change at the end of a batch
+        p.current = random_below(p.count)
+        p.used = 0
+    p.used += len(record)
+    return p.current
+// simulated, 20 destinations and a flush after every 50 records: 2,859 instead of 20,000 batches;
+// the fullest destination gets 1.22x the mean
+// for a while one destination gets everything: a slow one should be chosen less often
+```
+
+## kafka-033 — Adaptive batching: send immediately when idle, coalesce while busy
+
+### Generic form
+Before:
+```text
+function add(s, item):                   // a fixed delay, also when nothing else is going on
+    append(s.waiting, item)
+    if len(s.waiting) == 1:
+        start_timer(s, DELAY)
+function on_timer(s):
+    send(s, s.waiting)
+    s.waiting = []
+```
+After:
+```text
+function add(s, item):
+    append(s.waiting, item)
+    if not s.busy:
+        send_waiting(s)                  // idle: at once
+function on_answer(s):                   // also on an error, or nothing is sent any more
+    s.busy = false
+    if len(s.waiting) > 0:
+        send_waiting(s)                  // all that has come in the meantime
+function send_waiting(s):
+    n = min(len(s.waiting), MAX_BATCH)
+    s.busy = true
+    send(s, slice(s.waiting, 0, n))
+    s.waiting = slice(s.waiting, n, len(s.waiting))
+// simulated, an answer takes 20 us, against a timer of 50 us: 20 instead of 70 us for single
+// messages, 31 instead of 46 us in 51 instead of 20 pieces under load
+// timed over TCP: within 10% of "send what is there" (aeron-028) in age and work; it needs an
+// answer for each piece
+```
+
 ## kafka-035 — One file or store write per batch, not per item; throttle checkpoints by change volume
 
 ### Generic form
@@ -472,6 +528,59 @@ function commit(offsets, changes, file):
     write_file(file, serialize(offsets))     // once per batch
 // 20x for 20 changes in a file of 200 entries, without counting the disk
 // differs: a crash inside the batch leaves the old file, not a half-applied one
+```
+
+## kafka-036 — Compress whole batches once, at the producer
+
+### Generic form
+Before:
+```text
+function produce(p, records):
+    for r in records:
+        append(p.out, compress(r))       // each alone: hardly anything repeats
+function consume(b):
+    out = []
+    for r in b:
+        append(out, decompress(r))
+    return out
+```
+After:
+```text
+function produce(p, records):            // record: a length and its bytes
+    if len(records) > 0:
+        append(p.out, compress(join_with_lengths(records)))    // stored and passed on in this form
+function consume(b):
+    out = []
+    for part in b:
+        extend(out, split_by_lengths(decompress(part)))
+    return out
+// timed with zstd, messages of 231 bytes: 6.8 times smaller in batches of 100, 3.7 in batches of
+// 10, 1.15 each alone; 0.3, 1.3 and 7.0 us per message to pack
+// to read one record the whole batch has to be unpacked; a broker that must change records loses
+// the gain
+```
+
+## kafka-037 — Estimate a batch's final size with an EWMA of observed ratios
+
+### Generic form
+Before:
+```text
+function has_room(b, record):
+    return b.plain + len(record) <= LIMIT    // after compression the batch is a quarter full
+```
+After:
+```text
+function has_room(b, record, ratio):     // the first record always goes in
+    return b.plain == 0 or (b.plain + len(record)) * ratio.value * MARGIN <= LIMIT
+function on_closed(b, ratio):            // ratio.value starts with 1
+    seen = b.packed / b.plain
+    if seen > ratio.value:
+        ratio.value = seen               // up at once: too large a batch has to be split
+    else:
+        ratio.value = max(ratio.value - STEP, seen)    // down slowly
+// simulated, data that packs to 25%, later to 50%: 1,022 instead of 2,420 batches, 87 instead of
+// 37% full, 2 above the limit
+// a batch above the limit has to be split and sent again; keep one ratio for each topic
 ```
 
 ## kafka-039 — One lock acquisition and one wake-up per batch
@@ -831,6 +940,95 @@ function derived(c, state):                  // versions start at 1, c.version a
 // writing the same value again bumps the version too: compare in set if that is common
 ```
 
+## kafka-072 — Put repeated expensive conversions and remote fetches behind a bounded cache with a real eviction policy
+
+### Generic form
+Before:
+```text
+function convert(c, input):
+    if c.map[input.id] == none:
+        c.map[input.id] = expensive(input)    // grows for ever
+    return c.map[input.id]
+```
+After:
+```text
+function convert(c, input):              // c.map: keeps the order of insertion
+    e = c.map.get(input.id)
+    if e != none:
+        c.map.delete(input.id)           // it goes in again at the end, as the last used
+    else:
+        e = {value: expensive(input), used: 0}
+    e.used = now()
+    c.map.set(input.id, e)
+    for id, old in c.map:                // from the one unused for longest
+        if c.map.size <= LIMIT and now() - old.used < IDLE:
+            break
+        c.map.delete(id)
+    return e.value
+// counted, 90% of the requests for 80 inputs, the rest seen once: at most 100 instead of 848
+// entries, 1261 instead of 848 conversions
+// behind one lock the change of order on each hit can cost more than it saves: use a concurrent
+// cache there
+```
+
+## kafka-073 — Answer from an in-memory mirror of the authoritative store, and checkpoint it so restarts skip the rebuild
+
+### Generic form
+Before:
+```text
+function start(s):
+    s.state = {}
+    for r in read_log(0):                // the whole history
+        apply(s.state, r)
+function leader_of(s, part):
+    return ask_store(part)               // a round trip per question
+```
+After:
+```text
+function start(s):
+    c = load_checkpoint()                // {state, next} or none; both from the same moment
+    if c == none:
+        c = {state: {}, next: 0}
+    s.state = c.state
+    s.next = c.next
+    for r in read_log(s.next):
+        on_change(s, r)
+function on_change(s, r):                // the same events that change the store
+    apply(s.state, r)
+    s.next = r.at + 1
+function leader_of(s, part):
+    return s.state[part]
+function checkpoint(s):                  // now and then; a new file, then renamed over the old
+    save_atomically({state: s.state, next: s.next})
+// counted: a restart applies 50 instead of 5,050 changes, and no question needs a round trip
+// correct only while the copy is fed by the very events that change the store
+```
+
+## kafka-074 — Cache slow-changing routing answers and recent failures on the client, and repair the cache on error
+
+### Generic form
+Before:
+```text
+function send(c, part, data):
+    leader = ask_leader(part)            // a round trip before each request
+    return request(leader, part, data)
+```
+After:
+```text
+function send(c, part, data):
+    for attempt in 0..MAX_ATTEMPTS:
+        if c.leader[part] == none:
+            c.leader[part] = ask_leader(part)
+        r = request(c.leader[part], part, data)
+        if r.error != "wrong leader":
+            return r
+        c.leader[part] = r.leader        // the answer names the new one, or none: then ask
+    return r
+// counted, 2,000 requests, 9 changes of leader: 2101 instead of 4000 round trips, 2192 when the
+// error does not name the new leader
+// the server must refuse a request that reached the wrong place
+```
+
 ## kafka-075 — Index append-only data sparsely: one small entry per N bytes, binary search, then a short forward scan
 
 ### Generic form
@@ -869,6 +1067,38 @@ function ready(waiters, end):
     return out
 // 17-43x with 64 index entries, 180-400x with 262,144 (4,096 waiters)
 // compare the segment identity first: a rolled, truncated or compacted segment makes w.at wrong
+```
+
+## kafka-077 — Keep file-derived and listing-derived metadata in memory and update it on write
+
+### Generic form
+Before:
+```text
+function append_entry(x, e):
+    if e.time > last_entry_of(x.file).time:    // may wait for a page from the disk
+        write_entry(x.file, e)
+function resize(x, n):
+    set_file_length(x.file, n)           // also when nothing changes
+```
+After:
+```text
+function open_index(x):
+    x.last = last_entry_of(x.file)
+    x.length = file_length(x.file)
+function append_entry(x, e):
+    if e.time > x.last.time:
+        write_entry(x.file, e)
+        x.last = e
+function resize(x, n):
+    if n != x.length:
+        set_file_length(x.file, n)
+        x.length = n
+function truncate(x, count):             // every way to change the file updates the copies
+    drop_entries(x.file, count)
+    x.last = last_entry_of(x.file)
+// counted, 1,000 entries: 11 instead of 1000 reads from the file, 9 instead of 100 calls to set its
+// length
+// a change of the file from outside makes the copies wrong
 ```
 
 ## kafka-078 — Make binary search cache-friendly when lookups cluster at the tail
@@ -1521,6 +1751,34 @@ function read_record(l, offset):
     return s.recs[offset - s.first]
 // counted, keeping the last 2,000 records: nothing is written twice; before, 13 rewrites of each
 // differs: up to one segment of old records stays readable after drop_before
+```
+
+## kafka-130 — Let the page cache absorb writes and batch fsync; get durability from replicas
+
+### Generic form
+Before:
+```text
+function append_batch(log, batch):
+    write(log.file, batch)
+    sync(log.file)
+```
+After:
+```text
+function append_batch(log, batch):       // the other copies answer before the client is told
+    write(log.file, batch)               // in the memory of the system: outlives the process,
+    log.unsynced += batch.count          // not a power failure of all copies at once
+    if log.unsynced >= MAX_RECORDS:
+        sync_log(log)
+function on_timer(log):
+    if log.unsynced > 0:                 // nothing new: no call
+        sync_log(log)
+function sync_log(log):
+    n = log.unsynced
+    if sync(log.file):
+        log.unsynced -= n                // what came in the meantime is not covered
+// counted: 81 instead of 1,000 syncs; timed, 200 bytes: a write with a sync takes about 2,000 us,
+// without one 2, with a sync by a helper every 50 ms 2.8
+// with a single copy a power failure loses all that was confirmed since the last sync
 ```
 
 ## kafka-131 — Move fsync off the request path and out from under hot locks

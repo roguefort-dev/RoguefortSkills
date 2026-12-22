@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (43 cards)
+# Before/after examples for h2o cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -166,6 +166,40 @@ function add(s, a, b):                       // s.last: the highest range, kept 
 // a tree without the kept last range: 0.35x in order, 0.9-1.0x otherwise. Start with last = [0, 0]
 ```
 
+## h2o-016 — Generate output only when the consumer can take it
+
+### Generic form
+Before:
+```text
+function send_file(conn, file):
+    while true:
+        block = read_block(file)
+        if len(block) == 0:
+            break
+        append(conn.out, pack(block))    // a slow receiver: the whole file waits in memory
+    flush_some(conn)
+```
+After:
+```text
+function on_writable(conn, file):        // called when the socket takes data, also at the start
+    while true:
+        if conn.block == none:
+            block = read_block(file)
+            if len(block) == 0:
+                close_when_sent(conn)
+                return
+            conn.block = pack(block)     // at most one block is ready ahead
+        n = write_some(conn, conn.block)
+        if n < len(conn.block):
+            conn.block = slice(conn.block, n, len(conn.block))
+            return                       // full: the next call goes on from here
+        conn.block = none
+// counted: never more than 8 bytes held for a slow receiver, instead of the whole file (95 here);
+// nothing is packed for one that leaves
+// a receiver that is always ready may see gaps while the next block is read: keep a few blocks
+// ahead for it
+```
+
 ## h2o-017 — Bypass layers that would pass data through unchanged
 
 ### Generic form
@@ -244,6 +278,59 @@ for packet in packets:
     write(buffer, packet)                # flushes itself when full
 flush(buffer) at end or when the caller requests low latency
 log: if text is empty: return; write(color_code + text + reset_code)
+```
+
+## h2o-023 — Accumulate control-plane changes and reconcile them once
+
+### Generic form
+Before:
+```text
+function set_interest(l, fd, events):
+    kernel_set(l, fd, events)            // on for a write that is done a moment later, then off
+```
+After:
+```text
+function set_interest(l, fd, events):
+    l.wanted[fd] = events
+    l.changed[fd] = true
+function wait_for_events(l):
+    for fd in take_keys(l.changed):
+        if l.wanted[fd] != l.set[fd]:
+            kernel_set(l, fd, l.wanted[fd])
+            l.set[fd] = l.wanted[fd]
+    return kernel_wait(l)
+function on_close(l, fd):                // the number may be given out again at once
+    remove_key(l.wanted, fd)
+    remove_key(l.changed, fd)
+    remove_key(l.set, fd)
+// counted: 3,748 instead of 30,555 system calls, with the same state before each wait
+// do on_close before the descriptor is really closed
+```
+
+## h2o-024 — Make each call into a per-call-cost API do as much work as possible
+
+### Generic form
+Before:
+```text
+function send_body(conn, body):
+    for at in 0..len(body) step 4096:
+        write(conn, slice(body, at, min(at + 4096, len(body))))
+```
+After:
+```text
+function send_body(conn, parts):         // parts: head, body, end, wherever they lie
+    i = 0
+    skip = 0                             // bytes of parts[i] that are sent already
+    while i < len(parts):
+        n = write_many(conn, parts, i, skip)    // one call for all; may take only a part
+        while i < len(parts) and n >= len(parts[i]) - skip:
+            n -= len(parts[i]) - skip
+            skip = 0
+            i += 1
+        skip += n
+// timed, 64 KB behind a call that costs 1.4 us: 4 KB pieces take 16 calls instead of one; small
+// records in one buffer 83x (200 bytes) and 300x (20 bytes) faster than a call for each
+// with 9,000 bytes per call the gain is down to 3x: beyond 64 KB it does not matter
 ```
 
 ## h2o-025 — Switch strategies at a measured break-even size
@@ -601,6 +688,70 @@ for (i=0;i<rows;i+=8)
    vst1q_f32(&_out[i], vmulq_f32(scale_1, vcvtq_f32_s32(acc0)));
    vst1q_f32(&_out[i+4], vmulq_f32(scale_1, vcvtq_f32_s32(acc1)));
 }
+```
+
+## h2o-061 — Cache open file descriptors, metadata and failures for one event-loop iteration
+
+### Generic form
+Before:
+```text
+function serve(path):
+    f = open_file(path)                  // also for a file that is missing, every time
+    if f.error != none:
+        return f.error
+    r = answer(f, format_tag(status_of(f)))
+    close_file(f)
+    return r
+```
+After:
+```text
+function serve(c, path):                 // c.files: path -> entry, empty at the start of each round
+    e = c.files[path]
+    if e == none:
+        e = {file: open_file(path), tag: none}    // failures are kept as well
+        c.files[path] = e
+    if e.file.error != none:
+        return e.file.error
+    if e.tag == none:
+        e.tag = format_tag(status_of(e.file))
+    return answer(e.file, e.tag)
+function end_of_round(c):                // so no answer is older than the round
+    for e in values(c.files):
+        if e.file.error == none:
+            release(e.file)              // closed when the last reader is done too
+    c.files = {}
+// timed, 200 files: 1.1x with 8 requests in a round, 1.5x with 64, 3.3x with 512; no gain with one
+// keeping files longer and checking them now and then gains more (nginx-075 in the same test: 6x),
+// but may answer with old content
+```
+
+## h2o-062 — Use one cache primitive for LRU, TTL, refcounted sharing and early refresh
+
+### Generic form
+Before:
+```text
+function get(c, key):
+    e = c.map[key]
+    if e == none or e.expires <= now():
+        return none                      // at this moment for all callers at once
+    return e.value
+```
+After:
+```text
+function get(c, key):                    // none: the caller fetches and calls set()
+    e = c.map[key]
+    if e == none or e.expires <= now():
+        return none
+    if e.expires - now() < EARLY and not e.asked:
+        e.asked = true                   // one caller is sent for a new value, the others go on
+        return none
+    return e.value
+function set(c, key, value):
+    c.map[key] = {value: value, expires: now() + TTL, asked: false}
+// timed, 8 threads, value good for 20 ms, a fetch takes 2 ms: 48 instead of 240 waits; simulated:
+// 36 instead of 250 fetches
+// if the one that was sent never comes back with a value, all miss when it expires; handing out the
+// old value (nginx-073) leaves nobody waiting
 ```
 
 ## h2o-070 — Hoist bounds checks out of fixed-width fields and unroll the parse

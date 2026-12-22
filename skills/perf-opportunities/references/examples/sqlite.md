@@ -916,6 +916,55 @@ for item in items:
 // later stages see the same data in every case they look
 ```
 
+### curl 4b02b84897 2015-03-23 · `lib/http2.c` · `Curl_http2_request_upgrade`
+Signal: protocol state is allocated and initialized when an upgrade is merely offered in a request, rather than when the switch actually happens, so the work (and memory) is wasted whenever the peer declines.
+Source: https://github.com/curl/curl/commit/4b02b84897 (curl)
+Before:
+```c
+CURLcode Curl_http2_request_upgrade(Curl_send_buffer *req,
+                                    struct connectdata *conn)
+{
+  result = Curl_http2_init(conn);
+  if(result)
+    return result;
+
+  /* build base64 settings for the Upgrade: header */
+  /* ... */
+}
+
+CURLcode Curl_http2_setup(struct connectdata *conn)
+{
+  struct http_conn *httpc = &conn->proto.httpc;
+  conn->handler = &Curl_handler_http2;
+
+  infof(conn->data, "Using HTTP2\n");
+  /* ... */
+}
+```
+After:
+```c
+CURLcode Curl_http2_request_upgrade(Curl_send_buffer *req,
+                                    struct connectdata *conn)
+{
+  /* build base64 settings for the Upgrade: header */
+  /* ... */
+}
+
+CURLcode Curl_http2_setup(struct connectdata *conn)
+{
+  CURLcode result;
+  struct http_conn *httpc = &conn->proto.httpc;
+  conn->handler = &Curl_handler_http2;
+
+  result = Curl_http2_init(conn);
+  if(result)
+    return result;
+
+  infof(conn->data, "Using HTTP2\n");
+  /* ... */
+}
+```
+
 ## sqlite-045 — Don't encode what you are about to decode
 
 ### Generic form

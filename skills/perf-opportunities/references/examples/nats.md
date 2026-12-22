@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (83 cards)
+# Before/after examples for nats cards (92 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -302,6 +302,67 @@ function visit_live(live, values, visit):    // bits at or past len(values) are 
 // about a tie (0.94-1.2x) when all are live
 ```
 
+## nats-033 — Wait briefly while a batch is still growing, then flush
+
+### Generic form
+Before:
+```text
+function flush_loop(w):
+    loop:
+        wait_for_kick(w)
+        write_pending(w)                 // often one small message that others follow at once
+```
+After:
+```text
+function flush_loop(w):
+    loop:
+        wait_for_kick(w)
+        size = w.pending
+        pause = FIRST                    // 2 us
+        waited = 0
+        while size < ENOUGH and waited < LONGEST:    // 16 KB, 64 us
+            sleep(pause)
+            waited += pause
+            if w.pending == size:        // nothing more came
+                break
+            size = w.pending
+            pause = pause * 2
+        write_pending(w)
+// simulated, bursts of 30: 127 instead of 716 calls; timed over TCP at 1,000,000 messages a second:
+// 10x fewer calls than "send what is there" (aeron-028),
+// but a median age of 88 instead of 21 us; at 100,000 a second 1.3 to 1.5x fewer calls, and 1 in
+// 100 messages above 140 instead of 30 us
+// needs a clock and a sleep that are fine enough for a few us
+```
+
+## nats-035 — Put a floor on how often event-driven background work runs
+
+### Generic form
+Before:
+```text
+function on_change(s):
+    broadcast_state(s)                   // a thousand changes, a thousand times
+```
+After:
+```text
+function on_change(s):
+    if s.scheduled:
+        return
+    wait = s.last + MIN_INTERVAL - now()
+    if wait <= 0:
+        send_state(s)
+        return
+    s.scheduled = true                   // so the last change is never left out
+    schedule(send_state, s, now() + wait)
+function send_state(s):
+    s.scheduled = false                  // before the state is read
+    s.last = now()
+    broadcast_state(s)
+// simulated: 93 instead of 2,434 broadcasts, the first at once, and the last change is out after at
+// most one interval
+// not for messages of which each one counts
+```
+
 ## nats-036 — Perform bulk operations under one lock acquisition, suspending per-item cache upkeep
 
 ### Generic form
@@ -342,6 +403,29 @@ function remove_messages(store, sizes):
     if len(sizes) > 0: store.on_change(-len(sizes), -total)
 // 1,000 removals: 29-63x
 // listeners no longer see single messages: say so in the contract
+```
+
+## nats-038 — Write many records into the buffer, then flush once
+
+### Generic form
+Before:
+```text
+function mark_deleted(log, ids):
+    for id in ids:
+        append_record(log, id)
+        flush(log)
+```
+After:
+```text
+function mark_deleted(log, ids):
+    if len(ids) == 0:
+        return
+    for id in ids:
+        append_record(log, id)           // starts a new segment, and flushes the full one, if needed
+    flush(log)                           // only the last segment can have something left
+// counted: 1 instead of 1,000 flushes; timed, records of 20 bytes to a file: one call for 64 KB
+// instead of one for each is 300x faster, with 200 bytes 83x
+// after a crash some of the marks are missing: harmless if the operation is done again at the start
 ```
 
 ## nats-039 — Offer bulk read APIs and compute shared values once per batch
@@ -907,6 +991,39 @@ function put(key, value):                    // key is not in the cache
 // 1.0-1.1x when the keys are 4 times the cache. Other victims than before, same answers
 ```
 
+## nats-074 — Expire idle caches by last access, and keep small metadata longer than bulk data
+
+### Generic form
+Before:
+```text
+function on_timer(block):                // armed when the block was loaded
+    block.data = none                    // also if it was read a moment ago
+    block.summary = none                 // to know the counts again, the whole block is read
+```
+After:
+```text
+function read(block, i):
+    block.used = now()                   // a store, no new timer for each access
+    if block.data == none:
+        block.data = load_block(block)
+        arm_timer(block, DATA_LIFE)
+    return block.data[i]
+function on_timer(block):
+    idle = now() - block.used
+    if idle < DATA_LIFE and block.data != none:
+        arm_timer(block, DATA_LIFE - idle)    // used since: look again when it could be due
+        return
+    block.data = none
+    if idle < SUMMARY_LIFE:              // small, and enough for counts and deletes
+        arm_timer(block, SUMMARY_LIFE - idle)
+    else:
+        block.summary = none
+// simulated, bursts of reads and a look at the counts now and then: 10 instead of 110 loads of the
+// block
+// arm one timer when a block without one is loaded; a life that is too short loads again and again,
+// one that is too long holds the memory
+```
+
 ## nats-075 — Make caches scan-resistant, without evicting what is about to be reloaded
 
 ### Generic form
@@ -954,6 +1071,65 @@ function matching(patterns, key):
 // 19-20x with 64 patterns, 5-6x with one; half of the gain with one is the missing allocations
 ```
 
+## nats-079 — Unify the write buffer with the read cache, and keep it after flush only if read recently
+
+### Generic form
+Before:
+```text
+function append(log, record):
+    append_all(log.unwritten, record)    // one copy to be written
+    append_all(log.read_cache, record)   // and one to be read
+function read(log, offset):
+    return log.read_cache[offset]
+function flush(log):
+    write_file(log.file, log.unwritten)
+    log.unwritten = []
+```
+After:
+```text
+function append(log, record):            // log.cache holds the whole segment that is being filled
+    append_all(log.cache, record)
+function read(log, offset):
+    log.last_read = now()
+    return log.cache[offset]
+function flush(log):
+    write_file(log.file, slice(log.cache, log.flushed, len(log.cache)))
+    log.flushed = len(log.cache)
+function close_segment(log):
+    flush(log)
+    if now() - log.last_read > RECENT:
+        recycle(log.cache)               // nobody follows the end
+        log.cache = none                 // a later read loads it from the file
+// counted: 100 instead of 200 copies for 100 records, and half of the memory
+// the bytes behind log.flushed must not be recycled; with several threads readers need the lock or
+// a published length
+```
+
+## nats-080 — Strong while hot, weak when idle: let the GC reclaim cold caches
+
+### Generic form
+Before:
+```text
+function release_block(block):
+    block.data = none                    // memory was free, and the next reader loads it again
+```
+After:
+```text
+function release_block(block):           // no writes pending, no active reader
+    block.weak = weak_reference(block.data)
+    block.data = none                    // from now on the collector may take it
+function get_data(block):
+    if block.data == none and block.weak != none:
+        block.data = target_of(block.weak)    // none if it was collected
+    if block.data == none:
+        block.data = load_block(block)
+    block.weak = none
+    return block.data
+// counted, 1,000 short uses, a collection after every 50: 20 instead of 1000 loads
+// only with a collecting runtime, which decides alone when the memory comes back; unwritten data
+// needs the strong reference
+```
+
 ## nats-081 — Cache policy decisions per session
 
 ### Generic form
@@ -976,6 +1152,33 @@ function may_send(session, subject):
     return ok
 // 2.5x for 2 patterns and 16 subjects in use; 1.5x when 160 subjects overflow the 128 places
 // 0.6x (2 patterns) and 0.85x (20) when no subject repeats. Clear it at once when permissions change
+```
+
+## nats-082 — Prefetch the next block for sequential readers
+
+### Generic form
+Before:
+```text
+function read(r, i):
+    b = floor(i / PER_BLOCK)
+    if not is_loaded(r.cache, b):
+        load_now(r.cache, b)             // the reader waits at the start of each block
+    return record_at(r.cache, i)
+```
+After:
+```text
+function read(r, i):
+    b = floor(i / PER_BLOCK)
+    if not is_loaded(r.cache, b):
+        load_now(r.cache, b)             // also waits for a load that is under way
+    sequential = i == r.last + 1
+    r.last = i
+    if sequential and i % PER_BLOCK == PER_BLOCK - AHEAD and b + 1 < r.blocks:
+        load_in_background(r.cache, b + 1)    // asked for once per block; nothing if loaded
+    return record_at(r.cache, i)
+// simulated, a load takes as long as 10 records: 10 instead of 100 steps of waiting for 10 blocks
+// choose AHEAD so that the rest of the block lasts longer than a load; readers that jump ask for
+// nothing in vain
 ```
 
 ## nats-084 — Replace general-purpose machinery with specialized code on hot paths
@@ -1464,6 +1667,33 @@ function drop_last(log):                     // len(log.entries) > 0
 // every path that changes the log must adjust the counter; compare with a full count in debug builds
 ```
 
+## nats-131 — Write snapshots asynchronously off the apply loop
+
+### Generic form
+Before:
+```text
+function on_snapshot_due(s):
+    write_file(s, serialize(s.state))    // the loop that applies entries stands still
+    drop_log_up_to(s, s.applied)
+```
+After:
+```text
+function on_snapshot_due(s):
+    if s.writing:                        // the last one is not finished
+        return
+    s.writing = true
+    copy = freeze(s.state)               // cheap: shares what does not change
+    in_background(write_snapshot, s, copy, s.applied)
+function write_snapshot(s, copy, applied):
+    if write_file(s, serialize(copy)):   // with sync and rename
+        drop_log_up_to(s, applied)       // not s.applied: that has moved on
+    s.writing = false
+// simulated under 1,500 random schedules: at every moment snapshot and log give the full state, and
+// only one snapshot is written at a time
+// the loop pays for freeze only; it needs a state whose parts can be shared, or a copy that is
+// quick enough
+```
+
 ## nats-132 — Optimistic forwarding that switches to interest-only mode
 
 ### Generic form
@@ -1945,6 +2175,28 @@ in payload state:
     i += n
     if length(payload) == announced: next state
 // when the announced length is 0, skip the payload state
+```
+
+## nats-168 — Make frame trailers free
+
+### Generic form
+Before:
+```text
+function send_message(conn, head, body):
+    write(conn, join(head, body, "\r\n"))    // a copy of the body for two bytes
+```
+After:
+```text
+function send_message(conn, head, body):
+    append(conn.parts, head)
+    append(conn.parts, body)             // must not change until it is sent
+    append(conn.parts, LINE_END)         // always the same two bytes, never copied
+    conn.size += len(head) + len(body) + 2
+    if conn.size >= ENOUGH:
+        flush_parts(conn)                // one call for all parts; also at the end of a round
+// counted, 50 messages: 0 instead of 23,666 bytes copied, 6 instead of 50 calls
+// for bodies below about 1 KB copying all into one buffer is as fast; a call takes a limited number
+// of parts
 ```
 
 ## nats-170 — Dedicated writer per connection draining a buffer chain with writev

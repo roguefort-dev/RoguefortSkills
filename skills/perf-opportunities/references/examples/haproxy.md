@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (124 cards)
+# Before/after examples for haproxy cards (127 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -659,6 +659,35 @@ function count_lines(text):                  // own loop for the "count only" mo
 // the full parser stays for every other mode
 ```
 
+## haproxy-040 — Abandon doomed work early and skip preparation for objects about to die
+
+### Generic form
+Before:
+```text
+function finish(pool, conn):
+    drain_input(conn)
+    reset_state(conn)
+    if len(pool.idle) >= pool.limit or conn.failed or pool.stopping:
+        close_connection(conn)           // all the cleaning was for nothing
+    else:
+        append(pool.idle, conn)
+```
+After:
+```text
+function finish(pool, conn):
+    if len(pool.idle) >= pool.limit or conn.failed or pool.stopping:
+        close_connection(conn)           // as it is
+        return
+    drain_input(conn)                    // may fail
+    if conn.failed:
+        close_connection(conn)
+        return
+    reset_state(conn)
+    append(pool.idle, conn)
+// counted, most connections find the pool full: 657 instead of 2,000 steps of cleaning
+// closing must not depend on what the cleaning would have done, such as counting the bytes
+```
+
 ## haproxy-041 — Carry resolved references and built objects forward instead of recomputing them
 
 ### Generic form
@@ -753,6 +782,39 @@ function process(items):
 // batches of 1 ran at 0.94x to 5.9x depending on what the compiler merged: measure the whole range
 ```
 
+## haproxy-044 — Do more per wakeup: receive and demux several rounds before notifying consumers
+
+### Generic form
+Before:
+```text
+function on_readable(conn):
+    n = receive(conn, conn.buffer)
+    for f in parse_frames(conn, n):
+        notify(conn.consumer, f)         // a task is woken for each frame
+```
+After:
+```text
+function on_readable(conn):
+    frames = []
+    for i in 0..MAX_ROUNDS:              // others want their turn as well
+        if free_space(conn.consumer) <= len(frames):
+            conn.want_read = true        // come back when the consumer has made room
+            break
+        n = receive(conn, conn.buffer)
+        if n == 0:                       // nothing there now
+            break
+        extend(frames, parse_frames(conn, n))
+        if i == MAX_ROUNDS - 1:
+            conn.want_read = true        // there may be more
+    if len(frames) > 0:
+        notify(conn.consumer, frames)    // woken once
+// counted: 582 instead of 3,900 wake-ups; timed between threads, taking all that is there: 1.0 to
+// 1.3x with one sender, 0.8 to 2.3x with three,
+// and the shortest wait for an item (2 to 3 instead of 3.3 to 3.9 us)
+// one round can bring more frames than free_space promised: the consumer has to take one round too
+// many
+```
+
 ## haproxy-045 — Defer contended updates and let one owner apply them in batches
 
 ### Generic form
@@ -792,6 +854,33 @@ function access(cache, key):
     return cache.get(key)
 // 1,000 accesses with a list of 64: 2.6-6.1x, the clock read included
 // expired entries can stay for one tick: check the time of the entry itself where that matters
+```
+
+## haproxy-047 — Process a batch in one context and flush only at the end
+
+### Generic form
+Before:
+```text
+function send_chunks(z, conn):
+    while len(z.waiting) > 0:
+        chunk = pop_front(z.waiting)
+        write(conn, compress(z, chunk, FLUSH))    // ends a block every time
+```
+After:
+```text
+function send_chunks(z, conn):
+    out = []
+    while len(z.waiting) > 0:
+        chunk = pop_front(z.waiting)
+        mode = CONTINUE
+        if len(z.waiting) == 0:
+            mode = FLUSH                 // the receiver can read all of it now
+        extend(out, compress(z, chunk, mode))
+    if len(out) > 0:
+        write(conn, out)
+// counted with deflate, 200 chunks of 50 bytes: 1,933 instead of 4,272 bytes, 1 instead of 200
+// writes
+// the receiver sees nothing until the flush: flush as soon as nothing more is waiting
 ```
 
 ## haproxy-048 — Coalesce small pieces whenever you copy them anyway

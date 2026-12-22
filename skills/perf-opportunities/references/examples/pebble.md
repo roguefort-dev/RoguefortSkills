@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (74 cards)
+# Before/after examples for pebble cards (82 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -530,6 +530,34 @@ function has_key_before(it, limit):
     return e != none and e != AT_LIMIT
 // 110 us -> 0.5 us with 200,000 deleted entries, of which 1,000 are inside the range
 // callers must handle the third answer
+```
+
+## pebble-027 — Wait a little on purpose so more work can join the batch
+
+### Generic form
+Before:
+```text
+function sync_loop(log):
+    loop:
+        wait_for_request(log)
+        sync(log)
+        wake_those_before(log, log.synced)
+```
+After:
+```text
+function sync_loop(log):
+    last = 0
+    loop:
+        wait_for_request(log)
+        if now() - last < INTERVAL:      // they come quickly: let a few more join
+            sleep(last + INTERVAL - now())
+        last = now()                     // a single request after a quiet time does not wait
+        sync(log)
+        wake_those_before(log, log.synced)
+// simulated, a sync takes 100 us and requests come every 20: 80 instead of 401 syncs, and 340
+// instead of 140 us of waiting; no change when they are rare
+// timed over TCP, 20 us of waiting: half of the calls for 7 to 20 us more age
+// it pays when syncs are what limits the disk, or wear it out; not for a single fast client
 ```
 
 ## pebble-029 — Batch updates per lock acquisition, with a bounded batch size
@@ -1135,6 +1163,28 @@ return none
 // smaller than a bloom filter; a one-line blocked bloom usually probes faster
 ```
 
+## pebble-083 — Spend more filter bits where lookups probe most and data is smallest
+
+### Generic form
+Before:
+```text
+function build_filters(levels):
+    for level in levels:
+        level.filter = new_filter(level.keys, 10)    // bits per key, the same for all
+```
+After:
+```text
+function build_filters(levels, BITS):    // BITS = [20, 18, 16, 13, 9]: each level holds ten times as
+                                         // many keys as the one before, and every lookup asks them all
+    for i in 0..len(levels):
+        level = levels[i]
+        level.filter = new_filter(level.keys, BITS[min(i, len(BITS) - 1)])
+// timed, 5 levels, 10 million keys, 12.7 MB: 0.023 instead of 0.053 needless reads per absent key;
+// or the same number with 23% less memory
+// the numbers depend on the growth from level to level; if nearly all keys that are asked for
+// exist, leave out the filter of the last level: 78% less memory
+```
+
 ## pebble-084 — Tune blocked Bloom filters by simulation, not the textbook formula
 
 ### Generic form
@@ -1157,6 +1207,61 @@ function probes_for(bits_per_key):
     return PROBES[min(bits_per_key, 16)]
 // 16 bits per key: 6 or 7 probes give 0.25% false positives, 11 give 0.35%; 7 run 1.4-1.46x as fast as 11
 // 10 bits per key: 5 probes 1.21%, 7 probes 1.24%, 1.26-1.32x. Lines of another size need another table
+```
+
+## pebble-085 — Cap filter size, lowering precision rather than growing without bound
+
+### Generic form
+Before:
+```text
+function build_filter(keys):
+    return new_filter(keys, 10)          // 10 bits per key, for any number of keys
+```
+After:
+```text
+function build_filter(keys):
+    if len(keys) == 0:
+        return none                      // none: the reader has to look
+    bits = min(10, floor(MAX_BITS / len(keys)))
+    if bits < 3:                         // passes a quarter and more: not worth its memory
+        return none
+    return new_filter(keys, bits)
+// timed, largest of 5 levels with 8 million keys held to 4 MB: 6.8 instead of 12.8 MB, 0.19 instead
+// of 0.05 needless reads per absent key
+// it buys memory with reads: for files that are seldom asked, or where most keys exist
+```
+
+## pebble-090 — Make cache-entry access lock-free on the hit path: publish once, refcount atomically, fetch everything in one lookup
+
+### Generic form
+Before:
+```text
+function use(c, key):
+    e = find(c, key)
+    t = take_from(e.slot)                // a channel with room for one: readers pass in single file
+    give_to(e.slot, t)
+    points = open_points(t)
+    e = find(c, key)                     // the second part costs a second lookup
+    t = take_from(e.slot)
+    give_to(e.slot, t)
+    return points, open_ranges(t)
+```
+After:
+```text
+function use(c, key):                    // e.table is written once, before e.loaded is set
+    e = find_and_add_reference(c, key)   // both under the lock of the map
+    if load(e.loaded) == 0:
+        wait_until_loaded(e)             // a failed load has to end this wait as well
+    if e.table == none:
+        drop(e)
+        return none, none
+    return open_points(e.table), open_ranges(e.table)    // both hold e until they are closed
+function drop(e):
+    if fetch_sub(e.references, 1) == 1:
+        free_table(e)
+// timed, 1,024 entries: one lookup for both parts 1.7 to 2x; published once 1.2 to 1.5x over the
+// slot with 1 thread, 0.75 to 1.8x with 4 and 12, where the lock of the map decides
+// the map holds a reference of its own, so the entry cannot vanish between lookup and use
 ```
 
 ## pebble-091 — Buffer cache-hit bookkeeping and apply it in batches
@@ -1185,6 +1290,36 @@ function flush():                            // also before the thread ends
 // the order lags by up to 64 hits per thread: an entry just used can be evicted. Use small batches for small caches
 ```
 
+## pebble-092 — Drop a hit-path shortcut when its synchronization costs more than the lookup it saves
+
+### Generic form
+Before:
+```text
+function get(c, key):
+    e = find(c, key)
+    lock_shared(e.lock)                  // only because a handle may look at e at any time
+    v = e.value
+    add_reference(v)
+    unlock_shared(e.lock)
+    return v
+function get_by_handle(e):               // no lookup
+    lock_shared(e.lock)
+    v = e.value                          // none if it was evicted: then get()
+    if v != none:
+        add_reference(v)
+    unlock_shared(e.lock)
+    return v
+```
+After:
+```text
+function get(c, key):                    // for everyone, there are no handles any more
+    return find_and_add_reference(c, key)    // the lock of the map covers both steps
+// timed: the lock costs every plain lookup 1.2 to 1.7x (1 thread) and up to 2.7x (4 threads), a
+// handle saves 1.6 to 1.8x
+// so remove the handles if fewer than about half of all uses go through them, keep them if nearly
+// all do
+```
+
 ## pebble-094 — Make bulk invalidation cheap and keep it from holding locks
 
 ### Generic form
@@ -1205,6 +1340,104 @@ function drop_owner(cache, owner):
 // one owner of 1,000 in 20,000 entries: 27-36x; one of 10: 0.81-0.86x, a scan is as good
 // the extra list costs the build 1.2-2x: 0.5x in total when a cache is filled for only 5 drops
 // evicted keys stay in the list until the drop, so clean it when it outgrows the entries
+```
+
+## pebble-095 — Disk-backed caches: per-entry locks and bounded asynchronous fill
+
+### Generic form
+Before:
+```text
+function read_block(c, key):
+    lock(c.lock)                         // one lock for all blocks, held during the disk access
+    data = disk_read(c, key)
+    unlock(c.lock)
+    if data == none:
+        data = fetch(key)
+        start_task(store_block, c, key, data)    // a task for each miss, without a limit
+    return data
+```
+After:
+```text
+function read_block(c, key):
+    lock(c.lock)
+    e = c.map[key]
+    if e != none:
+        e.readers += 1                   // keeps the place on the disk; not while it is written
+    unlock(c.lock)
+    if e != none:
+        data = disk_read(c, e.place)
+        lock(c.lock)
+        e.readers -= 1
+        unlock(c.lock)
+        return data
+    data = fetch(key)
+    try_push(c.to_store, [key, data])    // full: skip it, the cache is only a help
+    return data
+function store_worker(c):                // a fixed, small number of these
+    loop:
+        key, data = wait_and_pop(c.to_store)
+        place = take_free_place(c)       // none: nothing is free of readers
+        if place != none:
+            disk_write(c, place, data)   // no lock held
+            lock(c.lock)
+            if c.map[key] == none:
+                c.map[key] = {place: place, readers: 0}    // visible only when it is complete
+            else:
+                give_back(c, place)      // another worker was faster, and its entry may have readers
+            unlock(c.lock)
+// simulated, 3 readers and 2 workers under 1,500 random schedules: no block is read while it is
+// overwritten, and the disk is never used under the lock
+// the same block may be fetched twice at the start; that is cheaper than waiting under the lock
+```
+
+## pebble-096 — Serve already-cached pieces when copying or downloading a file
+
+### Generic form
+Before:
+```text
+function copy_file(c, file, out):
+    for from in 0..file.size step CHUNK:
+        append_all(out, remote_read(file, from, min(from + CHUNK, file.size)))
+```
+After:
+```text
+function copy_file(c, file, out):
+    from = 0
+    while from < file.size:
+        b = peek(c, file, from)          // without a change to the order of eviction
+        if b != none:
+            append_all(out, b)
+            from += len(b)
+            continue
+        to = min(from + BLOCK, file.size)
+        while to < file.size and to - from < CHUNK and not in_cache(c, file, to):
+            to = min(to + BLOCK, file.size)    // one request for neighbours that are missing
+        append_all(out, remote_read(file, from, to))
+        from = to
+// counted, 60% of the blocks in the cache: 3,860 instead of 10,000 bytes from the other machine, in
+// 247 instead of 250 requests
+// the requests become smaller: where a request costs more than the bytes, fetch short gaps of
+// cached blocks as well
+```
+
+## pebble-097 — Size small per-operation caches by the operation's fan-out
+
+### Generic form
+Before:
+```text
+function open_scan(store):
+    return {store: store, readers: new_lru(FIXED)}    // too few with many levels, a waste with one
+```
+After:
+```text
+function open_scan(store):
+    levels = 0
+    for l in store.levels:
+        if len(l.files) > 0:
+            levels += 1
+    return {store: store, readers: new_lru(max(PER_LEVEL * levels, 1))}
+// counted: 4 places for a store with one level and 28 for one with 7, instead of 64 for each scan
+// the scan reads one file per level at a time, so a few places for each are enough
 ```
 
 ## pebble-099 — Replace callback-driven generic search with a specialized typed loop

@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (63 cards)
+# Before/after examples for netty cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -737,6 +737,94 @@ function set_byte(o, i, v):
     o.has_hash = false
 // byte-wise hash, 64 objects: 9-10x with 16 bytes, 230x with 200 bytes
 // a tie or a small loss (0.83-1.0x) when the bytes change before every read; costs 9 to 16 bytes per object
+```
+
+## netty-075 — Memoize per-type metadata and capabilities
+
+### Generic form
+Before:
+```text
+function fire(chain, event):
+    for h in chain:
+        if overrides(type_of(h), event):     // looks at the methods of the type, each time
+            call(h, event)
+```
+After:
+```text
+function add_handler(chain, h):          // MASKS: type -> bits; weak keys, so types can unload
+    t = type_of(h)
+    if not MASKS.has(t):
+        m = 0
+        for e in 0..EVENTS:
+            if overrides(t, e):
+                m |= 1 << e
+        MASKS.set(t, m)
+    h.mask = MASKS.get(t)
+    append(chain, h)
+function fire(chain, event):
+    for h in chain:
+        if (h.mask >> event) & 1 == 1:
+            call(h, event)
+// counted, 500 events through 20 handlers of 5 types: 60 instead of 10,000 looks at the methods of
+// a type
+```
+
+## netty-077 — Keep one instance per thread of expensive, non-thread-safe objects
+
+### Generic form
+Before:
+```text
+function digest(data):
+    h = create_digest()                      // finds the provider and allocates, each time
+    update(h, data)
+    return finish(h)
+```
+After:
+```text
+function digest(data):
+    h = thread_local.digest                  // no lock, and no two threads share one
+    if h == none:
+        h = create_digest()
+        thread_local.digest = h
+    reset(h)                                 // the last user may have stopped halfway
+    update(h, data)
+    return finish(h)
+// counted, 300 calls in one thread: 1 instead of 300 objects created
+// with thousands of threads use a bounded pool instead
+```
+
+## netty-078 — Cache results of expensive deterministic operations, including failures and in-flight work
+
+### Generic form
+Before:
+```text
+function get(c, key):
+    r = c.done[key]
+    if r == none:
+        r = compute(key)                 // a failure is computed again by everyone
+        if not r.failed:
+            c.done[key] = r
+    return r
+```
+After:
+```text
+function get(c, key):                    // c.done: key -> a result that may still be under way
+    r = c.done[key]
+    if r != none and (r.until > now() or not r.ready):
+        wait_until_ready(r)
+        return r
+    r = {ready: false, until: 0}         // from the test to here without a pause, or under a lock
+    c.done[key] = r
+    x = compute(key)
+    r.value = x.value
+    r.failed = x.failed
+    r.until = FOREVER
+    if x.failed:
+        r.until = now() + SHORT          // a failure that may pass is not kept for ever
+    r.ready = true                       // last; wakes those that wait
+    return r
+// counted, 4 callers for one key at the same time: 1 instead of 4 computations, also when it fails
+// needs a limit on the number of entries
 ```
 
 ## netty-084 — Make expected errors cheap: preallocated, stackless or lazily created exceptions
@@ -1522,6 +1610,28 @@ function add_header(out, name, value):
 // 2.2-3.4x for values of 40 characters that were checked before, copy included
 // constants get checked = true when they are built. Never set it for input from outside: line breaks in a value
 // let an attacker add headers of their own
+```
+
+## netty-162 — Keep wire data as bytes and let producers write into the destination
+
+### Generic form
+Before:
+```text
+function forward(request, out):
+    name = to_text(request.name_bytes)   // decoded, only to be encoded again
+    body = to_text(request.body_bytes)
+    append_all(out, to_bytes(name + ": " + body))
+```
+After:
+```text
+function forward(request, out):          // for fields that nobody here looks at
+    append_all(out, request.name_bytes)
+    append_all(out, COLON)
+    append_all(out, request.body_bytes)
+// counted: 41 instead of 106 bytes handled; timed: assembling a message from pieces of bytes 23 to
+// 41x faster than formatting and joining text, up to 500 bytes of body
+// bytes that are no valid text pass through unchanged, where the first version replaced them: check
+// them if they may do harm
 ```
 
 ## netty-163 — Size per-connection protocol buffers from the exact protocol overhead

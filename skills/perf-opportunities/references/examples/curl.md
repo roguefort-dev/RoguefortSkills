@@ -1,4 +1,4 @@
-# Before/after examples for curl cards (89 cards)
+# Before/after examples for curl cards (87 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
@@ -1806,57 +1806,6 @@ static void process_pending_handles(struct Curl_multi *multi)
 }
 ```
 
-## curl-036 — Add optional pipeline stages and bookkeeping only when a consumer exists
-
-### curl 4b02b84897 2015-03-23 · `lib/http2.c` · `Curl_http2_request_upgrade`
-Signal: protocol state is allocated and initialized when an upgrade is merely offered in a request, rather than when the switch actually happens, so the work (and memory) is wasted whenever the peer declines.
-Source: https://github.com/curl/curl/commit/4b02b84897 (curl)
-Before:
-```c
-CURLcode Curl_http2_request_upgrade(Curl_send_buffer *req,
-                                    struct connectdata *conn)
-{
-  result = Curl_http2_init(conn);
-  if(result)
-    return result;
-
-  /* build base64 settings for the Upgrade: header */
-  /* ... */
-}
-
-CURLcode Curl_http2_setup(struct connectdata *conn)
-{
-  struct http_conn *httpc = &conn->proto.httpc;
-  conn->handler = &Curl_handler_http2;
-
-  infof(conn->data, "Using HTTP2\n");
-  /* ... */
-}
-```
-After:
-```c
-CURLcode Curl_http2_request_upgrade(Curl_send_buffer *req,
-                                    struct connectdata *conn)
-{
-  /* build base64 settings for the Upgrade: header */
-  /* ... */
-}
-
-CURLcode Curl_http2_setup(struct connectdata *conn)
-{
-  CURLcode result;
-  struct http_conn *httpc = &conn->proto.httpc;
-  conn->handler = &Curl_handler_http2;
-
-  result = Curl_http2_init(conn);
-  if(result)
-    return result;
-
-  infof(conn->data, "Using HTTP2\n");
-  /* ... */
-}
-```
-
 ## curl-039 — Reset logically and skip teardown that frees nothing
 
 ### Generic form
@@ -2732,6 +2681,36 @@ After:
 
 ## curl-071 — Pool expensive-to-create resources by destination key and reuse them
 
+### Generic form
+Before:
+```text
+function run(p, dest, options, request):
+    c = connect(dest, options)           // name lookup, round trips, handshake: every time
+    answer = exchange(c, request)
+    close(c)
+    return answer
+```
+After:
+```text
+function run(p, dest, options, request): // p.idle: key -> idle connections
+    key = pool_key(dest, options)        // all that makes two of them differ: user, proxy, TLS
+    c = none
+    if p.idle[key] != none:
+        c = pop(p.idle[key])             // the newest; the others may time out
+    if c == none:
+        c = connect(dest, options)
+    answer = exchange(c, request)
+    if not c.reusable:                   // an error, or the peer closes it
+        close(c)
+        return answer
+    if p.idle[key] == none:
+        p.idle[key] = []
+    append(p.idle[key], c)
+    return answer
+// counted, 2,000 requests to 20 hosts with 2 users: 139 instead of 2000 connections
+// a part that is missing in the key hands out a wrong connection; bound the pool by count and age
+```
+
 ### curl 9b6545c479 2001-11-01 · `lib/url.c` · `ConnectionExists`
 Signal: a lookup over a cache whose keys are unique keeps scanning the remaining entries after finding the matching entry unusable, although no other entry can match.
 Source: https://github.com/curl/curl/commit/9b6545c479 (curl)
@@ -2769,86 +2748,6 @@ for(i = 0; i < data->state.numconnects; i++) {
   return TRUE;
 }
 return FALSE;
-```
-
-## curl-072 — Share caches across independent clients in the same process
-
-### curl 0efcb57623 2003-09-11 · `lib/multi.c` · `curl_multi_perform`
-Signal: each client attached to a shared coordinator chooses its lookup cache lazily at connect time, with a per-client switch that can send it to a different cache instead of the coordinator's shared one.
-Source: https://github.com/curl/curl/commit/0efcb57623 (curl)
-Before:
-```c
-CURLM *curl_multi_init(void)
-{
-  multi = malloc(sizeof(struct Curl_multi));
-  /* ... no host cache yet ... */
-  return multi;
-}
-
-/* in curl_multi_perform(), per easy handle: */
-case CURLM_STATE_CONNECT:
-  if(Curl_global_host_cache_use(easy->easy_handle)) {
-    easy->easy_handle->hostcache = Curl_global_host_cache_get();
-  }
-  else {
-    if(multi->hostcache == NULL)
-      multi->hostcache = Curl_hash_alloc(7, Curl_freednsinfo);
-    easy->easy_handle->hostcache = multi->hostcache;
-  }
-  easy->result = Curl_connect(easy->easy_handle, &easy->easy_conn, &async);
-```
-After:
-```c
-CURLM *curl_multi_init(void)
-{
-  multi = malloc(sizeof(struct Curl_multi));
-  /* ... */
-  multi->hostcache = Curl_hash_alloc(7, Curl_freednsinfo);
-  return multi;
-}
-
-CURLMcode curl_multi_add_handle(CURLM *multi_handle, CURL *easy_handle)
-{
-  /* ... */
-  /* for multi interface connections, we share DNS cache automatically */
-  easy->easy_handle->hostcache = multi->hostcache;
-}
-
-/* in curl_multi_perform(): */
-case CURLM_STATE_CONNECT:
-  easy->result = Curl_connect(easy->easy_handle, &easy->easy_conn, &async);
-```
-
-### curl cd43c92685 2025-01-12 · `lib/transfer.c` · `Curl_pretransfer`
-Signal: each independent request creates and destroys its own small private handshake/session cache when no explicit sharing is configured, so sibling requests run by the same coordinator never benefit from each other's entries.
-Source: https://github.com/curl/curl/commit/cd43c92685 (curl)
-Before:
-```c
-/* Curl_pretransfer(), per transfer */
-if(!data->state.ssl_scache) {
-  /* no cache set via a share: create one just for this transfer */
-  result = Curl_ssl_scache_create(3, 2, &data->state.ssl_scache);
-  if(result)
-    return result;
-}
-
-/* Curl_ssl_close_all(), per transfer */
-if(data->state.ssl_scache && !CURL_SHARE_ssl_scache(data)) {
-  Curl_ssl_scache_destroy(data->state.ssl_scache);
-  data->state.ssl_scache = NULL;
-}
-```
-After:
-```c
-/* Curl_multi_handle(), once per multi handle */
-if(Curl_ssl_scache_create(sesssize /* 25, or 3 for easy */, 2,
-                          &multi->ssl_scache))
-  goto error;
-
-/* Curl_pretransfer(), per transfer */
-if(!data->state.ssl_scache)
-  /* no cache set via a share: use the multi one */
-  data->state.ssl_scache = data->multi->ssl_scache;
 ```
 
 ## curl-073 — Memoize slow lookups with a TTL; check staleness on hit and sweep off the hot path
@@ -2973,6 +2872,40 @@ if(!dns) {
 
 ## curl-074 — Cache handshake results (TLS sessions) and keep the cache honest
 
+### Generic form
+Before:
+```text
+function open_secure(s, peer):
+    c = connect(peer)
+    full_handshake(c)                    // key exchange and the check of the certificates
+    return c
+```
+After:
+```text
+function open_secure(s, peer):           // peer includes the port and the TLS settings
+    c = connect(peer)
+    list = s.tickets[peer]
+    while list != none and len(list) > 0:
+        t = pop(list)                    // a ticket serves once
+        if t.expires <= now():
+            continue
+        if resume(c, t):
+            return c
+        s.tickets[peer] = []             // refused: the others of this peer are no better
+        break
+    full_handshake(c)
+    return c
+function on_ticket(s, peer, t):          // the server sends new ones after each handshake
+    if s.tickets[peer] == none:
+        s.tickets[peer] = []
+    append(s.tickets[peer], t)
+    if len(s.tickets[peer]) > MAX_TICKETS:
+        pop_front(s.tickets[peer])
+// counted, 400 connections to 4 peers: 4 instead of 400 full handshakes; 20 when the server changes
+// its key four times
+// a session must not cross over to other checks of the certificate: they belong into the key
+```
+
 ### curl 3c52c53ddd 2001-08-28 · `lib/ssluse.c` · `Curl_SSLConnect`
 Signal: every new secure connection to a peer performs a full handshake from scratch, discarding the session state the previous connection to the same peer negotiated.
 Source: https://github.com/curl/curl/commit/3c52c53ddd (curl)
@@ -3061,6 +2994,45 @@ if(!incache)
 ```
 
 ## curl-075 — Validate cached entries optimistically and rate-limit expensive liveness checks
+
+### Generic form
+Before:
+```text
+function take(p, dest):
+    for c in copy_of(p.idle):
+        if not probe(c):                 // a system call for each connection, on each request
+            remove(p.idle, c)
+    for c in p.idle:
+        if c.dest == dest:
+            remove(p.idle, c)
+            return c
+    return connect(dest)
+```
+After:
+```text
+function take(p, dest):
+    if now() - p.pruned >= 1000:         // the full round at most once per second
+        p.pruned = now()
+        for c in copy_of(p.idle):
+            if not probe(c):
+                remove(p.idle, c)
+    for c in copy_of(p.idle):
+        if c.dest == dest:
+            remove(p.idle, c)
+            if not c.closing and probe(c):    // stray input on this one must still be noticed
+                return c
+    return connect(dest)
+function run(p, dest, request):
+    c = take(p, dest)
+    if send(c, request) or not request.repeatable:
+        return c
+    c = connect(dest)                    // it died after the probe: once more, on a new one
+    send(c, request)
+    return c
+// counted, 50 idle connections, 200 requests per second: 1.2 instead of 46 probes per request, as
+// many new connections (2 and 2)
+// what must not be sent twice needs another way out
+```
 
 ### curl 542055074b 2001-10-31 · `lib/transfer.c` · `Curl_perform`
 Signal: a request sent over a reused pooled connection fails outright when the peer has silently closed it, with no recovery path for the stale-connection case.
@@ -3330,6 +3302,30 @@ else {
 
 ## curl-078 — Size pools and caches from demand, with headroom and burst tolerance
 
+### Generic form
+Before:
+```text
+function limit(p):
+    return p.running                     // falls to 0 when many jobs end in the same moment
+function put_back(p, c):
+    append(p.idle, c)
+    while len(p.idle) > limit(p):
+        close(pop_front(p.idle))
+```
+After:
+```text
+function limit(p):
+    return max(8, p.attached + 5)        // all clients of the pool, also those that are idle now
+function put_back(p, c):
+    c.since = now()
+    append(p.idle, c)                    // so the one idle for longest stands first
+    while len(p.idle) > limit(p) and now() - p.idle[0].since >= MIN_IDLE:
+        close(pop_front(p.idle))
+// counted, 40 clients that all finish in the same moment, 50 rounds: 40 instead of 2000 connections
+// opened
+// costs sockets on both sides while idle; add a limit in absolute terms
+```
+
 ### curl 8a2bb9ca24 2026-08-29 · `lib/conncache.c` · `Curl_cpool_conn_now_idle`
 Signal: a pool's retention limit is computed as a multiple of the number of currently active consumers, so when many finish at once the limit collapses and idle entries are evicted just before the next wave needs them.
 Source: https://github.com/curl/curl/commit/8a2bb9ca24 (curl)
@@ -3356,6 +3352,33 @@ else {
 ```
 
 ## curl-079 — On a cache hit, skip every step the cached object already embodies
+
+### Generic form
+Before:
+```text
+function start(p, url):
+    address = resolve(url.host)          // also when an open connection is waiting
+    handler = find_handler(url.scheme)
+    c = find_idle(p, url)
+    if c == none:
+        c = connect(address, handler)
+        c.info = describe(c)
+    else:
+        c.info = describe(c)
+    return c
+```
+After:
+```text
+function start(p, url):
+    c = find_idle(p, url)
+    if c != none:
+        return c                         // address, handler and info are those of its first use
+    c = connect(resolve(url.host), find_handler(url.scheme))
+    c.info = describe(c)
+    return c
+// counted, 300 requests on 3 connections: 9 instead of 900 setup steps
+// an address that changed is noticed only when the connection is closed: limit its age
+```
 
 ### curl 00e4f81446 2002-04-25 · `lib/url.c` · `CreateConnection`
 Signal: connection setup resolves the host name unconditionally, even on the path where an already-established connection from the cache is being reused.
@@ -3500,6 +3523,30 @@ void Curl_updateconninfo(struct connectdata *conn, curl_socket_t sockfd)
 ```
 
 ## curl-083 — Seed the cache and hard-wire well-known answers
+
+### Generic form
+Before:
+```text
+function resolve(r, name):
+    if r.cache[name] == none:
+        r.cache[name] = {addresses: ask_server(name), expires: now() + TTL}
+    return r.cache[name].addresses
+```
+After:
+```text
+function seed(r, name, addresses):       // known from the configuration; its owner updates it
+    r.cache[name] = {addresses: addresses, expires: NEVER}
+function resolve(r, name):
+    if name == "localhost" or ends_with(name, ".localhost"):
+        return LOOPBACK                  // fixed by the standard
+    e = r.cache[name]
+    if e == none or e.expires <= now():
+        e = {addresses: ask_server(name), expires: now() + TTL}
+        r.cache[name] = e
+    return e.addresses
+// counted: no question to a server for seeded and fixed names instead of one per name and process
+// the after version also lets entries expire, which the before version forgot
+```
 
 ### curl a4458c7ee3 2024-12-03 · `lib/hostip.c` · `Curl_resolv`
 Signal: a name lookup answers a fixed well-known name locally only in some spellings, so an equivalent spelling (here with a trailing dot) still goes to the external resolver.

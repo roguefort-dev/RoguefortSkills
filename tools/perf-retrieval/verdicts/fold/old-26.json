@@ -1,0 +1,91 @@
+[
+ {
+  "dup": "nginx-072",
+  "canonical": "varnish-144",
+  "why": "both let one request refill an entry while the others wait",
+  "note": "Give the lock an age limit, after which the next request may fetch as well."
+ },
+ {
+  "dup": "netty-032",
+  "canonical": "rocksdb-045",
+  "why": "both put off creating the object until its first use"
+ },
+ {
+  "dup": "nats-028",
+  "canonical": "rocksdb-045",
+  "why": "both put off the work until its result is first read"
+ },
+ {
+  "dup": "mesen2-076",
+  "canonical": "rocksdb-045",
+  "why": "both compute a value only when it is really used",
+  "note": "Costly checks per item are done for the selected item only."
+ },
+ {
+  "dup": "curl-036",
+  "canonical": "sqlite-044",
+  "why": "both leave out work whose output nobody uses"
+ },
+ {
+  "dup": "mesen2-141",
+  "canonical": "sqlite-044",
+  "why": "both leave out work whose output nobody uses"
+ },
+ {
+  "dup": "flycast-200",
+  "canonical": "duckstation-268",
+  "why": "both poll only when a device and a consumer are there",
+  "note": "Use the slowest interval that the protocol tolerates."
+ },
+ {
+  "dup": "ares-042",
+  "canonical": "ares-008",
+  "why": "both run the units apart and meet only where they interact"
+ },
+ {
+  "dup": "pcsx2-063",
+  "canonical": "mesen2-085",
+  "why": "both drop unseen output and only keep the state moving",
+  "note": "Skip the steps altogether while the unit is in a steady state."
+ },
+ {
+  "dup": "varnish-033",
+  "canonical": "h2o-024",
+  "why": "both collect small writes and pass them on together"
+ },
+ {
+  "dup": "nats-034",
+  "canonical": "aeron-028",
+  "why": "both flush when a batch is full or nothing more is waiting"
+ },
+ {
+  "dup": "duckdb-091",
+  "canonical": "nginx-076",
+  "why": "both compare time and size before they read a file again",
+  "note": "File times are coarse: read again if the change is as recent as their step."
+ },
+ {
+  "dup": "haproxy-083",
+  "canonical": "nginx-071",
+  "why": "both share sessions between workers so that any can resume",
+  "note": "With one worker leave out the lock."
+ },
+ {
+  "dup": "curl-072",
+  "canonical": "nginx-071",
+  "why": "both share caches so that later connections can use them",
+  "note": "Inside one process, let all clients share one DNS cache, connection pool and session cache."
+ },
+ {
+  "dup": "libuv-040",
+  "canonical": "duckdb-092",
+  "why": "both look up an optional system function once and keep the address",
+  "note": "Keep the library loaded while the address is in use."
+ },
+ {
+  "dup": "nats-162",
+  "canonical": "kafka-121",
+  "why": "both recover only the part that needs it, in parallel",
+  "note": "Join rebuilds that read the same log into one pass."
+ }
+]

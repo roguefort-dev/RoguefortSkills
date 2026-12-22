@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (78 cards)
+# Before/after examples for jemalloc cards (79 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -359,6 +359,31 @@ for (i=0; i<_dec_msg_len; i++) {
     s1 = hamming74_dec_gentab[r1];
     _msg_dec[i] = (s0 << 4) | s1;
 }
+```
+
+## jemalloc-017 — Create expensive state on first real need, but promote callers stuck on the slow path
+
+### Generic form
+Before:
+```text
+function allocate(t, size):              // a thread gets its cache at the first allocation
+    if t.cache == none:
+        t.cache = new_cache()            // 20 KB, also for threads that allocate once
+    return take(t.cache, size)
+```
+After:
+```text
+function allocate(t, size):
+    if t.cache != none:
+        return take(t.cache, size)
+    t.slow_calls += 1
+    if t.slow_calls <= FEW:
+        return allocate_shared(size)     // under a lock, but without anything to set up
+    t.cache = new_cache()                // this thread goes on allocating
+    return take(t.cache, size)
+// counted, 900 of 1,000 threads allocate one to three times: 100 instead of 1,000 caches of 20 KB,
+// for 2,559 allocations under the lock
+// memory freed by a thread without a cache takes the slow way too, so count those calls as well
 ```
 
 ## jemalloc-018 — Remove items from an index lazily when they tend to come back

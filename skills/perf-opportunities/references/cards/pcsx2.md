@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (213)
+# PCSX2 — technique cards (212)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -361,14 +361,6 @@ Why it is faster: —
 Applies elsewhere: a promise library that resolves already-available values synchronously; a disk driver that completes cache-hit reads inline instead of posting a completion; HTTP handlers that answer cached responses without going through the job queue.
 Watch out: —
 Seen in PCSX2: Defining `SIO_INLINE_IRQS` makes pad and memory-card serial interrupts fire inline (`SIO_FORCEINLINE __forceinline`) rather than as timed IOP events, "to free the IOP event handler of some considerable load". The comment says games are highly unlikely to need timed IRQs there. 9d2699529 2010-02 “Enable the SIO_INLINE_IRQS define, to free some load from the IOP event handler.”
-
-### pcsx2-063 — Advance unobserved state with a cheaper stand-in, in coarse steps, or not at all
-Lens: laziness · Source: PCSX2
-Principle: If an entity's output is discarded but some of its side effects are still visible, write a stripped-down update that keeps only those effects and skips the expensive computation. Step it at the coarsest granularity that still produces the visible effects, and skip it completely when you can prove it is stuck in a steady state.
-Why it is faster: —
-Applies elsewhere: off-screen game entities that tick at reduced rate with simplified AI; muted audio tracks that still advance their play position; background tabs that throttle timers.
-Watch out: —
-Seen in PCSX2: SPU2-X's "free-running" muted voices still have to move their address, loop flags and ENDX bits. `GetNextDataDummy` does that without decoding ADPCM samples. A follow-up advances 4 samples at a time (`vc.SCurrent += 4; vc.SP -= 16384`), and the last change skips the update entirely when `(vc.LoopFlags & 3) == 3` and the voice loops in place. The author notes that speed was then "within measuring error" of the version before the feature. 155c96c0a 2010-02 “SPU2-X: - Pseudonym made the voice free-run system a bit faster…” · a564d4bba 2010-02 “Runaway voices should be faster with this…” · ea766db4c 2010-02 “I guess I should've tried this from the beginning…”
 
 ### pcsx2-064 — Size a translation cache to the working set, and let it grow
 Lens: jit-interpreters · Source: PCSX2 · Also: Dolphin, Flycast

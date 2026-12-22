@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (72 cards)
+# Before/after examples for snes9x cards (74 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -149,6 +149,27 @@ function make_audio(ring, src):              // the resampler keeps its position
     push_all(ring, view(out, 0, min(len(out), ring_free(ring))))     // full: drop the rest
 // simulated with a drain rate off by 0.3%: the buffer settles, no sleep, no gap in 20,000 blocks
 // corrects at most 0.5% of difference; a larger one still runs into a limit
+```
+
+## snes9x-021 — Remember applied state so per-frame code can skip redundant updates
+
+### Generic form
+Before:
+```text
+function each_frame(a):
+    if a.want_smooth != a.smooth:
+        set_filter(a, a.want_smooth)     // a.smooth never changes: every frame, for ever
+```
+After:
+```text
+function each_frame(a):
+    if a.want_smooth != a.smooth:
+        if set_filter(a, a.want_smooth):
+            a.smooth = a.want_smooth     // only if it worked
+function on_device_reset(a):
+    a.smooth = none                      // whatever was applied is gone
+// counted: 2 instead of 3,590 calls in a minute
+// the remembered state is wrong as soon as something else changes the real one
 ```
 
 ## snes9x-023 — Skip a processing pass that a later stage already performs
@@ -761,6 +782,35 @@ function set_hooks(on):
     for op in 0..OP_COUNT:
         active[op] = on ? hook_wrappers[op] : handlers[op]
 // hook_wrappers[op] calls call_hook(op), then handlers[op]
+```
+
+## snes9x-101 — Pair every fast handler with a general fallback
+
+### Generic form
+Before:
+```text
+function read_word(m, a):
+    if m.watch != none and overlaps(m.watch, a, 4):
+        report(m, a)
+    if a % 4 != 0:
+        return read_bytes(m, a, 4)
+    return m.words[a / 4]
+function step(m, op):
+    HANDLERS[op.code](m, op)             // each handler has these tests inside
+```
+After:
+```text
+function fast_read_word(m, a):           // no watch, and the program is known to be aligned
+    return m.words[a / 4]
+function run(m, ops):
+    table = FAST_HANDLERS                // made from the same source as the general ones
+    if m.watch != none or m.may_be_unaligned:
+        table = HANDLERS
+    for op in ops:                       // leave when m.watch is set, and choose again
+        table[op.code](m, op)
+// timed, memory reads: a table chosen once for a run 1.1 to 1.6x faster, chosen again for each
+// access between 0.85 and 1.3x
+// two versions of each handler must not drift apart: generate both from one text
 ```
 
 ## snes9x-104 — Store flag inputs, derive the flags on demand

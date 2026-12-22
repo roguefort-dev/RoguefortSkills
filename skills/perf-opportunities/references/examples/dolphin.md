@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (155 cards)
+# Before/after examples for dolphin cards (157 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -1503,6 +1503,38 @@ function add(a, b):
     return r
 // add_generic and add_as_float: marked cold, never inlined,
 // placed in another section
+```
+
+## dolphin-145 — Pair calls with returns so the CPU's return predictor works
+
+### Generic form
+Before:
+```text
+function emit_call(out, target, back):
+    emit(out, "store guest return address", back)
+    emit(out, "jump", target)
+function emit_return(out):
+    emit(out, "find block of guest return address")
+    emit(out, "jump to register")        // the processor guesses where to: often wrong
+```
+After:
+```text
+function emit_call(out, target, back):
+    emit(out, "store guest return address", back)
+    emit(out, "push", back)              // for the test in emit_return
+    emit(out, "CALL", target)            // the matching RET will come back to the next line
+    emit(out, "drop pushed")
+    emit(out, "jump", back)
+function emit_return(out):
+    emit(out, "compare guest return address with pushed one")
+    emit(out, "if equal: RET")
+    emit(out, "reset stack")             // the guest changed its stack: forget all pairs,
+    emit(out, "find block of guest return address")    // and limit their number
+    emit(out, "jump to register")
+// timed: 1.38x faster with 64 places that call one function in random order, 1.09x with 4, 0.86x
+// with a single one, without the cost of the test
+// the pairs use the stack of the host: check its depth, and restore it at every exit from generated
+// code
 ```
 
 ## dolphin-148 — Store the result itself, not the flags derived from it
@@ -3521,6 +3553,27 @@ function to_rgb888(c):                       // no swap: red is already in place
     return rb | ((g | (g >> 6)) << 8)
 // 1.4x per pixel in a loop with 128-bit vectors, 0.92x with wider ones
 // it pays where one pixel is converted at a time, inside code that cannot be vectorised
+```
+
+## dolphin-309 — Narrow an over-broad invalidation heuristic
+
+### Generic form
+Before:
+```text
+function on_event(c, kind, from, to):    // drop all, to be safe
+    c.map = {}
+```
+After:
+```text
+function on_event(c, kind, from, to):
+    if kind != CODE_CHANGED and kind != MAPPING_CHANGED:
+        return                           // these cannot make an entry wrong
+    for b in floor(from / BLOCK)..=floor((to - 1) / BLOCK):    // from < to
+        for key in take_all(c.by_block, b):
+            remove_key(c.map, key)
+// simulated, a third of the events concern the code: 5,405 instead of 19,209 entries built again,
+// none of them out of date
+// an event that is left out wrongly gives old results: keep a switch for the old way and compare
 ```
 
 ## dolphin-310 — Zero memory with the widest store the CPU has

@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (81 cards)
+# Before/after examples for envoy cards (84 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -1177,6 +1177,34 @@ function count(stats, f, which):             // which: position in names
 // 24-37x for 16 names of 27 bytes, 45x for 2,000; other names still need the lookup
 ```
 
+## envoy-080 — Govern the intern pool: share one dictionary, keep unbounded values out, bound to the configured set
+
+### Generic form
+Before:
+```text
+function count_event(s, parts):
+    name = []
+    for p in parts:
+        append(name, intern(s.table, p.text))    // one entry for ever for each client's text
+    add_one(s, name)
+```
+After:
+```text
+function count_event(s, parts):          // s.table: one for all, filled from the configuration
+    name = []
+    for p in parts:
+        id = s.table[p.text]
+        if id != none:
+            append(name, id)
+        else if p.show:
+            append(name, p.text)         // stored in this name only, no lock and no entry
+        else:
+            append(name, OTHER)
+    add_one(s, name)
+// counted, 5,000 events with texts from clients: 4 instead of 4,991 table entries
+// on purpose the unknown texts are counted together, unless they are to be shown
+```
+
 ## envoy-083 — Compile output templates: pre-render static parts and fold constant templates
 
 ### Generic form
@@ -1250,6 +1278,42 @@ function apply(current, update):
 // equal digests do not prove equality: compare the values too where a wrong match matters
 ```
 
+## envoy-090 — Cache expensive-to-build clients keyed by config, bounded by LRU and one expiry timer
+
+### Generic form
+Before:
+```text
+function client_for(c, config):
+    return create_client(config)         // for each stream
+```
+After:
+```text
+function client_for(c, config):          // c.list: the most recently used last; one cache per thread
+    key = config.key                     // computed once, when the configuration was read
+    e = c.map[key]
+    if e != none:
+        remove(c.list, e)                // a linked list does it in one step
+    else:
+        e = {key: key, client: create_client(config), used: 0}
+        c.map[key] = e
+    e.used = now()
+    append(c.list, e)
+    if not c.armed:
+        arm_timer(c, e.used + IDLE)
+        c.armed = true
+    return e.client
+function on_timer(c):                    // a single timer, for the oldest entry
+    while len(c.list) > 0 and c.list[0].used + IDLE <= now():
+        remove_key(c.map, pop_front(c.list).key)
+    c.armed = len(c.list) > 0
+    if c.armed:
+        arm_timer(c, c.list[0].used + IDLE)
+// counted, 5,000 streams over 60 configurations: 494 instead of 5,000 clients built, one timer
+// armed at a time
+// add a limit on the number of entries; hashing the whole configuration for each lookup eats the
+// gain
+```
+
 ## envoy-091 — For a handful of entries, use a linear MRU vector instead of a hash-based LRU
 
 ### Generic form
@@ -1271,6 +1335,32 @@ if i not found:
     recent[i] = (key, make(key))
 rotate recent[0..i] right by one     // entry i moves to the front
 return recent[0].value
+```
+
+## envoy-092 — Warm caches before serving traffic
+
+### Generic form
+Before:
+```text
+function start(s, config):
+    listen(s)                            // the first request for each name waits for its keys
+function keys_for(s, name):
+    if s.keys[name] == none:
+        s.keys[name] = fetch(name)
+    return s.keys[name]
+```
+After:
+```text
+function start(s, config):
+    for name in config.names:            // only what the configuration names
+        s.keys[name] = fetch(name)       // all at the same time, with a limit on the wait
+    listen(s)
+function keys_for(s, name):
+    if s.keys[name] == none:             // failed at the start, or not named there
+        s.keys[name] = fetch(name)
+    return s.keys[name]
+// counted: no request waits for a fetch instead of the first one for each name
+// the start takes as long as the slowest fetch; do not warm what may never be asked for
 ```
 
 ## envoy-093 — Probe for an existing entry before doing expensive creation-time work

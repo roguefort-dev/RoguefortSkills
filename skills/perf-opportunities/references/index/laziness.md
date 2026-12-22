@@ -1,4 +1,4 @@
-# Lens: laziness (433 techniques)
+# Lens: laziness (425 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -17,7 +17,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-004 | Poll idle waits at a coarse interval | While a component waits for a wake-up condition, check the condition every N units instead of every unit.
 - ares-008 | Synchronize at the coarsest grain that preserves correctness | Each synchronization point costs a switch. (also: melonDS, Snes9x)
 - ares-016 | Build each line's working set once before the per-pixel pass | Scan a large table once per batch to extract the few entries that apply, decoding their attributes at the same time.
-- ares-042 | In a fast mode, skip eager sync for components that rarely talk | Checking every optional component after every step is expensive when most of them rarely interact.
 - ares-063 | Model only the cost of a cache, not its contents | When a fast path only needs a cache's timing effect, track just the tags and valid bits.
 - ares-075 | Skip an expensive init phase, but charge its time | A long hardware or setup sequence can often be skipped when its only effect is reaching a known state.
 - ares-077 | Lazy invalidation with dirty bitmasks and generation counters | Don't evict cached entries the moment a write happens.
@@ -39,7 +38,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - crossbeam-007 | In long loops refresh the critical section, and write only if something has changed | A long-running reader must let go of the old epoch now and then.
 - crossbeam-008 | Give up an optional global scan as soon as it cannot succeed or someone else is doing it | If a task such as "check whether all threads have moved on" is only an attempt and will be repeated anyway, end it at the first counterexample.
 - crossbeam-010 | Enter the expensive section only when the count really reaches zero | Releasing a reference is a plain atomic decrement.
-- curl-036 | Add optional pipeline stages and bookkeeping only when a consumer exists | Insert writer layers, filters, queries and state-tracking structures only when the feature that needs them is active; initialize protocol state at the moment the protocol is actually switched to.
 - curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing. (also: hashbrown, crossbeam, EnTT)
 - dav1d-008 | Point at constant defaults instead of copying them for each job | If a job starts from a constant table and usually writes its own copy later, keep a pointer that can refer to the read-only original.
 - dav1d-009 | Decide once per frame whether a stage has any work | If the settings can switch off a stage or a colour plane entirely, compute a small mask of active parts at frame start.
@@ -117,7 +115,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-084 | Watch address ranges cheaply and act only when dirty | Rather than re-presenting a buffer every frame, set a dirty flag when a write lands inside the watched range, using a test of `!dirty` first so most writes pay one load and a branch.
 - flycast-186 | Fault in content by segment, tracked with a bitmap | Loading and decrypting a whole image up front makes startup proportional to image size. (also: LMDB)
 - flycast-190 | Turn on the expensive mode only when the guest actually needs it | Full address translation slows every memory access.
-- flycast-200 | Schedule polling only when the device exists, and poll less often | A periodic poll event on the emulated timeline costs time even when nothing listens.
 - fmt-012 | Copy a configuration only if this call modifies it | When a shared, parsed configuration may need per-call changes, test for that need first.
 - fmt-013 | Do not build an options object for default handling | If a request carries no options, call a function that takes none.
 - folly-014 | Do not maintain state that is about to be destroyed | In destructors and overwriting paths, leave out flushes, resets and bookkeeping whose result nobody will read.
@@ -186,13 +183,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-046 | Skip idle subsystems with a "needs work" flag | A component that is idle most of the time should not be stepped every tick.
 - mesen2-047 | Catch up on demand and jump straight to the next event | Don't step a simulated component every cycle.
 - mesen2-070 | Check for consumers before computing an expensive key | A content hash used only to match against candidate files is wasted work when there are no candidates.
-- mesen2-076 | Build expensive parts on first view, validate on selection | Don't construct every tab's model, load every list or test every option when a window opens.
-- mesen2-085 | Skip producing output nobody will see while keeping its side effects | When a frame will be dropped, skip computing its pixels but still run the parts with observable side effects, such as bus-timing windows or collision interrupts.
+- mesen2-085 | Skip producing output nobody will see while keeping its side effects | When a frame will be dropped, skip computing its pixels but still run the parts with observable side effects, such as bus-timing windows or collision interrupts. (also: PCSX2)
 - mesen2-094 | Load raw bytes up front, decode on first use | Startup is slow when you decode every asset before you know which ones will be needed. (also: Filament)
 - mesen2-113 | Tell listeners what kind of reload happened so they can skip unneeded work | A generic "loaded" event makes every subscriber redo its full initialization.
 - mesen2-118 | Filter rules when they are installed, not when they are checked | If a rule property decides which events it applies to, use that property when building the per-event lookup lists.
 - mesen2-140 | Don't invalidate a cache that is already empty | At construction or first use, a cache has nothing to invalidate.
-- mesen2-141 | Skip expensive serialization sections the consumer never uses | One serializer may feed several consumers with different needs.
 - mesen2-152 | Render in batches, catching up only when state changes | Don't produce output one step at a time. (also: Snes9x)
 - mesen2-153 | Skip rendering frames that would never be displayed | When the simulation runs faster than the display, as in fast-forward, rendering every frame wastes time on pictures that will be overwritten before anyone sees them. (also: ares, DuckStation)
 - mesen2-159 | Run a subsystem only when a deadline could be crossed | For a component whose output matters only at certain moments, keep a cheap per-tick check of whether any of those moments falls inside the time not yet run.
@@ -251,10 +246,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-024 | Provide existence and count queries that build no result set | Many callers of a matcher only need "any match?" or "how many?". (also: RocksDB, PostgreSQL, CRoaring, Tantivy)
 - nats-025 | Let hints go stale and correct them when a lookup finds them wrong | Keeping a hint exact on every delete (such as "first block containing key X") can be expensive.
 - nats-026 | Iterate live entries, not positions, and remember where the last pass stopped | On sparse data, use a "next live entry" primitive that skips deleted ranges inside the store instead of probing every position. (also: CRoaring)
-- nats-028 | Defer or skip building auxiliary structures until something needs them | Indexes, dedupe maps, checksums and recovery state that only some workloads use should be built on first use, or not at all when configuration makes them pointless.
 - netty-027 | Do not produce completion results nobody will read | If a caller does not care about the outcome of an operation (fire-and-forget writes), do not allocate a future or promise or register a listener for it.
 - netty-030 | Track which items have pending work instead of scanning all of them | Keep a set or list of the entities that actually have something to do (streams with pending writes, dirty pages) and visit only those, instead of iterating every entity on each event. (also: PPSSPP, PostgreSQL)
-- netty-032 | Defer static tables and probes to first use with holder classes | Move large lookup tables, reflective lookups and capability probes used only by rarely called features into separately initialised holders, so they are built on first use rather than at class or module load.
 - netty-033 | Keep startup paths cheap: no expensive probes, regexes or reflection, and overlap slow initialisation | At startup, decide platform capabilities from cheap metadata before running expensive probes.
 - nginx-023 | Let configuration and invariants delete runtime work | If configuration proves a runtime decision cannot change the outcome, or an upstream stage already guarantees a condition, skip the decision or check entirely; and if a dynamic value resolves to something…
 - nginx-024 | Exit early when there is nothing to do; hoist invariant tests out of loops | Test for empty input before walking structures, stop comparing once a match is found, never issue a send, frame or file for zero bytes, and move loop-invariant conditions outside the loop.
@@ -274,7 +267,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-013 | Recompute derived values only for entries that changed | When a pass conditionally modifies some entries of an array, refresh their derived values inside the modifying branch instead of recomputing every entry afterwards, and delete per-element conversions that a…
 - opus-015 | Defer analysis until the rare event that needs it | When per-frame analysis is only consumed on a rare event such as packet loss, buffer raw input on the common path and run the analysis lazily over the buffered frames when the event happens.
 - pcsx2-017 | Validate a cached artifact against only the input bytes it used | If a cached result (compiled code, a rendered fragment) depends on only part of a large input, record which ranges were actually consumed.
-- pcsx2-063 | Advance unobserved state with a cheaper stand-in, in coarse steps, or not at all | If an entity's output is discarded but some of its side effects are still visible, write a stripped-down update that keeps only those effects and skips the expensive computation.
 - pcsx2-103 | Detect invariants early and pick the cheaper variant | When a check made before dispatch proves a general feature has no effect, such as a value clamped to a constant, flip the selector bits so the specialised kernel without that feature runs.
 - pcsx2-106 | Memoise expensive derived maps by a packed key | If a costly structure is a pure function of a few small parameters, pack those parameters into one integer key and cache the result in a hash map. (also: Flycast)
 - pcsx2-118 | Have the blocker wake the waiter instead of polling | A waiter that reschedules itself every few ticks to check a condition can spin through thousands of useless wake-ups, each with its own dispatch overhead. (also: memcached)
@@ -353,7 +345,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-016 | Defer position counters until a result needs them | If line or record numbers are shown only for hits, remember how far you have counted and count the skipped stretch when a hit is reported.
 - ripgrep-017 | Classify input from a prefix and from the parts you touch anyway | When a whole-file property only decides how to treat a file, check a bounded prefix plus the regions that are about to be used, rather than scanning everything first.
 - ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it. (also: esbuild)
-- rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx)
+- rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx, NATS, Mesen2)
 - rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload. (also: LMDB)
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP)
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it.
@@ -384,7 +376,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read.
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
-- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics)
+- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2)
 - sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back.
 - sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS, Tantivy)
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty)

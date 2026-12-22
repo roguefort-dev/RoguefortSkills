@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (29 cards)
+# Before/after examples for libuv cards (30 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -116,6 +116,28 @@ function sort_names(names):
     return sort(names, by_bytes)             // compares the stored bytes
 // 6.1-9.7x for 2,000 lowercase ASCII names, against folding the case of each character per compare
 // the order differs for capitals and accented letters: only for lists that nobody reads
+```
+
+## libuv-017 — Ask only for the data you will use
+
+### Generic form
+Before:
+```text
+function receive(socket, buffer):
+    from = new_address()
+    n = receive_from(socket, buffer, from)    // the system copies an address nobody reads
+    return n
+```
+After:
+```text
+function receive(socket, buffer, want_from):
+    if not want_from:                    // a connected socket knows its peer already
+        return receive_from(socket, buffer, none), none
+    from = new_address()
+    n = receive_from(socket, buffer, from)
+    return n, from
+// counted: 0 instead of 100 addresses filled in for 100 packets that do not need them
+// small per call; look for it where a call is made for every packet or file
 ```
 
 ## libuv-018 — Stream results in caller-sized batches instead of materializing everything

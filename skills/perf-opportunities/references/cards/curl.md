@@ -1,4 +1,4 @@
-# curl — technique cards (91)
+# curl — technique cards (89)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### curl-NNN " curl.md
 
@@ -162,14 +162,6 @@ Applies elsewhere: Native / systems: `pthread_cond_signal` rather than `broadcas
 Watch out: if the woken task cannot use the slot (wrong host, cancelled), it must pass the wake on, or capacity sits idle.
 Seen in curl: 7f9ce0851a 2018-03-13 `process_pending_handles()` moves only the first pending transfer to CONNECT, called from `multi_done()` and only for multiplexed connections: "Some test cases got a factor 30(!) speed improvement." • 85e18a5b9a 2025-07-28 Restores one-at-a-time after 8.14.0 had moved them all, which "lead to unwanted performance drops".
 
-### curl-036 — Add optional pipeline stages and bookkeeping only when a consumer exists
-Lens: laziness · Source: curl
-Principle: Insert writer layers, filters, queries and state-tracking structures only when the feature that needs them is active; initialize protocol state at the moment the protocol is actually switched to.
-Why it is faster: Every layer in a chain costs a call per chunk; every bookkeeping structure costs updates on every event. If no decoder is installed, no consumer registered, or no filter uses the answer, all of that is overhead. Lazy creation also makes initialization infallible when the allocation moves to first use.
-Applies elsewhere: Web / backend: compression middleware added only when negotiated; Netty handlers added on demand; no tracing spans recorded when no exporter is attached. • Data / databases: omit executor operators the plan does not need; no change log without subscribers. • Embedded: enable peripheral clocks and drivers on first use.
-Watch out: lazily created state must handle the "feature turned on mid-stream" case, such as a pause arriving after data has already flowed.
-Seen in curl: 4b02b84897 2015-03-23 HTTP/2 init moved from the Upgrade request to when the switch actually happens; 324a97ecf8 2016-03-18 removes duplicate init calls before the switch. • 254f7bd78a 2021-12-10 The hash bucket array is allocated on the first `Curl_hash_add()`, which makes init infallible. • cfc657a48d 2025-02-22 Event rework: "only do event handling book keeping when the socket callback is set". • 7ad33fe56f 2026-07-15 HTTPS-RR DNS queries are issued only by filters that use them (HTTPS-CONNECT, SSL, QUIC with ECH), "only when the results matter". • b41c28e70a 2026-07-16 The pause writer is added only when a content decoder is installed.
-
 ### curl-039 — Reset logically and skip teardown that frees nothing
 Lens: laziness · Source: curl · Also: hashbrown, crossbeam, EnTT
 Principle: Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing.
@@ -273,14 +265,6 @@ Why it is faster: A new TLS connection costs DNS, a TCP handshake, slow start an
 Applies elsewhere: Web / backend: One keep-alive agent per process (Node `http.Agent`, Go `http.Transport`) keyed by origin; HTTP/2 coalescing by IP and certificate names. • Data / databases: Connection pools keyed by DSN and session settings. • Embedded: Keep the MQTT broker socket open across publishes. • Native / systems: Reuse gRPC channels instead of dialing per call.
 Watch out: The key must include everything that changes behaviour (credentials, proxy, TLS options); a missing part reuses a connection that is wrong, not merely slow.
 Seen in curl: a1d6ad2610 2001-02-20 Multiple-connection support: `ConnectionExists()` matches protocol, host and port over a 5-slot array, `ConnectionStore()` adds, and a scored policy picks the victim. • c21f848c1c 2001-03-05 Persistent connections on by default; 542df800ab added `CURLOPT_MAXCONNECTS`, close policy, `FRESH_CONNECT` and `FORBID_REUSE`; 31f9d4016d honours HTTP/1.0 keep-alive. • 9b6545c479 2001-11-01 Because keys are unique, the lookup stops at the first match even when that entry is unusable. • d021f2e8a0 2012-12-06 Connections grouped into per-host "bundles" in a hash: "the hash lookup only finds connections to the host in question"; fd137786e5 later folded bundles into the connection cache. • 2f11fbf208 2019-05-28 Bundles keyed per host name for proxy tunnels so reuse matching is correct. • 433d73033e 2024-09-19 The default HTTP version preference is treated as a wildcard so existing HTTP/3 connections are reused; 6e35eb4879 lets IMAP, LDAP, POP3, SMTP and FTP reuse TLS connections. • ff37657e4d 2025-04-11 At host or total connection limits, connections already shutting down are force-closed instead of blocking new transfers.
-
-### curl-072 — Share caches across independent clients in the same process
-Lens: caching · Source: curl
-Principle: Let every client in a process consult one DNS cache, connection pool, TLS session cache and policy cache, instead of each warming a private copy.
-Why it is faster: Private caches multiply memory and miss on the first request of every client, which is the common case with many short-lived clients. Sharing turns one client's work into hits for all others.
-Applies elsewhere: Web / backend: One HTTP client instance per application, not per request; a process-wide DNS cache. • Data / databases: Prepared-statement caches shared across pooled connections. • Native / systems: Shared texture or glyph caches across render passes. • Embedded: One resolver cache for all tasks.
-Watch out: Shared caches need locking across threads and can leak information between tenants that should be isolated.
-Seen in curl: 6dfe0ec31e 2002-08-13 The share interface; beb13a1d3e added DNS cache sharing. • 0efcb57623 2003-09-11 Easy handles inside a multi handle always share the multi's DNS cache. • b7eeb6e67f 2006-09-07 A shared connection cache in the multi handle replaces per-handle caches. • 076a2f6291 2022-12-27 The HSTS cache can be shared among handles. • cd43c92685 2025-01-12 The TLS session cache moved into the multi handle (25 entries; 3 when only an easy handle is used).
 
 ### curl-073 — Memoize slow lookups with a TTL; check staleness on hit and sweep off the hot path
 Lens: caching · Source: curl

@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (80 cards)
+# Before/after examples for tigerbeetle cards (88 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -534,6 +534,63 @@ function oldest(c):
 // loses (0.3x) with 64 events per search, because each search reads every stamp
 ```
 
+## tigerbeetle-032 — Respond as soon as the essential work is durable; fan out side effects later
+
+### Generic form
+Before:
+```text
+function handle(s, request):
+    r = commit(s, request)
+    for h in s.hooks:
+        call_hook(h, r)                  // the client waits for them all, or for their failure
+    reply(request, r)
+```
+After:
+```text
+function handle(s, request):
+    r = commit(s, request)               // the note about the hooks is part of it, see below
+    reply(request, r)
+function commit(s, request):
+    return write_together(s, request, {todo: request.id})    // so a crash loses no hook
+function hook_worker(s):
+    loop:
+        t = wait_for_todo(s)             // stays in the list until mark_done
+        for h in s.hooks:
+            call_hook(h, t)              // may come twice after a crash: hooks must stand that
+        mark_done(s, t)
+// simulated, three hooks of 50 ms and a write of 2 ms: the client waits 2 instead of 152 ms
+// not for steps whose result the client needs or may ask for right away
+```
+
+## tigerbeetle-033 — Make the batch the unit of the API, and fill it to the limit
+
+### Generic form
+Before:
+```text
+function transfer(s, t):
+    check(t)
+    write_log(s, [t])
+    sync(s)
+    apply(s, t)
+    return OK
+```
+After:
+```text
+function transfer_many(s, list):         // the clients fill the list; one result for each
+    results = []
+    good = []
+    for t in list:
+        r = check_and_apply(s, t)        // in order: a later one may depend on an earlier one
+        append(results, r)
+    write_log(s, list)                   // the whole list: replaying gives the same results
+    sync(s)
+    return results                       // nobody may see them before the sync
+// timed, records of 200 bytes written through to a disk: 30 to 39 us each alone, 4 to 6 in batches
+// of 8, 0.6 in batches of 64, 0.1 in batches of 1,024
+// each one needs its own result, or a bad one spoils the batch; clients that send one at a time
+// need something in front that collects
+```
+
 ## tigerbeetle-035 — Process whole blocks in tight loops, and emit only full blocks
 
 ### Generic form
@@ -878,6 +935,103 @@ for run in runs:
     if (block & mask) != mask: continue
     if binary_search(run, key) found: return it
 return none
+```
+
+## tigerbeetle-068 — Probe cached state synchronously, go async only on a miss, and resume where the probe stopped
+
+### Generic form
+Before:
+```text
+function get(s, key, done):
+    queue_task(s, lookup_task, key, done)    // even if the object is in memory
+```
+After:
+```text
+function get(s, key, done):
+    v = s.objects[key]
+    if v != none:
+        done(v)                          // at once: the caller has to be ready for this
+        return
+    for level in 0..len(s.levels):
+        b = cached_block(s.levels[level], key)
+        if b == UNKNOWN:                 // not in memory: only from here on it needs the disk
+            queue_task(s, lookup_task, key, level, done)
+            return
+        v = find_in(b, key)              // none if the key cannot be in this level
+        if v != none:
+            done(v)
+            return
+    done(none)                           // known to be absent, without any read
+// counted, 80% of the blocks in memory: 1,902 instead of 5,000 lookups go through the task queue
+// the cached blocks must not change between the walk and the task, or it starts at level 0; done
+// may be called before get returns
+```
+
+## tigerbeetle-070 — Cache whole objects once, at the layer that understands them, with an eviction stash
+
+### Generic form
+Before:
+```text
+function get_object(s, id):
+    row = s.id_tree.cache[id]
+    if row == none:
+        row = read_tree(s.id_tree, id)
+    o = s.object_tree.cache[row]         // two caches, two lookups, blocks instead of objects
+    if o == none:
+        o = read_tree(s.object_tree, row)
+    return o
+```
+After:
+```text
+function get_object(s, id):              // after prefetch: everything a batch needs is in memory
+    o = s.cache[id]
+    if o == none:
+        o = s.stash[id]
+    return o
+function put_object(s, o):
+    old = insert(s.cache, o.id, o)       // the entry that had to go, or none
+    if old != none and old.id != o.id:
+        s.stash[old.id] = old            // this batch may still need it
+    remove_key(s.stash, o.id)            // an older copy must not come back later
+function end_of_batch(s):
+    s.stash = {}                         // at most one entry for each put of the batch
+// counted, a cache of 8 and batches with 6 objects: one lookup for an object instead of two,
+// nothing that a batch needs is missing, at most 6 entries in the stash
+// an object that was changed has to be in the write buffer before the stash is cleared
+```
+
+## tigerbeetle-071 — Don't let a cache duplicate data that is already held elsewhere
+
+### Generic form
+Before:
+```text
+function put(s, key, value):
+    s.buffer[key] = value
+    s.cache[key] = value                 // every write is in memory twice
+function get(s, key):
+    return s.cache[key]
+```
+After:
+```text
+function put(s, key, value):             // value: DELETED for a removal
+    s.buffer[key] = value
+function get(s, key):
+    v = s.buffer[key]                    // the newest is here
+    if v == none:
+        v = s.cache[key]
+    if v == DELETED:
+        return none
+    return v
+function freeze(s):                      // when the buffer is full and goes to the disk
+    for key, value in s.buffer:
+        if value == DELETED:
+            remove_key(s.cache, key)
+        else:
+            s.cache[key] = value
+    s.buffer = {}
+// counted: 15,323 instead of 20,000 stores for 10,000 writes, and no write is held twice while the
+// buffer fills
+// every read asks two places; this version keeps the cache without a limit, a real one evicts
 ```
 
 ## tigerbeetle-073 — Relax power-of-two and alignment rules so caches fit the memory budget
@@ -1658,6 +1812,34 @@ function read_entry(log, op):
 // differs: keeps the last SLOTS entries; small entries still use a whole slot
 ```
 
+## tigerbeetle-115 — Make the log write path cheap: synchronous-on-write files, sequenced writes, preallocated space, minimal formatting
+
+### Generic form
+Before:
+```text
+function append_entry(log, entry):
+    write_at(log.file, log.end, entry)   // the file grows: its size has to be written as well
+    log.end += len(entry)
+    sync(log.file)
+```
+After:
+```text
+function open_log(name):
+    f = open_file(name, WRITE_THROUGH)   // a write returns when it is on the disk
+    fill_with_zeros(f, LOG_SIZE)         // in full, once; the size does not change again
+    return {file: f, end: 0}
+function append_entry(log, entry):
+    if log.end + len(entry) > LOG_SIZE:
+        log.end = 0                      // around: what is there must not be needed any more
+    write_at(log.file, log.end, entry)   // a check sum in the entry shows where the log ends
+    log.end += len(entry)
+// timed on Windows with an NVMe disk, 200 bytes: 30 to 39 us instead of about 2,000 for a write and
+// a sync; 70 to 85 if the file is not laid out before
+// laying out the file gained nothing as long as each write was followed by a sync
+// some disks confirm a write that is only in their own memory: test with a power cut or trust the
+// data sheet
+```
+
 ## tigerbeetle-120 — Yield and drain in user space, never through a kernel timer
 
 ### Generic form
@@ -1794,6 +1976,33 @@ allocate:
         return the block number
     return none
 release(block): set its free bit and its shard's summary bit
+```
+
+## tigerbeetle-131 — Reserve allocation ranges up front, in a fixed order
+
+### Generic form
+Before:
+```text
+function run_jobs(space, jobs):
+    for each_step in interleave(jobs):   // which job gets which block depends on their speed
+        each_step.block = take_free(space)
+```
+After:
+```text
+function run_jobs(space, jobs):          // jobs in the same order on every machine
+    for j in jobs:
+        j.blocks = []
+        for i in 0..j.most:              // an upper limit that is known before
+            append(j.blocks, take_free(space))
+    for each_step in interleave(jobs):
+        each_step.block = pop_front(each_step.job.blocks)
+    for j in jobs:                       // when all are done, again in this order
+        for b in j.blocks:
+            give_back(space, b)
+// counted over 200 random orders of the same three jobs: 1 instead of 200 different results, so the
+// machines can work in parallel and still agree
+// blocks that are reserved and not used are missing for others until the end; the limit must be a
+// true upper limit
 ```
 
 ## tigerbeetle-139 — Alternate the order of paired writes to distant regions
@@ -1937,6 +2146,35 @@ function flush(b):
         send_batch(b, items)
 // simulated, batches of at most 100: the wait 5 ms -> 0.5 ms at 100 items per ms, for 10x more batches
 // with little traffic each item waits for MAX_WAIT: take it from what the user may notice
+```
+
+## tigerbeetle-143 — Let callers encode straight into the send buffer
+
+### Generic form
+Before:
+```text
+function submit(client, items):
+    for x in items:
+        append(client.waiting, copy_of(x))
+    message = new_message()
+    for x in client.waiting:
+        encode(message, x)               // the second copy
+    client.waiting = []
+    send(client, message)
+```
+After:
+```text
+function acquire(client, n):             // none: too many, or no free message
+    if n > MAX_ITEMS:
+        return none
+    client.message = take_message(client)
+    return client.message                // the caller writes its items right into it
+function submit(client, message, n):
+    message.count = n
+    send(client, message)                // belongs to the client until the answer is there
+// counted: each item written 1 instead of 2 times; timed: handing on a body of 64 KB instead of
+// copying it 31 to 111x faster than formatting and copying, no gain below 1 KB
+// for callers that already have a full batch; many small callers still need something that collects
 ```
 
 ## tigerbeetle-148 — Return only failures from batch requests

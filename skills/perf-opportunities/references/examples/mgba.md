@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (107 cards)
+# Before/after examples for mgba cards (113 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -484,6 +484,45 @@ if DEBUG <= max_level:                       // tested where the call stands
 // a macro or a lazy argument keeps the test out of sight; arguments with side effects now run only sometimes
 ```
 
+## mgba-034 — Prove a busy-wait is side-effect-free, then sleep to the next event
+
+### Generic form
+Before:
+```text
+function run(m, end):
+    while m.time < end:
+        step(m)                          // also the millionth look at a flag that is still 0
+        fire_events(m)
+```
+After:
+```text
+function run(m, end):
+    while m.time < end:
+        from = m.pc
+        step(m)
+        fire_events(m)
+        if m.pc < from and is_idle_loop(m, m.pc, from):
+            r = m.idle[m.pc]
+            rest = min(m.next_event, end) - m.time
+            if r.events == m.events and rest > 0:    // the last whole round saw no event either
+                m.time += floor(rest / r.cost) * r.cost    // whole rounds: it ends where it would
+                fire_events(m)           // counts them in m.events
+            r.events = m.events
+function is_idle_loop(m, first, last):
+    r = m.idle[first]
+    if r == none or r.last != last:
+        r = {last: last, events: none, cost: 0, ok: last - first < MAX_LENGTH}
+        for i in first..=last:           // no store, no branch but the last, no count in a register,
+            r.ok = r.ok and is_harmless(m.code[i])    // no read of something that changes with time
+            r.cost += m.code[i].cost
+        m.idle[first] = r                // forget it when the code changes
+    return r.ok
+// counted, a program that waits half of the time: 228,474 instead of 423,006 instructions, with the
+// same state at the end
+// the last instruction is a branch back whose test reads the flag; a loop that counts its rounds,
+// or reads a clock, must not be skipped
+```
+
 ## mgba-037 — Coalesce writes with a coarse dirty bitmap
 
 ### Generic form
@@ -760,6 +799,61 @@ function draw_label(screen, l):
         l.key = key
     blit(screen, l.picture, l.x, l.y)    // a move alone needs no new picture
 // counted, a text that changes once a second at 60 frames: 10 instead of 600 renderings
+```
+
+## mgba-063 — Defer updates to invisible views
+
+### Generic form
+Before:
+```text
+function on_change(view, change):
+    apply(view, change)
+    lay_out(view)                        // also when it is behind another tab
+```
+After:
+```text
+function on_change(view, change):
+    if not view.visible:
+        view.waiting[change.key] = change    // the last one for each key is enough
+        return
+    apply(view, change)
+    lay_out(view)
+function on_show(view):
+    view.visible = true
+    for change in take_values(view.waiting):
+        apply(view, change)
+    lay_out(view)                        // once
+// counted, a view that is visible a tenth of the time: 380 instead of 3,000 changes applied, 304
+// instead of 3,000 layouts
+// if every change counts, as in a log, keep them all up to a limit
+```
+
+## mgba-070 — Cache "this will never succeed" and stop retrying
+
+### Generic form
+Before:
+```text
+function on_tick(p):
+    if not try_connect(p):
+        schedule(p, on_tick, now() + PERIOD)    // for ever, although the device has no such port
+```
+After:
+```text
+function on_tick(p):
+    if p.never:
+        return
+    r = try_connect(p)
+    if r == IMPOSSIBLE:                  // not the same as "not yet"
+        p.never = true
+        return
+    if r != CONNECTED:
+        schedule(p, on_tick, now() + PERIOD)
+function on_new_device(p):               // whatever could change the answer has to ask again
+    p.never = false
+    on_tick(p)
+// counted: 52 instead of 551 attempts, and the device that comes later is still found
+// only for answers that cannot change by themselves; when a tick is still scheduled, on_new_device
+// must not start a second chain
 ```
 
 ## mgba-074 — Unroll to the natural group size; handle the ragged edges separately
@@ -1938,6 +2032,35 @@ for run in groupEqualNeighbours(sortedDraws):
 upload([objectData[i] for i in indices])
 ```
 
+## mgba-175 — Don't do speculative work up front; redo it on failure
+
+### Generic form
+Before:
+```text
+function draw_line(s, y):
+    prepare_wide_form(s, y)              // for the rare case that a sprite needs it
+    for sprite in sprites_on(s, y):
+        draw(s, sprite, y)
+```
+After:
+```text
+function draw_line(s, y):
+    s.wide_ready = false
+    drawn = []
+    for sprite in sprites_on(s, y):
+        if sprite.needs_wide and not s.wide_ready:
+            prepare_wide_form(s, y)
+            s.wide_ready = true
+            clear_line(s, y)
+            for d in drawn:              // what was drawn in the simple form, once more
+                draw(s, d, y)
+        draw(s, sprite, y)
+        append(drawn, sprite)
+// counted, one sprite in 200 needs the wide form: 11 instead of 500 preparations for 19 more
+// sprites drawn (of 2,284)
+// the simple form must give the same picture; not if the rare case is common in some programs
+```
+
 ## mgba-176 — Cache per-job derived values; invalidate only on explicit events
 
 ### Generic form
@@ -2233,6 +2356,37 @@ function convert(regs, words, width):
 // 1.4-2.35x with narrow vectors; 3.8-14x where wide ones could only be used for a fixed width
 ```
 
+## mgba-199 — Recompute the aggregate mode whenever a subscriber leaves
+
+### Generic form
+Before:
+```text
+function add_watcher(m, w):
+    append(m.watchers, w)
+    if w.needs_steps:
+        m.slow = true
+function remove_watcher(m, w):
+    remove(m.watchers, w)                // m.slow stays on until the program ends
+```
+After:
+```text
+function add_watcher(m, w):
+    append(m.watchers, w)
+    update_mode(m)
+function remove_watcher(m, w):
+    remove(m.watchers, w)
+    update_mode(m)
+function update_mode(m):
+    slow = false
+    for w in m.watchers:
+        slow = slow or w.needs_steps
+    if slow != m.slow:
+        m.slow = slow
+        m.leave_run_loop = true          // the loop that is running was chosen for the old mode
+// counted: 51 instead of 98% of the time in the slow mode
+// m.leave_run_loop is read at the next event, so the change takes effect there
+```
+
 ## mgba-200 — Cancel a drain loop by swapping the queue head aside
 
 ### Generic form
@@ -2297,6 +2451,37 @@ function on_draw(ui):
     draw_text(load_acquire(ui.worker.shared.speed))
 // 100x or more per read, even against a worker that spins (40 ns); a sleeping one costs more
 // the value may be old by one update; w.last saves the write when nothing changed
+```
+
+## mgba-205 — Poll values fast, rediscover topology slowly, cache immutable properties
+
+### Generic form
+Before:
+```text
+function poll(m):                        // 60 times a second
+    m.devices = []
+    for id in list_devices():
+        append(m.devices, open_device(id))
+    for d in m.devices:
+        d.name = read_name(d)
+        d.state = read_state(d)
+```
+After:
+```text
+function poll(m):
+    if now() >= m.next_scan:
+        m.next_scan = now() + SCAN_PERIOD    // some seconds, or when the system reports a change
+        ids = list_devices()
+        close_missing(m.devices, ids)
+        for id in ids:
+            if m.devices[id] == none:
+                d = open_device(id)
+                d.name = read_name(d)    // cannot change while it is open
+                m.devices[id] = d
+    for d in values_of(m.devices):
+        d.state = read_state(d)          // fails if it was just pulled out: until the next scan
+// counted with 10 steps for a list and 5 for an open: 8,481 instead of 101,600 steps in a minute
+// a new device is noticed up to SCAN_PERIOD later, unless the system reports it
 ```
 
 ## mgba-207 — Let buffers with disjoint lifetimes share one allocation

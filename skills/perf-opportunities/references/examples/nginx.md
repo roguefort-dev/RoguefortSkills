@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (94 cards)
+# Before/after examples for nginx cards (107 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -493,6 +493,36 @@ while hi - lo > 1:
 return hi
 ```
 
+## nginx-018 — Accumulate small work into batches, bounded by a size threshold and a deadline
+
+### Generic form
+Before:
+```text
+function write_log(l, line):
+    write(l.file, line)
+```
+After:
+```text
+function write_log(l, line):
+    if len(l.buffer) + len(line) > SIZE:
+        flush_log(l)
+    if len(line) >= SIZE:
+        write(l.file, line)              // after the flush, so the order stays
+        return
+    if len(l.buffer) == 0:
+        l.flush_at = now() + LONGEST     // counts from the oldest line; the loop looks at it
+    append_all(l.buffer, line)
+function flush_log(l):                   // also at flush_at, before a rotation and at the end
+    if len(l.buffer) > 0:
+        write(l.file, l.buffer)
+        l.buffer = []
+// timed, writing to a file: a buffer of 64 KB is 300x faster with records of 20 bytes, 83x with
+// 200, 3.2x with 9,000; writing large ones past the buffer gained nothing
+// over TCP a deadline of 1 ms saves 80 to 90% of the sending work, and messages are 0.1 to 0.6 ms
+// older
+// a crash loses what is in the buffer
+```
+
 ## nginx-019 — Defer handlers to the end of the loop iteration so many triggers become one call
 
 ### Generic form
@@ -656,6 +686,60 @@ function on_activity(t, conn, now, timeout):
     conn.deadline = d
 // 100 timers: 3.9-4.1x when a connection is active about every 100 ms, 1.3x at 1 s, a tie when gaps are far longer
 // a connection may time out up to 300 ms early
+```
+
+## nginx-029 — Cap the work any single input can trigger, and degrade to the cheap path
+
+### Generic form
+Before:
+```text
+function serve_ranges(file, ranges):     // "0-,0-,0-, ..." a thousand times
+    for r in ranges:
+        send(file, r.from, r.to)
+```
+After:
+```text
+function serve_ranges(file, ranges):
+    total = 0
+    for r in ranges:
+        total += r.to - r.from
+    if len(ranges) > MAX_RANGES or total > file.size:
+        send(file, 0, file.size)         // the plain answer is allowed and costs less
+        return
+    for r in ranges:
+        send(file, r.from, r.to)
+// counted: 1 instead of 1000 MB prepared for one hostile request, others are served as before
+// the headers have to match what is sent; 1 MB is the size of the file
+```
+
+## nginx-030 — Drop work whose result nobody will consume
+
+### Generic form
+Before:
+```text
+function shut_down(loop):
+    while loop.timers.count > 0:         // also those that only tidy up
+        run_next_timer(loop)
+function abort(conn):
+    while len(conn.out) > 0:
+        send(conn, pop_front(conn.out))
+    send_end(conn)
+```
+After:
+```text
+function shut_down(loop):                // t.cancelable: set where the timer is made
+    for t in copy_of(loop.timers.list):
+        if t.cancelable:
+            remove_timer(loop, t)
+    while loop.timers.count > 0:
+        run_next_timer(loop)
+function abort(conn):
+    release_all(conn.out)
+    conn.out = []                        // a block that is half sent makes the end impossible: just close
+    send_end(conn)
+// counted: the end after 300 instead of 3,900 ms, and 0 instead of 30 blocks sent to a peer that
+// gave up
+// a timer that protects data, such as the last write of a log, is not cancelable
 ```
 
 ## nginx-031 — Stop repeating an expensive reaction to a failure that persists
@@ -1408,6 +1492,159 @@ function handle(req, filters):
 // a value that a rewrite can change must be marked volatile
 ```
 
+## nginx-071 — Share a cache index across worker processes in shared memory, and serialize outside the lock
+
+### Generic form
+Before:
+```text
+function find_session(own, key):         // own: the cache of this process only
+    lock(own.lock)
+    s = own.map[key]
+    if s != none:
+        s = decode(s)                    // slow, and all others wait
+    unlock(own.lock)
+    return s
+function keep_session(own, key, s):
+    lock(own.lock)
+    own.map[key] = encode(s)
+    unlock(own.lock)
+```
+After:
+```text
+function find_session(shared, key):      // shared: in memory that all processes see
+    lock(shared.lock)
+    b = shared.map[key]
+    if b != none:
+        b = copy_bytes(b)                // a short copy: the entry may be freed afterwards
+    unlock(shared.lock)
+    if b == none:
+        return none
+    return decode(b)
+function keep_session(shared, key, s):
+    b = encode(s)
+    lock(shared.lock)
+    shared.map[key] = b
+    unlock(shared.lock)
+// counted, 8 processes, 500 clients: 88 instead of 36% of the sessions found
+// timed, decoding 0.35 us outside the lock: 5x with 4 threads, 2.3x with 12, no gain with 1
+// with a single process leave out the lock; an entry that a crashed process left half written must
+// not be believed
+```
+
+### curl 0efcb57623 2003-09-11 · `lib/multi.c` · `curl_multi_perform`
+Signal: each client attached to a shared coordinator chooses its lookup cache lazily at connect time, with a per-client switch that can send it to a different cache instead of the coordinator's shared one.
+Source: https://github.com/curl/curl/commit/0efcb57623 (curl)
+Before:
+```c
+CURLM *curl_multi_init(void)
+{
+  multi = malloc(sizeof(struct Curl_multi));
+  /* ... no host cache yet ... */
+  return multi;
+}
+
+/* in curl_multi_perform(), per easy handle: */
+case CURLM_STATE_CONNECT:
+  if(Curl_global_host_cache_use(easy->easy_handle)) {
+    easy->easy_handle->hostcache = Curl_global_host_cache_get();
+  }
+  else {
+    if(multi->hostcache == NULL)
+      multi->hostcache = Curl_hash_alloc(7, Curl_freednsinfo);
+    easy->easy_handle->hostcache = multi->hostcache;
+  }
+  easy->result = Curl_connect(easy->easy_handle, &easy->easy_conn, &async);
+```
+After:
+```c
+CURLM *curl_multi_init(void)
+{
+  multi = malloc(sizeof(struct Curl_multi));
+  /* ... */
+  multi->hostcache = Curl_hash_alloc(7, Curl_freednsinfo);
+  return multi;
+}
+
+CURLMcode curl_multi_add_handle(CURLM *multi_handle, CURL *easy_handle)
+{
+  /* ... */
+  /* for multi interface connections, we share DNS cache automatically */
+  easy->easy_handle->hostcache = multi->hostcache;
+}
+
+/* in curl_multi_perform(): */
+case CURLM_STATE_CONNECT:
+  easy->result = Curl_connect(easy->easy_handle, &easy->easy_conn, &async);
+```
+
+### curl cd43c92685 2025-01-12 · `lib/transfer.c` · `Curl_pretransfer`
+Signal: each independent request creates and destroys its own small private handshake/session cache when no explicit sharing is configured, so sibling requests run by the same coordinator never benefit from each other's entries.
+Source: https://github.com/curl/curl/commit/cd43c92685 (curl)
+Before:
+```c
+/* Curl_pretransfer(), per transfer */
+if(!data->state.ssl_scache) {
+  /* no cache set via a share: create one just for this transfer */
+  result = Curl_ssl_scache_create(3, 2, &data->state.ssl_scache);
+  if(result)
+    return result;
+}
+
+/* Curl_ssl_close_all(), per transfer */
+if(data->state.ssl_scache && !CURL_SHARE_ssl_scache(data)) {
+  Curl_ssl_scache_destroy(data->state.ssl_scache);
+  data->state.ssl_scache = NULL;
+}
+```
+After:
+```c
+/* Curl_multi_handle(), once per multi handle */
+if(Curl_ssl_scache_create(sesssize /* 25, or 3 for easy */, 2,
+                          &multi->ssl_scache))
+  goto error;
+
+/* Curl_pretransfer(), per transfer */
+if(!data->state.ssl_scache)
+  /* no cache set via a share: use the multi one */
+  data->state.ssl_scache = data->multi->ssl_scache;
+```
+
+## nginx-073 — Serve stale and refresh in the background
+
+### Generic form
+Before:
+```text
+function get(c, key):
+    e = c.map[key]
+    if e == none or e.expires <= now():
+        e = {value: fetch(key), expires: now() + TTL}    // the client waits, or gets the failure
+        c.map[key] = e
+    return e.value
+```
+After:
+```text
+function get(c, key):
+    e = c.map[key]
+    if e == none or e.expires + MAX_STALE <= now():
+        e = {value: fetch(key), expires: now() + TTL, busy: false}
+        c.map[key] = e
+        return e.value
+    if e.expires <= now() and not e.busy:
+        e.busy = true                    // one refresh, off the path of the request
+        in_background(refresh, c, key, e)
+    return e.value
+function refresh(c, key, e):
+    v = fetch(key)
+    if v != none:                        // the origin is down: go on with the old value
+        e.value = v
+        e.expires = now() + TTL
+    e.busy = false
+// timed, 8 threads, value good for 20 ms, a fetch takes 2 ms: 8 instead of 248 waits, 12% more
+// answers; the oldest value was 23 ms old
+// the refresh has to be a single one as well; without a limit on the age an origin that is down is
+// never noticed
+```
+
 ## nginx-074 — Admit entries only after repeated use, and keep useless entries out
 
 ### Generic form
@@ -1433,6 +1670,149 @@ function get(c, key):
 // 256 entries, 200 hot keys, 60% of the requests for one-time keys: fetches fall from 16,248 to 12,672, 1.3x
 // loses (0.68x) without one-time keys: each hot key is fetched twice (400 instead of 200)
 // clear seen now and then: once most slots are set, everything is admitted (4,096 slots gained 1.05x)
+```
+
+## nginx-075 — Cache open descriptors and file metadata
+
+### Generic form
+Before:
+```text
+function serve(path):
+    f = open_file(path)
+    s = status_of(f)
+    r = answer(f, s)
+    close_file(f)
+    return r
+```
+After:
+```text
+function serve(c, path):
+    e = c.files[path]
+    if e != none and now() - e.checked >= VALID:
+        s = status_by_name(path)         // no open; compare what identifies the content
+        if s == none or s.id != e.status.id or s.time != e.status.time or s.size != e.status.size:
+            release(e.file)              // closed when the last reader is done too
+            remove_key(c.files, path)
+            e = none
+        else:
+            e.checked = now()
+    if e == none:
+        f = open_file(path)
+        e = {file: f, status: status_of(f), checked: now()}
+        c.files[path] = e
+    return answer(e.file, e.status)
+// timed, 200 files, 3,000 requests: 2x when checked again after 100 requests, 6x after 1,000, 15x
+// without a check
+// up to VALID the old content is served, and a deleted file keeps its space; keep the number of
+// open files under a limit
+```
+
+## nginx-076 — Revalidate cheaply instead of refetching or reparsing
+
+### Generic form
+Before:
+```text
+function load(c, path):
+    e = c.map[path]
+    if e == none or e.expires <= now():
+        e = {parsed: parse(read_file(path)), expires: now() + VALID}
+        c.map[path] = e
+    return e.parsed
+```
+After:
+```text
+function load(c, path):                  // over the network: a conditional request
+    e = c.map[path]
+    if e != none and e.expires > now():
+        return e.parsed
+    s = status_by_name(path)             // taken before reading, so a later change is noticed
+    old = e != none and s.time < e.read_at - GRAIN    // else a change may bear the same time
+    if old and s.time == e.time and s.size == e.size and s.id == e.id:
+        e.expires = now() + VALID        // unchanged: only the date is new
+        return e.parsed
+    e = {time: s.time, size: s.size, id: s.id, read_at: now(), expires: now() + VALID}
+    e.parsed = parse(read_file(path))
+    c.map[path] = e
+    return e.parsed
+// timed, files of 3 to 7 KB: comparing time and size takes 2.6x less than reading and parsing;
+// counted: 10 instead of 400 parses for 10 changes
+// the time of a file is coarse: a file changed just before it was read is read again at the next
+// check
+```
+
+## nginx-077 — Run cache maintenance in a background process with watermarks and a time budget
+
+### Generic form
+Before:
+```text
+function insert(c, key, value):          // on the path of a request
+    for e in all_entries(c):
+        if e.expires <= now():
+            delete_entry(c, e)
+    while c.size + value.size > c.limit:
+        delete_entry(c, c.tail)
+    add_entry(c, key, value)
+```
+After:
+```text
+function insert(c, key, value):
+    add_entry(c, key, value)
+    while c.size > c.limit + SLACK and c.tail != none:    // only if the helper cannot keep up
+        delete_entry(c, c.tail)
+function helper_slice(c):                // in a thread or process of its own; returns how long to sleep
+    start = now()
+    for n in 0..MAX_ITEMS:
+        if now() - start >= MAX_TIME:
+            return PAUSE                 // let the others have the disk and the lock
+        e = first_to_expire(c)
+        if e != none and e.expires <= now():
+            delete_entry(c, e)
+        else if c.size > c.low and c.tail != none:    // below the limit, so inserts find room
+            delete_entry(c, c.tail)
+        else if e == none:
+            return IDLE
+        else:
+            return min(IDLE, e.expires - now())
+    return PAUSE
+// simulated: the dearest insert takes 0 instead of 366 steps
+// keep the entries in order of expiry; an entry larger than the whole cache should not be let in
+```
+
+## nginx-078 — Start serving cold and rebuild the index in the background from metadata only
+
+### Generic form
+Before:
+```text
+function start(c):
+    for name in list_files(c.dir):
+        add_to_index(c, name, read_header(name))    // no request is served before this ends
+    serve(c)
+function find(c, key):
+    return c.index[key]
+```
+After:
+```text
+function start(c):
+    c.cold = true
+    in_background(load_index, c)
+    serve(c)
+function find(c, key):
+    e = c.index[key]
+    if e == none and c.cold and file_exists(name_of(c.dir, key)):
+        e = add_to_index(c, name_of(c.dir, key))    // must accept that the loader was faster
+    return e
+function load_index(c):
+    n = 0
+    for name in list_files(c.dir):       // name and size only, the content is not read
+        add_to_index(c, name)
+        n += 1
+        if n % PER_ROUND == 0:
+            pause()
+    c.cold = false                       // before this the size is not known: nothing is evicted
+// counted: the first request is served after 0 instead of 1,000 files read; every file is found,
+// also before the loader has got to it
+// until the loader is done a miss costs a look at the disk, and the cache can be larger than its
+// limit
 ```
 
 ## nginx-079 — Compile and optimize patterns once, at configuration time
@@ -1479,6 +1859,31 @@ function value_of(setting, vars):
     return run_ops(setting.ops, vars)        // the general loop, as before
 // 31-46x for a value without variables, where the general path allocates 24 bytes
 // callers must not modify the result: it is shared now
+```
+
+## nginx-081 — Build heavyweight artifacts once and share them across scopes
+
+### Generic form
+Before:
+```text
+function read_config(scopes):
+    for s in scopes:
+        s.tls = build_context(s.settings)    // a full copy per scope
+```
+After:
+```text
+function read_config(scopes):            // each scope stands behind its parent
+    built = {}
+    for s in scopes:
+        if s.settings == none and s.parent != none:
+            s.tls = s.parent.tls             // nothing of its own: take the parent's
+            continue
+        key = key_of(s.settings)             // from all settings that go into the context
+        if built[key] == none:
+            built[key] = build_context(s.settings)
+        s.tls = built[key]                   // shared, so nobody may change it later
+// counted, 1,000 scopes: 4 instead of 1,000 contexts built
+// the before version builds from settings that were already merged with the parent's
 ```
 
 ## nginx-082 — Reuse expensive library contexts instead of creating one per operation
@@ -1566,6 +1971,101 @@ function find_encoding(headers):
     return headers.find("accept-encoding", ENCODING_HASH)
 // 11-24x for the hash of 15 bytes, 4 ns saved per call; some compilers fold short literals by themselves
 // both must use the same function and the same seed: impossible with a seed chosen at start-up
+```
+
+## nginx-086 — Honor authoritative TTLs and rotate cached multi-answers
+
+### Generic form
+Before:
+```text
+function resolve(c, name):
+    e = c.map[name]
+    if e == none or e.expires <= now():
+        e = {list: ask(name).addresses, expires: now() + FIXED}
+        c.map[name] = e
+    return e.list[0]                     // everyone goes to the same one
+```
+After:
+```text
+function resolve(c, name):
+    e = c.map[name]
+    if e == none or e.expires <= now():
+        a = ask(name)                    // a.life: what the source itself says
+        e = {list: a.addresses, expires: now() + a.life}
+        c.map[name] = e
+    n = len(e.list)
+    if n == 0:
+        return none
+    return e.list[random_below(n)]       // of a list to try in order: start here and wrap around
+// counted, 4 addresses: the busiest gets 26 instead of 100% of the uses, and a change is seen after
+// at most 60 instead of 300 s
+// put a lower limit on lives of zero
+```
+
+## nginx-087 — Key content variants with a secondary hash and confirm the full key on a match
+
+### Generic form
+Before:
+```text
+function find(c, request):
+    e = c.map[hash_of(request.key)]
+    if e == none:
+        return none
+    if e.varies_by != none:
+        return none                      // answers that depend on a header are not cached
+    return e.body
+```
+After:
+```text
+function find(c, request):
+    e = c.map[hash_of(request.key)]
+    if e == none or e.key != request.key:    // two keys can have the same hash
+        return none
+    if e.varies_by == none:
+        return e.body
+    v = normalize(request.headers[e.varies_by])    // "gzip, br" and "br,gzip" are one variant
+    if e.variant == v:
+        return e.body
+    e = c.map[hash_of([request.key, v])]
+    if e == none or e.key != request.key or e.variant != v:
+        return none                      // the caller fetches and stores it under this second key
+    return e.body
+// counted, 30 pages in 4 variants and a hash with clashes: 76 instead of 0% answered from the
+// cache, never a wrong one
+// limit the variants of a key, clients choose them
+```
+
+## nginx-088 — Cache huge objects as fixed-size slices
+
+### Generic form
+Before:
+```text
+function read_range(c, url, from, to):
+    whole = c.map[url]
+    if whole == none:
+        whole = fetch(url, 0, size_of(url))    // all of it, for a few seconds of a film
+        c.map[url] = whole
+    return slice(whole, from, to)
+```
+After:
+```text
+function read_range(c, url, from, to):   // from..to; empty if from >= to
+    out = []
+    i = floor(from / PIECE)
+    while i * PIECE < to:
+        key = url + "#" + i
+        p = c.map[key]
+        if p == none or p.version != version_of(url):    // never mix pieces of two versions
+            p = {data: fetch(url, i * PIECE, min((i + 1) * PIECE, size_of(url)))}
+            p.version = version_of(url)
+            c.map[key] = p
+        extend(out, slice(p.data, max(from - i * PIECE, 0), min(to - i * PIECE, PIECE)))
+        i += 1
+    return out
+// counted, 50 reads of 300 bytes in the first fifth of 100,000: 12,500 instead of 100,000 bytes
+// fetched
+// every piece is a request and an entry of its own: pieces of a megabyte, and only for objects that
+// are much larger
 ```
 
 ## nginx-089 — Put the common case first, and measure what "common" really is

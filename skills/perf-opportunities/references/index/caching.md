@@ -1,4 +1,4 @@
-# Lens: caching (267 techniques)
+# Lens: caching (262 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -15,7 +15,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-033 | Cache the result of accessors that return a fresh copy on each call | Some language features look like field reads but clone an array every time, such as listing the values of an enum.
 - croaring-031 | Keep the unread rest of the current word in the iterator | When iterating the set bits of a bitmap one call at a time, keep the remaining bits of the current word in the iterator.
 - curl-071 | Pool expensive-to-create resources by destination key and reuse them | Keep finished connections (or any costly handle) in a cache keyed by everything that makes two of them interchangeable, and hand them to later requests with a matching key.
-- curl-072 | Share caches across independent clients in the same process | Let every client in a process consult one DNS cache, connection pool, TLS session cache and policy cache, instead of each warming a private copy.
 - curl-073 | Memoize slow lookups with a TTL; check staleness on hit and sweep off the hot path | Cache lookup results for a bounded lifetime, check only the hit entry's age on access, run full sweeps rarely (per operation, or only once a tracked earliest-expiry time has passed), and cap the entry count…
 - curl-074 | Cache handshake results (TLS sessions) and keep the cache honest | Store session tickets or credential handles per peer and resume them on new connections; evict entries the server rejects, expire them, and hold several when tickets are single-use. (also: H2O)
 - curl-075 | Validate cached entries optimistically and rate-limit expensive liveness checks | Assume a cached connection is alive, recover from the rare failure by retrying on a fresh one, filter on cheap flags first, and run costly probes and prunes at most once per interval, while keeping any check… (also: Varnish)
@@ -26,8 +25,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-085 | Cache the iterator position so sequential enumeration is linear | An API that returns "the next item after X" should remember where the previous call ended instead of walking from the head again. (also: LuaJIT)
 - dolphin-083 | Record a command stream once, replay the compiled result | If the same command list is submitted over and over, interpret it once and record the expensive outputs, such as decoded vertex data and register writes.
 - dolphin-223 | Reuse partial results and skip repeated work by identity | If a composite key is built as base ⊕ extra, store the base part too so a later variant can reuse it without rehashing.
-- duckdb-091 | Cache parsed file metadata, keyed by file identity and validated cheaply | Keep parsed footers, schemas and file stats in a process-wide cache keyed by path. (also: curl)
-- duckdb-092 | Cache expensive-to-build handles, artifacts and learned state across calls | Reflection handles, module imports, database instances, grammar matchers, inverse lookup maps and adaptive tuning state are costly to derive and change rarely.
+- duckdb-092 | Cache expensive-to-build handles, artifacts and learned state across calls | Reflection handles, module imports, database instances, grammar matchers, inverse lookup maps and adaptive tuning state are costly to derive and change rarely. (also: libuv)
 - duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy)
 - duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis)
 - entt-020 | Copy the check value into the index so one load answers the membership test | When an index entry has spare bits, store in it the part of the target record that a lookup must compare.
@@ -70,7 +68,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL, mold, CRoaring)
 - haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the… (also: Folly)
 - haproxy-082 | Cache expensive clock reads and time conversions, refreshed by a cheap key | Take one timestamp per scheduling step and share it, use a nearly free coarse clock as the "has time moved?" key for refreshing costly values, and memoise time conversions per thread, because the same second… (also: Envoy)
-- haproxy-083 | Share expensive-to-rebuild state (TLS sessions) across workers | Put state whose reconstruction is very costly, such as TLS session resumption data, in a cache that all processes or threads can read.
 - highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call.
 - highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index.
 - jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest.
@@ -92,7 +89,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-015 | Traverse subproblems depth-first so they shrink into cache | A divide-and-conquer algorithm can finish one subproblem completely before touching the next instead of sweeping level by level. (also: PFFFT)
 - libdeflate-016 | Skip rebuilding derived tables that are already loaded | If a mode uses fixed tables, build them the first time and set a flag.
 - libdeflate-018 | Reorder steps so one computed statistic serves them all | Look for steps that scan the same data for the same counts.
-- libuv-040 | Resolve optional entry points and load heavyweight libraries once, then keep them | Look up dynamically loaded functions (`GetProcAddress`, `dlsym`, framework bundles) once, under a once-guard, store the pointers, and keep the libraries loaded for the process lifetime.
 - lmdb-015 | Keep the last known oldest reader and rescan only when it blocks progress | The oldest version in use can only move forward.
 - lmdb-018 | Adjust other open iterators after a change instead of making them search again | Keep all iterators of a transaction on a list.
 - lmdb-019 | Read a block's state from its own version stamp instead of searching lists | Give every open transaction a work number above all committed versions, and write it into each block it makes writable.
@@ -134,12 +130,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-068 | Read the clock once per tick and keep preformatted time strings | Values that change slowly but are read constantly (the time, its formatted strings, the timezone offset) should be computed once per event-loop iteration or timer tick. (also: H2O, curl)
 - nginx-069 | Compile configuration into flat executable arrays at startup | Turn declarative configuration (module pipelines, rewrite scripts, log formats, parameter templates) into flat arrays of function pointers with pre-resolved operands, once at load time.
 - nginx-070 | Memoize derived values on the request object, with an explicit opt-out for volatile ones | Resolve names to integer slots at config time. (also: Envoy, Kafka, curl)
-- nginx-071 | Share a cache index across worker processes in shared memory, and serialize outside the lock | Keep cache metadata (keys, validity, size, use counts) in a shared-memory slab zone so every worker sees every hit.
-- nginx-072 | Collapse concurrent misses into one origin fetch (single-flight) | When many requests miss or expire the same key at once, let exactly one fetch from the origin while the others wait or are served the stale copy. (also: Kafka, Pebble, curl)
+- nginx-071 | Share a cache index across worker processes in shared memory, and serialize outside the lock | Keep cache metadata (keys, validity, size, use counts) in a shared-memory slab zone so every worker sees every hit. (also: HAProxy, curl)
 - nginx-073 | Serve stale and refresh in the background | When an entry expires or the origin fails, return the stale copy at once and refresh it off the request path, so client latency and availability do not depend on the origin. (also: Varnish)
 - nginx-074 | Admit entries only after repeated use, and keep useless entries out | Track a cheap per-key counter and store or keep an object only after it has been requested N times.
 - nginx-075 | Cache open descriptors and file metadata | Cache fds and stat results by path, in a tree plus LRU queue.
-- nginx-076 | Revalidate cheaply instead of refetching or reparsing | When a cached item's validity runs out, check whether it changed with a cheap probe (a conditional request, or `stat` of mtime plus inode) before doing the expensive reload.
+- nginx-076 | Revalidate cheaply instead of refetching or reparsing | When a cached item's validity runs out, check whether it changed with a cheap probe (a conditional request, or `stat` of mtime plus inode) before doing the expensive reload. (also: DuckDB, curl)
 - nginx-077 | Run cache maintenance in a background process with watermarks and a time budget | Expiry and size enforcement belong in a separate helper, not the request path.
 - nginx-078 | Start serving cold and rebuild the index in the background from metadata only | After a restart, do not block startup on scanning millions of cache entries.
 - nginx-079 | Compile and optimize patterns once, at configuration time | Pay regex analysis ("study") and JIT compilation once when configuration loads, never per match. (also: Envoy)

@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (127 cards)
+# Before/after examples for pcsx2 cards (130 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -1347,6 +1347,36 @@ function write_vertices(out, src):           // 16 bytes each: what this drawing
 // check the size of the struct: padding can take back what a removed field saved
 ```
 
+## pcsx2-141 — Keep state objects alive across calls so unchanged fields stay unchanged
+
+### Generic form
+Before:
+```text
+function draw(g, d):
+    s = {blend: 0, depth: 0, scissor: 0, texture: 0}
+    s.blend = d.blend
+    if d.has_texture:
+        s.texture = d.texture            // without one it seems to change to 0, and back again
+    if not same(s, g.applied):
+        upload(g, s)
+        g.applied = s
+```
+After:
+```text
+function draw(g, d):                     // g.state lives as long as g
+    changed = g.state.blend != d.blend
+    g.state.blend = d.blend
+    if d.has_texture and g.state.texture != d.texture:
+        g.state.texture = d.texture      // otherwise it is not looked at and may stay as it was
+        changed = true
+    if changed or not g.uploaded:
+        upload(g, g.state)
+        g.uploaded = true
+// counted, half of the draws without a texture: 222 instead of 2,581 uploads
+// a field that is not used by a draw must really not be used, also not by a debug view; clear the
+// state after a device reset
+```
+
 ## pcsx2-142 — Cache decompressed chunks with a size-bounded LRU
 
 ### Generic form
@@ -1663,6 +1693,32 @@ function find(keys, key):
     return none
 // 1.3-1.65x over 16 lanes per step when the predictor learns where the hit is
 // if it moves unpredictably between the first two, 0.8-1.1x
+```
+
+## pcsx2-178 — Inline small helpers so duplicate checks merge
+
+### Generic form
+Before:
+```text
+function find_or_none(t, key):
+    for i in 0..len(t.keys):
+        if t.keys[i] == key:
+            return i
+    return none
+function get(t, key):
+    if find_or_none(t, key) == none:
+        add(t, key)
+    return t.values[find_or_none(t, key)]    // searched twice, tested twice
+```
+After:
+```text
+function get(t, key):                    // the search stands in the caller, or is inlined
+    for i in 0..len(t.keys):
+        if t.keys[i] == key:
+            return t.values[i]
+    return t.values[add(t, key)]         // add returns the place of the new entry
+// counted: 46,235 instead of 92,500 comparisons
+// a small helper that is inlined gives the same without writing the search twice
 ```
 
 ## pcsx2-181 — Memoize expensive derived bitmaps by their input key
@@ -2177,6 +2233,36 @@ function copy_rows(dst, dst_stride, src, src_stride, width, rows):
     for y in 0..rows: copy(dst, y * dst_stride, src, y * src_stride, width)
 // 8x with 16-byte rows, 2x with 256-byte rows, a tie from about 1 KB per row
 // loses for spans of 2 MB and more on the Windows C library: 0.45-0.6x of 4 KB row copies
+```
+
+## pcsx2-241 — Reschedule a periodic event only while something consumes it
+
+### Generic form
+Before:
+```text
+function on_event(m, channel):
+    if channel.active:
+        move_block(channel)
+    schedule(m, on_event, channel, m.time + SHORT)    // nobody listens, and it still comes back
+```
+After:
+```text
+function on_event(m, channel):
+    channel.armed = false
+    if channel.active:
+        move_block(channel)
+    if channel.active:                   // may have ended with this block
+        arm(m, channel)
+function set_active(m, channel, active):
+    channel.active = active
+    if active:
+        arm(m, channel)
+function arm(m, channel):
+    if not channel.armed:                // off and on again must not make two chains of events
+        channel.armed = true
+        schedule(m, on_event, channel, m.time + SHORT)
+// counted, active for 4% of the time: 200 instead of 4,999 events for the same 200 blocks
+// if the first block has to come at a fixed beat, compute that time in arm
 ```
 
 ## pcsx2-245 — Preload a block's operands into free registers at entry

@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (53 cards)
+# Before/after examples for seastar cards (54 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -621,6 +621,36 @@ function close(q):
         q.spare = none
 // counted, a queue that is filled and emptied 1,000 times: 1 allocation instead of 1,000, at most
 // one chunk kept
+```
+
+## seastar-065 — Let caches use all free memory and evict on allocator pressure
+
+### Generic form
+Before:
+```text
+function insert(c, key, value):
+    if c.size + size_of(value) > FIXED_LIMIT:    // memory next door may be free, or used up
+        evict(c, size_of(value))
+    add_entry(c, key, value)
+```
+After:
+```text
+function insert(c, key, value):
+    add_entry(c, key, value)             // may use all that nobody else needs
+function allocate(heap, n):
+    if heap.free - n < LOW:
+        want = HIGH - (heap.free - n)    // more than this one needs, so it stays rare
+        for r in heap.reclaimers:        // asked in turn: caches, spare buffers
+            if want <= 0:
+                break
+            want -= r.give_back(want)    // says how much it really gave; must not allocate
+    if heap.free < n:
+        return none
+    heap.free -= n
+    return take_memory(heap, n)
+// simulated, others need most of the memory for a fifth of the time: 419 instead of 764 misses per
+// 1,000, and 0 instead of 8 requests of the others fail
+// memory that is shared with other programs of the machine needs a signal from the system instead
 ```
 
 ## seastar-067 — Take one snapshot for many readers, and rebuild metadata only when dirty

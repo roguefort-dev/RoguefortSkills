@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (137 cards)
+# Before/after examples for redis cards (143 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -785,6 +785,30 @@ function after_remove(t):                    // shrink at 1/16 full, far below t
 // a table that shrank for good keeps up to 8 times the memory until it is nearly empty
 ```
 
+## redis-031 — Chunk long operations and service the event loop between chunks
+
+### Generic form
+Before:
+```text
+function load_all(s, items):
+    for x in items:
+        add_item(s, x)                   // for seconds nobody else is served
+```
+After:
+```text
+function load_all(s, items):
+    n = 0
+    for x in items:
+        add_item(s, x)
+        n += 1
+        if n % 1024 == 0 and now() - s.served >= 50:    // the clock is read only now and then
+            s.served = now()
+            serve_waiting(s, LOADING)    // answers "loading"; must not touch what is half built
+// simulated, 100,000 items of 0.1 ms: others wait at most 102 instead of 10,000 ms, for 97 looks at
+// them
+// requests that come in between must not start the same work again, or change what it reads
+```
+
 ## redis-032 — Amortize expensive checks: test every N iterations or after a threshold delta
 
 ### Generic form
@@ -874,6 +898,31 @@ function before_command(db):
             return
 // 100,000 items over the limit, 500 per call: longest pause 250-350x shorter
 // the limit stays exceeded for a while: decide what writes may do until then
+```
+
+## redis-037 — Stream accumulated deltas to the background worker continuously
+
+### Generic form
+Before:
+```text
+function finish_snapshot(child, changes):
+    wait_for_child(child)
+    write(child.file, changes)           // all that came in the meantime, while clients wait
+    rename_file(child)
+```
+After:
+```text
+function on_tick(child, changes):        // while the child is writing
+    n = write_some(child.pipe, changes)  // takes what fits, never waits
+    drop_first(changes, n)
+function finish_snapshot(child, changes):
+    stop_reading(child)                  // the child stops, writes what it has read, and ends
+    wait_for_child(child)
+    write(child.file, changes)           // what the child did not take
+    rename_file(child)
+// simulated: at most 45 instead of 4,977 changes left to write while clients wait
+// if changes come faster than the child can take them, the rest grows again: repeat the round, or
+// slow the clients
 ```
 
 ## redis-038 — Run the cheap, decisive check first and exit early
@@ -1019,6 +1068,36 @@ for m in set.members():                      // any order gives the same sum
     digest = wrapping_add(digest, hash(m))
 // 7.5-8x for 100 members, 14x for 10,000
 // only when the combining step is commutative and associative (floating-point sums are not)
+```
+
+## redis-045 — Defer initialization and representation upgrades until something needs them
+
+### Generic form
+Before:
+```text
+function new_set():
+    return {table: new_hash_table()}
+function add(s, x):
+    s.table[x] = true
+```
+After:
+```text
+function new_set():
+    return {small: [], table: none}
+function add(s, x):
+    if s.table == none:
+        if contains(s.small, x):
+            return
+        if len(s.small) < FEW:
+            append(s.small, x)
+            return
+        s.table = new_hash_table()       // from now on, also if it shrinks again
+        for y in s.small:
+            s.table[y] = true
+        s.small = none
+    s.table[x] = true
+// counted, 90% of 1,000 sets with at most 5 entries: 100 instead of 1,000 hash tables
+// keep FEW so low that a search in the list is as fast as in the table, about 8 to 16 short entries
 ```
 
 ## redis-046 — Push filters into the iterator so rejects are never materialized
@@ -2278,6 +2357,79 @@ m0 = hamming128_enc_gentab[s0];
 m1 = hamming128_enc_gentab[s1];
 ```
 
+## redis-112 — Bound any cache keyed by client-controlled content
+
+### Generic form
+Before:
+```text
+function get_script(c, text):
+    s = c.map[text]
+    if s == none:
+        s = compile(text)
+        c.map[text] = s                  // a client that puts values into the text fills the memory
+    return s
+```
+After:
+```text
+function get_script(c, text, pinned):
+    s = c.map[text]
+    if s == none:
+        s = compile(text)
+        c.map[text] = s
+        if not pinned:
+            if c.list.count >= MAX_KEPT:
+                old = pop_back(c.list)   // compiling it again is the price
+                remove_key(c.map, old.text)
+            push_front(c.list, s)        // the links are inside of s
+            s.in_list = true
+    else if s.in_list and pinned:
+        unlink(c.list, s)
+        s.in_list = false
+    else if s.in_list:
+        move_to_front(c.list, s)
+    return s
+// counted, half of 20,000 texts new each time: 52 instead of 10,192 scripts kept, and 1,683 more
+// compilations
+// a script that is running must not be freed; bound the bytes too, if texts can be large
+```
+
+## redis-113 — Let clients cache reads, and push one-shot invalidations from the server
+
+### Generic form
+Before:
+```text
+function client_get(client, server, key):
+    return server.data[key]              // a round trip for each read
+function set(server, key, value):
+    server.data[key] = value
+```
+After:
+```text
+function client_get(client, server, key):    // client.local needs a limit too
+    v = client.local[key]
+    if v == none:
+        client.local[key] = PENDING      // before the request: see on_invalidate
+        v = request(server, client, key)
+        if client.local[key] == PENDING:
+            client.local[key] = v
+    if v == PENDING:
+        v = request(server, client, key)
+    return v
+function on_invalidate(client, key):     // also removes PENDING: that answer may be old already
+    remove_key(client.local, key)
+function serve_get(server, client, key):
+    server.readers[key] = add_to_set(server.readers[key], client)
+    return server.data[key]
+function set(server, key, value):
+    server.data[key] = value
+    for client in take_all(server.readers, key):    // told once, until it reads the key again
+        send_invalidate(client, key)     // lost connection: the client drops all it has
+// counted, 5% writes, 100 keys: 998 instead of 9,500 messages for the reads
+// replies and invalidations of a client must arrive in the order in which they were sent; a read
+// can be old by the time the message is under way; keys that change more often than they are read
+// only cost
+```
+
 ## redis-114 — Replace general-purpose formatting and parsing with specialised number routines
 
 ### Generic form
@@ -3352,6 +3504,39 @@ function before_sleep(server):               // once per loop turn, before the l
     clear(server.replies)
 // counted: 43 syncs for 219 commands, 5 per loop turn on average
 // a lone command gains nothing; readers may see a change that is not on disk yet
+```
+
+## redis-176 — Make durability tunable, and keep fsync off the critical thread
+
+### Generic form
+Before:
+```text
+function append_command(s, command):
+    write(s.log, command)
+    sync(s.log)                          // the only thread waits for the disk each time
+```
+After:
+```text
+function append_command(s, command):
+    append(s.out, command)               // written before any answer leaves
+function before_answers(s):              // once for each round of the event loop
+    if len(s.out) > 0:
+        write_all(s.log, s.out)
+        s.out = []
+        s.dirty = true
+    if s.level == ALWAYS and s.dirty:
+        sync(s.log)
+        s.dirty = false
+    if s.level == EACH_SECOND and s.dirty and now() - s.last >= 1000 and not s.helper.busy:
+        s.dirty = false
+        s.last = now()
+        s.helper.busy = true             // the helper clears it
+        in_background(sync_and_clear, s)
+// counted, 4 commands in a round: 1,334 instead of 5,336 syncs with the full guarantee, 4 with the
+// level "each second", where at most 1,029 ms are not safe yet
+// timed: a sync takes about 2,000 us, a write without one 2, with a helper that syncs 2.8
+// writing can still wait while the helper syncs the same file; when the helper is late by more than
+// a second, wait for it
 ```
 
 ## redis-178 — Don't dirty shared pages while a fork snapshot is running

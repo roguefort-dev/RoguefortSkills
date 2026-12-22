@@ -1,4 +1,4 @@
-# Lens: storage-engine (172 techniques)
+# Lens: storage-engine (171 techniques)
 
 Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery.
 
@@ -14,7 +14,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-118 | Immutable metadata images updated by deltas with structural sharing | Publish cluster metadata as an immutable image; apply each batch of changes as a delta that reuses every unchanged sub-object by reference; let consumers react only to what the delta says changed.
 - kafka-119 | Multi-version (timeline) in-memory state with cheap rollback, bounded by snapshot cuts | Let each in-memory element record the epoch that created it, keep overwritten values per snapshot tier, read committed state at an old epoch while writing the current one, and revert to a committed epoch in…
 - kafka-120 | Bound replay with periodic snapshots, triggered by bytes and age | Make restart and failover cost O(snapshot + tail) instead of O(history): write snapshots after N bytes or T time of new records, retain only what is needed, and cap batch sizes so snapshot points can fall… (also: NATS)
-- kafka-121 | Make startup proportional to unsafe work: bounded, parallel and lazy recovery | On restart, revalidate only what was written after the last durable point, skip validation after a clean shutdown, parallelize remaining work across disks, and open per-file resources lazily on first use.
+- kafka-121 | Make startup proportional to unsafe work: bounded, parallel and lazy recovery | On restart, revalidate only what was written after the last durable point, skip validation after a clean shutdown, parallelize remaining work across disks, and open per-file resources lazily on first use. (also: NATS)
 - kafka-122 | Rebuild derived state from the cheapest valid source, not by full history replay | Restore derived state (producer state, caches, state stores) from snapshots or local checkpoints, skip history that cannot affect it, and when replay is unavoidable, start where retention makes older data…
 - kafka-123 | Shut down in time proportional to the slowest component, not the sum | Signal every worker before waiting on any, wake blocked threads with a sentinel instead of letting timeouts expire, and do not materialize lazy resources just to close them.
 - kafka-124 | Request, cache and refresh only the metadata you actually use | Scope metadata requests to the topics or IDs in use, expire idle entries, cache slow-changing routing data client-side and correct it from errors or piggybacked hints instead of re-fetching before each…
@@ -65,7 +65,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-158 | Size segments from the cost of whole-segment operations | Choose segment size from what you do to whole segments (load, compact, encrypt, delete) and from the configured data size, not as one global constant.
 - nats-159 | Represent deletions and sequence gaps as metadata, not records | Advance counters for the common FIFO delete, record interior deletes in a set, and consume sequence numbers or whole ranges with one metadata update or one tombstone instead of one record each.
 - nats-161 | Narrow store accessors that read only what the caller needs | Add purpose-built read calls (subject for a sequence, last sequence for a key, previous live record) instead of loading and copying whole records to extract one field.
-- nats-162 | Recover only what is needed, in one pass, in parallel | At startup, skip rebuilds that nothing uses yet, fuse rebuilds that read the same log into one scan, and recover independent units on a bounded worker pool.
 - nats-163 | Open file descriptors lazily and close idle ones | Open a segment's descriptor only when writing, close it once the segment is no longer the tail or has been idle, and write small state files whole instead of keeping them open.
 - nginx-141 | Publish files atomically by writing a temp file next to the target and renaming | Write the new content to a temporary file, then `rename()` it over the final name, so readers see either the old or the new file, never a partial one.
 - nginx-142 | Carry warm state across reloads and binary upgrades instead of rebuilding cold | A configuration reload or binary upgrade creates a new process generation.

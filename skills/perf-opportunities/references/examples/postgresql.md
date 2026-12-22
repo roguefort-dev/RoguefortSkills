@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (100 cards)
+# Before/after examples for postgresql cards (108 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -407,6 +407,37 @@ function sum_two(rows, at):              // at: scratch list of positions
 // the positions point into the row: use them before its page is given back
 ```
 
+## postgresql-036 — Process a page of items per call, lock and check
+
+### Generic form
+Before:
+```text
+function scan_page(t, page):
+    out = []
+    i = 0
+    while true:
+        lock_shared(page.lock)           // for each row: lock, find the place, unlock
+        row = next_visible(page, i)
+        unlock_shared(page.lock)
+        if row == none:
+            return out
+        append(out, row.value)
+        i = row.index + 1
+```
+After:
+```text
+function scan_page(t, page):
+    out = []
+    lock_shared(page.lock)
+    for row in page.rows:
+        if is_visible(row):
+            append(out, row.value)       // copies: the page may change after the unlock
+    unlock_shared(page.lock)
+    return out                           // a reader that wants one row should not take this way
+// counted, pages of up to 99 rows: 100 instead of 3,582 times the lock is taken
+// the page must be kept in memory by a pin as long as the rows are not copied
+```
+
 ## postgresql-037 — Build hash joins that obey a memory budget and survive bad estimates
 
 ### Generic form
@@ -542,6 +573,33 @@ fn call(target, request, no_early_calls) {  // the flag comes from the result's 
   early_calls = make_queue_for(shared)
   return {result: shared, early_calls: early_calls}
 }
+```
+
+## postgresql-042 — Bypass the general engine with a dedicated path for fixed simple operations
+
+### Generic form
+Before:
+```text
+function add_order(db, order):
+    r = run_query(db, "select 1 from customers where id = ?", order.customer)
+    if len(r) == 0:                      // plan, snapshot, executor: for one lookup
+        return ERROR
+    insert(db.orders, order)
+    return OK
+```
+After:
+```text
+function add_order(db, order):
+    index = db.customer_index
+    if index.special:                    // own operators, partitions, rights: the general way
+        return add_order_general(db, order)
+    if not index_contains(index, order.customer):    // must see and lock what the query would
+        return ERROR
+    insert(db.orders, order)
+    return OK
+// timed, a small expression over rows: its own loop is 16 to 17x faster than the general tree walk,
+// but only 1.2 to 1.5x faster than general code that works on batches
+// the special path has to keep all rules of the general one: rights, isolation, conversions
 ```
 
 ## postgresql-053 — Change schemas in metadata instead of rewriting data
@@ -1338,6 +1396,34 @@ function first_capacity(t, estimate):    // an estimate can be wrong by a factor
 // counted, entries of 1 to 40 bytes: at most 1.00x the budget in use instead of 2.23x
 ```
 
+## postgresql-102 — Cache derived metadata on the long-lived descriptor
+
+### Generic form
+Before:
+```text
+function insert_row(t, row):
+    for i in list_indexes(t):                // the catalogue is searched for each row
+        f = find_function(i.type, "insert")
+        call(f, i, row)
+```
+After:
+```text
+function describe(t):
+    if t.indexes == none:
+        list = []
+        for i in list_indexes(t):
+            append(list, {index: i, insert: find_function(i.type, "insert")})
+        t.indexes = list
+    return t.indexes
+function insert_row(t, row):
+    for x in describe(t):
+        call(x.insert, x.index, row)
+function on_definition_change(t):            // every session has to be told
+    t.indexes = none
+// counted, 500 rows into a table with 3 indexes: 7 instead of 1,750 lookups in the catalogue
+// one way to change a definition that does not call on_definition_change gives wrong results
+```
+
 ## postgresql-103 — Resolve once per query or call site, reuse for every row
 
 ### Generic form
@@ -1384,6 +1470,36 @@ function resolve(op, left, right):
             return f
     return none                              // a miss is not remembered
 // 3.6x when the match is in the 4th schema, about even when it is in the 1st
+```
+
+## postgresql-108 — Cache plans, with a one-shot path and cheap revalidation
+
+### Generic form
+Before:
+```text
+function execute(s, text, values, once):
+    p = s.plans[text]
+    if p == none:
+        p = plan(text)
+        s.plans[text] = copy_plan(p)         // also for a text that never comes again
+    else if catalogue_version() != p.version:
+        p = plan(text)
+        s.plans[text] = copy_plan(p)
+    return run(p, values)
+```
+After:
+```text
+function execute(s, text, values, once):
+    if once:
+        return run(plan(text), values)       // no copy, no entry
+    p = s.plans[text]
+    if p == none or (not p.fixed and catalogue_version() != p.version):
+        p = plan(text)                       // p.fixed: a kind of statement that cannot go stale
+        s.plans[text] = p                    // kept as it is, without a copy
+    return run(p, values)
+// counted, 1,000 statements, half of them run once: 0 instead of 516 copies, 4 instead of 504 plans
+// kept, 248 instead of 496 checks of the version
+// a kept plan can be much worse than one made for the actual values
 ```
 
 ## postgresql-109 — Memoize repeated parameterized subcomputations under a memory budget
@@ -1491,6 +1607,28 @@ function lookup_2_ints(cache, a, b):         // one such function per arity and 
 // 2.3-2.5x per hit for two integer keys and 1,024 entries; more code to load, so only for proven hot caches
 ```
 
+## postgresql-114 — Accept bounded staleness, and refresh only when stale data says to act
+
+### Generic form
+Before:
+```text
+function has_room(s, n):
+    lock(s.lock)                         // each writer, for each record
+    free = s.size - (s.written - s.freed)
+    unlock(s.lock)
+    return free >= n
+```
+After:
+```text
+function has_room(my, s, n):             // my.written: exact, only this writer changes it
+    if s.size - (my.written - my.freed_seen) >= n:
+        return true                      // freed only grows: an old value is on the safe side
+    my.freed_seen = load(s.freed)        // it looks full: now it is worth a fresh look
+    return s.size - (my.written - my.freed_seen) >= n
+// counted: 9 instead of 10,000 looks at the shared value
+// only for values that move in one direction, or where a wrong yes is found out later; one writer
+```
+
 ## postgresql-115 — Collapse redundant lookups inside one operation
 
 ### Generic form
@@ -1540,6 +1678,68 @@ function changed_rows(rows, bits):
     return n
 // 2.4-2.7x for a list of 2, 6-6.8x for a list of 50. The list must not change while this runs
 // bits needs a word for every possible table number, else check the range first
+```
+
+## postgresql-117 — Persist a snapshot of hot cache entries for warm starts
+
+### Generic form
+Before:
+```text
+function start_process(p):
+    for name in CORE_NAMES:
+        p.cache[name] = look_up(name)        // hundreds of lookups for each new process
+```
+After:
+```text
+function start_process(p):
+    f = read_file("cache.init")              // none if it is missing or damaged
+    if f != none and f.version == VERSION:
+        p.cache = f.entries
+        return
+    seen = change_count()
+    for name in CORE_NAMES:
+        p.cache[name] = look_up(name)
+    lock(FILE)
+    if change_count() == seen:               // else somebody changed a definition meanwhile
+        write_and_rename("cache.init", {version: VERSION, entries: p.cache})
+    unlock(FILE)
+function change_definition(name, value):
+    lock(FILE)
+    store_definition(name, value)            // also counts the change
+    delete_file("cache.init")
+    unlock(FILE)
+// counted: one read instead of a lookup per entry, for every process after the first
+// 3,000 random schedules: no stale file stays behind; a process that is already running needs its
+// own notice of the change
+```
+
+## postgresql-118 — Carry hot reference data with the object that needs it
+
+### Generic form
+Before:
+```text
+function is_visible(snapshot, id):
+    if id >= snapshot.end:
+        return false
+    parent = lookup_parent(id)           // shared table, perhaps on disk, for each row
+    return not contains(snapshot.running, parent)
+```
+After:
+```text
+function take_snapshot(shared):
+    s = {end: shared.next, running: copy_of(shared.running), children: none}
+    if shared.child_count <= MAX_CHILDREN:
+        s.children = copy_of(shared.children)    // ids of the running parts, taken together
+    return s
+function is_visible(snapshot, id):
+    if id >= snapshot.end:
+        return false
+    if snapshot.children != none:
+        return not contains(snapshot.running, id) and not contains(snapshot.children, id)
+    return not contains(snapshot.running, lookup_parent(id))    // too many: as before
+// counted, half of the snapshots small enough to carry the list: 5,711 instead of 11,377 lookups in
+// the shared table
+// the object grows with the list, so it needs the limit and the old way as a fallback
 ```
 
 ## postgresql-123 — Remove branches from tiny hot code: dead checks, dummy targets, branchless arithmetic
@@ -2442,6 +2642,36 @@ function read_page(log, at):
     return head + zeros(high - low) + tail
 // 2.3-2.5x with 60% free, and 2.5 times fewer bytes; 1.1x with 10% free (copying in memory only)
 // check low <= high <= PAGE when reading. A fast codec for the rest saves more, for more time
+```
+
+## postgresql-201 — Keep short-lived durable state in the log, and defer or drop fsyncs that crash handling already covers
+
+### Generic form
+Before:
+```text
+function prepare(s, x):
+    write_file(s, x.id, x.state)
+    sync_file(s, x.id)                   // a file that lives for a few milliseconds
+function finish(s, x):
+    delete_file(s, x.id)
+```
+After:
+```text
+function prepare(s, x):
+    x.at = append_and_sync(s.log, [PREPARED, x.id, x.state])    // shares the sync with others
+    s.open[x.id] = x
+function finish(s, x):
+    append_and_sync(s.log, [FINISHED, x.id])
+    remove_key(s.open, x.id)
+function checkpoint(s):                  // the log before this point will be thrown away
+    for id, x in s.open:
+        write_file(s, id, x.state)       // only those that are still open
+        sync_file(s, id)
+        x.in_file = true                 // finish has to delete this file later
+// counted, 2,000 short transactions and 10 checkpoints: 3 instead of 2,000 files made and synced,
+// for 4,000 log records that share their syncs
+// timed: a file of its own 4,300 to 4,600 us, a record in the log with a sync 2,000 alone and 0.1
+// to 6 in a batch
 ```
 
 ## postgresql-205 — Keep a tiny per-page summary bitmap and skip pages it proves clean

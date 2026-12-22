@@ -1,4 +1,4 @@
-# Flycast — technique cards (125)
+# Flycast — technique cards (124)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -905,14 +905,6 @@ Why it is faster: —
 Applies elsewhere: video pipelines that drop late frames, input queues that coalesce mouse moves, mailbox-style channels.
 Watch out: —
 Seen in Flycast: `PvrMessageQueue::enqueue` already deduplicated Render, RenderFramebuffer and Stop messages. It now also caps the queue at `MAX_QUEUE_DEPTH = 4` by erasing the oldest `Present`. `rend_term_renderer` drains the queue before teardown. f6f5927e1 2026-05 “pvr: bound render-message queue and drain it on renderer term to fix libretro audio drift (#2322)”
-
-### flycast-200 — Schedule polling only when the device exists, and poll less often
-Lens: laziness · Source: Flycast
-Principle: A periodic poll event on the emulated timeline costs time even when nothing listens. Register it only when the device is configured, and use the slowest interval the protocol tolerates.
-Why it is faster: —
-Applies elsewhere: lazily started watchers, adaptive polling intervals in mobile sync, interrupt coalescing in NIC drivers.
-Watch out: —
-Seen in Flycast: The broadband adapter's receive poll went from `SH4_MAIN_CLOCK / 10000` (100 µs) to `1_sh4ms`. `bba_Init()` now runs only if `config::EmulateBBA` is set on a console or Atomiswave, so other games schedule no poll event. 5543a95c4 2026-10 “bba: start polling only when needed. Increase poll interval to 1 ms”
 
 ### flycast-201 — Send as soon as data arrives, and replace timer polling with posted work
 Lens: io · Source: Flycast

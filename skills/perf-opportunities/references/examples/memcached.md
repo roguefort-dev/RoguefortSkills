@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (57 cards)
+# Before/after examples for memcached cards (63 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -134,6 +134,38 @@ function get(item, options):
     return result
 // 1.35x on one thread with 95% plain reads; more when threads compete for the same item
 // an option missing from MUTATING would change the item without the lock
+```
+
+## memcached-014 — Collect work from all ready sources in one loop pass, then submit once per destination
+
+### Generic form
+Before:
+```text
+function loop_pass(l):
+    for c in ready_clients(l):
+        for r in read_requests(c):
+            send(backend_of(r), r)       // a call for each request
+```
+After:
+```text
+function loop_pass(l):
+    used = []
+    for c in ready_clients(l):
+        for r in read_requests(c):
+            b = backend_of(r)
+            if len(b.out) == 0:
+                append(used, b)
+            append(b.out, r)
+            if len(b.out) >= MAX_BATCH:
+                send_all(b, b.out)
+                b.out = []               // b may come into the list twice: harmless
+    for b in used:
+        if len(b.out) > 0:
+            send_all(b, b.out)
+            b.out = []
+// counted, up to 30 ready clients and 3 backends: 1,204 instead of 6,513 calls; timed, 1.5 to 13
+// messages in a call bring 1.4 to 10x less work
+// answers of one client must keep their order across backends
 ```
 
 ## memcached-018 — Record hot-path side effects in a lossy per-thread buffer and replay them in bulk
@@ -627,6 +659,152 @@ function find_victim(list):
     return none                              // the caller fails or goes over its limit a little
 // 200x or more per search with 1,000 pinned items at the tail in random memory, nothing without them
 // differs: may return none although a free item exists further up
+```
+
+## memcached-061 — Keep eviction from getting stuck on pinned or leaked entries
+
+### Generic form
+Before:
+```text
+function find_victim(list):
+    e = list.tail
+    for i in 0..TRIES:
+        if e == none:
+            return none
+        if e.references == 0:
+            return e
+        e = e.previous                   // the same few entries in use, on each call
+    return none                          // out of memory, although the rest is free
+```
+After:
+```text
+function find_victim(list):              // move_to_head counts as a use for the order only
+    e = list.tail
+    tries = TRIES
+    moves = MANY                         // far more than TRIES
+    while e != none and tries > 0 and moves > 0:
+        next = e.previous
+        if e.references == 0:
+            return e
+        if now() - e.used >= REPAIR_AGE and REPAIR:    // hours: a reference that was lost
+            report_leak(e)
+            e.references = 0
+            return e
+        move_to_head(list, e)            // out of the way of the next search
+        moves -= 1
+        e = next
+    return none
+// counted, the 50 oldest of 1,000 entries in use: 0 instead of 100 of 100 requests for room fail
+// taking a reference that is still used corrupts memory: a very long age, a message, and off by
+// default
+```
+
+## memcached-062 — Keep short-lived entries in their own unpromoted list
+
+### Generic form
+Before:
+```text
+function store(c, e):
+    push_front(c.hot, e)                 // travels through all lists, though it dies in a minute
+function make_room(c):
+    return evict_from(c.cold)
+```
+After:
+```text
+function store(c, e):
+    if e.expires - now() <= SHORT:
+        push_front(c.temporary, e)       // never moved, never promoted
+    else:
+        push_front(c.hot, e)
+function make_room(c):
+    n = 0
+    while c.temporary.tail != none and c.temporary.tail.expires <= now():
+        n += free_entry(c.temporary, c.temporary.tail)
+    if n > 0:
+        return n
+    return evict_from(c.cold)
+// simulated, 60% of the entries live for 50 steps: 7,749 instead of 19,799 moves between lists,
+// 1000 instead of 428 of 1,000 places hold something alive
+// the list is in order of storing, so one long life at its end holds the others back: keep SHORT
+// small
+```
+
+## memcached-063 — Size recency segments by idle age, not only by fixed percentages
+
+### Generic form
+Before:
+```text
+function balance(c):
+    while c.warm.count > c.total * 40 / 100:
+        move_tail(c.warm, c.cold)        // the share is held even if nobody asks for them
+```
+After:
+```text
+function balance(c):
+    cold_age = 0
+    if c.cold.tail != none:
+        cold_age = now() - c.cold.tail.used
+    while c.warm.count > 0:
+        idle = now() - c.warm.tail.used
+        if c.warm.count <= c.total * 40 / 100 and idle <= cold_age * FACTOR:
+            break
+        move_tail(c.warm, c.cold)
+// simulated, 1,000 entries, 380 popular keys fall out of use and a loop over 800 others begins: 0
+// instead of 1000 misses per 1,000 afterwards
+// the ages need a clock that is fine enough
+```
+
+## memcached-064 — Promote from a slower tier only for proven-hot entries, and only a sample of them
+
+### Generic form
+Before:
+```text
+function on_read_from_disk(m, e, data):
+    store_in_memory(m, e, data)          // each single read pushes something out
+```
+After:
+```text
+function on_read_from_disk(m, e, data):  // after the answer went out
+    if not e.linked or e.hits < 2 or now() - e.used > RECENT:
+        return
+    m.count += 1
+    if m.count % RATE != 0:
+        return
+    if try_lock(e.lock):                 // busy: another read will bring the chance again
+        if e.linked:
+            store_in_memory(m, e, data)
+        unlock(e.lock)
+// counted, half of 10,000 reads for entries that are read only once: 801 instead of 10,000 copies
+// into memory, none of them for those
+// with a high RATE a new popular entry stays on the disk for longer
+```
+
+## memcached-065 — Keep the cache warm across restarts with a file-backed arena and one-pass pointer fixup
+
+### Generic form
+Before:
+```text
+function start(m):
+    m.index = {}                         // empty: every request goes to the store behind it
+```
+After:
+```text
+function start(m, saved):                // saved: the arena in a file in memory, mapped again
+    m.index = {}
+    if saved == none or saved.version != VERSION or not saved.closed:
+        return                           // other layout, or not shut down in order: start empty
+    saved.closed = false
+    delta = m.base - saved.base          // the new address minus the old one
+    saved.base = m.base
+    for item in saved.items:             // one pass here instead of a sum on each access
+        if item.next != 0:
+            item.next += delta
+        if item.linked:
+            m.index[item.key] = item
+// modelled: all 43 linked entries answer after the restart instead of none, for one pass over the
+// arena
+// set closed only when the program ends in order; clear pages that are used again, the file is not
+// zeroed
 ```
 
 ## memcached-073 — Put wide fields on their natural alignment

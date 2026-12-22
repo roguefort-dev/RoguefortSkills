@@ -1,4 +1,4 @@
-# Mesen2 — technique cards (117)
+# Mesen2 — technique cards (115)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
 
@@ -410,14 +410,6 @@ Applies elsewhere: `DocumentFragment` in the DOM, `beginUpdate`/`endUpdate` on l
 Watch out: —
 Seen in Mesen2: A new `MesenList<T>` provides `Replace(items)`, which raises one cached Reset event. The breakpoint, call stack, watch, label, event and cheat lists use it in place of `Clear()` followed by `AddRange()`. `TooltipEntries` now raises Reset only when an entry is added, not when an existing entry's value changes. `StateGrid` builds `ColumnDefinitions`, `RowDefinitions` and a list of children before assigning them. `LabelManager.DeleteLabels` deletes each label with refresh turned off and then calls `ProcessLabelUpdate()` once. 6f23f68b 2022-06 “Debugger: Improve debugger window startup speed” · c6aa9354 2022-01 “Tooltips: Fixed performance issues when updating entries...” · 68d2447f 2022-07 “UI: Small tweaks to startup code...” · ca96b5eb 2022-03 “...Fixed performance issue when deleting labels”
 
-### mesen2-076 — Build expensive parts on first view, validate on selection
-Lens: laziness · Source: Mesen2
-Principle: Don't construct every tab's model, load every list or test every option when a window opens. Create each part when it first becomes visible, run data loads after the window shows, and run costly per-item checks only for the item the user picks. Open time then depends on what the user sees, not on everything the window could show.
-Why it is faster: —
-Applies elsewhere: lazy-loaded route components in SPAs, settings screens that build panes on demand, font pickers that rasterize previews only for visible rows.
-Watch out: —
-Seen in Mesen2: `ConfigViewModel` used to construct all of the Audio, Video, Emulation, NES, SNES and Game Boy view models. `SelectTab` now creates each one with `??=` when its tab is selected. The debugger's list view models no longer load data in their constructors, and `DebuggerWindowViewModel.Init()` runs those loads later. The font options list used to construct a `Typeface` for every installed font to check `IsFixedPitch`. It now lists all fonts and validates only the selected one. 5db85ae1 2021-05 “Tweak icons, menus, config dialog performance” · 6f23f68b 2022-06 “Debugger: Improve debugger window startup speed” · 7b6c0741 2022-08 “Debugger: Improve debug settings dialog startup performance...”
-
 ### mesen2-077 — Overlap startup I/O and skip unchanged extraction
 Lens: concurrency · Source: Mesen2
 Principle: At startup, run independent work in parallel, for example parsing config on a worker while the main thread unpacks native libraries. Skip an unpack when the target file's size and timestamp already match, and load only the styles the first window needs. Time to first window then becomes the longest single task instead of the sum of all of them.
@@ -483,12 +475,12 @@ Watch out: —
 Seen in Mesen2: The NES, SNES, Game Boy and PCE default filters, the NTSC and Bisqwit filters and `ScaleFilter` each contained `if(i & 1) ApplyScanlineEffect(...)` branches in their decode loops. These are gone. `ScanlineFilter::ApplyFilter(buffer, w, h, intensity, scale)` now runs after the other filters, starts with `if(scanlineIntensity <= 0) return;`, and darkens every other row as a separate pass. b58cb6fd 2022-05 “Refactor scanline filter”
 
 ### mesen2-085 — Skip producing output nobody will see while keeping its side effects
-Lens: laziness · Source: Mesen2
+Lens: laziness · Source: Mesen2 · Also: PCSX2
 Principle: When a frame will be dropped, skip computing its pixels but still run the parts with observable side effects, such as bus-timing windows or collision interrupts. A compile-time flag can strip the output code from a dedicated loop instance.
 Why it is faster: —
 Applies elsewhere: headless game servers that run physics but not rendering, catching up a video decoder by decoding only reference frames, dry-run modes that still validate inputs.
-Watch out: —
-Seen in Mesen2: When `PceVpc::IsSkipRenderEnabled()` is true, `LoadBackgroundTiles<true>` only toggles `_allowVramAccess = (i & 1) == 0` and fetches no BAT or CG data. The scanline loop then runs only when sprite-0 collision has to be detected (`InternalDrawScanline<true, true, true>`), with all palette lookups and buffer writes compiled out by `if constexpr(!skipRender)`. 45287639 2022-09 “PCE: Added support for frame skipping, moved frame skipping option to global video settings”
+Watch out: Skip the steps altogether while the unit is in a steady state.
+Seen in Mesen2: When `PceVpc::IsSkipRenderEnabled()` is true, `LoadBackgroundTiles<true>` only toggles `_allowVramAccess = (i & 1) == 0` and fetches no BAT or CG data. The scanline loop then runs only when sprite-0 collision has to be detected (`InternalDrawScanline<true, true, true>`), with all palette lookups and buffer writes compiled out by `if constexpr(!skipRender)`. 45287639 2022-09 “PCE: Added support for frame skipping, moved frame skipping option to global video settings” • Also seen in PCSX2 (pcsx2-063): SPU2-X's "free-running" muted voices still have to move their address, loop flags and ENDX bits. `GetNextDataDummy` does that without decoding ADPCM samples. A follow-up advances 4 samples at a time (`vc.SCurrent += 4; vc.SP -= 16384`), and the last change skips the update entirely when `(vc.LoopFlags & 3) == 3` and the voice loops in place. The author notes that speed was then "within measuring error" of the version before the feature. 155c96c0a 2010-02 “SPU2-X: - Pseudonym made the voice free-run system a bit faster…” · a564d4bba 2010-02 “Runaway voices should be faster with this…” · ea766db4c 2010-02 “I guess I should've tried this from the beginning…”
 
 ### mesen2-086 — Cap auxiliary stacks that unusual input can grow without bound
 Lens: memory-layout · Source: Mesen2
@@ -785,14 +777,6 @@ Why it is faster: —
 Applies elsewhere: skip `clear()` on freshly created pools, and skip a CDN purge on a first deploy.
 Watch out: —
 Seen in Mesen2: `CdlManager::RefreshCodeCache()` always called `_disassembler->ResetPrgCache()`. It now takes `bool resetPrgCache = true`, and the `Debugger` constructor passes `false`. 9e5d013c 2025-03 “Debugger: Minor performance improvements for debugger initialization”
-
-### mesen2-141 — Skip expensive serialization sections the consumer never uses
-Lens: laziness · Source: Mesen2
-Principle: One serializer may feed several consumers with different needs. If one section requires heavy work, such as diffing or patch generation, check which output format is being produced and skip that section when the consumer doesn't need it.
-Why it is faster: —
-Applies elsewhere: leave large blobs out of debug JSON dumps, and skip computing checksums when serializing for an in-memory cache.
-Watch out: —
-Seen in Mesen2: Lua's `emu.getState()` goes through the NES serializer. For mappers with flash saves, `SerializeRomDiff` copied the whole PRG ROM and built an IPS patch on every call. It now begins with `if(s.GetFormat() != SerializeFormat::Binary) return; //Skip this completely for Lua`. 57f898da 2025-05 “Debugger: Lua - Fixed performance issues with getState on NES...”
 
 ### mesen2-142 — Parallelize the link-time optimization step
 Lens: compiler-build · Source: Mesen2

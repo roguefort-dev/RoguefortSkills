@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (96 cards)
+# Before/after examples for zstd cards (98 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -880,6 +880,34 @@ function scan(v):
 // only for checks that may come late; bounds stay checked for each item
 ```
 
+## zstd-043 — Coalesce adjacent I/O steps into one call
+
+### Generic form
+Before:
+```text
+function read_blocks(f):
+    out = []
+    head = read(f, HEAD)
+    while size_in(head) > 0:             // the last header says 0
+        append(out, read(f, size_in(head)))
+        head = read(f, HEAD)             // two calls for each block
+    return out
+```
+After:
+```text
+function read_blocks(f):
+    out = []
+    n = size_in(read(f, HEAD))
+    while n > 0:
+        b = read(f, n + HEAD)            // the block and the header after it, which always exists
+        append(out, slice(b, 0, n))
+        n = size_in(slice(b, n, n + HEAD))
+    return out
+// counted, 99 blocks: 100 instead of 199 calls; timed, a call for a small piece costs about 1.4 us
+// if the reads go through a buffer already nothing is gained; a stream may end without a last
+// header only by mistake: treat it as an error
+```
+
 ## zstd-045 — Store values at the narrowest width, and patch rare outliers out of band
 
 ### Generic form
@@ -1323,6 +1351,32 @@ After:
 entry = packed_table[peek_bits(N)]     # {level, run, length} in 4 bytes
 skip_bits(entry.length)
 run = entry.run; level = entry.level   # escape encoded as a sentinel run
+```
+
+## zstd-069 — Ship a pre-trained shared context for small messages
+
+### Generic form
+Before:
+```text
+function pack(message):
+    return compress(message)             // too short to contain its own repetitions
+function unpack(data):
+    return decompress(data)
+```
+After:
+```text
+function pack(d, message):               // d: made once from samples, the same on both sides
+    return d.id, compress_with(d.prepared_for_packing, message)
+function unpack(dictionaries, id, data):
+    d = dictionaries[id]                 // old ones are kept as long as such data exists
+    if d == none:
+        return none
+    return decompress_with(d.prepared_for_unpacking, data)
+// timed, messages of 231 bytes and 8 KB of samples as the dictionary: zstd 3.6 instead of 1.15
+// times smaller, deflate 4.6 instead of 1.2
+// packing took 24 instead of 7 us, since node prepares the dictionary again for each call;
+// unpacking the same 6 us
+// batches of 10 messages do as well without a dictionary, batches of 100 are 6.8 times smaller
 ```
 
 ## zstd-072 — Track validity per cached component, not with one global flag

@@ -1,4 +1,4 @@
-# NATS — technique cards (121)
+# NATS — technique cards (118)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### nats-NNN " nats.md
 
@@ -114,14 +114,6 @@ Applies elsewhere: Web / backend: cursor-based pagination that seeks to the next
 Watch out: a watermark must be reset when the underlying data is rewritten (purge, truncate), or the next pass skips entries it should check. After removing an entry, continue from the position that the removal returns, because the old cursor is invalid.
 Seen in NATS: 087a28a13e 2023-06-15 An empty mirror facing a large source sequence sets the start directly instead of writing one replicated skip per missing sequence ("excessive CPU and Memory"). • 33b0187e8e 2024-05-20 Catch-up uses `LoadNextMsg` "to more efficiently skip over large gaps". • c9d0a12dd0 2024-10-07 `checkStateForInterestStream` keeps `chkflr`, starts at `max(FirstSeq, chkflr)`, and jumps gaps with `LoadNextMsg` instead of `LoadMsg` per sequence. • 7cddfb4ba7 2025-02-05 `LoadPrevMsg` walks backward skipping deletes inside the block, replacing per-sequence `LoadMsg` calls. • 43e8ec0cb1 2026-11-09 `rebuildDedupe` jumps via `LoadNextMsg` instead of `LoadMsg` per sequence. • Also seen in CRoaring (croaring-011): 2cc7239971 2024-02-12 Range removal in 64-bit bitmaps visits only existing nodes. Removing the whole 64-bit range would earlier have taken forever; it now takes time proportional to the containers removed.
 
-### nats-028 — Defer or skip building auxiliary structures until something needs them
-Lens: laziness · Source: NATS
-Principle: Indexes, dedupe maps, checksums and recovery state that only some workloads use should be built on first use, or not at all when configuration makes them pointless.
-Why it is faster: Eager rebuilds at startup penalize every data set for features few of them use. Lazy construction moves the cost to the first real use and makes it zero for everyone else. Deferring per-record checksum verification to first access spreads its cost and removes latency from the first read of a freshly loaded block.
-Applies elsewhere: Web / backend: build per-user caches on first request rather than at boot. • Embedded: verify flash page CRCs on first read, caching a verified bit. • Data / databases: buffer pools checking page checksums on first access; no secondary index on bulk-load tables.
-Watch out: the first user pays the full build cost, which can be a latency spike; and lazy integrity checks detect corruption later than eager ones.
-Seen in NATS: 4a46a92cea 2020-05-19 Record checksums verified on first cache lookup, remembered by setting the high bit of the offset entry: "defer checksum checks ... to amortize costs and not introduce latency". • 08cdb2d2ea 2021-06-15 Per-subject tracking off (`fs.tms = false`) for a single literal subject or for Raft logs. • cfb69bbd1f 2021-09-19 Dedupe state rebuilt on first use (`ddloaded`); the eager rebuild "was penalizing large non-dedupe streams on startup". • d48ccf4c5a 2022-08-17 "When filestore is used for raft layer do not attempt to track subject metadata." • 5059b08b62 2025-01-09 `recoverTTLState` runs only if the store has messages.
-
 ### nats-033 — Wait briefly while a batch is still growing, then flush
 Lens: amortization · Source: NATS
 Principle: After a write kick, delay the flush a little so more data joins the same write. Stop waiting when the batch reaches a minimum size, stops growing between checks, or a maximum wait expires; back off between checks so a lone writer pays little latency.
@@ -129,14 +121,6 @@ Why it is faster: A fixed sleep wastes latency when traffic is light and under-b
 Applies elsewhere: Web / backend: Kafka producer `linger.ms` plus `batch.size`; batching log lines to a remote sink. • Embedded: coalescing UART TX bursts with a short idle timeout. • Native / systems: Nagle-like batching in an RPC client. • Data / databases: group commit windows that close early when the queue stops growing.
 Watch out: always cap the wait; latency-sensitive callers need a way to force an immediate flush.
 Seen in NATS: 79b85ae385 2020-05-19 Fixed `coalesceDelay = 20ms`; 6b34d4e700 2020-05-19 10 ms, skipped when 32 KB is pending. • 4a46a92cea 2020-05-19 Yield while pending is under 64 KB and still growing; 3ab76a6dcd 2020-05-19 exponential sleep starting at 1 ms. • 93ebcafca1 2020-10-31 Per-block `flushLoop` with `coalesceMinimum = 4KB` and `maxFlushWait = 8ms`; b358773ddf 2021-02-06 raised the minimum to 16 KB. • 164f9fdf2b 2020-11-10 Consumer state written through a kicked flusher that waits 5 ms to coalesce.
-
-### nats-034 — Batch replicated proposals up to count and byte caps, and always flush the tail
-Lens: amortization · Source: NATS
-Principle: Gather queued items into one replicated append until a byte limit or an entry-count limit is reached, send immediately when a cap is hit, and always send the leftover at the end. Tune the caps until throughput stops improving.
-Why it is faster: Each consensus append has a round trip, an fsync and per-message overhead. Batching amortizes them across many entries. Caps keep single messages reasonable and respect wire limits (a uint16 count). Accumulating skip records and proposing them once avoids one consensus entry per item.
-Applies elsewhere: Web / backend: batched INSERTs with a row cap matching protocol limits; batched outbound webhooks. • Native / systems: network packet coalescing up to MTU. • Data / databases: Kafka producer `batch.size`; DB group commit; etcd proposal batching.
-Watch out: forgetting the tail flush strands entries until the next arrival; oversized batches increase per-batch latency and follower memory.
-Seen in NATS: 0f71c260fb 2021-03-26 R>1 durable consumers had "performance challenges": proposals queued and forwarded via `ProposeDirect(entries)` in batches up to 256 KB. • 60df8a2fcb 2021-04-16 "Minimize proposals doing skip msgs": skips accumulated and proposed once, flushing every 10,000. • 1a4410a3f7 2021-10-09 Leader gather loop capped at `math.MaxUint16` entries to fit the wire count. • 2d32506dc8 2024-05-06 `runAsLeader` sends when `sz >= maxBatch` or 512 entries, resets, and flushes any remainder after the loop. • d7371fe35d 2026-08-19 `ipQueue.pushMany` enqueues a whole batch of proposals under one queue lock. • d128866658 2026-08-19 `maxEntries` raised from 512 to 4096 with the 256 KiB byte cap kept ("larger batches showed no benefit").
 
 ### nats-035 — Put a floor on how often event-driven background work runs
 Lens: amortization · Source: NATS
@@ -777,14 +761,6 @@ Why it is faster: A general `LoadMsg` copies header and payload and may load a b
 Applies elsewhere: Data / databases: covering-index queries; key-only iteration; reverse iterators that skip tombstones by range metadata. • Web / backend: HEAD instead of GET; projection queries instead of loading whole documents.
 Watch out: each accessor is another API to keep consistent across store implementations (file and memory); keep them few and well tested.
 Seen in NATS: 6c97733bb8 2022-09-14 "Optimize needAck": the stream loads the subject once and only when a consumer could filter on it, then passes it to every consumer instead of each calling `LoadMsg`. • 7cddfb4ba7 2025-02-05 `LoadPrevMsg` walks backward skipping deletes via the block's delete map; 9b3ca58c49 2025-11-14 adds a filter-aware `LoadPrevMsgMulti`. • 05d362fff8 2025-04-16 Internal fetches use no-copy cache lookups; `AllLastSeqs()` short-circuits when the filter matches everything. • b08b02ac6d 2025-06-18 `SubjectForSeq` serves consumer `needAck` without loading the message. • 89b86d115d 2026-10-28 `LoadLastSeq` returns a subject's last sequence without loading the message; 569d34f492 2026-11-12 looks the subject up lazily once and shares it across consumers.
-
-### nats-162 — Recover only what is needed, in one pass, in parallel
-Lens: storage-engine · Source: NATS
-Principle: At startup, skip rebuilds that nothing uses yet, fuse rebuilds that read the same log into one scan, and recover independent units on a bounded worker pool.
-Why it is faster: Restart time is the sum of every eager rebuild. Lazy rebuild removes cost for data sets that never use a feature; pass fusion reads the log once instead of once per derived structure; bounded parallelism overlaps I/O-bound recovery without a goroutine per unit.
-Applies elsewhere: Data / databases: rebuild several indexes in one WAL replay; open shards in parallel at boot with a fixed worker count. • Web / backend: lazily build per-tenant caches on first request instead of at deploy. • Embedded: defer rebuilding rarely used tables until first access to shorten boot.
-Watch out: lazy rebuild moves the cost to the first request; guard against many callers triggering it concurrently.
-Seen in NATS: cfb69bbd1f 2021-09-19 The dedupe map is rebuilt on first use; the eager rebuild "was penalizing large non-dedupe streams on startup". • 5059b08b62 2025-01-09 TTL state is recovered only when the store has messages; 44f2fec7c8 2025-09-22 TTL expiry collects entries from the timing wheel without loading messages. • 649305589e 2025-10-30 "Parallelisation when enabling JetStream": one task queue shared across accounts with N workers, "so that we don't explode with a large number of goroutines"; f05ee5be59 2025-11-07 sizes N to the I/O semaphore. • bcfe88adad 2026-08-20 TTLs and schedules recovered in a single scan; 47eecbd83e 2026-08-25 scans only sources that need recovery; 43e8ec0cb1 2026-11-09 dedupe rebuild jumps via `LoadNextMsg` instead of loading every sequence.
 
 ### nats-163 — Open file descriptors lazily and close idle ones
 Lens: storage-engine · Source: NATS

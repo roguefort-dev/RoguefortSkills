@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (52 cards)
+# Before/after examples for ares cards (56 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -90,6 +90,33 @@ function rebase(threads):                    // every so often, before a clock c
         t.clock -= low
 // 1.5x per step with a compare, and a speed change keeps the elapsed time right
 // scale is rounded down: the drift is below one part in SECOND / hz
+```
+
+## ares-008 — Synchronize at the coarsest grain that preserves correctness
+
+### Generic form
+Before:
+```text
+function run(a, b, end):
+    while a.time < end:
+        step(a)                          // one cycle, then the other unit gets its turn
+        while b.time < a.time:
+            step(b)
+```
+After:
+```text
+function run(a, b, end):                 // b works for itself except where a looks at it
+    while a.time < end:
+        if touches(a, b):
+            catch_up(b, a.time)          // the only place where the order can be seen
+        step(a)
+    catch_up(b, end)
+function catch_up(b, time):
+    while b.time < time:
+        step(b)
+// counted, a looks at b every 100 cycles: 1,366 instead of 95,610 switches, with the same result
+// needs a complete list of the places where one can see the other; interrupts that b raises must
+// end the run of a
 ```
 
 ## ares-016 — Build each line's working set once before the per-pixel pass
@@ -548,6 +575,29 @@ function translate(m, address):
 // each window that is looked at
 ```
 
+## ares-075 — Skip an expensive init phase, but charge its time
+
+### Generic form
+Before:
+```text
+function start(m):
+    while not m.ready:
+        run_setup_step(m)                // millions of steps that always end in the same state
+```
+After:
+```text
+function start(m):                       // SETUP_TIME: measured once with the full setup
+    if m.wants_full_setup:               // to measure again, or if someone watches the setup
+        while not m.ready:
+            run_setup_step(m)
+        return
+    copy_state(m, READY_STATE)
+    advance_clock(m, SETUP_TIME)         // later code reads the clock, and timers must have run
+    m.ready = true
+// counted: 0 instead of 1,000 steps, with the same clock and the same timers fired
+// only if the setup depends on nothing outside, such as inserted media or saved settings
+```
+
 ## ares-077 — Lazy invalidation with dirty bitmasks and generation counters
 
 ### Generic form
@@ -612,6 +662,33 @@ function find(entries, page):
     return -1
 // set every use count to 0 whenever an entry changes
 // 5x with 90% of lookups on 3 of 32 entries; 0.75x when the match is always the first entry, 0.84-1.5x when uniform
+```
+
+## ares-082 — A pared-down fast path for lookups that were already validated
+
+### Generic form
+Before:
+```text
+function load_word(m, a):
+    if a % 4 != 0:
+        return raise(m, a)
+    t = look_up(m, a, true)              // checks rights, may raise, reports to the debugger
+    if t == none:
+        return raise(m, a)
+    return m.data[t.at]
+```
+After:
+```text
+function load_word(m, a):                // the caller has tested alignment and rights for this a
+    e = m.quick[floor(a / PAGE) % QUICK]
+    if e != none and e.page == floor(a / PAGE):
+        return m.data[e.base + a % PAGE]
+    return load_word_full(m, a)          // fills m.quick; everything unusual is decided there
+function on_mapping_change(m):           // also when rights or the debugger change
+    clear(m.quick)
+// counted: 7,650 instead of 20,000 full lookups
+// see that the check was made for exactly this address and this kind of access, or it is a hole and
+// not an optimization
 ```
 
 ## ares-083 — Move the loop inside the callee
@@ -1265,4 +1342,38 @@ function add3(a, b, carry, out):             // 8 lanes; add_sat saturates at th
 // 2.7-3.2x for 1,024 to 65,536 values with 8 lanes; 0.6-0.7x for 16 values
 // loses (0.45-0.9x) where the compiler vectorises the wide form with 512-bit registers
 // exact for a carry of 0 or 1, checked at the limits
+```
+
+## ares-162 — Render whole scanlines, and skip rendering frames that won't be shown
+
+### Generic form
+Before:
+```text
+function draw_frame(m):
+    for y in 0..m.height:
+        for x in 0..m.width:
+            m.out[y][x] = 0
+            for l in m.layers:           // which layer, which tile: again for each dot
+                c = tile_dot(l, x, y)
+                if c != 0:
+                    m.out[y][x] = c
+```
+After:
+```text
+function draw_frame(m):
+    if m.will_be_dropped:                // only its effect on the state matters
+        return
+    for y in 0..m.height:                // registers changed within a line: draw this line by dots
+        line = m.out[y]
+        for x in 0..m.width:
+            line[x] = 0
+        for l in m.layers:
+            for t in 0..m.width step 8:
+                row = tile_row(l, t, y)  // one lookup for 8 dots
+                if not row.empty:
+                    for i in 0..min(8, m.width - t):
+                        if row.dots[i] != 0:
+                            line[t + i] = row.dots[i]
+// counted, 256 x 224 dots and 3 layers: 21,504 instead of 172,032 lookups of a tile
+// a dropped frame must still raise its interrupts and set its flags
 ```

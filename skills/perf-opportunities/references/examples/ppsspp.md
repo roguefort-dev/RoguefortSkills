@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (158 cards)
+# Before/after examples for ppsspp cards (161 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -959,6 +959,33 @@ function count_extra(node):
 // loses when every node has extras: building runs at 0.46-0.49x
 ```
 
+## ppsspp-061 — Don't throw away caches when they are still valid
+
+### Generic form
+Before:
+```text
+function save_state(m):
+    clear_compiled_code(m)               // to be on the safe side
+    clear_textures(m)
+    return copy_memory(m)
+function load_state(m, s):
+    clear_compiled_code(m)
+    clear_textures(m)
+    set_memory(m, s)
+```
+After:
+```text
+function save_state(m):                  // reads only
+    write_back_pending(m)                // what lives in the caches and nowhere else
+    return copy_memory(m)
+function load_state(m, s):
+    set_memory(m, s)
+    clear_compiled_code(m)               // after the change, so nothing old is built in between
+    clear_textures(m)
+// simulated, a state saved every 60 steps: 400 instead of 15,128 pieces of code compiled again
+// a snapshot format that contains the caches needs them in a fixed state
+```
+
 ## ppsspp-062 — Precompute shift/mask pairs for table-driven decoding
 
 ### Generic form
@@ -1673,6 +1700,36 @@ function before_gpu_reads(r):
         r.newest = "both"
 // counted for random use: 5x fewer copies
 // every path that writes has to set the flag: a forgotten one shows old data
+```
+
+## ppsspp-116 — Defer a decision until the information that settles it exists
+
+### Generic form
+Before:
+```text
+function begin_target(g, target):
+    if target.has_old_content:
+        copy_in(g, target)               // before it is known what will be drawn
+function draw(g, target, d):
+    draw_now(g, target, d)
+```
+After:
+```text
+function begin_target(g, target):
+    target.needs_copy = target.has_old_content
+function draw(g, target, d):
+    if target.needs_copy:
+        if not (d.covers_all and d.is_opaque):
+            copy_in(g, target)
+        target.needs_copy = false
+    draw_now(g, target, d)
+function read_target(g, target):         // whoever reads it has to settle it as well
+    if target.needs_copy:
+        copy_in(g, target)
+        target.needs_copy = false
+    return target.pixels
+// counted, most first draws cover everything: 574 instead of 900 copies
+// every way to look at the target has to settle the question first
 ```
 
 ## ppsspp-117 — Analyze data before it is expanded
@@ -4080,6 +4137,38 @@ handler LOAD:
     jump handlers[op]
 handler STOP:
     return
+```
+
+## ppsspp-283 — Chain directly into the next compiled block inside the interpreter
+
+### Generic form
+Before:
+```text
+function run_block(m, b):
+    for op in b.ops:
+        op.f(m, op.a)
+    m.pc = b.next[m.taken]
+    m.left -= b.cost
+function run(m):
+    while m.left > 0:
+        run_block(m, find_or_compile(m, m.pc))
+```
+After:
+```text
+function run(m):
+    while m.left > 0:
+        b = find_or_compile(m, m.pc)
+        while b != none:                 // go on without leaving
+            for op in b.ops:
+                op.f(m, op.a)
+            m.pc = b.next[m.taken]
+            m.left -= b.cost
+            if m.left <= 0:              // events are due
+                return
+            b = find_compiled(m, m.pc)   // none: the outer loop compiles it
+// timed: 1.07 to 1.18x faster with 2 to 8 operations in a block, no gain with 32
+// a link kept in the block instead of the lookup was slower with 2 operations (0.7x) and no faster
+// with more
 ```
 
 ## ppsspp-284 — Shadow array indexed by address for block lookup

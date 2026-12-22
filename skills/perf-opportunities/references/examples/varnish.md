@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (67 cards)
+# Before/after examples for varnish cards (76 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -267,6 +267,36 @@ function run(stages, x):
 // error found by the first of 8 cheap stages: 15x when every input fails, 1.8-1.9x at 50%, a tie at 0%
 ```
 
+## varnish-029 — Set up eagerly for the overwhelmingly likely next step
+
+### Generic form
+Before:
+```text
+function read_reply(conn):
+    r = parse(conn)
+    if r.has_body:
+        if conn.buffer == none:          // nearly every reply has one
+            conn.buffer = take_buffer()
+            conn.reader = new_reader(conn.buffer)
+        fill(conn.reader, conn)
+    return r
+```
+After:
+```text
+function open(conn):
+    conn.buffer = take_buffer()          // together with the rest: one step, no test later
+    conn.reader = new_reader(conn.buffer)
+function read_reply(conn):
+    r = parse(conn)
+    if r.has_body:
+        fill(conn.reader, conn)
+    return r
+// counted: a test less for each of 5,000 replies, for 0 of 1,000 buffers that would not have been
+// needed
+// tiny per reply; the gain is the simpler path. When the next step is less certain than about nine
+// in ten, wait for it
+```
+
 ## varnish-030 — Delete checks, features and optimizations that no longer pay
 
 ### Generic form
@@ -342,6 +372,47 @@ function send_body(store, obj, socket):
         at += len(batch)
 // 4-5x for walking 64 parts, without the cost of the writes
 // when parts are still missing, return "try again" and notify instead of blocking
+```
+
+## varnish-036 — Process large sets in bounded batches with a resumable bookmark
+
+### Generic form
+Before:
+```text
+function send_expired(list, room):
+    out = []
+    for e in list.items:
+        if len(out) == room:
+            return ERROR                 // the scratch space is too small for this one
+        append(out, e)
+    send(out)
+    return OK
+```
+After:
+```text
+function send_expired(list, room):       // room >= 1
+    mark = none
+    while true:
+        out = []
+        lock(list.lock)
+        e = first_of(list)
+        if mark != none:
+            e = next_of(list, mark)
+            drop_reference(mark)
+        while e != none and len(out) < room:
+            append(out, e)
+            mark = e
+            e = next_of(list, e)
+        if len(out) > 0:
+            add_reference(mark)          // stays in the list until we come back
+        unlock(list.lock)
+        if len(out) == 0:
+            return OK
+        send(out)                        // without the lock
+// simulated under 800 random schedules with others that add and remove: every entry that stays is
+// sent once, for any size of the scratch space; before, more than room entries were an error
+// entries added behind the mark are included; a long list of removed ones cannot pile up, only one
+// mark is held
 ```
 
 ## varnish-037 — Drain the backlog before re-checking expensive status
@@ -837,6 +908,218 @@ function take(a, n):                     // a.at is always a multiple of 8, a.en
     return p
 // counted, records between texts of 1 to 40 bytes: no 8-byte field crosses a cache line instead
 // of 11%, 3.5 bytes lost for each text
+```
+
+## varnish-074 — Evict only when allocation fails, inside the allocator, under a per-operation budget
+
+### Generic form
+Before:
+```text
+function make_room(c, n):                // called before each allocation, with a guess
+    while c.used + n > c.limit:
+        delete_entry(c, c.tail)
+```
+After:
+```text
+function allocate_for(c, task, n):
+    p = try_allocate(c.store, n)         // only the store knows whether it fits
+    while p == none and task.budget > 0:
+        task.budget -= 1                 // one request must not throw out half of the cache
+        e = oldest_unused(c.store)       // of this store; one in use would free nothing now
+        if e == none:
+            break
+        delete_entry(c, e)
+        p = try_allocate(c.store, n)
+    return p                             // none: the caller sends the answer without keeping it
+// simulated: never more than 5 entries thrown out for one request, none of them in use, and 1% of
+// the objects not kept
+// the budget belongs to the whole request and not to a single allocation; evicted memory may be in
+// pieces that are too small
+```
+
+## varnish-075 — Cache the decision not to cache
+
+### Generic form
+Before:
+```text
+function get(c, key):
+    e = c.map[key]                       // these tests happen under the lock of the entry
+    if e != none and e.busy:
+        wait_for(e)                      // in line, although the answer will not serve them
+        return get(c, key)
+    if e != none:
+        return e.value
+    return fetch_and_keep(c, key)
+```
+After:
+```text
+function get(c, key):
+    e = c.map[key]                       // these tests happen under the lock of the entry
+    if e != none and e.private_until > now():
+        return fetch(key)                // straight on, all at the same time
+    if e != none and e.busy:
+        wait_for(e)
+        return get(c, key)
+    if e != none and e.value != none:
+        return e.value
+    return fetch_and_keep(c, key)
+function kept(c, key, r):                // called by fetch_and_keep with the answer
+    if r.may_be_shared:
+        c.map[key] = {value: r, busy: false, private_until: 0}
+    else:
+        c.map[key] = {value: none, busy: false, private_until: now() + MARK}    // a few bytes
+// timed, 8 threads, a fetch takes 2 ms: 7.5x more answers, longest wait 5 instead of 390 to 610 ms
+// the marker needs an end: afterwards the answer may be one that can be shared
+```
+
+## varnish-076 — Briefly cache failures so a queue of waiters drains at once
+
+### Generic form
+Before:
+```text
+function get(c, key):
+    while true:
+        e = c.map[key]
+        if e != none and not e.busy:
+            return e.value
+        if e == none:
+            c.map[key] = {busy: true}
+            v = fetch(key)
+            if v == none:
+                remove_key(c.map, key)   // the next one in line waits for the timeout again
+                return none
+            c.map[key] = {busy: false, value: v}
+            return v
+        wait_for(e)
+```
+After:
+```text
+function get(c, key):
+    while true:
+        e = c.map[key]
+        if e != none and not e.busy and e.until > now():
+            return e.value               // none: known to have failed just now
+        if e == none or not e.busy:
+            c.map[key] = {busy: true}
+            v = fetch(key)
+            until = FOREVER
+            if v == none:
+                until = now() + 1000     // a second: it lets the line go and spares the origin
+            c.map[key] = {busy: false, value: v, until: until}
+            return v
+        wait_for(e)
+// timed, 8 threads at a failing origin that takes 2 ms to say so: 28 instead of 225 fetches,
+// longest wait 2.6 instead of 380 to 520 ms
+// keep it short, or the failure outlives its cause
+```
+
+## varnish-078 — Route short-lived and uncacheable objects to a separate cheap store
+
+### Generic form
+Before:
+```text
+function store_for(c, object):
+    return c.main                        // answers for one client push out what many ask for
+```
+After:
+```text
+function store_for(c, object):
+    if not object.may_be_shared or object.life < SHORT:
+        return c.transient               // plain memory, given back at the end; watch its size
+    return c.main
+function allocate_body(c, object, n):
+    p = allocate(store_for(c, object), n)
+    if p == none and object.may_be_shared:
+        object.life = min(object.life, SHORT)    // the main store is full: keep it for a moment
+        p = allocate(c.transient, n)
+    return p
+// simulated, half of the answers for one client only: 10 instead of 451 misses per 1,000 for the
+// shared ones
+// the transient store has no eviction: count its bytes and refuse at a limit
+```
+
+## varnish-079 — Free single-consumer storage as soon as it has been delivered
+
+### Generic form
+Before:
+```text
+function deliver(client, body):
+    for part in body.parts:
+        send(client, part)
+    release_all(body)                    // the whole body was in memory until the slow end
+```
+After:
+```text
+function deliver(client, body):
+    if body.shared:                      // others read it, or will
+        for part in body.parts:
+            send(client, part)
+        drop_reference(body)
+        return
+    while len(body.parts) > 0:
+        send(client, body.parts[0])      // returns when the data is copied or really sent
+        release(pop_front(body.parts))
+// counted, a body of 100 parts to a slow client: 51 instead of 100 parts held on average
+// a client that asks for the rest once more, or an error page that repeats the body, is impossible
+// then
+```
+
+## varnish-080 — Expire superseded versions the moment a replacement lands
+
+### Generic form
+Before:
+```text
+function insert(c, key, object):
+    c.map[key] = add_first(c.map[key], object)    // the old one stays until its time is over
+```
+After:
+```text
+function insert(c, key, object):         // called when the new object is complete
+    old = object.replaces                // the one whose refresh brought this one, or none
+    c.map[key] = add_first(c.map[key], object)
+    if old != none and not old.dead:
+        old.dead = true
+        remove(c.map[key], old)          // no new readers
+        drop_reference(old)              // the memory is free when the last reader is done
+// simulated, objects refreshed after 50 and kept for 500 steps: 20 instead of 136 in memory on
+// average
+// not before the new object is complete and can be used, or an interrupted fetch leaves nothing
+```
+
+## varnish-081 — Skip cache bookkeeping for objects that can never use it
+
+### Generic form
+Before:
+```text
+function finish_fetch(c, o):
+    lock(c.lock)
+    add_to_order(c, o)
+    add_to_expiry(c, o)
+    register_rules(c, o)
+    wake_waiters(o)
+    unlock(c.lock)
+```
+After:
+```text
+function finish_fetch(c, o):
+    if o.private:                        // one client, never found by a lookup
+        return                           // nobody waits, nothing to expire or to evict
+    lock(c.lock)
+    add_to_order(c, o)
+    add_to_expiry(c, o)
+    register_rules(c, o)
+    wake_waiters(o)
+    unlock(c.lock)
+function release(c, o):                  // must take the same decision
+    if not o.private:
+        lock(c.lock)
+        remove_from_order(c, o)
+        remove_from_expiry(c, o)
+        unlock(c.lock)
+    free_object(o)
+// counted, 60% private: 421 instead of 1,000 times the shared lock is taken when objects are
+// finished
+// the flag must not change during the life of the object, or it stays in a list for ever
 ```
 
 ## varnish-082 — Compute derived values once and keep them on the owning object

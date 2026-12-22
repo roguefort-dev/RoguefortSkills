@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (117 cards)
+# Before/after examples for duckdb cards (121 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -775,6 +775,43 @@ for block in blocks:
             if heap is full: bound = largest key in heap
 ```
 
+## duckdb-033 — Push predicates, projections, casts and field extraction into the data source
+
+### Generic form
+Before:
+```text
+function read_rows(file, test, columns):
+    out = []
+    for g in file.groups:
+        rows = decode_all(g, columns)    // also the wide columns of rows that are dropped
+        for r in rows:
+            if test.passes(r[test.column]):
+                append(out, r)
+    return out
+```
+After:
+```text
+function read_rows(file, test, columns):
+    out = []
+    for g in file.groups:
+        keys = decode(g, test.column)
+        chosen = []
+        for i in 0..len(keys):
+            if test.passes(keys[i]):
+                append(chosen, i)
+        if len(chosen) == 0:
+            continue                     // the other columns are not even read
+        parts = {}
+        for c in columns:
+            parts[c] = decode_rows(g, c, chosen)
+        for i in 0..len(chosen):
+            append(out, row_from(parts, i))
+    return out
+// counted, about a tenth of the rows pass: 13,020 instead of 30,519 values decoded
+// if most rows pass, decoding by row numbers is slower than decoding all; a test that can fail with
+// an error must not see more rows than before
+```
+
 ## duckdb-034 — Late materialization: choose rows on narrow data, then fetch wide rows by id
 
 ### Generic form
@@ -1078,6 +1115,68 @@ for each batch of rows:
     for q in 0..k: i = sel[q]; sel[j] = i; j += test_b(i)
     for q in 0..j: if expensive(sel[q]): emit(sel[q])
 // best near 50% selectivity; at a few percent, plain short-circuit is faster
+```
+
+## duckdb-050 — Skip work whose result cannot change the output
+
+### Generic form
+Before:
+```text
+function update_row(t, row, values):
+    delete_from_indexes(t, row)
+    write_row(t, row, values)
+    insert_into_indexes(t, row)
+```
+After:
+```text
+function update_row(t, row, values):     // a trigger on updates still has to see the row
+    changed = false
+    keys_changed = false
+    for column, v in values:
+        if row[column] != v:
+            changed = true
+            if t.indexed[column]:
+                keys_changed = true
+    if not changed:
+        return
+    if keys_changed:
+        delete_from_indexes(t, row)
+    write_row(t, row, values)
+    if keys_changed:
+        insert_into_indexes(t, row)
+// counted, 40% of the updates change nothing, 5% change a key: 2,045 instead of 9,000 writes
+// reading the old row must be cheap; keep the write if it is wanted for its own sake, for a time
+// stamp or a lock
+```
+
+## duckdb-051 — Skip pipeline phases whose output will not be used
+
+### Generic form
+Before:
+```text
+function handle(db, request):
+    plan = optimize(bind(parse(request.text)))
+    if request.only_describe:
+        return plan.columns
+    return execute(plan)
+```
+After:
+```text
+function handle(db, request):
+    if request.creates != none and exists(db, request.creates) and request.if_missing:
+        return DONE                      // the source of the new table is not looked at
+    p = db.prepared[request.text]
+    if p == none or p.schema_version != db.schema_version:
+        p = {bound: bind(parse(request.text)), plan: none, schema_version: db.schema_version}
+        db.prepared[request.text] = p
+    if request.only_describe:
+        return p.bound.columns           // types are known here, no plan is needed
+    if p.plan == none:
+        p.plan = optimize(p.bound)
+    return execute(p.plan)
+// counted, 20 texts, 30% only described: 40 instead of 1,000 optimized plans, 80 instead of 2,000
+// steps of parsing and binding
+// the kept statements need a limit; plans that depend on the values may have to be made again
 ```
 
 ## duckdb-052 — Keep summary flags so one check stands for many items
@@ -1887,6 +1986,35 @@ function count_groups(rows, parts, emit):    // parts: a power of two, size / me
             emit(k, n)                       // a part that is still too big: split it again
 // 1M groups, all in memory: 2.7x, since each part fits in the cache; 1,000 groups: 0.2x
 // choose it by the expected size; one key with most of the rows makes one part too big anyway
+```
+
+## duckdb-092 — Cache expensive-to-build handles, artifacts and learned state across calls
+
+### Generic form
+Before:
+```text
+function wait_for_events(n):
+    lib = load_library("system")
+    f = find_symbol(lib, "wait_many")    // compares names, on each call
+    if f != none:
+        r = f(n)
+    else:
+        r = wait_one()
+    release_library(lib)
+    return r
+```
+After:
+```text
+function resolve_once():                 // under a once-guard, or at the start of the program
+    lib = load_library("system")         // stays loaded
+    WAIT_MANY = find_symbol(lib, "wait_many")    // none on an older system
+function wait_for_events(n):
+    if WAIT_MANY != none:
+        return WAIT_MANY(n)
+    return wait_one()
+// counted: 1 lookup by name for the whole run instead of one for each call
+// a feature that is found at run time needs this fallback anyway; the library must not be unloaded
+// while the address is in use
 ```
 
 ## duckdb-093 — Cache per-distinct-value results next to the dictionary, keyed by dictionary identity

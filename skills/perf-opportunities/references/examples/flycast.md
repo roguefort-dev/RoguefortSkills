@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (58 cards)
+# Before/after examples for flycast cards (59 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -1282,6 +1282,30 @@ function read(f, addr):                      // the size is a multiple of the 16
     return f.image[addr]
 // 1 MB image: 9-13x when 1% of it is touched, 3.4-4x at 10%
 // loses when all of it is touched (0.5-0.56x with 2,000 reads); then load eagerly or in the background
+```
+
+## flycast-190 — Turn on the expensive mode only when the guest actually needs it
+
+### Generic form
+Before:
+```text
+function translate_address(cpu, a):
+    return search_mapping(cpu, a)        // for every access of every program
+```
+After:
+```text
+function translate_address(cpu, a):
+    if cpu.full:
+        return search_mapping(cpu, a)
+    return a & cpu.simple_mask           // what nearly all programs use
+function on_mapping(cpu, m):
+    set_mapping(cpu, m)
+    if m.valid and not is_simple(m) and not cpu.full:
+        cpu.full = true                  // stays on; the simple ones are in the table as well
+        discard_compiled_code(cpu)       // it contains the simple form
+// counted: 0 instead of 5,000 searches for a program that needs only the simple form, 2,000 for one
+// that adds another mapping after 3,000
+// one wrong trigger costs the whole gain, so write down what caused the switch
 ```
 
 ## flycast-193 — Allocation-free ring buffer for diagnostics
