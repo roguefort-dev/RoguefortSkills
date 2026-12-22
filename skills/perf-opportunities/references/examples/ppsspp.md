@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (102 cards)
+# Before/after examples for ppsspp cards (103 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -1862,6 +1862,30 @@ After:
 if cp < 0x80:
     return cp < 0x20 or cp == 0x7f or cp == '"' or cp == '\\'
 return not is_printable(cp)
+```
+
+## ppsspp-206 — Defer metadata queries until a caller needs the answer
+
+### Generic form
+Before:
+```text
+function read_directory(dir):
+    for name in list_names(dir):
+        entries[name] = stat(dir + "/" + name)
+    return entries
+function kind(entry): return entry.kind
+```
+After:
+```text
+function read_directory(dir):
+    for name in list_names(dir):
+        entries[name] = {path: dir + "/" + name, known: false}
+    return entries
+function kind(entry):                  // under the entry's lock
+    if not entry.known:
+        entry.details = stat(entry.path)
+        entry.known = true
+    return entry.details.kind
 ```
 
 ## ppsspp-213 — Flat hash tables and cheap hashes for small keys

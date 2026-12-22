@@ -899,12 +899,12 @@ Watch out: Measured: for a single lookup, building the index cost more than walk
 Seen in PCSX2: `FolderMemoryCard::AddFileEntryToMetadataQuickAccess` walks each file's FAT chain once and fills `m_fileMetadataQuickAccess[cluster]` with the entry, its parent and its consecutive cluster index. Reads and writes look a cluster up directly. The old per-access traversal loop is no longer used. 80feb1087 2015-06 “FolderMemoryCard: Add a helper structure to quickly access a file entry from a file data FAT cluster.”
 
 ### pcsx2-148 — Flush only data that actually changed
-Lens: io · Source: PCSX2
+Lens: io · Source: PCSX2 · Also: esbuild
 Principle: Snapshot each page before its first write. At flush time, compare the snapshot with the current page and drop pages whose contents match, then write out only the real changes. This cuts I/O and leaves file timestamps alone.
 Why it is faster: —
 Applies elsewhere: dirty-page diffing in editors' autosave. Skip rewriting config files whose content is unchanged, as build systems do to keep mtimes stable. Flash wear-levelling layers that skip identical writes.
-Watch out: —
-Seen in PCSX2: `FolderMemoryCard` copies a page into `m_oldDataCache` on its first write. `RemoveUnchangedDataFromCache` compares old and new pages (`memcmp` over `PageSize`) for files whose metadata is unchanged, and erases matching pages from `m_cache` before the flush. 6bd578ccb 2015-07 “FolderMemoryCard: Reduce unnecessary file I/O by only flushing files that have actually changed”
+Watch out: A hash per output can replace the snapshot, but check that the file on disk is still in place.
+Seen in PCSX2: `FolderMemoryCard` copies a page into `m_oldDataCache` on its first write. `RemoveUnchangedDataFromCache` compares old and new pages (`memcmp` over `PageSize`) for files whose metadata is unchanged, and erases matching pages from `m_cache` before the flush. 6bd578ccb 2015-07 “FolderMemoryCard: Reduce unnecessary file I/O by only flushing files that have actually changed” • Also seen in esbuild (esbuild-066): 3153032c7d 2023-01-13 Rebuilds skip writing files that have not changed since last time, and delete outputs that are no longer produced. • c6cd557f8e 2023-08-06 Output files expose a hash, and the build context retains hashes for comparison between builds.
 
 ### pcsx2-149 — Stream through a persistently mapped ring buffer
 Lens: gpu-rendering · Source: PCSX2

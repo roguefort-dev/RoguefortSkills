@@ -1,4 +1,4 @@
-# Lens: compiler-build (259 techniques)
+# Lens: compiler-build (261 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -67,6 +67,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-332 | Enable allocator and aliasing build options for release binaries | Some defaults leave speed on the table. Opting into the Windows segment heap gives better small-allocation behavior and lower fragmentation. Strict aliasing (`-fstrict-aliasing`, which clang-cl does not…
 - duckstation-341 | Pre-instantiate every combination of hot flags into a function-pointer table | Template the inner loop on each boolean or enum that changes per draw, such as shading, texture mode or transparency, and instantiate all the combinations. (also: Flycast, Mesen2)
 - duckstation-346 | Raise the ISA baseline and use whole-program optimization in release builds | Set a realistic minimum ISA (SSE4.1 on x86-64, NEON-VFPv4 on ARMv7) so every translation unit can use those instructions without dispatch.
+- esbuild-033 | Generate the construct that the target runtime executes fastest | A code generator can choose among constructs that give the same result for valid programs.
+- esbuild-034 | Replace constant lookups with their values across module boundaries | If a named constant's value is known when code is generated, write the literal at each use.
 - ffmpeg-131 | Audit build flags: error-reporting semantics, addressing model, assertions and auto-vectorisation | A few global flags change the code generated for every hot loop.
 - ffmpeg-132 | Write source shapes the compiler cannot pessimise: evaluate once, test at the bottom, index flat | Function-like macros evaluate their arguments at every mention, so a call or memory read passed to a min/max/clip macro runs two or three times; bind it to a local first or use an inline function.
 - ffmpeg-136 | Use forms of min, abs, rounding and complex math that compile to single instructions | Some standard math functions carry semantics (NaN handling, rounding-mode independence, errno, a fixed Cartesian representation) that stop the compiler from emitting one instruction.

@@ -51,12 +51,12 @@ Watch out: Two passes double the formatting work; for short output a stack buffe
 Seen in fmt: 16410056bf 2020-09-22 Made copying a string into the counting iterator a constant-time addition. • f6b4a23b83 2024-07-22 Used a counting buffer to measure padded date output instead of building it separately. • 1aa98f8b93 2021-09-09 Kept counting after the destination of a length-limited call was full.
 
 ### fmt-008 — Copy runs between special characters as blocks
-Lens: algorithms · Source: fmt
+Lens: algorithms · Source: fmt · Also: esbuild
 Principle: When most characters pass through unchanged, search for the next one that needs treatment and copy everything before it in one step. Then handle the special one and continue. Works for escaping, encoding and filtering.
 Why it is faster: The per-character path writes and checks the capacity for each byte. A run needs one check and one block copy, while the scan touches each byte once with a simple test.
 Applies elsewhere: Web / backend: HTML, JSON and URL escaping. • Native / systems: Shell quoting and byte stuffing in serial protocols. • Audio / DSP / graphics: Processing constant-parameter stretches as blocks between events. • Embedded: SLIP or HDLC framing with a block copy to the FIFO.
 Watch out: Input with many specials makes the runs short and the overhead visible. Multi-byte characters must not be cut in half. Measured for this catalogue on a Ryzen 9 7900X: on strings of about 8 bytes it ran at 0.76x to 0.93x of byte-wise pushes, and at 0.77x to 0.86x when every fourth byte was special.
-Seen in fmt: 6397095ca4 2021-08-21 Passed each code point together with its position in the text, so that callers can work on ranges. • a34a97cc1d 2022-01-30 Searched for the next code point that needs escaping and copied the stretch before it as a whole.
+Seen in fmt: 6397095ca4 2021-08-21 Passed each code point together with its position in the text, so that callers can work on ranges. • a34a97cc1d 2022-01-30 Searched for the next code point that needs escaping and copied the stretch before it as a whole. • Also seen in esbuild (esbuild-030): a193324e8f 2022-12-04 CSS identifiers that need no escape are written with one append: 84ms to 66ms, about 25%. The release notes give 19ms to 11ms for a 4.8mb CSS file across this group of changes. • 0e8de10e7b 2020-08-08 JSON quoting copies runs of plain characters whole.
 
 ### fmt-010 — Collect all needed results in a single pass
 Lens: algorithms · Source: fmt

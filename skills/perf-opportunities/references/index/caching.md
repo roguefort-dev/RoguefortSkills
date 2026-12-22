@@ -1,4 +1,4 @@
-# Lens: caching (250 techniques)
+# Lens: caching (253 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -37,6 +37,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-091 | For a handful of entries, use a linear MRU vector instead of a hash-based LRU | When a cache holds about four entries, store them in a contiguous vector, find by linear scan and rotate hits to the front. (also: H2O)
 - envoy-092 | Warm caches before serving traffic | Fetch or resolve data that is known to be needed (keys, DNS names) on the control thread at startup or config time, so the first requests hit a warm cache.
 - envoy-093 | Probe for an existing entry before doing expensive creation-time work | In get-or-create paths where most calls find an existing item, look it up first and run expensive derivation only on a miss.
+- esbuild-019 | Cache facts per directory, built from the parent's cached facts, misses included | When many lookups walk up the same tree, cache one record per directory.
+- esbuild-024 | Keep parsed data immutable and place changes in a small overlay | If results are shared between runs or jobs, never modify them.
+- esbuild-025 | Preprocess the constant part once and copy it only when customised | If configuration consists of a large built-in set and a few user entries, process the built-in set once.
 - ffmpeg-056 | Do an expensive discovery step once, and keep every fact it reveals | If learning something requires a seek to the end or a probe of the stream, guard it with a "done" flag, and record all by-products (every position/timestamp pair seen) in an index so later operations start…
 - ffmpeg-057 | Cache scattered byte ranges of a slow source in an ordered interval map | To make a slow seekable source fast for non-sequential access, store each fetched range in a local file and keep an ordered map from logical offset to cached location.
 - ffmpeg-064 | Share a block cache between processes through a mapped file and a small state map | When several processes or decoders read the same remote resource, cache fixed-size blocks in a file that mirrors the resource byte for byte, plus a compact side file with one state byte per block.
@@ -214,7 +217,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-086 | Guess with a tiny hint, verify cheaply, fall back to the full search | Put a very small hint structure in front of an expensive lookup: a cached list of positions from an earlier walk, a likely next position, or a 16-entry hash-indexed array of likely slots. (also: LuaJIT)
 - sqlite-087 | Validate a cache with a cheap version stamp instead of discarding it | Attach a change counter or generation number to cached data. (also: PostgreSQL, mGBA)
 - sqlite-088 | Invalidate narrowly, and not at all when nothing relevant changed | Scope invalidation to the data actually affected, and skip it when an update provably leaves cached results valid (the value is unchanged, or the change cannot affect the cached result). (also: PostgreSQL)
-- sqlite-089 | Delete caches whose upkeep costs more than recomputation | Every cache taxes the writers that keep it valid and adds code and bugs. (also: jemalloc, FFmpeg)
+- sqlite-089 | Delete caches whose upkeep costs more than recomputation | Every cache taxes the writers that keep it valid and adds code and bugs. (also: jemalloc, FFmpeg, esbuild)
 - sqlite-090 | Make cache eviction aware of write cost and memory pressure | When choosing a victim, prefer entries that are clean or cheap to drop.
 - sqlite-091 | Store data in the form readers need: normalize once at write time | Do conversions (case folding, binary encoding, sort order) once when data is stored or registered, rather than on every read or lookup. (also: Seastar)
 - tigerbeetle-065 | Cache only data that gets re-read, and allow zero-size caches | Rank data types by temporal locality and expected hit rate.

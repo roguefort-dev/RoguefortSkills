@@ -1,4 +1,4 @@
-# Lens: concurrency (476 techniques)
+# Lens: concurrency (479 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-087 | Tiered synchronization budgets between cooperating threads | Synchronizing every participant on every step is correct but slow.
 - ares-088 | Synchronize at communication points, not every tick | Two concurrently simulated agents only need to agree on time when one of them observes the other.
 - ares-089 | Cut a batch short when something needs attention | If a worker runs a batch of N units between checkpoints, give it a way to zero its remaining budget when an event comes up that the batch boundary would otherwise delay, such as a deferred interrupt or a…
-- ares-138 | Overlap work and wait only when its result is consumed | Hand the expensive operation to a worker thread and keep going. (also: TigerBeetle, Filament, mold)
+- ares-138 | Overlap work and wait only when its result is consumed | Hand the expensive operation to a worker thread and keep going. (also: TigerBeetle, Filament, mold, esbuild)
 - ares-139 | Prefetch the predicted next item on a background thread | If the next input can usually be predicted, decode it on a worker thread while the current one is used.
 - ares-150 | Cooperative coroutines with a hand-written register swap | Running each emulated chip as a coroutine on one OS thread turns a context switch into saving and restoring the callee-saved registers and jumping.
 - curl-105 | Do check, modify and clean-up in one critical section | When an operation needs several steps on shared state (look up, check staleness, take a reference, enforce limits, prune), do them in one lock acquisition instead of several lock/unlock pairs. (also: jemalloc, Tokio)
@@ -58,7 +58,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-318 | Build off-lock, then swap under the lock | If a shared structure is rebuilt from scratch, build it in a local variable without holding the lock, then take the lock only to swap it in.
 - dolphin-324 | Drain a shared queue into a private buffer in batches | When a consumer polls a lock-protected queue one item at a time, take the lock only when its private buffer runs dry, and swap the whole shared queue in at once. (also: libuv, memcached, Varnish)
 - dolphin-326 | Let other threads post to a single-threaded structure through a side queue | Keep a hot data structure owned by one thread with no locks.
-- duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep, mold)
+- duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep, mold, esbuild)
 - duckdb-134 | Partition by key hash so every shared piece has exactly one owner | Scatter data by a few bits of the key hash into partitions. (also: mold)
 - duckdb-136 | Skip locks the data model makes unnecessary | If data is immutable after a point (sealed, finalized, read-only), or a cheap atomic flag can show that nothing has changed, read it without the mutex. (also: jemalloc, NATS)
 - duckdb-137 | Keep hot writes core-local: per-thread accumulators, per-CPU counters, padded lines | Do not have every thread write to the same counter or cache line in an inner loop. (also: Kafka, Pebble, Netty, x264)
@@ -97,6 +97,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-120 | Give each thread its own timer instead of broadcasting periodic updates | If every worker needs a periodic refresh, let each run its own timer rather than having the main thread post to all of them.
 - envoy-121 | Match worker count and placement to the CPUs you actually have | Size the worker pool from the real CPU budget (affinity mask and cgroup quota), pin workers to distinct CPUs, and steer each connection to the worker on the CPU that received it.
 - envoy-122 | Lock-free rate limiting: one atomic "virtual time" with refill on access | Represent a token bucket as a single atomic timestamp; available tokens are derived from elapsed time, and consuming is a CAS that advances the timestamp.
+- esbuild-055 | Encode delta-coded chunks from zero and fix only the first entry when joining | Delta coding seems to force serial output because each value depends on the one before.
+- esbuild-056 | Hold one lock for the whole operation when fine-grained locks cost more | If an operation takes the same lock many times for short map lookups, try one lock around the entire operation.
+- esbuild-057 | Replace a collector thread and channel with a locked append | If a background thread only receives messages and stores them in a list, let producers append directly under a mutex.
 - ffmpeg-208 | Run dependent work items on separate threads, synchronised only by "how far has my dependency got" | When item N+1 depends on item N only spatially (it reads regions of N's output), give each item its own thread. (also: x264)
 - ffmpeg-209 | Parallelise a 2-D raster with top/left dependencies as a wavefront of row threads | If each cell depends on its left neighbour and on cells up to k columns ahead in the row above, rows can run on separate threads as long as each stays k+1 cells behind the row above.
 - ffmpeg-210 | Let any idle worker take the next independent task, with scratch state owned per worker | For work units with no mutual dependencies (intra-only frames, slices of a quantiser search), feed a shared task queue that any free worker pulls from, and reorder results on output.
@@ -273,7 +276,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-075 | Resolve races with an atomic minimum over a total rank | When several candidates compete for one owner, give each candidate a unique rank and let threads race with an atomic minimum.
 - mold-078 | Confine probing to one shard so later passes can split the table freely | Divide an open-addressing table into equal regions and wrap linear probing inside a region.
 - nats-100 | Match the lock mode to the real access, in both directions | Take a shared lock on paths that only read, so readers run in parallel.
-- nats-104 | Bound concurrent blocking syscalls with a semaphore, sized for the device | In runtimes where a goroutine blocked in a syscall pins an OS thread, thousands of concurrent file operations spawn thousands of threads.
+- nats-104 | Bound concurrent blocking syscalls with a semaphore, sized for the device | In runtimes where a goroutine blocked in a syscall pins an OS thread, thousands of concurrent file operations spawn thousands of threads. (also: esbuild)
 - nats-105 | Batch-drain queue: mutex plus slice (or list) plus a 1-slot signal, instead of channels | Producers append under a short mutex and signal only on the empty-to-non-empty transition.
 - nats-108 | Long-lived bounded worker pools over a queue instead of a goroutine per request | Spawning a goroutine per request with a hard in-flight cap either explodes under bursts or drops work.
 - nats-109 | Funnel contended work into one worker; split only genuinely independent stages | Workers that all contend on the same lock and disk add only context switches and lock thrash, so drain their inputs from one shared queue on one goroutine.
@@ -411,7 +414,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-016 | Pace a producer by nudging its rate, not by blocking | Blocking until a buffer drains ties throughput to the consumer's jitter.
 - snes9x-018 | Yield before a driver call that may busy-wait | Some blocking APIs spin internally. Yielding the timeslice and flushing pending work first shortens the spin and gives the CPU to other threads.
 - snes9x-052 | Poll a GPU fence instead of blocking on glFinish | `glFinish` blocks the thread until the GPU is idle, and the UI event loop stops with it.
-- snes9x-070 | Load independent assets in parallel | If a pipeline needs N files that do not depend on each other, start every read or compile at once and join on the results. (also: H2O, Kafka, Filament)
+- snes9x-070 | Load independent assets in parallel | If a pipeline needs N files that do not depend on each other, start every read or compile at once and join on the results. (also: H2O, Kafka, Filament, esbuild)
 - snes9x-072 | Run the hot loop on a dedicated thread and send commands to it | If a compute loop runs from a UI toolkit's timer or idle callback, every UI event can delay it.
 - snes9x-073 | Remove a coarse lock that serialises producer and presenter | A single mutex held around both "produce the whole frame" and "draw the frame" makes the UI thread wait for an entire emulated frame, and the reverse.
 - snes9x-074 | Single-producer/single-consumer ring buffer with separate indices | A ring buffer that keeps a shared `size` field needs both threads to write that field, which is a data race.
@@ -459,7 +462,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-112 | Priority classes with reserved threads, so dependent work cannot deadlock the pool | When some tasks depend on others (a client request waits for a backend fetch), give the providers a higher priority and keep idle threads reserved for them.
 - varnish-113 | Shed new work early, protect cheap in-flight work, and cap thread-monopolizing tasks | When the backlog passes a threshold, refuse new work immediately and count it.
 - varnish-114 | Hand work straight to a parked thread, or run it yourself; chain tasks without stack growth | To dispatch, copy the small argument into an idle worker's arena and wake it.
-- varnish-115 | Keep serial threads thin: push every movable step to the parallel workers | Any thread that all work passes through (acceptor, dispatcher) caps throughput at its own speed. (also: FFmpeg, dav1d)
+- varnish-115 | Keep serial threads thin: push every movable step to the parallel workers | Any thread that all work passes through (acceptor, dispatcher) caps throughput at its own speed. (also: FFmpeg, dav1d, esbuild)
 - varnish-116 | Remove locks the ownership model already makes redundant; use reader/writer locks for read-mostly state | If all mutations happen on one thread (the CLI or management thread), readers on that thread need no lock.
 - varnish-117 | Reference counts instead of global tracking lists, with cheap add-ref and an opt-out for immortal objects | Track object lifetime with per-object reference counts rather than global "active/cooling" lists that need global locks and sweeps.
 - varnish-118 | Read shared structures without the lock: optimistic reads, pinned boundaries, deferred reclamation | Let readers traverse without the lock and fall back to locking only when they detect a concurrent change.

@@ -1,4 +1,4 @@
-# Lens: scheduling (164 techniques)
+# Lens: scheduling (166 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -28,6 +28,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-126 | Cut copies and format conversions in the config decode path | Decode configuration straight into the final typed representation: relabel wire-compatible messages instead of converting field by field, build typed config programmatically instead of generating text and…
 - envoy-127 | Send less over the control-plane stream, and reuse what was already received | On long-lived config streams, send constant identity data once, avoid listing every name for wildcard subscriptions, multiplex subscriptions over shared streams, and cache resources so an updated consumer can…
 - envoy-128 | Hand over state across restarts, transferring only what is durable and used | For zero-downtime restarts, have the new process take listening sockets and needed state from the old one.
+- esbuild-062 | Test for trivial work before starting a task | If a cheap check on the caller's side can show that a work item will do nothing, skip it there.
+- esbuild-063 | Poll a random slice each tick and always re-check recent changes | To watch many items by polling, shuffle them and check a fixed fraction each tick, so that a full cycle takes a bounded time.
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does.
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer.
@@ -102,7 +104,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-082 | Traverse graphs with work stealing, and recurse a few levels before creating a task | For parallel reachability, do not synchronise after every frontier.
 - mold-084 | Loop over unique entities, not over every reference to them | If a property belongs to a symbol, a user or a texture, compute it by walking the table of those entities.
 - mold-088 | Serialise memory-hungry processes with a system-wide lock | A build system starts jobs by core count and knows nothing about their memory use.
-- mold-089 | Move everything order-independent out of the serial loop | A loop that must be serial usually carries work that does not need to be.
+- mold-089 | Move everything order-independent out of the serial loop | A loop that must be serial usually carries work that does not need to be. (also: esbuild)
 - netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached, Folly)
 - netty-014 | Submit effect-free tasks without waking the loop | Some tasks only need to run in order before the next task that has a visible effect.
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.

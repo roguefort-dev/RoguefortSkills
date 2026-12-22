@@ -131,12 +131,12 @@ Watch out: Different read paths may then classify the same file differently. Doc
 Seen in ripgrep: d9ca529356 2018-04-29 For memory-mapped and in-memory input, binary detection covers the first buffer-sized prefix and then matched and context lines (`glue.rs`); the streaming path checks each newly read block exactly once.
 
 ### ripgrep-019 — Decide once whether fine-grained results are needed, and skip that pass otherwise
-Lens: laziness · Source: ripgrep
+Lens: laziness · Source: ripgrep · Also: esbuild
 Principle: A coarse pass finds the record and a second pass finds details inside it. Compute from the configuration, up front, whether any feature uses the details, and select a simple path if not.
 Why it is faster: The second pass repeats matching on every hit, so it doubles work exactly where hits are frequent. The configuration test is done once per search instead of once per record or feature.
 Applies elsewhere: Web / backend: Skip total-count or facet queries when the client did not ask for them. • Native / systems: Compute only min and max in a scan when the histogram is not requested. • Audio / DSP / graphics: Skip tangent or contact-point generation if no shader or listener uses it. • Embedded: Read the status byte only, unless diagnostics are enabled.
 Watch out: Every new feature that uses details must update the predicate. Keep it in one function with a test per feature.
-Seen in ripgrep: 004bb35694 2018-06-23 Avoided the second search unless a feature requires match positions: a 2x improvement for searches reporting many matches, per the message.
+Seen in ripgrep: 004bb35694 2018-06-23 Avoided the second search unless a feature requires match positions: a 2x improvement for searches reporting many matches, per the message. • Also seen in esbuild (esbuild-016): 08618257b1 2021-03-06 Skips the hash if the template has no hash field. • baabf7e6a3 2021-03-26 Extends the early exit to entry-point chunks, "to improve performance in the common one-file case". • f0d8fdda9b 2022-12-04 Skips generating the source-map chunk when source maps are disabled; the commit gives 66ms to 52ms, about 25% faster.
 
 ### ripgrep-022 — Retain just the history that later output can still ask for
 Lens: amortization · Source: ripgrep
@@ -267,12 +267,12 @@ Watch out: The shorter form `(x - 0x01..) and not x and 0x80..`, which the 2016 
 Seen in ripgrep: 19615245cd 2016-09-10 Replaced repeated byte searches with word-at-a-time counting to avoid a branch in the inner loop. • 02de97b8ce 2016-09-23 Moved to a dedicated vectorised byte-counting library; the changelog entry says some searches ran twice as fast. • 6cdb99ea61 2023-09-02 Swapped that dependency for the counting mode of the byte-search library already in use, accepting 1.473 s against 1.532 s on a 13 GB file for one dependency less.
 
 ### ripgrep-040 — Reuse the parent node when a child contributes nothing
-Lens: memory-layout · Source: ripgrep
+Lens: memory-layout · Source: ripgrep · Also: esbuild
 Principle: In an immutable chain of scopes, do not add a link for a scope with no content; return the parent itself. Track visited scopes separately if that matters.
 Why it is faster: Lookups walk the chain, so its length should be the number of contributing scopes, not the nesting depth. It also saves an allocation and reference counting per empty scope.
 Applies elsewhere: Web / backend: Skip context objects for middleware layers that add no values. • Native / systems: Collapse empty lexical scopes in a compiler's symbol table. • Audio / DSP / graphics: Collapse identity transforms when flattening a scene graph. • Embedded: Omit empty layers in a configuration overlay.
 Watch out: Code that uses the node to find its own directory, depth or boundary must get that from elsewhere, because identity no longer maps one to one.
-Seen in ripgrep: 9d07a92260 2026-10-15 Reuses the parent matcher for directories without rules or repository boundary: warm replay improved 4.6–6.6% and 3.2–6.2% on two path sets, with dense-rule controls within 0.6%.
+Seen in ripgrep: 9d07a92260 2026-10-15 Reuses the parent matcher for directories without rules or repository boundary: warm replay improved 4.6–6.6% and 3.2–6.2% on two path sets, with dense-rule controls within 0.6%. • Also seen in esbuild (esbuild-013): d476c9cc33 2023-01-15 The renamer allocates a scope only when needed and walks chains of single children with a loop. The comment says that with cases like 10,000 nested scopes, 80% of the time was taken by this function without the change.
 
 ### ripgrep-041 — Reserve the final size, plus one, before reading a file of known length
 Lens: allocation · Source: ripgrep · Also: yyjson
@@ -395,12 +395,12 @@ Watch out: Lexical normalisation of parent segments is wrong across symbolic lin
 Seen in ripgrep: 119407d0a9 2024-08-03 Used lexical absolute paths instead of canonicalisation on Windows, with fairly dramatic speed-ups in large repositories with many matches. • 7fa391dd8c 2026-11-20 Skips path resolution entirely when the hyperlink format is empty.
 
 ### ripgrep-060 — Read the directory once and answer existence checks from the listing
-Lens: io · Source: ripgrep
+Lens: io · Source: ripgrep · Also: esbuild
 Principle: Before probing for several optional files in a directory you will enumerate anyway, enumerate first and test the names in memory. Only files that exist are then opened.
 Why it is faster: Each failed open or stat is a full system call with path resolution, and most directories have none of the probed files. Enumeration returns names in batches, so the checks become string comparisons on data already fetched. Entries must be held until the scan finishes.
 Applies elsewhere: Web / backend: List an object-store prefix once instead of issuing a head request per key. • Native / systems: Load a catalog page and answer several lookups from it. • Audio / DSP / graphics: Index an asset folder at start-up rather than probing for optional texture maps. • Embedded: Scan a flash directory block once and remember which records exist.
 Watch out: Huge directories make the collected list large, and case-insensitive file systems need the same name comparison as the real lookup. The listing is a snapshot; files created later are missed.
-Seen in ripgrep: a18cf6ec39 2019-09-17 Earlier step: a stat before opening each ignore file outside Windows, for example 396.4 ms to 376.0 ms on one tree. • 68b3c9e0d9 2026-03-10 Read each directory in full first and used it to decide which ignore files exist: 483.1 ms to 350.4 ms (1.38x) on a wide repository on Linux, with system time falling from 3192.9 ms to 2324.5 ms. Windows, where single probes are very costly, was the motivation.
+Seen in ripgrep: a18cf6ec39 2019-09-17 Earlier step: a stat before opening each ignore file outside Windows, for example 396.4 ms to 376.0 ms on one tree. • 68b3c9e0d9 2026-03-10 Read each directory in full first and used it to decide which ignore files exist: 483.1 ms to 350.4 ms (1.38x) on a wide repository on Linux, with system time falling from 3192.9 ms to 2324.5 ms. Windows, where single probes are very costly, was the motivation. • Also seen in esbuild (esbuild-065): 94e9dc4e58 2020-01-18 Directory entries are read once and passed to the code that tries the plain path, the extensions and the index file.
 
 ### ripgrep-062 — Choose memory mapping or buffered reads from the shape of the workload
 Lens: platform · Source: ripgrep · Also: mold

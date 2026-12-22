@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (38 cards)
+# Before/after examples for envoy cards (39 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -665,6 +665,20 @@ function less(a, b, c, d):
 // 2-2.2x
 // exact, where the divided form can call two different ratios equal
 // signed values: only while b and d are positive
+```
+
+## envoy-105 — Treat binary size as a budget: optimize for size, strip, hide symbols, compile out features
+
+### Generic form
+Before:
+```text
+build --output tool
+// the profiler is linked in because one hidden flag uses it
+```
+After:
+```text
+build --strip-symbols --output tool                  // release
+build --enable profiling --output tool-profiling     // developers
 ```
 
 ## envoy-109 — Build shared state once on a coordinator, publish immutable snapshots to per-thread slots

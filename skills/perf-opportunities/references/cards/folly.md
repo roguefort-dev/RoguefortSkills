@@ -91,12 +91,12 @@ Watch out: Errors move from open to first use. Keep the not-loaded test out of t
 Seen in Folly: 6f97a09f24 2019-10-25 Elias–Fano and bit-vector readers stopped reading the first word when they are constructed. • c9c5564232 2020-06-30 They also no longer need the last value of the list, which had cost an access to its end.
 
 ### folly-017 — Return an input unchanged when a merge has nothing to add
-Lens: laziness · Source: Folly
+Lens: laziness · Source: Folly · Also: esbuild
 Principle: When combining several handles, drop empty and repeated ones first. If one is left, return it instead of creating a combined object.
 Why it is faster: A merged object costs an allocation, registrations with each source and an extra hop on every check. In layered code most layers pass the same handle or none. Comparing pointers is nearly free.
 Applies elsewhere: Web / backend: Combine abort signals, filters or header sets. • Native / systems: Union of bitmaps, ranges and dependency sets. • Audio / DSP / graphics: Skip a mixer node with a single input. • Embedded: Combine event masks only if they differ.
 Watch out: The result may be the same object as an input, so callers must not modify it or rely on a new identity.
-Seen in Folly: f87a4fa54b 2024-11-05 Merging cancellation tokens no longer allocates if tokens are empty or repeated; a merged state takes more than 350 bytes.
+Seen in Folly: f87a4fa54b 2024-11-05 Merging cancellation tokens no longer allocates if tokens are empty or repeated; a merged state takes more than 350 bytes. • Also seen in esbuild (esbuild-043): 356ea17db8 2021-03-18 The joiner returns its byte slice directly when only one was added. • 28c72c0789 2021-05-15 A chunk with no references to other chunks keeps its first joiner; before, it was joined, split into pieces and joined again. • 8a602b8ca3 2021-05-15 When no path in the output can change length, the source map stays one allocation for the whole pipeline. Otherwise it is held as prefix, mappings and suffix slices of one buffer.
 
 ### folly-018 — Do per-item system set-up at first use
 Lens: laziness · Source: Folly

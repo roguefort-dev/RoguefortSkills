@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (99 cards)
+# Before/after examples for dolphin cards (100 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -801,6 +801,26 @@ function converted(tex):
     return tex.result
 // an unchanged source costs one comparison instead of a hash: 0.3 us for 1 KB, 19 us for 64 KB
 // a writer that forgets to raise the generation leaves a stale result: find all of them
+```
+
+## dolphin-106 — Key a compile cache on exactly the inputs that change the output
+
+### Generic form
+Before:
+```text
+function support_tree(options):
+    return parse(SUPPORT_SOURCE, options)     // every call
+```
+After:
+```text
+function support_tree(options):
+    key = {minify: options.minify, target: options.target}
+    lock(mutex)
+    if key not in cache:
+        cache[key] = parse(SUPPORT_SOURCE, key)
+    tree = cache[key]
+    unlock(mutex)
+    return tree                               // treat as read-only
 ```
 
 ## dolphin-116 — Put a bitset in front of an ordered-map range query

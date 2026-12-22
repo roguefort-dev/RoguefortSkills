@@ -283,12 +283,12 @@ Watch out: Take the lock before allocating much memory. If the lock cannot be cr
 Seen in mold: 36fc065548 2023-03-17 Added an environment variable that makes the linker wait for a per-user lock file before it starts. • 8ab361da56 2026-09-01 Ported the gate, placing the lock file in the user's runtime directory.
 
 ### mold-089 — Move everything order-independent out of the serial loop
-Lens: scheduling · Source: mold
+Lens: scheduling · Source: mold · Also: esbuild
 Principle: A loop that must be serial usually carries work that does not need to be. Split it into a parallel part that computes pure values, a serial part that only applies the dependent step, and a parallel part that finishes independent results.
 Why it is faster: By Amdahl's law the serial section bounds the speedup. Hashing, filtering, sorting of independent lists and searching are pure and can leave it. What remains is often a few instructions per item.
 Applies elsewhere: Web / backend: Parse and validate records in parallel, then apply them in log order. • Native / systems: Works for hash-chain building, layout loops and register allocation. • Audio / DSP / graphics: Compute transforms in parallel and submit draws in order. • Embedded: Precompute samples in the background and keep the interrupt handler minimal.
-Watch out: The pure part must not read state that the serial part changes. The temporary array costs memory and one more pass.
-Seen in mold: 73f32940ab 2022-12-08 Hashed names in parallel before linking the chains of two symbol hash tables. • 474d4ce4df 2026-07-28 Deferred sorting of thunk entries until all thunks were placed, then sorted them concurrently; the phase went from 0.116 s to 0.095 s. • dfb03f26f8 2026-07-28 Filtered and resized thunks concurrently, 0.080 s to 0.073 s. • e3e64867ed 2026-09-02 Scanned for candidates in parallel and kept only the ordered merge serial; one pass went from 135 ms to 57 ms.
+Watch out: The pure part must not read state that the serial part changes. The temporary array costs memory and one more pass. A change to another item can be recorded as a flag or request in the own record and applied in the serial part.
+Seen in mold: 73f32940ab 2022-12-08 Hashed names in parallel before linking the chains of two symbol hash tables. • 474d4ce4df 2026-07-28 Deferred sorting of thunk entries until all thunks were placed, then sorted them concurrently; the phase went from 0.116 s to 0.095 s. • dfb03f26f8 2026-07-28 Filtered and resized thunks concurrently, 0.080 s to 0.073 s. • e3e64867ed 2026-09-02 Scanned for candidates in parallel and kept only the ordered merge serial; one pass went from 135 ms to 57 ms. • Also seen in esbuild (esbuild-053): 2574283ead 2020-08-09 The export creation step runs in parallel per file. A mutation of the shared runtime file is replaced by a flag that the following serial step reads.
 
 ### mold-090 — Overwrite the existing output file instead of creating a new one
 Lens: io · Source: mold

@@ -787,12 +787,12 @@ Watch out: —
 Seen in Mesen2: The GBA trace logger creates a `DummyGbaCpu` to predict memory accesses. Each instance ran `InitArmOpTable()`/`InitThumbOpTable()` to fill a 4096-entry and a 256-entry handler table. Those tables became `static Func _armTable[0x1000]` and `_thumbTable[0x100]`, filled once by `GbaCpu::StaticInit()` in the `GbaConsole` constructor. 6468f379 2024-03 “Debugger: GBA - Fixed performance issue with trace logger”
 
 ### mesen2-134 — Transfer only the window the viewer shows
-Lens: io · Source: Mesen2
+Lens: io · Source: Mesen2 · Also: esbuild
 Principle: Copying a whole data source to show a small part of it scales with the size of the source, not with what is on screen. Ask for just the visible range, and refetch when that range changes.
 Why it is faster: —
 Applies elsewhere: virtualized list views, paginated or range-limited database queries, and HTTP Range requests for media scrubbing.
-Watch out: —
-Seen in Mesen2: The tile viewer called `DebugApi.GetMemoryState(Config.Source, ...)`, which copied the entire memory region. For GBA "CPU Memory" that is very large. It now calls `GetMemoryValues(Source, StartAddress, StartAddress + totalSize - 1)`, where `totalSize = bytesPerTile * rows * columns`, and it refreshes when the start address or layout changes. The tile editor fetches one tile at a time. 5b0173f4 2024-10 “Debugger: Tile viewer - Limit copied data to what is required...”
+Watch out: When cutting text, cut at a character boundary, mark the cut and keep the original column if tools need it.
+Seen in Mesen2: The tile viewer called `DebugApi.GetMemoryState(Config.Source, ...)`, which copied the entire memory region. For GBA "CPU Memory" that is very large. It now calls `GetMemoryValues(Source, StartAddress, StartAddress + totalSize - 1)`, where `totalSize = bytesPerTile * rows * columns`, and it refreshes when the start address or layout changes. The tile editor fetches one tile at a time. 5b0173f4 2024-10 “Debugger: Tile viewer - Limit copied data to what is required...” • Also seen in esbuild (esbuild-070): 4a1e57614f 2023-11-18 Very long lines are trimmed before serialisation. Newlines are found with a byte search first; the change mentions lines of over 100mb.
 
 ### mesen2-135 — Count with bit arithmetic instead of if/else
 Lens: branching-fast-paths · Source: Mesen2

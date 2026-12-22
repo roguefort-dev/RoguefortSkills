@@ -1,4 +1,4 @@
-# Lens: platform (124 techniques)
+# Lens: platform (127 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -30,6 +30,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-257 | Keep expensive system handles alive, and update them in place | Driver instances, audio contexts and similar handles are slow to create and sometimes leak when destroyed.
 - duckstation-268 | Poll inputs only when something consumes them | High-rate sources such as gyros, accelerometers and sensors cost CPU and bus bandwidth even when nothing reads them.
 - duckstation-338 | Place the JIT code buffer near the executable so calls stay short | Direct branches and calls have limited range (±32 MB on ARM32, ±128 MB on ARM64, ±2 GB rel32 on x64). (also: ares, Flycast, LuaJIT)
+- esbuild-071 | Use synchronous module compilation in a command-line process | Asynchronous loading keeps a user interface responsive.
+- esbuild-072 | End the process explicitly when only optimisation work remains | When the result has been written and flushed, exit at once.
+- esbuild-073 | Install the real program in place of its launcher script | Do platform selection once at install time.
 - ffmpeg-293 | Skip state-transition instructions when the path taken never entered that state | Legacy vector instructions require a state reset before floating-point code runs.
 - ffmpeg-295 | Probe CPU features once at load time and branch on a cached flag | When the distribution baseline excludes an instruction-set extension that most real machines have, probe it once when the library loads, store a byte, and test that byte at each use. (also: CRoaring)
 - ffmpeg-296 | Use a compiler-native type only when the target executes it in hardware | A language-level type such as a 16-bit float compiles everywhere, but on targets without the instructions it becomes a call to a software emulation routine.

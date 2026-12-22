@@ -219,12 +219,12 @@ Watch out: —
 Seen in Flycast: `InputModFragment` decodes the button sheet with `options.inSampleSize = 2` and halves its crop coordinates. A later commit calls `image.recycle()` before resizing. `XMLParser` uses `inJustDecodeBounds` to compute a sample ratio for a 72-pixel target before decoding the real image. 4525bfcca 2014-01 “Resample images when loading, Don't recycle during use” · 2a8b099ac 2014-06 “Clear the image from memory before resizing it” · 14d29d967 2015-07 “Add caching of image files for disk info”
 
 ### flycast-039 — Cache remote assets on local storage
-Lens: io · Source: Flycast
+Lens: io · Source: Flycast · Also: esbuild
 Principle: Before fetching an asset over the network, look for a local copy keyed by its name. On a miss, download it, scale it and write the result to disk. Later loads cost one local file read with no network round trip and no decode-and-scale step.
 Why it is faster: —
 Applies elsewhere: HTTP caches and service workers, CDN edge caches, and avatar or thumbnail caches in chat apps.
-Watch out: —
-Seen in Flycast: `XMLParser` now looks for `getExternalFilesDir()/images/<index>.png` and decodes it with `BitmapFactory.decodeFile`. Only when the file is missing does it open the URL, sample-decode the image and write it out with `FileOutputStream`. 14d29d967 2015-07 “Add caching of image files for disk info”
+Watch out: Put the exact version in the key, write through a temporary file and a rename, and evict the least recently used entries.
+Seen in Flycast: `XMLParser` now looks for `getExternalFilesDir()/images/<index>.png` and decodes it with `BitmapFactory.decodeFile`. Only when the file is missing does it open the URL, sample-decode the image and write it out with `FileOutputStream`. 14d29d967 2015-07 “Add caching of image files for disk info” • Also seen in esbuild (esbuild-026): fd6858cc7d 2020-08-03 The install script caches the downloaded executable for repeated installs and removes old entries by last use. The release notes say the file is downloaded only the first time for each version.
 
 ### flycast-040 — Pass settings through a direct call, not a file round-trip
 Lens: io · Source: Flycast

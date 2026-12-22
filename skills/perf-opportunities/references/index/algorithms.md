@@ -1,4 +1,4 @@
-# Lens: algorithms (741 techniques)
+# Lens: algorithms (748 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -136,6 +136,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-019 | Use index-based (pointer-free) hash tables for shared or relocatable memory | When a table lives in shared memory or a mapped file, link cells by integer offsets instead of pointers.
 - envoy-020 | Shrink rule sets: express pairs as one matcher and deduplicate identical rule trees | If users need two rules to express one intent, add a matcher that covers it in one rule.
 - envoy-021 | Bucket consumers by log2 size class for cheap approximate top-k | To find the largest consumers quickly under pressure, keep accounts in buckets indexed by `bit_width(size >> shift)`.
+- esbuild-002 | Remember the last suffix tried for each colliding name | When unique names are made by adding a number, store the last number used for each base name.
+- esbuild-003 | Mark finished nodes so cycle detection visits each edge once | In a depth-first search for cycles, keep three states per node: unseen, on the current path, and finished.
+- esbuild-004 | Convert offsets to line numbers from the last position, not from the start | Keep a cursor with a byte offset and its line number.
+- esbuild-005 | Walk long one-sided chains with a reused explicit stack | Left-leaning trees, such as long operator chains, can be walked by looping down the left side while pushing nodes, then processing them on the way back.
+- esbuild-006 | Drop the sort when the traversal order is already deterministic | If items come from walking a graph in a fixed way from fixed roots, their order is stable from run to run.
+- esbuild-009 | Process everything uniformly, then subtract the exceptions | For a total or histogram that should leave out some parts, scan the entire input with a simple loop, then subtract the parts that do not count.
+- esbuild-010 | Assign reusable slots by nesting depth, then count per slot | Items in sibling scopes never coexist, so they can share numbers.
 - ffmpeg-001 | Evaluate polynomial predictors and ramps incrementally | A fixed polynomial predictor of order k equals k nested first differences, and a linear ramp across a row is one addition per step. (also: dav1d)
 - ffmpeg-002 | Compute a parameter in closed form rather than trying every candidate | When an encoder picks a parameter by evaluating the cost of each possible value, look for an estimate derived from a statistic already at hand (a sum, a mean) that lands on or next to the optimum.
 - ffmpeg-005 | Use a heap when you repeatedly extract the smallest and insert a new element | Building Huffman code lengths needs the two smallest weights again and again.
@@ -191,7 +198,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-005 | Stop computing where the input holds no more information | Find the largest amount of output that can differ from a constant, and compute only that much.
 - fmt-006 | Compute a power by squaring and take out the factors of two | Exponentiation by squaring needs a number of multiplications proportional to the bit length of the exponent.
 - fmt-007 | Measure output by counting instead of producing it | When only the length is needed, run the same producer with a sink that counts and discards.
-- fmt-008 | Copy runs between special characters as blocks | When most characters pass through unchanged, search for the next one that needs treatment and copy everything before it in one step.
+- fmt-008 | Copy runs between special characters as blocks | When most characters pass through unchanged, search for the next one that needs treatment and copy everything before it in one step. (also: esbuild)
 - fmt-010 | Collect all needed results in a single pass | When several properties of the same data are needed, compute them in one traversal.
 - fnl-001 | Replace chained random-table reads by one multiply-and-mix hash | A seeded hash of integer coordinates can come from combining pre-multiplied coordinates and applying a multiplication, rather than from nested reads of a shuffled byte table.
 - folly-001 | Count displaced keys per bucket instead of leaving tombstones | In an open-addressed table, keep in each bucket group a small saturating count of the keys that wanted it but were placed further along.
@@ -494,7 +501,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pffft-001 | Compose several levels of permutation into a single sweep | When nested stages each leave the data in a shuffled order, do not undo the shuffles one at a time.
 - pffft-002 | Merge a leftover tiny stage into its neighbour as one larger kernel | When a size does not divide evenly, multi-stage algorithms end with a very small stage that has high overhead for little work.
 - postgresql-002 | Keep O(1) handles: tail pointers, stored lengths and back links | Store whatever lets the common container operations run in constant time: a tail pointer for appends, a cached length, and a back pointer for unlinking. (also: FFmpeg, libjpeg-turbo)
-- postgresql-004 | Make recursive rewrites visit each node once | Recursive transforms must reuse the results they have already computed for a subtree and must not re-walk regions they did not change.
+- postgresql-004 | Make recursive rewrites visit each node once | Recursive transforms must reuse the results they have already computed for a subtree and must not re-walk regions they did not change. (also: esbuild)
 - postgresql-006 | Prefer contiguous arrays and direct indexing over linked structures and searches | Store sequences in growable arrays, and when keys come from a dense bounded domain, index an array by key instead of searching a list, a tree or a sorted table.
 - postgresql-007 | Engineer the hash table: a well-mixing hash, power-of-two buckets, open addressing | Use a hash function that mixes all input bits, size tables as powers of two so bucket selection is a mask, and for hot paths use a flat open-addressing table specialized at compile time for the key type.
 - postgresql-011 | Make each sort comparison cheap | Comparisons dominate sorting, so shrink their cost: use a three-way comparator, cache the leading key next to the pointer, compare a fixed-width proxy key first, and specialize the sort so the comparator is… (also: FFmpeg, mold)
@@ -507,7 +514,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-004 | Process unique elements once, then expand by index | When a list refers to shared items by index, transforming items while walking the index list repeats work for every reference.
 - ppsspp-005 | Hoist batch-invariant math out of the per-item loop | Terms that depend only on per-batch parameters (material colors, scale factors, a volume setting, a light direction) should be computed once per batch and reused by every item. (also: FFmpeg, FidelityFX, Filament)
 - ppsspp-018 | Put the range field in the high bits of an ordered key | In an ordered map, a composite key with the address in the most significant bits keeps entries sorted by address.
-- ppsspp-021 | For small collections, a linear vector beats a tree map | For a few dozen entries, a contiguous vector with a linear scan beats a node-based map: no pointer chasing, no allocation per node, and branch-predictable compares. (also: Netty)
+- ppsspp-021 | For small collections, a linear vector beats a tree map | For a few dozen entries, a contiguous vector with a linear scan beats a node-based map: no pointer chasing, no allocation per node, and branch-predictable compares. (also: Netty, esbuild)
 - ppsspp-023 | Per-priority ready queues instead of scanning every task | A scheduler that loops over all tasks to find the best ready one costs O(tasks) per switch.
 - ppsspp-053 | Strength-reduce division | Division takes tens of cycles. With a known power-of-two divisor, the quotient is a right shift and the remainder is an AND with `d-1`, and a known non-zero divisor removes the zero guard. For a repeated but… (also: FFmpeg)
 - ppsspp-058 | Fuse neighbouring operations that share an expensive subresult | When two consecutive operations both compute the same costly function of the same input, handle them together and compute it once.

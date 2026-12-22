@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (36 cards)
+# Before/after examples for nats cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -728,6 +728,25 @@ unlock_shared(rw)
 // read of 2,000 items (0.7 us): 1.0x on 1 thread, 4.4x on 4, 13x on 12
 // read of one item: 0.92x on 1 thread, 3x on 4, 1.15x on 12: the lock word itself is contended
 // nothing may be written under the shared lock, not even a cached result
+```
+
+## nats-104 — Bound concurrent blocking syscalls with a semaphore, sized for the device
+
+### Generic form
+Before:
+```text
+for path in paths in parallel:
+    data = read_file(path)             // may exceed the handle limit
+    process(data)
+```
+After:
+```text
+permits = semaphore with LIMIT slots
+for path in paths in parallel:
+    acquire(permits)
+    data = read_file(path)
+    release(permits)                   // also on failure
+    process(data)                      // not limited
 ```
 
 ## nats-105 — Batch-drain queue: mutex plus slice (or list) plus a 1-slot signal, instead of channels

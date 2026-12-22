@@ -1,4 +1,4 @@
-# Lens: allocation (408 techniques)
+# Lens: allocation (410 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -31,7 +31,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-224 | Tune object pools so steady-state work doesn't churn | A pool that refuses to hand out recently used objects, or that discards caches when the configuration flips, forces fresh allocations in a cycle.
 - dolphin-235 | Avoid incidental copies and heap allocations of static data | Iterating a map by value copies every key and string. (also: mGBA)
 - dolphin-260 | Write straight into the output buffer, and skip buffers for data you'll reuse | Building data in a growing temporary vector and then copying it into the final output means repeated reallocations plus one extra full copy.
-- dolphin-279 | Compare strings in place instead of building converted copies | Converting every candidate name to a new `std::string` (decoding, lowercasing) just to compare it allocates once per comparison. (also: ares, yyjson)
+- dolphin-279 | Compare strings in place instead of building converted copies | Converting every candidate name to a new `std::string` (decoding, lowercasing) just to compare it allocates once per comparison. (also: ares, yyjson, esbuild)
 - dolphin-311 | One container entry per owner, not one per item | If many small records are created and destroyed together (per block, per request), store them as a vector under one map key.
 - duckdb-078 | Allocate once, reset and reuse per batch | Scratch buffers, output batches, executor state and hash-table shells should live as long as the operator or query, and be reset between batches or iterations instead of being freed and allocated again. (also: PostgreSQL, Folly, LuaJIT)
 - duckdb-079 | Bump-allocate same-lifetime objects from an arena and free them all at once | When many small objects die together (per query, per group, per metadata parse), carve them from large chunks with a pointer bump and release the whole arena in one call. (also: PostgreSQL, RocksDB, Envoy, nginx, H2O, Varnish, Redis, Filament, yyjson)
@@ -39,7 +39,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-081 | Choose and tune the general-purpose allocator, and size requests to its classes | The system allocator can serialize threads and hold on to freed memory. (also: Varnish, mold)
 - duckdb-082 | Start small, grow geometrically, and pre-size when the size is known | Per-item buffers should start tiny and double up to a cap. (also: Envoy, simdjson, PostgreSQL, RocksDB, Kafka, NATS, Pebble, Netty, Seastar, PPSSPP, mold)
 - duckdb-083 | Allocate on first write; skip side structures nobody uses | Don't give every instance its full buffers up front.
-- duckdb-084 | Build outputs at their final size, in their final place | Compute each output's exact size first (count, then write), allocate once in the destination, and write or decode directly into it. (also: Envoy, Kafka, H2O, FFmpeg, meshoptimizer, Abseil, Folly, yyjson, fmt, mold)
+- duckdb-084 | Build outputs at their final size, in their final place | Compute each output's exact size first (count, then write), allocate once in the destination, and write or decode directly into it. (also: Envoy, Kafka, H2O, FFmpeg, meshoptimizer, Abseil, Folly, yyjson, fmt, mold, esbuild)
 - duckdb-085 | Eliminate hidden copies and per-row temporaries | Hunt down copies nobody asked for: by-value parameters and loop variables, owning strings made from slices, case-folded copies made just to hash, staging buffers between stages, and per-value `memcpy` where… (also: Envoy, TigerBeetle)
 - duckdb-086 | Route big memory through one buffer manager with a limit, pinning and cheap approximate eviction | Put persistent pages, temporary intermediates and cached file data in one manager that enforces a global memory limit, pins blocks while in use, and evicts unpinned blocks.
 - duckdb-087 | Pack many small objects into shared full-size blocks | With fixed-size blocks, small segments and buffers waste most of a block each.
@@ -74,6 +74,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-075 | Account buffer memory per stream and reclaim from the largest first | Charge buffered bytes to per-stream accounts kept in log2 size-class buckets, move an account only when its class changes, and under pressure reset the largest consumers first with a cap per pass.
 - envoy-076 | Route all allocations through one allocator and let it release memory in the background | Send third-party allocations through the main allocator, use its native background maintenance instead of ad-hoc release timers, tune page release rate, and measure pressure from bytes actually allocated.
 - envoy-077 | Transform or allocate only when the input actually needs it | Scan read-only first to decide whether canonicalization is needed, and short-circuit identity operations (joining with an empty value) to return the original. (also: Varnish, curl)
+- esbuild-049 | Turn garbage collection off in a process that is about to exit | A command that runs once and exits can let memory grow and leave cleanup to the operating system.
+- esbuild-050 | Release per-job state when a job ends, including on cancellation | A long-lived process must drop everything tied to a job on success, failure and cancel.
 - ffmpeg-199 | Allocate once from a known or bounded size; grow geometrically and without copying when unknown | If the final element count is in a header, size the array up front and fill it directly.
 - ffmpeg-205 | Embed the private part of an object in the same allocation as the public part | Instead of a public struct holding a pointer to a separately allocated "internal" struct, make the public struct the first member of a larger private struct and allocate once.
 - ffmpeg-206 | Pool reference-counted objects so taking and sharing a reference never allocates | Put the reference count in a hidden header in front of the object and recycle whole objects through a pool with a reset callback.
@@ -89,7 +91,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-193 | Allocation-free ring buffer for diagnostics | A logger that builds `std::string`s and pushes them onto a deque allocates on every message.
 - folly-095 | Round allocations so hot groups stay inside cache lines | Choose allocation sizes that fall in an allocator size class with natural alignment.
 - folly-109 | Release caches and stack pages after a long idle wait | Let a waiting thread sleep briefly at first.
-- h2o-039 | Borrow instead of copying: pass slices and shared references, and copy only when the source is about to change | Represent parsed data as (pointer, length) views into the buffer it arrived in, share immutable data by reference or refcount, and make a private copy only at the moment the underlying memory will be reused… (also: mold)
+- h2o-039 | Borrow instead of copying: pass slices and shared references, and copy only when the source is about to change | Represent parsed data as (pointer, length) views into the buffer it arrived in, share immutable data by reference or refcount, and make a private copy only at the moment the underlying memory will be reused… (also: mold, esbuild)
 - h2o-041 | Keep payload bytes out of userspace (sendfile, splice, MSG_ZEROCOPY), but only above a measured size threshold | Model response bodies so that the I/O layer can ask the producer to move bytes kernel-to-kernel (file or pipe to socket), or have the kernel transmit from pinned user pages.
 - h2o-042 | Have producers write straight into the consumer's buffer, at the moment it is needed | Instead of producers filling their own buffers for a later copy, let the consumer hand them a destination slice sized to what it can accept (flow window, buffer space) and call them as late as possible.
 - h2o-043 | Reserve header space and fill in the length after the payload is written | When a prefix (frame header, varint length) depends on the payload, reserve room for it first, encode the payload in place, then write the prefix into the reserved space. (also: Redis)
@@ -97,7 +99,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-047 | Recycle growable buffers through power-of-two size-class bins | Round buffer allocations up to a power of two (with a minimum) and keep a per-thread free list for each class, found with count-leading-zeros. (also: Pebble)
 - h2o-049 | Pool kernel-backed resources per thread, and prefill the pool at startup | Treat kernel objects that are expensive or contended to create (pipes, timer handles) like memory: keep spare ones on a per-thread free list, reset them before reuse, and create a few at initialization so the…
 - h2o-050 | Represent unallocated buffers by a shared prototype and allocate on first use | An empty buffer points to a static, immutable prototype that records its intended initial size and allocator. (also: CRoaring)
-- h2o-053 | Grow a consume-from-front buffer by compacting first, and double only when it is genuinely full | When tail room runs out, use what remains if it fits. (also: LuaJIT)
+- h2o-053 | Grow a consume-from-front buffer by compacting first, and double only when it is genuinely full | When tail room runs out, use what remains if it fits. (also: LuaJIT, esbuild)
 - h2o-054 | Touch each byte once: fuse copy with transform and pass large structs by reference | When data must be copied and transformed (lowercased, validated), do both in one loop. (also: Opus, Highway, zlib-ng)
 - h2o-055 | Let callers, the stack or static storage own objects the framework would otherwise allocate | APIs should accept a pointer to caller-provided storage (often static or embedded) instead of allocating an object per call. (also: libuv, NATS)
 - h2o-056 | Use a double buffer only when filling and sending overlap; collapse to one buffer when production is paced by completion | A double buffer (one filling while the other is in flight) caps in-flight data and overlaps production with I/O.
@@ -150,7 +152,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-055 | Return views of collections instead of materializing unions, translations, sublists or defensive copies | When a caller only iterates, searches or checks membership, give it a lightweight view that computes on access.
 - kafka-057 | Pool equal-sized buffers under a global memory cap, with fair waiting or a non-blocking fallback | When most buffers have the same size, recycle them through a free list and account all memory, pooled or not, against one cap. (also: FFmpeg)
 - kafka-058 | Size buffers to actual use: allocate lazily, grow in chunks, and shrink back after bursts | Do not reserve the worst-case size for every entity up front.
-- kafka-059 | Copy on first write when deriving a new result from an old one, and keep the sharing path reachable | When a recomputed result usually equals the previous one with a few changes, start from references to the old sub-structures.
+- kafka-059 | Copy on first write when deriving a new result from an old one, and keep the sharing path reachable | When a recomputed result usually equals the previous one with a few changes, start from references to the old sub-structures. (also: esbuild)
 - kafka-062 | Unregister completed or obsolete work from every index that references it | An item reachable from several registries (watch keys, timer wheels, snapshot lists, version histories) stays alive until every reference is gone.
 - kafka-063 | Never allocate from a declared size until you have checked it, and bound memory in bytes | Lengths, element counts and claimed decompressed sizes read from input are untrusted. (also: CRoaring)
 - kfr-047 | Make allocation bookkeeping optional and leave it off by default | Headers, reference counts and statistics attached to each allocation cost every user, though few need them.
@@ -163,7 +165,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-038 | Pass the user's entry point and argument straight through instead of boxing them | When a native API already takes a function pointer and a context argument, pass the user's directly rather than allocating a context struct for a trampoline.
 - luajit-107 | Feed the observed final size back to the place that allocates | When a container grows right after creation, record the size it reached at its allocation site.
 - luajit-110 | Halve an oversized buffer on each maintenance cycle | Let a shared buffer grow on demand and reduce it by half at a regular event such as a collection cycle.
-- luajit-112 | Add up all lengths first, then fill one buffer | To join N pieces, first compute the total length, then allocate once and copy each piece to its place.
+- luajit-112 | Add up all lengths first, then fill one buffer | To join N pieces, first compute the total length, then allocate once and copy each piece to its place. (also: esbuild)
 - luajit-115 | Move allocations to the path where the object escapes | If an object is only read and written locally, keep its fields in variables.
 - luajit-116 | Undo speculative work by cutting back an append-only log | If all state of an attempt is in append-only arrays, remember their lengths before you start.
 - lz4-053 | Do not initialise memory that another table guards | If a location is always written before anything can lead to it, its initial contents are irrelevant.
@@ -277,7 +279,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-053 | Allocate many nodes from one pointer-free arena and link them by offsets | Carve every node, key and value out of one preallocated byte arena with an atomic bump pointer, and link nodes with 32-bit offsets instead of pointers. (also: RE2, mold)
 - pebble-055 | Avoid boxing values into interfaces | Converting a non-pointer struct or slice to an interface copies it to the heap.
 - pebble-056 | Pass and return small structs by value so they stay on the stack | Returning `*T` for a local, or passing it through function values, sends it to the heap.
-- pebble-058 | Append-style APIs and single-buffer formatting | Design encoders as `Append(dst, …) []byte` so callers reuse one growing buffer. (also: Envoy)
+- pebble-058 | Append-style APIs and single-buffer formatting | Design encoders as `Append(dst, …) []byte` so callers reuse one growing buffer. (also: Envoy, esbuild)
 - pebble-060 | Transfer ownership or reuse stable copies instead of cloning | If data is already a stable copy, or its producer is done with it, take it over by reference.
 - pebble-061 | Reset pooled objects in place, and clear only the dirty prefix | When reusing a big object, zero it in place and then set the few kept fields. (also: xxHash)
 - pebble-070 | Keep one spare large buffer for the next user instead of freeing it | When a large contiguous buffer is retired and another of the same size will be needed soon, park it and hand it to the next user.

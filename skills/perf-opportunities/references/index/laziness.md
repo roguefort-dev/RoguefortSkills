@@ -42,7 +42,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-053 | Parse a container's index only when someone asks for a file | Opening something to list it often needs only a header.
 - dolphin-077 | Materialize derived state only for consumers that read it | Keeping a mirrored variable up to date after every step, such as a program counter or a cursor, costs a store each time even though few readers look at it. (also: ares)
 - dolphin-101 | Revalidate a cache only after events that could change its source | Re-hashing cached data on every use is expensive. (also: PPSSPP)
-- dolphin-106 | Key a compile cache on exactly the inputs that change the output | If a cache key includes state that doesn't affect the generated artifact, identical artifacts get compiled again under different keys.
+- dolphin-106 | Key a compile cache on exactly the inputs that change the output | If a cache key includes state that doesn't affect the generated artifact, identical artifacts get compiled again under different keys. (also: esbuild)
 - dolphin-126 | Diff settings and invalidate only what each change affects | Throwing away a whole cache whenever a settings dialog opens, or on any state reload, discards data that is still valid. (also: Flycast)
 - dolphin-127 | Reuse a cached resource that is a superset of the request | Requiring an exact match on every attribute causes needless re-creation when an existing entry can already serve the request.
 - dolphin-143 | Record bookkeeping in a side table, materialize it only on the slow path | Some state is needed only when something goes wrong, such as which instruction caused a fault.
@@ -114,7 +114,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-013 | Do not build an options object for default handling | If a request carries no options, call a function that takes none.
 - folly-014 | Do not maintain state that is about to be destroyed | In destructors and overwriting paths, leave out flushes, resets and bookkeeping whose result nobody will read.
 - folly-015 | Do not read data in the constructor | Constructing a reader should set pointers only.
-- folly-017 | Return an input unchanged when a merge has nothing to add | When combining several handles, drop empty and repeated ones first.
+- folly-017 | Return an input unchanged when a merge has nothing to add | When combining several handles, drop empty and repeated ones first. (also: esbuild)
 - folly-018 | Do per-item system set-up at first use | When a pool reserves many items at once, delay costly set-up for each one until it is first handed out.
 - h2o-016 | Generate output only when the consumer can take it | Do not serialize, encrypt or read the next chunk until the sink is ready for it.
 - h2o-017 | Bypass layers that would pass data through unchanged | When a pipeline stage (scripting layer, output filter, transform) would forward data unmodified, detect it and wire producer to consumer directly.
@@ -300,7 +300,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-058 | Use the cheapest check and semantics the data's provenance allows | When data comes from a trusted producer or only needs a weaker guarantee, skip full validation, use byte-order comparison instead of locale collation, and skip transcoding when encodings already match.
 - ppsspp-009 | Key caches by content hash, not by location | When data is often rewritten in place with identical contents, or the same contents show up at several addresses, a location-keyed cache misses all the time. (also: Dolphin)
 - ppsspp-010 | Back off revalidation for items that keep proving stable | Checking a cached item against its source on every use can cost as much as recomputing it.
-- ppsspp-012 | Compute derived values lazily, and only once | Data is often loaded far more often than it is consumed. (also: Aeron, H2O)
+- ppsspp-012 | Compute derived values lazily, and only once | Data is often loaded far more often than it is consumed. (also: Aeron, H2O, esbuild)
 - ppsspp-022 | Keep a pending-work counter to skip empty scans | If a check runs constantly but rarely finds anything (every scheduler tick scanning all threads for callbacks), keep a global count of pending items, updated on enqueue and dequeue. (also: mimalloc)
 - ppsspp-029 | Throttle periodic housekeeping | Scanning a cache for stale entries every frame costs more than the memory it frees.
 - ppsspp-034 | Accumulate invalidations and apply them on switch, not by broadcast | Propagating every change to all consumers right away costs O(consumers) per change.
@@ -308,7 +308,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-067 | Intersect dirty bits with an “applicable” mask computed once | When an update routine tests many dirty flags and then checks whether each target exists, precompute a bitmask of the targets that exist when the object is created.
 - ppsspp-081 | Hoist per-call setup out of per-element functions | If a function called per pixel or per element recomputes values that are fixed for the whole operation (base pointers, strides, format info), compute them once in the caller and pass them in.
 - ppsspp-094 | Dirty bits gate expensive state derivation | Give each group of inputs a dirty bit. Rebuild derived objects (keys, pipelines, uniforms) only when a relevant bit is set, and clear the bits afterwards. Most frames change little, so hash lookups and…
-- ppsspp-107 | Memoize expensive external queries | Font measurement, filesystem probes and name lookups often return the same answer for the same input.
+- ppsspp-107 | Memoize expensive external queries | Font measurement, filesystem probes and name lookups often return the same answer for the same input. (also: esbuild)
 - ppsspp-111 | Load tree nodes on demand | Walking a whole hierarchical structure at open time costs I/O proportional to its total size.
 - ppsspp-116 | Defer a decision until the information that settles it exists | Doing an expensive step early, before you know whether it is needed, means sometimes doing it for nothing.
 - ppsspp-144 | Rebuild derived objects only when their inputs changed | UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. (also: Snes9x)
@@ -349,7 +349,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-015 | Take the streaming path when the request provably does not need the whole input | A general mode may require all data in memory, yet most concrete requests in that mode do not use the generality.
 - ripgrep-016 | Defer position counters until a result needs them | If line or record numbers are shown only for hits, remember how far you have counted and count the skipped stretch when a hit is reported.
 - ripgrep-017 | Classify input from a prefix and from the parts you touch anyway | When a whole-file property only decides how to treat a file, check a bounded prefix plus the regions that are about to be used, rather than scanning everything first.
-- ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it.
+- ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it. (also: esbuild)
 - rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble)
 - rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload.
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2)
@@ -366,7 +366,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-007 | Rebuild derived data at the writer, not with a check in the reader | A "needs rebuild" flag checked inside a hot loop costs a test on every iteration, but the input changes only rarely.
 - snes9x-021 | Remember applied state so per-frame code can skip redundant updates | Per-frame code that compares wanted state with "current" state only saves work if "current" is actually updated after each change.
 - snes9x-061 | Don't redraw the whole frame on expose events | Window systems send expose/draw signals for many reasons, and with a GPU swap chain the last frame is usually still valid.
-- snes9x-067 | Read only the section of a file that you need | If a container format stores tagged blocks, a viewer that needs one block can skip the others by reading their length headers and seeking past them.
+- snes9x-067 | Read only the section of a file that you need | If a container format stores tagged blocks, a viewer that needs one block can skip the others by reading their length headers and seeking past them. (also: esbuild)
 - snes9x-078 | Skip the costly output stage when running behind | When a loop runs behind its deadline, skip the optional stage (rendering) for the next iteration but still do the required work.
 - snes9x-079 | Don't throttle when the user asked for maximum speed | A pacing step that sleeps to reach a target rate should be bypassed entirely in modes that are meant to run as fast as possible.
 - snes9x-104 | Store flag inputs, derive the flags on demand | Instead of computing every status bit after every operation, store the raw result value(s) that determine them and compute a bit only when it is read.
@@ -389,7 +389,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty)
 - tigerbeetle-019 | Reject lookups with a min/max check before any search or I/O | Keep the [min, max] key of every searchable unit (a tree, a sorted run, a result window).
 - tigerbeetle-020 | Split execution into a prefetch phase and a synchronous execute phase | Before executing a batch, gather every key it will touch, dedup them, and resolve them concurrently, cheapest source first (object cache, range reject, in-memory table, then disk).
-- tigerbeetle-021 | Single-flight: never do the same in-flight work twice | Before starting an expensive fetch, check whether the same key is already queued, in flight, or being written.
+- tigerbeetle-021 | Single-flight: never do the same in-flight work twice | Before starting an expensive fetch, check whether the same key is already queued, in flight, or being written. (also: esbuild)
 - tigerbeetle-022 | Ask the weakest question that answers the need | If the caller only needs to know whether something exists, record a found flag instead of loading the object. (also: RE2)
 - tigerbeetle-023 | Collapse duplicate writes and cancel opposing ones before they are persisted | In a write buffer, keep only the last write per key, and where semantics allow (an index whose key is its whole value, with no upserts), let an insert and a delete of the same key annihilate each other.
 - tigerbeetle-024 | Do not maintain derived data nobody reads | Every secondary index on a hot field costs a remove plus an insert per update.

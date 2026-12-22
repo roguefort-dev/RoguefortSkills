@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (54 cards)
+# Before/after examples for mesen2 cards (55 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -967,6 +967,26 @@ class Decoder:
     // methods read TABLE[...]
 // 3.7-4x when an instance handles 16 bytes, 1.02x at 1,000 bytes, 1.0x at 100,000
 // a table filled on first use needs a once-guard that is safe between threads
+```
+
+## mesen2-134 — Transfer only the window the viewer shows
+
+### Generic form
+Before:
+```text
+line = whole line of text around position
+message = {text: note, line: line, column: column}
+send(serialise(message))
+```
+After:
+```text
+line = whole line of text around position     // a view, not a copy
+first = max(0, column - WINDOW)
+last = min(length(line), column + WINDOW)
+message = {text: note, line: copy of line[first .. last],
+           column: column - first}
+send(serialise(message))
+// output differs by design: the hidden part of the line is dropped
 ```
 
 ## mesen2-135 — Count with bit arithmetic instead of if/else

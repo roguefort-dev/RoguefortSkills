@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (58 cards)
+# Before/after examples for snes9x cards (59 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -409,6 +409,25 @@ function read16(p):
     return p[0] | (p[1] << 8)
 // 1.6-2.2x here, where each byte also had its own bounds test
 // many compilers merge the two plain loads by themselves: look at the output first
+```
+
+## snes9x-067 — Read only the section of a file that you need
+
+### Generic form
+Before:
+```text
+function serve(path, begin, end):      // 0 <= begin <= end <= size
+    data = read_file(path)
+    return data[begin .. end]
+```
+After:
+```text
+function serve(path, begin, end):      // 0 <= begin <= end <= size
+    file = open(path)
+    seek(file, begin)
+    part = read exactly end - begin bytes from file
+    close(file)
+    return part
 ```
 
 ## snes9x-070 — Load independent assets in parallel

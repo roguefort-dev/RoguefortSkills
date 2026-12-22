@@ -1,4 +1,4 @@
-# Lens: io (342 techniques)
+# Lens: io (343 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -65,7 +65,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-131 | Stream through bounded buffers instead of loading whole inputs or outputs | Process files and outputs in fixed-size pieces (hash 8 KB at a time, write one column chunk at a time, flush when buffered bytes pass a per-thread budget), so peak memory is constant.
 - duckdb-132 | Decouple logical work units from physical I/O block size | Keep work partitions large for algorithmic efficiency, but read and write in small physical blocks so several threads can do I/O concurrently.
 - duckstation-037 | Coalesce and debounce persistent writes | Writing a file on every small change multiplies syscalls, fsyncs and SSD wear. (also: NATS, melonDS, mGBA, Snes9x)
-- duckstation-038 | Cache derived metadata keyed by file path, size and mtime | Re-parsing many files to rebuild an index on every launch is slow.
+- duckstation-038 | Cache derived metadata keyed by file path, size and mtime | Re-parsing many files to rebuild an index on every launch is slow. (also: esbuild)
 - duckstation-085 | Rate-limit synchronous device writes to changes plus a heartbeat | If a device call blocks (Bluetooth, USB HID, a serial port), sending it every frame lets I/O latency cap your frame rate. (also: Dolphin)
 - duckstation-119 | Read ahead into a ring buffer on a background thread | For mostly sequential reads, a background thread can fetch the next N blocks into a ring buffer while the consumer handles the current one.
 - duckstation-120 | Preload the whole working set into RAM when it fits | If the data set is smaller than available RAM, decompressing and loading all of it up front removes disk latency and decompression cost from the runtime path entirely. (also: mGBA)
@@ -89,11 +89,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-138 | Use completion-based kernel interfaces to amortize submissions | With a submission/completion ring (io_uring), batch submissions made while processing completions into one submit, and use multishot operations with kernel-provided buffer rings so one request keeps…
 - envoy-140 | Take cached timestamps at the right point in the loop | If the event loop caches an approximate "now", refresh it after the poll returns and before events are dispatched, and stamp received packets after the read completes.
 - envoy-141 | Bypass the network stack for same-host hops | For TCP between processes on the same host, redirect payloads socket-to-socket in the kernel with eBPF instead of traversing the full TCP/IP stack twice, with transparent fallback for anything ineligible.
+- esbuild-068 | Send large payloads through a temporary file and small ones through the pipe | Choose the transport by size. Below a measured threshold send data inline; above it write a temporary file and send only the path. Fall back to the pipe if the file cannot be written.
 - ffmpeg-231 | Remember what seeking has already discovered, and order reads to avoid seeks | Every timestamp/position pair found while scanning is a reusable index entry.
 - ffmpeg-233 | Shape I/O calls to what the underlying device makes cheap | Use large transfer units for bulk copies, satisfy short forward seeks by reading and discarding rather than issuing a real seek, and keep a local spool of data from sources that cannot seek backwards.
 - ffmpeg-235 | Retain or refetch a window behind the read position so short backward seeks stay in memory | Readers that parse indexes or trailers seek backward by small amounts repeatedly.
 - ffmpeg-237 | Do not rewrite a growing index after every append when nobody reads it until the end | Regenerating the full manifest each time a segment is added makes total work quadratic in the number of segments.
-- flycast-039 | Cache remote assets on local storage | Before fetching an asset over the network, look for a local copy keyed by its name.
+- flycast-039 | Cache remote assets on local storage | Before fetching an asset over the network, look for a local copy keyed by its name. (also: esbuild)
 - flycast-040 | Pass settings through a direct call, not a file round-trip | If two components in the same process exchange settings by writing a config file and having the other side parse it, every change costs file I/O and string parsing.
 - flycast-041 | Send input across the boundary when it changes, not every frame | If input state is copied across an expensive boundary (JNI, IPC) once per frame, you pay that cost even when nothing changed, and new input can wait up to a frame.
 - flycast-087 | Avoid I/O that produces nothing new | Two common wastes: writing a file back right after reading it, and running a full dry-run serialization only to learn the output size.
@@ -174,7 +175,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-069 | Page a large remote array through a windowed accessor | When code scans a large array that lives on the other side of an interop or RPC boundary, don't copy all of it up front.
 - mesen2-072 | Skip the write when serialized output hasn't changed | Remember the bytes last read or written.
 - mesen2-100 | Scan text in place instead of splitting it into a vector of strings | Splitting a whole file into `vector<string>` allocates one string per line, then copies each one again in a by-value loop.
-- mesen2-134 | Transfer only the window the viewer shows | Copying a whole data source to show a small part of it scales with the size of the source, not with what is on screen.
+- mesen2-134 | Transfer only the window the viewer shows | Copying a whole data source to show a small part of it scales with the size of the source, not with what is on screen. (also: esbuild)
 - mesen2-148 | Keep synchronous console logging off by default | Writing to stdout with `std::endl` flushes on every line and can block when the terminal is slow.
 - meshopt-093 | Encode embedded binaries so that a later compressor still finds matches | When binary data must be stored as text and is compressed in transport, avoid codings that spread bytes over unaligned bit groups.
 - mgba-025 | Map files copy-on-write instead of reading and copying them | A private copy-on-write mapping loads pages on demand and copies only the pages that get modified, so a large file is never duplicated in full.
@@ -215,7 +216,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-143 | Save decoder state at each visited span to resume sequential reads | Seeking inside a stream-compressed file means decompressing again from the nearest index point.
 - pcsx2-144 | Warm the OS cache with a throwaway async read | Once you know which disk region comes next, issue an asynchronous read for it and discard the result.
 - pcsx2-146 | Keep the last file handle open and skip redundant seeks | Opening a file, seeking and closing it again for every small access costs system calls and path resolution.
-- pcsx2-148 | Flush only data that actually changed | Snapshot each page before its first write.
+- pcsx2-148 | Flush only data that actually changed | Snapshot each page before its first write. (also: esbuild)
 - pcsx2-190 | Query device properties once and cache the results | System calls to a device are slow, and the same static properties often get queried repeatedly.
 - pcsx2-212 | Make a synchronous decoder asynchronous with a read-ahead thread | Put a thread in front of a blocking read-and-decompress API.
 - pcsx2-237 | Keep connections open and batch commands | Accepting a new socket for every request pays connection setup each time and can exhaust OS socket tables.
@@ -253,7 +254,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-175 | One bulk query instead of N per-item lookups | When a listing API can return all the needed attributes in one call, request them there instead of stat-ing each entry afterwards. (also: DuckStation, Aeron)
 - ppsspp-176 | Attempt the operation instead of checking first | Checking that a file exists and then opening it costs two filesystem round trips, and it's racy.
 - ppsspp-190 | Spread I/O across frames with a time budget and a loader thread | Loading assets on demand inside a frame causes hitches.
-- ppsspp-206 | Defer metadata queries until a caller needs the answer | Opening a file does not mean the caller will ask for its size or start sector.
+- ppsspp-206 | Defer metadata queries until a caller needs the answer | Opening a file does not mean the caller will ask for its size or start sector. (also: esbuild)
 - ppsspp-208 | Touch only the bytes the answer needs | Many questions about a file can be answered without reading or rewriting it.
 - redis-153 | Buffer in user space so you make one syscall per block, not per field | A producer or consumer that works in tiny pieces (fields, headers, single values) should go through a user-space buffer, with a syscall only when the buffer is full or at an explicit flush. (also: ares, curl, FFTW, mGBA, FFmpeg, dav1d, fmt)
 - redis-154 | Use a readiness event loop indexed by fd, on the best poller the OS offers | Keep per-fd event slots in an array indexed by the descriptor so registration is O(1), and use a poller whose cost scales with ready descriptors (epoll, kqueue, event ports) rather than all watched descriptors.
@@ -265,7 +266,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-057 | Buffer output in blocks unless a person is watching | Detect whether output goes to an interactive device.
 - ripgrep-058 | Drop the staging buffer when there is only one producer | Intermediate buffering exists to prevent interleaving.
 - ripgrep-059 | Resolve names lexically, once, and only if something consumes them | Making a path absolute can be string work on the current directory, whereas canonicalising consults the file system for every component.
-- ripgrep-060 | Read the directory once and answer existence checks from the listing | Before probing for several optional files in a directory you will enumerate anyway, enumerate first and test the names in memory.
+- ripgrep-060 | Read the directory once and answer existence checks from the listing | Before probing for several optional files in a directory you will enumerate anyway, enumerate first and test the names in memory. (also: esbuild)
 - rocksdb-138 | Submit every independent read before waiting on any of them | When one request needs several reads that don't depend on each other, issue them all at once (vectored, async or thread-pooled) and then wait. (also: Kafka)
 - rocksdb-139 | Suspend instead of block: keep many I/Os in flight per thread behind a synchronous-looking API | Turn each blocking read into a suspension point (coroutine, async task) backed by an async I/O engine.
 - rocksdb-140 | Sort pending reads by offset and merge neighbours into fewer, larger I/Os | Collect the reads you know you will need, sort them by position, and merge ranges that touch or nearly touch (up to a gap threshold). (also: DuckDB)

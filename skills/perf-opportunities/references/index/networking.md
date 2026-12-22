@@ -1,4 +1,4 @@
-# Lens: networking (211 techniques)
+# Lens: networking (212 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -43,6 +43,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-157 | Batch asymmetric crypto across handshakes | Queue private-key operations from several handshakes and execute them together in SIMD lanes, flushing when the batch is full or a short timer fires.
 - envoy-158 | Choose transport behaviour that fits the path | Use model-based congestion control where it performs better, and don't add a second layer of queueing or congestion control to traffic that is already controlled end to end.
 - envoy-159 | Skip DNS work that cannot change the outcome | Don't resolve names when traffic goes through a proxy that resolves them, and don't re-resolve when the network has not changed.
+- esbuild-069 | Register a remote callback only if needed, and filter on the near side | When extensions live across a process boundary, send their filters to the caller at setup.
 - ffmpeg-240 | Use a much larger read buffer for network sources than for local files | Choose the I/O buffer size by transport.
 - ffmpeg-241 | Turn short forward seeks into reads and skip no-op seeks on remote sources | Every seek on an HTTP-like source may tear down and re-issue a request.
 - ffmpeg-242 | Open the next segment before the current one ends, and never retry a failed prefetch per read | In segmented streaming, issue the request for the next segment while the current one is still being consumed, sharing the connection state.

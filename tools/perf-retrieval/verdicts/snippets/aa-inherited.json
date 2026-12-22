@@ -1538,5 +1538,53 @@
  "seastar-039": {
   "before": "result = { present: flag, position: word }\nif result.present:\n    use(result.position)",
   "after": "// stored = position + 1, so 0 is free to mean \"absent\"\nresult = stored word\nif result != 0:\n    use(result - 1)"
+ },
+ "ppsspp-206": {
+  "before": "function read_directory(dir):\n    for name in list_names(dir):\n        entries[name] = stat(dir + \"/\" + name)\n    return entries\nfunction kind(entry): return entry.kind",
+  "after": "function read_directory(dir):\n    for name in list_names(dir):\n        entries[name] = {path: dir + \"/\" + name, known: false}\n    return entries\nfunction kind(entry):                  // under the entry's lock\n    if not entry.known:\n        entry.details = stat(entry.path)\n        entry.known = true\n    return entry.details.kind"
+ },
+ "dolphin-106": {
+  "before": "function support_tree(options):\n    return parse(SUPPORT_SOURCE, options)     // every call",
+  "after": "function support_tree(options):\n    key = {minify: options.minify, target: options.target}\n    lock(mutex)\n    if key not in cache:\n        cache[key] = parse(SUPPORT_SOURCE, key)\n    tree = cache[key]\n    unlock(mutex)\n    return tree                               // treat as read-only"
+ },
+ "duckstation-038": {
+  "before": "function load(path):\n    return read_file(path)",
+  "after": "function load(path):\n    stamp = file_stamp(path)           // or UNUSABLE, if too recent\n    if stamp != UNUSABLE and path in cache:\n        if cache[path].stamp == stamp:\n            return cache[path].data\n    data = read_file(path)\n    if stamp != UNUSABLE:\n        cache[path] = {stamp, data}\n    return data"
+ },
+ "flycast-039": {
+  "before": "function install(name, version):\n    data = download(name, version)\n    write_program(data)",
+  "after": "function install(name, version):\n    file = CACHE_DIR + name + \"@\" + version\n    if file exists:\n        data = read_file(file); touch(file)\n    else:\n        data = download(name, version)\n        write data to a temporary file, then rename it to file\n        delete oldest entries beyond MAX_ENTRIES\n    write_program(data)"
+ },
+ "envoy-105": {
+  "before": "build --output tool\n// the profiler is linked in because one hidden flag uses it",
+  "after": "build --strip-symbols --output tool                  // release\nbuild --enable profiling --output tool-profiling     // developers"
+ },
+ "haproxy-055": {
+  "before": "node.value = none                      // optional pointer to an expression\nnode.value = allocate(expression)\nif node.value is not none:\n    visit(value at node.value)",
+  "after": "node.value = EMPTY                     // embedded, kind = NO_KIND\nnode.value = expression                // copied into the node\nif node.value.kind != NO_KIND:\n    visit(node.value)"
+ },
+ "redis-067": {
+  "before": "case THIS:  return allocate(this_node)\ncase EMPTY: return allocate(empty_node)",
+  "after": "constant THIS_NODE = this_node\nconstant EMPTY_NODE = empty_node\ncase THIS:  return THIS_NODE\ncase EMPTY: return EMPTY_NODE"
+ },
+ "tigerbeetle-021": {
+  "before": "function rebuild():\n    return do_build()",
+  "after": "function rebuild():\n    lock(mutex)\n    if active exists:\n        run = active\n        unlock(mutex)\n        return wait_result(run)\n    run = new pending result\n    active = run\n    unlock(mutex)\n    result = do_build()\n    lock(mutex); active = none; unlock(mutex)\n    complete run with result            // also on failure\n    return result"
+ },
+ "nats-104": {
+  "before": "for path in paths in parallel:\n    data = read_file(path)             // may exceed the handle limit\n    process(data)",
+  "after": "permits = semaphore with LIMIT slots\nfor path in paths in parallel:\n    acquire(permits)\n    data = read_file(path)\n    release(permits)                   // also on failure\n    process(data)                      // not limited"
+ },
+ "pcsx2-148": {
+  "before": "for out in outputs:\n    write_file(out.path, out.data)",
+  "after": "new_hashes = empty map\nfor out in outputs:\n    h = hash(out.data)\n    new_hashes[out.path] = h\n    if old_hashes[out.path] == h and file on disk still equals out.data:\n        skip to next out\n    write_file(out.path, out.data)\nold_hashes = new_hashes                // empty before the first run"
+ },
+ "snes9x-067": {
+  "before": "function serve(path, begin, end):      // 0 <= begin <= end <= size\n    data = read_file(path)\n    return data[begin .. end]",
+  "after": "function serve(path, begin, end):      // 0 <= begin <= end <= size\n    file = open(path)\n    seek(file, begin)\n    part = read exactly end - begin bytes from file\n    close(file)\n    return part"
+ },
+ "mesen2-134": {
+  "before": "line = whole line of text around position\nmessage = {text: note, line: line, column: column}\nsend(serialise(message))",
+  "after": "line = whole line of text around position     // a view, not a copy\nfirst = max(0, column - WINDOW)\nlast = min(length(line), column + WINDOW)\nmessage = {text: note, line: copy of line[first .. last],\n           column: column - first}\nsend(serialise(message))\n// output differs by design: the hidden part of the line is dropped"
  }
 }

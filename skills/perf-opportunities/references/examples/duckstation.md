@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (78 cards)
+# Before/after examples for duckstation cards (79 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -124,6 +124,27 @@ After:
 ```text
 out = clamp((sample * volume) >> 15, -32768, 32767)       // 32-bit integers
 // results can differ from the float version by one or two units
+```
+
+## duckstation-038 — Cache derived metadata keyed by file path, size and mtime
+
+### Generic form
+Before:
+```text
+function load(path):
+    return read_file(path)
+```
+After:
+```text
+function load(path):
+    stamp = file_stamp(path)           // or UNUSABLE, if too recent
+    if stamp != UNUSABLE and path in cache:
+        if cache[path].stamp == stamp:
+            return cache[path].data
+    data = read_file(path)
+    if stamp != UNUSABLE:
+        cache[path] = {stamp, data}
+    return data
 ```
 
 ## duckstation-041 — Initialise subsystems on first use

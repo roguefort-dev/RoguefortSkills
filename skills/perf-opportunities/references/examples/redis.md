@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (92 cards)
+# Before/after examples for redis cards (93 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -1191,6 +1191,22 @@ function get_text(o):
     return o.value
 // numeric reads: 14x with 1,000 values, 27-32x with 200,000
 // loses when values are mostly read back as text: 0.35x; texts such as 007 or +5 must stay text
+```
+
+## redis-067 — Share one immutable instance of hot small values (flyweight), but only values known to be hot
+
+### Generic form
+Before:
+```text
+case THIS:  return allocate(this_node)
+case EMPTY: return allocate(empty_node)
+```
+After:
+```text
+constant THIS_NODE = this_node
+constant EMPTY_NODE = empty_node
+case THIS:  return THIS_NODE
+case EMPTY: return EMPTY_NODE
 ```
 
 ## redis-069 — Store small scalars inline in the container slot instead of boxing them

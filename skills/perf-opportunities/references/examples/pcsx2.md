@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (79 cards)
+# Before/after examples for pcsx2 cards (80 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -889,6 +889,26 @@ function f(head, next, blocks):
 // update owner[] when a chain changes
 // 20000 blocks: 4x at 16 lookups including the build, 1000x at 4096
 // for a single lookup the build cost more than the walk (0.4x)
+```
+
+## pcsx2-148 — Flush only data that actually changed
+
+### Generic form
+Before:
+```text
+for out in outputs:
+    write_file(out.path, out.data)
+```
+After:
+```text
+new_hashes = empty map
+for out in outputs:
+    h = hash(out.data)
+    new_hashes[out.path] = h
+    if old_hashes[out.path] == h and file on disk still equals out.data:
+        skip to next out
+    write_file(out.path, out.data)
+old_hashes = new_hashes                // empty before the first run
 ```
 
 ## pcsx2-151 — Check a precondition that unlocks a single-pass path

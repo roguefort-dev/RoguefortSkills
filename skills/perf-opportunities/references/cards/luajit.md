@@ -499,12 +499,12 @@ Watch out: Run it only when the buffer is not in use. Shrink and growth limits m
 Seen in LuaJIT: 7b629b7bcf 2013-04-21 The temporary buffer shrinks in the atomic phase of the collector, once per cycle. • 116cdd7e9a 2013-02-27 The shrink step in the buffer module halves the size when it exceeds twice the minimum. • 55b1695971 2009-12-08 The string table shrinks by half only when at most a quarter of it is used. The gap to the growth limit prevents repeated resizing.
 
 ### luajit-112 — Add up all lengths first, then fill one buffer
-Lens: allocation · Source: LuaJIT
+Lens: allocation · Source: LuaJIT · Also: esbuild
 Principle: To join N pieces, first compute the total length, then allocate once and copy each piece to its place.
 Why it is faster: Joining in pairs copies the first piece N-1 times, which gives quadratic work. Two passes copy each byte once and allocate once.
 Applies elsewhere: Web / backend: Collect the parts in an array and join them once. • Native / systems: Path building, message assembly, serialisers with a sizing pass. • Audio / DSP / graphics: Concatenate sample slices into one new buffer. • Embedded: One exact allocation instead of a series of growing ones.
-Watch out: The pieces must not change between the passes. Check the sum of the lengths for overflow.
-Seen in LuaJIT: df94b81b2d 2013-03-25 Concatenation takes all adjacent strings and numbers together, sums the lengths and writes them into one buffer, without intermediate strings for the numbers. • 5f1781a127 2013-04-21 The same operation is compiled to buffer operations.
+Watch out: The pieces must not change between the passes. Check the sum of the lengths for overflow. If the consumer can take the pieces one at a time, stream them and skip the join.
+Seen in LuaJIT: df94b81b2d 2013-03-25 Concatenation takes all adjacent strings and numbers together, sums the lengths and writes them into one buffer, without intermediate strings for the numbers. • 5f1781a127 2013-04-21 The same operation is compiled to buffer operations. • Also seen in esbuild (esbuild-042): 9d525f1933 2020-05-20 Added a joiner that records string and byte pieces with their offsets, measures the total and allocates once; the subject line reads "5x speedup to source map joining". • 67019709ba 2020-05-20 Used the same joiner for the JavaScript output, and advanced the line and column offset per piece instead of rescanning. • 5088c198b5 2025-09-17 Replaced repeated `+=` on a string with a string builder.
 
 ### luajit-115 — Move allocations to the path where the object escapes
 Lens: allocation · Source: LuaJIT

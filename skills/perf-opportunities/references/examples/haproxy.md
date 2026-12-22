@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (81 cards)
+# Before/after examples for haproxy cards (82 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -711,6 +711,24 @@ function count_ident(text):          // one 256-entry table: bit 0 alpha, bit 1 
     return n
 // three classes tested together: 1.6x, 4.7x with AVX-512
 // a tie when only one class is tested: 0.96x, 1.28x with AVX-512
+```
+
+## haproxy-055 — Embed small children and keys inline instead of pointing to them
+
+### Generic form
+Before:
+```text
+node.value = none                      // optional pointer to an expression
+node.value = allocate(expression)
+if node.value is not none:
+    visit(value at node.value)
+```
+After:
+```text
+node.value = EMPTY                     // embedded, kind = NO_KIND
+node.value = expression                // copied into the node
+if node.value.kind != NO_KIND:
+    visit(node.value)
 ```
 
 ## haproxy-059 — Typed free-list pools, with pools of similar size merged

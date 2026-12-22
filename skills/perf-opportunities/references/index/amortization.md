@@ -1,4 +1,4 @@
-# Lens: amortization (154 techniques)
+# Lens: amortization (156 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -22,6 +22,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-031 | Coalesce cross-thread posts: one scheduled publish per batch, only when something changed | Instead of posting a task to every worker per changed item, append items to a pending set and schedule a single publish when the set goes from empty to non-empty, or once per event-loop iteration.
 - envoy-033 | Update aggregates at coarse points, not on every mutation or event | Instead of firing a callback per buffer change to keep gauges exact, or appending a record per event, update accounting after each read or write call and fold repeated events into fixed-size aggregates…
 - envoy-034 | Expire many entries with one timer armed for the oldest | Keep entries in access order (an LRU list) and arm a single timer for the oldest entry's expiry.
+- esbuild-017 | Count during a scan you already do, and size the next table from it | If an earlier pass reads all the data anyway, have it count the items a later pass will store.
+- esbuild-018 | Keep one helper process alive and send it requests | Replace a process start per call with a long-lived process that takes framed requests.
 - ffmpeg-051 | Split a search iteration into stages and recompute only the stage that depends on the search variable | A parameter search that reruns a whole analysis per trial usually repeats work that does not depend on the trial value. (also: libdeflate)
 - ffmpeg-054 | Record what the first pass found so later passes iterate only the survivors, in processing order | When several passes run over the same block and only some elements are relevant, have the first pass write the indices of relevant elements to a compact list.
 - ffmpeg-055 | Precompute per-row and per-column stepping tables before entering the kernels | Derive everything the inner loops need to know about geometry once per setup: per-line pointer bumps, per-output input offsets, bytes per pixel, the number of lines a pass needs.
