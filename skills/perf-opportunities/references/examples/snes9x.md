@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (27 cards)
+# Before/after examples for snes9x cards (31 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -219,6 +219,40 @@ for y in 0..h * S: for x in 0..w * S:
     out[y][x] = blend 4 source pixels with W[x mod S] and W[y mod S]      // integers, >> 8
 ```
 
+## snes9x-104 — Store flag inputs, derive the flags on demand
+
+### Generic form
+Before:
+```text
+function add(c, x):
+    wide = c.a + x                           // 8-bit operands, sum up to 510
+    r = wide & 255
+    c.flags = 0
+    if r == 0: c.flags |= ZERO
+    if (r & 128) != 0: c.flags |= NEGATIVE
+    if wide > 255: c.flags |= CARRY
+    if ((c.a ^ r) & (x ^ r) & 128) != 0: c.flags |= OVERFLOW
+    c.a = r
+```
+After:
+```text
+function add(c, x):
+    wide = c.a + x
+    c.last = (c.a, x, wide)                  // enough to rebuild every flag
+    c.a = wide & 255
+function flags(c):
+    (a, x, wide) = c.last
+    r = wide & 255
+    f = 0
+    if r == 0: f |= ZERO
+    if (r & 128) != 0: f |= NEGATIVE
+    if wide > 255: f |= CARRY
+    if ((a ^ r) & (x ^ r) & 128) != 0: f |= OVERFLOW
+    return f
+// 2-2.2x when 0 to 20% of the additions are followed by a flag read, a tie (1.03-1.05x) at 100%
+// needs more state when other operations set only some flags
+```
+
 ## snes9x-107 — Page table whose entries are either pointers or tags
 
 ### Generic form
@@ -263,6 +297,29 @@ on advance(dt):
 # exact, never drifts; still one division per call
 # if dt never changes, stepping by floor(dt * NUM / DEN) and
 # its remainder with one compare was 2.4 to 4.4x faster
+```
+
+## snes9x-121 — Decode-on-demand cache with write invalidation
+
+### Generic form
+Before:
+```text
+function draw(v, tile):                      // 32 bytes of bit planes -> 64 pixels
+    return decode_tile(v.memory, tile * 32)
+function write(v, addr, x): v.memory[addr] = x
+```
+After:
+```text
+function draw(v, tile):
+    if not v.valid[tile]:
+        v.pixels[tile * 64 .. tile * 64 + 64] = decode_tile(v.memory, tile * 32)
+        v.valid[tile] = true
+    return v.pixels[tile * 64 .. tile * 64 + 64]
+function write(v, addr, x):
+    v.memory[addr] = x
+    v.valid[addr / 32] = false
+// 1,024 draws from 1,024 tiles: 5-13x with no writes between, 4-8x with 64
+// 1.3-1.4x with 2,048 writes, which invalidate most tiles; pixels need twice the memory of the source
 ```
 
 ## snes9x-122 — Remember "empty" so whole items can be skipped
@@ -362,6 +419,31 @@ for each neighbouring pair (l, r) of edges with l < r:
 for layer in layers:
     for (l, r, allow) in spans:
         if allow has layer: draw src[layer][l..r]          // no window test per pixel
+```
+
+## snes9x-137 — Start in the cheap representation, upgrade retroactively
+
+### Generic form
+Before:
+```text
+function render(source, palette, height):    // always 32-bit output
+    for y in 0..height:
+        for x in 0..256: out32[y][x] = palette[source[y][x]] + effect(y)
+```
+After:
+```text
+function render(source, palette, height):
+    rich = false
+    for y in 0..height:
+        if effect(y) != 0 and not rich:
+            for each pixel p before line y: out32[p] = palette[out8[p]]    // upgrade what exists
+            rich = true
+        if rich:
+            for x in 0..256: out32[y][x] = palette[source[y][x]] + effect(y)
+        else: out8[y] = copy(source[y])
+    return out32 if rich else (out8, palette)
+// 52x when no line needs the rich format, and still 1.1x when line 0 or line 50 of 200 needs it
+// the consumer must accept both formats; a consumer that converts out8 itself gives the gain back
 ```
 
 ## snes9x-144 — Split bit permutations into per-byte lookup tables
@@ -549,6 +631,26 @@ for each tick:
         if (global + offset[v.rate]) mod period[v.rate] == 0: step_envelope(v)
 // one word of state, and all users of a rate stay in phase
 // a remainder per voice costs more than 32 vectorised decrements from about 4 voices on
+```
+
+## snes9x-157 — Skip unchanged input with a shadow copy
+
+### Generic form
+Before:
+```text
+function convert(frame, out):                // two pixels per word, each doubled in width
+    for i in 0..len(frame): out[i] = expand(frame[i])
+```
+After:
+```text
+function convert(frame, shadow, out):        // shadow = the last frame, out keeps its contents
+    for i in 0..len(frame):
+        if shadow[i] != frame[i]:
+            shadow[i] = frame[i]
+            out[i] = expand(frame[i])
+// static frames 2.4x (1.5x with AVX-512); 10% of the words changed at random 1.25x or a tie
+// loses when all words change (0.65-0.75x); the first frame must fill out, whatever shadow holds
+// a costlier expand moves the break-even up
 ```
 
 ## snes9x-158 — Pad the edges so the inner loop has no boundary checks

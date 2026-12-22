@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (14 cards)
+# Before/after examples for flycast cards (18 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -47,6 +47,35 @@ for each 8x8 block (bx, by) that touches the box:
 // use the full box of the triangle: if the box is clipped, also mask the lanes outside it
 ```
 
+## flycast-028 — Shade four pixels per instruction with lane masks
+
+### Generic form
+Before:
+```text
+function shade_row(p, y, depth, color):
+    for x in 0..len(depth):
+        z = p.zx * x + p.zy * y + p.z0
+        if z >= depth[x]:
+            depth[x] = z
+            color[x] = clamp(p.cx * x + p.cy * y + p.c0, 0.0, 255.0)
+```
+After:
+```text
+function shade_row(p, y, depth, color):      // len(depth) is a multiple of 4
+    xs = lanes [0.0, 1.0, 2.0, 3.0]
+    for x in 0..len(depth) step 4:
+        z = p.zx * xs + p.zy * y + p.z0
+        old = load 4 lanes from depth at x
+        m = z >= old                         // all ones or all zeros per lane
+        if any lane of m is set:
+            c = clamp(p.cx * xs + p.cy * y + p.c0, 0.0, 255.0)
+            store at depth[x]: (z and m) or (old and not m)
+            store at color[x]: (c and m) or ((load 4 lanes from color at x) and not m)
+        xs += 4.0
+// rows of 256 pixels: 3.1-3.7x all visible, 2.6-2.9x half visible at random, 3.0-3.3x all hidden
+// writes hidden pixels back unchanged: not allowed if another thread draws them
+```
+
 ## flycast-031 — Pre-expand data into the layout the inner loop consumes
 
 ### Generic form
@@ -85,6 +114,28 @@ function f(x, y):
 // 1.2-1.6x with AVX-512 or unpredictable outcomes
 // slower (0.8x) in a baseline x86-64 build when outcomes are predictable
 // negative zero counts as negative here
+```
+
+## flycast-050 — Map 4-wide math onto SIMD lanes
+
+### Generic form
+Before:
+```text
+function transform(m, points, out):          // column-major 4 x 4 matrix
+    for p in 0..len(points):
+        for i in 0..4:
+            s = 0.0
+            for j in 0..4: s += m[j * 4 + i] * points[p][j]
+            out[p][i] = s
+```
+After:
+```text
+function transform(m, points, out):
+    c0, c1, c2, c3 = the four columns of m, 4 lanes each
+    for p in 0..len(points):
+        v = points[p]
+        out[p] = c0 * v[0] + c1 * v[1] + c2 * v[2] + c3 * v[3]     // each v[j] copied to 4 lanes
+// 1.5x for one point, 1.2-1.6x for 1,024: the compiler already vectorises part of the plain form
 ```
 
 ## flycast-071 — Use a minimal shader for depth-only passes
@@ -155,6 +206,28 @@ for x0 in steps of BLOCK over 0..width:
         for x in x0 .. min(x0 + BLOCK, width):
             out[y][x] = f(in[y-1][x], in[y][x], in[y+1][x])
 // neighbouring rows of the block stay cached
+```
+
+## flycast-084 — Watch address ranges cheaply and act only when dirty
+
+### Generic form
+Before:
+```text
+function write(m, addr, v): m.bytes[addr] = v
+function present(m):
+    convert(m.bytes, m.start, m.count, m.screen)           // every frame
+```
+After:
+```text
+function write(m, addr, v):
+    m.bytes[addr] = v
+    if not m.dirty and addr >= m.start and addr < m.start + m.count: m.dirty = true
+function present(m):                         // m.dirty starts true
+    if m.dirty:
+        convert(m.bytes, m.start, m.count, m.screen)
+        m.dirty = false
+// 16 KB range, no write inside it: 64x with 64 writes per frame, 1.3x with 4,096
+// a tie with 64 writes and 0.83-0.86x with 4,096 when every frame has a write inside: the test is on each write
 ```
 
 ## flycast-092 — Don't maintain data for a feature that is switched off
@@ -254,6 +327,27 @@ After:
 read<T>(address) -> T:                   // width known at compile time
     return load T at address
 v = read<u32>(a)
+```
+
+## flycast-186 — Fault in content by segment, tracked with a bitmap
+
+### Generic form
+Before:
+```text
+function open(file): return {image: decrypt(file, 0, file.size)}
+function read(f, addr): return f.image[addr]
+```
+After:
+```text
+function open(file): return {file, image: zeroed(file.size), loaded: bitset(file.size / 16384)}
+function read(f, addr):                      // the size is a multiple of the 16 KB segment
+    s = addr / 16384
+    if not f.loaded[s]:
+        f.image[s * 16384 .. (s + 1) * 16384] = decrypt(f.file, s * 16384, 16384)
+        f.loaded[s] = true
+    return f.image[addr]
+// 1 MB image: 9-13x when 1% of it is touched, 3.4-4x at 10%
+// loses when all of it is touched (0.5-0.56x with 2,000 reads); then load eagerly or in the background
 ```
 
 ## flycast-215 — Specialise the parser per record type and continue through a function pointer

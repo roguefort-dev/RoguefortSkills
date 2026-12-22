@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (15 cards)
+# Before/after examples for kafka cards (20 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -235,6 +235,77 @@ function f(a, x):
 // 2.6-5x from 8 to 100k entries; compilers turn an integer (lo + hi) / 2 into a shift anyway
 ```
 
+## kafka-023 — Stream, don't materialize, and stop as soon as the answer is known
+
+### Generic form
+Before:
+```text
+function first_at_least(bytes, target):
+    values = []
+    p = 0
+    while p < len(bytes):
+        (v, p) = decode_varint(bytes, p)
+        values.append(v)
+    for i in 0..len(values):
+        if values[i] >= target: return i
+    return none
+```
+After:
+```text
+function first_at_least(bytes, target):
+    p = 0
+    i = 0
+    while p < len(bytes):
+        (v, p) = decode_varint(bytes, p)
+        if v >= target: return i
+        i += 1
+    return none
+// 4,096 values: about 200x when the answer is at 1%, 10-11x at 50%
+// still 1.5-1.8x when the last value is the answer, because no list is built
+```
+
+## kafka-024 — Pass bytes through untouched when nothing needs to change
+
+### Generic form
+Before:
+```text
+function forward(message, new_offset, out):  // message = 8-byte offset, then records
+    records = decode_records(message[8..])
+    out.append_u64(new_offset)
+    for r in records: encode_record(r, out)
+```
+After:
+```text
+function forward(message, new_offset, out):
+    out.append_u64(new_offset)
+    if message.format == out.format:         // nothing in the records has to change
+        out.append(message[8..])
+        return
+    for r in decode_records(message[8..]): encode_record(r, out)
+// 48-53x when every message can pass through, 2.2x when half can, a tie when none can
+// passing through skips the checks that decoding made: verify a checksum if the sender is not trusted
+```
+
+## kafka-042 — Lease blocks of identifiers from a central allocator
+
+### Generic form
+Before:
+```text
+function next_id(shared): return shared.counter.fetch_add(1)
+```
+After:
+```text
+function next_id(shared, local):             // local.next = local.end = 0 at first
+    if local.next == local.end:
+        local.next = shared.counter.fetch_add(1000)
+        local.end = local.next + 1000
+    id = local.next
+    local.next += 1
+    return id
+// 8 threads: 24-25x with blocks of 1,000; one thread: 3x with blocks of 100
+// ids are no longer in time order, and the rest of a block is lost when its owner stops
+```
+
 ## kafka-044 — Renumber entities to dense integers and keep per-entity data in primitive arrays
 
 ### Generic form
@@ -275,6 +346,54 @@ pool = make_pool(size, on_release = return_to_free_list)
 on_payload(size):
   buf = pool.get()                 # recycled when available
   fill(buf); emit(buf)             # release returns it to the pool
+```
+
+## kafka-067 — Keep a secondary or inverted index for the dominant lookup, built eagerly or lazily as the access pattern demands
+
+### Generic form
+Before:
+```text
+function owned_by(items, owner):
+    out = []
+    for x in items:
+        if x.owner == owner: out.append(x)
+    return out
+```
+After:
+```text
+function build_index(items):                 // or maintained at every insert, move and delete
+    index = {}
+    for x in items: index[x.owner].append(x) // a missing list starts empty
+    return index
+function owned_by(index, owner): return index.get(owner, [])
+// 1,000 items, 100 owners, 1,000 lookups per build: 8-13x including the build
+// loses for a single lookup (0.01-0.02x: about 60 scans pay for one build), a tie (0.9-1.2x) for 8 items
+```
+
+## kafka-071 — Detect "unchanged" with a version stamp or content hash, and invalidate derived caches precisely
+
+### Generic form
+Before:
+```text
+function derived(c, state):
+    if c.copy != state:                      // compares all of it
+        c.copy = copy(state)
+        c.value = compute(state)
+    return c.value
+```
+After:
+```text
+function set(state, i, v):
+    state.items[i] = v
+    state.version += 1                       // on every path that changes the state
+function derived(c, state):                  // versions start at 1, c.version at 0
+    if c.version != state.version:
+        c.version = state.version
+        c.value = compute(state)
+    return c.value
+// unchanged state: 2.3-3.9x over 32 calls that include the first computation, for 8 or 4,096 items
+// changed before every call: 1.04-1.4x, from the copy that is no longer made
+// writing the same value again bumps the version too: compare in set if that is common
 ```
 
 ## kafka-075 — Index append-only data sparsely: one small entry per N bytes, binary search, then a short forward scan

@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (49 cards)
+# Before/after examples for redis cards (60 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -529,6 +529,38 @@ data->state.tempwrite = newptr;
 data->state.tempwritesize = newlen;
 ```
 
+## redis-027 — Resize hash tables incrementally, piggybacking on the buckets you already touch
+
+### Generic form
+Before:
+```text
+function insert(t, key):
+    if t.count * 2 >= len(t.slots):
+        bigger = new slots of twice the size
+        for k in t.slots: if k is used: place(bigger, k)   // all at once
+        t.slots = bigger
+    place(t.slots, key)
+    t.count += 1
+```
+After:
+```text
+function insert(t, key):
+    if t.count * 2 >= len(t.slots):
+        move_slots(t, len(t.old))            // finish the move before, normally nothing is left
+        t.old = t.slots
+        t.slots = new slots of twice the size
+        t.moved = 0
+    move_slots(t, 8)
+    place(t.slots, key)
+    t.count += 1
+function move_slots(t, n):
+    repeat n times while t.moved < len(t.old):
+        if t.old[t.moved] is used: place(t.slots, t.old[t.moved])
+        t.moved += 1
+// slowest insert among 262,144: 22x shorter (46 us instead of 1.0 ms); all inserts together 0.9x
+// lookups must probe t.old too until the move is done: leave moved keys in place there, so probing works
+```
+
 ## redis-028 — Advance a cursor; compact the buffer once per batch
 
 ### Generic form
@@ -545,6 +577,48 @@ while buffer.size - read >= RECORD:
     consume(buffer[read .. read + RECORD])
     read += RECORD
 move buffer[read ..] to the front             // once per batch
+```
+
+## redis-030 — Resize with hysteresis, and pause auto-resize during bulk mutations
+
+### Generic form
+Before:
+```text
+function after_insert(t):
+    if t.count * 2 > t.capacity: t.resize(t.capacity * 2)
+function after_remove(t):
+    if t.count * 4 <= t.capacity and t.capacity > 1024: t.resize(t.capacity / 2)
+```
+After:
+```text
+function after_insert(t):
+    if t.count * 2 > t.capacity: t.resize(t.capacity * 2)
+function after_remove(t):                    // shrink at 1/16 full, far below the growth point
+    if t.count * 16 < t.capacity and t.capacity > 1024: t.resize(t.capacity / 2)
+// count swinging by 16 around a growth point: 22-30x; by 1,500 around 512: 2.1-2.5x
+// a table that shrank for good keeps up to 8 times the memory until it is nearly empty
+```
+
+## redis-032 — Amortize expensive checks: test every N iterations or after a threshold delta
+
+### Generic form
+Before:
+```text
+function run(items, deadline):
+    for i in 0..len(items):
+        handle(items[i])
+        if clock() > deadline: return i + 1
+    return len(items)
+```
+After:
+```text
+function run(items, deadline):
+    for i in 0..len(items):
+        handle(items[i])
+        if i % 16 == 15 and clock() > deadline: return i + 1
+    return len(items)
+// items of about 1 ns: 7.6-7.7x; a tie (1.01x) for items of 1.9 us
+// can overrun by up to 15 items: count work units if items differ a lot
 ```
 
 ## redis-033 — Process a rotating slice of a large population per tick
@@ -587,6 +661,135 @@ for i in 0..n:
             emit(i)
 ```
 
+## redis-041 — Stream results straight to the output; skip intermediate collections
+
+### Generic form
+Before:
+```text
+function reply(items, out):
+    list = []
+    for x in items:
+        if wanted(x): list.append(to_text(x))              // one allocation per item
+    for s in list: out.append(s)
+```
+After:
+```text
+function reply(items, out):
+    for x in items:
+        if wanted(x): append_text(out, x)    // formats straight into the output
+// 3.6-4.5x for 8 or 1,024 small integers
+// a protocol that sends the count first needs a placeholder or a counting pass
+```
+
+## redis-042 — Hoist loop-invariant and duplicated small computations
+
+### Generic form
+Before:
+```text
+function count_equal(key, patterns):         // zero-terminated key; each pattern stores its length
+    n = 0
+    for p in patterns:
+        if string_length(key) == p.length and key[0 .. p.length] == p.bytes: n += 1
+    return n
+```
+After:
+```text
+function count_equal(key, patterns):
+    n = 0
+    length = string_length(key)
+    for p in patterns:
+        if length == p.length and key[0 .. p.length] == p.bytes: n += 1
+    return n
+// 64 patterns: 2.7-3.1x with a key of 8 bytes, 15-28x with 256
+// nothing to gain when the compiler can see that the helper is pure and the key does not change
+```
+
+## redis-047 — Prune partitions the predicate provably excludes
+
+### Generic form
+Before:
+```text
+function find_keys(parts, pattern):          // 64 partitions
+    out = []
+    for p in parts:
+        for k in p.keys:
+            if matches(pattern, k): out.append(k)
+    return out
+```
+After:
+```text
+function find_keys(parts, pattern):
+    targets = parts
+    if every match of pattern is in one partition:         // literal key, or a literal hash tag
+        targets = [parts[partition_of(pattern)]]
+    out = []
+    for p in targets:
+        for k in p.keys:
+            if matches(pattern, k): out.append(k)
+    return out
+// 63x with 64 partitions of 256 keys when the pattern pins one, a tie when it does not
+```
+
+## redis-050 — Use invariants to skip regions known to be empty
+
+### Generic form
+Before:
+```text
+function for_each(old_table, visit):         // while the table is being migrated
+    for bucket in old_table:
+        for e in bucket: visit(e)
+```
+After:
+```text
+function for_each(old_table, migrated, visit):             // buckets 0..migrated are empty
+    for b in migrated..len(old_table):
+        for e in old_table[b]: visit(e)
+// 4,096 buckets: 6x when 95% are migrated, 1.2-1.3x at 50%, a tie at 0%
+// holds only while migration runs from low to high and nothing is inserted below the cursor
+```
+
+## redis-051 — Update in place when the ordering position does not change
+
+### Generic form
+Before:
+```text
+function update_score(list, pos, score):     // sorted by (score, id)
+    e = list.remove(pos)
+    list.insert_sorted((score, e.id))
+```
+After:
+```text
+function update_score(list, pos, score):
+    e = (score, list[pos].id)
+    fits_left = pos == 0 or list[pos - 1] < e
+    fits_right = pos + 1 == len(list) or e < list[pos + 1]
+    if fits_left and fits_right:
+        list[pos] = e
+        return
+    list.remove(pos)
+    list.insert_sorted(e)
+// changes that keep the position: 11-12x in a sorted array of 128, 7x with 4,096
+// a tie (1.0-1.03x) when every update moves the element
+```
+
+## redis-055 — Reject on length before parsing
+
+### Generic form
+Before:
+```text
+function parse_i64(s):
+    return parse_digits(s)                   // fails at the first bad character or on overflow
+```
+After:
+```text
+function parse_i64(s):
+    if len(s) > 20: return none              // sign + 19 digits is the longest valid form
+    return parse_digits(s)
+// 3x when half of the strings are 25 to 64 digits long, 30x when all are, a tie (0.97-0.99x) when none is
+// changes the result for numbers with many leading zeros: only valid if such input is rejected anyway
+// strings that fail at their first character gain nothing
+```
+
 ## redis-056 — Compute serialized size with a dry-run serializer, not by writing it somewhere
 
 ### Generic form
@@ -605,6 +808,30 @@ size(symbols)
     return bits
 // adaptive coder: bits += cost[state[c]][bit]; state[c] = next[state[c]][bit]
 // cost[][] holds fractions of a bit, for example in units of 1/256
+```
+
+## redis-058 — Delete with tombstones; trim approximately at block granularity
+
+### Generic form
+Before:
+```text
+function delete(block, i):                   // records of 16 bytes, first byte = length
+    move block[(i + 1) * 16 .. block.size] down to i * 16
+    block.size -= 16
+function visit_all(block, visit):
+    for i in 0..block.size / 16: visit(block, i)
+```
+After:
+```text
+function delete(block, i):
+    if (block[i * 16] & 0x80) == 0:
+        block[i * 16] |= 0x80                // positions of other records stay the same
+        block.dead += 1                      // compact once dead passes half of the records
+function visit_all(block, visit):
+    for i in 0..block.size / 16:
+        if (block[i * 16] & 0x80) == 0: visit(block, i)
+// deleting half of a 4 KB block: 25x, still 1.3x with 16 walks afterwards
+// 128-byte block: 1.0-1.3x for the deletes, a loss (0.8x) once the block is walked 16 times
 ```
 
 ## redis-059 — Pack small collections into one contiguous blob; promote to a real structure past a threshold
@@ -1130,6 +1357,30 @@ if cpu_supports(wide_vectors): kernel = wide_kernel
 else: kernel = baseline_kernel
 # per buffer; both kernels give the same result
 run(kernel, buffer)
+```
+
+## redis-133 — Compute on quantized data with integer SIMD
+
+### Generic form
+Before:
+```text
+function dot(a, b):                          // 32-bit floats
+    acc = 4 vectors of 8 lanes of 0.0
+    for i in 0..len(a) step 32:
+        for k in 0..4: acc[k] += (8 lanes of a at i + 8 * k) * (8 lanes of b at i + 8 * k)
+    return sum of all lanes
+```
+After:
+```text
+function dot(a, b):                          // a.q, b.q: signed 8-bit; value = q * scale
+    acc = 8 lanes of int32(0)
+    for i in 0..len(a.q) step 16:            // length is a multiple of 16
+        x = widen 16 lanes of a.q at i to int16
+        y = widen 16 lanes of b.q at i to int16
+        acc += multiply x and y, add neighbours into 8 lanes of int32
+    return float(sum of the lanes of acc) * a.scale * b.scale
+// 1.2-2.1x in cache with 128 to 1,024 dimensions, 2.1-2.9x over 20,000 vectors (20 MB against 80 MB)
+// the result is approximate: rescore the closest candidates with the full values
 ```
 
 ## redis-135 — Interleave a batch of independent lookups, prefetching each step

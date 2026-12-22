@@ -431,7 +431,7 @@ Lens: laziness · Source: Flycast
 Principle: Rather than re-presenting a buffer every frame, set a dirty flag when a write lands inside the watched range, using a test of `!dirty` first so most writes pay one load and a branch. Act only when the flag is set. Likewise, arm write traps only on regions that actually exist, because each trap costs a fault.
 Why it is faster: —
 Applies elsewhere: dirty-rectangle repainting in GUIs, incremental snapshotting with soft-dirty page bits, and change observers in reactive UI frameworks.
-Watch out: —
+Watch out: Measured: with 4,096 writes per frame inside the watched range, the check ran at 0.83x to 0.86x.
 Seen in Flycast: `pvr_write_area1_8/16/32` in `core/hw/pvr/pvr_mem.cpp` set `fb_dirty` when `!fb_dirty` and the address lies within `fb1` or `fb2` `_watch_addr`. `rend_vblank` renders the framebuffer only when nothing else rendered that frame and the flag is set. Earlier, `libCore_vramlock_Lock` stopped write-protecting the VRAM mirror when VRAM isn't mirrored (`VRAM_SIZE == 0x800000` check). e59d7eaf3 2018-08 “Direct framebuffer writes support” · 13b2c4d8a 2015-08 “naomi: Don't lock vram mirrors if vram isn't mirrored”
 
 ### flycast-085 — Fast-path no-op instructions and decode fields only where used
@@ -887,7 +887,7 @@ Lens: laziness · Source: Flycast
 Principle: Loading and decrypting a whole image up front makes startup proportional to image size. Split it into fixed segments, keep one "loaded" bit per segment, and load and decrypt a segment the first time a read touches it. Startup becomes nearly instant, and data that is never read is never processed.
 Why it is faster: —
 Applies elsewhere: demand paging, lazily loaded container image layers, virtual file systems that fetch blocks on read.
-Watch out: —
+Watch out: Measured: when every segment is read anyway, loading by segment ran at 0.5x to 0.56x.
 Seen in Flycast: `GDCartridge` no longer reads and DES-decrypts the whole DIMM image at load. It keeps `std::vector<bool> loadedSegments` with `SEGMENT_SIZE = 16_KB`, and every DMA or pointer request calls `loadSegments(addr, size)`, which reads and decrypts only the missing segments. This shortened load times and avoided Android ANRs. fbd52a72d 2024-11 “naomi: load and decrypt gd-rom on demand”
 
 ### flycast-189 — Keep block-entry checks out of the common mode

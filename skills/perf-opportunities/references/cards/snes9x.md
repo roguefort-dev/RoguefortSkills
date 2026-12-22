@@ -1,4 +1,4 @@
-# Snes9x — technique cards (122)
+# Snes9x — technique cards (121)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -41,14 +41,6 @@ Why it is faster: —
 Applies elsewhere: recompute a cached view-projection matrix in the camera setter, not in every draw call. Rebuild a routing table when config changes, not on each request.
 Watch out: —
 Seen in Snes9x: The tile renderer's `SELECT_PALETTE()` and Mode 7 macros tested `if (IPPU.DirectColourMapsNeedRebuild) S9xBuildDirectColourMaps();` per tile. That flag was removed. `S9xBuildDirectColourMaps()` now runs directly when brightness changes in `S9xSetPPU`, and on graphics init, PPU reset and state load. 5285ec4e 2018-04 “Move color table generation out of tile renderer.”
-
-### snes9x-008 — Track a dirty flag so an expensive rebuild runs only after a real change
-Lens: laziness · Source: Snes9x
-Principle: If a commit point triggers a costly recomputation, record whether any input actually changed since the last commit. Skip the rebuild when nothing did.
-Why it is faster: —
-Applies elsewhere: UI frameworks that skip re-render when props are equal. Build systems that skip unchanged targets. GPU state caches that skip redundant uniform uploads.
-Watch out: —
-Seen in Snes9x: In `S9xSetBSX`, every write to MMC register 0x0E called `BSX_Map()`, which rebuilds the memory map. Writes to registers 0x01–0x0D now set `BSX.dirty` only when the value differs, and 0x0E remaps only `if (BSX.dirty)`. 54d7fe40 2017-12 “[BS-X] Avoid updating the memory map when it is not needed”
 
 ### snes9x-009 — Clear large tables row by row, on first use
 Lens: memory-layout · Source: Snes9x · Also: Filament
@@ -911,7 +903,7 @@ Lens: laziness · Source: Snes9x
 Principle: Keep a copy of the previous input frame. Compare it word by word and regenerate output only where the input changed. Static regions cost one compare per word.
 Why it is faster: —
 Applies elsewhere: VNC/RDP dirty-rectangle detection; incremental compilation by content hash; e-ink displays refreshing only changed areas.
-Watch out: —
+Watch out: Measured: when every word changes, comparing with the shadow copy ran at 0.65x to 0.75x.
 Seen in Snes9x: `S9xBlitPixSimple2x2` and the smooth/TV filters keep `XDelta`. The inner loop does `if (currentPixel != lastPixel) { ... dP1[0] = currentPixA; ...; *xP = *bP; }` and compares two 16-bit pixels per 32-bit word. `S9xBlitClearDelta()` forces a full redraw. current code: filter/blit.cpp
 
 ### snes9x-158 — Pad the edges so the inner loop has no boundary checks

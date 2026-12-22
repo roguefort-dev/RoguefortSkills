@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (8 cards)
+# Before/after examples for memcached cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -19,6 +19,27 @@ table = with_capacity(expected_count)
 for item in items:
     table.insert(item)                   # no growth on this path
 # export the fill level: a low estimate must be noticed
+```
+
+## memcached-008 — Replace timers with on-access evaluation of time-based state
+
+### Generic form
+Before:
+```text
+function on_tick(c, now):
+    for e in c.entries:
+        if e.deadline <= now: e.alive = false
+function get(c, k):
+    if c.entries[k].alive: return c.entries[k].value
+    return none
+```
+After:
+```text
+function get(c, k, now):                     // no work per tick
+    if c.entries[k].deadline > now: return c.entries[k].value
+    return none
+// 1,024 entries: 165-200x with 8 reads per tick, 2.3-3x with 1,024
+// entries that are never read keep their memory: add eviction or a slow background sweep
 ```
 
 ## memcached-009 — Invalidate everything in O(1) with a cutoff timestamp or generation number

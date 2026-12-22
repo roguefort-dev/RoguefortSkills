@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (14 cards)
+# Before/after examples for h2o cards (16 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -25,6 +25,24 @@ while output not full:
         store e.symbols at out             # fixed-size store
         out += e.count
         state = e.next_state
+```
+
+## h2o-021 — Make repeatable actions idempotent with a cheap membership check
+
+### Generic form
+Before:
+```text
+function request(s, id):                     // the action has the same effect every time
+    s.result[id] = perform(id)
+```
+After:
+```text
+function request(s, id):                     // ids are small integers
+    if s.done[id]: return                    // one bit per id
+    s.done[id] = true
+    s.result[id] = perform(id)
+// 512 requests for an action of about 200 ns: 95x with 4 distinct ids, 8x with 64
+// a tie when every id is new; clear the bit when the result expires, and bound the set
 ```
 
 ## h2o-022 — Coalesce small writes into one flush per loop turn, but flush at once when idle
@@ -58,6 +76,30 @@ checksum(p, n):
     if n < 256:  return simple_loop(p, n)      # inline, no dispatch
     if n < 1024: return three_streams(p, n)
     return wide_parallel(p, n)
+```
+
+## h2o-027 — Group a received batch by destination before dispatching
+
+### Generic form
+Before:
+```text
+function dispatch(table, batch):             // batch of (connection id, item)
+    for (id, item) in batch:
+        c = table.get(id)
+        c.receive(item)
+```
+After:
+```text
+function dispatch(table, batch):
+    i = 0
+    while i < len(batch):
+        id = batch[i].id
+        c = table.get(id)
+        while i < len(batch) and batch[i].id == id:
+            c.receive(batch[i].item)
+            i += 1
+// 2.4-2.9x with runs of 8 items per connection, 4.3-4.8x with runs of 64
+// loses (0.65x) when neighbours never share a connection and the lookup is a cheap in-memory hash
 ```
 
 ## h2o-043 — Reserve header space and fill in the length after the payload is written

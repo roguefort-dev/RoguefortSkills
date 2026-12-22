@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (44 cards)
+# Before/after examples for haproxy cards (47 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -293,6 +293,27 @@ for entry in entries:
     process(entry)
 ```
 
+## haproxy-038 — Skip the search when state already proves the answer
+
+### Generic form
+Before:
+```text
+function pick(servers):                      // first server with a free slot
+    for i in 0..len(servers):
+        if servers[i].active < servers[i].limit: return i
+    return none
+```
+After:
+```text
+function pick(servers, free_count):          // free_count changes when a server fills or frees a slot
+    if free_count == 0: return none
+    for i in 0..len(servers):
+        if servers[i].active < servers[i].limit: return i
+    return none
+// all servers full: 32x with 256 servers, 1.15x with 8
+// no gain when a slot is free (0.76x in one measured build)
+```
+
 ## haproxy-042 — Pay once at ingest: index, canonicalize and parse a single time
 
 ### liquid-dsp 2409e6bc6 2009-02-15 · `src/framing/src/framesync.c` · `FRAMESYNC(_correlate)`
@@ -321,6 +342,27 @@ float e=0.0f;
 for (i=0; i<_fs->n; i++)
     e += r2[i];
 e /= _fs->n;
+```
+
+## haproxy-043 — Size batches for the cache, not for the maximum
+
+### Generic form
+Before:
+```text
+function process(items):                     // 16,384 items of 256 bytes, three stages
+    tmp = [decode(x) for x in items]         // 4 MB: each stage reads it from the outer cache
+    for t in tmp: transform(t)
+    for t in tmp: emit(t)
+```
+After:
+```text
+function process(items):
+    for start in 0..len(items) step 64:      // 16 KB per batch: stays in the first-level cache
+        tmp = [decode(x) for x in items[start .. min(start + 64, len(items))]]
+        for t in tmp: transform(t)
+        for t in tmp: emit(t)
+// 1.2-1.3x with batches of 16 or 64, 1.0-1.2x with 1,024
+// batches of 1 ran at 0.94x to 5.9x depending on what the compiler merged: measure the whole range
 ```
 
 ## haproxy-049 — Put the fields used together on the hot path in the same cache line
@@ -729,6 +771,31 @@ int *quant_prob_alloc(const CELTMode *m)
 /* per frame, per band */
 for (i=0;i<m->nbEBands;i++)
    ec_laplace_encode_start(enc, qi, prob[2*i], prob[2*i+1]);
+```
+
+## haproxy-079 — Memoize expensive non-indexable results, but gate the cache on cost
+
+### Generic form
+Before:
+```text
+function classify(text, patterns):           // first pattern contained in the text, or none
+    for i in 0..len(patterns):
+        if contains(text, patterns[i]): return i
+    return none
+```
+After:
+```text
+function classify(text, patterns, cache):    // 256 slots; clear it when the patterns change
+    if len(patterns) < 8: return search(text, patterns)    // cheaper than the hash; measure your limit
+    h = hash64(text) | 1                     // 0 marks an empty slot
+    e = cache[(h >> 8) & 255]
+    if e.hash != h:
+        e.hash = h
+        e.result = search(text, patterns)    // the loop above
+    return e.result
+// 100 patterns, texts of 100 bytes: 5x with 64 distinct texts, 0.98x when texts never repeat
+// one pattern through the cache ran at 0.52x: that is what the limit is for
+// two texts with one 64-bit hash share a result: use a seeded hash if clients choose the text
 ```
 
 ## haproxy-080 — A one-entry "last lookup" cache in front of a search

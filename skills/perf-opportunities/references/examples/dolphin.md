@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (48 cards)
+# Before/after examples for dolphin cards (55 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -40,6 +40,110 @@ wait for th                          // caller does nothing meanwhile
 After:
 ```text
 run job on the calling thread
+```
+
+## dolphin-018 — Skip the flush when nothing changed
+
+### Generic form
+Before:
+```text
+function set(r, i, v): r.values[i] = v
+function flush(r, file):                     // called on a timer and at shutdown
+    file.write(serialize(r.values))
+```
+After:
+```text
+function set(r, i, v):
+    r.values[i] = v
+    r.dirty = true
+function flush(r, file):
+    if not r.dirty: return
+    file.write(serialize(r.values))
+    r.dirty = false                          // clear only after the write succeeded
+// 5-11x when 10% of the flushes follow a change, 11-180x when none does (serialising to memory; a disk adds more)
+// a tie when every flush follows a change
+```
+
+## dolphin-023 — Cache failures too
+
+### Generic form
+Before:
+```text
+function get(cache, key):
+    v = cache.get(key)
+    if v is present: return v
+    v = build(key)                           // nothing when the key cannot be built
+    if v is not nothing: cache.put(key, v)
+    return v
+```
+After:
+```text
+function get(cache, key):
+    e = cache.get(key)
+    if e is present: return e.value          // value may be "nothing"
+    v = build(key)
+    cache.put(key, {value: v})
+    return v
+// 2.6x when 10% of the requests are for failing keys that repeat, 26x when all are
+// loses (0.88x, and memory grows) when failing keys never repeat; expire failures that can heal
+```
+
+### curl df2b4ccc22 2025-08-04 · `lib/hostip.c` · `Curl_resolv`
+Signal: a lookup cache stores only successful results, so repeated requests for a key that fails to resolve each repeat the full slow lookup.
+Source: https://github.com/curl/curl/commit/df2b4ccc22 (curl)
+Before:
+```c
+/* staleness check */
+timediff_t age = curlx_timediff(prune->now, dns->timestamp);
+if(age >= prune->max_age_ms)
+  return TRUE;
+
+/* Curl_resolv() */
+out:
+  if(dns) {
+    *entry = dns;
+    return CURLE_OK;
+  }
+  /* ... */
+error:
+  *entry = NULL;
+  Curl_async_shutdown(data);
+  return CURLE_COULDNT_RESOLVE_HOST;
+```
+After:
+```c
+/* staleness check */
+timediff_t age = curlx_timediff(prune->now, dns->timestamp);
+if(!dns->addr)
+  age *= 2; /* negative entries age twice as fast */
+if(age >= prune->max_age_ms)
+  return TRUE;
+
+static CURLcode store_negative_resolve(struct Curl_easy *data,
+                                       const char *host, int port)
+{
+  dns = dnscache_add_addr(data, dnscache, NULL /* no addr */, host, 0,
+                          port, FALSE);
+  if(dns)
+    dns->refcount--;
+}
+
+/* Curl_resolv() */
+out:
+  if(dns) {
+    if(!dns->addr) {
+      dns->refcount--;
+      return CURLE_COULDNT_RESOLVE_HOST;   /* cached failure */
+    }
+    *entry = dns;
+    return CURLE_OK;
+  }
+  /* ... */
+error:
+  *entry = NULL;
+  Curl_async_shutdown(data);
+  store_negative_resolve(data, hostname, port);
+  return CURLE_COULDNT_RESOLVE_HOST;
 ```
 
 ## dolphin-028 — Precompute each input byte's vector contribution
@@ -424,6 +528,31 @@ function f(entries, a, b):             // a, b: unsigned 32-bit
 // gives up ordered iteration and range queries on the first field
 ```
 
+## dolphin-162 — Table-driven byte shuffles for byte-swap and widening in one step
+
+### Generic form
+Before:
+```text
+function decode(src, out):                   // big-endian signed 16-bit to float
+    for i in 0..len(out):
+        out[i] = float(int16((src[2 * i] << 8) | src[2 * i + 1]))
+```
+After:
+```text
+MASK = [-, -, 1, 0, -, -, 3, 2, -, -, 5, 4, -, -, 7, 6]    // "-" writes a zero byte
+function decode(src, out):
+    i = 0
+    while i + 4 <= len(out):
+        b = load 8 bytes from src at 2 * i
+        w = pick bytes of b by MASK          // each value lands in the high half of a 32-bit lane
+        store 4 lanes at out[i]: to_float(w >> 16)         // arithmetic shift extends the sign
+        i += 4
+    finish i..len(out) one value at a time as before
+// 4.8-5.9x for 64 values, 1.3-1.7x for 7; 5.6x for 4,096 in a baseline build
+// loses (0.44x) for 4,096 values where the compiler vectorises the plain loop with 512-bit registers
+// one mask per format (8 or 16 bits, 1 to 4 components) replaces one loop per format
+```
+
 ## dolphin-163 — Copy globals into locals inside inner loops
 
 ### Generic form
@@ -561,6 +690,24 @@ function smooth(st, x):               # unrolls; / DIV may be a shift
     for i in 0..ORDER:
         st.old[i] += (x[i] - st.old[i]) / DIV
     return st.old
+```
+
+## dolphin-170 — Cache derived objects next to the cache entry that produces them
+
+### Generic form
+Before:
+```text
+function use(objects, derived, key):
+    id = objects.get(key)
+    return combine(id, derived.get(id))      // a second map lookup on every hit
+```
+After:
+```text
+function use(objects, key):
+    e = objects.get(key)                     // {id, derived}, filled together
+    return combine(e.id, e.derived)
+// 1.7-1.9x with 64 or 4,096 entries, 2.5x with 262,144
+// a tie (0.95-1.04x) when callers do not need the derived object
 ```
 
 ## dolphin-171 — Set-associative indexing instead of scanning a history
@@ -771,6 +918,53 @@ for each pixel:
     total += to_float(s)                 // one conversion per pixel
 ```
 
+## dolphin-222 — Dirty flags to skip rescans; periodic instead of per-frame checks
+
+### Generic form
+Before:
+```text
+function per_frame(s, event):
+    if event is present: s.position = event.position
+    s.hits = 0
+    for r in s.ranges:                       // search on every frame
+        if s.position >= r.start and s.position < r.end: s.hits += 1
+    return s.hits
+```
+After:
+```text
+function per_frame(s, event):                // s.stale starts true
+    if event is present:
+        s.position = event.position
+        s.stale = true
+    if s.stale:
+        s.hits = 0
+        for r in s.ranges:
+            if s.position >= r.start and s.position < r.end: s.hits += 1
+        s.stale = false
+    return s.hits
+// events on 1% of the frames: 5x with 8 ranges, 44-56x with 256; on half the frames 1.9-2x
+// a tie (0.93-1.0x) when every frame has an event; changes to the ranges must set the flag too
+```
+
+## dolphin-227 — Derive counters from timestamps instead of ticking them
+
+### Generic form
+Before:
+```text
+function on_tick(c, now):                    // every tick, for each of 8 counters
+    if now == c.next:
+        c.count += 1
+        c.next += c.period
+function read(c, now): return c.count
+```
+After:
+```text
+function start(c, now): c.start = now        // no work per tick
+function read(c, now): return (now - c.start) / c.period
+// 4-8x when counters are read rarely or never, 1.3-1.6x when one of 8 is read on every tick
+// changing the period or stopping the counter must fold the count so far into a base value
+```
+
 ## dolphin-243 — Parse the query once, then scan with a prebuilt predicate
 
 ### Generic form
@@ -869,6 +1063,34 @@ After:
 function size(flags):
     return popcount(flags & 0x1FF)
 // 1.8x without a population-count instruction, 4.6x with one
+```
+
+## dolphin-278 — Clear coverage bits for fully handled ranges so later calls return early
+
+### Generic form
+Before:
+```text
+function invalidate(c, start, count):        // count >= 1; one bit per 64-byte line
+    first = start / 64
+    last = (start + count - 1) / 64
+    if no bit of first..=last is set in c.maybe_cached: return
+    for e in c.entries:
+        if e.live and e.start < start + count and e.end > start: e.live = false
+    if start % 64 == 0 and count >= 64: clear_bit(c.maybe_cached, first)       // the first line only
+```
+After:
+```text
+function invalidate(c, start, count):
+    first = start / 64
+    last = (start + count - 1) / 64
+    if no bit of first..=last is set in c.maybe_cached: return
+    for e in c.entries:
+        if e.live and e.start < start + count and e.end > start: e.live = false
+    for i in round_up(start, 64) / 64 .. (start + count) / 64:                 // fully covered lines
+        clear_bit(c.maybe_cached, i)
+// 64-line ranges: 2.6-3.7x when a range is invalidated 16 to 64 times
+// loses (0.7-0.9x) when each range is invalidated once
+// a partly covered line keeps its bit: an entry in its other part can still be alive
 ```
 
 ## dolphin-284 — Direct-mapped table over a sparse key space, backed by lazily committed memory

@@ -1402,6 +1402,35 @@ default: return ARM_MATH_ARGUMENT_ERROR;
 
 ## cmsisdsp-020 — Process several matrix rows per pass in a matrix-vector product
 
+### Generic form
+Before:
+```text
+function multiply(m, x, y):                  // row-major, len(x) a multiple of 8
+    for r in 0..len(y):
+        acc = 8 lanes of 0
+        for j in 0..len(x) step 8:
+            acc += load 8 lanes of m[r] at j * load 8 lanes of x at j
+        y[r] = sum of the lanes of acc
+```
+After:
+```text
+function multiply(m, x, y):
+    r = 0
+    while r + 4 <= len(y):
+        a0 = a1 = a2 = a3 = 8 lanes of 0
+        for j in 0..len(x) step 8:
+            v = load 8 lanes of x at j       // one load for four rows
+            a0 += load 8 lanes of m[r] at j * v
+            a1 += load 8 lanes of m[r + 1] at j * v
+            a2 += load 8 lanes of m[r + 2] at j * v
+            a3 += load 8 lanes of m[r + 3] at j * v
+        y[r .. r + 4] = lane sums of a0, a1, a2, a3
+        r += 4
+    finish rows r..len(y) one at a time as before
+// 1.2-1.3x for 8 x 64, 1.4x for 64 x 256, 2x for 256 x 2,048
+// part of the gain is four independent sums: one row with four accumulators gets that too
+```
+
 ### CMSIS-DSP 8268b079 2020-07-08 · `Source/MatrixFunctions/arm_mat_vec_mult_f32.c` · `arm_mat_vec_mult_f32`
 Signal: a matrix-vector product loop computing one scalar multiply-add per element, re-reading the vector element for each row.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/8268b079 (Apache-2.0)
@@ -1667,6 +1696,33 @@ while (blkCnt > 0U) {
 ```
 
 ## cmsisdsp-023 — Use widening multiply-accumulate-across-lanes for fixed-point dot products
+
+### Generic form
+Before:
+```text
+function dot(a, b):                          // signed 16-bit inputs, 64-bit sum
+    sum = int64(0)
+    for i in 0..len(a): sum += int64(a[i]) * b[i]
+    return sum
+```
+After:
+```text
+function dot(a, b):
+    acc = 4 lanes of int64(0)
+    i = 0
+    while i + 16 <= len(a):
+        p = multiply 16 lanes of a and b at i, add neighbours    // 8 lanes of int32
+        acc += widen(low 4 lanes of p) + widen(high 4 lanes of p)
+        i += 16
+    sum = sum of the lanes of acc
+    while i < len(a):
+        sum += int64(a[i]) * b[i]
+        i += 1
+    return sum
+// 5-11x for 64 to 4,096 values; 1.3-2.2x where the compiler already vectorises with 512-bit registers
+// about 15 values: 0.6-1.1x, only the tail runs
+// two neighbouring products of -32768 * -32768 overflow the 32-bit lane: exclude -32768 on one side
+```
 
 ### CMSIS-DSP 56a54033 2019-10-01 · `Source/BasicMathFunctions/arm_dot_prod_q15.c` · `arm_dot_prod_q15`
 Signal: a fixed-point dot product loop that accumulates one or two 16-bit products per step into a 64-bit scalar.
@@ -1995,6 +2051,27 @@ while (blkCnt > 0U) {
 
 ## cmsisdsp-029 — Convert floats to narrow fixed point with saturating narrowing into vector halves
 
+### Generic form
+Before:
+```text
+function to_fixed(x, out):                   // float to signed 16-bit, 1.0 = 32768
+    for i in 0..len(x):
+        out[i] = clamp(round_to_even(x[i] * 32768.0), -32768, 32767)
+```
+After:
+```text
+function to_fixed(x, out):
+    i = 0
+    while i + 16 <= len(x):
+        lo = to_int32(8 lanes of x at i * 32768.0)          // rounds to even
+        hi = to_int32(8 lanes of x at i + 8 * 32768.0)
+        store at out[i]: narrow lo and hi to 16 bits, saturating, in order
+        i += 16
+    finish i..len(x) one value at a time as before
+// 11-23x for 64 values, 25-53x for 4,096; 1.0-2.5x for 15, where only the tail runs
+// inputs of 65,536.0 and more do not fit the 32-bit step and come out as -32768: limit them first
+```
+
 ### CMSIS-DSP 8526741f 2019-10-15 · `Source/SupportFunctions/arm_float_to_q15.c` · `arm_float_to_q15`
 Signal: a loop that converts each float to a short integer by multiplying by a scale, casting, and saturating one element at a time.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/8526741f (Apache-2.0)
@@ -2232,6 +2309,33 @@ while (blkCnt > 0U)
 ```
 
 ## cmsisdsp-032 — Load time-reversed operands with descending-offset gathers
+
+### Generic form
+Before:
+```text
+function convolve_at(x, h, e):               // e >= len(h) - 1
+    sum = 0.0
+    for k in 0..len(h): sum += x[e - k] * h[k]
+    return sum
+```
+After:
+```text
+function convolve_at(x, h, e):
+    acc = 8 lanes of 0.0
+    k = 0
+    while k + 8 <= len(h):
+        v = reverse the lanes of (load 8 lanes from x at e - k - 7)
+        acc += v * load 8 lanes from h at k
+        k += 8
+    sum = sum of the lanes of acc
+    while k < len(h):
+        sum += x[e - k] * h[k]
+        k += 1
+    return sum
+// load and reverse: 1.8-2.3x with 8 taps, 4.5-6x with 32, 10x with 256
+// a gather with offsets 0, -1 .. -7 instead: 1.0x, 1.5x and 2.2x on this processor
+// float sums are added in another order: the last bits can differ
+```
 
 ### CMSIS-DSP dc5477f8 2021-03-10 · `Source/FilteringFunctions/arm_levinson_durbin_f32.c` · `arm_levinson_durbin_f32`
 Signal: a scalar loop accumulating two float sums a[i]*x[p-i] and a[i]*x[i+1] per iteration, one walking backward through the array.
@@ -2897,6 +3001,28 @@ arm_clip_f32(in, out, 0.0F, std::numeric_limits<float>::max(), n);
 
 ## cmsisdsp-041 — Iterate over runs of constant parameters and hand each run to a vector kernel
 
+### Generic form
+Before:
+```text
+function quantize(x, scale, zero, run, out): // run = values per channel
+    for i in 0..len(x):
+        c = i / run
+        out[i] = clamp(int32(round_to_even(x[i] / scale[c])) + zero[c], -128, 127)
+```
+After:
+```text
+function quantize(x, scale, zero, run, out):
+    for c in 0..ceil(len(x) / run):
+        inv = 1.0 / scale[c]
+        z = zero[c]
+        for i in c * run .. min((c + 1) * run, len(x)):     // no lookup, no division: vectorises
+            t = bits(x[i] * inv + 12582912.0) - 0x4B400000  // rounds to even in 32-bit floats
+            out[i] = clamp(t + z, -128, 127)
+// 22-44x with runs of 64 to 4,096, 1.4-2.1x with runs of 4; part of it is the faster rounding
+// the rounding step needs |x / scale| below 4,194,304
+// x * (1 / scale) equals x / scale only when scale is a power of two; otherwise ties can round differently
+```
+
 ### CMSIS-DSP a99f0cbb 2026-08-14 · `dsppp/Include/dsppp/autodiff/operators/quantize.hpp` · `QuantizeOperator::forward`
 Signal: a per-element loop that looks up a scale/offset parameter by index on every iteration, divides the element by the scale, rounds, adds an offset and clamps with two if-statements, even though the parameter only changes every N contiguous elements.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/a99f0cbb (Apache-2.0)
@@ -2943,6 +3069,40 @@ for (index_t i = 0; i < length; i += lanes)
 ```
 
 ## cmsisdsp-042 — Replace per-element skip branches with predicated multi-reduction in one pass
+
+### Generic form
+Before:
+```text
+function stats(x, lo, hi):                   // sum, sum of squares and count of the values in lo..=hi
+    s = q = 0.0
+    n = 0
+    for v in x:
+        if v < lo or v > hi: continue
+        s += v
+        q += v * v
+        n += 1
+    return (s, q, n)
+```
+After:
+```text
+function stats(x, lo, hi):
+    s = q = 8 lanes of 0.0
+    n = 0
+    i = 0
+    while i + 8 <= len(x):
+        v = load 8 lanes from x at i
+        keep = (v >= lo) and (v <= hi)       // all ones or all zeros per lane
+        w = v and keep                       // skipped values become 0.0
+        s += w
+        q += w * w
+        n += count of set lanes in keep
+        i += 8
+    s, q = sum of the lanes of each
+    add x[i..] one value at a time as before
+    return (s, q, n)
+// 6x for 4,096 values whether half or all are kept, 1.8-2.2x for 16
+// a NaN is skipped here but added by the version above; float sums can differ in the last bits
+```
 
 ### CMSIS-DSP a99f0cbb 2026-08-14 · `dsppp/Include/dsppp/autodiff/operators/quantize.hpp` · `QuantizeOperator::backward`
 Signal: a scalar loop that recomputes a rounded, offset value per element, `continue`s when it falls outside a range, and otherwise divides by a loop-invariant value and adds into two or three separate accumulators.

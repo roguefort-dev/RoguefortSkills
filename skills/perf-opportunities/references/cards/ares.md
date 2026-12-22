@@ -343,7 +343,7 @@ Lens: laziness · Source: ares
 Principle: Don't evict cached entries the moment a write happens. Set a bit in a per-region dirty mask, or bump one global generation number. When a region is next looked up, compare its stored generation and mask and evict only the entries that overlap. Writes become a single OR or increment, and eviction work happens only for regions that are used again.
 Why it is faster: —
 Applies elsewhere: cache-busting by version stamp in web asset pipelines, epoch-based invalidation of memoized selectors, GPU descriptor caches that are marked dirty per binding range.
-Watch out: —
+Watch out: Measured: with reads only, the lazy check ran at 0.8x; with 16 reads per write it tied (0.98x).
 Seen in ares: `SH2::Recompiler::invalidate(address,size)` used to null one block pointer. It now ORs a 64-bit `mask()` (one bit per 4 bytes) into `pool->dirty`. `pool()` then evicts only blocks whose `[address,size)` overlaps the mask. A cache purge does `generation++`, and pools in the cached area whose generation is stale get cleared when they are next touched. Blocks now record their `size`, so a long write no longer issues two separate invalidations. 241f0e9a3 2023-03 “sh2: precise recompiler block invalidation”
 
 ### ares-081 — Frequency-counted front cache before a linear search
@@ -711,7 +711,7 @@ Lens: simd · Source: ares
 Principle: A saturated `a + b + carry` cannot be done with two saturating adds in arbitrary order. Applying the carry to `min(a,b)` first and then adding `max(a,b)` gives the exact result. The whole operation runs as five 8-lane SSE instructions, with no widening.
 Why it is faster: —
 Applies elsewhere: fixed-point audio mixing; image arithmetic with clamping.
-Watch out: —
+Watch out: Measured: against a widening loop compiled for 512-bit vectors, this form ran at 0.45x to 0.9x.
 Seen in ares: `VADD`: `sum=_mm_add_epi16(vs,vte); ACCL=_mm_sub_epi16(sum,VCOL); min=_mm_subs_epi16(_mm_min_epi16(vs,vte),VCOL); vd=_mm_adds_epi16(min,_mm_max_epi16(vs,vte));` current code: ares/n64/rsp/interpreter-vpu.cpp
 
 ### ares-162 — Render whole scanlines, and skip rendering frames that won't be shown

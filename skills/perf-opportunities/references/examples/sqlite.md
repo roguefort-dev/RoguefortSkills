@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (62 cards)
+# Before/after examples for sqlite cards (68 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -329,6 +329,68 @@ for each c in chunks:
     used = gather(buffer, used, c)
 ```
 
+## sqlite-041 — Defer the expensive fetch until a row survives filtering
+
+### Generic form
+Before:
+```text
+function scan(table, index, limit):          // index: (key, row id); rows of 256 bytes
+    out = []
+    for (key, id) in index:
+        row = copy(table[id])
+        if key < limit: out.append(row)
+    return out
+```
+After:
+```text
+function scan(table, index, limit):
+    out = []
+    for (key, id) in index:
+        if key < limit: out.append(copy(table[id]))        // id is kept, the row is fetched last
+    return out
+// rows in random order: 32x when 1% survive (7x with AVX-512 copies), 1.7-1.9x at 50%, a tie at 100%
+```
+
+## sqlite-042 — Answer from metadata without loading the payload
+
+### Generic form
+Before:
+```text
+function length_of(record):                  // 4-byte length, then the bytes
+    value = copy(record.bytes[4 .. 4 + read_u32(record.bytes, 0)])
+    return len(value)
+```
+After:
+```text
+function length_of(record):
+    return read_u32(record.bytes, 0)
+// 100x for values of about 16 bytes, 180x for about 1,000
+// valid only if the header states the length in the unit the caller asked for (bytes, not characters)
+```
+
+## sqlite-043 — Skip derived-state maintenance when the inputs did not change
+
+### Generic form
+Before:
+```text
+function update_row(t, id, row):
+    old = t.rows[id]
+    t.index.remove((old.key, id))
+    t.rows[id] = row
+    t.index.insert((row.key, id))
+```
+After:
+```text
+function update_row(t, id, row):
+    old = t.rows[id]
+    t.rows[id] = row
+    if row.key != old.key:
+        t.index.remove((old.key, id))
+        t.index.insert((row.key, id))
+// ordered index over 4,096 rows: 74-107x when keys never change, 9-10x when 10% of the updates change one
+// a tie when all do; an index over an expression must compare every column it reads
+```
+
 ## sqlite-044 — Don't produce what nobody consumes
 
 ### Generic form
@@ -348,6 +410,45 @@ for item in items:
   if worker_count > 1:
     backup_unfiltered(item)
 // later stages see the same data in every case they look
+```
+
+## sqlite-045 — Don't encode what you are about to decode
+
+### Generic form
+Before:
+```text
+function pass_row(row, callee):
+    record = encode(row)                     // variable-length integers
+    callee.receive(record)
+function receive(c, record): c.process(decode(record))
+```
+After:
+```text
+function pass_row(row, callee): callee.receive(row)        // borrowed until receive returns
+function receive(c, row): c.process(row)
+// 18-21x with 4 integer columns, 42-72x with 32, when processing is one pass over the values
+// a callee that keeps the row must copy it
+```
+
+## sqlite-050 — Maintain aggregates and membership incrementally instead of scanning
+
+### Generic form
+Before:
+```text
+function set(s, i, v): s.items[i] = v
+function total(s):
+    sum = 0
+    for x in s.items: sum += x
+    return sum
+```
+After:
+```text
+function set(s, i, v):                       // s.sum starts as the sum of the items
+    s.sum += v - s.items[i]
+    s.items[i] = v
+function total(s): return s.sum
+// 1,024 items: 34-74x with one write per query, only 1.1-1.2x with 1,024 writes per query
+// with far more writes than that the scan is cheaper; floating-point sums drift, integer sums do not
 ```
 
 ## sqlite-051 — Check rare conditions periodically, not on every step
@@ -773,6 +874,28 @@ on ask(i):
         cached[i] = expensive(item[i])
     return cached[i]
 on change(i): cached[i] = UNKNOWN
+```
+
+## sqlite-083 — Maintain cheap summary flags so the common "nothing to do" case skips work
+
+### Generic form
+Before:
+```text
+function run_special(items):
+    for x in items:
+        if x.special: handle(x)
+```
+After:
+```text
+function add(s, x):
+    s.items.append(x)
+    if x.special: s.special_count += 1       // remove subtracts it again
+function run_special(s):
+    if s.special_count == 0: return
+    for x in s.items:
+        if x.special: handle(x)
+// 256 items: 21-55x when none is special
+// no gain (0.6-1.0x) when at least one is: the scan runs as before
 ```
 
 ## sqlite-086 — Guess with a tiny hint, verify cheaply, fall back to the full search

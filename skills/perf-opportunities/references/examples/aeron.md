@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (10 cards)
+# Before/after examples for aeron cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -102,6 +102,60 @@ function give(s, id):
 // 5x with 1000 of 65536 ids in use, 14x at 60000, 60x at 65500
 // at that last level a pool of free ids was 13x faster again; ids are reused soon after release
 // if a set must stay, add() that reports "was new" saves the separate contains()
+```
+
+## aeron-017 — Compute values only inside the branch that uses them
+
+### Generic form
+Before:
+```text
+function handle(records):
+    s = 0
+    for r in records:
+        d = format_date(r.nanoseconds)       // a loop over years and several divisions
+        if r.bad: s += d
+        else: s += 1
+    return s
+```
+After:
+```text
+function handle(records):
+    s = 0
+    for r in records:
+        if r.bad: s += format_date(r.nanoseconds)
+        else: s += 1
+    return s
+// 53-55x when 1% of the records use the value, 1.7-1.9x at 50%
+// a tie (0.99-1.01x) when every record uses it
+```
+
+## aeron-023 — Check that the result can be accepted before doing the expensive work
+
+### Generic form
+Before:
+```text
+function send_all(messages, ring):
+    rejected = 0
+    for m in messages:
+        encoded = encode(m)
+        if not ring.has_room(m):             // room is known before encoding
+            rejected += 1
+            continue
+        ring.append(encoded)
+    return rejected
+```
+After:
+```text
+function send_all(messages, ring):
+    rejected = 0
+    for m in messages:
+        if not ring.has_room(m):
+            rejected += 1
+            continue
+        ring.append(encode(m))
+    return rejected
+// 6-12x when 90% are rejected, 1.08-1.14x at 10%, a tie when nothing is rejected
+// has_room must use an upper bound of the encoded size, or be asked again after encoding
 ```
 
 ## aeron-037 — Lay out fields by which thread uses them and how often

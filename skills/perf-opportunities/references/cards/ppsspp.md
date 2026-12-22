@@ -1,4 +1,4 @@
-# PPSSPP — technique cards (237)
+# PPSSPP — technique cards (235)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ppsspp-NNN " ppsspp.md
 
@@ -215,7 +215,7 @@ Lens: laziness · Source: PPSSPP
 Principle: Propagating every change to all consumers right away costs O(consumers) per change. Apply the change only to the active consumer, and keep a pending mask that is ORed into another consumer only when it becomes active.
 Why it is faster: —
 Applies elsewhere: lazy propagation in segment trees, per-subscriber version numbers instead of push notifications, dirty-on-activate for inactive tabs.
-Watch out: —
+Watch out: Measured: with a switch of consumer after every change, the pending masks ran at 0.7x to 0.9x.
 Seen in PPSSPP: `ShaderManager::ApplyShader` used to loop over all of `linkedShaderCache` doing `dirtyUniforms |= globalDirty`. It now marks only `lastShader` and accumulates the bits in `shaderSwitchDirty` for the next shader that becomes active. The commit reports `ApplyShader` dropping from 2% to 0.5% of the profile. bf51291527 2013-02 “Don't translate bone weights to floats unnecessarily. Minor optimization to ApplyShader”
 
 ### ppsspp-035 — Normalize cache keys so irrelevant bits don't create variants
@@ -313,14 +313,6 @@ Why it is faster: —
 Applies elsewhere: resetting per-request context structs in a web server, re-arming parser state machines, zeroing game-entity pools between levels, restoring device register shadows in firmware.
 Watch out: With few possible inputs, keep one prebuilt state per input value.
 Seen in PPSSPP: The JIT resets its register caches at the start of every compiled block. `FPURegCache::Start()` used to loop over every MIPS/x86 register assigning location, away and locked flags one at a time. It now fills `regsInitial`/`xregsInitial` once in `SetupInitialRegs()` and then just does `memcpy(regs, regsInitial, sizeof(regs))`. The commit says this cut the function by 97% in tests, where it had been 8% of total time. The ARM FPU cache got the same treatment. An earlier step had already swapped per-register `GetDefaultLocation()` calls for `memset` plus an incrementing offset. e8091dce44 2013-10 “Speed up FPURegCache::Start() on x86.” · 2751da1cec 2013-09 “Cut down on work in regcache init on x86.” · 3001866d18 2014-03 “Skip flushing FPU/VFPU regs if none were allocated.” • Also seen in x264 (x264-025): 29a58f4a1d 2011-04-24 Precalculated the coder's context tables for each quantiser; slightly faster encoding with lots of slices. • 866bf26018 2011-04-23 Restructured start-up tables so that logarithms are computed once for all weights, saving around 100 million clock cycles.
-
-### ppsspp-048 — Keep a “nothing to do” flag so cleanup can return early
-Lens: laziness · Source: PPSSPP
-Principle: When a cleanup pass (flush, write-back, sync) has to scan a whole structure but is usually a no-op, set a boolean whenever something is actually used and check it before scanning. In the common case the full walk becomes a single test.
-Why it is faster: —
-Applies elsewhere: a dirty flag on a write-back cache, a “pending” bit before walking a timer wheel, skipping a DOM diff when no state changed, skipping fsync when nothing was written.
-Watch out: —
-Seen in PPSSPP: FPU and VFPU registers are much rarer than integer registers in game code. Both `ArmRegCacheFPU` and x86 `FPURegCache` now set `pendingFlush = true` on any mapping, and `FlushAll()` returns immediately when it is false. The commit reports about 1% in tests. 3001866d18 2014-03 “Skip flushing FPU/VFPU regs if none were allocated.”
 
 ### ppsspp-050 — Turn impossible-case checks on hot accessors into debug asserts
 Lens: branching-fast-paths · Source: PPSSPP · Also: Opus
@@ -447,7 +439,7 @@ Lens: laziness · Source: PPSSPP
 Principle: When an update routine tests many dirty flags and then checks whether each target exists, precompute a bitmask of the targets that exist when the object is created. At update time, AND it with the dirty mask and exit early if the result is zero.
 Why it is faster: —
 Applies elsewhere: render-pass uniform uploads, ECS systems that skip entities without a given component (archetype masks), incremental build steps limited to the affected outputs.
-Watch out: —
+Watch out: Measured: when most targets exist, masking and then running the same flag loop ran at 0.5x to 0.9x.
 Seen in PPSSPP: `LinkedShader` computes `availableUniforms` at link time from which `u_*` locations are not -1, looping bones only up to `numBones`. `UpdateUniforms()` then works only on `dirtyUniforms & availableUniforms`. 54217deb16 2013-11 “Speed up UpdateUniforms a little”
 
 ### ppsspp-068 — Vectorize per-pixel bit shuffling and bulk hashing
@@ -529,14 +521,6 @@ Why it is faster: —
 Applies elsewhere: DB connection pools, preallocated GPU buffer rings, caching `Intl.NumberFormat` instances by locale, reusing ffmpeg `SwsContext`s.
 Watch out: —
 Seen in PPSSPP: `TransformDrawEngine::AllocateBuffer()` pops from `bufferNameCache_`, which is refilled 64 at a time by one `glGenBuffers`, so it no longer calls `glGenBuffers(1, …)` for each VBO or EBO. The D3D9 framebuffer manager caches system-memory offscreen surfaces by a `format<<32 | w<<16 | h` key. `SimpleAudio` creates its `SwrContext` once rather than on every audio frame. 4971206e92 2014-06 “Allocate vertexcache buffer names in chunks.” · 8c4c9e554e 2014-09 “d3d: Cache offscreen surfaces.” · dc66e18c00 2014-06 “Lazily create resampling contexts once instead of every audio frame”
-
-### ppsspp-080 — Store raw inputs and derive values only when consumed
-Lens: laziness · Source: PPSSPP
-Principle: If a frequently written parameter is converted eagerly on every write but read much less often, store the raw value and set a dirty bit. Convert at the point of use. Similarly, compute a derived value once and pass it to the helpers that need it, rather than letting each one recompute it.
-Why it is faster: —
-Applies elsewhere: lazy layout in UI toolkits, deferring JSON parsing until a field is accessed, passing a parsed config object rather than re-reading env vars in each helper.
-Watch out: —
-Seen in PPSSPP: GE light-parameter commands (`LX0`…`LKC3`) used to convert to float into `gstate_c.lightpos/lightdir/…` on every write. They now only dirty `DIRTY_LIGHTn`, and the shader manager and the shared `Lighter` read the raw `gstate` when needed. `ReplaceAlphaWithStencil(replaceBlend)` takes the already computed blend mode, so `ReplaceBlendWithShader()` is no longer called again inside it. 16f4622ac7 2014-04 “Remove cached light variables to reduce work when parsing DLs.” · 24a0dd12ef 2014-08 “Avoid recalculating replaceBlend so many times.”
 
 ### ppsspp-081 — Hoist per-call setup out of per-element functions
 Lens: laziness · Source: PPSSPP

@@ -1,0 +1,64 @@
+[
+ {
+  "dup": "duckstation-107",
+  "canonical": "mgba-082",
+  "why": "Same compare with the stored value before setting a dirty flag.",
+  "note": "When restoring many values at once, assign the fields directly instead of calling setters that each notify."
+ },
+ {
+  "dup": "ppsspp-080",
+  "canonical": "mgba-083",
+  "why": "Same dirty bit on write, conversion at the point of use.",
+  "note": "With one write per read or fewer, a cheap conversion costs less than the dirty test."
+ },
+ {
+  "dup": "dolphin-238",
+  "canonical": "mgba-083",
+  "why": "Same stale flag on write, work done at the next observation.",
+  "note": "The cache may be discarded at the next point where a reader could notice the difference."
+ },
+ {
+  "dup": "dolphin-266",
+  "canonical": "dolphin-222",
+  "why": "Same flag set by writers that lets the check return early."
+ },
+ {
+  "dup": "snes9x-008",
+  "canonical": "dolphin-222",
+  "why": "Same flag that skips the expensive step when no input changed."
+ },
+ {
+  "dup": "ppsspp-048",
+  "canonical": "sqlite-083",
+  "why": "Same summary flag tested before scanning a whole structure."
+ },
+ {
+  "dup": "mgba-133",
+  "canonical": "melonds-105",
+  "why": "Same rule: recompute derived state only when its inputs change."
+ },
+ {
+  "dup": "mesen2-146",
+  "canonical": "mesen2-024",
+  "why": "Same lazy catch-up of a component before it is accessed.",
+  "note": "Force a catch-up wherever state is observed: debugger breaks, register reads and the end of a frame."
+ },
+ {
+  "dup": "rocksdb-049",
+  "canonical": "nats-024",
+  "why": "Same early stop for existence and count questions.",
+  "note": "A question for at least N can stop at the Nth hit; test the likely hits first."
+ },
+ {
+  "dup": "redis-110",
+  "canonical": "duckdb-094",
+  "why": "Same one-entry memo keyed by the last input.",
+  "note": "Keying the memo by a tick counter makes it go stale by itself on the next tick."
+ },
+ {
+  "dup": "curl-081",
+  "canonical": "dolphin-023",
+  "why": "Same cache entry for a failed lookup.",
+  "note": "Keep failures for less time than successes, and do not cache transient errors such as timeouts."
+ }
+]

@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (40 cards)
+# Before/after examples for rocksdb cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -294,6 +294,25 @@ for i in 0..k:
 return maybe
 ```
 
+## rocksdb-053 — Recompute derived state once per batch of mutations
+
+### Generic form
+Before:
+```text
+function apply(s, changes):
+    for (i, v) in changes:
+        s.items[i] = v
+        s.total = compute(s.items)           // 1,024 items
+```
+After:
+```text
+function apply(s, changes):
+    for (i, v) in changes: s.items[i] = v
+    s.total = compute(s.items)
+// 38-73x with 64 changes per call; nothing to gain with one
+// nobody may read s.total between the changes
+```
+
 ## rocksdb-054 — Pack the fields the hot path reads together, and move the rest away
 
 ### Generic form
@@ -441,6 +460,36 @@ on evict():
     return victim
 ```
 
+## rocksdb-095 — Make the cache scan-resistant and give metadata priority
+
+### Generic form
+Before:
+```text
+function get(c, key):                        // one list in recency order, 256 entries
+    e = c.lookup(key)
+    if e is present: c.lru.move_to_front(e)
+    else:
+        if c.count == 256: c.evict(c.lru.back())
+        e = c.insert(key, fetch(key))
+        c.lru.push_front(e)
+    return e.value
+```
+After:
+```text
+function get(c, key):                        // protected holds at most 200, both lists 256 together
+    e = c.lookup(key)
+    if e is present:
+        c.protected.move_to_front(e)         // promoted at the second use, from either list
+        if len(c.protected) > 200: c.probation.push_front(c.protected.pop_back())
+    else:
+        if c.count == 256: c.evict(c.probation.back())
+        e = c.insert(key, fetch(key))
+        c.probation.push_front(e)
+    return e.value
+// 180 hot keys with a scan of 400 other keys after every 800 reads: misses 11,549 -> 8,194, 1.4x
+// a tie (0.97x) without scans; hot data that does not fit in the protected part loses its protection
+```
+
 ## rocksdb-105 — Remember misses and recent results, not only hits
 
 ### Generic form
@@ -552,6 +601,29 @@ state = load(thread_register + CONST_OFFSET)
 # where a slot is documented or reserved:
 state = load(thread_register + slot * WORD)
 if state == NULL: state = slow_init()        # outlined
+```
+
+## rocksdb-130 — Test many candidates per instruction instead of branching per candidate
+
+### Generic form
+Before:
+```text
+function may_contain(line, h):               // line: 16 words of 32 bits; M: 8 odd constants
+    for m in M:
+        v = (h * m) mod 2^32
+        if ((line[v >> 28] >> ((v >> 23) & 31)) & 1) == 0: return false
+    return true
+```
+After:
+```text
+function may_contain(line, h):
+    v = (8 lanes of h) * M                   // low 32 bits of each product
+    words = pick lanes of line by v >> 28    // two 8-lane permutes and a blend, no memory gather
+    bits = 1 << ((v >> 23) & 31)             // per lane
+    return (words and bits) == bits in every lane
+// all probes hit: 3.2-7.3x; absent keys with 90% of the bits set: 2.1-5x
+// absent keys with half of the bits set: 0.83x with 256-bit registers, 2x with 512-bit ones
+// so a sparse filter that mostly answers "no" at the first probe can prefer the loop
 ```
 
 ## rocksdb-131 — Work a machine word at a time (SWAR, popcount, parity)

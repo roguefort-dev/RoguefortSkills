@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (25 cards)
+# Before/after examples for mesen2 cards (32 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -226,6 +226,32 @@ for settings in representative_settings
 compile -O3 --use-profile sources -> program
 ```
 
+## mesen2-024 — Catch up secondary components lazily on access
+
+### Generic form
+Before:
+```text
+function step_all(m, cycle):                 // every cycle, four devices
+    m.cpu.step()
+    for d in m.devices: d.step()
+function access(m, d, reg, v, cycle): d.registers[reg] = v
+```
+After:
+```text
+function step_all(m, cycle): m.cpu.step()
+function catch_up(d, now):
+    for c in d.time .. now: d.step()         // inlined, one tight loop per device
+    d.time = now
+function access(m, d, reg, v, cycle):
+    catch_up(d, cycle)                       // before every read or write of the device
+    d.registers[reg] = v
+function end_of_frame(m, now):
+    for d in m.devices: catch_up(d, now)
+// 1.2-1.3x with four devices, each with a 1 KB working set, from one access per cycle down to one per 256
+// one tiny device whose state fits in registers gained nothing (0.87-1.05x): the CPU already overlaps both
+// a device that can interrupt the CPU needs a catch-up at its next possible interrupt too
+```
+
 ## mesen2-025 — Hash map lookup behind a coarse bitmap filter
 
 ### Generic form
@@ -278,6 +304,74 @@ function f(items, wanted):
     return hits
 // USED must be a value no key can have
 // 3-5x at 4-16 items, 1.6x at 64, slower at 1000 (0.3x)
+```
+
+## mesen2-035 — Make incremental caches stop at the first valid entry
+
+### Generic form
+Before:
+```text
+function refresh(c, from):                   // sum[i + 1] = sum[i] + weight(i)
+    for i in from..c.count: c.sum[i + 1] = c.sum[i] + weight(i)
+```
+After:
+```text
+function refresh(c, from):                   // entries after an invalid run are still correct
+    i = from
+    while i < c.count and not c.valid[i + 1]:
+        c.sum[i + 1] = c.sum[i] + weight(i)
+        c.valid[i + 1] = true
+        i += 1
+// invalid run of 1% of 4,096 entries: 5.5x; 30%: 1.2x; everything: 0.6x (the flags cost more than they save)
+// correct only if a change cannot alter entries past the first valid one
+```
+
+## mesen2-046 — Skip idle subsystems with a "needs work" flag
+
+### Generic form
+Before:
+```text
+function on_request(u, i): u.pending[i] += 1
+function tick(u): process(u)                 // looks at six queues, usually all empty
+```
+After:
+```text
+function on_request(u, i):
+    u.pending[i] += 1
+    u.needs_work = true                      // every entry point that can create work sets it
+function tick(u):
+    if u.needs_work: u.needs_work = process(u)             // process returns "something is left"
+// 5-6x when 0 or 1% of the ticks bring a request
+// no reliable gain (0.93-2x) when every tick does
+```
+
+## mesen2-047 — Catch up on demand and jump straight to the next event
+
+### Generic form
+Before:
+```text
+function catch_up(t, now):                   // counts start at the periods, all >= 1
+    while t.time < now:
+        for i in 0..4:
+            t.count[i] -= 1
+            if t.count[i] == 0:
+                t.count[i] = t.period[i]
+                fire(i, t.time)
+        t.time += 1
+```
+After:
+```text
+function catch_up(t, now):
+    while t.time < now:
+        step = min(t.count[0], t.count[1], t.count[2], t.count[3], now - t.time)
+        t.time += step
+        for i in 0..4:
+            t.count[i] -= step
+            if t.count[i] == 0:
+                t.count[i] = t.period[i]
+                fire(i, t.time - 1)          // same time stamp as before
+// 24-25x when the shortest period is 200 steps, 1.2x when it is 8
+// with an expiry on almost every step the minimum search is wasted
 ```
 
 ## mesen2-048 — Occupancy map to skip empty positions
@@ -467,6 +561,27 @@ function draw(sprites, layers):      // s.layer is below layers
 // 16-176x when the buckets are filled once and scanned many times
 ```
 
+## mesen2-098 — Memoize per-key match results, and skip empty ranges in bulk
+
+### Generic form
+Before:
+```text
+function on_item(rules, id):
+    for i in 0..len(rules):
+        if id >= rules[i].start and id - rules[i].start < rules[i].count: run(rules[i], id)
+```
+After:
+```text
+function on_item(rules, memo, id):           // memo: hash map id -> list of rule numbers
+    hits = memo.get(id)
+    if hits is absent:
+        hits = [i for i in 0..len(rules) if id >= rules[i].start and id - rules[i].start < rules[i].count]
+        memo.put(id, hits)                   // also when the list is empty
+    for i in hits: run(rules[i], id)
+// 200 rules, 512 distinct ids, 8,192 items: 3.3x, only 1.3x when AVX-512 vectorises the scan
+// loses with 4 rules (0.5-0.6x) and when ids do not repeat (0.1-0.3x, and the memo grows without limit)
+```
+
 ## mesen2-100 — Scan text in place instead of splitting it into a vector of strings
 
 ### Generic form
@@ -485,6 +600,28 @@ loop:
     parse(line)
     if e == end of text: stop
     p = e + 1
+```
+
+## mesen2-118 — Filter rules when they are installed, not when they are checked
+
+### Generic form
+Before:
+```text
+function on_access(rules, kind, addr):
+    for r in rules:                          // rules of all kinds, on every access
+        if r.kind == kind and addr >= r.start and addr < r.end: hit(r)
+```
+After:
+```text
+function install(rules):
+    by_kind = one empty list per kind
+    for r in rules: by_kind[r.kind].append(r)
+    return by_kind
+function on_access(by_kind, kind, addr):
+    for r in by_kind[kind]:
+        if addr >= r.start and addr < r.end: hit(r)
+// 3.8-6.5x when 8 of 64 rules are of the accessed kind
+// no reliable gain when all rules are of that kind (0.8-1.7x for 64 rules, 0.8-0.9x for 4)
 ```
 
 ## mesen2-135 — Count with bit arithmetic instead of if/else
@@ -531,6 +668,33 @@ function zeroed(n):
     if n == 0: return []             // no allocation
     return allocate_zeroed(n)        // one block; the allocator may hand out pages that are already zero
 // 1.3x for 16 elements, 8x for 1,000, over 100x for 1 million
+```
+
+## mesen2-152 — Render in batches, catching up only when state changes
+
+### Generic form
+Before:
+```text
+function step_pixel(g, line):                // called for every pixel clock
+    x = g.x
+    line.out[x] = (palette[line.source[x]] >> g.shift) + g.add
+    g.x += 1
+function write_register(g, line, v): g.add = v
+```
+After:
+```text
+function render_to(g, line, x_now):          // nothing happens per pixel clock
+    add = g.add
+    shift = g.shift
+    for x in g.x .. x_now:
+        line.out[x] = (palette[line.source[x]] >> shift) + add
+    g.x = max(g.x, x_now)
+function write_register(g, line, v, x_now):
+    render_to(g, line, x_now)                // the old value applies up to here
+    g.add = v
+function end_of_line(g, line): render_to(g, line, line.width)
+// 256 pixels per line: 1.4-1.5x with 0 to 2 register writes per line, 1.2-1.3x with 64
+// loses (0.84x) when a register changes at every pixel
 ```
 
 ## mesen2-157 — Use static polymorphism (CRTP) for hot customization points

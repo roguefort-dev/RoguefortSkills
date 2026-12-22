@@ -263,7 +263,7 @@ Lens: laziness · Source: melonDS
 Principle: If you resolve a lookup, such as a palette entry or a string intern, early, then you pay for it on every write, even for values that are later overwritten or hidden. Store the compact key with a tag that says how to resolve it, and resolve only the values that survive to the final pass. That pass can also be specialized for the common configuration.
 Why it is faster: —
 Applies elsewhere: deferred shading, which stores material IDs and shades only visible pixels. Late materialization in column stores. Interning IDs that are only turned back into strings at render time.
-Watch out: —
+Watch out: Measured: when resolving is a single table read, late resolving ran at 0.76x to 0.95x.
 Seen in melonDS: Sprite rasterization wrote `pal[color] | prio` into `OBJLine` for every covered pixel, overdraw included. Now it writes the raw color index plus attribute bits (`0x1000` = standard palette, `0x8000` = direct color). `InterleaveSprites` does the lookup only for pixels that pass the priority and window tests. It has a separate loop for the common no-extended-palette case, and the 16 extended palettes are cached once as a block, not slot by slot. 0010e296 2019-09 “GPU2D: delay palette lookup for sprites”
 
 ### melonds-049 — Update derived tables incrementally
@@ -563,12 +563,12 @@ Watch out: —
 Seen in melonDS: The threaded software rasterizer had to finish by scanline 144, when real hardware stops reading texture VRAM. Textures are now read from the `VRAMFlat_*` snapshot, which is updated only at frame start, so `4a280682` moved `GPU3D::VCount144()` to the later sync point, as the comment explains (“we cache the entire texture memory anyway”). `b78bc4cb` fixed the thread's semaphores (`Semaphore_Reset(Sema_RenderStart)`, “otherwise more than one frame can be queued up”) and moved the 3D-line fetch after the capture latch. 4a280682 2021-01 “the rasteriser doesn't have to be done on line 144 thanks to the VRAM cache” · b78bc4cb 2021-01 “fixes to the threadedness of the sw rasteriser...”
 
 ### melonds-105 — Recompute derived state only when its inputs actually change
-Lens: laziness · Source: melonDS
+Lens: laziness · Source: melonDS · Also: mGBA
 Principle: A setter that always recomputes dependent tables wastes work when callers rewrite the same value or change unrelated bits. XOR the old and new values, mask with the bits that matter, and recompute only when that is non-zero.
 Why it is faster: —
 Applies elsewhere: React `setState` bailing out on equal values, CSS engines restyling only when relevant properties change, observers firing on change rather than on write, and `glUseProgram` state caches.
 Watch out: —
-Seen in melonDS: Writes to `EXMEMCNT` from either CPU always called `SetGBASlotTimings()`, which rebuilds memory timing tables. Now `if ((oldVal ^ ExMemCnt[0]) & 0xFF) SetGBASlotTimings();`. Games poke this register often to hand slot ownership back and forth without changing timing. dd53b01f 2021-06 “only recalculate GBA slot timing if necessary”
+Seen in melonDS: Writes to `EXMEMCNT` from either CPU always called `SetGBASlotTimings()`, which rebuilds memory timing tables. Now `if ((oldVal ^ ExMemCnt[0]) & 0xFF) SetGBASlotTimings();`. Games poke this register often to hand slot ownership back and forth without changing timing. dd53b01f 2021-06 “only recalculate GBA slot timing if necessary” • Also seen in mGBA (mgba-133): Viewport recomputation moved from `performDraw` into the resize handlers. Shader-pass `glTexImage2D` reallocations happen only when the size is dirty. `SetDimensions` returns early when the size is unchanged, and an empty OSD is not painted. 1baa9287f 2019-05 · b851cc332 2019-09 · 7b08a3ebf 2020-01 · b176516c3
 
 ### melonds-106 — Drop batch machinery when the batch size is always one
 Lens: algorithms · Source: melonDS

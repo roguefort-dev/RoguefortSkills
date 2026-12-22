@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (61 cards)
+# Before/after examples for duckdb cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -651,6 +651,99 @@ for each batch of rows:
 // best near 50% selectivity; at a few percent, plain short-circuit is faster
 ```
 
+## duckdb-052 — Keep summary flags so one check stands for many items
+
+### Generic form
+Before:
+```text
+function sum_visible(values, deleted_at, snapshot):
+    s = 0
+    for i in 0..len(values):                 // 0 means "not deleted"
+        if deleted_at[i] == 0 or deleted_at[i] > snapshot: s += values[i]
+    return s
+```
+After:
+```text
+function sum_visible(values, deleted_at, block_has_deletes, snapshot):
+    s = 0
+    for b in 0..len(block_has_deletes):      // blocks of 2,048 rows; the row count is a multiple of it
+        rows = b * 2048 .. (b + 1) * 2048
+        if not block_has_deletes[b]:
+            for i in rows: s += values[i]
+        else:
+            for i in rows:
+                if deleted_at[i] == 0 or deleted_at[i] > snapshot: s += values[i]
+    return s
+// 7-9x when 0 to 3% of the blocks contain deletes, 18-26x with AVX-512
+// a tie when every block contains one
+```
+
+## duckdb-054 — Hand out results that materialize on access
+
+### Generic form
+Before:
+```text
+function to_host(column):
+    out = []
+    for i in 0..column.count:                // one string object per row
+        out.append(new_string(column.bytes[column.offset[i] .. column.offset[i + 1]]))
+    return out
+```
+After:
+```text
+function to_host(column): return Proxy(column)       // keeps the native buffers alive
+function get(proxy, i):
+    c = proxy.column
+    return new_string(c.bytes[c.offset[i] .. c.offset[i + 1]])
+// reads of 1% of the rows 160x, 50% 2.7x, each row once 1.4x
+// loses when rows are read again: 0.4x at three reads per row; keep the converted value in that case
+```
+
+## duckdb-056 — Replace many small sorts with one large sort keyed by group
+
+### Generic form
+Before:
+```text
+function sort_groups(rows):                  // (group, value); values are 32-bit
+    buffers = one list per group
+    for (g, v) in rows: buffers[g].append(v)
+    for b in buffers:
+        sort(b)
+        emit(b)
+```
+After:
+```text
+function sort_groups(rows):
+    keys = [(g << 32) | v for (g, v) in rows]              // 64-bit keys, group first
+    sort(keys)
+    for each run of keys with equal high half: emit(low halves of the run)
+// 65,536 rows: 2.6x with 3 rows per group, 1.06-1.09x with 128
+// loses a little (0.93x) with 4,096 rows per group; groups without rows emit nothing here
+```
+
+## duckdb-057 — Keep setup alive across iterations of an iterative computation
+
+### Generic form
+Before:
+```text
+function iterate(steps):
+    for rows in steps:
+        table = new hash table
+        for r in rows: table.insert(r)
+        use(table)
+```
+After:
+```text
+function iterate(steps):
+    table = new hash table
+    for rows in steps:
+        table.clear()                        // keeps the capacity
+        for r in rows: table.insert(r)
+        use(table)
+// 64 iterations: 3.3x with 8 rows each, 3.75x with 1,000
+// clear costs time in proportion to the capacity: after one huge step, small steps pay for it
+```
+
 ## duckdb-058 — Represent a filtered subset as an index list, not a copy
 
 ### Generic form
@@ -907,6 +1000,52 @@ After:
 ```text
 out = caller_get_buffer(known_size)    # caller may supply its own memory
 encode(input, out)
+```
+
+## duckdb-093 — Cache per-distinct-value results next to the dictionary, keyed by dictionary identity
+
+### Generic form
+Before:
+```text
+function add_batch(batch):                   // codes into a dictionary of byte strings
+    h = [hash(s) for s in batch.dictionary]
+    for c in batch.codes: use(h[c])
+```
+After:
+```text
+function add_batch(state, batch):
+    if batch.dictionary_id != state.id:      // unique number per dictionary, not its address
+        state.hashes = [hash(s) for s in batch.dictionary]
+        state.id = batch.dictionary_id
+    for c in batch.codes: use(state.hashes[c])
+// batches of 2,048 rows, 2,048 distinct strings: 14x when 32 batches share a dictionary
+// a tie (1.02-1.05x) when every batch brings a new one
+```
+
+## duckdb-094 — One-entry "same as last time?" memo in front of an expensive lookup
+
+### Generic form
+Before:
+```text
+function convert_all(days):
+    out = []
+    for d in days: out.append(lookup(d))     // a map lookup or a date formula
+    return out
+```
+After:
+```text
+function convert_all(days):
+    out = []
+    has_last = false
+    for d in days:
+        if not has_last or d != last:
+            value = lookup(d)
+            last = d
+            has_last = true
+        out.append(value)
+    return out
+// 11-16x with runs of 100 equal inputs, 1.7-1.9x with runs of 2
+// about a tie (0.92-1.08x) when neighbours never repeat
 ```
 
 ## duckdb-095 — Replace unpredictable branches with arithmetic (predication)

@@ -1,15 +1,15 @@
 # Technique library
 
-6081 distinct optimization techniques mined from the commit histories of 62 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2456 cross-project duplicates folded).
+6070 distinct optimization techniques mined from the commit histories of 62 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2467 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
 | algorithms | 680 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 419 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| laziness | 410 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 138 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 239 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| caching | 237 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 124 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 195 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
 | cpu-microopt | 562 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
@@ -40,11 +40,11 @@
 | Aeron | aeron | 102 |
 | ares | ares | 91 |
 | CMSIS-DSP | cmsisdsp | 41 |
-| curl | curl | 98 |
+| curl | curl | 97 |
 | dav1d | dav1d | 50 |
-| Dolphin | dolphin | 258 |
+| Dolphin | dolphin | 256 |
 | DuckDB | duckdb | 146 |
-| DuckStation | duckstation | 268 |
+| DuckStation | duckstation | 267 |
 | Envoy | envoy | 118 |
 | FastNoiseLite | fnl | 9 |
 | FFmpeg | ffmpeg | 214 |
@@ -65,9 +65,9 @@
 | melonDS | melonds | 125 |
 | memcached | memcached | 91 |
 | memchr | memchr | 24 |
-| Mesen2 | mesen2 | 125 |
+| Mesen2 | mesen2 | 124 |
 | meshoptimizer | meshopt | 76 |
-| mGBA | mgba | 178 |
+| mGBA | mgba | 177 |
 | mimalloc | mimalloc | 39 |
 | NATS | nats | 124 |
 | Netty | netty | 112 |
@@ -77,15 +77,15 @@
 | Pebble | pebble | 106 |
 | PFFFT | pffft | 19 |
 | PostgreSQL | postgresql | 136 |
-| PPSSPP | ppsspp | 237 |
+| PPSSPP | ppsspp | 235 |
 | RE2 | re2 | 58 |
-| Redis | redis | 175 |
+| Redis | redis | 174 |
 | ripgrep | ripgrep | 52 |
-| RocksDB | rocksdb | 166 |
+| RocksDB | rocksdb | 165 |
 | Seastar | seastar | 110 |
 | simdjson | simdjson | 77 |
 | simdutf | simdutf | 42 |
-| Snes9x | snes9x | 122 |
+| Snes9x | snes9x | 121 |
 | SoundTouch | soundtouch | 10 |
 | speexdsp | speexdsp | 39 |
 | SQLite | sqlite | 172 |

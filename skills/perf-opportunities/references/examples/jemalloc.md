@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (28 cards)
+# Before/after examples for jemalloc cards (30 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -265,6 +265,66 @@ for (i=0; i<_dec_msg_len; i++) {
     s1 = hamming74_dec_gentab[r1];
     _msg_dec[i] = (s0 << 4) | s1;
 }
+```
+
+## jemalloc-018 — Remove items from an index lazily when they tend to come back
+
+### Generic form
+Before:
+```text
+function leave(s, id): s.list.remove(id)     // sorted array: search and shift
+function join(s, id): s.list.insert_sorted(id)           // no change when already there
+function consume(s, visit):
+    for id in s.list: visit(id)
+```
+After:
+```text
+function leave(s, id):
+    if s.in_list[id]: s.dead[id] = true
+function join(s, id):
+    s.dead[id] = false
+    if not s.in_list[id]:
+        s.list.insert_sorted(id)
+        s.in_list[id] = true
+function consume(s, visit):                  // sweeps while it walks
+    kept = 0
+    for i in 0..len(s.list):
+        id = s.list[i]
+        if s.dead[id]:
+            s.dead[id] = false
+            s.in_list[id] = false
+        else:
+            visit(id)
+            s.list[kept] = id
+            kept += 1
+    s.list.truncate(kept)
+// 1,024 members: 14x with 512 leaves between two walks and 95% of them rejoining, 1.9x with 8 leaves
+// 1.4-6x even when none rejoins, but it loses (0.7-0.8x) with a walk after every leave
+```
+
+## jemalloc-026 — Replace many per-target counters with one randomized trigger
+
+### Generic form
+Before:
+```text
+function on_event(t):                        // every target must fire once in 1,000 events on average
+    for i in 0..len(t.left):
+        t.left[i] -= 1
+        if t.left[i] == 0:
+            t.left[i] = 1000
+            fire(i)
+```
+After:
+```text
+function on_event(t):
+    t.left -= 1
+    if t.left == 0:
+        fire(random_below(t.targets))
+        t.left = draw(t)
+function draw(t):                            // also for the first value; u is uniform in (0, 1)
+    return floor(-ln(u) * 1000 / t.targets) + 1
+// 7.8x with 4 targets, 6-9x with 64
+// intervals vary at random and the +1 lengthens the mean a little: not for exact schedules
 ```
 
 ## jemalloc-028 — Store the value the hot path needs where its first lookup lands

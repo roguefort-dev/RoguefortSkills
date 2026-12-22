@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (15 cards)
+# Before/after examples for varnish cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -104,6 +104,52 @@ function find(list, key):
     return none
 // half the entries busy and in front before: 1.6-1.9x with 16 entries, 15-22x with 400
 // new entries must be added at the tail; with several ready entries of one key the most recent wins
+```
+
+## varnish-025 — Lazy invalidation: append a rule with a generation, test on access
+
+### Generic form
+Before:
+```text
+function add_rule(c, rule):                  // tests every object at once
+    for o in c.objects:
+        if o.alive and rule.matches(o): o.alive = false
+function get(c, i): return c.objects[i].alive
+```
+After:
+```text
+function add_rule(c, rule): c.rules.append(rule)
+function get(c, i):                          // o.checked = number of rules already tested
+    o = c.objects[i]
+    while o.alive and o.checked < len(c.rules):
+        if c.rules[o.checked].matches(o): o.alive = false
+        o.checked += 1
+    return o.alive
+// 4,096 objects, 32 rules: 4.4-4.5x with 64 reads per rule
+// loses (0.45-0.5x) with 4,096 reads per rule, where almost every object is tested anyway
+// a new object starts with checked = len(rules); drop rules that all objects have passed
+```
+
+## varnish-027 — Short-circuit once the outcome is decided
+
+### Generic form
+Before:
+```text
+function run(stages, x):
+    failed = false
+    for s in stages:                         // eight stages
+        x = s.apply(x)
+        if s.is_error(x): failed = true
+    return error if failed else x
+```
+After:
+```text
+function run(stages, x):
+    for s in stages:
+        x = s.apply(x)
+        if s.is_error(x): return error       // release resources in the caller, not in a later stage
+    return x
+// error found by the first of 8 cheap stages: 15x when every input fails, 1.8-1.9x at 50%, a tie at 0%
 ```
 
 ## varnish-038 — Split hot bookkeeping fields away from the bulky object
@@ -223,6 +269,53 @@ function attempt(arena, parts):      // assumes the arena has room for all parts
     return r
 // 53-60x for the allocation work of a scope with many small temporaries
 // a result that points into the scope must be copied out before the rollback
+```
+
+## varnish-083 — Pre-serialize each cached variant's match key, and build the request's key once per lookup
+
+### Generic form
+Before:
+```text
+function find_variant(variants, request):    // each variant lists (header name, value)
+    for v in variants:
+        if every (name, value) of v.headers has request.header(name) == value: return v
+    return none
+```
+After:
+```text
+function key_of(names, source):
+    k = []
+    for n in names:
+        x = source.header(n)
+        if x is present: k.append(byte(len(x))); k.append(x)         // values up to 254 bytes
+        else: k.append(byte(255))
+    return k
+function find_variant(variants, request):    // v.key was built when v was stored; all use the same names
+    if len(variants) == 0: return none
+    k = key_of(variants[0].names, request)
+    for v in variants:
+        if v.key == k: return v
+    return none
+// match found in the last of 8 variants: 2.8x; a tie (0.97-1.0x) with one variant
+```
+
+## varnish-084 — Cache a direct pointer and validate it with a generation number
+
+### Generic form
+Before:
+```text
+function value_of(table, slots, h):          // h = {id}
+    return slots[table.get(h.id)].value
+```
+After:
+```text
+function value_of(table, slots, h):          // h = {id, slot, generation}
+    if slots[h.slot].generation != h.generation:
+        h.slot = table.get(h.id)             // the owner may be gone: handle "absent" here
+        h.generation = slots[h.slot].generation
+    return slots[h.slot].value
+// 4,096 slots: 4.5x when the slots are not reused, 1.1x when half of the handles are stale
+// every reuse of a slot must raise its generation, and slot memory must stay readable
 ```
 
 ## varnish-094 — Don't run printf machinery when nothing needs formatting

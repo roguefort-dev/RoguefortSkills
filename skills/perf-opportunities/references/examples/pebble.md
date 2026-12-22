@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (18 cards)
+# Before/after examples for pebble cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -110,6 +110,167 @@ for key in keys:
     else:
         pos = binary_search(a[0..pos], key)
 // for ascending or nearby keys; about twice as slow on random keys
+```
+
+## pebble-013 — Remember the last answer and turn repeated operations into no-ops
+
+### Generic form
+Before:
+```text
+function seek(it, target):                   // smallest key >= target
+    it.pos = lower_bound(it.keys, target)
+    return it.pos
+```
+After:
+```text
+function seek(it, target):                   // it.low = 1, it.high = 0 at first: an empty range
+    if target >= it.low and target <= it.high: return it.pos
+    it.pos = lower_bound(it.keys, target)
+    if it.pos < len(it.keys):
+        it.high = it.keys[it.pos]
+        it.low = it.keys[it.pos - 1] + 1 if it.pos > 0 else 0
+    else:
+        it.low = 1
+        it.high = 0
+    return it.pos
+// near-ascending targets (60 to 70% land on the same key): 1.4x with 1,000 keys, 2.2x with 1 million
+// loses at random (0.77-0.83x); reset the range whenever the keys change
+```
+
+## pebble-018 — Return a cheap placeholder and resolve it only if it wins
+
+### Generic form
+Before:
+```text
+function merge_first(files, n):
+    for f in files:
+        f.block = decode(f.bytes)
+        f.head = f.block[0]
+    repeat n times:                          // n is at most the total number of keys
+        f = file with the smallest head
+        emit(f.head)
+        advance(f)                           // head = next key, or infinity at the end
+```
+After:
+```text
+function merge_first(files, n):
+    for f in files:
+        f.block = none
+        f.head = f.smallest_key              // from the file index, no decode
+    repeat n times:
+        f = file with the smallest head
+        if f.block is none: f.block = decode(f.bytes)      // only now it is needed
+        emit(f.head)
+        advance(f)
+// first 200 keys of 8 files with 1,024 keys: 4.7x when the files do not overlap
+// a tie (0.96-0.98x) when all of them start in the range that is read
+// if the index holds only a lower bound, take the real key after decoding and choose again
+```
+
+## pebble-021 — Ask the cheapest question that suffices: equality over ordering, prefix proxies, dominant field first
+
+### Generic form
+Before:
+```text
+function lower_bound(keys, target):          // byte strings of 24 bytes or more
+    lo = 0
+    hi = len(keys)
+    while lo < hi:
+        m = (lo + hi) / 2
+        if compare(keys[m], target) < 0: lo = m + 1
+        else: hi = m
+    return lo
+```
+After:
+```text
+function lower_bound(keys, prefix, target):  // prefix[i] = first 8 bytes of keys[i], big-endian
+    p = first_8_bytes_big_endian(target)
+    lo = 0
+    hi = len(keys)
+    while lo < hi:
+        m = (lo + hi) / 2
+        less = prefix[m] < p if prefix[m] != p else compare(keys[m], target) < 0
+        if less: lo = m + 1
+        else: hi = m
+    return lo
+// 4,096 random keys: 2.3-2.4x
+// loses (0.85x) when all keys share their first 16 bytes: take the 8 bytes after the common prefix instead
+// keys shorter than 8 bytes: pad with zeros, ties still go to the full compare
+```
+
+## pebble-022 — Replace per-item checks with one coarse check that covers the whole group
+
+### Generic form
+Before:
+```text
+function sum_below(keys, values, bound):     // keys ascending
+    s = 0
+    for i in 0..len(keys):
+        if keys[i] >= bound: break
+        s += values[i]
+    return s
+```
+After:
+```text
+function sum_below(keys, values, bound):     // the length is a multiple of 256
+    s = 0
+    for b in 0..len(keys) / 256:
+        if keys[b * 256 + 255] < bound:      // the last key speaks for the block
+            for i in b * 256 .. (b + 1) * 256: s += values[i]
+        else:
+            for i in b * 256 .. (b + 1) * 256:
+                if keys[i] >= bound: return s
+                s += values[i]
+    return s
+// 65,536 keys: 6x when half or all are below the bound (13x with AVX-512), 3.4-4.4x at 1%
+// most of the gain is that the inner loop without the exit vectorises
+```
+
+## pebble-032 — Accumulate operands and combine once at the end
+
+### Generic form
+Before:
+```text
+function merge_operands(operands):           // each one is a serialised sorted list
+    acc = empty bytes
+    for op in operands:
+        list = decode(acc)
+        list.append_all(decode(op))
+        sort(list)
+        acc = encode(list)
+    return acc
+```
+After:
+```text
+function merge_operands(operands):
+    list = []
+    for op in operands: list.append_all(decode(op))
+    sort(list)
+    return encode(list)
+// 4 operands 1.6x, 64 operands 4.6x with one value each and 8x with 16
+// all decoded operands are in memory at once: for long chains combine every few thousand
+```
+
+## pebble-033 — Amortize full snapshots against accumulated deltas
+
+### Generic form
+Before:
+```text
+function append(s, edit):
+    s.log.append(edit)
+    if len(s.log) >= 1000:                   // fixed
+        s.snapshot = copy(s.state)
+        s.log.clear()
+```
+After:
+```text
+function append(s, edit):
+    s.log.append(edit)
+    if len(s.log) >= max(1000, len(s.state)):              // the rewrite is paid for by as many edits
+        s.snapshot = copy(s.state)
+        s.log.clear()
+// 20,000 edits of a state of 100,000 entries: 2x, in memory; a tie with 1,000 entries
+// recovery replays up to len(state) edits: add an absolute cap if start-up time matters
 ```
 
 ## pebble-034 — Store records column by column inside each block, with a pluggable key schema
@@ -314,6 +475,30 @@ function reset(state, seed):
         state.seed = seed
     fillZero(from state.used to state.total)     # counters only
 # creation must set a seed and its matching table once
+```
+
+## pebble-081 — Per-file membership filters, built from one hash and keyed on a prefix
+
+### Generic form
+Before:
+```text
+function find(files, key):                   // 8 sorted files of 4,096 keys, newest first
+    for f in files:
+        i = binary_search(f.keys, key)
+        if i is found: return (f, i)
+    return none
+```
+After:
+```text
+function find(files, key):                   // each filter: 10 bits per key, 6 probes
+    h = hash64(key)                          // hashed once for all files
+    for f in files:
+        if not f.filter.may_contain(h): continue
+        i = binary_search(f.keys, key)
+        if i is found: return (f, i)
+    return none
+// 7x for keys that are in no file, all in memory; far more when a search means reading a block
+// loses (0.45x) when the first file always has the key
 ```
 
 ## pebble-082 — Prefer xor or binary fuse filters for static sets

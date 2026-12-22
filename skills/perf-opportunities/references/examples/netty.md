@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (24 cards)
+# Before/after examples for netty cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -318,6 +318,28 @@ every_heartbeat():
     c.expire -= 1
     if c.expire == 0: destroy(c)
 # the container lives longer than before, by design
+```
+
+## netty-072 — Cache derived forms (hash, string, address) on the object
+
+### Generic form
+Before:
+```text
+function hash_of(o): return hash(o.bytes)
+function set_byte(o, i, v): o.bytes[i] = v
+```
+After:
+```text
+function hash_of(o):
+    if not o.has_hash:
+        o.hash = hash(o.bytes)
+        o.has_hash = true
+    return o.hash
+function set_byte(o, i, v):
+    o.bytes[i] = v
+    o.has_hash = false
+// byte-wise hash, 64 objects: 9-10x with 16 bytes, 230x with 200 bytes
+// a tie or a small loss (0.83-1.0x) when the bytes change before every read; costs 9 to 16 bytes per object
 ```
 
 ## netty-088 — Compare and hash byte strings a word at a time

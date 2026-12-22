@@ -552,6 +552,25 @@ for (b=0;b<8;b++)
 
 ## opus-011 — Do not clear buffer regions that no consumer reads
 
+### Generic form
+Before:
+```text
+function make_packet(buf, payload):          // buf = 1,024 bytes; len(payload) < 1,024
+    fill(buf, 0)
+    buf[0 .. len(payload)] = payload
+```
+After:
+```text
+function make_packet(buf, payload):          // readers look only at the padded length
+    n = len(payload)
+    buf[0 .. n] = payload
+    end = round_up(n, 8)
+    fill(buf[n .. end], 0)                   // padding that is sent
+    return end
+// 1.3-1.8x with payloads of 16, 256 and 1,000 bytes
+// bytes past end keep old data: a checksum or copy of the whole buffer would read it
+```
+
 ### Opus 30d5125b 2010-06-21 · `libcelt/celt.c` · `celt_encode_with_ec_float`
 Signal: A function that memsets its whole output buffer at entry and then overwrites most or all of it with encoded data.
 Source: https://github.com/xiph/opus/commit/30d5125b (BSD-3-Clause)
@@ -727,6 +746,25 @@ After:
 
 ## opus-013 — Recompute derived values only for entries that changed
 
+### Generic form
+Before:
+```text
+function boost(energy, log_energy, selected):
+    for i in 0..len(energy):
+        if selected[i]: energy[i] += 1
+    for i in 0..len(energy): log_energy[i] = log(energy[i])
+```
+After:
+```text
+function boost(energy, log_energy, selected):              // log_energy matches energy on entry
+    for i in 0..len(energy):
+        if selected[i]:
+            energy[i] += 1
+            log_energy[i] = log(energy[i])
+// 1,024 entries: 1.8-1.9x when 1% change, 1.5x at 30%, a tie at 100%
+// measured with a scalar log; a vectorised log over the whole array narrows the gap
+```
+
 ### Opus b450ed48 2010-04-18 · `libcelt/quant_bands.c` · `quant_fine_energy`
 Signal: A loop that computes an expensive derived value per element followed by another loop that unconditionally recomputes the same derived value for all elements.
 Source: https://github.com/xiph/opus/commit/b450ed48 (BSD-3-Clause)
@@ -771,6 +809,25 @@ for (i=start;i<C*m->nbEBands;i++)
 ```
 
 ## opus-015 — Defer analysis until the rare event that needs it
+
+### Generic form
+Before:
+```text
+function on_frame(s, frame, lost):
+    s.state = analyse(frame, s.state)        // depends on the state after the frame before
+    if lost: conceal(s.state)
+```
+After:
+```text
+function on_frame(s, frame, lost):
+    s.pending.append(copy(frame))
+    if lost:
+        for f in s.pending: s.state = analyse(f, s.state)
+        s.pending.clear()
+        conceal(s.state)
+// analysis of about 0.9 us per frame of 160 samples: 5.3-6x when 0 to 2% of the frames are lost
+// loses (0.86x) at 50%, and one loss after 64 good frames costs 64 analyses at once: bound pending
+```
 
 ### Opus 000af034 2023-10-18 · `dnn/lpcnet_plc.c` · `lpcnet_plc_update`
 Signal: An update function called for every normal input frame that computes features which are only read when an infrequent error/recovery path runs.
@@ -817,6 +874,29 @@ int lpcnet_plc_conceal(LPCNetPLCState *st, opus_int16 *pcm) {
 ```
 
 ## opus-016 — Advance a combinatorial count row by its recurrence instead of recomputing each value
+
+### Generic form
+Before:
+```text
+function visit_rows(n, visit):               // C(i, k) for all k of rows 0..n
+    for i in 0..n:
+        for k in 0..=i:
+            c = 1
+            for j in 0..k: c = c * (i - j) / (j + 1)
+            visit(i, k, c)
+```
+After:
+```text
+function visit_rows(n, visit):
+    row = [0; n + 1]
+    row[0] = 1
+    for i in 0..n:
+        for k in i down to 1:                // C(i, k) = C(i - 1, k) + C(i - 1, k - 1); nothing for i = 0
+            row[k] += row[k - 1]
+        for k in 0..=i: visit(i, k, row[k])
+// 2.8-3x for 8 rows, 23-24x for 32
+// 64-bit counts hold up to row 67; the product form above overflows earlier
+```
 
 ### Opus 31348844 2008-02-14 · `libcelt/cwrs.c` · `cwrsi64`
 Signal: a loop that calls a closed-form count function f(n-j, m-k) on every iteration while j and k change by one at a time.
@@ -3591,6 +3671,35 @@ opus_int32 short_prediction_neon(const opus_int32 *buf32, const opus_int32 *coef
 
 ## opus-087 — Vectorise a greedy argmax search with approximate reciprocal square root
 
+### Generic form
+Before:
+```text
+function best(num, den):                     // den > 0; first maximum of num / sqrt(den)
+    b = 0
+    top = -MAX_FLOAT
+    for i in 0..len(num):
+        v = num[i] / sqrt(den[i])
+        if v > top: top = v; b = i
+    return b
+```
+After:
+```text
+function best(num, den):                     // padded to a multiple of 4 with num = -MAX_FLOAT, den = 1
+    top = 4 lanes of -MAX_FLOAT
+    at = 4 lanes of 0
+    idx = lanes [0, 1, 2, 3]
+    for i in 0..len(num) step 4:
+        v = load 4 lanes from num at i * approx_reciprocal_sqrt(load 4 lanes from den at i)
+        m = v > top
+        top = max(v, top)
+        at = select(m, idx, at)
+        idx += 4
+    k = lane with the largest top; among equal ones the smallest at
+    return at[k]
+// 7-10x for 16 candidates, 12-14x for 64 and 13-14x for 1,024
+// the estimate is good to about 12 bits: near-ties can pick a neighbour of the true maximum
+```
+
 ### Opus 76674fea 2016-08-09 · `celt/x86/vq_sse2.c` · `op_pvq_search_sse2`
 Signal: a nested loop that adds one unit at a time to the element that maximizes a ratio, scanning all N candidates per step with a multiply-compare and a conditional best-index update.
 Source: https://github.com/xiph/opus/commit/76674fea (BSD-3-Clause)
@@ -3755,6 +3864,33 @@ for (i=0;i<rows;i+=8)
 ```
 
 ## opus-093 — Compute 8-bit dot products with byte multiply-add and pairwise widening
+
+### Generic form
+Before:
+```text
+function dot(u, w):                          // u: unsigned 8-bit, w: signed 8-bit
+    sum = int32(0)
+    for i in 0..len(u): sum += int32(u[i]) * w[i]
+    return sum
+```
+After:
+```text
+function dot(u, w):                          // w within -64..=64
+    acc = 8 lanes of int32(0)
+    i = 0
+    while i + 32 <= len(u):
+        p = multiply 32 lanes of u and w at i, add neighbours into 16 lanes of int16, saturating
+        acc += add neighbours of p into 8 lanes of int32
+        i += 32
+    sum = sum of the lanes of acc
+    while i < len(u):
+        sum += int32(u[i]) * w[i]
+        i += 1
+    return sum
+// 5.7x for 256 values, 12x for 4,096, 1.2-1.3x for 32
+// only 1.0-1.6x where the compiler vectorises the plain loop with 512-bit registers
+// weights beyond 64 can saturate a pair: 255 * 127 * 2 does not fit in 16 bits
+```
 
 ### Opus be392e38 2020-12-26 · `dnn/vec_avx.h` · `sparse_sgemv_accum8x4`
 Signal: a quantized (8-bit) matrix-vector loop that multiplies and accumulates each weight-input pair with scalar integer arithmetic.

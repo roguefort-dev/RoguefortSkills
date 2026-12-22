@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (20 cards)
+# Before/after examples for envoy cards (22 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -161,6 +161,24 @@ function largest(s, k):
 // every update pays; with 100 accounts and a query per 4000 updates it lost (0.6x)
 ```
 
+## envoy-029 — Draw randomness or hashes only when the outcome depends on them
+
+### Generic form
+Before:
+```text
+function sampled(rng, percent):
+    return rng.next() % 100 < percent
+```
+After:
+```text
+function sampled(rng, percent):
+    if percent == 0: return false
+    if percent >= 100: return true
+    return rng.next() % 100 < percent
+// 4-8x at 0% or 100% with a three-shift generator, more with a costlier one
+// loses a little (0.9-0.95x) in between; the generator now advances only when drawn from
+```
+
 ## envoy-038 — Pack many mostly-unset optional scalars into a sparse struct with presence bits
 
 ### Generic form
@@ -240,6 +258,33 @@ per packet:
   ...
   ctx.units.count = 0
 at close: free(ctx.units)
+```
+
+## envoy-083 — Compile output templates: pre-render static parts and fold constant templates
+
+### Generic form
+Before:
+```text
+function render(template, values, out):      // "a=%V0% b=%V1%"
+    i = 0
+    while i < len(template):
+        if template[i .. i + 2] == "%V" and i + 3 < len(template):
+            out.append(values[digit(template[i + 2])])
+            i += 4
+        else:
+            out.append(template[i])
+            i += 1
+```
+After:
+```text
+function compile(template):                  // once, when the configuration is loaded
+    return list of parts, each Literal(text) or Value(index)         // same scan as above
+function render(parts, values, out):
+    for p in parts:
+        if p is Literal: out.append(p.text)
+        else: out.append(values[p.index])
+// 1.4-1.9x for 12 short parts, 6-8x for a constant line of 47 bytes
+// values that need escaping still have to be escaped at render time
 ```
 
 ## envoy-091 — For a handful of entries, use a linear MRU vector instead of a hash-based LRU

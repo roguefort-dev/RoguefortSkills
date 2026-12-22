@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (53 cards)
+# Before/after examples for zstd cards (56 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -321,6 +321,48 @@ while p < n:
 return NONE
 ```
 
+## zstd-022 — Bail out early when a cheap signal says the work won't pay
+
+### Generic form
+Before:
+```text
+function compress(block):                    // returns the block itself when it does not shrink
+    counts = histogram(block)
+    out = entropy_encode(block, counts)
+    return out if len(out) + 128 < len(block) else block
+```
+After:
+```text
+function compress(block):
+    counts = histogram(block)
+    if max(counts) <= len(block) / 128 + 4: return block   // nearly flat: cannot win
+    out = entropy_encode(block, counts)
+    return out if len(out) + 128 < len(block) else block
+// 16 KB blocks: 6.7-7x for random bytes, a tie (0.99-1.0x) for compressible ones
+// the test looks at single bytes only: data with long repeats and flat counts needs another signal
+```
+
+## zstd-023 — Defer index maintenance until a query needs it
+
+### Generic form
+Before:
+```text
+function insert(t, bucket, v): t.rows[bucket].insert_sorted(v)
+function lower_bound_in(t, bucket, v): return lower_bound(t.rows[bucket], v)
+```
+After:
+```text
+function insert(t, bucket, v): t.rows[bucket].append(v)
+function lower_bound_in(t, bucket, v):
+    if t.sorted[bucket] != len(t.rows[bucket]):            // number of entries at the last sort
+        sort(t.rows[bucket])
+        t.sorted[bucket] = len(t.rows[bucket])
+    return lower_bound(t.rows[bucket], v)
+// 1,024 buckets of about 32 entries: 2.2-2.4x when 0 or 16 buckets are queried after all inserts
+// still 1.8x when each bucket is queried once
+// loses (0.58x) with a lookup after every insert, because each lookup sorts again
+```
+
 ## zstd-024 — Don't index what a long or repetitive match covers
 
 ### Generic form
@@ -401,6 +443,26 @@ if ( lpcnet != NULL && psDec->sPLC.fs_kHz == 16 ) {
     }
 }
 /* decoder: st->DecControl.enable_deep_plc = st->complexity >= 5; */
+```
+
+## zstd-034 — Continue forward instead of restarting
+
+### Generic form
+Before:
+```text
+function read_at(d, pos):                    // blocks of 16 KB, decoded byte by byte
+    restart(d, pos / 16384)                  // d.next = first position of the block
+    while d.next <= pos: decode_next(d)
+    return d.last
+```
+After:
+```text
+function read_at(d, pos):
+    if d.block != pos / 16384 or pos + 1 < d.next: restart(d, pos / 16384)
+    while d.next <= pos: decode_next(d)      // decodes and drops the gap
+    return d.last
+// reads that move forward by 0 to 200 bytes: 50x
+// nothing to gain at random positions (0.8x measured); with an index inside the block, cap the gap
 ```
 
 ## zstd-036 — Seek over zero runs instead of writing them

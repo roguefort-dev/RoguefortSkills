@@ -1,4 +1,4 @@
-# Before/after examples for curl cards (95 cards)
+# Before/after examples for curl cards (94 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
@@ -1846,6 +1846,27 @@ CURLcode Curl_http2_setup(struct connectdata *conn)
 
 ## curl-039 — Reset logically and skip teardown that frees nothing
 
+### Generic form
+Before:
+```text
+function reset(b):
+    b.count = 0
+    for i in 0..b.capacity: b.slot[i] = 0
+function push(b, v):
+    b.slot[b.count] = v
+    b.count += 1
+```
+After:
+```text
+function reset(b):
+    b.count = 0                              // slots at or past count are never read
+function push(b, v):
+    b.slot[b.count] = v
+    b.count += 1
+// fill and sum of 4 of 512 slots 4x, 64 of 512 1.8x, all 512 1.06x
+// old data stays in memory: clear buffers that held secrets
+```
+
 ### curl 921a0c22a6 2014-09-08 · `lib/vtls/polarssl.c` · `polarssl_connect_step1`
 Signal: a stack string buffer is fully zeroed with memset just to make it an empty string, when only its first byte is ever relied on.
 Source: https://github.com/curl/curl/commit/921a0c22a6 (curl)
@@ -3262,66 +3283,6 @@ void Curl_updateconninfo(struct connectdata *conn, curl_socket_t sockfd)
 }
 ```
 
-## curl-081 — Cache negative results, with a shorter lifetime
-
-### curl df2b4ccc22 2025-08-04 · `lib/hostip.c` · `Curl_resolv`
-Signal: a lookup cache stores only successful results, so repeated requests for a key that fails to resolve each repeat the full slow lookup.
-Source: https://github.com/curl/curl/commit/df2b4ccc22 (curl)
-Before:
-```c
-/* staleness check */
-timediff_t age = curlx_timediff(prune->now, dns->timestamp);
-if(age >= prune->max_age_ms)
-  return TRUE;
-
-/* Curl_resolv() */
-out:
-  if(dns) {
-    *entry = dns;
-    return CURLE_OK;
-  }
-  /* ... */
-error:
-  *entry = NULL;
-  Curl_async_shutdown(data);
-  return CURLE_COULDNT_RESOLVE_HOST;
-```
-After:
-```c
-/* staleness check */
-timediff_t age = curlx_timediff(prune->now, dns->timestamp);
-if(!dns->addr)
-  age *= 2; /* negative entries age twice as fast */
-if(age >= prune->max_age_ms)
-  return TRUE;
-
-static CURLcode store_negative_resolve(struct Curl_easy *data,
-                                       const char *host, int port)
-{
-  dns = dnscache_add_addr(data, dnscache, NULL /* no addr */, host, 0,
-                          port, FALSE);
-  if(dns)
-    dns->refcount--;
-}
-
-/* Curl_resolv() */
-out:
-  if(dns) {
-    if(!dns->addr) {
-      dns->refcount--;
-      return CURLE_COULDNT_RESOLVE_HOST;   /* cached failure */
-    }
-    *entry = dns;
-    return CURLE_OK;
-  }
-  /* ... */
-error:
-  *entry = NULL;
-  Curl_async_shutdown(data);
-  store_negative_resolve(data, hostname, port);
-  return CURLE_COULDNT_RESOLVE_HOST;
-```
-
 ## curl-083 — Seed the cache and hard-wire well-known answers
 
 ### curl a4458c7ee3 2024-12-03 · `lib/hostip.c` · `Curl_resolv`
@@ -3357,6 +3318,29 @@ else {
 ```
 
 ## curl-085 — Cache the iterator position so sequential enumeration is linear
+
+### Generic form
+Before:
+```text
+function next_after(list, name):             // none = give the first; names are unique
+    if name is none: return list.head
+    e = list.head
+    while e is not none and e.name != name: e = e.next
+    return e.next if e is not none else none
+```
+After:
+```text
+function next_after(list, name):
+    if name is none: e = none
+    else if list.last is not none and list.last.name == name: e = list.last
+    else:
+        e = list.head
+        while e is not none and e.name != name: e = e.next
+        if e is none: return none
+    list.last = e.next if e is not none else list.head     // removing an entry must clear list.last
+    return list.last
+// reading a whole list: 222x with 1,000 entries, 1.7-1.8x with 8
+```
 
 ### curl a15c4a7f8c 2026-09-09 · `lib/headers.c` · `curl_easy_nextheader`
 Signal: an iterator API that returns one item per call rescans the whole list from the head on every call, doing a string compare per entry to recompute a count and index for the returned item, making full enumeration quadratic.

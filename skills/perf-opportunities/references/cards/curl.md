@@ -1,4 +1,4 @@
-# curl — technique cards (98)
+# curl — technique cards (97)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### curl-NNN " curl.md
 
@@ -353,14 +353,6 @@ Why it is faster: A cache hit is only worth its full value if the hit path stops
 Applies elsewhere: Data / databases: Pooled connections skip DNS and authentication. • Web / backend: Skip SNI/ALPN computation for pooled connections. • Native / systems: Reuse an open file descriptor instead of re-resolving and re-stat'ing the path. • Embedded: Reconnect to the last known address before asking DNS.
 Watch out: The skipped steps must truly be invariant for the reused object; DNS changes and failover mean cached addresses eventually need a refresh.
 Seen in curl: 00e4f81446 2002-04-25 No name resolution when the connection is reused. • 35944744f8 2004-12-05 FTP EPSV connects to the IP of the existing control connection instead of resolving the host name again. • feecf63a96 2010-06-08 Per-connection info setup returns early on reuse ("avoid redundant work when reusing same connection"). • 017ee34bba 2011-05-25 The protocol handler is switched only if the current one is not already HTTP-compatible. • Also seen in curl (curl-038): 00e4f81446 2002-04-25 "prevent persistant connections to do name resolves": `if(conn->bits.reuse) hostaddr = NULL;` before resolving. • feecf63a96 2010-06-08 `if(conn->bits.reuse) return;` in connect info setup, "avoid redundant work when reusing same connection". • 017ee34bba 2011-05-25 `create_conn` switches to the HTTP handler only if the current one is not already HTTP-compatible.
-
-### curl-081 — Cache negative results, with a shorter lifetime
-Lens: caching · Source: curl
-Principle: Remember that a lookup failed, for less time than a success, so repeated requests for a missing key fail fast.
-Why it is faster: Without it, every request for a name that does not resolve pays the full resolver delay again.
-Applies elsewhere: Web / backend: Short-lived 404 caching in gateways and CDNs. • Data / databases: Bloom filters that answer "absent" in LSM trees. • Native / systems: Missing-file caches in build systems. • Embedded: Back off lookups for hosts that just failed.
-Watch out: Transient failures (OOM, timeouts) must not be cached as "does not exist".
-Seen in curl: df2b4ccc22 2025-08-04 DNS entries with no address are cached for half the normal lifetime, for "N URLs in quick succession that all use the same non-resolving hostname"; a862920246 stopped storing a negative entry when the failure was out-of-memory.
 
 ### curl-083 — Seed the cache and hard-wire well-known answers
 Lens: caching · Source: curl

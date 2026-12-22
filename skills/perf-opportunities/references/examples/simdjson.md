@@ -1,7 +1,116 @@
-# Before/after examples for simdjson cards (28 cards)
+# Before/after examples for simdjson cards (32 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
+
+## simdjson-009 — Convert a value only when the caller asks for it, in the type they ask for
+
+### Generic form
+Before:
+```text
+function load(text, offsets):
+    out = []
+    for p in offsets: out.append(parse_int(text, p))       // every field of every record
+    return out
+function field(values, record, i): return values[record * 8 + i]
+```
+After:
+```text
+function field(text, offsets, record, i):    // offsets come from the scan that found the structure
+    return parse_int(text, offsets[record * 8 + i])
+// records of 8 integers: 6x when 1 field is read, 1.2-1.3x when each is read once
+// loses (0.35x) when each is read three times: keep the converted value in that case
+```
+
+## simdjson-010 — Skip unwanted subtrees by counting depth over the index
+
+### Generic form
+Before:
+```text
+function skip_value(text, p):                // p is at the opening bracket
+    depth = 0
+    in_string = false
+    while true:
+        c = text[p]
+        if in_string:
+            if c == '\\': p += 1
+            else if c == '"': in_string = false
+        else if c == '"': in_string = true
+        else if c is '{' or '[': depth += 1
+        else if c is '}' or ']':
+            depth -= 1
+            if depth == 0: return p
+        p += 1
+```
+After:
+```text
+function skip_value(text, index, i):         // index = positions of { } [ ] : , outside strings
+    depth = 0
+    while true:
+        c = text[index[i]]
+        if c is '{' or '[': depth += 1
+        else if c is '}' or ']':
+            depth -= 1
+            if depth == 0: return i
+        i += 1
+// 4.6-7x for a value with 2 pairs, 5.5-8.3x with 64, when the index already exists
+// brackets must be balanced: bound i by the index length on input that was not checked
+```
+
+## simdjson-012 — Search forward from where you are, with a cheap checkpoint for misses
+
+### Generic form
+Before:
+```text
+function find_field(fields, key):
+    for i in 0..len(fields):
+        if fields[i].key == key: return i
+    return none
+```
+After:
+```text
+function find_field(cur, fields, key):       // cur.pos = 0 at the start of the object
+    for i in cur.pos..len(fields):
+        if fields[i].key == key:
+            cur.pos = i + 1
+            return i
+    for i in 0..cur.pos:                     // wrap around once
+        if fields[i].key == key:
+            cur.pos = i + 1
+            return i
+    return none
+// all fields read in stored order: 3x with 8 fields, 17-21x with 64
+// in random order about a tie (1.0-1.1x); with duplicate keys it may return a later one
+```
+
+## simdjson-013 — Skip at the coarsest framing available
+
+### Generic form
+Before:
+```text
+function next_record(text, index, i):        // walks the brackets of the record that starts at i
+    depth = 0
+    while true:
+        c = text[index[i]]
+        if c is '{' or '[': depth += 1
+        else if c is '}' or ']':
+            depth -= 1
+            if depth == 0: return i + 1
+        i += 1
+```
+After:
+```text
+function next_record(text, index, i):        // records end with a newline, none inside a record
+    end = find_byte(text, index[i], '\n')    // vector search; the text length if there is none
+    step = 1
+    low = i
+    while low + step < len(index) and index[low + step] < end:
+        low += step
+        step *= 2
+    return first position in low + 1 .. min(low + step, len(index)) with index[position] >= end,
+           or min(low + step, len(index)) if there is none               // binary search
+// records of 200 pairs (1,200 index entries) 7x, of 4 pairs (24 entries) 1.1-1.2x
+```
 
 ## simdjson-014 — Count by skipping, rewind, then fill a pre-sized container
 

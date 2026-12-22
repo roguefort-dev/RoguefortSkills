@@ -1,7 +1,42 @@
-# Before/after examples for ares cards (18 cards)
+# Before/after examples for ares cards (23 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
+
+## ares-016 — Build each line's working set once before the per-pixel pass
+
+### Generic form
+Before:
+```text
+function line(sprites, y, width):
+    out = []
+    for x in 0..width:
+        color = 0
+        for s in sprites:                    // first match wins
+            if y >= s.y and y < s.y + s.h and x >= s.x and x < s.x + s.w:
+                color = s.color
+                break
+        out.append(color)
+    return out
+```
+After:
+```text
+function line(sprites, y, width):
+    hits = []
+    for s in sprites:                        // one scan of the table per line
+        if y >= s.y and y < s.y + s.h: hits.append((s.x, s.x + s.w, s.color))
+    out = []
+    for x in 0..width:
+        color = 0
+        for (left, right, c) in hits:
+            if x >= left and x < right:
+                color = c
+                break
+        out.append(color)
+    return out
+// 8-19x with 128 sprites of which 1 to 8 touch the line, 1.4-1.5x for 4 of 8
+// still 1.3-1.4x when all 128 touch it
+```
 
 ## ares-018 — Store comparison operands in the form the hot test needs
 
@@ -169,6 +204,41 @@ function visit(key):
 // loses with isolated keys: 0.56-1.2x and twice the memory of a plain set
 ```
 
+## ares-077 — Lazy invalidation with dirty bitmasks and generation counters
+
+### Generic form
+Before:
+```text
+function write(c, addr, v):                  // 512 words per region, 16 entries of 32 words each
+    c.mem[addr] = v
+    r = addr / 512
+    for e in 0..16:                          // evict on every write
+        if addr >= r * 512 + e * 32 and addr < r * 512 + e * 32 + 32: c.valid[r * 16 + e] = false
+function read(c, e):
+    if not c.valid[e]:
+        c.value[e] = derive(c.mem[e * 32 .. e * 32 + 32])
+        c.valid[e] = true
+    return c.value[e]
+```
+After:
+```text
+function write(c, addr, v):
+    c.mem[addr] = v
+    c.dirty[addr / 512] |= 1 << ((addr % 512) / 8)         // 64 blocks of 8 words, one bit each
+function read(c, e):
+    r = e / 16
+    if c.dirty[r] != 0:
+        for i in 0..16:                      // entry i covers four blocks
+            if ((c.dirty[r] >> (4 * i)) & 15) != 0: c.valid[r * 16 + i] = false
+        c.dirty[r] = 0
+    if not c.valid[e]:
+        c.value[e] = derive(c.mem[e * 32 .. e * 32 + 32])
+        c.valid[e] = true
+    return c.value[e]
+// 3.2x with 64 writes per read, 1.5x with 8, 1.1x with one write per read
+// loses when reads dominate: 0.98x at 16 reads per write, 0.8x for reads only (the extra mask test)
+```
+
 ## ares-081 — Frequency-counted front cache before a linear search
 
 ### Generic form
@@ -279,6 +349,30 @@ if release: library(name, sources = [all.c])
 else:       library(name, sources = [alloc.c, free.c, page.c, ...])
 ```
 
+## ares-114 — Accumulate cycle counts and flush only where they can be observed
+
+### Generic form
+Before:
+```text
+function run_block(m):                       // eight fixed operations, one is shown
+    m.r0 += m.r1; tick(m, 2)
+    m.r1 ^= m.r2; tick(m, 3)
+    // ... six more, costs 2 4 2 3 2 4
+function tick(m, cycles):
+    m.clock += cycles
+    if m.clock >= m.next_event: fire_events(m)
+```
+After:
+```text
+function run_block(m):
+    m.r0 += m.r1
+    m.r1 ^= m.r2
+    // ... six more
+    tick(m, 22)                              // the sum is known when the block is translated
+// 4.4-7.3x when tick is a call, 1.2-1.7x when it is inlined; a single block gains 1.6x or nothing
+// an operation that reads the clock must see the partial sum: flush before it
+```
+
 ## ares-128 — Pack the valid flag into the tag word
 
 ### Generic form
@@ -296,6 +390,32 @@ function hit(line, tag):
 function fill(line, tag): line.key = tag | 1
 function drop(line): line.key = 0
 // 1.2x, in cache and with 1 million lines
+```
+
+## ares-136 — Turn per-access timing calls into a counter add
+
+### Generic form
+Before:
+```text
+function run_block(m, accesses, cost):
+    s = 0
+    for a in accesses:
+        s ^= read(a)
+        step_time(m, cost[a])                // adds, then tests for a due event
+    return s
+```
+After:
+```text
+function run_block(m, accesses, cost):
+    s = 0
+    pending = 0
+    for a in accesses:
+        s ^= read(a)
+        pending += cost[a]
+    step_time(m, pending)                    // one call at the end of the block
+    return s
+// 3-5.4x with 8 accesses per block, 5-7.4x with 64; a tie with one
+// events now fire at block ends: a read that can observe one must flush pending first
 ```
 
 ## ares-138 — Overlap work and wait only when its result is consumed
@@ -396,4 +516,29 @@ function pop(h):                       // h.n >= 1
         h.at[i] = h.at[c];  i = c
     h.at[i] = t
     return top      // before(a, b) = 0 < (b - a) mod 2^32 < 2^31; the scan won at 8 events (0.87x), heap 3x at 64
+```
+
+## ares-156 — Build an exact three-operand saturating add from SIMD min/max
+
+### Generic form
+Before:
+```text
+function add3(a, b, carry, out):             // signed 16-bit values, carry is 0 or 1
+    for i in 0..len(out):
+        out[i] = clamp(int32(a[i]) + b[i] + carry[i], -32768, 32767)
+```
+After:
+```text
+function add3(a, b, carry, out):             // 8 lanes; add_sat saturates at the signed 16-bit limits
+    i = 0
+    while i + 8 <= len(out):
+        x = load 8 lanes from a at i
+        y = load 8 lanes from b at i
+        c = load 8 lanes from carry at i
+        store at out[i]: add_sat(add_sat(min(x, y), c), max(x, y))
+        i += 8
+    finish i..len(out) one value at a time as before
+// 2.7-3.2x for 1,024 to 65,536 values with 8 lanes; 0.6-0.7x for 16 values
+// loses (0.45-0.9x) where the compiler vectorises the wide form with 512-bit registers
+// exact for a carry of 0 or 1, checked at the limits
 ```

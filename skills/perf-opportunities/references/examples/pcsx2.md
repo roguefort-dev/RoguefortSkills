@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (36 cards)
+# Before/after examples for pcsx2 cards (40 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -64,6 +64,34 @@ function find(cache, key):           // cache is an array of pointers
     return none
 // 4-4.8x when 90% of lookups go to 5 of 200 entries
 // loses with uniform lookups: 0.63-0.73x, because every hit also moves entries
+```
+
+## pcsx2-017 — Validate a cached artifact against only the input bytes it used
+
+### Generic form
+Before:
+```text
+function get(e, input):                      // 4,096 bytes, of which the build reads 112
+    if e.copy != input:
+        e.result = build(input)
+        e.copy = copy(input)
+    return e.result
+```
+After:
+```text
+function get(e, input):                      // e.used = ranges that build read, e.bytes = their contents
+    if e.used is none or not same_ranges(e, input):
+        (e.result, e.used) = build_and_record(input)
+        e.bytes = gather(input, e.used)
+    return e.result
+function same_ranges(e, input):
+    p = 0
+    for (start, count) in e.used:
+        if e.bytes[p .. p + count] != input[start .. start + count]: return false
+        p += count
+    return true
+// 53x when each change falls outside the used ranges, a tie when it falls inside
+// a build that reads different ranges for other input is safe: the bytes that steer it are in the list too
 ```
 
 ## pcsx2-030 — Specialize the dominant format pair in a generic copy loop
@@ -614,6 +642,43 @@ if program is none:
   store.put(key, binary(program))
 ```
 
+## pcsx2-229 — Flush batched work only when state that matters has changed
+
+### Generic form
+Before:
+```text
+function write_state(g, reg, v):             // registers 0..=3 affect the pending batch
+    flush(g)
+    g.state[reg] = v
+```
+After:
+```text
+function write_state(g, reg, v):
+    if reg < 4 and g.state[reg] != v and len(g.batch) > 0: flush(g)
+    g.state[reg] = v
+// 4 items between writes: 6-7x when no write touches registers 0..=3, 5.1-5.5x when 10% do
+// 1.2x when all do, because a quarter of them store the old value
+// a new register that the flush reads must be added to the test, or items are drawn with later state
+```
+
+## pcsx2-230 — Clip the input range to the visible output
+
+### Generic form
+Before:
+```text
+function draw(source, clip_start, clip_end, out):
+    for i in 0..len(source): tmp[i] = convert(source[i])
+    for x in clip_start..clip_end: out[x] = tmp[x]
+```
+After:
+```text
+function draw(source, clip_start, clip_end, out):          // with scaling, map the clip back first
+    for i in clip_start..clip_end: tmp[i] = convert(source[i])
+    for x in clip_start..clip_end: out[x] = tmp[x]
+// 1,024 pixels: 10-12x when 5% is visible, 1.8-2x at 50%, no loss at 100%
+// filters read neighbours: widen the range by their reach and clamp it to the source
+```
+
 ## pcsx2-235 — Collapse per-field or per-row work into one block operation
 
 ### Generic form
@@ -690,6 +755,30 @@ for ty in 0..h / 8:
 for y in 0..h:                                              // ragged right and bottom edges
     first = y < (h / 8) * 8 ? (w / 8) * 8 : 0
     for x in first..w: mem[address(x, y)] = c
+```
+
+## pcsx2-266 — Compute an expensive predicate once per unit of work
+
+### Generic form
+Before:
+```text
+function handle(item):
+    if is_plain(item): step_a(item)          // the test reads 16 words each time
+    if is_plain(item): step_b(item)
+    if is_plain(item): step_c(item)
+```
+After:
+```text
+function handle(item):
+    plain = none
+    function once():
+        if plain is none: plain = is_plain(item)
+        return plain
+    if once(): step_a(item)
+    if once(): step_b(item)
+    if once(): step_c(item)
+// 2.6-2.7x when the answer is asked for three times, a tie when once
+// reset it for each item, and whenever a step changes what the test reads
 ```
 
 ## pcsx2-278 — Lay out filter coefficients for SIMD multiply-add

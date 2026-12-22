@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (46 cards)
+# Before/after examples for duckstation cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -23,6 +23,30 @@ on read(area):
         copy dst[dirty] = src[dirty]
         dirty = empty
 // cheapest for clustered writes; two far-apart writes dirty everything between
+```
+
+## duckstation-018 — Revalidate cached artefacts by content before throwing them away
+
+### Generic form
+Before:
+```text
+function get(e, source):                     // a write to the source clears e.valid
+    if not e.valid:
+        e.result = compile(source)
+        e.valid = true
+    return e.result
+```
+After:
+```text
+function get(e, source):
+    if not e.valid:
+        if e.input is none or e.input != source:     // compare with the bytes it was built from
+            e.result = compile(source)
+            e.input = copy(source)
+        e.valid = true
+    return e.result
+// 50x when the writes store the same bytes, 2x when half of them differ
+// a tie when all differ, because compiling costs far more than the compare and the copy; needs memory for the input
 ```
 
 ## duckstation-019 — Link translated blocks to skip the dispatcher
@@ -228,6 +252,28 @@ if build == RELEASE:
     define FORCE_INLINE = always_inline
 else:
     define FORCE_INLINE = (nothing)
+```
+
+## duckstation-125 — Leave large, rarely changing data out of frequent snapshots
+
+### Generic form
+Before:
+```text
+function save(ring, frame, state):           // state = small registers + a large blob
+    slot = ring[frame % len(ring)]
+    slot.small = copy(state.small)
+    slot.blob = copy(state.blob)
+```
+After:
+```text
+function save(ring, frame, state):
+    slot = ring[frame % len(ring)]
+    slot.small = copy(state.small)
+    slot.has_blob = (state.blob_changed_at == frame)
+    if slot.has_blob: slot.blob = copy(state.blob)
+// restore must take the blob from the newest slot at or before the target that has one,
+// so keep one full copy from before the oldest slot
+// 5-6x with a 4 KB blob, over 2,000x with 1 MB, both unchanged; a tie (0.9-1.0x) when it changes every frame
 ```
 
 ## duckstation-128 — Convert sample formats in fixed-size SIMD chunks
@@ -862,6 +908,39 @@ static void stereo_split(celt_norm * OPUS_RESTRICT X, celt_norm * OPUS_RESTRICT 
 
 ## duckstation-233 — Vectorize horizontal reductions, then finish with a scalar tail
 
+### Generic form
+Before:
+```text
+function range_and_sum(x):
+    s = 0.0
+    lo = MAX_FLOAT
+    hi = -MAX_FLOAT
+    for v in x:
+        s += v
+        lo = min(lo, v)
+        hi = max(hi, v)
+    return (s, lo, hi)
+```
+After:
+```text
+function range_and_sum(x):
+    vs = 4 lanes of 0.0
+    vlo = 4 lanes of MAX_FLOAT
+    vhi = 4 lanes of -MAX_FLOAT
+    i = 0
+    while i + 4 <= len(x):
+        v = load 4 lanes from x at i
+        vs += v
+        vlo = min(v, vlo)
+        vhi = max(v, vhi)
+        i += 4
+    s, lo, hi = lane sum of vs, lane minimum of vlo, lane maximum of vhi
+    fold in x[i..] one value at a time as before
+    return (s, lo, hi)
+// 2.9-3.3x for 64 floats, 4x for 4,096; loses in one build (0.9x) for 5
+// compilers do this alone for integers, not for float sums, because the order of additions changes
+```
+
 ### liquid-dsp 5e11c7b56 2012-01-17 · `src/dotprod/src/dotprod_rrrf.mmx.c` · `dotprod_rrrf_execute_mmx`
 Signal: a SIMD loop that extracts all lanes of each product vector and adds them to a scalar total on every iteration.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/5e11c7b56 (MIT)
@@ -1170,6 +1249,24 @@ function read(regs, sel):
 // slower (0.2-0.9x) if the switch can be inlined in a loop where the registers do not change
 ```
 
+## duckstation-291 — Invalidate only the affected cache entries instead of flushing everything
+
+### Generic form
+Before:
+```text
+function on_write(cache, addr, count):       // direct-mapped, 256 lines of 8 words; tag 0 = empty
+    for i in 0..256: cache.tag[i] = 0
+```
+After:
+```text
+function on_write(cache, addr, count):       // count >= 1
+    for line in addr / 8 ..= (addr + count - 1) / 8:
+        i = line % 256
+        if cache.tag[i] == line + 1: cache.tag[i] = 0      // tags store line + 1
+// writes of 16 words: 1.7x with 4 reads per write, 3.7x with 64, 1.9x with 1,024
+// a range of more than 256 lines should flush instead
+```
+
 ## duckstation-292 — Use 16-bit multiply-add when value bounds prove it cannot overflow
 
 ### Generic form
@@ -1214,6 +1311,25 @@ for block in blocks:
         continue
     ... general loop ...
 // count how often the case occurs: no gain when no block qualifies
+```
+
+## duckstation-297 — Skip computing an output that will be multiplied by zero
+
+### Generic form
+Before:
+```text
+function render(f, input, gain, out):        // out accumulates several voices
+    f.history.append(input)
+    for i in 0..len(input): out[i] += filter(f.history, i) * gain
+```
+After:
+```text
+function render(f, input, gain, out):
+    f.history.append(input)                  // always, so the filter resumes exactly
+    if gain == 0: return
+    for i in 0..len(input): out[i] += filter(f.history, i) * gain
+// 32-tap filter, blocks of 128: 1.9x when half of the blocks have zero gain, over 130x when all have
+// a tie when none has; a filter with feedback must also keep its own state up to date
 ```
 
 ## duckstation-301 — Go branchless where the outcome is data-dependent and unpredictable
@@ -1277,6 +1393,26 @@ function run_now(queue, e, ticks):
 // the callback must not expect e to be at the front, nor reschedule e itself
 ```
 
+## duckstation-311 — Answer reads by computing a projected value instead of advancing the simulation
+
+### Generic form
+Before:
+```text
+function read(t, now, i):
+    elapsed = now - t.last
+    for k in 0..len(t.counter):              // brings every counter up to date
+        t.counter[k] = (t.counter[k] + elapsed * t.rate[k]) & 0xFFFF
+    t.last = now
+    return t.counter[i]
+```
+After:
+```text
+function read(t, now, i):                    // changes nothing
+    return (t.counter[i] + (now - t.last) * t.rate[i]) & 0xFFFF
+// 4x with 6 counters, 39-42x with 64
+// overflow side effects need their own scheduled update; do that update before changing any rate
+```
+
 ## duckstation-312 — Early-out when an increment doesn't cross any threshold
 
 ### Generic form
@@ -1301,6 +1437,34 @@ function add(t, ticks):
         return
     cross(t, old, new)               // the full checks, out of line
 // 2.1-3.1x with small steps, 1.1-1.3x when steps often cross
+```
+
+## duckstation-313 — Predict when the next interesting event can happen instead of stepping one unit at a time
+
+### Generic form
+Before:
+```text
+function run(c, end):                        // 1 <= c.rate <= c.limit, c.count < c.limit
+    while c.now < end:
+        c.now += 1
+        c.count += c.rate
+        if c.count >= c.limit:
+            c.count -= c.limit
+            fire(c, c.now)
+```
+After:
+```text
+function run(c, end):
+    while c.now < end:
+        steps = (c.limit - c.count + c.rate - 1) / c.rate          // first step that can fire
+        steps = min(steps, end - c.now)
+        c.now += steps
+        c.count += steps * c.rate
+        if c.count >= c.limit:
+            c.count -= c.limit
+            fire(c, c.now)
+// 6-12x with an event every 100 steps, over 100x with one every 2,000
+// loses (0.7x) with an event every 4 steps: the division costs more than the steps it saves
 ```
 
 ## duckstation-324 — Keep a persistent worker thread instead of starting and stopping it

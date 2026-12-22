@@ -2897,6 +2897,33 @@ sum.w[1] += sum.w[3];
 
 ## liquiddsp-062 — Defer complex recombination shuffles until after the accumulation loop
 
+### Generic form
+Before:
+```text
+function dot(a, b):                          // complex, stored re, im, re, im; 8 floats = 4 numbers
+    acc = 8 lanes of 0.0
+    for i in 0..len(a) step 8:
+        x, y = load 8 lanes from a and b at i
+        p = x * (real parts of y, each twice)
+        q = swap_pairs(x) * (imaginary parts of y, each twice)
+        acc += addsub(p, q)                  // subtracts in even lanes, adds in odd lanes
+    return sum over the pairs of acc
+```
+After:
+```text
+function dot(a, b):
+    p = q = 8 lanes of 0.0
+    for i in 0..len(a) step 8:
+        x, y = load 8 lanes from a and b at i
+        p += x * (real parts of y, each twice)
+        q += x * (imaginary parts of y, each twice)
+    acc = addsub(p, swap_pairs(q))           // once, after the loop
+    return sum over the pairs of acc
+// with fused multiply-add and four pairs of sums: 1.4x for 64 numbers, 1.6x for 2,048
+// one pair of sums and 2,048 numbers: a tie, or 0.78x with fused multiply-add,
+// because the loop then waits for its own last sum: unroll it first
+```
+
 ### liquid-dsp 066acfa78 2022-11-17 · `src/dotprod/src/dotprod_cccf.avx.c` · `dotprod_cccf_execute_avx4`
 Signal: a vector loop that performs a permute and an add-subtract (or other linear recombination) on each iteration's products before adding them to a single accumulator.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/066acfa78 (MIT)

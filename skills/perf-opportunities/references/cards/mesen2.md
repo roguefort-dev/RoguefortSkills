@@ -1,4 +1,4 @@
-# Mesen2 — technique cards (125)
+# Mesen2 — technique cards (124)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
 
@@ -103,8 +103,8 @@ Lens: laziness · Source: Mesen2 · Also: Snes9x, mGBA
 Principle: Rather than stepping every subsystem in lockstep, let a secondary component fall behind. Run it forward to the current time only when someone reads or writes it, or at a frame boundary. It then runs in long, cache-friendly bursts instead of being interleaved cycle by cycle.
 Why it is faster: —
 Applies elsewhere: lazy evaluation of physics bodies that are off-screen, catch-up simulation in multiplayer servers, deferred timer processing in cooperative schedulers.
-Watch out: —
-Seen in Mesen2: `Spc::Run()` advances to `GetMasterClock() * _clockRatio` and is called from the SPC port read/write paths and at end of frame. The debugger's per-PPU-cycle hook used to call `_spc->Run()` and `_cart->RunCoprocessors()` on every cycle. It now does so only when the SPC/DSP is being traced or debugged. 7ae6605e 2019-10 “Debugger: Performance improvements + refactoring …” • Also seen in Snes9x (snes9x-114): The SPC700 runs only inside `S9xAPUExecute()`. That is called from `S9xAPUReadPort`/`S9xAPUWritePort` ("write_port will run the APU until given clock before writing value") and from `S9xAPUEndScanline()`. The DSP is in turn caught up by `SNES::dsp.synchronize()` once per line. current code: apu/apu.cpp (S9xAPUExecute, S9xAPUReadPort, S9xAPUWritePort, S9xAPUEndScanline), ppu.cpp (0x2140 case) • Also seen in Snes9x (snes9x-001): With byuu's SMP and blargg's DSP combined, every SMP tick called `dsp.spc_dsp.run(1)` through a `DSP::enter`/`synchronize_smp` wrapper. The first step removed that wrapper indirection and called `spc_dsp.run(cycles)` directly per opcode. The second step only increments `dsp.clock`. A new `DSP::synchronize()` (`if (clock) { spc_dsp.run(clock); clock = 0; }`) runs before every DSP register `read`/`write` and once in `S9xAPUEndScanline`. 08f5601c 2011-06 “Reduce the sync footprint slightly with less indirection.” · 7c468e51 2011-06 “Remove parts of DSP wrapper we don't need.” · 91e69af0 2011-06 “Loosen SMP<->DSP synchronization.” • Also seen in mGBA (mgba-073): The GB video code used to schedule an event per pixel, calling `drawDot(x,y)` 160 times per line. The renderer API became `drawRange(startX,endX,y)`. `GBVideoProcessDots()` works out the elapsed dots and draws the span, and it is called on mode changes and before BGP/OBP writes, so the result stays pixel-accurate. The code still works this way today. 94ff4f7c4 2016-02 “GB Video: Optimize renderer”; 2290dd678 2016-01 “GB Video: Change to dot-based renderer”
+Watch out: Measured: for a very small device, catching up on access gave no gain (0.87x to 1.05x). Force a catch-up wherever state is observed: debugger breaks, register reads and the end of a frame.
+Seen in Mesen2: `Spc::Run()` advances to `GetMasterClock() * _clockRatio` and is called from the SPC port read/write paths and at end of frame. The debugger's per-PPU-cycle hook used to call `_spc->Run()` and `_cart->RunCoprocessors()` on every cycle. It now does so only when the SPC/DSP is being traced or debugged. 7ae6605e 2019-10 “Debugger: Performance improvements + refactoring …” • Also seen in Snes9x (snes9x-114): The SPC700 runs only inside `S9xAPUExecute()`. That is called from `S9xAPUReadPort`/`S9xAPUWritePort` ("write_port will run the APU until given clock before writing value") and from `S9xAPUEndScanline()`. The DSP is in turn caught up by `SNES::dsp.synchronize()` once per line. current code: apu/apu.cpp (S9xAPUExecute, S9xAPUReadPort, S9xAPUWritePort, S9xAPUEndScanline), ppu.cpp (0x2140 case) • Also seen in Snes9x (snes9x-001): With byuu's SMP and blargg's DSP combined, every SMP tick called `dsp.spc_dsp.run(1)` through a `DSP::enter`/`synchronize_smp` wrapper. The first step removed that wrapper indirection and called `spc_dsp.run(cycles)` directly per opcode. The second step only increments `dsp.clock`. A new `DSP::synchronize()` (`if (clock) { spc_dsp.run(clock); clock = 0; }`) runs before every DSP register `read`/`write` and once in `S9xAPUEndScanline`. 08f5601c 2011-06 “Reduce the sync footprint slightly with less indirection.” · 7c468e51 2011-06 “Remove parts of DSP wrapper we don't need.” · 91e69af0 2011-06 “Loosen SMP<->DSP synchronization.” • Also seen in mGBA (mgba-073): The GB video code used to schedule an event per pixel, calling `drawDot(x,y)` 160 times per line. The renderer API became `drawRange(startX,endX,y)`. `GBVideoProcessDots()` works out the elapsed dots and draws the span, and it is called on mode changes and before BGP/OBP writes, so the result stays pixel-accurate. The code still works this way today. 94ff4f7c4 2016-02 “GB Video: Optimize renderer”; 2290dd678 2016-01 “GB Video: Change to dot-based renderer” • Also seen in Mesen2 (mesen2-146): The APUs are only run when needed. A new `IDebugger::OnBeforeBreak()` hook is called from `Debugger::SleepUntilResume`, and each console implements it to catch its APU up, for example `_console->GetApu()->Run()` on GBA and `_gameboy->RunApu()` on Game Boy. Register viewers then show current values without the APU being run every cycle. 36bd1611 2025-04 “Debugger: Catch up APU for all consoles when breaking...”
 
 ### mesen2-025 — Hash map lookup behind a coarse bitmap filter
 Lens: algorithms · Source: Mesen2
@@ -167,7 +167,7 @@ Lens: laziness · Source: Mesen2
 Principle: When extending a cache by walking forward from a point, stop as soon as you reach an entry that is already valid. On invalidation, flag only the consumer that depends on the changed data. Work then scales with what actually changed.
 Why it is faster: —
 Applies elsewhere: incremental parsing that stops when the reparsed region rejoins the old tree, build systems that invalidate only dependent targets, per-shard dirty flags.
-Watch out: —
+Watch out: Measured: when every entry is invalid, the validity test made the walk run at 0.6x.
 Seen in Mesen2: `Disassembler::BuildCache` kept decoding forward past already-cached instructions. It now `break`s when it reaches an entry that is `IsInitialized()` and `IsValid(cpuFlags)`. `InvalidateCache` takes a `CpuType` and sets `_needDisassemble` only for that CPU, and only if an entry was actually reset. Previously every write marked both the CPU and SPC views dirty. cf6b21bf 2019-06 “Debugger: Fixed performance issue with disassembly”
 
 ### mesen2-036 — Pause the producer for rare reads instead of locking every write
@@ -591,7 +591,7 @@ Lens: caching · Source: Mesen2
 Principle: When each item has to be checked against a long rule list, and the same items come up again and again, cache the list of matching rules per item key, including "no matches". After the first time, each item costs one hash lookup instead of a scan of every rule. A tight inner `while` that skips over entries with nothing to process also keeps the outer loop body off the common empty case.
 Why it is faster: —
 Applies elsewhere: CSS selector matching cached per element signature; firewall rule results cached per flow tuple; routing tables memoized per URL pattern.
-Watch out: —
+Watch out: Measured: with only 4 rules the memo ran at 0.5x to 0.6x; with ids that never repeat, 0.1x to 0.3x.
 Seen in Mesen2: `HdNesPack::ProcessAdditionalSprites` compared every sprite on every pixel with every `<addition>` rule, including fallback-tile lookups. The first version kept an `unordered_set` of tiles that had no additions. The next replaced it with `unordered_map<HdTileKey, vector<HdPackAdditionalSpriteInfo>> _additionalTilesByKey`, filled on first sight, and added `while(ScreenTiles[j].SpriteCount == 0) ++j;` to skip pixels with no sprites. 9e7a5ab1 2023-03 “NES: HD Packs - Improved performance when a large number of <addition> tags are defined” · 99acfc71 2023-03 “NES: HD Packs - Small performance improvement for additional sprites”
 
 ### mesen2-099 — Decode straight into the destination buffer
@@ -858,14 +858,6 @@ Applies elsewhere: raise the dispatcher priority of WPF or Avalonia input timers
 Watch out: —
 Seen in Mesen2: The mouse and light-gun polling timer changed from `new DispatcherTimer()`, which defaults to background priority, to `new DispatcherTimer(DispatcherPriority.Normal)`. ed4d97b3 2024-06 “Input: Improve responsiveness for mouse/light gun input devices”
 
-### mesen2-146 — Advance subsystems lazily, but sync before anyone looks
-Lens: laziness · Source: Mesen2
-Principle: A component that is advanced only on demand saves work, but its visible state goes stale between catch-ups. Every place that observes that state, such as a debugger break, a register read or the end of a frame, must first force a catch-up.
-Why it is faster: —
-Applies elsewhere: lazy physics stepping that syncs before a raycast, write-back caches that flush before a snapshot, and deferred layout that runs before `getBoundingClientRect`.
-Watch out: —
-Seen in Mesen2: The APUs are only run when needed. A new `IDebugger::OnBeforeBreak()` hook is called from `Debugger::SleepUntilResume`, and each console implements it to catch its APU up, for example `_console->GetApu()->Run()` on GBA and `_gameboy->RunApu()` on Game Boy. Register viewers then show current values without the APU being run every cycle. 36bd1611 2025-04 “Debugger: Catch up APU for all consoles when breaking...”
-
 ### mesen2-147 — Prune rules that can never match, once at load time
 Lens: algorithms · Source: Mesen2
 Principle: If some rules in a set can never apply in the current context, remove them once when the set is loaded. Otherwise the matcher re-checks and rejects them on every evaluation.
@@ -887,7 +879,7 @@ Lens: laziness · Source: Mesen2 · Also: Snes9x
 Principle: Don't produce output one step at a time. Remember how far you have rendered, and render everything up to "now" only when an input that affects the output is about to change, or at a fixed sync point. Many steps then collapse into one tight loop, and the result is still exact.
 Why it is faster: —
 Applies elsewhere: batching draw calls until the GPU state changes, flushing a text layout only when a style changes, and computing spreadsheet ranges when a dependency is edited.
-Watch out: —
+Watch out: Measured: with a state change at every pixel, catching up in batches ran at 0.84x.
 Seen in Mesen2: `GbaPpu::WriteRegister` calls `RenderScanline(true)` before applying a write during active display. `RenderScanline` renders from `_lastRenderCycle` up to the current cycle. Otherwise a whole line is rendered at cycle 1056. `SnesPpu::RenderScanline` keeps `_drawStartX`/`_drawEndX`, `_fetchBgStart`/`_fetchBgEnd` and `_spriteEvalStart`/`_spriteEvalEnd` so that drawing, tile fetching and sprite evaluation each catch up from where they last stopped. current code: Core/GBA/GbaPpu.cpp, Core/SNES/SnesPpu.cpp • Also seen in Snes9x (snes9x-119): `RenderLine()` only snapshots per-line scroll and Mode 7 matrices into `LineData[]`/`LineMatrixData[]` and advances `IPPU.CurrentLine`. PPU register writes call `FLUSH_REDRAW()` (`if (IPPU.PreviousLine != IPPU.CurrentLine) S9xUpdateScreen();`). `S9xUpdateScreen` then draws lines `PreviousLine..CurrentLine-1` in one go. current code: gfx.cpp (RenderLine, S9xUpdateScreen), ppu.h (FLUSH_REDRAW), ppu.cpp
 
 ### mesen2-153 — Skip rendering frames that would never be displayed

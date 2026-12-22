@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (9 cards)
+# Before/after examples for nats cards (14 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -113,6 +113,104 @@ function f(table, needs_order):
 // storage order may differ from run to run: never let it reach visible output
 ```
 
+## nats-020 — Derive values arithmetically from invariants instead of tracking or scanning
+
+### Generic form
+Before:
+```text
+function count_between(ids, lo, hi):         // ids strictly ascending
+    n = 0
+    for x in ids:
+        if x >= lo and x <= hi: n += 1
+    return n
+```
+After:
+```text
+function count_between(ids, lo, hi):
+    if len(ids) == 0: return 0
+    first = ids[0]
+    last = ids[len(ids) - 1]
+    if last - first + 1 == len(ids):         // no gaps
+        a = max(lo, first)
+        b = min(hi, last)
+        return b - a + 1 if a <= b else 0
+    n = 0
+    for x in ids:
+        if x >= lo and x <= hi: n += 1
+    return n
+// 100-640x over a scan of 4,096 ids, 1.1-2.9x for 16; 1.7x (16) to 5.5x (4,096) over two binary searches
+// with a single gap the shortcut is off: use binary search there, not the scan
+```
+
+## nats-021 — Use exact lookup when the pattern has no wildcard
+
+### Generic form
+Before:
+```text
+function find(subjects, filter):
+    out = []
+    for s in subjects:
+        if match_tokens(filter, s): out.append(s)          // splits both strings at the dots
+    return out
+```
+After:
+```text
+function find(subjects, index, filter):      // index: hash set of the same subjects
+    if filter has no "*" and no ">":
+        return [filter] if index.has(filter) else []
+    out = []
+    for s in subjects:
+        if match_tokens(filter, s): out.append(s)
+    return out
+// literal filters: 6x with 8 subjects, about 950x with 1,000
+// filters with a wildcard pay only the scan for one, a tie (1.0-1.06x)
+```
+
+## nats-024 — Provide existence and count queries that build no result set
+
+### Generic form
+Before:
+```text
+function has_match(items, q): return len(find_all(items, q)) > 0
+function count_matches(items, q): return len(find_all(items, q))
+```
+After:
+```text
+function has_match(items, q):
+    for x in items:
+        if matches(x, q): return true
+    return false
+function count_matches(items, q):
+    n = 0
+    for x in items:
+        if matches(x, q): n += 1
+    return n
+// 1,000 integers. exists: over 300x at 50% matches, 6x at 1%, still 1.7-2x when nothing matches
+// count: 3.4-7.4x, 9-21x with AVX-512, because the loop without a list vectorises
+```
+
+## nats-026 — Iterate live entries, not positions, and remember where the last pass stopped
+
+### Generic form
+Before:
+```text
+function visit_live(live, values, visit):    // live: one bit per position
+    for i in 0..len(values):
+        if ((live[i / 64] >> (i % 64)) & 1) != 0: visit(values[i])
+```
+After:
+```text
+function visit_live(live, values, visit):    // bits at or past len(values) are zero
+    for w in 0..len(live):
+        bits = live[w]
+        while bits != 0:
+            i = w * 64 + count_trailing_zeros(bits)
+            bits &= bits - 1                 // drops the lowest set bit
+            visit(values[i])
+// 65,536 positions: 49-54x with 1% live, 8-12x with 50% at random
+// about a tie (0.94-1.2x) when all are live
+```
+
 ## nats-065 — Allocate only on the path that needs it
 
 ### Opus e17ca256 2014-01-07 · `silk/decode_frame.c` · `silk_decode_frame`
@@ -180,6 +278,30 @@ if( psEnc->sCmn.LBRR_enabled && psEnc->sCmn.speech_activity_Q8 > SILK_FIX_CONST(
     /* ... */
 }
 RESTORE_STACK;
+```
+
+## nats-078 — Pre-split patterns at configuration time; split each input once
+
+### Generic form
+Before:
+```text
+function matching(patterns, key):            // "orders.*.eu.>"
+    out = []
+    for p in patterns:
+        if match(split(p.text, '.'), split(key, '.')): out.append(p)
+    return out
+```
+After:
+```text
+function add_pattern(patterns, text):
+    patterns.append({text, tokens: split(text, '.')})
+function matching(patterns, key):
+    parts = split_into(stack array of 32, key, '.')        // longer keys need a heap fallback
+    out = []
+    for p in patterns:
+        if match(p.tokens, parts): out.append(p)
+    return out
+// 19-20x with 64 patterns, 5-6x with one; half of the gain with one is the missing allocations
 ```
 
 ## nats-094 — Drop modulo and random draws from selection loops when they are not needed

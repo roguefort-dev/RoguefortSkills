@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (22 cards)
+# Before/after examples for tigerbeetle cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -283,6 +283,69 @@ for i in 0..n:
   s = next[s][input[i]]
   if accepting[s]: return true
 return false
+```
+
+## tigerbeetle-023 — Collapse duplicate writes and cancel opposing ones before they are persisted
+
+### Generic form
+Before:
+```text
+function flush(writes, store):               // (key, value) in arrival order
+    for (k, v) in writes: store.persist(k, v)              // record, checksum, index insert
+    writes.clear()
+```
+After:
+```text
+function put(buffer, k, v): buffer[k] = v    // hash map: the last value wins
+function flush(buffer, store):
+    for (k, v) in buffer: store.persist(k, v)
+    buffer.clear()
+// 1,024 writes, about 100 ns per persist: 7x with 16 distinct keys, 1.4x with about 440
+// loses (0.7x) when all keys differ, and when persisting costs no more than the map insert
+// records leave in map order: only where the order between keys does not matter
+```
+
+## tigerbeetle-028 — Hash a key once and carry the fingerprint through every stage
+
+### Generic form
+Before:
+```text
+function lookup(levels, table, key):
+    for f in levels:
+        if f.may_contain(hash(key)): touch(f)
+    return table[hash(key) & 4095]
+```
+After:
+```text
+function lookup(levels, table, key):
+    h = hash(key)
+    for f in levels:
+        if f.may_contain(h): touch(f)
+    return table[h & 4095]
+// byte-wise hash and 6 filters: 2.5x with 8-byte keys, 5.3x with 64-byte keys
+// all consumers must accept the same hash; let each use different bits of it
+```
+
+## tigerbeetle-031 — Keep the common path O(1); compute rarely needed facts on demand
+
+### Generic form
+Before:
+```text
+function on_event(c, i): c.recency.move_to_back(i)         // doubly linked list
+function oldest(c): return c.recency.front()
+```
+After:
+```text
+function on_event(c, i):                     // stamps start at 0, the clock at 1
+    c.stamp[i] = c.clock
+    c.clock += 1
+function oldest(c):
+    best = 0
+    for i in 0..len(c.stamp):
+        if c.stamp[i] < c.stamp[best]: best = i
+    return best
+// 1,024 items: 4.6-4.8x with 4,096 events per search for the oldest
+// loses (0.3x) with 64 events per search, because each search reads every stamp
 ```
 
 ## tigerbeetle-035 — Process whole blocks in tight loops, and emit only full blocks

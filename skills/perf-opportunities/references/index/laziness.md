@@ -1,4 +1,4 @@
-# Lens: laziness (419 techniques)
+# Lens: laziness (410 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-010 | Back up shared pixels only if the neighbour will be modified | An in-place filter keeps original border samples for the next cell.
 - dav1d-012 | Compute the base value inside the final step, not as a separate fill | If a second step overwrites everything the first has written and uses only a scalar from it, let the second step compute that scalar.
 - dolphin-018 | Skip the flush when nothing changed | Periodic or shutdown-time persistence often rewrites data that hasn't changed.
-- dolphin-023 | Cache failures too | If a cache stores only successful results, every request for an input that fails repeats the expensive attempt. (also: mGBA)
+- dolphin-023 | Cache failures too | If a cache stores only successful results, every request for an input that fails repeats the expensive attempt. (also: mGBA, curl)
 - dolphin-035 | Memoize expensive objects by a key of their inputs | When building an object is costly (generated code, parsed metadata, an opened container) and the same inputs keep coming back, key a map on a compact UID of the inputs and reuse the built object. (also: KFR)
 - dolphin-046 | Skip output you won't show, but still parse the stream | When the consumer can't keep up, drop whole frames of output while still processing the side effects that keep the state machine correct.
 - dolphin-053 | Parse a container's index only when someone asks for a file | Opening something to list it often needs only a header.
@@ -46,12 +46,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-170 | Cache derived objects next to the cache entry that produces them | If every cache hit is followed by a second lookup for a derived object, store the derived object in the same entry.
 - dolphin-188 | Schedule events instead of polling every time slice | If a subsystem checks a "something changed?" condition on every scheduler tick, put that work on the scheduler's event queue at the moment the change happens.
 - dolphin-213 | Defer construction until first use | Wrap expensive-to-build members in a lazy holder (value or thunk) that computes on first access. (also: Kafka)
-- dolphin-222 | Dirty flags to skip rescans; periodic instead of per-frame checks | When an expensive overlap search or validation only matters after a specific event, set a flag on that event and skip the search when the flag is clear.
+- dolphin-222 | Dirty flags to skip rescans; periodic instead of per-frame checks | When an expensive overlap search or validation only matters after a specific event, set a flag on that event and skip the search when the flag is clear. (also: Snes9x)
 - dolphin-227 | Derive counters from timestamps instead of ticking them | A counter that advances at a known rate does not need a periodic event to update it. (also: Seastar, melonDS, mGBA)
-- dolphin-238 | Flag a cache stale, and drop it only at the next sync point | Invalidating a cache on every write means you pay to rebuild it again and again, even when nobody reads it in between.
 - dolphin-253 | Read settings once when they change, not on every hot-path call | A settings lookup that takes a lock, searches maps and parses a string is cheap on its own but costly inside a per-tick function. (also: Mesen2)
 - dolphin-255 | Use liveness to skip computing results nobody reads | Side outputs such as carry flags, exact rounding and NaN canonicalization cost extra instructions.
-- dolphin-266 | Re-run a consistency check only after its inputs change | A validation that runs on every operation repeats the same answer until one of its inputs changes.
 - dolphin-278 | Clear coverage bits for fully handled ranges so later calls return early | A per-line "may contain something" bitmap lets invalidation return immediately for lines that are already clean.
 - dolphin-309 | Narrow an over-broad invalidation heuristic | Defensive cache invalidation on loosely related events can cost more than it saves, causing stutter from rebuilding the cache.
 - dolphin-312 | Pass the cheap handle, build the expensive object only on the slow path | If a function's fast path returns early without using a derived descriptor, pass the raw inputs and construct the descriptor only after the early return.
@@ -68,7 +66,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-063 | Use coarse time slices by default and fine ones only when needed | Interleaving two simulations at fine granularity is accurate but costs a context switch each time.
 - duckstation-078 | Defer destroying GPU objects until the frame's fence passes | Destroying a resource that in-flight GPU work may still use requires waiting for the GPU to go idle. (also: Flycast)
 - duckstation-100 | Invalidate caches on rollback instead of discarding them | After a state restore, most cached derived data (compiled code, prepared plans) is probably still valid.
-- duckstation-107 | Mark state dirty only when the value actually changed | Setting a "dirty" flag on every assignment triggers uploads, redraws or notifications even when nothing changed.
 - duckstation-125 | Leave large, rarely changing data out of frequent snapshots | When snapshots are taken every frame, serializing big blobs that almost never change dominates the cost.
 - duckstation-126 | Size auxiliary output to what's displayed, not to the source resolution | Thumbnails and previews only need a fixed small size.
 - duckstation-140 | Materialize a base register on first use, not up front | Preloading a pointer into a reserved register for a whole function costs an instruction on entry, and on register-starved targets it permanently takes a register away.
@@ -149,7 +146,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-015 | Skip saving state for a successor that will not come | Streaming code saves its history after each unit for the benefit of the next.
 - melonds-047 | Store an index, resolve it at the last moment | If you resolve a lookup, such as a palette entry or a string intern, early, then you pay for it on every write, even for values that are later overwritten or hidden.
 - melonds-075 | Don't maintain state nobody observes; reconstruct it on demand | A fast engine doesn't have to mirror every bookkeeping field of the reference model.
-- melonds-105 | Recompute derived state only when its inputs actually change | A setter that always recomputes dependent tables wastes work when callers rewrite the same value or change unrelated bits.
+- melonds-105 | Recompute derived state only when its inputs actually change | A setter that always recomputes dependent tables wastes work when callers rewrite the same value or change unrelated bits. (also: mGBA)
 - melonds-118 | Acquire costly resources only while they are in use | Devices such as microphones, cameras and sensors cost CPU, power and OS attention while open, even when paused.
 - melonds-140 | Decode-once texture cache invalidated by dirty-block bitmaps | Converting textures from a source format on every use wastes work when the source memory rarely changes.
 - melonds-144 | Diff a state snapshot to decide which stages to redo, and batch the unchanged spans | When state can change partway through a stream of work, XOR the current registers against the last snapshot.
@@ -172,7 +169,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-118 | Filter rules when they are installed, not when they are checked | If a rule property decides which events it applies to, use that property when building the per-event lookup lists.
 - mesen2-140 | Don't invalidate a cache that is already empty | At construction or first use, a cache has nothing to invalidate.
 - mesen2-141 | Skip expensive serialization sections the consumer never uses | One serializer may feed several consumers with different needs.
-- mesen2-146 | Advance subsystems lazily, but sync before anyone looks | A component that is advanced only on demand saves work, but its visible state goes stale between catch-ups.
 - mesen2-152 | Render in batches, catching up only when state changes | Don't produce output one step at a time. (also: Snes9x)
 - mesen2-153 | Skip rendering frames that would never be displayed | When the simulation runs faster than the display, as in fast-forward, rendering every frame wastes time on pictures that will be overwritten before anyone sees them. (also: ares, DuckStation)
 - mesen2-159 | Run a subsystem only when a deadline could be crossed | For a component whose output matters only at certain moments, keep a cheap per-tick check of whether any of those moments falls inside the time not yet run.
@@ -194,15 +190,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-070 | Cache "this will never succeed" and stop retrying | Once a poll condition is found to be permanently false, record that fact so the hot path skips the check, instead of redoing expensive rescheduling each time. (also: libuv, NATS)
 - mgba-079 | Bound event frequency by the observation rate, not the simulated rate | If a high-frequency process is only observed at discrete points, schedule one event at the next point where its effect becomes visible.
 - mgba-080 | Classify state as "can't affect output" and short-circuit it | Track a cheap derived flag that says whether a unit's output can change (silent, constant or active).
-- mgba-082 | Compare before storing so unchanged writes don't invalidate anything | A spurious invalidation (cache flush, notification, re-render) usually costs far more than one comparison. (also: PostgreSQL, Snes9x, PPSSPP)
-- mgba-083 | Set a dirty flag on write and rebuild derived data on read | When a derived table depends on inputs that change more often than the table is consumed, don't rebuild it on every change. (also: Flycast, Snes9x, DuckStation, KFR, Redis, PPSSPP)
+- mgba-082 | Compare before storing so unchanged writes don't invalidate anything | A spurious invalidation (cache flush, notification, re-render) usually costs far more than one comparison. (also: PostgreSQL, Snes9x, PPSSPP, DuckStation)
+- mgba-083 | Set a dirty flag on write and rebuild derived data on read | When a derived table depends on inputs that change more often than the table is consumed, don't rebuild it on every change. (also: Flycast, Snes9x, DuckStation, KFR, Redis, PPSSPP, Dolphin)
 - mgba-086 | Don't draw what an opaque layer will cover | Before rendering a lower layer, subtract the regions an opaque upper layer will overwrite.
 - mgba-089 | Bypass generic dispatch when the target is known | A hot internal path that always hits the same sink shouldn't go through a polymorphic, decode-everything entry point.
 - mgba-104 | Coalesce UI mutations into the paint pass; remove items in bulk or from the end | Updating a widget per item triggers layout and paint per item.
 - mgba-108 | Cache a value at the coarse boundary it actually changes on | If an inner loop keeps recomputing something that only changes at a coarser boundary (every 8 rows, every page, every line), compute it once per boundary.
 - mgba-123 | Upload only dirty blocks, merge adjacent ones, and ignore what nobody reads | Track dirty data in blocks. Join adjacent dirty blocks into one transfer, and skip dirty data that no consumer will use this frame.
 - mgba-132 | Reduce high-rate events to a statistic at the consumer's rate | Don't forward every high-frequency event across a boundary.
-- mgba-133 | Recompute derived configuration only when its inputs change | Viewport maths, texture reallocation and similar derived configuration belong in change handlers, not in the per-frame path.
 - mgba-134 | Delay expensive transfers until the data is consumed | Let newer data replace pending data, and do the expensive upload only at the moment of use.
 - mgba-145 | Recompute only what the trigger touched, and exit early when nothing changed | Limit a lazy update to the part of the state the event actually affects, by passing a mask of affected parts.
 - mgba-147 | Reschedule only if the scan found something | If a frequent hook scans for work and then recomputes a schedule, have the scan record whether it found anything.
@@ -225,7 +220,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-019 | Offer a cheap summary call next to the expensive full state | Split state queries into an O(1) summary (counters, bounds) and a detailed version that builds lists.
 - nats-020 | Derive values arithmetically from invariants instead of tracking or scanning | When a quantity follows from known invariants, compute it.
 - nats-021 | Use exact lookup when the pattern has no wildcard | Check once whether a filter contains wildcards.
-- nats-024 | Provide existence and count queries that build no result set | Many callers of a matcher only need "any match?" or "how many?".
+- nats-024 | Provide existence and count queries that build no result set | Many callers of a matcher only need "any match?" or "how many?". (also: RocksDB, PostgreSQL)
 - nats-025 | Let hints go stale and correct them when a lookup finds them wrong | Keeping a hint exact on every delete (such as "first block containing key X") can be expensive.
 - nats-026 | Iterate live entries, not positions, and remember where the last pass stopped | On sparse data, use a "next live entry" primitive that skips deleted ranges inside the store instead of probing every position.
 - nats-028 | Defer or skip building auxiliary structures until something needs them | Indexes, dedupe maps, checksums and recovery state that only some workloads use should be built on first use, or not at all when configuration makes them pointless.
@@ -290,10 +285,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-022 | Keep a pending-work counter to skip empty scans | If a check runs constantly but rarely finds anything (every scheduler tick scanning all threads for callbacks), keep a global count of pending items, updated on enqueue and dequeue. (also: mimalloc)
 - ppsspp-029 | Throttle periodic housekeeping | Scanning a cache for stale entries every frame costs more than the memory it frees.
 - ppsspp-034 | Accumulate invalidations and apply them on switch, not by broadcast | Propagating every change to all consumers right away costs O(consumers) per change.
-- ppsspp-048 | Keep a “nothing to do” flag so cleanup can return early | When a cleanup pass (flush, write-back, sync) has to scan a whole structure but is usually a no-op, set a boolean whenever something is actually used and check it before scanning.
 - ppsspp-061 | Don't throw away caches when they are still valid | Derived caches (compiled code, uploaded textures, shaders) are expensive to rebuild. (also: melonDS)
 - ppsspp-067 | Intersect dirty bits with an “applicable” mask computed once | When an update routine tests many dirty flags and then checks whether each target exists, precompute a bitmask of the targets that exist when the object is created.
-- ppsspp-080 | Store raw inputs and derive values only when consumed | If a frequently written parameter is converted eagerly on every write but read much less often, store the raw value and set a dirty bit.
 - ppsspp-081 | Hoist per-call setup out of per-element functions | If a function called per pixel or per element recomputes values that are fixed for the whole operation (base pointers, strides, format info), compute them once in the caller and pass them in.
 - ppsspp-094 | Dirty bits gate expensive state derivation | Give each group of inputs a dirty bit. Rebuild derived objects (keys, pipelines, uniforms) only when a relevant bit is set, and clear the bits afterwards. Most frames change little, so hash lookups and…
 - ppsspp-107 | Memoize expensive external queries | Font measurement, filesystem probes and name lookups often return the same answer for the same input.
@@ -343,7 +336,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble)
 - rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload.
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2)
-- rocksdb-049 | Stop at the first hit, or once a threshold is reached | If the question is "is there any overlap?" or "are there at least N?", test candidates one at a time and stop as soon as the answer is known, instead of building a full combined view or counting everything. (also: NATS, PostgreSQL)
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it.
 - seastar-031 | Pay nothing for features that are off or data that is empty | Gate setup, allocation and serialization on whether the feature is configured, and on whether the data has ever been populated. (also: PCSX2, mGBA)
 - seastar-033 | Drop work that has already expired before doing it | Keep queued work in an explicit queue that you control, and discard items whose deadline has passed instead of sending or processing them.
@@ -355,7 +347,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-013 | Skip at the coarsest framing available | When a whole record can be skipped and records are framed by a delimiter, find the next delimiter with a fast byte search and locate it in the index by galloping search, instead of walking the record's…
 - simdjson-014 | Count by skipping, rewind, then fill a pre-sized container | When the destination needs its size up front, count the children by skipping over them without decoding, reset to the start, and allocate exactly once. (also: Filament)
 - snes9x-007 | Rebuild derived data at the writer, not with a check in the reader | A "needs rebuild" flag checked inside a hot loop costs a test on every iteration, but the input changes only rarely.
-- snes9x-008 | Track a dirty flag so an expensive rebuild runs only after a real change | If a commit point triggers a costly recomputation, record whether any input actually changed since the last commit.
 - snes9x-021 | Remember applied state so per-frame code can skip redundant updates | Per-frame code that compares wanted state with "current" state only saves work if "current" is actually updated after each change.
 - snes9x-061 | Don't redraw the whole frame on expose events | Window systems send expose/draw signals for many reasons, and with a GPU swap chain the last frame is usually still valid.
 - snes9x-067 | Read only the section of a file that you need | If a container format stores tagged blocks, a viewer that needs one block can skip the others by reading their length headers and seeking past them.

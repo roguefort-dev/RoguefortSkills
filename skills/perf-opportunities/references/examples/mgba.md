@@ -1,7 +1,29 @@
-# Before/after examples for mgba cards (37 cards)
+# Before/after examples for mgba cards (45 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
+
+## mgba-003 — Cache a direct pointer to the current partition
+
+### Generic form
+Before:
+```text
+function load(m, addr):
+    region = select_region(m, addr >> 24)    // a switch over 8 regions
+    return region.data[addr & (region.size - 1)]           // sizes are powers of two
+```
+After:
+```text
+function load(m, addr):
+    if (addr >> 24) != m.active_id:          // starts as an id that no address has
+        m.active_id = addr >> 24
+        region = select_region(m, m.active_id)
+        m.active_data = region.data
+        m.active_mask = region.size - 1
+    return m.active_data[addr & m.active_mask]
+// 3-4.5x when 90 to 99.9% of the accesses stay in the region of the last one
+// about a tie (1.0-1.1x) at random; remapping a region must reset active_id
+```
 
 ## mgba-005 — Schedule by next deadline instead of ticking everything
 
@@ -95,6 +117,34 @@ write_level(l):
 draw():
     for p in pixels: out[p] = ready[index[p]]
 // loses when entries are written more often than they are read
+```
+
+## mgba-018 — Rebuild lazily on read with a dirty flag, then cull early
+
+### Generic form
+Before:
+```text
+function draw_line(sprites, y):              // 128 packed sprites
+    for s in sprites:
+        d = decode(s)
+        if d.enabled and y >= d.top and y < d.bottom: draw(d)
+```
+After:
+```text
+function write(m, i, v):
+    m.sprites[i] = v
+    m.stale = true
+function draw_line(m, y):
+    if m.stale:
+        m.list = []
+        for s in m.sprites:
+            d = decode(s)
+            if d.enabled: m.list.append(d)
+        m.stale = false
+    for d in m.list:
+        if y >= d.top and y < d.bottom: draw(d)
+// 1.7-2.4x when all writes come before the 160 lines of a frame, whether 1 or 128 of them
+// loses (0.26-0.43x) when a write falls between every two lines
 ```
 
 ## mgba-019 — Step linear functions by their delta (strength reduction)
@@ -238,6 +288,33 @@ each step:
     fire(i); deadline[i] = now + period(i)
 ```
 
+## mgba-080 — Classify state as "can't affect output" and short-circuit it
+
+### Generic form
+Before:
+```text
+function mix(channels, out):                 // out = 256 samples, cleared before
+    for c in channels:
+        for i in 0..256:
+            c.phase += c.step                // wrapping 32-bit
+            if (c.phase & 0x8000) != 0: out[i] += c.volume
+            else: out[i] -= c.volume
+```
+After:
+```text
+function mix(channels, out):
+    for c in channels:
+        if c.volume == 0:
+            c.phase += c.step * 256          // the part that must go on, in closed form
+            continue
+        for i in 0..256:
+            c.phase += c.step
+            if (c.phase & 0x8000) != 0: out[i] += c.volume
+            else: out[i] -= c.volume
+// 8 channels: 3.6-8.5x when all are silent, 2-3x when 6 are, a tie when none is
+// test per block, not per sample: a list of audible channels walked for each sample ran at 0.1-0.4x
+```
+
 ## mgba-082 — Compare before storing so unchanged writes don't invalidate anything
 
 ### Generic form
@@ -298,6 +375,24 @@ first = 0 if x0 >= 0 else ceilDiv(-x0, a)
 last  = 0 if x0 >= width else min(n, ceilDiv(width - x0, a))
 for k in first..last:       # empty when first >= last
     use(k, x0 + k*a)        # no range test left
+```
+
+## mgba-086 — Don't draw what an opaque layer will cover
+
+### Generic form
+Before:
+```text
+function draw_line(back, front, width):      // front is opaque and covers x < front.width
+    for x in 0..width: out[x] = shade(back[x])
+    for x in 0..front.width: out[x] = front.pixel[x]
+```
+After:
+```text
+function draw_line(back, front, width):      // front.width <= width
+    for x in front.width..width: out[x] = shade(back[x])
+    for x in 0..front.width: out[x] = front.pixel[x]
+// 1.6x when half of the line is covered, 2.3-2.5x at 90%, a tie at 0%
+// the saving is the cost of shade: small here because the compiler vectorises it
 ```
 
 ## mgba-090 — Write overflow checks in a form the compiler maps to the carry flag
@@ -417,6 +512,31 @@ resamp2 resamp2_recreate(resamp2 _q, unsigned int _m, float _fc, float _As)
     }
     return _q;
 }
+```
+
+## mgba-108 — Cache a value at the coarse boundary it actually changes on
+
+### Generic form
+Before:
+```text
+function draw_line(map_row, tiles, y, scroll):             // 256 pixels, tiles are 8 wide
+    for x in 0..256:
+        px = (x + scroll) & 255
+        row = tiles[map_row[px >> 3]].row[y & 7]           // two loads for every pixel
+        out[x] = (row >> ((px & 7) * 8)) & 255
+```
+After:
+```text
+function draw_line(map_row, tiles, y, scroll):
+    column = none
+    for x in 0..256:
+        px = (x + scroll) & 255
+        if (px >> 3) != column:
+            column = px >> 3
+            row = tiles[map_row[column]].row[y & 7]
+        out[x] = (row >> ((px & 7) * 8)) & 255
+// 1.4-1.5x with the tables in cache; more when the fetch needs a bank lookup or a decode
+// loses its point when the value changes at almost every step: the test then comes on top
 ```
 
 ## mgba-111 — Overwrite the whole word instead of updating packed fields
@@ -607,6 +727,29 @@ static inline kiss_fft_cpx C_MUL_fun(kiss_fft_cpx a, kiss_twiddle_cpx b) {
     m.i = __builtin_mips_extr_w(acc2, 15);
     return m;
 }
+```
+
+## mgba-145 — Recompute only what the trigger touched, and exit early when nothing changed
+
+### Generic form
+Before:
+```text
+function update(c, now):                     // four channels
+    for i in 0..4:
+        steps = (now - c.last[i]) / c.period[i]
+        c.count[i] += steps
+        c.last[i] += steps * c.period[i]
+```
+After:
+```text
+function update(c, now):
+    for i in 0..4:
+        if now - c.last[i] < c.period[i]: continue         // nothing happened yet
+        steps = (now - c.last[i]) / c.period[i]
+        c.count[i] += steps
+        c.last[i] += steps * c.period[i]
+// 3.2x when 95% of the calls find nothing to do, 1.1x at 50%
+// loses (0.58x) when every call has something to do: one more branch per channel
 ```
 
 ## mgba-146 — Accumulate raw counts in the loop and scale once at the end
@@ -802,6 +945,53 @@ init(width)                                   // once per thread
     scratch = aligned_alloc(64, max(filter_bytes(width), measure_bytes(width)))
 filter_row(width):  run_filter(scratch)
 measure_row(width): run_measure(scratch)
+```
+
+## mgba-227 — Track dirty output units and snapshot their inputs
+
+### Generic form
+Before:
+```text
+function draw_frame(lines, source, out):
+    for y in 0..len(lines):
+        draw_line(out[y], source[y], lines[y].registers)
+```
+After:
+```text
+function draw_frame(lines, source, out):
+    for y in 0..len(lines):
+        r = lines[y].registers               // everything the line depends on, by value
+        if lines[y].source_dirty or r != lines[y].drawn_with:
+            lines[y].drawn_with = r          // starts as a value that never occurs
+            lines[y].source_dirty = false
+            draw_line(out[y], source[y], r)
+// 128 lines of 240 pixels: 6-14x when nothing changes, 3.5-4.3x when 10% of the lines change
+// loses (0.86-0.89x) when every line changes; out must survive from frame to frame
+```
+
+## mgba-228 — Keep a compacted active subset, rebuilt only on mutation
+
+### Generic form
+Before:
+```text
+function per_frame(slots, frame):            // 64-byte slots, most of them off
+    s = 0
+    for x in slots:
+        if x.on: s += x.a * 3 + x.b + frame
+    return s
+```
+After:
+```text
+function on_slots_changed(m):
+    m.active = []
+    for x in m.slots:
+        if x.on: m.active.append(x.a * 3 + x.b)            // derived value, stored densely
+function per_frame(m, frame):
+    s = 0
+    for v in m.active: s += v + frame
+    return s
+// 64 passes per rebuild: 34-37x with 16 of 1,024 slots on, 2-2.4x with 2 of 16
+// 4-7.5x even with all of them on, from the dense layout; the gain shrinks with fewer passes per rebuild
 ```
 
 ## mgba-230 — Pack sort key and payload into one word; generate one inner loop per mode

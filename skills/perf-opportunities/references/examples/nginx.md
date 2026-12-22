@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (24 cards)
+# Before/after examples for nginx cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -249,6 +249,49 @@ on_more_data(buffer):
   return NOT_FOUND
 ```
 
+## nginx-022 — Amortize cleanup: expire a few entries per operation, and only when space is needed
+
+### Generic form
+Before:
+```text
+function insert(q, now, e):                  // entries live for q.ttl
+    remove every x of q with x.time + q.ttl <= now         // looks at all entries
+    q.append({time: now, e})
+```
+After:
+```text
+function insert(q, now, e):                  // q is in time order: the oldest is at the front
+    for i in 0..2:                           // two per insert: a backlog shrinks
+        if len(q) > 0 and q.front().time + q.ttl <= now: q.pop_front()
+        else: break
+    q.append({time: now, e})
+// 8-14x with 64 live entries, 570-670x with 4,096
+// readers must check the age themselves: expired entries can remain, and all do when inserts stop
+```
+
+## nginx-028 — Ignore small deadline changes: re-arm a timer only when it moves past a tolerance
+
+### Generic form
+Before:
+```text
+function on_activity(t, conn, now, timeout):               // ordered set of (deadline, connection)
+    d = now + timeout
+    t.remove((conn.deadline, conn))
+    t.insert((d, conn))
+    conn.deadline = d
+```
+After:
+```text
+function on_activity(t, conn, now, timeout):
+    d = now + timeout
+    if d >= conn.deadline and d - conn.deadline < 300: return    // milliseconds
+    t.remove((conn.deadline, conn))
+    t.insert((d, conn))
+    conn.deadline = d
+// 100 timers: 3.9-4.1x when a connection is active about every 100 ms, 1.3x at 1 s, a tie when gaps are far longer
+// a connection may time out up to 300 ms early
+```
+
 ## nginx-032 — Do not recompute what another layer already computes
 
 ### Generic form
@@ -261,6 +304,28 @@ After:
 ```text
 data = library.decode(block, skipDigest)   # the caller owns the digest
 digest = hash(digest, data)
+```
+
+## nginx-033 — Overwrite an existing entry instead of tombstoning it and appending a new one
+
+### Generic form
+Before:
+```text
+function set(list, key, value):
+    for e in list:
+        if e.live and e.key == key: e.live = false
+    list.append({key, value, live: true})
+```
+After:
+```text
+function set(list, key, value):              // at most one live entry per key
+    for e in list:
+        if e.live and e.key == key:
+            e.value = value
+            return
+    list.append({key, value, live: true})
+// replaces followed by 4 walks: 2-2.2x (8 replaces) and 7-8x (64) on a list of 8, 1.5-3.2x on a list of 64
+// the entry keeps its old place in the order, and a reader that holds the entry sees the new value
 ```
 
 ## nginx-039 — Use the free low bits of aligned pointers as tags
@@ -447,6 +512,33 @@ function add(chain, at, n):
     chain.append({at: at, len: n})
 // 42x for 2,000 adjoining pieces, and one descriptor instead of 2,000 for the later write
 // check any limit on the length of one descriptor, and that both pieces share one owner
+```
+
+## nginx-074 — Admit entries only after repeated use, and keep useless entries out
+
+### Generic form
+Before:
+```text
+function get(c, key):
+    e = c.lookup(key)
+    if e is present: return e
+    v = fetch(key)
+    c.insert(key, v)                         // evicts something
+    return v
+```
+After:
+```text
+function get(c, key):
+    e = c.lookup(key)
+    if e is present: return e
+    v = fetch(key)
+    slot = hash(key) & 0xFFFF
+    if c.seen[slot] == 0: c.seen[slot] = 1   // first sighting: remember it, do not store it
+    else: c.insert(key, v)
+    return v
+// 256 entries, 200 hot keys, 60% of the requests for one-time keys: fetches fall from 16,248 to 12,672, 1.3x
+// loses (0.68x) without one-time keys: each hot key is fetched twice (400 instead of 200)
+// clear seen now and then: once most slots are set, everything is admitted (4,096 slots gained 1.05x)
 ```
 
 ## nginx-089 — Put the common case first, and measure what "common" really is

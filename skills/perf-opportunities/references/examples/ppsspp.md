@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (52 cards)
+# Before/after examples for ppsspp cards (58 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -86,6 +86,32 @@ steps = [ { fn: STEP[a.type][a.normalized][a.count], a.offset, a.slot } for a in
 for v in vertices:
     for s in steps: s.fn(src + s.offset, v + s.slot)
 // loses for a few vertices (cache lookup) and against inlined, predictable format tests
+```
+
+## ppsspp-010 — Back off revalidation for items that keep proving stable
+
+### Generic form
+Before:
+```text
+function check(items, frame):                // every frame
+    for e in items:
+        h = hash(e.source)                   // 4 KB
+        if h != e.hash: rebuild(e, h)
+```
+After:
+```text
+function check(items, frame):                // e.next = 0, e.interval = 1 at first
+    for e in items:
+        if frame < e.next: continue
+        h = hash(e.source)
+        if h != e.hash:
+            rebuild(e, h)
+            e.interval = 1
+        else:
+            e.interval = min(e.interval * 2, 16)
+        e.next = frame + e.interval
+// 64 items over 64 frames: 8x when nothing changes, 2.5x when 30% of the items change on every frame
+// a stable item that changes is noticed up to 16 frames late: only for content where that is acceptable
 ```
 
 ## ppsspp-021 — For small collections, a linear vector beats a tree map
@@ -176,6 +202,31 @@ else:
     for ch in remaining channels:
         for i in 0..n: mix[i] += ch[i]
 // largest gain with one or two channels; close to nothing with eight
+```
+
+## ppsspp-034 — Accumulate invalidations and apply them on switch, not by broadcast
+
+### Generic form
+Before:
+```text
+function change(m, bit):                     // every change goes to all consumers
+    for i in 0..len(m.dirty): m.dirty[i] |= bit
+function switch_to(m, i): m.active = i
+```
+After:
+```text
+function change(m, bit):
+    m.dirty[m.active] |= bit
+    m.pending |= bit                         // what the others have not been told yet
+function switch_to(m, i):
+    if i == m.active: return
+    for k in 0..len(m.dirty):
+        if k != m.active: m.dirty[k] |= m.pending
+    m.pending = 0
+    m.active = i
+// 16 consumers: 5.5-5.9x with 100 changes per switch, 1.8-2x with 4; 2 consumers 1.2-1.4x with 100
+// loses (0.7-0.9x) with a switch at every change
+// anything that reads the mask of an inactive consumer must OR in pending
 ```
 
 ## ppsspp-035 — Normalize cache keys so irrelevant bits don't create variants
@@ -570,6 +621,48 @@ function decode(levels, T, op):
 // if all levels together use about 12 bits, one flat table was 1.7-4.6x faster than nested ones
 ```
 
+## ppsspp-067 — Intersect dirty bits with an “applicable” mask computed once
+
+### Generic form
+Before:
+```text
+function update(dirty, exists, apply):       // 32 targets
+    for i in 0..32:
+        if ((dirty >> i) & 1) != 0 and ((exists >> i) & 1) != 0: apply(i)
+```
+After:
+```text
+function update(dirty, exists_mask, apply):  // exists_mask is built when the object is created
+    m = dirty & exists_mask
+    while m != 0:                            // zero returns at once
+        apply(count_trailing_zeros(m))
+        m &= m - 1
+// 4 of 32 targets exist: 40-44x at 10% dirty bits, 7.6-7.8x at 100%
+// all exist: 7-10x at 10%, 1.0-1.3x at 100%
+// an AND followed by the same 32-step loop ran at 0.5-0.9x when most targets exist: walk the set bits
+```
+
+## ppsspp-081 — Hoist per-call setup out of per-element functions
+
+### Generic form
+Before:
+```text
+function put_pixel(reg, x, y, c):
+    f = decode_target(reg)                   // base, stride and format from three registers
+    a = f.base + y * f.stride + x * 2
+    store_pixel(a, f.format, c)
+function fill_span(reg, y, colors):
+    for x in 0..len(colors): put_pixel(reg, x, y, colors[x])
+```
+After:
+```text
+function fill_span(f, y, colors):            // f = decode_target(reg), once per draw
+    row = f.base + y * f.stride
+    for x in 0..len(colors): store_pixel(row + x * 2, f.format, colors[x])
+// 2.8-3.3x for spans of 4 to 512 pixels when decode_target is a call that is not inlined
+// if everything is inlined the compiler may hoist it already: check before rewriting
+```
+
 ## ppsspp-082 — Bind SIMD variants at compile time where you can, at runtime where you must
 
 ### Generic form
@@ -916,6 +1009,31 @@ function step(s, found):
 // only when old items never need another look because of the new ones
 ```
 
+## ppsspp-169 — Generate repeating integer patterns with vector adds
+
+### Generic form
+Before:
+```text
+function quad_indices(n, base, out):         // 16-bit, two triangles per quad
+    for i in 0..n:
+        b = base + 4 * i
+        out[6 * i .. 6 * i + 6] = [b, b + 1, b + 2, b + 2, b + 1, b + 3]
+```
+After:
+```text
+PATTERN = the 24 indices of quads 0 to 3 with base 0       // constant, three vectors of 8 lanes
+function quad_indices(n, base, out):
+    v0, v1, v2 = the vectors of PATTERN, each + base
+    i = 0
+    while i + 4 <= n:
+        store v0, v1, v2 at out[6 * i], out[6 * i + 8], out[6 * i + 16]
+        v0, v1, v2 += 16
+        i += 4
+    finish quads i..n one at a time as before
+// 4,096 quads: 3.2x, 1.3x where the compiler vectorises the plain loop with 512-bit registers
+// loses (0.1-0.3x) for 1 to 7 quads when PATTERN is built per call: use a constant, or the plain loop
+```
+
 ## ppsspp-170 — Overshoot the end instead of writing a scalar tail
 
 ### Generic form
@@ -979,6 +1097,35 @@ function split(list, n, at):         // n.start < at < end of n
     return
 // 64-68x with 100 ranges, over 10,000x with 20,000
 // merging must redirect the slices that pointed to the removed range
+```
+
+## ppsspp-183 — Derive state once per state change, not once per item
+
+### Generic form
+Before:
+```text
+function shade(v, reg):                      // called per vertex
+    fog = (reg[1] & 255) / 255.0
+    light = ((reg[1] >> 8) & 255) / 255.0
+    bias = (reg[2] & 0xFFFF) / ((reg[2] >> 16) + 1.0)
+    out = v[0] * fog + v[1] * light + bias
+    if (reg[0] & 1) != 0: out += v[2]
+    if ((reg[3] >> 4) & 3) == 3: out *= v[3]
+    return out
+```
+After:
+```text
+function begin_batch(reg):
+    return {fog: (reg[1] & 255) / 255.0, light: ((reg[1] >> 8) & 255) / 255.0,
+            bias: (reg[2] & 0xFFFF) / ((reg[2] >> 16) + 1.0),
+            add: (reg[0] & 1) != 0, scale: ((reg[3] >> 4) & 3) == 3}
+function shade(v, s):
+    out = v[0] * s.fog + v[1] * s.light + s.bias
+    if s.add: out += v[2]
+    if s.scale: out *= v[3]
+    return out
+// 3-4x for batches of 16 to 1,024 vertices (1.7-1.8x with AVX-512); about a tie (0.86-1.2x) for one vertex
+// a register write in the middle of a batch must start a new batch
 ```
 
 ## ppsspp-186 — Bit-deposit and extract instructions for format conversion, gated by vendor
@@ -1181,6 +1328,27 @@ for y in box rows:
 ```
 
 ## ppsspp-240 — Vectorize across independent items, not within one
+
+### Generic form
+Before:
+```text
+function normalize_all(v):                   // v[i] = {x, y, z}
+    for p in v:
+        k = 1.0 / sqrt(p.x * p.x + p.y * p.y + p.z * p.z)
+        p.x *= k
+        p.y *= k
+        p.z *= k
+```
+After:
+```text
+function normalize_all(x, y, z):             // three arrays, one item per lane
+    for i in 0..len(x) step 4:               // the compiler does this alone; tail one at a time
+        a, b, c = load 4 lanes from x, y, z at i
+        k = 1.0 / sqrt(a * a + b * b + c * c)
+        store a * k, b * k, c * k at x[i], y[i], z[i]
+// 1,024 vectors: 1.3-1.7x; 4 vectors: 1.1-1.4x
+// needs the data to be stored that way already; the cost of converting was not measured
+```
 
 ### Opus 735c4070 2023-11-17 · `silk/x86/NSQ_del_dec_avx2.c` · `silk_noise_shape_quantizer_del_dec_avx2`
 Signal: A per-sample loop that iterates over a small fixed number of independent candidate states, each running identical fixed-point filter arithmetic on its own copy of the state.

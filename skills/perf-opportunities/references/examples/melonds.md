@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (38 cards)
+# Before/after examples for melonds cards (41 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -369,6 +369,29 @@ function must_stop(flags):           // flags: the 4 bytes
 // 3x
 ```
 
+## melonds-047 — Store an index, resolve it at the last moment
+
+### Generic form
+Before:
+```text
+function compose(layers, width, palette):    // 0 = transparent
+    for layer in layers:                     // back to front
+        for x in 0..width:
+            i = layer.index[x]
+            if i != 0: out[x] = expand(palette[layer.base + i])
+```
+After:
+```text
+function compose(layers, width, palette):
+    for layer in layers:
+        for x in 0..width:
+            i = layer.index[x]
+            if i != 0: key[x] = layer.base + i             // key starts as the backdrop entry
+    for x in 0..width: out[x] = expand(palette[key[x]])
+// expand = second table plus channel scaling, opaque layers: 1.9-2x with 4 layers, 2.7-2.8x with 8
+// a tie with one layer; loses (0.76-0.95x, 1 to 4 layers) when resolving is a single table read
+```
+
 ## melonds-050 — Swap buffer pointers instead of copying buffers
 
 ### Opus 44c63350 2008-03-25 · `libcelt/vq.c` · `alg_quant`
@@ -627,6 +650,25 @@ draw<WRITE>(dst, src, n):                    // compile-time function parameter
     for i in 0..n: WRITE(dst, i, src[i])
 if mode == A: draw<write_a>(dst, src, n)     // one branch per batch
 else:         draw<write_b>(dst, src, n)
+```
+
+## melonds-105 — Recompute derived state only when its inputs actually change
+
+### Generic form
+Before:
+```text
+function write(c, v):
+    c.reg = v
+    rebuild_table(c, v)                      // uses only bits 8..=11 of v
+```
+After:
+```text
+function write(c, v):                        // the table must be built once for the initial reg
+    changed = c.reg ^ v
+    c.reg = v
+    if (changed & 0xF00) != 0: rebuild_table(c, v)
+// 256-entry table: 5-16x when those bits never change, 3.7-4.9x when they may change in 10% of the writes
+// a tie (1.05x) when almost every write changes them
 ```
 
 ## melonds-108 — Precompute fixed-point weight tables for interpolation
@@ -901,6 +943,31 @@ while now < end:
     for each set bit i in active_mask:
         if time[i] == now: fire(i)
 // for a small fixed set of events; loses when events come every few ticks
+```
+
+## melonds-172 — Keep a flattened copy of banked memory, rebuilt only for dirty blocks
+
+### Generic form
+Before:
+```text
+function read(m, addr):                      // 16 banks of 4 KB, remappable
+    return m.bank[m.map[addr >> 12]][addr & 4095]
+function write(m, addr, v): m.bank[m.map[addr >> 12]][addr & 4095] = v
+```
+After:
+```text
+function write(m, addr, v):
+    m.bank[m.map[addr >> 12]][addr & 4095] = v
+    set_bit(m.dirty, addr / 512)
+function begin_frame(m):                     // all bits start set; remapping a bank sets its 8
+    for each set bit b in m.dirty:
+        clear_bit(m.dirty, b)
+        a = b * 512
+        m.flat[a .. a + 512] = m.bank[m.map[a >> 12]][a & 4095 .. (a & 4095) + 512]
+function read(m, addr): return m.flat[addr]
+// 32,768 random reads per frame: 2.1-2.4x with 0 or 16 writes, 1.5-1.7x with 4,096
+// readers see writes only after the next begin_frame; the flat copy doubles the memory
+// a bank mapped at two places needs the bits of both places set on a write
 ```
 
 ## melonds-173 — Snapshot decoder state at the loop point to make looping free

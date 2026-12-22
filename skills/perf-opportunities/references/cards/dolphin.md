@@ -1,4 +1,4 @@
-# Dolphin — technique cards (258)
+# Dolphin — technique cards (256)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dolphin-NNN " dolphin.md
 
@@ -107,12 +107,12 @@ Watch out: —
 Seen in Dolphin: `TextureMngr::Load` (GL) and `TextureCache::Load` (D3D) check `width == entry.w && height == entry.h && format == entry.fmt`. On a match they rebind the existing texture and skip `glGenTextures`/`CreateTexture`, and D3D uses `ReplaceTexture2D` to upload. In the OpenCL decoder, a fresh `clCreateBuffer(CL_MEM_COPY_HOST_PTR)` per texture became two 4 MB buffers created at init and filled with `clEnqueueWriteBuffer`. The commit reports "a visible performance boost". f3eda7d85a 2008-12 “GL: Don't create a new texture every time the contents of one is updated.” · 7a8f6bdd6d 2009-09 “texture replace instead of destroy/create when possible” · 540f59ef07 2009-10 “OpenCL: More formats … Optimized the buffer creation.” • Also seen in DuckStation (duckstation-113): The software renderer called `g_host_display->SetDisplayPixels(...)` every frame. `GPU_SW::GetDisplayTexture(w,h,fmt)` now caches a texture created with the streaming flag, writes into it via `BeginUpdate`/`EndUpdate`, and recreates it only when the size or format changes. A related change stopped switching to the software renderer from requesting a new GL context when a GLES context was already active. 0b3461338 2022-09 “HostDisplay: Use streaming for sw renderer display” · 8f39ad355 2022-10 “GPU/OpenGL: Don't recreate context on sw switch when using GLES”
 
 ### dolphin-023 — Cache failures too
-Lens: laziness · Source: Dolphin · Also: mGBA
+Lens: laziness · Source: Dolphin · Also: mGBA, curl
 Principle: If a cache stores only successful results, every request for an input that fails repeats the expensive attempt. Store the failure as a cache entry, for example a null value. Later lookups then fail quickly instead of recompiling, refetching or re-resolving.
 Why it is faster: —
 Applies elsewhere: DNS negative caching (NXDOMAIN TTL), HTTP caching of 404s, memoizing "not found" in a module resolver.
-Watch out: —
-Seen in Dolphin: D3D `PixelShaderCache::SetShader`/`VertexShaderCache::SetShader` now insert a `PSCacheEntry` even when compilation returned null. A cache hit with `entry.shader == NULL` returns false right away, so a bad shader is no longer "re-generated / re-compiled again, and again". 47a16da49a 2009-09 “Some shader manager changes, to avoid a shader be re-generated / re-compiled again, and again, if it is failed at the first time.” • Also seen in mGBA (mgba-170): The save-state menu re-decoded the PNG screenshot on every redraw. Its validity is now tagged `SCREENSHOT_VALID` or `SCREENSHOT_INVALID` and the buffer is reused. c6aa7c667 2021-06 “mGUI: Cache save state screenshot validity”
+Watch out: Measured: when every failing key is new, storing failures ran at 0.88x. Keep failures for less time than successes, and do not cache transient errors such as timeouts.
+Seen in Dolphin: D3D `PixelShaderCache::SetShader`/`VertexShaderCache::SetShader` now insert a `PSCacheEntry` even when compilation returned null. A cache hit with `entry.shader == NULL` returns false right away, so a bad shader is no longer "re-generated / re-compiled again, and again". 47a16da49a 2009-09 “Some shader manager changes, to avoid a shader be re-generated / re-compiled again, and again, if it is failed at the first time.” • Also seen in mGBA (mgba-170): The save-state menu re-decoded the PNG screenshot on every redraw. Its validity is now tagged `SCREENSHOT_VALID` or `SCREENSHOT_INVALID` and the buffer is reused. c6aa7c667 2021-06 “mGUI: Cache save state screenshot validity” • Also seen in curl (curl-081): df2b4ccc22 2025-08-04 DNS entries with no address are cached for half the normal lifetime, for "N URLs in quick succession that all use the same non-resolving hostname"; a862920246 stopped storing a negative entry when the failure was out-of-memory.
 
 ### dolphin-024 — Specialize generated code and leave out identity operations
 Lens: compiler-build · Source: Dolphin
@@ -959,7 +959,7 @@ Lens: simd · Source: Dolphin · Also: ares
 Principle: A single `PSHUFB` with a precomputed control mask can byte-swap, reorder, and place narrow fields in the high bytes of 32-bit lanes all at once. An arithmetic right shift then sign-extends. Index the masks by (format, count) so one code path covers every integer width.
 Why it is faster: —
 Applies elsewhere: endian conversion of packed arrays, unpacking RGB24 to RGBA32, base64 and UTF-8 SIMD codecs, and network-order field extraction.
-Watch out: —
+Watch out: Measured: for 4,096 values, 128-bit shuffles ran at 0.44x of the plain loop compiled for 512-bit vectors.
 Seen in Dolphin: An earlier commit added SSE paths in `VertexLoader_Position/TextCoord/Normal.cpp` for more formats, with the scale factors duplicated into aligned `posScale[4]` and `tcScale[8][2]` so that one `MULPS` handles all components. The commit reports “~35-45% faster NFS:HP2.” The JIT then generalized this into `shuffle_lut[5][3]` and `scale_factors[32]`. Because SIMD loads overread, the FIFO buffer is now padded by 4 bytes. 3ddf82a318 2014-11 “Vertex Loader: SSE implementations of more position/texcoord/normal formats” · e82e9f97f5 2015-01 “VertexLoader: add new JIT” · 3effd08843 2014-12 “FIFO: allocate slightly more for SIMD vertex loader overreads” • Also seen in ares (ares-135): LUV/LPV/SUV/SPV dropped their `E==0` special cases and always call SIMD helpers with a pointer into `alignas(16) simdLHVSource[16][8]`, `simdSHVSource[16][32]`. A new `mov128` encoder helper copies 16 bytes with one SIMD load/store pair. 59a0a898e 2026-04 “n64: add LHV/SHV in RSP JIT, and refactor LUV/LPV/SUV/SPV to always use SIMD” · e3f4d6dc0 2026-04 “nall: add mov128 and mem0 for absolute addressing” • Also seen in ares (ares-157): `r128::operator()(index)` holds a static array of 16 `_mm_set_epi8` masks (01234567, 00224466, ..., 77777777) and returns `_mm_shuffle_epi8(v128, shuffle[index])`. The SISD fallback is a 16-case switch. current code: ares/n64/rsp/interpreter-vpu.cpp
 
 ### dolphin-163 — Copy globals into locals inside inner loops
@@ -1331,12 +1331,12 @@ Watch out: —
 Seen in Dolphin: The mipmap-detection `AverageDiff` in `TextureCacheBase` now computes `int diff`, `diff*diff` and a per-pixel `int` sum, and adds to the float accumulator once per pixel. b30d56ccc0 2018-05 “Texture AverageDiff: Do more in int space and avoid excessive float conversion” • Also seen in FFmpeg (ffmpeg-126): 215ad35715 2026-08-14 swscale "unpromotes" integer-only linear ops (e.g. monow to rgb24 no longer converts to f32 and back); a large win on x86, which no longer needs cross-lane shuffles to expand and repack 32-bit intermediates. • 00d08d1955 2026-07-17 x86 backend implements integer linear transformations. • 09f879b074 2026-09-27 swresample keeps integer samples when the mixing matrix only copies channels, instead of mixing in floating point. • 64107e22f5 2025-02-11 aarch64 rgb24toyv12 replaces a shift by 2 followed by a shift by 7 with one shift by 9: 5 to 8% less time.
 
 ### dolphin-222 — Dirty flags to skip rescans; periodic instead of per-frame checks
-Lens: laziness · Source: Dolphin
+Lens: laziness · Source: Dolphin · Also: Snes9x
 Principle: When an expensive overlap search or validation only matters after a specific event, set a flag on that event and skip the search when the flag is clear. For checks that rarely change their answer, run them every N frames instead of every frame.
 Why it is faster: —
 Applies elsewhere: UI frameworks' "needs layout" flags, incremental build systems, and cache garbage collection on a sweep interval.
 Watch out: —
-Seen in Dolphin: Texture entries carry `may_have_overlapping_textures`, set on creation and for the range affected by each EFB copy. The partial-update scan in the texture cache returns immediately when the flag is clear, and XFB container entries clear it at creation. Stale EFB copies are hashed only when `(frameCount - entry->frameCount) % TEXTURE_KILL_THRESHOLD == 1` ("for performance reasons") before being freed. d0a73c1d90 2016-12 “TextureCache: Add a dirty bit for partial updates on overlapping EFB copies.” · 8678e8ddd3 2017-10 “Texture Cache Base: Optimization to allow stitched or memory xfb textures to be looked up …” · 38f6cf2089 2015-09 “Perform garbage collection for efb copies”
+Seen in Dolphin: Texture entries carry `may_have_overlapping_textures`, set on creation and for the range affected by each EFB copy. The partial-update scan in the texture cache returns immediately when the flag is clear, and XFB container entries clear it at creation. Stale EFB copies are hashed only when `(frameCount - entry->frameCount) % TEXTURE_KILL_THRESHOLD == 1` ("for performance reasons") before being freed. d0a73c1d90 2016-12 “TextureCache: Add a dirty bit for partial updates on overlapping EFB copies.” · 8678e8ddd3 2017-10 “Texture Cache Base: Optimization to allow stitched or memory xfb textures to be looked up …” · 38f6cf2089 2015-09 “Perform garbage collection for efb copies” • Also seen in Dolphin (dolphin-266): `VertexLoaderManager::CheckCPConfiguration` counted CP and XF colors, normals and texcoords on every draw. A new `g_needs_cp_xf_consistency_check` flag is set in `OpcodeDecoding` on MATINDEX, VCD and VAT writes and in `XFStructs`. The check returns early otherwise. According to the commit message, it now runs 350 times instead of 35,000. f179fd9c33 2022-11 “VideoCommon:VertexLoaderManager: Reduce CPConfig checks” • Also seen in Snes9x (snes9x-008): In `S9xSetBSX`, every write to MMC register 0x0E called `BSX_Map()`, which rebuilds the memory map. Writes to registers 0x01–0x0D now set `BSX.dirty` only when the value differs, and 0x0E remaps only `if (BSX.dirty)`. 54d7fe40 2017-12 “[BS-X] Avoid updating the memory map when it is not needed”
 
 ### dolphin-223 — Reuse partial results and skip repeated work by identity
 Lens: caching · Source: Dolphin
@@ -1449,14 +1449,6 @@ Why it is faster: —
 Applies elsewhere: Nagle-style coalescing of small socket writes; flushing a log buffer only after N records; Vulkan/Metal apps grouping draws into fewer command buffers.
 Watch out: —
 Seen in Dolphin: In deferred-copy mode, the Vulkan `StateTracker::OnEFBCopyToRAM()` calls `ExecuteCurrentCommandsAndRestoreState` only when at least `MINIMUM_DRAW_CALLS_PER_COMMAND_BUFFER_FOR_READBACK` draws have happened since the last EFB copy. Otherwise the copy stays in the current command buffer. 66b6e72c5e 2018-11 “Vulkan: Submit fewer command buffers in deferred EFB copies mode”
-
-### dolphin-238 — Flag a cache stale, and drop it only at the next sync point
-Lens: laziness · Source: Dolphin
-Principle: Invalidating a cache on every write means you pay to rebuild it again and again, even when nobody reads it in between. Instead set an "out of date" flag on write and actually discard the cache at the next point where a reader could notice the difference. Writes in between cost nothing.
-Why it is faster: —
-Applies elsewhere: UI frameworks marking layout dirty and recomputing once per frame; CDN purges batched per deploy; memoized selectors recomputed only when read.
-Watch out: —
-Seen in Dolphin: `FramebufferManager::FlagPeekCacheAsOutOfDate()` replaced direct `InvalidatePeekCache()` calls in `ClearScreen` and draw paths. With "Defer EFB Cache Invalidation" enabled, the real `InvalidatePeekCache(false)` happens only on draw-done and PE-token writes in `BPStructs.cpp`. Resizes and format reinterpretation still force it with `InvalidatePeekCache(true)`. a218a794cb 2019-03 “FramebufferManager: Implement deferred EFB cache invalidation”
 
 ### dolphin-239 — Cache remote data in tiles and fetch only the tile that was asked for
 Lens: memory-layout · Source: Dolphin
@@ -1626,14 +1618,6 @@ Applies elsewhere: Go `sync.RWMutex` for config maps; Java `ReadWriteLock` on ca
 Watch out: —
 Seen in Dolphin: In `GCAdapter.cpp`, `s_controller_payload_size` went from `std::atomic<int>` to a plain `int` marked "Only access with s_mutex held". In `PerformanceTracker`, `m_mutex` became a `shared_mutex`: getters such as `GetHzAvg` and `ImPlotPlotLines` take `std::shared_lock`, while `Count`, `Reset` and `SetPaused` take `std::unique_lock`. 871b01a5d9 2022-03 “Remove unnecessary atomic usage in GCAdapter.cpp” · bc46089ab0 2022-12 “PerformanceTracker: Use shared_mutex instead of mutex” • Also seen in Kafka (kafka-105): c7bc8f7d8c 2017-06-04 `RecordHeaders`: `volatile boolean isReadOnly = false` becomes an implicit default, removing a fence per construction. JMH 24.1 to 14.9 ns/op. • a1ec6527db 2017-09-07 `synchronized` removed from `StreamThread.isRunning` and related getters. • 795f7331e2 2019-02-15 `commitAsync(callback)` drops a lock wrapper around a call to an overload that already locks. • ad541b9759 2021-02-10 `AtomicReference[BrokerState]` replaced by a `@volatile` field (no CAS was used). • 32bcdac6a1 2023-06-29 Connect `StateTracker.changeState`: `synchronized` plus get/set replaced by `getAndUpdate`. • f52f2b99e5 2025-07-21 An `AtomicBoolean` always accessed under a lock becomes a plain `boolean`. • Also seen in jemalloc (jemalloc-095): 0dcd576600 2020-02-18 Edata cache counters switch from `atomic_fetch_{add,sub}` to load/store: "protected by a mutex; there's no need to use the more costly version". d0c43217b5 2020-03-11 holds `retained` as plain ints with derived fields "computed on demand"; 565045ef71 2020-03-12 and 3c28aa6f17 2020-03-11 make more arena stats non-atomic. • 639e70fcfb 2026-05-12 `tsd->state` becomes a plain `uint8_t`; the old code already noted compilers "force a load into a register that hurts fast-path performance". • Also seen in Tokio (tokio-079): aef2d64b0a 2021-07-16 `JoinError`'s panic payload: `Mutex<Box<dyn Any + Send>>` became `SyncWrapper`, which is `Sync` because it only allows access through ownership or `&mut`. • 37ca2f049c 2025-09-03 `SetOnce` dropped its own `lock: Mutex<()>`. `Notify` gained `lock_waiter_list()`, so `set` serializes on Notify's waiter-list lock and calls `notify_waiters` with it held. • d6bf379eba 2026-09-08 Broadcast `Slot::rem`: `AtomicUsize` became `usize` because the slot is already inside a `Mutex`. `fetch_sub(1, SeqCst)` became `rem -= 1`.
 
-### dolphin-266 — Re-run a consistency check only after its inputs change
-Lens: laziness · Source: Dolphin
-Principle: A validation that runs on every operation repeats the same answer until one of its inputs changes. Set a dirty flag in the writers of those inputs and return early from the check when the flag is clear. A `[[likely]]` hint keeps the fast path on the fall-through side of the branch.
-Why it is faster: —
-Applies elsewhere: form validators that run only on changed fields; build systems that skip unchanged targets; ORMs that validate only dirty attributes.
-Watch out: —
-Seen in Dolphin: `VertexLoaderManager::CheckCPConfiguration` counted CP and XF colors, normals and texcoords on every draw. A new `g_needs_cp_xf_consistency_check` flag is set in `OpcodeDecoding` on MATINDEX, VCD and VAT writes and in `XFStructs`. The check returns early otherwise. According to the commit message, it now runs 350 times instead of 35,000. f179fd9c33 2022-11 “VideoCommon:VertexLoaderManager: Reduce CPConfig checks”
-
 ### dolphin-267 — Replace per-field conditionals with bit arithmetic
 Lens: branching-fast-paths · Source: Dolphin
 Principle: "If bit i is set, add 1" over many flags is just a popcount of a mask. "If bit 16 is set, add 0x8000, else add 0x7FFF" is "add 0x7FFF plus carry", where the carry comes from a bit-test instruction. Likewise, an OR of five flag-and-enable pairs is one shift-and-mask when the two groups have the same layout. Each rewrite removes several data-dependent branches.
@@ -1711,7 +1695,7 @@ Lens: laziness · Source: Dolphin
 Principle: A per-line "may contain something" bitmap lets invalidation return immediately for lines that are already clean. A slow path that handles a big range must also clear the bits for every line it fully covered. Otherwise the next call over the same range repeats all the work.
 Why it is faster: —
 Applies elsewhere: card-marking GCs clearing cards after a scan; dirty-page bitmaps in live migration; tile invalidation masks in renderers.
-Watch out: —
+Watch out: Measured: when each range is invalidated only once, clearing the bits ran at 0.7x to 0.9x.
 Seen in Dolphin: `JitBaseBlockCache::InvalidateICacheInternal` cleared `valid_block` only for the single-line case. For `length > 32` it now clears the bit for every 32-byte line fully inside the range. 34992f52c7 2021-09 “PowerPC/JitCache: Clear valid_block bits for long invalidations.”
 
 ### dolphin-279 — Compare strings in place instead of building converted copies

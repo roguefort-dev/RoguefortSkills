@@ -1,0 +1,582 @@
+{
+ "aeron-017": {
+  "before": "function handle(records):\n    s = 0\n    for r in records:\n        d = format_date(r.nanoseconds)       // a loop over years and several divisions\n        if r.bad: s += d\n        else: s += 1\n    return s",
+  "after": "function handle(records):\n    s = 0\n    for r in records:\n        if r.bad: s += format_date(r.nanoseconds)\n        else: s += 1\n    return s\n// 53-55x when 1% of the records use the value, 1.7-1.9x at 50%\n// a tie (0.99-1.01x) when every record uses it"
+ },
+ "aeron-023": {
+  "before": "function send_all(messages, ring):\n    rejected = 0\n    for m in messages:\n        encoded = encode(m)\n        if not ring.has_room(m):             // room is known before encoding\n            rejected += 1\n            continue\n        ring.append(encoded)\n    return rejected",
+  "after": "function send_all(messages, ring):\n    rejected = 0\n    for m in messages:\n        if not ring.has_room(m):\n            rejected += 1\n            continue\n        ring.append(encode(m))\n    return rejected\n// 6-12x when 90% are rejected, 1.08-1.14x at 10%, a tie when nothing is rejected\n// has_room must use an upper bound of the encoded size, or be asked again after encoding"
+ },
+ "ares-016": {
+  "before": "function line(sprites, y, width):\n    out = []\n    for x in 0..width:\n        color = 0\n        for s in sprites:                    // first match wins\n            if y >= s.y and y < s.y + s.h and x >= s.x and x < s.x + s.w:\n                color = s.color\n                break\n        out.append(color)\n    return out",
+  "after": "function line(sprites, y, width):\n    hits = []\n    for s in sprites:                        // one scan of the table per line\n        if y >= s.y and y < s.y + s.h: hits.append((s.x, s.x + s.w, s.color))\n    out = []\n    for x in 0..width:\n        color = 0\n        for (left, right, c) in hits:\n            if x >= left and x < right:\n                color = c\n                break\n        out.append(color)\n    return out\n// 8-19x with 128 sprites of which 1 to 8 touch the line, 1.4-1.5x for 4 of 8\n// still 1.3-1.4x when all 128 touch it"
+ },
+ "ares-077": {
+  "before": "function write(c, addr, v):                  // 512 words per region, 16 entries of 32 words each\n    c.mem[addr] = v\n    r = addr / 512\n    for e in 0..16:                          // evict on every write\n        if addr >= r * 512 + e * 32 and addr < r * 512 + e * 32 + 32: c.valid[r * 16 + e] = false\nfunction read(c, e):\n    if not c.valid[e]:\n        c.value[e] = derive(c.mem[e * 32 .. e * 32 + 32])\n        c.valid[e] = true\n    return c.value[e]",
+  "after": "function write(c, addr, v):\n    c.mem[addr] = v\n    c.dirty[addr / 512] |= 1 << ((addr % 512) / 8)         // 64 blocks of 8 words, one bit each\nfunction read(c, e):\n    r = e / 16\n    if c.dirty[r] != 0:\n        for i in 0..16:                      // entry i covers four blocks\n            if ((c.dirty[r] >> (4 * i)) & 15) != 0: c.valid[r * 16 + i] = false\n        c.dirty[r] = 0\n    if not c.valid[e]:\n        c.value[e] = derive(c.mem[e * 32 .. e * 32 + 32])\n        c.valid[e] = true\n    return c.value[e]\n// 3.2x with 64 writes per read, 1.5x with 8, 1.1x with one write per read\n// loses when reads dominate: 0.98x at 16 reads per write, 0.8x for reads only (the extra mask test)"
+ },
+ "ares-114": {
+  "before": "function run_block(m):                       // eight fixed operations, one is shown\n    m.r0 += m.r1; tick(m, 2)\n    m.r1 ^= m.r2; tick(m, 3)\n    // ... six more, costs 2 4 2 3 2 4\nfunction tick(m, cycles):\n    m.clock += cycles\n    if m.clock >= m.next_event: fire_events(m)",
+  "after": "function run_block(m):\n    m.r0 += m.r1\n    m.r1 ^= m.r2\n    // ... six more\n    tick(m, 22)                              // the sum is known when the block is translated\n// 4.4-7.3x when tick is a call, 1.2-1.7x when it is inlined; a single block gains 1.6x or nothing\n// an operation that reads the clock must see the partial sum: flush before it"
+ },
+ "ares-136": {
+  "before": "function run_block(m, accesses, cost):\n    s = 0\n    for a in accesses:\n        s ^= read(a)\n        step_time(m, cost[a])                // adds, then tests for a due event\n    return s",
+  "after": "function run_block(m, accesses, cost):\n    s = 0\n    pending = 0\n    for a in accesses:\n        s ^= read(a)\n        pending += cost[a]\n    step_time(m, pending)                    // one call at the end of the block\n    return s\n// 3-5.4x with 8 accesses per block, 5-7.4x with 64; a tie with one\n// events now fire at block ends: a read that can observe one must flush pending first"
+ },
+ "curl-039": {
+  "before": "function reset(b):\n    b.count = 0\n    for i in 0..b.capacity: b.slot[i] = 0\nfunction push(b, v):\n    b.slot[b.count] = v\n    b.count += 1",
+  "after": "function reset(b):\n    b.count = 0                              // slots at or past count are never read\nfunction push(b, v):\n    b.slot[b.count] = v\n    b.count += 1\n// fill and sum of 4 of 512 slots 4x, 64 of 512 1.8x, all 512 1.06x\n// old data stays in memory: clear buffers that held secrets"
+ },
+ "zstd-023": {
+  "before": "function insert(t, bucket, v): t.rows[bucket].insert_sorted(v)\nfunction lower_bound_in(t, bucket, v): return lower_bound(t.rows[bucket], v)",
+  "after": "function insert(t, bucket, v): t.rows[bucket].append(v)\nfunction lower_bound_in(t, bucket, v):\n    if t.sorted[bucket] != len(t.rows[bucket]):            // number of entries at the last sort\n        sort(t.rows[bucket])\n        t.sorted[bucket] = len(t.rows[bucket])\n    return lower_bound(t.rows[bucket], v)\n// 1,024 buckets of about 32 entries: 2.2-2.4x when 0 or 16 buckets are queried after all inserts\n// still 1.8x when each bucket is queried once\n// loses (0.58x) with a lookup after every insert, because each lookup sorts again"
+ },
+ "haproxy-079": {
+  "before": "function classify(text, patterns):           // first pattern contained in the text, or none\n    for i in 0..len(patterns):\n        if contains(text, patterns[i]): return i\n    return none",
+  "after": "function classify(text, patterns, cache):    // 256 slots; clear it when the patterns change\n    if len(patterns) < 8: return search(text, patterns)    // cheaper than the hash; measure your limit\n    h = hash64(text) | 1                     // 0 marks an empty slot\n    e = cache[(h >> 8) & 255]\n    if e.hash != h:\n        e.hash = h\n        e.result = search(text, patterns)    // the loop above\n    return e.result\n// 100 patterns, texts of 100 bytes: 5x with 64 distinct texts, 0.98x when texts never repeat\n// one pattern through the cache ran at 0.52x: that is what the limit is for\n// two texts with one 64-bit hash share a result: use a seeded hash if clients choose the text"
+ },
+ "mesen2-098": {
+  "before": "function on_item(rules, id):\n    for i in 0..len(rules):\n        if id >= rules[i].start and id - rules[i].start < rules[i].count: run(rules[i], id)",
+  "after": "function on_item(rules, memo, id):           // memo: hash map id -> list of rule numbers\n    hits = memo.get(id)\n    if hits is absent:\n        hits = [i for i in 0..len(rules) if id >= rules[i].start and id - rules[i].start < rules[i].count]\n        memo.put(id, hits)                   // also when the list is empty\n    for i in hits: run(rules[i], id)\n// 200 rules, 512 distinct ids, 8,192 items: 3.3x, only 1.3x when AVX-512 vectorises the scan\n// loses with 4 rules (0.5-0.6x) and when ids do not repeat (0.1-0.3x, and the memo grows without limit)"
+ },
+ "kafka-067": {
+  "before": "function owned_by(items, owner):\n    out = []\n    for x in items:\n        if x.owner == owner: out.append(x)\n    return out",
+  "after": "function build_index(items):                 // or maintained at every insert, move and delete\n    index = {}\n    for x in items: index[x.owner].append(x) // a missing list starts empty\n    return index\nfunction owned_by(index, owner): return index.get(owner, [])\n// 1,000 items, 100 owners, 1,000 lookups per build: 8-13x including the build\n// loses for a single lookup (0.01-0.02x: about 60 scans pay for one build), a tie (0.9-1.2x) for 8 items"
+ },
+ "netty-072": {
+  "before": "function hash_of(o): return hash(o.bytes)\nfunction set_byte(o, i, v): o.bytes[i] = v",
+  "after": "function hash_of(o):\n    if not o.has_hash:\n        o.hash = hash(o.bytes)\n        o.has_hash = true\n    return o.hash\nfunction set_byte(o, i, v):\n    o.bytes[i] = v\n    o.has_hash = false\n// byte-wise hash, 64 objects: 9-10x with 16 bytes, 230x with 200 bytes\n// a tie or a small loss (0.83-1.0x) when the bytes change before every read; costs 9 to 16 bytes per object"
+ },
+ "nats-078": {
+  "before": "function matching(patterns, key):            // \"orders.*.eu.>\"\n    out = []\n    for p in patterns:\n        if match(split(p.text, '.'), split(key, '.')): out.append(p)\n    return out",
+  "after": "function add_pattern(patterns, text):\n    patterns.append({text, tokens: split(text, '.')})\nfunction matching(patterns, key):\n    parts = split_into(stack array of 32, key, '.')        // longer keys need a heap fallback\n    out = []\n    for p in patterns:\n        if match(p.tokens, parts): out.append(p)\n    return out\n// 19-20x with 64 patterns, 5-6x with one; half of the gain with one is the missing allocations"
+ },
+ "nginx-074": {
+  "before": "function get(c, key):\n    e = c.lookup(key)\n    if e is present: return e\n    v = fetch(key)\n    c.insert(key, v)                         // evicts something\n    return v",
+  "after": "function get(c, key):\n    e = c.lookup(key)\n    if e is present: return e\n    v = fetch(key)\n    slot = hash(key) & 0xFFFF\n    if c.seen[slot] == 0: c.seen[slot] = 1   // first sighting: remember it, do not store it\n    else: c.insert(key, v)\n    return v\n// 256 entries, 200 hot keys, 60% of the requests for one-time keys: fetches fall from 16,248 to 12,672, 1.3x\n// loses (0.68x) without one-time keys: each hot key is fetched twice (400 instead of 200)\n// clear seen now and then: once most slots are set, everything is admitted (4,096 slots gained 1.05x)"
+ },
+ "rocksdb-095": {
+  "before": "function get(c, key):                        // one list in recency order, 256 entries\n    e = c.lookup(key)\n    if e is present: c.lru.move_to_front(e)\n    else:\n        if c.count == 256: c.evict(c.lru.back())\n        e = c.insert(key, fetch(key))\n        c.lru.push_front(e)\n    return e.value",
+  "after": "function get(c, key):                        // protected holds at most 200, both lists 256 together\n    e = c.lookup(key)\n    if e is present:\n        c.protected.move_to_front(e)         // promoted at the second use, from either list\n        if len(c.protected) > 200: c.probation.push_front(c.protected.pop_back())\n    else:\n        if c.count == 256: c.evict(c.probation.back())\n        e = c.insert(key, fetch(key))\n        c.probation.push_front(e)\n    return e.value\n// 180 hot keys with a scan of 400 other keys after every 800 reads: misses 11,549 -> 8,194, 1.4x\n// a tie (0.97x) without scans; hot data that does not fit in the protected part loses its protection"
+ },
+ "pebble-081": {
+  "before": "function find(files, key):                   // 8 sorted files of 4,096 keys, newest first\n    for f in files:\n        i = binary_search(f.keys, key)\n        if i is found: return (f, i)\n    return none",
+  "after": "function find(files, key):                   // each filter: 10 bits per key, 6 probes\n    h = hash64(key)                          // hashed once for all files\n    for f in files:\n        if not f.filter.may_contain(h): continue\n        i = binary_search(f.keys, key)\n        if i is found: return (f, i)\n    return none\n// 7x for keys that are in no file, all in memory; far more when a search means reading a block\n// loses (0.45x) when the first file always has the key"
+ },
+ "envoy-083": {
+  "before": "function render(template, values, out):      // \"a=%V0% b=%V1%\"\n    i = 0\n    while i < len(template):\n        if template[i .. i + 2] == \"%V\" and i + 3 < len(template):\n            out.append(values[digit(template[i + 2])])\n            i += 4\n        else:\n            out.append(template[i])\n            i += 1",
+  "after": "function compile(template):                  // once, when the configuration is loaded\n    return list of parts, each Literal(text) or Value(index)         // same scan as above\nfunction render(parts, values, out):\n    for p in parts:\n        if p is Literal: out.append(p.text)\n        else: out.append(values[p.index])\n// 1.4-1.9x for 12 short parts, 6-8x for a constant line of 47 bytes\n// values that need escaping still have to be escaped at render time"
+ },
+ "kafka-071": {
+  "before": "function derived(c, state):\n    if c.copy != state:                      // compares all of it\n        c.copy = copy(state)\n        c.value = compute(state)\n    return c.value",
+  "after": "function set(state, i, v):\n    state.items[i] = v\n    state.version += 1                       // on every path that changes the state\nfunction derived(c, state):                  // versions start at 1, c.version at 0\n    if c.version != state.version:\n        c.version = state.version\n        c.value = compute(state)\n    return c.value\n// unchanged state: 2.3-3.9x over 32 calls that include the first computation, for 8 or 4,096 items\n// changed before every call: 1.04-1.4x, from the copy that is no longer made\n// writing the same value again bumps the version too: compare in set if that is common"
+ },
+ "varnish-084": {
+  "before": "function value_of(table, slots, h):          // h = {id}\n    return slots[table.get(h.id)].value",
+  "after": "function value_of(table, slots, h):          // h = {id, slot, generation}\n    if slots[h.slot].generation != h.generation:\n        h.slot = table.get(h.id)             // the owner may be gone: handle \"absent\" here\n        h.generation = slots[h.slot].generation\n    return slots[h.slot].value\n// 4,096 slots: 4.5x when the slots are not reused, 1.1x when half of the handles are stale\n// every reuse of a slot must raise its generation, and slot memory must stay readable"
+ },
+ "varnish-083": {
+  "before": "function find_variant(variants, request):    // each variant lists (header name, value)\n    for v in variants:\n        if every (name, value) of v.headers has request.header(name) == value: return v\n    return none",
+  "after": "function key_of(names, source):\n    k = []\n    for n in names:\n        x = source.header(n)\n        if x is present: k.append(byte(len(x))); k.append(x)         // values up to 254 bytes\n        else: k.append(byte(255))\n    return k\nfunction find_variant(variants, request):    // v.key was built when v was stored; all use the same names\n    if len(variants) == 0: return none\n    k = key_of(variants[0].names, request)\n    for v in variants:\n        if v.key == k: return v\n    return none\n// match found in the last of 8 variants: 2.8x; a tie (0.97-1.0x) with one variant"
+ },
+ "redis-032": {
+  "before": "function run(items, deadline):\n    for i in 0..len(items):\n        handle(items[i])\n        if clock() > deadline: return i + 1\n    return len(items)",
+  "after": "function run(items, deadline):\n    for i in 0..len(items):\n        handle(items[i])\n        if i % 16 == 15 and clock() > deadline: return i + 1\n    return len(items)\n// items of about 1 ns: 7.6-7.7x; a tie (1.01x) for items of 1.9 us\n// can overrun by up to 15 items: count work units if items differ a lot"
+ },
+ "kafka-042": {
+  "before": "function next_id(shared): return shared.counter.fetch_add(1)",
+  "after": "function next_id(shared, local):             // local.next = local.end = 0 at first\n    if local.next == local.end:\n        local.next = shared.counter.fetch_add(1000)\n        local.end = local.next + 1000\n    id = local.next\n    local.next += 1\n    return id\n// 8 threads: 24-25x with blocks of 1,000; one thread: 3x with blocks of 100\n// ids are no longer in time order, and the rest of a block is lost when its owner stops"
+ },
+ "h2o-027": {
+  "before": "function dispatch(table, batch):             // batch of (connection id, item)\n    for (id, item) in batch:\n        c = table.get(id)\n        c.receive(item)",
+  "after": "function dispatch(table, batch):\n    i = 0\n    while i < len(batch):\n        id = batch[i].id\n        c = table.get(id)\n        while i < len(batch) and batch[i].id == id:\n            c.receive(batch[i].item)\n            i += 1\n// 2.4-2.9x with runs of 8 items per connection, 4.3-4.8x with runs of 64\n// loses (0.65x) when neighbours never share a connection and the lookup is a cheap in-memory hash"
+ },
+ "haproxy-043": {
+  "before": "function process(items):                     // 16,384 items of 256 bytes, three stages\n    tmp = [decode(x) for x in items]         // 4 MB: each stage reads it from the outer cache\n    for t in tmp: transform(t)\n    for t in tmp: emit(t)",
+  "after": "function process(items):\n    for start in 0..len(items) step 64:      // 16 KB per batch: stays in the first-level cache\n        tmp = [decode(x) for x in items[start .. min(start + 64, len(items))]]\n        for t in tmp: transform(t)\n        for t in tmp: emit(t)\n// 1.2-1.3x with batches of 16 or 64, 1.0-1.2x with 1,024\n// batches of 1 ran at 0.94x to 5.9x depending on what the compiler merged: measure the whole range"
+ },
+ "jemalloc-026": {
+  "before": "function on_event(t):                        // every target must fire once in 1,000 events on average\n    for i in 0..len(t.left):\n        t.left[i] -= 1\n        if t.left[i] == 0:\n            t.left[i] = 1000\n            fire(i)",
+  "after": "function on_event(t):\n    t.left -= 1\n    if t.left == 0:\n        fire(random_below(t.targets))\n        t.left = draw(t)\nfunction draw(t):                            // also for the first value; u is uniform in (0, 1)\n    return floor(-ln(u) * 1000 / t.targets) + 1\n// 7.8x with 4 targets, 6-9x with 64\n// intervals vary at random and the +1 lengthens the mean a little: not for exact schedules"
+ },
+ "nginx-022": {
+  "before": "function insert(q, now, e):                  // entries live for q.ttl\n    remove every x of q with x.time + q.ttl <= now         // looks at all entries\n    q.append({time: now, e})",
+  "after": "function insert(q, now, e):                  // q is in time order: the oldest is at the front\n    for i in 0..2:                           // two per insert: a backlog shrinks\n        if len(q) > 0 and q.front().time + q.ttl <= now: q.pop_front()\n        else: break\n    q.append({time: now, e})\n// 8-14x with 64 live entries, 570-670x with 4,096\n// readers must check the age themselves: expired entries can remain, and all do when inserts stop"
+ },
+ "opus-016": {
+  "before": "function visit_rows(n, visit):               // C(i, k) for all k of rows 0..n\n    for i in 0..n:\n        for k in 0..=i:\n            c = 1\n            for j in 0..k: c = c * (i - j) / (j + 1)\n            visit(i, k, c)",
+  "after": "function visit_rows(n, visit):\n    row = [0; n + 1]\n    row[0] = 1\n    for i in 0..n:\n        for k in i down to 1:                // C(i, k) = C(i - 1, k) + C(i - 1, k - 1); nothing for i = 0\n            row[k] += row[k - 1]\n        for k in 0..=i: visit(i, k, row[k])\n// 2.8-3x for 8 rows, 23-24x for 32\n// 64-bit counts hold up to row 67; the product form above overflows earlier"
+ },
+ "pebble-033": {
+  "before": "function append(s, edit):\n    s.log.append(edit)\n    if len(s.log) >= 1000:                   // fixed\n        s.snapshot = copy(s.state)\n        s.log.clear()",
+  "after": "function append(s, edit):\n    s.log.append(edit)\n    if len(s.log) >= max(1000, len(s.state)):              // the rewrite is paid for by as many edits\n        s.snapshot = copy(s.state)\n        s.log.clear()\n// 20,000 edits of a state of 100,000 entries: 2x, in memory; a tie with 1,000 entries\n// recovery replays up to len(state) edits: add an absolute cap if start-up time matters"
+ },
+ "redis-030": {
+  "before": "function after_insert(t):\n    if t.count * 2 > t.capacity: t.resize(t.capacity * 2)\nfunction after_remove(t):\n    if t.count * 4 <= t.capacity and t.capacity > 1024: t.resize(t.capacity / 2)",
+  "after": "function after_insert(t):\n    if t.count * 2 > t.capacity: t.resize(t.capacity * 2)\nfunction after_remove(t):                    // shrink at 1/16 full, far below the growth point\n    if t.count * 16 < t.capacity and t.capacity > 1024: t.resize(t.capacity / 2)\n// count swinging by 16 around a growth point: 22-30x; by 1,500 around 512: 2.1-2.5x\n// a table that shrank for good keeps up to 8 times the memory until it is nearly empty"
+ },
+ "rocksdb-053": {
+  "before": "function apply(s, changes):\n    for (i, v) in changes:\n        s.items[i] = v\n        s.total = compute(s.items)           // 1,024 items",
+  "after": "function apply(s, changes):\n    for (i, v) in changes: s.items[i] = v\n    s.total = compute(s.items)\n// 38-73x with 64 changes per call; nothing to gain with one\n// nobody may read s.total between the changes"
+ },
+ "sqlite-050": {
+  "before": "function set(s, i, v): s.items[i] = v\nfunction total(s):\n    sum = 0\n    for x in s.items: sum += x\n    return sum",
+  "after": "function set(s, i, v):                       // s.sum starts as the sum of the items\n    s.sum += v - s.items[i]\n    s.items[i] = v\nfunction total(s): return s.sum\n// 1,024 items: 34-74x with one write per query, only 1.1-1.2x with 1,024 writes per query\n// with far more writes than that the scan is cheaper; floating-point sums drift, integer sums do not"
+ },
+ "duckdb-056": {
+  "before": "function sort_groups(rows):                  // (group, value); values are 32-bit\n    buffers = one list per group\n    for (g, v) in rows: buffers[g].append(v)\n    for b in buffers:\n        sort(b)\n        emit(b)",
+  "after": "function sort_groups(rows):\n    keys = [(g << 32) | v for (g, v) in rows]              // 64-bit keys, group first\n    sort(keys)\n    for each run of keys with equal high half: emit(low halves of the run)\n// 65,536 rows: 2.6x with 3 rows per group, 1.06-1.09x with 128\n// loses a little (0.93x) with 4,096 rows per group; groups without rows emit nothing here"
+ },
+ "duckdb-057": {
+  "before": "function iterate(steps):\n    for rows in steps:\n        table = new hash table\n        for r in rows: table.insert(r)\n        use(table)",
+  "after": "function iterate(steps):\n    table = new hash table\n    for rows in steps:\n        table.clear()                        // keeps the capacity\n        for r in rows: table.insert(r)\n        use(table)\n// 64 iterations: 3.3x with 8 rows each, 3.75x with 1,000\n// clear costs time in proportion to the capacity: after one huge step, small steps pay for it"
+ },
+ "redis-027": {
+  "before": "function insert(t, key):\n    if t.count * 2 >= len(t.slots):\n        bigger = new slots of twice the size\n        for k in t.slots: if k is used: place(bigger, k)   // all at once\n        t.slots = bigger\n    place(t.slots, key)\n    t.count += 1",
+  "after": "function insert(t, key):\n    if t.count * 2 >= len(t.slots):\n        move_slots(t, len(t.old))            // finish the move before, normally nothing is left\n        t.old = t.slots\n        t.slots = new slots of twice the size\n        t.moved = 0\n    move_slots(t, 8)\n    place(t.slots, key)\n    t.count += 1\nfunction move_slots(t, n):\n    repeat n times while t.moved < len(t.old):\n        if t.old[t.moved] is used: place(t.slots, t.old[t.moved])\n        t.moved += 1\n// slowest insert among 262,144: 22x shorter (46 us instead of 1.0 ms); all inserts together 0.9x\n// lookups must probe t.old too until the move is done: leave moved keys in place there, so probing works"
+ },
+ "ares-156": {
+  "before": "function add3(a, b, carry, out):             // signed 16-bit values, carry is 0 or 1\n    for i in 0..len(out):\n        out[i] = clamp(int32(a[i]) + b[i] + carry[i], -32768, 32767)",
+  "after": "function add3(a, b, carry, out):             // 8 lanes; add_sat saturates at the signed 16-bit limits\n    i = 0\n    while i + 8 <= len(out):\n        x = load 8 lanes from a at i\n        y = load 8 lanes from b at i\n        c = load 8 lanes from carry at i\n        store at out[i]: add_sat(add_sat(min(x, y), c), max(x, y))\n        i += 8\n    finish i..len(out) one value at a time as before\n// 2.7-3.2x for 1,024 to 65,536 values with 8 lanes; 0.6-0.7x for 16 values\n// loses (0.45-0.9x) where the compiler vectorises the wide form with 512-bit registers\n// exact for a carry of 0 or 1, checked at the limits"
+ },
+ "cmsisdsp-020": {
+  "before": "function multiply(m, x, y):                  // row-major, len(x) a multiple of 8\n    for r in 0..len(y):\n        acc = 8 lanes of 0\n        for j in 0..len(x) step 8:\n            acc += load 8 lanes of m[r] at j * load 8 lanes of x at j\n        y[r] = sum of the lanes of acc",
+  "after": "function multiply(m, x, y):\n    r = 0\n    while r + 4 <= len(y):\n        a0 = a1 = a2 = a3 = 8 lanes of 0\n        for j in 0..len(x) step 8:\n            v = load 8 lanes of x at j       // one load for four rows\n            a0 += load 8 lanes of m[r] at j * v\n            a1 += load 8 lanes of m[r + 1] at j * v\n            a2 += load 8 lanes of m[r + 2] at j * v\n            a3 += load 8 lanes of m[r + 3] at j * v\n        y[r .. r + 4] = lane sums of a0, a1, a2, a3\n        r += 4\n    finish rows r..len(y) one at a time as before\n// 1.2-1.3x for 8 x 64, 1.4x for 64 x 256, 2x for 256 x 2,048\n// part of the gain is four independent sums: one row with four accumulators gets that too"
+ },
+ "cmsisdsp-023": {
+  "before": "function dot(a, b):                          // signed 16-bit inputs, 64-bit sum\n    sum = int64(0)\n    for i in 0..len(a): sum += int64(a[i]) * b[i]\n    return sum",
+  "after": "function dot(a, b):\n    acc = 4 lanes of int64(0)\n    i = 0\n    while i + 16 <= len(a):\n        p = multiply 16 lanes of a and b at i, add neighbours    // 8 lanes of int32\n        acc += widen(low 4 lanes of p) + widen(high 4 lanes of p)\n        i += 16\n    sum = sum of the lanes of acc\n    while i < len(a):\n        sum += int64(a[i]) * b[i]\n        i += 1\n    return sum\n// 5-11x for 64 to 4,096 values; 1.3-2.2x where the compiler already vectorises with 512-bit registers\n// about 15 values: 0.6-1.1x, only the tail runs\n// two neighbouring products of -32768 * -32768 overflow the 32-bit lane: exclude -32768 on one side"
+ },
+ "cmsisdsp-029": {
+  "before": "function to_fixed(x, out):                   // float to signed 16-bit, 1.0 = 32768\n    for i in 0..len(x):\n        out[i] = clamp(round_to_even(x[i] * 32768.0), -32768, 32767)",
+  "after": "function to_fixed(x, out):\n    i = 0\n    while i + 16 <= len(x):\n        lo = to_int32(8 lanes of x at i * 32768.0)          // rounds to even\n        hi = to_int32(8 lanes of x at i + 8 * 32768.0)\n        store at out[i]: narrow lo and hi to 16 bits, saturating, in order\n        i += 16\n    finish i..len(x) one value at a time as before\n// 11-23x for 64 values, 25-53x for 4,096; 1.0-2.5x for 15, where only the tail runs\n// inputs of 65,536.0 and more do not fit the 32-bit step and come out as -32768: limit them first"
+ },
+ "cmsisdsp-032": {
+  "before": "function convolve_at(x, h, e):               // e >= len(h) - 1\n    sum = 0.0\n    for k in 0..len(h): sum += x[e - k] * h[k]\n    return sum",
+  "after": "function convolve_at(x, h, e):\n    acc = 8 lanes of 0.0\n    k = 0\n    while k + 8 <= len(h):\n        v = reverse the lanes of (load 8 lanes from x at e - k - 7)\n        acc += v * load 8 lanes from h at k\n        k += 8\n    sum = sum of the lanes of acc\n    while k < len(h):\n        sum += x[e - k] * h[k]\n        k += 1\n    return sum\n// load and reverse: 1.8-2.3x with 8 taps, 4.5-6x with 32, 10x with 256\n// a gather with offsets 0, -1 .. -7 instead: 1.0x, 1.5x and 2.2x on this processor\n// float sums are added in another order: the last bits can differ"
+ },
+ "cmsisdsp-041": {
+  "before": "function quantize(x, scale, zero, run, out): // run = values per channel\n    for i in 0..len(x):\n        c = i / run\n        out[i] = clamp(int32(round_to_even(x[i] / scale[c])) + zero[c], -128, 127)",
+  "after": "function quantize(x, scale, zero, run, out):\n    for c in 0..ceil(len(x) / run):\n        inv = 1.0 / scale[c]\n        z = zero[c]\n        for i in c * run .. min((c + 1) * run, len(x)):     // no lookup, no division: vectorises\n            t = bits(x[i] * inv + 12582912.0) - 0x4B400000  // rounds to even in 32-bit floats\n            out[i] = clamp(t + z, -128, 127)\n// 22-44x with runs of 64 to 4,096, 1.4-2.1x with runs of 4; part of it is the faster rounding\n// the rounding step needs |x / scale| below 4,194,304\n// x * (1 / scale) equals x / scale only when scale is a power of two; otherwise ties can round differently"
+ },
+ "cmsisdsp-042": {
+  "before": "function stats(x, lo, hi):                   // sum, sum of squares and count of the values in lo..=hi\n    s = q = 0.0\n    n = 0\n    for v in x:\n        if v < lo or v > hi: continue\n        s += v\n        q += v * v\n        n += 1\n    return (s, q, n)",
+  "after": "function stats(x, lo, hi):\n    s = q = 8 lanes of 0.0\n    n = 0\n    i = 0\n    while i + 8 <= len(x):\n        v = load 8 lanes from x at i\n        keep = (v >= lo) and (v <= hi)       // all ones or all zeros per lane\n        w = v and keep                       // skipped values become 0.0\n        s += w\n        q += w * w\n        n += count of set lanes in keep\n        i += 8\n    s, q = sum of the lanes of each\n    add x[i..] one value at a time as before\n    return (s, q, n)\n// 6x for 4,096 values whether half or all are kept, 1.8-2.2x for 16\n// a NaN is skipped here but added by the version above; float sums can differ in the last bits"
+ },
+ "dolphin-162": {
+  "before": "function decode(src, out):                   // big-endian signed 16-bit to float\n    for i in 0..len(out):\n        out[i] = float(int16((src[2 * i] << 8) | src[2 * i + 1]))",
+  "after": "MASK = [-, -, 1, 0, -, -, 3, 2, -, -, 5, 4, -, -, 7, 6]    // \"-\" writes a zero byte\nfunction decode(src, out):\n    i = 0\n    while i + 4 <= len(out):\n        b = load 8 bytes from src at 2 * i\n        w = pick bytes of b by MASK          // each value lands in the high half of a 32-bit lane\n        store 4 lanes at out[i]: to_float(w >> 16)         // arithmetic shift extends the sign\n        i += 4\n    finish i..len(out) one value at a time as before\n// 4.8-5.9x for 64 values, 1.3-1.7x for 7; 5.6x for 4,096 in a baseline build\n// loses (0.44x) for 4,096 values where the compiler vectorises the plain loop with 512-bit registers\n// one mask per format (8 or 16 bits, 1 to 4 components) replaces one loop per format"
+ },
+ "duckstation-233": {
+  "before": "function range_and_sum(x):\n    s = 0.0\n    lo = MAX_FLOAT\n    hi = -MAX_FLOAT\n    for v in x:\n        s += v\n        lo = min(lo, v)\n        hi = max(hi, v)\n    return (s, lo, hi)",
+  "after": "function range_and_sum(x):\n    vs = 4 lanes of 0.0\n    vlo = 4 lanes of MAX_FLOAT\n    vhi = 4 lanes of -MAX_FLOAT\n    i = 0\n    while i + 4 <= len(x):\n        v = load 4 lanes from x at i\n        vs += v\n        vlo = min(v, vlo)\n        vhi = max(v, vhi)\n        i += 4\n    s, lo, hi = lane sum of vs, lane minimum of vlo, lane maximum of vhi\n    fold in x[i..] one value at a time as before\n    return (s, lo, hi)\n// 2.9-3.3x for 64 floats, 4x for 4,096; loses in one build (0.9x) for 5\n// compilers do this alone for integers, not for float sums, because the order of additions changes"
+ },
+ "flycast-028": {
+  "before": "function shade_row(p, y, depth, color):\n    for x in 0..len(depth):\n        z = p.zx * x + p.zy * y + p.z0\n        if z >= depth[x]:\n            depth[x] = z\n            color[x] = clamp(p.cx * x + p.cy * y + p.c0, 0.0, 255.0)",
+  "after": "function shade_row(p, y, depth, color):      // len(depth) is a multiple of 4\n    xs = lanes [0.0, 1.0, 2.0, 3.0]\n    for x in 0..len(depth) step 4:\n        z = p.zx * xs + p.zy * y + p.z0\n        old = load 4 lanes from depth at x\n        m = z >= old                         // all ones or all zeros per lane\n        if any lane of m is set:\n            c = clamp(p.cx * xs + p.cy * y + p.c0, 0.0, 255.0)\n            store at depth[x]: (z and m) or (old and not m)\n            store at color[x]: (c and m) or ((load 4 lanes from color at x) and not m)\n        xs += 4.0\n// rows of 256 pixels: 3.1-3.7x all visible, 2.6-2.9x half visible at random, 3.0-3.3x all hidden\n// writes hidden pixels back unchanged: not allowed if another thread draws them"
+ },
+ "flycast-050": {
+  "before": "function transform(m, points, out):          // column-major 4 x 4 matrix\n    for p in 0..len(points):\n        for i in 0..4:\n            s = 0.0\n            for j in 0..4: s += m[j * 4 + i] * points[p][j]\n            out[p][i] = s",
+  "after": "function transform(m, points, out):\n    c0, c1, c2, c3 = the four columns of m, 4 lanes each\n    for p in 0..len(points):\n        v = points[p]\n        out[p] = c0 * v[0] + c1 * v[1] + c2 * v[2] + c3 * v[3]     // each v[j] copied to 4 lanes\n// 1.5x for one point, 1.2-1.6x for 1,024: the compiler already vectorises part of the plain form"
+ },
+ "liquiddsp-062": {
+  "before": "function dot(a, b):                          // complex, stored re, im, re, im; 8 floats = 4 numbers\n    acc = 8 lanes of 0.0\n    for i in 0..len(a) step 8:\n        x, y = load 8 lanes from a and b at i\n        p = x * (real parts of y, each twice)\n        q = swap_pairs(x) * (imaginary parts of y, each twice)\n        acc += addsub(p, q)                  // subtracts in even lanes, adds in odd lanes\n    return sum over the pairs of acc",
+  "after": "function dot(a, b):\n    p = q = 8 lanes of 0.0\n    for i in 0..len(a) step 8:\n        x, y = load 8 lanes from a and b at i\n        p += x * (real parts of y, each twice)\n        q += x * (imaginary parts of y, each twice)\n    acc = addsub(p, swap_pairs(q))           // once, after the loop\n    return sum over the pairs of acc\n// with fused multiply-add and four pairs of sums: 1.4x for 64 numbers, 1.6x for 2,048\n// one pair of sums and 2,048 numbers: a tie, or 0.78x with fused multiply-add,\n// because the loop then waits for its own last sum: unroll it first"
+ },
+ "opus-087": {
+  "before": "function best(num, den):                     // den > 0; first maximum of num / sqrt(den)\n    b = 0\n    top = -MAX_FLOAT\n    for i in 0..len(num):\n        v = num[i] / sqrt(den[i])\n        if v > top: top = v; b = i\n    return b",
+  "after": "function best(num, den):                     // padded to a multiple of 4 with num = -MAX_FLOAT, den = 1\n    top = 4 lanes of -MAX_FLOAT\n    at = 4 lanes of 0\n    idx = lanes [0, 1, 2, 3]\n    for i in 0..len(num) step 4:\n        v = load 4 lanes from num at i * approx_reciprocal_sqrt(load 4 lanes from den at i)\n        m = v > top\n        top = max(v, top)\n        at = select(m, idx, at)\n        idx += 4\n    k = lane with the largest top; among equal ones the smallest at\n    return at[k]\n// 7-10x for 16 candidates, 12-14x for 64 and 13-14x for 1,024\n// the estimate is good to about 12 bits: near-ties can pick a neighbour of the true maximum"
+ },
+ "opus-093": {
+  "before": "function dot(u, w):                          // u: unsigned 8-bit, w: signed 8-bit\n    sum = int32(0)\n    for i in 0..len(u): sum += int32(u[i]) * w[i]\n    return sum",
+  "after": "function dot(u, w):                          // w within -64..=64\n    acc = 8 lanes of int32(0)\n    i = 0\n    while i + 32 <= len(u):\n        p = multiply 32 lanes of u and w at i, add neighbours into 16 lanes of int16, saturating\n        acc += add neighbours of p into 8 lanes of int32\n        i += 32\n    sum = sum of the lanes of acc\n    while i < len(u):\n        sum += int32(u[i]) * w[i]\n        i += 1\n    return sum\n// 5.7x for 256 values, 12x for 4,096, 1.2-1.3x for 32\n// only 1.0-1.6x where the compiler vectorises the plain loop with 512-bit registers\n// weights beyond 64 can saturate a pair: 255 * 127 * 2 does not fit in 16 bits"
+ },
+ "redis-133": {
+  "before": "function dot(a, b):                          // 32-bit floats\n    acc = 4 vectors of 8 lanes of 0.0\n    for i in 0..len(a) step 32:\n        for k in 0..4: acc[k] += (8 lanes of a at i + 8 * k) * (8 lanes of b at i + 8 * k)\n    return sum of all lanes",
+  "after": "function dot(a, b):                          // a.q, b.q: signed 8-bit; value = q * scale\n    acc = 8 lanes of int32(0)\n    for i in 0..len(a.q) step 16:            // length is a multiple of 16\n        x = widen 16 lanes of a.q at i to int16\n        y = widen 16 lanes of b.q at i to int16\n        acc += multiply x and y, add neighbours into 8 lanes of int32\n    return float(sum of the lanes of acc) * a.scale * b.scale\n// 1.2-2.1x in cache with 128 to 1,024 dimensions, 2.1-2.9x over 20,000 vectors (20 MB against 80 MB)\n// the result is approximate: rescore the closest candidates with the full values"
+ },
+ "rocksdb-130": {
+  "before": "function may_contain(line, h):               // line: 16 words of 32 bits; M: 8 odd constants\n    for m in M:\n        v = (h * m) mod 2^32\n        if ((line[v >> 28] >> ((v >> 23) & 31)) & 1) == 0: return false\n    return true",
+  "after": "function may_contain(line, h):\n    v = (8 lanes of h) * M                   // low 32 bits of each product\n    words = pick lanes of line by v >> 28    // two 8-lane permutes and a blend, no memory gather\n    bits = 1 << ((v >> 23) & 31)             // per lane\n    return (words and bits) == bits in every lane\n// all probes hit: 3.2-7.3x; absent keys with 90% of the bits set: 2.1-5x\n// absent keys with half of the bits set: 0.83x with 256-bit registers, 2x with 512-bit ones\n// so a sparse filter that mostly answers \"no\" at the first probe can prefer the loop"
+ },
+ "ppsspp-169": {
+  "before": "function quad_indices(n, base, out):         // 16-bit, two triangles per quad\n    for i in 0..n:\n        b = base + 4 * i\n        out[6 * i .. 6 * i + 6] = [b, b + 1, b + 2, b + 2, b + 1, b + 3]",
+  "after": "PATTERN = the 24 indices of quads 0 to 3 with base 0       // constant, three vectors of 8 lanes\nfunction quad_indices(n, base, out):\n    v0, v1, v2 = the vectors of PATTERN, each + base\n    i = 0\n    while i + 4 <= n:\n        store v0, v1, v2 at out[6 * i], out[6 * i + 8], out[6 * i + 16]\n        v0, v1, v2 += 16\n        i += 4\n    finish quads i..n one at a time as before\n// 4,096 quads: 3.2x, 1.3x where the compiler vectorises the plain loop with 512-bit registers\n// loses (0.1-0.3x) for 1 to 7 quads when PATTERN is built per call: use a constant, or the plain loop"
+ },
+ "ppsspp-240": {
+  "before": "function normalize_all(v):                   // v[i] = {x, y, z}\n    for p in v:\n        k = 1.0 / sqrt(p.x * p.x + p.y * p.y + p.z * p.z)\n        p.x *= k\n        p.y *= k\n        p.z *= k",
+  "after": "function normalize_all(x, y, z):             // three arrays, one item per lane\n    for i in 0..len(x) step 4:               // the compiler does this alone; tail one at a time\n        a, b, c = load 4 lanes from x, y, z at i\n        k = 1.0 / sqrt(a * a + b * b + c * c)\n        store a * k, b * k, c * k at x[i], y[i], z[i]\n// 1,024 vectors: 1.3-1.7x; 4 vectors: 1.1-1.4x\n// needs the data to be stored that way already; the cost of converting was not measured"
+ },
+ "dolphin-018": {
+  "before": "function set(r, i, v): r.values[i] = v\nfunction flush(r, file):                     // called on a timer and at shutdown\n    file.write(serialize(r.values))",
+  "after": "function set(r, i, v):\n    r.values[i] = v\n    r.dirty = true\nfunction flush(r, file):\n    if not r.dirty: return\n    file.write(serialize(r.values))\n    r.dirty = false                          // clear only after the write succeeded\n// 5-11x when 10% of the flushes follow a change, 11-180x when none does (serialising to memory; a disk adds more)\n// a tie when every flush follows a change"
+ },
+ "dolphin-023": {
+  "before": "function get(cache, key):\n    v = cache.get(key)\n    if v is present: return v\n    v = build(key)                           // nothing when the key cannot be built\n    if v is not nothing: cache.put(key, v)\n    return v",
+  "after": "function get(cache, key):\n    e = cache.get(key)\n    if e is present: return e.value          // value may be \"nothing\"\n    v = build(key)\n    cache.put(key, {value: v})\n    return v\n// 2.6x when 10% of the requests are for failing keys that repeat, 26x when all are\n// loses (0.88x, and memory grows) when failing keys never repeat; expire failures that can heal"
+ },
+ "dolphin-170": {
+  "before": "function use(objects, derived, key):\n    id = objects.get(key)\n    return combine(id, derived.get(id))      // a second map lookup on every hit",
+  "after": "function use(objects, key):\n    e = objects.get(key)                     // {id, derived}, filled together\n    return combine(e.id, e.derived)\n// 1.7-1.9x with 64 or 4,096 entries, 2.5x with 262,144\n// a tie (0.95-1.04x) when callers do not need the derived object"
+ },
+ "dolphin-222": {
+  "before": "function per_frame(s, event):\n    if event is present: s.position = event.position\n    s.hits = 0\n    for r in s.ranges:                       // search on every frame\n        if s.position >= r.start and s.position < r.end: s.hits += 1\n    return s.hits",
+  "after": "function per_frame(s, event):                // s.stale starts true\n    if event is present:\n        s.position = event.position\n        s.stale = true\n    if s.stale:\n        s.hits = 0\n        for r in s.ranges:\n            if s.position >= r.start and s.position < r.end: s.hits += 1\n        s.stale = false\n    return s.hits\n// events on 1% of the frames: 5x with 8 ranges, 44-56x with 256; on half the frames 1.9-2x\n// a tie (0.93-1.0x) when every frame has an event; changes to the ranges must set the flag too"
+ },
+ "dolphin-227": {
+  "before": "function on_tick(c, now):                    // every tick, for each of 8 counters\n    if now == c.next:\n        c.count += 1\n        c.next += c.period\nfunction read(c, now): return c.count",
+  "after": "function start(c, now): c.start = now        // no work per tick\nfunction read(c, now): return (now - c.start) / c.period\n// 4-8x when counters are read rarely or never, 1.3-1.6x when one of 8 is read on every tick\n// changing the period or stopping the counter must fold the count so far into a base value"
+ },
+ "duckdb-052": {
+  "before": "function sum_visible(values, deleted_at, snapshot):\n    s = 0\n    for i in 0..len(values):                 // 0 means \"not deleted\"\n        if deleted_at[i] == 0 or deleted_at[i] > snapshot: s += values[i]\n    return s",
+  "after": "function sum_visible(values, deleted_at, block_has_deletes, snapshot):\n    s = 0\n    for b in 0..len(block_has_deletes):      // blocks of 2,048 rows; the row count is a multiple of it\n        rows = b * 2048 .. (b + 1) * 2048\n        if not block_has_deletes[b]:\n            for i in rows: s += values[i]\n        else:\n            for i in rows:\n                if deleted_at[i] == 0 or deleted_at[i] > snapshot: s += values[i]\n    return s\n// 7-9x when 0 to 3% of the blocks contain deletes, 18-26x with AVX-512\n// a tie when every block contains one"
+ },
+ "duckdb-054": {
+  "before": "function to_host(column):\n    out = []\n    for i in 0..column.count:                // one string object per row\n        out.append(new_string(column.bytes[column.offset[i] .. column.offset[i + 1]]))\n    return out",
+  "after": "function to_host(column): return Proxy(column)       // keeps the native buffers alive\nfunction get(proxy, i):\n    c = proxy.column\n    return new_string(c.bytes[c.offset[i] .. c.offset[i + 1]])\n// reads of 1% of the rows 160x, 50% 2.7x, each row once 1.4x\n// loses when rows are read again: 0.4x at three reads per row; keep the converted value in that case"
+ },
+ "duckstation-018": {
+  "before": "function get(e, source):                     // a write to the source clears e.valid\n    if not e.valid:\n        e.result = compile(source)\n        e.valid = true\n    return e.result",
+  "after": "function get(e, source):\n    if not e.valid:\n        if e.input is none or e.input != source:     // compare with the bytes it was built from\n            e.result = compile(source)\n            e.input = copy(source)\n        e.valid = true\n    return e.result\n// 50x when the writes store the same bytes, 2x when half of them differ\n// a tie when all differ, because compiling costs far more than the compare and the copy; needs memory for the input"
+ },
+ "dolphin-278": {
+  "before": "function invalidate(c, start, count):        // count >= 1; one bit per 64-byte line\n    first = start / 64\n    last = (start + count - 1) / 64\n    if no bit of first..=last is set in c.maybe_cached: return\n    for e in c.entries:\n        if e.live and e.start < start + count and e.end > start: e.live = false\n    if start % 64 == 0 and count >= 64: clear_bit(c.maybe_cached, first)       // the first line only",
+  "after": "function invalidate(c, start, count):\n    first = start / 64\n    last = (start + count - 1) / 64\n    if no bit of first..=last is set in c.maybe_cached: return\n    for e in c.entries:\n        if e.live and e.start < start + count and e.end > start: e.live = false\n    for i in round_up(start, 64) / 64 .. (start + count) / 64:                 // fully covered lines\n        clear_bit(c.maybe_cached, i)\n// 64-line ranges: 2.6-3.7x when a range is invalidated 16 to 64 times\n// loses (0.7-0.9x) when each range is invalidated once\n// a partly covered line keeps its bit: an entry in its other part can still be alive"
+ },
+ "duckstation-125": {
+  "before": "function save(ring, frame, state):           // state = small registers + a large blob\n    slot = ring[frame % len(ring)]\n    slot.small = copy(state.small)\n    slot.blob = copy(state.blob)",
+  "after": "function save(ring, frame, state):\n    slot = ring[frame % len(ring)]\n    slot.small = copy(state.small)\n    slot.has_blob = (state.blob_changed_at == frame)\n    if slot.has_blob: slot.blob = copy(state.blob)\n// restore must take the blob from the newest slot at or before the target that has one,\n// so keep one full copy from before the oldest slot\n// 5-6x with a 4 KB blob, over 2,000x with 1 MB, both unchanged; a tie (0.9-1.0x) when it changes every frame"
+ },
+ "duckstation-291": {
+  "before": "function on_write(cache, addr, count):       // direct-mapped, 256 lines of 8 words; tag 0 = empty\n    for i in 0..256: cache.tag[i] = 0",
+  "after": "function on_write(cache, addr, count):       // count >= 1\n    for line in addr / 8 ..= (addr + count - 1) / 8:\n        i = line % 256\n        if cache.tag[i] == line + 1: cache.tag[i] = 0      // tags store line + 1\n// writes of 16 words: 1.7x with 4 reads per write, 3.7x with 64, 1.9x with 1,024\n// a range of more than 256 lines should flush instead"
+ },
+ "duckstation-297": {
+  "before": "function render(f, input, gain, out):        // out accumulates several voices\n    f.history.append(input)\n    for i in 0..len(input): out[i] += filter(f.history, i) * gain",
+  "after": "function render(f, input, gain, out):\n    f.history.append(input)                  // always, so the filter resumes exactly\n    if gain == 0: return\n    for i in 0..len(input): out[i] += filter(f.history, i) * gain\n// 32-tap filter, blocks of 128: 1.9x when half of the blocks have zero gain, over 130x when all have\n// a tie when none has; a filter with feedback must also keep its own state up to date"
+ },
+ "duckstation-311": {
+  "before": "function read(t, now, i):\n    elapsed = now - t.last\n    for k in 0..len(t.counter):              // brings every counter up to date\n        t.counter[k] = (t.counter[k] + elapsed * t.rate[k]) & 0xFFFF\n    t.last = now\n    return t.counter[i]",
+  "after": "function read(t, now, i):                    // changes nothing\n    return (t.counter[i] + (now - t.last) * t.rate[i]) & 0xFFFF\n// 4x with 6 counters, 39-42x with 64\n// overflow side effects need their own scheduled update; do that update before changing any rate"
+ },
+ "duckstation-313": {
+  "before": "function run(c, end):                        // 1 <= c.rate <= c.limit, c.count < c.limit\n    while c.now < end:\n        c.now += 1\n        c.count += c.rate\n        if c.count >= c.limit:\n            c.count -= c.limit\n            fire(c, c.now)",
+  "after": "function run(c, end):\n    while c.now < end:\n        steps = (c.limit - c.count + c.rate - 1) / c.rate          // first step that can fire\n        steps = min(steps, end - c.now)\n        c.now += steps\n        c.count += steps * c.rate\n        if c.count >= c.limit:\n            c.count -= c.limit\n            fire(c, c.now)\n// 6-12x with an event every 100 steps, over 100x with one every 2,000\n// loses (0.7x) with an event every 4 steps: the division costs more than the steps it saves"
+ },
+ "envoy-029": {
+  "before": "function sampled(rng, percent):\n    return rng.next() % 100 < percent",
+  "after": "function sampled(rng, percent):\n    if percent == 0: return false\n    if percent >= 100: return true\n    return rng.next() % 100 < percent\n// 4-8x at 0% or 100% with a three-shift generator, more with a costlier one\n// loses a little (0.9-0.95x) in between; the generator now advances only when drawn from"
+ },
+ "flycast-084": {
+  "before": "function write(m, addr, v): m.bytes[addr] = v\nfunction present(m):\n    convert(m.bytes, m.start, m.count, m.screen)           // every frame",
+  "after": "function write(m, addr, v):\n    m.bytes[addr] = v\n    if not m.dirty and addr >= m.start and addr < m.start + m.count: m.dirty = true\nfunction present(m):                         // m.dirty starts true\n    if m.dirty:\n        convert(m.bytes, m.start, m.count, m.screen)\n        m.dirty = false\n// 16 KB range, no write inside it: 64x with 64 writes per frame, 1.3x with 4,096\n// a tie with 64 writes and 0.83-0.86x with 4,096 when every frame has a write inside: the test is on each write"
+ },
+ "flycast-186": {
+  "before": "function open(file): return {image: decrypt(file, 0, file.size)}\nfunction read(f, addr): return f.image[addr]",
+  "after": "function open(file): return {file, image: zeroed(file.size), loaded: bitset(file.size / 16384)}\nfunction read(f, addr):                      // the size is a multiple of the 16 KB segment\n    s = addr / 16384\n    if not f.loaded[s]:\n        f.image[s * 16384 .. (s + 1) * 16384] = decrypt(f.file, s * 16384, 16384)\n        f.loaded[s] = true\n    return f.image[addr]\n// 1 MB image: 9-13x when 1% of it is touched, 3.4-4x at 10%\n// loses when all of it is touched (0.5-0.56x with 2,000 reads); then load eagerly or in the background"
+ },
+ "h2o-021": {
+  "before": "function request(s, id):                     // the action has the same effect every time\n    s.result[id] = perform(id)",
+  "after": "function request(s, id):                     // ids are small integers\n    if s.done[id]: return                    // one bit per id\n    s.done[id] = true\n    s.result[id] = perform(id)\n// 512 requests for an action of about 200 ns: 95x with 4 distinct ids, 8x with 64\n// a tie when every id is new; clear the bit when the result expires, and bound the set"
+ },
+ "haproxy-038": {
+  "before": "function pick(servers):                      // first server with a free slot\n    for i in 0..len(servers):\n        if servers[i].active < servers[i].limit: return i\n    return none",
+  "after": "function pick(servers, free_count):          // free_count changes when a server fills or frees a slot\n    if free_count == 0: return none\n    for i in 0..len(servers):\n        if servers[i].active < servers[i].limit: return i\n    return none\n// all servers full: 32x with 256 servers, 1.15x with 8\n// no gain when a slot is free (0.76x in one measured build)"
+ },
+ "jemalloc-018": {
+  "before": "function leave(s, id): s.list.remove(id)     // sorted array: search and shift\nfunction join(s, id): s.list.insert_sorted(id)           // no change when already there\nfunction consume(s, visit):\n    for id in s.list: visit(id)",
+  "after": "function leave(s, id):\n    if s.in_list[id]: s.dead[id] = true\nfunction join(s, id):\n    s.dead[id] = false\n    if not s.in_list[id]:\n        s.list.insert_sorted(id)\n        s.in_list[id] = true\nfunction consume(s, visit):                  // sweeps while it walks\n    kept = 0\n    for i in 0..len(s.list):\n        id = s.list[i]\n        if s.dead[id]:\n            s.dead[id] = false\n            s.in_list[id] = false\n        else:\n            visit(id)\n            s.list[kept] = id\n            kept += 1\n    s.list.truncate(kept)\n// 1,024 members: 14x with 512 leaves between two walks and 95% of them rejoining, 1.9x with 8 leaves\n// 1.4-6x even when none rejoins, but it loses (0.7-0.8x) with a walk after every leave"
+ },
+ "kafka-023": {
+  "before": "function first_at_least(bytes, target):\n    values = []\n    p = 0\n    while p < len(bytes):\n        (v, p) = decode_varint(bytes, p)\n        values.append(v)\n    for i in 0..len(values):\n        if values[i] >= target: return i\n    return none",
+  "after": "function first_at_least(bytes, target):\n    p = 0\n    i = 0\n    while p < len(bytes):\n        (v, p) = decode_varint(bytes, p)\n        if v >= target: return i\n        i += 1\n    return none\n// 4,096 values: about 200x when the answer is at 1%, 10-11x at 50%\n// still 1.5-1.8x when the last value is the answer, because no list is built"
+ },
+ "kafka-024": {
+  "before": "function forward(message, new_offset, out):  // message = 8-byte offset, then records\n    records = decode_records(message[8..])\n    out.append_u64(new_offset)\n    for r in records: encode_record(r, out)",
+  "after": "function forward(message, new_offset, out):\n    out.append_u64(new_offset)\n    if message.format == out.format:         // nothing in the records has to change\n        out.append(message[8..])\n        return\n    for r in decode_records(message[8..]): encode_record(r, out)\n// 48-53x when every message can pass through, 2.2x when half can, a tie when none can\n// passing through skips the checks that decoding made: verify a checksum if the sender is not trusted"
+ },
+ "melonds-105": {
+  "before": "function write(c, v):\n    c.reg = v\n    rebuild_table(c, v)                      // uses only bits 8..=11 of v",
+  "after": "function write(c, v):                        // the table must be built once for the initial reg\n    changed = c.reg ^ v\n    c.reg = v\n    if (changed & 0xF00) != 0: rebuild_table(c, v)\n// 256-entry table: 5-16x when those bits never change, 3.7-4.9x when they may change in 10% of the writes\n// a tie (1.05x) when almost every write changes them"
+ },
+ "melonds-172": {
+  "before": "function read(m, addr):                      // 16 banks of 4 KB, remappable\n    return m.bank[m.map[addr >> 12]][addr & 4095]\nfunction write(m, addr, v): m.bank[m.map[addr >> 12]][addr & 4095] = v",
+  "after": "function write(m, addr, v):\n    m.bank[m.map[addr >> 12]][addr & 4095] = v\n    set_bit(m.dirty, addr / 512)\nfunction begin_frame(m):                     // all bits start set; remapping a bank sets its 8\n    for each set bit b in m.dirty:\n        clear_bit(m.dirty, b)\n        a = b * 512\n        m.flat[a .. a + 512] = m.bank[m.map[a >> 12]][a & 4095 .. (a & 4095) + 512]\nfunction read(m, addr): return m.flat[addr]\n// 32,768 random reads per frame: 2.1-2.4x with 0 or 16 writes, 1.5-1.7x with 4,096\n// readers see writes only after the next begin_frame; the flat copy doubles the memory\n// a bank mapped at two places needs the bits of both places set on a write"
+ },
+ "memcached-008": {
+  "before": "function on_tick(c, now):\n    for e in c.entries:\n        if e.deadline <= now: e.alive = false\nfunction get(c, k):\n    if c.entries[k].alive: return c.entries[k].value\n    return none",
+  "after": "function get(c, k, now):                     // no work per tick\n    if c.entries[k].deadline > now: return c.entries[k].value\n    return none\n// 1,024 entries: 165-200x with 8 reads per tick, 2.3-3x with 1,024\n// entries that are never read keep their memory: add eviction or a slow background sweep"
+ },
+ "melonds-047": {
+  "before": "function compose(layers, width, palette):    // 0 = transparent\n    for layer in layers:                     // back to front\n        for x in 0..width:\n            i = layer.index[x]\n            if i != 0: out[x] = expand(palette[layer.base + i])",
+  "after": "function compose(layers, width, palette):\n    for layer in layers:\n        for x in 0..width:\n            i = layer.index[x]\n            if i != 0: key[x] = layer.base + i             // key starts as the backdrop entry\n    for x in 0..width: out[x] = expand(palette[key[x]])\n// expand = second table plus channel scaling, opaque layers: 1.9-2x with 4 layers, 2.7-2.8x with 8\n// a tie with one layer; loses (0.76-0.95x, 1 to 4 layers) when resolving is a single table read"
+ },
+ "mesen2-047": {
+  "before": "function catch_up(t, now):                   // counts start at the periods, all >= 1\n    while t.time < now:\n        for i in 0..4:\n            t.count[i] -= 1\n            if t.count[i] == 0:\n                t.count[i] = t.period[i]\n                fire(i, t.time)\n        t.time += 1",
+  "after": "function catch_up(t, now):\n    while t.time < now:\n        step = min(t.count[0], t.count[1], t.count[2], t.count[3], now - t.time)\n        t.time += step\n        for i in 0..4:\n            t.count[i] -= step\n            if t.count[i] == 0:\n                t.count[i] = t.period[i]\n                fire(i, t.time - 1)          // same time stamp as before\n// 24-25x when the shortest period is 200 steps, 1.2x when it is 8\n// with an expiry on almost every step the minimum search is wasted"
+ },
+ "mesen2-046": {
+  "before": "function on_request(u, i): u.pending[i] += 1\nfunction tick(u): process(u)                 // looks at six queues, usually all empty",
+  "after": "function on_request(u, i):\n    u.pending[i] += 1\n    u.needs_work = true                      // every entry point that can create work sets it\nfunction tick(u):\n    if u.needs_work: u.needs_work = process(u)             // process returns \"something is left\"\n// 5-6x when 0 or 1% of the ticks bring a request\n// no reliable gain (0.93-2x) when every tick does"
+ },
+ "mesen2-035": {
+  "before": "function refresh(c, from):                   // sum[i + 1] = sum[i] + weight(i)\n    for i in from..c.count: c.sum[i + 1] = c.sum[i] + weight(i)",
+  "after": "function refresh(c, from):                   // entries after an invalid run are still correct\n    i = from\n    while i < c.count and not c.valid[i + 1]:\n        c.sum[i + 1] = c.sum[i] + weight(i)\n        c.valid[i + 1] = true\n        i += 1\n// invalid run of 1% of 4,096 entries: 5.5x; 30%: 1.2x; everything: 0.6x (the flags cost more than they save)\n// correct only if a change cannot alter entries past the first valid one"
+ },
+ "mesen2-118": {
+  "before": "function on_access(rules, kind, addr):\n    for r in rules:                          // rules of all kinds, on every access\n        if r.kind == kind and addr >= r.start and addr < r.end: hit(r)",
+  "after": "function install(rules):\n    by_kind = one empty list per kind\n    for r in rules: by_kind[r.kind].append(r)\n    return by_kind\nfunction on_access(by_kind, kind, addr):\n    for r in by_kind[kind]:\n        if addr >= r.start and addr < r.end: hit(r)\n// 3.8-6.5x when 8 of 64 rules are of the accessed kind\n// no reliable gain when all rules are of that kind (0.8-1.7x for 64 rules, 0.8-0.9x for 4)"
+ },
+ "mgba-003": {
+  "before": "function load(m, addr):\n    region = select_region(m, addr >> 24)    // a switch over 8 regions\n    return region.data[addr & (region.size - 1)]           // sizes are powers of two",
+  "after": "function load(m, addr):\n    if (addr >> 24) != m.active_id:          // starts as an id that no address has\n        m.active_id = addr >> 24\n        region = select_region(m, m.active_id)\n        m.active_data = region.data\n        m.active_mask = region.size - 1\n    return m.active_data[addr & m.active_mask]\n// 3-4.5x when 90 to 99.9% of the accesses stay in the region of the last one\n// about a tie (1.0-1.1x) at random; remapping a region must reset active_id"
+ },
+ "mgba-086": {
+  "before": "function draw_line(back, front, width):      // front is opaque and covers x < front.width\n    for x in 0..width: out[x] = shade(back[x])\n    for x in 0..front.width: out[x] = front.pixel[x]",
+  "after": "function draw_line(back, front, width):      // front.width <= width\n    for x in front.width..width: out[x] = shade(back[x])\n    for x in 0..front.width: out[x] = front.pixel[x]\n// 1.6x when half of the line is covered, 2.3-2.5x at 90%, a tie at 0%\n// the saving is the cost of shade: small here because the compiler vectorises it"
+ },
+ "mgba-108": {
+  "before": "function draw_line(map_row, tiles, y, scroll):             // 256 pixels, tiles are 8 wide\n    for x in 0..256:\n        px = (x + scroll) & 255\n        row = tiles[map_row[px >> 3]].row[y & 7]           // two loads for every pixel\n        out[x] = (row >> ((px & 7) * 8)) & 255",
+  "after": "function draw_line(map_row, tiles, y, scroll):\n    column = none\n    for x in 0..256:\n        px = (x + scroll) & 255\n        if (px >> 3) != column:\n            column = px >> 3\n            row = tiles[map_row[column]].row[y & 7]\n        out[x] = (row >> ((px & 7) * 8)) & 255\n// 1.4-1.5x with the tables in cache; more when the fetch needs a bank lookup or a decode\n// loses its point when the value changes at almost every step: the test then comes on top"
+ },
+ "mgba-145": {
+  "before": "function update(c, now):                     // four channels\n    for i in 0..4:\n        steps = (now - c.last[i]) / c.period[i]\n        c.count[i] += steps\n        c.last[i] += steps * c.period[i]",
+  "after": "function update(c, now):\n    for i in 0..4:\n        if now - c.last[i] < c.period[i]: continue         // nothing happened yet\n        steps = (now - c.last[i]) / c.period[i]\n        c.count[i] += steps\n        c.last[i] += steps * c.period[i]\n// 3.2x when 95% of the calls find nothing to do, 1.1x at 50%\n// loses (0.58x) when every call has something to do: one more branch per channel"
+ },
+ "mgba-228": {
+  "before": "function per_frame(slots, frame):            // 64-byte slots, most of them off\n    s = 0\n    for x in slots:\n        if x.on: s += x.a * 3 + x.b + frame\n    return s",
+  "after": "function on_slots_changed(m):\n    m.active = []\n    for x in m.slots:\n        if x.on: m.active.append(x.a * 3 + x.b)            // derived value, stored densely\nfunction per_frame(m, frame):\n    s = 0\n    for v in m.active: s += v + frame\n    return s\n// 64 passes per rebuild: 34-37x with 16 of 1,024 slots on, 2-2.4x with 2 of 16\n// 4-7.5x even with all of them on, from the dense layout; the gain shrinks with fewer passes per rebuild"
+ },
+ "mgba-227": {
+  "before": "function draw_frame(lines, source, out):\n    for y in 0..len(lines):\n        draw_line(out[y], source[y], lines[y].registers)",
+  "after": "function draw_frame(lines, source, out):\n    for y in 0..len(lines):\n        r = lines[y].registers               // everything the line depends on, by value\n        if lines[y].source_dirty or r != lines[y].drawn_with:\n            lines[y].drawn_with = r          // starts as a value that never occurs\n            lines[y].source_dirty = false\n            draw_line(out[y], source[y], r)\n// 128 lines of 240 pixels: 6-14x when nothing changes, 3.5-4.3x when 10% of the lines change\n// loses (0.86-0.89x) when every line changes; out must survive from frame to frame"
+ },
+ "mesen2-024": {
+  "before": "function step_all(m, cycle):                 // every cycle, four devices\n    m.cpu.step()\n    for d in m.devices: d.step()\nfunction access(m, d, reg, v, cycle): d.registers[reg] = v",
+  "after": "function step_all(m, cycle): m.cpu.step()\nfunction catch_up(d, now):\n    for c in d.time .. now: d.step()         // inlined, one tight loop per device\n    d.time = now\nfunction access(m, d, reg, v, cycle):\n    catch_up(d, cycle)                       // before every read or write of the device\n    d.registers[reg] = v\nfunction end_of_frame(m, now):\n    for d in m.devices: catch_up(d, now)\n// 1.2-1.3x with four devices, each with a 1 KB working set, from one access per cycle down to one per 256\n// one tiny device whose state fits in registers gained nothing (0.87-1.05x): the CPU already overlaps both\n// a device that can interrupt the CPU needs a catch-up at its next possible interrupt too"
+ },
+ "mesen2-152": {
+  "before": "function step_pixel(g, line):                // called for every pixel clock\n    x = g.x\n    line.out[x] = (palette[line.source[x]] >> g.shift) + g.add\n    g.x += 1\nfunction write_register(g, line, v): g.add = v",
+  "after": "function render_to(g, line, x_now):          // nothing happens per pixel clock\n    add = g.add\n    shift = g.shift\n    for x in g.x .. x_now:\n        line.out[x] = (palette[line.source[x]] >> shift) + add\n    g.x = max(g.x, x_now)\nfunction write_register(g, line, v, x_now):\n    render_to(g, line, x_now)                // the old value applies up to here\n    g.add = v\nfunction end_of_line(g, line): render_to(g, line, line.width)\n// 256 pixels per line: 1.4-1.5x with 0 to 2 register writes per line, 1.2-1.3x with 64\n// loses (0.84x) when a register changes at every pixel"
+ },
+ "mgba-080": {
+  "before": "function mix(channels, out):                 // out = 256 samples, cleared before\n    for c in channels:\n        for i in 0..256:\n            c.phase += c.step                // wrapping 32-bit\n            if (c.phase & 0x8000) != 0: out[i] += c.volume\n            else: out[i] -= c.volume",
+  "after": "function mix(channels, out):\n    for c in channels:\n        if c.volume == 0:\n            c.phase += c.step * 256          // the part that must go on, in closed form\n            continue\n        for i in 0..256:\n            c.phase += c.step\n            if (c.phase & 0x8000) != 0: out[i] += c.volume\n            else: out[i] -= c.volume\n// 8 channels: 3.6-8.5x when all are silent, 2-3x when 6 are, a tie when none is\n// test per block, not per sample: a list of audible channels walked for each sample ran at 0.1-0.4x"
+ },
+ "mgba-018": {
+  "before": "function draw_line(sprites, y):              // 128 packed sprites\n    for s in sprites:\n        d = decode(s)\n        if d.enabled and y >= d.top and y < d.bottom: draw(d)",
+  "after": "function write(m, i, v):\n    m.sprites[i] = v\n    m.stale = true\nfunction draw_line(m, y):\n    if m.stale:\n        m.list = []\n        for s in m.sprites:\n            d = decode(s)\n            if d.enabled: m.list.append(d)\n        m.stale = false\n    for d in m.list:\n        if y >= d.top and y < d.bottom: draw(d)\n// 1.7-2.4x when all writes come before the 160 lines of a frame, whether 1 or 128 of them\n// loses (0.26-0.43x) when a write falls between every two lines"
+ },
+ "nats-020": {
+  "before": "function count_between(ids, lo, hi):         // ids strictly ascending\n    n = 0\n    for x in ids:\n        if x >= lo and x <= hi: n += 1\n    return n",
+  "after": "function count_between(ids, lo, hi):\n    if len(ids) == 0: return 0\n    first = ids[0]\n    last = ids[len(ids) - 1]\n    if last - first + 1 == len(ids):         // no gaps\n        a = max(lo, first)\n        b = min(hi, last)\n        return b - a + 1 if a <= b else 0\n    n = 0\n    for x in ids:\n        if x >= lo and x <= hi: n += 1\n    return n\n// 100-640x over a scan of 4,096 ids, 1.1-2.9x for 16; 1.7x (16) to 5.5x (4,096) over two binary searches\n// with a single gap the shortcut is off: use binary search there, not the scan"
+ },
+ "nats-021": {
+  "before": "function find(subjects, filter):\n    out = []\n    for s in subjects:\n        if match_tokens(filter, s): out.append(s)          // splits both strings at the dots\n    return out",
+  "after": "function find(subjects, index, filter):      // index: hash set of the same subjects\n    if filter has no \"*\" and no \">\":\n        return [filter] if index.has(filter) else []\n    out = []\n    for s in subjects:\n        if match_tokens(filter, s): out.append(s)\n    return out\n// literal filters: 6x with 8 subjects, about 950x with 1,000\n// filters with a wildcard pay only the scan for one, a tie (1.0-1.06x)"
+ },
+ "nats-024": {
+  "before": "function has_match(items, q): return len(find_all(items, q)) > 0\nfunction count_matches(items, q): return len(find_all(items, q))",
+  "after": "function has_match(items, q):\n    for x in items:\n        if matches(x, q): return true\n    return false\nfunction count_matches(items, q):\n    n = 0\n    for x in items:\n        if matches(x, q): n += 1\n    return n\n// 1,000 integers. exists: over 300x at 50% matches, 6x at 1%, still 1.7-2x when nothing matches\n// count: 3.4-7.4x, 9-21x with AVX-512, because the loop without a list vectorises"
+ },
+ "nats-026": {
+  "before": "function visit_live(live, values, visit):    // live: one bit per position\n    for i in 0..len(values):\n        if ((live[i / 64] >> (i % 64)) & 1) != 0: visit(values[i])",
+  "after": "function visit_live(live, values, visit):    // bits at or past len(values) are zero\n    for w in 0..len(live):\n        bits = live[w]\n        while bits != 0:\n            i = w * 64 + count_trailing_zeros(bits)\n            bits &= bits - 1                 // drops the lowest set bit\n            visit(values[i])\n// 65,536 positions: 49-54x with 1% live, 8-12x with 50% at random\n// about a tie (0.94-1.2x) when all are live"
+ },
+ "nginx-033": {
+  "before": "function set(list, key, value):\n    for e in list:\n        if e.live and e.key == key: e.live = false\n    list.append({key, value, live: true})",
+  "after": "function set(list, key, value):              // at most one live entry per key\n    for e in list:\n        if e.live and e.key == key:\n            e.value = value\n            return\n    list.append({key, value, live: true})\n// replaces followed by 4 walks: 2-2.2x (8 replaces) and 7-8x (64) on a list of 8, 1.5-3.2x on a list of 64\n// the entry keeps its old place in the order, and a reader that holds the entry sees the new value"
+ },
+ "nginx-028": {
+  "before": "function on_activity(t, conn, now, timeout):               // ordered set of (deadline, connection)\n    d = now + timeout\n    t.remove((conn.deadline, conn))\n    t.insert((d, conn))\n    conn.deadline = d",
+  "after": "function on_activity(t, conn, now, timeout):\n    d = now + timeout\n    if d >= conn.deadline and d - conn.deadline < 300: return    // milliseconds\n    t.remove((conn.deadline, conn))\n    t.insert((d, conn))\n    conn.deadline = d\n// 100 timers: 3.9-4.1x when a connection is active about every 100 ms, 1.3x at 1 s, a tie when gaps are far longer\n// a connection may time out up to 300 ms early"
+ },
+ "opus-011": {
+  "before": "function make_packet(buf, payload):          // buf = 1,024 bytes; len(payload) < 1,024\n    fill(buf, 0)\n    buf[0 .. len(payload)] = payload",
+  "after": "function make_packet(buf, payload):          // readers look only at the padded length\n    n = len(payload)\n    buf[0 .. n] = payload\n    end = round_up(n, 8)\n    fill(buf[n .. end], 0)                   // padding that is sent\n    return end\n// 1.3-1.8x with payloads of 16, 256 and 1,000 bytes\n// bytes past end keep old data: a checksum or copy of the whole buffer would read it"
+ },
+ "opus-013": {
+  "before": "function boost(energy, log_energy, selected):\n    for i in 0..len(energy):\n        if selected[i]: energy[i] += 1\n    for i in 0..len(energy): log_energy[i] = log(energy[i])",
+  "after": "function boost(energy, log_energy, selected):              // log_energy matches energy on entry\n    for i in 0..len(energy):\n        if selected[i]:\n            energy[i] += 1\n            log_energy[i] = log(energy[i])\n// 1,024 entries: 1.8-1.9x when 1% change, 1.5x at 30%, a tie at 100%\n// measured with a scalar log; a vectorised log over the whole array narrows the gap"
+ },
+ "opus-015": {
+  "before": "function on_frame(s, frame, lost):\n    s.state = analyse(frame, s.state)        // depends on the state after the frame before\n    if lost: conceal(s.state)",
+  "after": "function on_frame(s, frame, lost):\n    s.pending.append(copy(frame))\n    if lost:\n        for f in s.pending: s.state = analyse(f, s.state)\n        s.pending.clear()\n        conceal(s.state)\n// analysis of about 0.9 us per frame of 160 samples: 5.3-6x when 0 to 2% of the frames are lost\n// loses (0.86x) at 50%, and one loss after 64 good frames costs 64 analyses at once: bound pending"
+ },
+ "pcsx2-017": {
+  "before": "function get(e, input):                      // 4,096 bytes, of which the build reads 112\n    if e.copy != input:\n        e.result = build(input)\n        e.copy = copy(input)\n    return e.result",
+  "after": "function get(e, input):                      // e.used = ranges that build read, e.bytes = their contents\n    if e.used is none or not same_ranges(e, input):\n        (e.result, e.used) = build_and_record(input)\n        e.bytes = gather(input, e.used)\n    return e.result\nfunction same_ranges(e, input):\n    p = 0\n    for (start, count) in e.used:\n        if e.bytes[p .. p + count] != input[start .. start + count]: return false\n        p += count\n    return true\n// 53x when each change falls outside the used ranges, a tie when it falls inside\n// a build that reads different ranges for other input is safe: the bytes that steer it are in the list too"
+ },
+ "pcsx2-229": {
+  "before": "function write_state(g, reg, v):             // registers 0..=3 affect the pending batch\n    flush(g)\n    g.state[reg] = v",
+  "after": "function write_state(g, reg, v):\n    if reg < 4 and g.state[reg] != v and len(g.batch) > 0: flush(g)\n    g.state[reg] = v\n// 4 items between writes: 6-7x when no write touches registers 0..=3, 5.1-5.5x when 10% do\n// 1.2x when all do, because a quarter of them store the old value\n// a new register that the flush reads must be added to the test, or items are drawn with later state"
+ },
+ "pcsx2-230": {
+  "before": "function draw(source, clip_start, clip_end, out):\n    for i in 0..len(source): tmp[i] = convert(source[i])\n    for x in clip_start..clip_end: out[x] = tmp[x]",
+  "after": "function draw(source, clip_start, clip_end, out):          // with scaling, map the clip back first\n    for i in clip_start..clip_end: tmp[i] = convert(source[i])\n    for x in clip_start..clip_end: out[x] = tmp[x]\n// 1,024 pixels: 10-12x when 5% is visible, 1.8-2x at 50%, no loss at 100%\n// filters read neighbours: widen the range by their reach and clamp it to the source"
+ },
+ "pcsx2-266": {
+  "before": "function handle(item):\n    if is_plain(item): step_a(item)          // the test reads 16 words each time\n    if is_plain(item): step_b(item)\n    if is_plain(item): step_c(item)",
+  "after": "function handle(item):\n    plain = none\n    function once():\n        if plain is none: plain = is_plain(item)\n        return plain\n    if once(): step_a(item)\n    if once(): step_b(item)\n    if once(): step_c(item)\n// 2.6-2.7x when the answer is asked for three times, a tie when once\n// reset it for each item, and whenever a step changes what the test reads"
+ },
+ "pebble-013": {
+  "before": "function seek(it, target):                   // smallest key >= target\n    it.pos = lower_bound(it.keys, target)\n    return it.pos",
+  "after": "function seek(it, target):                   // it.low = 1, it.high = 0 at first: an empty range\n    if target >= it.low and target <= it.high: return it.pos\n    it.pos = lower_bound(it.keys, target)\n    if it.pos < len(it.keys):\n        it.high = it.keys[it.pos]\n        it.low = it.keys[it.pos - 1] + 1 if it.pos > 0 else 0\n    else:\n        it.low = 1\n        it.high = 0\n    return it.pos\n// near-ascending targets (60 to 70% land on the same key): 1.4x with 1,000 keys, 2.2x with 1 million\n// loses at random (0.77-0.83x); reset the range whenever the keys change"
+ },
+ "pebble-018": {
+  "before": "function merge_first(files, n):\n    for f in files:\n        f.block = decode(f.bytes)\n        f.head = f.block[0]\n    repeat n times:                          // n is at most the total number of keys\n        f = file with the smallest head\n        emit(f.head)\n        advance(f)                           // head = next key, or infinity at the end",
+  "after": "function merge_first(files, n):\n    for f in files:\n        f.block = none\n        f.head = f.smallest_key              // from the file index, no decode\n    repeat n times:\n        f = file with the smallest head\n        if f.block is none: f.block = decode(f.bytes)      // only now it is needed\n        emit(f.head)\n        advance(f)\n// first 200 keys of 8 files with 1,024 keys: 4.7x when the files do not overlap\n// a tie (0.96-0.98x) when all of them start in the range that is read\n// if the index holds only a lower bound, take the real key after decoding and choose again"
+ },
+ "pebble-021": {
+  "before": "function lower_bound(keys, target):          // byte strings of 24 bytes or more\n    lo = 0\n    hi = len(keys)\n    while lo < hi:\n        m = (lo + hi) / 2\n        if compare(keys[m], target) < 0: lo = m + 1\n        else: hi = m\n    return lo",
+  "after": "function lower_bound(keys, prefix, target):  // prefix[i] = first 8 bytes of keys[i], big-endian\n    p = first_8_bytes_big_endian(target)\n    lo = 0\n    hi = len(keys)\n    while lo < hi:\n        m = (lo + hi) / 2\n        less = prefix[m] < p if prefix[m] != p else compare(keys[m], target) < 0\n        if less: lo = m + 1\n        else: hi = m\n    return lo\n// 4,096 random keys: 2.3-2.4x\n// loses (0.85x) when all keys share their first 16 bytes: take the 8 bytes after the common prefix instead\n// keys shorter than 8 bytes: pad with zeros, ties still go to the full compare"
+ },
+ "pebble-022": {
+  "before": "function sum_below(keys, values, bound):     // keys ascending\n    s = 0\n    for i in 0..len(keys):\n        if keys[i] >= bound: break\n        s += values[i]\n    return s",
+  "after": "function sum_below(keys, values, bound):     // the length is a multiple of 256\n    s = 0\n    for b in 0..len(keys) / 256:\n        if keys[b * 256 + 255] < bound:      // the last key speaks for the block\n            for i in b * 256 .. (b + 1) * 256: s += values[i]\n        else:\n            for i in b * 256 .. (b + 1) * 256:\n                if keys[i] >= bound: return s\n                s += values[i]\n    return s\n// 65,536 keys: 6x when half or all are below the bound (13x with AVX-512), 3.4-4.4x at 1%\n// most of the gain is that the inner loop without the exit vectorises"
+ },
+ "pebble-032": {
+  "before": "function merge_operands(operands):           // each one is a serialised sorted list\n    acc = empty bytes\n    for op in operands:\n        list = decode(acc)\n        list.append_all(decode(op))\n        sort(list)\n        acc = encode(list)\n    return acc",
+  "after": "function merge_operands(operands):\n    list = []\n    for op in operands: list.append_all(decode(op))\n    sort(list)\n    return encode(list)\n// 4 operands 1.6x, 64 operands 4.6x with one value each and 8x with 16\n// all decoded operands are in memory at once: for long chains combine every few thousand"
+ },
+ "ppsspp-010": {
+  "before": "function check(items, frame):                // every frame\n    for e in items:\n        h = hash(e.source)                   // 4 KB\n        if h != e.hash: rebuild(e, h)",
+  "after": "function check(items, frame):                // e.next = 0, e.interval = 1 at first\n    for e in items:\n        if frame < e.next: continue\n        h = hash(e.source)\n        if h != e.hash:\n            rebuild(e, h)\n            e.interval = 1\n        else:\n            e.interval = min(e.interval * 2, 16)\n        e.next = frame + e.interval\n// 64 items over 64 frames: 8x when nothing changes, 2.5x when 30% of the items change on every frame\n// a stable item that changes is noticed up to 16 frames late: only for content where that is acceptable"
+ },
+ "ppsspp-183": {
+  "before": "function shade(v, reg):                      // called per vertex\n    fog = (reg[1] & 255) / 255.0\n    light = ((reg[1] >> 8) & 255) / 255.0\n    bias = (reg[2] & 0xFFFF) / ((reg[2] >> 16) + 1.0)\n    out = v[0] * fog + v[1] * light + bias\n    if (reg[0] & 1) != 0: out += v[2]\n    if ((reg[3] >> 4) & 3) == 3: out *= v[3]\n    return out",
+  "after": "function begin_batch(reg):\n    return {fog: (reg[1] & 255) / 255.0, light: ((reg[1] >> 8) & 255) / 255.0,\n            bias: (reg[2] & 0xFFFF) / ((reg[2] >> 16) + 1.0),\n            add: (reg[0] & 1) != 0, scale: ((reg[3] >> 4) & 3) == 3}\nfunction shade(v, s):\n    out = v[0] * s.fog + v[1] * s.light + s.bias\n    if s.add: out += v[2]\n    if s.scale: out *= v[3]\n    return out\n// 3-4x for batches of 16 to 1,024 vertices (1.7-1.8x with AVX-512); about a tie (0.86-1.2x) for one vertex\n// a register write in the middle of a batch must start a new batch"
+ },
+ "ppsspp-081": {
+  "before": "function put_pixel(reg, x, y, c):\n    f = decode_target(reg)                   // base, stride and format from three registers\n    a = f.base + y * f.stride + x * 2\n    store_pixel(a, f.format, c)\nfunction fill_span(reg, y, colors):\n    for x in 0..len(colors): put_pixel(reg, x, y, colors[x])",
+  "after": "function fill_span(f, y, colors):            // f = decode_target(reg), once per draw\n    row = f.base + y * f.stride\n    for x in 0..len(colors): store_pixel(row + x * 2, f.format, colors[x])\n// 2.8-3.3x for spans of 4 to 512 pixels when decode_target is a call that is not inlined\n// if everything is inlined the compiler may hoist it already: check before rewriting"
+ },
+ "redis-041": {
+  "before": "function reply(items, out):\n    list = []\n    for x in items:\n        if wanted(x): list.append(to_text(x))              // one allocation per item\n    for s in list: out.append(s)",
+  "after": "function reply(items, out):\n    for x in items:\n        if wanted(x): append_text(out, x)    // formats straight into the output\n// 3.6-4.5x for 8 or 1,024 small integers\n// a protocol that sends the count first needs a placeholder or a counting pass"
+ },
+ "redis-042": {
+  "before": "function count_equal(key, patterns):         // zero-terminated key; each pattern stores its length\n    n = 0\n    for p in patterns:\n        if string_length(key) == p.length and key[0 .. p.length] == p.bytes: n += 1\n    return n",
+  "after": "function count_equal(key, patterns):\n    n = 0\n    length = string_length(key)\n    for p in patterns:\n        if length == p.length and key[0 .. p.length] == p.bytes: n += 1\n    return n\n// 64 patterns: 2.7-3.1x with a key of 8 bytes, 15-28x with 256\n// nothing to gain when the compiler can see that the helper is pure and the key does not change"
+ },
+ "redis-047": {
+  "before": "function find_keys(parts, pattern):          // 64 partitions\n    out = []\n    for p in parts:\n        for k in p.keys:\n            if matches(pattern, k): out.append(k)\n    return out",
+  "after": "function find_keys(parts, pattern):\n    targets = parts\n    if every match of pattern is in one partition:         // literal key, or a literal hash tag\n        targets = [parts[partition_of(pattern)]]\n    out = []\n    for p in targets:\n        for k in p.keys:\n            if matches(pattern, k): out.append(k)\n    return out\n// 63x with 64 partitions of 256 keys when the pattern pins one, a tie when it does not"
+ },
+ "redis-050": {
+  "before": "function for_each(old_table, visit):         // while the table is being migrated\n    for bucket in old_table:\n        for e in bucket: visit(e)",
+  "after": "function for_each(old_table, migrated, visit):             // buckets 0..migrated are empty\n    for b in migrated..len(old_table):\n        for e in old_table[b]: visit(e)\n// 4,096 buckets: 6x when 95% are migrated, 1.2-1.3x at 50%, a tie at 0%\n// holds only while migration runs from low to high and nothing is inserted below the cursor"
+ },
+ "redis-051": {
+  "before": "function update_score(list, pos, score):     // sorted by (score, id)\n    e = list.remove(pos)\n    list.insert_sorted((score, e.id))",
+  "after": "function update_score(list, pos, score):\n    e = (score, list[pos].id)\n    fits_left = pos == 0 or list[pos - 1] < e\n    fits_right = pos + 1 == len(list) or e < list[pos + 1]\n    if fits_left and fits_right:\n        list[pos] = e\n        return\n    list.remove(pos)\n    list.insert_sorted(e)\n// changes that keep the position: 11-12x in a sorted array of 128, 7x with 4,096\n// a tie (1.0-1.03x) when every update moves the element"
+ },
+ "redis-055": {
+  "before": "function parse_i64(s):\n    return parse_digits(s)                   // fails at the first bad character or on overflow",
+  "after": "function parse_i64(s):\n    if len(s) > 20: return none              // sign + 19 digits is the longest valid form\n    return parse_digits(s)\n// 3x when half of the strings are 25 to 64 digits long, 30x when all are, a tie (0.97-0.99x) when none is\n// changes the result for numbers with many leading zeros: only valid if such input is rejected anyway\n// strings that fail at their first character gain nothing"
+ },
+ "redis-058": {
+  "before": "function delete(block, i):                   // records of 16 bytes, first byte = length\n    move block[(i + 1) * 16 .. block.size] down to i * 16\n    block.size -= 16\nfunction visit_all(block, visit):\n    for i in 0..block.size / 16: visit(block, i)",
+  "after": "function delete(block, i):\n    if (block[i * 16] & 0x80) == 0:\n        block[i * 16] |= 0x80                // positions of other records stay the same\n        block.dead += 1                      // compact once dead passes half of the records\nfunction visit_all(block, visit):\n    for i in 0..block.size / 16:\n        if (block[i * 16] & 0x80) == 0: visit(block, i)\n// deleting half of a 4 KB block: 25x, still 1.3x with 16 walks afterwards\n// 128-byte block: 1.0-1.3x for the deletes, a loss (0.8x) once the block is walked 16 times"
+ },
+ "ppsspp-034": {
+  "before": "function change(m, bit):                     // every change goes to all consumers\n    for i in 0..len(m.dirty): m.dirty[i] |= bit\nfunction switch_to(m, i): m.active = i",
+  "after": "function change(m, bit):\n    m.dirty[m.active] |= bit\n    m.pending |= bit                         // what the others have not been told yet\nfunction switch_to(m, i):\n    if i == m.active: return\n    for k in 0..len(m.dirty):\n        if k != m.active: m.dirty[k] |= m.pending\n    m.pending = 0\n    m.active = i\n// 16 consumers: 5.5-5.9x with 100 changes per switch, 1.8-2x with 4; 2 consumers 1.2-1.4x with 100\n// loses (0.7-0.9x) with a switch at every change\n// anything that reads the mask of an inactive consumer must OR in pending"
+ },
+ "ppsspp-067": {
+  "before": "function update(dirty, exists, apply):       // 32 targets\n    for i in 0..32:\n        if ((dirty >> i) & 1) != 0 and ((exists >> i) & 1) != 0: apply(i)",
+  "after": "function update(dirty, exists_mask, apply):  // exists_mask is built when the object is created\n    m = dirty & exists_mask\n    while m != 0:                            // zero returns at once\n        apply(count_trailing_zeros(m))\n        m &= m - 1\n// 4 of 32 targets exist: 40-44x at 10% dirty bits, 7.6-7.8x at 100%\n// all exist: 7-10x at 10%, 1.0-1.3x at 100%\n// an AND followed by the same 32-step loop ran at 0.5-0.9x when most targets exist: walk the set bits"
+ },
+ "simdjson-009": {
+  "before": "function load(text, offsets):\n    out = []\n    for p in offsets: out.append(parse_int(text, p))       // every field of every record\n    return out\nfunction field(values, record, i): return values[record * 8 + i]",
+  "after": "function field(text, offsets, record, i):    // offsets come from the scan that found the structure\n    return parse_int(text, offsets[record * 8 + i])\n// records of 8 integers: 6x when 1 field is read, 1.2-1.3x when each is read once\n// loses (0.35x) when each is read three times: keep the converted value in that case"
+ },
+ "simdjson-010": {
+  "before": "function skip_value(text, p):                // p is at the opening bracket\n    depth = 0\n    in_string = false\n    while true:\n        c = text[p]\n        if in_string:\n            if c == '\\\\': p += 1\n            else if c == '\"': in_string = false\n        else if c == '\"': in_string = true\n        else if c is '{' or '[': depth += 1\n        else if c is '}' or ']':\n            depth -= 1\n            if depth == 0: return p\n        p += 1",
+  "after": "function skip_value(text, index, i):         // index = positions of { } [ ] : , outside strings\n    depth = 0\n    while true:\n        c = text[index[i]]\n        if c is '{' or '[': depth += 1\n        else if c is '}' or ']':\n            depth -= 1\n            if depth == 0: return i\n        i += 1\n// 4.6-7x for a value with 2 pairs, 5.5-8.3x with 64, when the index already exists\n// brackets must be balanced: bound i by the index length on input that was not checked"
+ },
+ "simdjson-012": {
+  "before": "function find_field(fields, key):\n    for i in 0..len(fields):\n        if fields[i].key == key: return i\n    return none",
+  "after": "function find_field(cur, fields, key):       // cur.pos = 0 at the start of the object\n    for i in cur.pos..len(fields):\n        if fields[i].key == key:\n            cur.pos = i + 1\n            return i\n    for i in 0..cur.pos:                     // wrap around once\n        if fields[i].key == key:\n            cur.pos = i + 1\n            return i\n    return none\n// all fields read in stored order: 3x with 8 fields, 17-21x with 64\n// in random order about a tie (1.0-1.1x); with duplicate keys it may return a later one"
+ },
+ "simdjson-013": {
+  "before": "function next_record(text, index, i):        // walks the brackets of the record that starts at i\n    depth = 0\n    while true:\n        c = text[index[i]]\n        if c is '{' or '[': depth += 1\n        else if c is '}' or ']':\n            depth -= 1\n            if depth == 0: return i + 1\n        i += 1",
+  "after": "function next_record(text, index, i):        // records end with a newline, none inside a record\n    end = find_byte(text, index[i], '\\n')    // vector search; the text length if there is none\n    step = 1\n    low = i\n    while low + step < len(index) and index[low + step] < end:\n        low += step\n        step *= 2\n    return first position in low + 1 .. min(low + step, len(index)) with index[position] >= end,\n           or min(low + step, len(index)) if there is none               // binary search\n// records of 200 pairs (1,200 index entries) 7x, of 4 pairs (24 entries) 1.1-1.2x"
+ },
+ "snes9x-104": {
+  "before": "function add(c, x):\n    wide = c.a + x                           // 8-bit operands, sum up to 510\n    r = wide & 255\n    c.flags = 0\n    if r == 0: c.flags |= ZERO\n    if (r & 128) != 0: c.flags |= NEGATIVE\n    if wide > 255: c.flags |= CARRY\n    if ((c.a ^ r) & (x ^ r) & 128) != 0: c.flags |= OVERFLOW\n    c.a = r",
+  "after": "function add(c, x):\n    wide = c.a + x\n    c.last = (c.a, x, wide)                  // enough to rebuild every flag\n    c.a = wide & 255\nfunction flags(c):\n    (a, x, wide) = c.last\n    r = wide & 255\n    f = 0\n    if r == 0: f |= ZERO\n    if (r & 128) != 0: f |= NEGATIVE\n    if wide > 255: f |= CARRY\n    if ((a ^ r) & (x ^ r) & 128) != 0: f |= OVERFLOW\n    return f\n// 2-2.2x when 0 to 20% of the additions are followed by a flag read, a tie (1.03-1.05x) at 100%\n// needs more state when other operations set only some flags"
+ },
+ "snes9x-121": {
+  "before": "function draw(v, tile):                      // 32 bytes of bit planes -> 64 pixels\n    return decode_tile(v.memory, tile * 32)\nfunction write(v, addr, x): v.memory[addr] = x",
+  "after": "function draw(v, tile):\n    if not v.valid[tile]:\n        v.pixels[tile * 64 .. tile * 64 + 64] = decode_tile(v.memory, tile * 32)\n        v.valid[tile] = true\n    return v.pixels[tile * 64 .. tile * 64 + 64]\nfunction write(v, addr, x):\n    v.memory[addr] = x\n    v.valid[addr / 32] = false\n// 1,024 draws from 1,024 tiles: 5-13x with no writes between, 4-8x with 64\n// 1.3-1.4x with 2,048 writes, which invalidate most tiles; pixels need twice the memory of the source"
+ },
+ "snes9x-137": {
+  "before": "function render(source, palette, height):    // always 32-bit output\n    for y in 0..height:\n        for x in 0..256: out32[y][x] = palette[source[y][x]] + effect(y)",
+  "after": "function render(source, palette, height):\n    rich = false\n    for y in 0..height:\n        if effect(y) != 0 and not rich:\n            for each pixel p before line y: out32[p] = palette[out8[p]]    // upgrade what exists\n            rich = true\n        if rich:\n            for x in 0..256: out32[y][x] = palette[source[y][x]] + effect(y)\n        else: out8[y] = copy(source[y])\n    return out32 if rich else (out8, palette)\n// 52x when no line needs the rich format, and still 1.1x when line 0 or line 50 of 200 needs it\n// the consumer must accept both formats; a consumer that converts out8 itself gives the gain back"
+ },
+ "snes9x-157": {
+  "before": "function convert(frame, out):                // two pixels per word, each doubled in width\n    for i in 0..len(frame): out[i] = expand(frame[i])",
+  "after": "function convert(frame, shadow, out):        // shadow = the last frame, out keeps its contents\n    for i in 0..len(frame):\n        if shadow[i] != frame[i]:\n            shadow[i] = frame[i]\n            out[i] = expand(frame[i])\n// static frames 2.4x (1.5x with AVX-512); 10% of the words changed at random 1.25x or a tie\n// loses when all words change (0.65-0.75x); the first frame must fill out, whatever shadow holds\n// a costlier expand moves the break-even up"
+ },
+ "sqlite-041": {
+  "before": "function scan(table, index, limit):          // index: (key, row id); rows of 256 bytes\n    out = []\n    for (key, id) in index:\n        row = copy(table[id])\n        if key < limit: out.append(row)\n    return out",
+  "after": "function scan(table, index, limit):\n    out = []\n    for (key, id) in index:\n        if key < limit: out.append(copy(table[id]))        // id is kept, the row is fetched last\n    return out\n// rows in random order: 32x when 1% survive (7x with AVX-512 copies), 1.7-1.9x at 50%, a tie at 100%"
+ },
+ "sqlite-042": {
+  "before": "function length_of(record):                  // 4-byte length, then the bytes\n    value = copy(record.bytes[4 .. 4 + read_u32(record.bytes, 0)])\n    return len(value)",
+  "after": "function length_of(record):\n    return read_u32(record.bytes, 0)\n// 100x for values of about 16 bytes, 180x for about 1,000\n// valid only if the header states the length in the unit the caller asked for (bytes, not characters)"
+ },
+ "sqlite-043": {
+  "before": "function update_row(t, id, row):\n    old = t.rows[id]\n    t.index.remove((old.key, id))\n    t.rows[id] = row\n    t.index.insert((row.key, id))",
+  "after": "function update_row(t, id, row):\n    old = t.rows[id]\n    t.rows[id] = row\n    if row.key != old.key:\n        t.index.remove((old.key, id))\n        t.index.insert((row.key, id))\n// ordered index over 4,096 rows: 74-107x when keys never change, 9-10x when 10% of the updates change one\n// a tie when all do; an index over an expression must compare every column it reads"
+ },
+ "sqlite-045": {
+  "before": "function pass_row(row, callee):\n    record = encode(row)                     // variable-length integers\n    callee.receive(record)\nfunction receive(c, record): c.process(decode(record))",
+  "after": "function pass_row(row, callee): callee.receive(row)        // borrowed until receive returns\nfunction receive(c, row): c.process(row)\n// 18-21x with 4 integer columns, 42-72x with 32, when processing is one pass over the values\n// a callee that keeps the row must copy it"
+ },
+ "sqlite-083": {
+  "before": "function run_special(items):\n    for x in items:\n        if x.special: handle(x)",
+  "after": "function add(s, x):\n    s.items.append(x)\n    if x.special: s.special_count += 1       // remove subtracts it again\nfunction run_special(s):\n    if s.special_count == 0: return\n    for x in s.items:\n        if x.special: handle(x)\n// 256 items: 21-55x when none is special\n// no gain (0.6-1.0x) when at least one is: the scan runs as before"
+ },
+ "tigerbeetle-023": {
+  "before": "function flush(writes, store):               // (key, value) in arrival order\n    for (k, v) in writes: store.persist(k, v)              // record, checksum, index insert\n    writes.clear()",
+  "after": "function put(buffer, k, v): buffer[k] = v    // hash map: the last value wins\nfunction flush(buffer, store):\n    for (k, v) in buffer: store.persist(k, v)\n    buffer.clear()\n// 1,024 writes, about 100 ns per persist: 7x with 16 distinct keys, 1.4x with about 440\n// loses (0.7x) when all keys differ, and when persisting costs no more than the map insert\n// records leave in map order: only where the order between keys does not matter"
+ },
+ "tigerbeetle-028": {
+  "before": "function lookup(levels, table, key):\n    for f in levels:\n        if f.may_contain(hash(key)): touch(f)\n    return table[hash(key) & 4095]",
+  "after": "function lookup(levels, table, key):\n    h = hash(key)\n    for f in levels:\n        if f.may_contain(h): touch(f)\n    return table[h & 4095]\n// byte-wise hash and 6 filters: 2.5x with 8-byte keys, 5.3x with 64-byte keys\n// all consumers must accept the same hash; let each use different bits of it"
+ },
+ "tigerbeetle-031": {
+  "before": "function on_event(c, i): c.recency.move_to_back(i)         // doubly linked list\nfunction oldest(c): return c.recency.front()",
+  "after": "function on_event(c, i):                     // stamps start at 0, the clock at 1\n    c.stamp[i] = c.clock\n    c.clock += 1\nfunction oldest(c):\n    best = 0\n    for i in 0..len(c.stamp):\n        if c.stamp[i] < c.stamp[best]: best = i\n    return best\n// 1,024 items: 4.6-4.8x with 4,096 events per search for the oldest\n// loses (0.3x) with 64 events per search, because each search reads every stamp"
+ },
+ "varnish-025": {
+  "before": "function add_rule(c, rule):                  // tests every object at once\n    for o in c.objects:\n        if o.alive and rule.matches(o): o.alive = false\nfunction get(c, i): return c.objects[i].alive",
+  "after": "function add_rule(c, rule): c.rules.append(rule)\nfunction get(c, i):                          // o.checked = number of rules already tested\n    o = c.objects[i]\n    while o.alive and o.checked < len(c.rules):\n        if c.rules[o.checked].matches(o): o.alive = false\n        o.checked += 1\n    return o.alive\n// 4,096 objects, 32 rules: 4.4-4.5x with 64 reads per rule\n// loses (0.45-0.5x) with 4,096 reads per rule, where almost every object is tested anyway\n// a new object starts with checked = len(rules); drop rules that all objects have passed"
+ },
+ "varnish-027": {
+  "before": "function run(stages, x):\n    failed = false\n    for s in stages:                         // eight stages\n        x = s.apply(x)\n        if s.is_error(x): failed = true\n    return error if failed else x",
+  "after": "function run(stages, x):\n    for s in stages:\n        x = s.apply(x)\n        if s.is_error(x): return error       // release resources in the caller, not in a later stage\n    return x\n// error found by the first of 8 cheap stages: 15x when every input fails, 1.8-1.9x at 50%, a tie at 0%"
+ },
+ "zstd-022": {
+  "before": "function compress(block):                    // returns the block itself when it does not shrink\n    counts = histogram(block)\n    out = entropy_encode(block, counts)\n    return out if len(out) + 128 < len(block) else block",
+  "after": "function compress(block):\n    counts = histogram(block)\n    if max(counts) <= len(block) / 128 + 4: return block   // nearly flat: cannot win\n    out = entropy_encode(block, counts)\n    return out if len(out) + 128 < len(block) else block\n// 16 KB blocks: 6.7-7x for random bytes, a tie (0.99-1.0x) for compressible ones\n// the test looks at single bytes only: data with long repeats and flat counts needs another signal"
+ },
+ "zstd-034": {
+  "before": "function read_at(d, pos):                    // blocks of 16 KB, decoded byte by byte\n    restart(d, pos / 16384)                  // d.next = first position of the block\n    while d.next <= pos: decode_next(d)\n    return d.last",
+  "after": "function read_at(d, pos):\n    if d.block != pos / 16384 or pos + 1 < d.next: restart(d, pos / 16384)\n    while d.next <= pos: decode_next(d)      // decodes and drops the gap\n    return d.last\n// reads that move forward by 0 to 200 bytes: 50x\n// nothing to gain at random positions (0.8x measured); with an index inside the block, cap the gap"
+ },
+ "curl-085": {
+  "before": "function next_after(list, name):             // none = give the first; names are unique\n    if name is none: return list.head\n    e = list.head\n    while e is not none and e.name != name: e = e.next\n    return e.next if e is not none else none",
+  "after": "function next_after(list, name):\n    if name is none: e = none\n    else if list.last is not none and list.last.name == name: e = list.last\n    else:\n        e = list.head\n        while e is not none and e.name != name: e = e.next\n        if e is none: return none\n    list.last = e.next if e is not none else list.head     // removing an entry must clear list.last\n    return list.last\n// reading a whole list: 222x with 1,000 entries, 1.7-1.8x with 8"
+ },
+ "duckdb-093": {
+  "before": "function add_batch(batch):                   // codes into a dictionary of byte strings\n    h = [hash(s) for s in batch.dictionary]\n    for c in batch.codes: use(h[c])",
+  "after": "function add_batch(state, batch):\n    if batch.dictionary_id != state.id:      // unique number per dictionary, not its address\n        state.hashes = [hash(s) for s in batch.dictionary]\n        state.id = batch.dictionary_id\n    for c in batch.codes: use(state.hashes[c])\n// batches of 2,048 rows, 2,048 distinct strings: 14x when 32 batches share a dictionary\n// a tie (1.02-1.05x) when every batch brings a new one"
+ },
+ "duckdb-094": {
+  "before": "function convert_all(days):\n    out = []\n    for d in days: out.append(lookup(d))     // a map lookup or a date formula\n    return out",
+  "after": "function convert_all(days):\n    out = []\n    has_last = false\n    for d in days:\n        if not has_last or d != last:\n            value = lookup(d)\n            last = d\n            has_last = true\n        out.append(value)\n    return out\n// 11-16x with runs of 100 equal inputs, 1.7-1.9x with runs of 2\n// about a tie (0.92-1.08x) when neighbours never repeat"
+ }
+}

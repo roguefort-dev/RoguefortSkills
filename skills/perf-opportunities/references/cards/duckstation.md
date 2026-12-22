@@ -1,4 +1,4 @@
-# DuckStation — technique cards (268)
+# DuckStation — technique cards (267)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### duckstation-NNN " duckstation.md
 
@@ -649,14 +649,6 @@ Why it is faster: —
 Applies elsewhere: `debug_assert!` vs `assert!` in Rust, `NDEBUG`, a `DCHECK` vs `CHECK` split, contracts disabled in production builds.
 Watch out: —
 Seen in DuckStation: In the interpreter's per-instruction path, `Assert(g_state.next_load_delay_reg == Reg::count)` became `DebugAssert`. In the SPU, `ExecuteFIFOReadFromRAM`/`WriteToRAM` changed from `ALWAYS_INLINE` to `ALWAYS_INLINE_RELEASE`, and their mode `Assert` became `DebugAssert`. 53299e3c7 2021-07 “CPU/Interpreter: Load delay check should be a debug assertion” · 1aa3be70c 2023-01 “SPU: Bypass FIFO for direct memory writes” • Also seen in KFR (kfr-032): 65abb0e 2016-08-29 Made the attribute conditional on release mode. The commit message reports debug compile times reduced by 10 times. • 9d52ae0 2022-11-10 Restored the same rule for the reorganised macros on both compiler families.
-
-### duckstation-107 — Mark state dirty only when the value actually changed
-Lens: laziness · Source: DuckStation
-Principle: Setting a "dirty" flag on every assignment triggers uploads, redraws or notifications even when nothing changed. Compare against the stored value first and set the flag only on a real difference. When values are being restored in bulk, assign the fields directly instead of calling setters that each fire an update.
-Why it is faster: —
-Applies elsewhere: React `setState` bailout on `Object.is`, `INotifyPropertyChanged` guarded by equality, OpenGL state caches that skip `glUniform` for unchanged values, Redux selectors with memoization.
-Watch out: —
-Seen in DuckStation: In `GPU_HW`, changing the draw mode used to set `m_batch_ubo_dirty = true` unconditionally. Now it does `m_batch_ubo_dirty |= (old_src_alpha != new || old_dst_alpha != new)`, and the same for `u_set_mask_while_drawing`, so the uniform buffer is uploaded only when a value changes. `ProgressCallback::PopState` now assigns `m_status_text`/`m_progress_value` directly instead of calling four virtual setters that each redraw the UI. 75e6c175d 2021-06 “GPU/HW: Elide redundant UBO updates on draw mode change” · 58f05498e 2021-10 “Common/ProgressCallback: Elide some redundant updates”
 
 ### duckstation-108 — Use clear commands for solid fills instead of drawing
 Lens: gpu-rendering · Source: DuckStation · Also: mGBA
@@ -1903,7 +1895,7 @@ Lens: laziness · Source: DuckStation
 Principle: Fine-grained stepping "in case something happens" wastes most iterations. Compute the earliest step at which the event could possibly fire (a conservative bound is enough), and schedule the next wakeup there. Recompute whenever an input that affects the prediction changes.
 Why it is faster: —
 Applies elsewhere: tickless kernels (NO_HZ), discrete-event simulators, and game servers that schedule the next AI think time instead of ticking every frame.
-Watch out: —
+Watch out: Measured: with an event every 4 steps, predicting the next one ran at 0.7x of plain stepping.
 Seen in DuckStation: With the SPU RAM IRQ enabled, the SPU used to run one sample per event. It now stops doing that while the IRQ flag is already set. It also predicts the next sample that could touch the IRQ address, given voice addresses, rates and capture position, and calls `UpdateEventInterval()` from every relevant register write. The commit reports up to about 15% in SPU-bound games. a15efdc57 2026-10 “SPU: Don't run every sample while the IRQ flag is set” · c893d47ba 2026-10 “SPU: Predict the next sample that can trigger a RAM IRQ”
 
 ### duckstation-314 — Pick instruction forms that encode the operation directly
