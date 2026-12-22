@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (158 cards)
+# Before/after examples for redis cards (159 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -2925,6 +2925,36 @@ while node != NONE:
   node = following
 return NONE
 # a loss when the comparison is trivial or the list is in cache
+```
+
+## redis-137 — Prefetch several levels ahead of a sequential iterator, at staggered distances
+
+### Generic form
+Before:
+```text
+fn scan(buckets) {                        // the misses of node and value come one by one
+    let sum = 0
+    for b in 0..buckets.length {
+        let n = buckets[b]
+        while n != null { sum += n.value.number; n = n.next }
+    }
+    return sum
+}
+```
+After:
+```text
+fn scan(buckets) {                        // D: a distance of a few buckets; tune it
+    let sum = 0, last = buckets.length
+    for b in 0..last {
+        if b + 2 * D < last { prefetch(buckets[b + 2 * D]) }          // the node, far ahead
+        if b + D < last && buckets[b + D] != null {
+            prefetch(buckets[b + D].value)                            // this node has arrived by now
+        }
+        let n = buckets[b]
+        while n != null { sum += n.value.number; n = n.next }
+    }
+    return sum
+}
 ```
 
 ## redis-139 — Prefetch a fixed, tuned distance ahead in streaming kernels

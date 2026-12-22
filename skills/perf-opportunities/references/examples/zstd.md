@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (108 cards)
+# Before/after examples for zstd cards (109 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -1081,6 +1081,34 @@ function read_blocks(f):
 // counted, 99 blocks: 100 instead of 199 calls; timed, a call for a small piece costs about 1.4 us
 // if the reads go through a buffer already nothing is gained; a stream may end without a last
 // header only by mistake: treat it as an error
+```
+
+## zstd-044 — Store compact offsets from a movable base instead of pointers
+
+### Generic form
+Before:
+```text
+fn add(slot, pos) { table[slot] = address_of(pos) }       // 8 bytes; null means empty
+fn find(slot, pos) {                      // the last position with this slot, if it is near
+    let p = table[slot]
+    return p != null && pos - position_of(p) < WINDOW ? position_of(p) : -1
+}
+```
+After:
+```text
+let bias = WINDOW                         // an entry is position + bias in 4 bytes; all start as 0
+fn add(slot, pos) {                       // positions never fall; WINDOW is far below LIMIT
+    if pos + bias >= LIMIT {
+        let down = pos + bias - WINDOW    // rare: move all entries down in one plain loop
+        for i in 0..table.length { table[i] = max(table[i] - down, 0) }
+        bias -= down
+    }
+    table[slot] = pos + bias
+}
+fn find(slot, pos) {
+    let e = table[slot]                   // an empty entry is always too far away
+    return pos + bias - e < WINDOW ? e - bias : -1
+}
 ```
 
 ## zstd-045 — Store values at the narrowest width, and patch rare outliers out of band

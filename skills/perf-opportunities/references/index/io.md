@@ -1,4 +1,4 @@
-# Lens: io (283 techniques)
+# Lens: io (284 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -23,7 +23,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-148 | Keep the device buffer small and the queue deep | If the audio device buffer is sized for the full user latency, the API may not refill it in time when the producer is bursty. (also: Snes9x)
 - blake3-040 | Shape one system call so that its result answers several questions | Before choosing a path, code often asks separately: what kind of file is it, how big is it, is it big enough? (also: PPSSPP)
 - blake3-041 | Size the I/O buffer for the widest batch the consumer can use | A copy loop's buffer sets the largest batch that the processing stage ever sees.
-- box2d-076 | Save and restore state as raw arrays guarded by a layout fingerprint | If state consists of arrays without pointers, write a count followed by the raw bytes of each array.
+- box2d-076 | Save and restore state as raw arrays guarded by a layout fingerprint | If state consists of arrays without pointers, write a count followed by the raw bytes of each array. (also: Dragonfly)
 - brotli-079 | Parse optimistically and restore a small checkpoint when the input runs out | Save the few variables that describe the reader position before a multi-part item.
 - capnp-064 | Relay the raw bytes when both ends speak the same encoding | A relay that decodes messages from one side and encodes them again for the other can skip both steps if the byte representation would be identical.
 - capnp-066 | Write long constant fills by listing one static block many times | A vectored write takes a list of addresses, and nothing prevents the same address from appearing repeatedly.
@@ -49,6 +49,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-269 | Write persistent state once per batch, and only when it changed | Saving a cache or metadata file after every item in a bulk operation makes the operation's I/O grow with the number of items. (also: Flycast)
 - dolphin-270 | Batch per-item network exchanges, and make the common message tiny | When each item does its own request and wait, the round trips add up. (also: Flycast)
 - dolphin-296 | Pick the codec for the direction that is latency-critical | When data is compressed rarely but decompressed while a user waits, choose an algorithm with very fast decompression, even if its ratio is slightly worse.
+- dragonfly-112 | Write one file for each data owner in parallel | If each thread owns a part of the data, let it write its part to its own file.
 - duckdb-119 | Cache remote bytes in fixed, aligned blocks | Cache remote file data in fixed-size, aligned blocks inside the engine's memory manager, and hand out handles into the cache instead of copies.
 - duckdb-120 | Make persistence cost proportional to what changed | On checkpoint, snapshot or save, rewrite only dirty units and point to the previous version of everything else. (also: TigerBeetle)
 - duckdb-121 | Write bulk data as it is produced; commit by linking, log pointers not payload | For large writes, persist finished blocks to their final location right away.
@@ -91,7 +92,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-040 | Pass settings through a direct call, not a file round-trip | If two components in the same process exchange settings by writing a config file and having the other side parse it, every change costs file I/O and string parsing.
 - flycast-041 | Send input across the boundary when it changes, not every frame | If input state is copied across an expensive boundary (JNI, IPC) once per frame, you pay that cost even when nothing changed, and new input can wait up to a frame.
 - flycast-130 | Read contiguous data in one pass | If two logical streams turn out to be adjacent in memory, such as interlaced fields stored line after line, treat them as one buffer and read it in a single pass instead of two strided passes.
-- flycast-168 | Move loops to the far side of a chatty protocol | When a client drives a server one tiny command at a time (step, check, step), the round trips dominate.
+- flycast-168 | Move loops to the far side of a chatty protocol | When a client drives a server one tiny command at a time (step, check, step), the round trips dominate. (also: Dragonfly)
 - flycast-185 | Stream in small chunks and decrypt only right before use | Filling a large buffer in one go creates a long stall on the emulated timeline and wastes work if the consumer only reads part of it.
 - flycast-194 | Point existing file code at a memory stream | When a serialiser already writes to a `FILE*`, the fastest way to keep a snapshot in RAM is to give it a memory-backed `FILE*`.
 - fmt-094 | Use an unsynchronised, larger buffer for output with one owner | Standard streams lock on every call and use small buffers.
@@ -170,7 +171,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-096 | Recognise the same file by device and inode before parsing it | The same file is often reached through several paths and links.
 - netty-138 | Mirror kernel state in user space and skip syscalls that change nothing | Keep a cheap user-space copy of state the kernel also tracks (interest mask, connection state, pending submissions) and make the syscall only when the desired state actually differs. (also: H2O, Folly, Cap'n Proto, uWebSockets, Seastar)
 - netty-140 | Bound queued output with water marks and stop reading when behind | Track bytes queued but not yet written; above a high water mark tell producers to pause (and stop reading input that would create more output), and resume below a lower mark. (also: H2O, libuv, HAProxy, Varnish)
-- netty-141 | Copy small payloads, pass large ones by reference | Zero-copy paths (gathering writes, zero-copy send) have fixed per-segment costs; below a size threshold, copy into one contiguous buffer and send that, and use the zero-copy path only for large payloads. (also: H2O, Varnish, Seastar, Envoy, Folly, Redis, memcached, uWebSockets)
+- netty-141 | Copy small payloads, pass large ones by reference | Zero-copy paths (gathering writes, zero-copy send) have fixed per-segment costs; below a size threshold, copy into one contiguous buffer and send that, and use the zero-copy path only for large payloads. (also: H2O, Varnish, Seastar, Envoy, Folly, Redis, memcached, uWebSockets, Dragonfly)
 - netty-145 | Program the kernel timer only when the earliest deadline moves | Remember which deadline the kernel timer is armed for and re-arm it only when a new task is due sooner; prefer a wait call that takes a precise timeout so no separate timer syscall is needed. (also: Folly)
 - nginx-116 | Register interest once, and let batching and teardown absorb the rest | Each change of event interest is a syscall. (also: Netty, Tokio, Envoy)
 - nginx-117 | Let readiness hints decide how many reads to make | The poller often already knows how many bytes are pending, whether the peer has half-closed, or that EOF is waiting.
@@ -230,13 +231,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-145 | Fetch a file's metadata region in one read, sized exactly | When opening a file means reading several metadata structures from a known region (footer, indexes, properties), read that whole region at once.
 - rocksdb-146 | Write back incrementally behind the writer instead of one giant sync at the end | Ask the OS to start writing dirty data every N bytes, a little behind the current write offset, and cap how much unsynced data can pile up. (also: Pebble, PostgreSQL, Redis)
 - rocksdb-147 | Throttle and deprioritize background I/O to protect foreground latency | Put bulk maintenance I/O (compaction, flush, deletion, backup) behind a rate limiter and a lower I/O priority, and keep it from queue-jumping user reads in device caches. (also: PostgreSQL, TigerBeetle, Kafka)
-- rocksdb-148 | Bypass the OS page cache when you cache yourself or read data only once | Use direct I/O (or explicit eviction) for data that the application caches on its own, and for read-once bulk scans. (also: TigerBeetle, LMDB, DuckDB)
+- rocksdb-148 | Bypass the OS page cache when you cache yourself or read data only once | Use direct I/O (or explicit eviction) for data that the application caches on its own, and for read-once bulk scans. (also: TigerBeetle, LMDB, DuckDB, Dragonfly)
 - rocksdb-149 | Read straight into the final destination, or let the storage layer lend its buffer | Skip bounce buffers whenever alignment or format already allows it. (also: memcached, LuaJIT)
 - rocksdb-150 | Preallocate and reuse file space so syncs don't update metadata | Reserve a file's expected size up front (and trim the unused tail at close), or recycle already-written files. (also: Pebble, Kafka, PostgreSQL, Varnish, H2O, mold)
 - rocksdb-154 | Prove a read is unnecessary from metadata, and skip it | Before reading data, check whether an index, a content-addressed name or a stored checksum already answers the question.
 - rocksdb-155 | Shape I/O to the device's physical units: no straddling reads, full-stripe writes | Pad logical blocks so a random read never crosses a page or storage unit boundary, and fill write buffers completely before flushing so the storage receives aligned, full-size writes.
 - rocksdb-156 | Choose mmap or pread by concurrency and storage speed, by measuring | Memory-mapped reads avoid syscalls and copies for a single thread, but page faults and address-space lock contention can cap throughput under many threads on fast storage. (also: Polars, libuv)
-- rocksdb-157 | Prepare the next file in the background so the switch is instant | When the foreground will predictably need a new resource (next log file), create and open it ahead of time on another thread, and keep a synchronous fallback.
+- rocksdb-157 | Prepare the next file in the background so the switch is instant | When the foreground will predictably need a new resource (next log file), create and open it ahead of time on another thread, and keep a synchronous fallback. (also: Dragonfly)
 - seastar-117 | Batch I/O submissions and completion accounting per loop iteration, but bound the delay | Queue I/O requests and submit them together once per event-loop pass, and likewise account completions once per pass, so one syscall and one shared-state update cover many operations. (also: Netty)
 - seastar-119 | Cap in-flight device requests at the knee, sized by Little's law | Keep only as many requests outstanding at a device as it needs to reach peak throughput (concurrency = throughput × latency); queue the rest in the application, where they can be prioritised. (also: Pebble)
 - seastar-121 | Funnel every event source into one asynchronous completion mechanism | Turn socket readiness, timers, cross-thread wakeups and disk I/O into operations on a single completion queue, so one submit and one reap service all of them. (also: TigerBeetle)

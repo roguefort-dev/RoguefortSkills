@@ -635,12 +635,12 @@ Watch out: Measured: handlers of one operation run at 0.25-0.67x of the flag tes
 Seen in Flycast: Holly's `sb_ReadMem` tested `sb_regs[offset].flags & REG_RF`, then `REG_WO`, before choosing between stored data and a callback. The new `HwRegister` in `core/hw/hwreg.h` stores `read8/16/32` and `write8/16/32` pointers. `MMRegister<Module, Mask, Base>::setReadWrite<Addr, T, Mask, OrMask>()` installs `readModule<Addr,T>`/`writeModule<...>` instantiations, and plain data lives separately in `u32 sb_regs[0x540]`. 099a758c9 2023-02 “hw: new hardware register implementation”
 
 ### flycast-168 — Move loops to the far side of a chatty protocol
-Lens: io · Source: Flycast
+Lens: io · Source: Flycast · Also: Dragonfly
 Principle: When a client drives a server one tiny command at a time (step, check, step), the round trips dominate. Support a command that carries the loop condition, such as “step while PC is in [from, to)”, and run the loop on the server.
 Why it is faster: —
 Applies elsewhere: Redis pipelines and Lua scripts, stored procedures instead of row-at-a-time queries, and server-side cursors.
-Watch out: —
-Seen in Flycast: The GDB stub (`core/debug/gdb_server.cpp`) used to answer “vCont not supported”, so GDB fell back to single steps. It now advertises `vCont;c;C;s;S;t;r` and parses `r%x,%x` into `stepRange(from, to)`, which calls `emu.stepRange` to step locally until the PC leaves the range. The commit calls this “ranged stepping (faster)”. 13f3c8281 2022-12 “Fixed single stepping, added support for vCont packets and ranged stepping (faster), initial work to support other breakpoint types”
+Watch out: If all keys of a script belong to one thread, move the script there and take its locks in the same visit.
+Seen in Flycast: The GDB stub (`core/debug/gdb_server.cpp`) used to answer “vCont not supported”, so GDB fell back to single steps. It now advertises `vCont;c;C;s;S;t;r` and parses `r%x,%x` into `stepRange(from, to)`, which calls `emu.stepRange` to step locally until the PC leaves the range. The commit calls this “ranged stepping (faster)”. 13f3c8281 2022-12 “Fixed single stepping, added support for vCont packets and ranged stepping (faster), initial work to support other breakpoint types” • Also seen in Dragonfly (dragonfly-085): 734401098c 2023-08-09 Runs a Lua script on the target shard if it uses only one. • 3a832b5620 2023-08-10 Switches the thread only if the target is another one. • b91435e360 2023-09-13 Coordinates such scripts on the remote thread without an extra fiber. • 2091f53777 2023-09-22 Locks and unlocks in the same visit as the script, not in separate hops. • cb2704edb6 2026-01-10 Extends this to scripts that run in global mode on a single shard.
 
 ### flycast-169 — Preallocate a bounded worst-case buffer instead of growing it
 Lens: allocation · Source: Flycast

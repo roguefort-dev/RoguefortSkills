@@ -1,4 +1,4 @@
-# Lens: cpu-microopt (667 techniques)
+# Lens: cpu-microopt (668 techniques)
 
 Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks.
 
@@ -90,6 +90,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-032 | Return to the instruction after the call; report outcomes by value | Hand-written or generated code sometimes returns to a different address to skip work in the caller.
 - dav1d-033 | Derive a small step function from shifts instead of comparisons | When a parameter changes at evenly spaced or power-of-two thresholds, compute it with a shift of the counter and add boolean results directly.
 - dav1d-039 | Merge two successive rounding shifts into one | If an intermediate result is rounded and then immediately shifted again, combine the offsets: ((x + r1) >> s1 + r2) >> s2 equals (x + r1 + (r2 << s1)) >> (s1 + s2) for arithmetic shifts.
+- dragonfly-052 | Reduce a whole word of a CRC with shifts and XOR | A CRC is the rest of a division of polynomials over bits.
 - duckdb-095 | Replace unpredictable branches with arithmetic (predication) | When a branch depends on data with a near-random outcome, compute both sides or turn the condition into a 0/1 number and use it in arithmetic. (also: Redis, TigerBeetle, ares, FFmpeg, meshoptimizer, x264, CRoaring, Tantivy, Brotli, Cap'n Proto, ClickHouse)
 - duckdb-096 | Hoist invariant work and checks out of the hot loop | Anything that does not change across iterations should be computed once before the loop: compiled patterns, metadata lookups, smart-pointer dereferences, bounds checks against a known worst case, and… (also: libuv, Netty, PostgreSQL, RocksDB, Kafka, Opus, melonDS, Aeron, NATS, Varnish, mGBA, H2O, Dolphin, DuckStation, Flycast, mold, crossbeam, Polars, ClickHouse, libvips)
 - duckdb-097 | Make hot calls inlinable: static dispatch and header-visible accessors | Pass the operation as a type (template parameter or generic), not as a function pointer, virtual object or type-erased lambda. (also: RocksDB, Aeron, Redis, Abseil, BLAKE3, Faiss, ClickHouse, libvips)
@@ -194,11 +195,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-058 | Detect tag conflicts in several fields with one addition | Give each field in a packed word a small tag and one spare bit above it.
 - fmt-059 | Turn an alignment option into a shift amount | The share of padding that goes to the left is all, none or half of it.
 - fnl-011 | Multiply the grid index by the hash constant once, then step by adding the constant | A coordinate hash usually multiplies each integer coordinate by a large odd constant.
-- fnl-012 | Slice several independent choices out of one hash | A 32-bit hash holds more randomness than one small table index uses.
+- fnl-012 | Slice several independent choices out of one hash | A 32-bit hash holds more randomness than one small table index uses. (also: Dragonfly)
 - fnl-013 | Compute the next point's falloff from the previous one with a linear correction | For squared distances, |p - c|^2 = |p|^2 - 2*p.c + |c|^2.
 - folly-054 | Walk the old table in address order when growing | When a table doubles, an item in old bucket i goes to i or i plus the old size.
 - folly-055 | Prefetch the line that most hits will use, not the middle one | When a bucket spans several cache lines, choose the prefetch by where items usually sit.
-- folly-058 | Walk several linked lists at the same time | If data is already split over several lists, advance all of them in one loop rather than one after the other.
+- folly-058 | Walk several linked lists at the same time | If data is already split over several lists, advance all of them in one loop rather than one after the other. (also: Dragonfly)
 - folly-060 | Compare short keys with two overlapping loads | For a length between n and 2n bytes, load the first n and the last n bytes of both keys and combine the differences. (also: Tantivy)
 - folly-061 | Derive bucket and tag from different, uncorrelated bits of one hash | One hash must yield a bucket number and a tag. (also: hashbrown)
 - folly-066 | Stay in the internal form between steps | If several stages work in the same transformed representation, convert once at the entry and once at the exit. (also: BLAKE3)
@@ -353,7 +354,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-047 | Hand per-lane odd jobs to the scalar units | In a loop that saturates the vector units, move operations the vector set handles poorly (rotates, per-lane variable moves, scattered stores) to scalar code.
 - meshopt-049 | Count bytes above a threshold eight at a time in a plain integer | To count how many bytes are at least t (for t up to 128), load eight bytes into a 64-bit integer, set the top bit of every byte, subtract t from all of them at once and see which top bits survive.
 - meshopt-050 | Gather one bit per byte with a single 64-bit multiply | When eight mask bytes are each 0x00 or 0xFF, one multiplication by a suitable constant can bring one bit of each byte into the top byte of the product. (also: Highway)
-- meshopt-051 | Spread bits with a few masked shifts instead of a loop per bit | To insert gaps between the bits of an integer, repeatedly move the upper half of each bit group by a fixed distance and mask.
+- meshopt-051 | Spread bits with a few masked shifts instead of a loop per bit | To insert gaps between the bits of an integer, repeatedly move the upper half of each bit group by a fixed distance and mask. (also: Dragonfly)
 - meshopt-052 | Work in unnormalised units so that slow operations do not wait for each other | If a formula divides to normalise and then takes a square root of the normalised values, rearrange it to take the root in the original scale and apply one combined scale factor at the end.
 - meshopt-053 | Carry the scale factor inside the record | If the result is normalised anyway, store what "one" means next to the quantised components and compute with raw integers.
 - meshopt-055 | Keep a linear transform in integers and apply one scale at the end | If all inputs share one quantisation scale, do the additions and subtractions of the transform on raw integers and convert once per output.
@@ -385,7 +386,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-095 | Match the compressor's internal parallelism to the stream | Libraries that compress blocks on helper goroutines add hand-off and scheduling overhead.
 - netty-083 | Test exact classes before interface types on hot, multi-core paths | Order type checks so the common concrete classes are tested with exact-class compares before any interface `instanceof`.
 - netty-084 | Make expected errors cheap: preallocated, stackless or lazily created exceptions | For frequent, expected failures (closed channel, cancellation, timeout), do not build a fresh exception with a captured stack trace each time. (also: Pebble, Cap'n Proto)
-- netty-085 | Do not use exceptions for control flow on hot paths; use explicit checks and resumable state | When "need more data" or "buffer full" is a normal outcome, express it with a return value or a state machine instead of throwing and catching. (also: Envoy)
+- netty-085 | Do not use exceptions for control flow on hot paths; use explicit checks and resumable state | When "need more data" or "buffer full" is a normal outcome, express it with a return value or a state machine instead of throwing and catching. (also: Envoy, Dragonfly)
 - netty-088 | Compare and hash byte strings a word at a time | Compute equality, constant-time equality and hashes over 8-byte (or 4-byte) loads instead of single bytes. (also: Kafka)
 - netty-090 | Flatten dispatch chains: precomputed capability bits and hand-inlined hops | When an event passes through a chain of handlers, compute once per handler class a bit mask of the callbacks it implements, and skip the handlers that would only forward the event.
 - netty-091 | Keep reflection off hot paths: direct type tests, cached lookups, method handles, compile-time stubs | Reflective calls such as `Class.isArray`, `Field.get` and `Method.invoke` are slow and block inlining.
@@ -512,7 +513,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-126 | Use the primitive that does the least work | When you already know the length or format, call the narrow primitive (`memcpy`, `strtoull`, a compile-time-sized overload) instead of the general one that rediscovers it. (also: DuckStation)
 - rocksdb-127 | Make thread-local access a plain load | Access per-thread state through the compiler's native, constant-initialized thread-local storage rather than through library wrappers or thread-locals that need a lazy-init call. (also: jemalloc, Seastar, mimalloc, crossbeam)
 - rocksdb-132 | Batch independent lookups and group them by locality | Accept many lookups as one request, sort or group them by the container they fall in (file, block, partition), and do each container's fixed work once per group instead of once per key. (also: Tantivy, Faiss)
-- rocksdb-133 | Software-pipeline batched probes: prefetch all, then probe | For a batch of independent memory-bound lookups, run two loops: the first computes every address and issues a prefetch, the second does the actual probes, so all cache misses are in flight together. (also: zstd, Redis, Box2D, Polars)
+- rocksdb-133 | Software-pipeline batched probes: prefetch all, then probe | For a batch of independent memory-bound lookups, run two loops: the first computes every address and issues a prefetch, the second does the actual probes, so all cache misses are in flight together. (also: zstd, Redis, Box2D, Polars, Dragonfly)
 - rocksdb-134 | Prefetch addresses you know before you need them | When the address of an upcoming access is computable early and the pattern is irregular, issue a software prefetch as soon as the address is known, then do other work before using it. (also: Abseil, libdeflate, Brotli)
 - rocksdb-135 | Bound each lookup to one cache line | Design probe sequences and records so a typical lookup touches a single cache line: all probes of a key in one 64-byte block, a whole handle within one line, short linear probing before jumping elsewhere. (also: xxHash)
 - rocksdb-137 | Raise TLB reach with huge pages for large random-access structures | Back large, randomly probed in-memory structures (filters, hash indexes, arenas) with 2 MB pages, and fall back to normal pages if they are unavailable. (also: PostgreSQL, mold, memcached, Seastar, Embree, jemalloc)

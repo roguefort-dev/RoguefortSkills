@@ -611,12 +611,12 @@ Watch out: Changes that happen during the snapshot must be captured, either by s
 Seen in NATS: cc07d500dd 2018-06-04 "new subs collector": `s.sl.localSubs(&subs)` into a stack array, replacing per-client loops. • e7f5cc82f0 2018-09-26 `sendRouteSubOrUnSubProtos` with a stack-first buffer. 4cd3453392 2018-09-27 caps chunks at 50% of the peer's max-pending. • 04d824c4d4 2019-02-20 Fixed slow-consumer trips during the exchange. 2a86112a30 2019-03-26 sends inline when the estimate is under 1 MB. • 99d1e56aac 2020-05-19 Leafnodes drop incremental updates until `allSubsSent` is set.
 
 ### nats-135 — Collapse remote fan-out to one send per peer link
-Lens: storage-engine · Source: NATS
+Lens: storage-engine · Source: NATS · Also: Dragonfly
 Principle: When one message matches many remote subscriptions behind the same route, send it once per route, carrying the list of queue-group names, and let the remote side fan out locally. Build the per-message target list in reusable scratch, not a fresh map.
 Why it is faster: Duplicating a message per remote subscriber multiplies inter-server bandwidth by the subscriber count. One send per link keeps cluster traffic proportional to the number of peers. A reused slice of small structs with inline queue-name buffers, searched linearly (there are few routes), removes a map allocation per message.
 Applies elsewhere: Data / databases: Distributed query engines batching per shard rather than per row. • Native / systems: Multicast-to-unicast collapse in overlay networks. • Web / backend: Per-host request coalescing in HTTP clients. Cross-region event buses that fan out at the edge.
-Watch out: The remote side must do the fan-out, including queue-group selection, with the same semantics as local delivery.
-Seen in NATS: c61412a862 2013-07-29 "Only send over route once": a per-message route dedupe. • 24b99c74a3 2018-11-12 `routeTarget{sub; qs []byte; _qs [32]byte}`, with `c.in.rts` reused as `rts[:0]` per message, replacing `map[*client]*routeTarget{}`.
+Watch out: The remote side must do the fan-out, including queue-group selection, with the same semantics as local delivery. Between threads, sort the listeners by thread, so that each task finds its first listener by binary search.
+Seen in NATS: c61412a862 2013-07-29 "Only send over route once": a per-message route dedupe. • 24b99c74a3 2018-11-12 `routeTarget{sub; qs []byte; _qs [32]byte}`, with `c.in.rts` reused as `rts[:0]` per message, replacing `map[*client]*routeTarget{}`. • Also seen in Dragonfly (dragonfly-088): 03fb21a280 2023-03-20 Replaced the channel table by a store that returns the subscribers sorted by thread. docs/pub-sub.md describes the binary search in each thread and the one shared buffer.
 
 ### nats-136 — Refill the pipeline at half-window, not on every returned credit
 Lens: storage-engine · Source: NATS

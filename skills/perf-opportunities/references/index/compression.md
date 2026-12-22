@@ -1,4 +1,4 @@
-# Lens: compression (107 techniques)
+# Lens: compression (108 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -10,6 +10,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - capnp-074 | Give the two extreme cases a run count so long uniform stretches bypass the encoder | A per-group code has two symbols that mean "nothing here" and "everything here".
 - dav1d-087 | Convert input once when it enters the window, not at every use | If each decode step inverts, swaps or biases the same buffered state, store the state in the converted form.
 - dav1d-088 | Choose the decoder variant by alphabet size at the call site | A generic symbol search must handle the largest alphabet.
+- dragonfly-116 | Store ASCII text with seven bits per character | The top bit of each ASCII byte is zero. Remove it and store eight characters in seven bytes. Keep a mark that says whether the text is packed, because other text must stay as it is.
 - duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers. (also: Tantivy, Polars, ClickHouse)
 - duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd)
 - duckdb-069 | Narrow values before materializing them (frame of reference on intermediates) | Before data enters anything that buffers, hashes, sorts or spills it, use known value ranges to subtract the minimum and cast to the smallest unsigned type that fits.

@@ -1,4 +1,4 @@
-# Lens: caching (276 techniques)
+# Lens: caching (278 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -29,6 +29,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-085 | Cache the iterator position so sequential enumeration is linear | An API that returns "the next item after X" should remember where the previous call ended instead of walking from the head again. (also: LuaJIT)
 - dolphin-083 | Record a command stream once, replay the compiled result | If the same command list is submitted over and over, interpret it once and record the expensive outputs, such as decoded vertex data and register writes.
 - dolphin-223 | Reuse partial results and skip repeated work by identity | If a composite key is built as base ⊕ extra, store the base part too so a later variant can reuse it without rehashing.
+- dragonfly-032 | Use the position in a bucket as the age of an entry | Keep the slots of each bucket in order of use.
+- dragonfly-039 | Copy to disk early but keep the memory until it is needed | Write cold entries to disk before memory is short.
 - duckdb-092 | Cache expensive-to-build handles, artifacts and learned state across calls | Reflection handles, module imports, database instances, grammar matchers, inverse lookup maps and adaptive tuning state are costly to derive and change rarely. (also: libuv)
 - duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy)
 - duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis, Polars)
@@ -74,7 +76,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-062 | Use one cache primitive for LRU, TTL, refcounted sharing and early refresh | A hash table whose entries sit on both an LRU list and an age list gives O(1) lookup, size-bounded eviction and expiry.
 - haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus, Brotli, LMDB, nginx)
 - haproxy-079 | Memoize expensive non-indexable results, but gate the cache on cost | Cache the results of costly operations that cannot be indexed (regex or substring matching over large lists, User-Agent detection) in an LRU keyed by a hash of the input. (also: Envoy, NATS)
-- haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL, mold, CRoaring)
+- haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL, mold, CRoaring, Dragonfly)
 - haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the… (also: Folly, ClickHouse)
 - haproxy-082 | Cache expensive clock reads and time conversions, refreshed by a cheap key | Take one timestamp per scheduling step and share it, use a nearly free coarse clock as the "has time moved?" key for refreshing costly values, and memoise time conversions per thread, because the same second… (also: Envoy)
 - highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call.
@@ -105,7 +107,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-018 | Adjust other open iterators after a change instead of making them search again | Keep all iterators of a transaction on a list.
 - lmdb-019 | Read a block's state from its own version stamp instead of searching lists | Give every open transaction a work number above all committed versions, and write it into each block it makes writable.
 - lmdb-020 | Map aligned groups of pages on demand when the address space is small | If a file is larger than the address space, map it in aligned groups of pages and keep a sorted table of the mapped groups.
-- luajit-022 | Keep one copy of each string and compare by address | Look up each new string in a global table and reuse the existing object if it is there.
+- luajit-022 | Keep one copy of each string and compare by address | Look up each new string in a global table and reuse the existing object if it is there. (also: Dragonfly)
 - luajit-024 | Remember that an optional entry is missing | If a lookup for an optional feature usually finds nothing, cache the absence in a bit on the object.
 - luajit-028 | Store the compiled form of a source file | Save the output of the parsing step in a compact binary format, and load that instead of parsing the source again.
 - luajit-030 | Give equal constants the same index | Look up a constant in a list of existing ones before you add it, and return the existing index.

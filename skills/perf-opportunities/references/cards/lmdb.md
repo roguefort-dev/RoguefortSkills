@@ -51,12 +51,12 @@ Watch out: The counter must be exact in every code path, or blocks leak. Check i
 Seen in LMDB: b6ac0cd 2015-07-04 Does not read the leaves of nested duplicate trees, which cannot refer to anything else. • c8dbd77 2016-04-09 Skips the leaves of any tree without sub-databases and overflow pages, and stops looking once the count of overflow pages has reached zero.
 
 ### lmdb-012 — Merge sparse pages only far below the split point, and inner pages only when they must
-Lens: amortization · Source: LMDB
+Lens: amortization · Source: LMDB · Also: Dragonfly
 Principle: Splitting happens at 100 % full and leaves halves of about 50 %. Merge only when a page falls below a much lower limit such as 25 %. For inner pages, wait until just one child is left.
 Why it is faster: If both limits were close, alternating inserts and deletes at the boundary would split and merge the same page again and again. Each such step rewrites three pages. Inner pages are few, so the space saved by filling them is small.
 Applies elsewhere: Web / backend: Use separate grow and shrink limits for connection pools and autoscaling. • Native / systems: Shrink a hash table or vector at a quarter of its size, not at half. • Audio / DSP / graphics: Give level-of-detail and voice-stealing decisions two thresholds. • Embedded: Apply two-point control wherever a state change costs energy or wear.
-Watch out: A store that only shrinks keeps many sparse pages. Offer a compaction step for that case. Measured for this catalogue on a Ryzen 9 7900X: with pages in memory it gained only 0.97x to 1.23x, and after deleting 60% of the keys it held up to 2.1x as many pages
-Seen in LMDB: d620d43 2011-06-27 First import: rebalancing starts only when a page is less than 25 % full. • 7267e0f 2015-09-26 Stops merging branch pages needlessly by giving them the lowest possible threshold.
+Watch out: A store that only shrinks keeps many sparse pages. Offer a compaction step for that case. Measured for this catalogue on a Ryzen 9 7900X: with pages in memory it gained only 0.97x to 1.23x, and after deleting 60% of the keys it held up to 2.1x as many pages. In a hash segment an entry may not fit although slots are free, so be ready to move the moved entries back.
+Seen in LMDB: d620d43 2011-06-27 First import: rebalancing starts only when a page is less than 25 % full. • 7267e0f 2015-09-26 Stops merging branch pages needlessly by giving them the lowest possible threshold. • Also seen in Dragonfly (dragonfly-028): 01a9e6d1f0 2024-01-15 Introduced the merge of two segments of the hash table. • a392709fb7 2026-02-25 Merges buddy segments when both together use less than 25 % of the space, and rolls back if an entry cannot be placed.
 
 ### lmdb-013 — When a buffer is full, evict a fraction of it and keep what is in use
 Lens: amortization · Source: LMDB

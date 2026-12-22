@@ -12,7 +12,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-031 | Pass runtime join filters sideways into the probe-side scan | After building a hash table you know its keys.
 - duckdb-032 | Publish a tightening Top-N boundary as a live scan filter | While an ORDER BY … LIMIT runs, the worst value in the heap only gets better. (also: Tantivy, Polars, ClickHouse)
 - duckdb-033 | Push predicates, projections, casts and field extraction into the data source | Let the reader evaluate filters, decode filter columns first, and decode other columns only for surviving rows.
-- duckdb-034 | Late materialization: choose rows on narrow data, then fetch wide rows by id | For Top-N, LIMIT/OFFSET or SAMPLE, first compute which rows win using only the sort key plus a row id, then fetch the full payload for just those rows. (also: Tantivy, ClickHouse)
+- duckdb-034 | Late materialization: choose rows on narrow data, then fetch wide rows by id | For Top-N, LIMIT/OFFSET or SAMPLE, first compute which rows win using only the sort key plus a row id, then fetch the full payload for just those rows. (also: Tantivy, ClickHouse, Dragonfly)
 - duckdb-035 | Propagate value statistics to select cheaper kernels | Carry min/max, null presence, maximum length and an ASCII-only flag through the plan.
 - duckdb-036 | Prove predicates and subtrees trivial, then delete them | Use statistics and plan structure to prove filters always true (remove them) or always false (replace the subtree with an empty result), and propagate emptiness upward. (also: Tantivy)
 - duckdb-037 | Answer aggregates from metadata instead of data | If block metadata already holds exact counts, min or max, combine the metadata. (also: Filament)
@@ -45,7 +45,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-020 | Answer from the narrowest structure that has the data | If every column a query needs is in an index, never touch the table (covering or index-only scan).
 - sqlite-021 | Push filters and limits toward the data source | Apply each predicate at the earliest point where its inputs are available: inside subqueries, before materialization, in outer loops instead of inner loops, before aggregation, and in the storage or… (also: PostgreSQL, DuckDB)
 - sqlite-022 | Rewrite predicates into forms an index can use | Turn constructs an index cannot serve into equivalent ones it can: OR chains into IN, a prefix LIKE into a range, BETWEEN and IS NULL into index ranges, DISTINCT into GROUP BY, `x=A OR x>A` into `x>=A`,…
-- sqlite-023 | Stream intermediate results instead of materializing them | Run producer and consumer as coroutines so rows flow one at a time, with no temporary table. (also: DuckDB)
+- sqlite-023 | Stream intermediate results instead of materializing them | Run producer and consumer as coroutines so rows flow one at a time, with no temporary table. (also: DuckDB, Dragonfly)
 - sqlite-025 | Build a transient index when it beats repeated scans | If an inner loop would scan a table once per outer row, build a temporary index once and probe it.
 - sqlite-026 | Drive choices with measured statistics and a calibrated cost model | Estimate selectivity from sampled data (histograms, per-column stats) instead of fixed guesses. (also: PostgreSQL, DuckDB)
 - sqlite-027 | Do cost arithmetic in small log-scale integers | Represent costs and row counts as small integers proportional to their logarithm.

@@ -1,4 +1,4 @@
-# Lens: scheduling (185 techniques)
+# Lens: scheduling (190 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -28,6 +28,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-081 | Wait for the part of the input that is actually read | Record during an early pass what each unit of work will really touch: the lowest line of each reference, or a bitmask of references used.
 - dav1d-083 | Size pipeline depth with the square root of the thread count | If two forms of parallelism multiply (items in flight times workers per item), giving each about the square root of the thread count keeps all threads busy.
 - dav1d-084 | Enable look-ahead buffering only if the feature that needs it is active | Holding back an item until the next one arrives is sometimes necessary to decide which to output.
+- dragonfly-094 | Run queued work early if it shares nothing with the work before it | A queue in strict order lets one slow or waiting item stop all others.
+- dragonfly-095 | Return a pooled object before you start to wait | End the use of a scarce object as soon as its work is done.
+- dragonfly-097 | Use a fence of bytes instead of waiting for an empty queue | Count all bytes that were ever queued and all bytes that were ever written.
+- dragonfly-099 | Force a rest when background work has used its share | Add up the real time that a background job has run in this burst.
+- dragonfly-101 | Refuse background work when its queue is long | Moving an entry to disk is useful but not required.
 - eigen-119 | Split work by items and not by rows | Rows can have very different lengths. The array of row starts is already a running total of the work. Search in it for equal shares and cut the rows there.
 - eigen-122 | Distribute the remainder instead of leaving it to the last thread | If the items do not divide evenly, give one extra unit to each of the first parts.
 - embree-081 | Collect queries in a few buckets by kind and run each bucket when it is full | Before running mixed queries in batches, sort them into a small number of buckets by the property that decides their path.
@@ -46,7 +51,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips)
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA)
-- ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones.
+- ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones. (also: Dragonfly)
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch. (also: Polars)
 - ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen)
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
@@ -118,13 +123,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-084 | Loop over unique entities, not over every reference to them | If a property belongs to a symbol, a user or a texture, compute it by walking the table of those entities.
 - mold-088 | Serialise memory-hungry processes with a system-wide lock | A build system starts jobs by core count and knows nothing about their memory use.
 - mold-089 | Move everything order-independent out of the serial loop | A loop that must be serial usually carries work that does not need to be. (also: esbuild)
-- netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached, Folly, Tokio)
+- netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached, Folly, Tokio, Dragonfly)
 - netty-014 | Submit effect-free tasks without waking the loop | Some tasks only need to run in order before the next task that has a visible effect.
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.
 - netty-016 | Indexed heaps and eager removal for cancellable scheduled tasks | If scheduled tasks can be cancelled, store each element's heap index inside the element so removal is O(log n), remove cancelled tasks promptly, and skip cancelled entries before they reach the run queue. (also: Tokio)
 - netty-018 | Order work inside an iteration so it frees resources first | Within one loop turn, run the step that releases memory or unblocks others before the step that creates more work: I/O before queued tasks, draining writes before reading new input. (also: H2O, Seastar, libuv)
 - netty-019 | Spin (busy-poll) before blocking, as an opt-in latency mode | When pending work is likely to appear within microseconds, poll without blocking (with a CPU pause hint) instead of sleeping in the kernel and paying for a wakeup. (also: HAProxy, libuv)
-- netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv, Folly, HAProxy, Aeron, curl)
+- netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv, Folly, HAProxy, Aeron, curl, Dragonfly)
 - netty-021 | Schedule a per-key serial runner only on the empty-to-non-empty transition | For ordered execution per key (per connection, per entity), give each key a queue. (also: Folly)
 - netty-023 | Detect a spinning poller and rebuild it | If the blocking wait keeps returning immediately with nothing to do, the poller is broken (a JDK epoll bug, or an error storm).
 - onetbb-057 | Offer a task in two queues and settle ownership with one swap | A task may have a preferred worker, yet must not wait for it.

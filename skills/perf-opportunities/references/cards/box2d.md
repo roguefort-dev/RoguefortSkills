@@ -291,12 +291,12 @@ Watch out: Count how often the limit is reached; if it happens regularly the met
 Seen in Box2D: c32f5e1f0a 2010-08-29 Limits time-of-impact sub-steps to 8 per contact with a counter, commented as preventing excessive sub-stepping. • e89828a1d0 2010-04-15 Allows only one time-of-impact event per contact between bullets and other moving bodies.
 
 ### box2d-076 — Save and restore state as raw arrays guarded by a layout fingerprint
-Lens: io · Source: Box2D
+Lens: io · Source: Box2D · Also: Dragonfly
 Principle: If state consists of arrays without pointers, write a count followed by the raw bytes of each array. Store a fingerprint of all record sizes and constants in the header, and refuse images from a different layout.
 Why it is faster: One block copy per array replaces a visit to every field, and reading needs neither parsing nor building objects. Indexes in place of pointers mean that nothing has to be patched after loading.
 Applies elsewhere: Web / backend: Fast restart of an in-memory service from a local snapshot of the same build. • Native / systems: Memory-mapped indexes, checkpoints, shared memory between processes. • Audio / DSP / graphics: Baked assets that are loaded directly into GPU-ready buffers; undo states in an editor. • Embedded: Save the parameter structure to flash with version and checksum.
-Watch out: The file is tied to compiler, architecture and version and is no exchange format. Padding bytes and host pointers must be cleared. Swapped fields of equal size are not noticed by a size fingerprint, so also raise the version by hand.
-Seen in Box2D: 436365a246 2026-06-07 World snapshots copy arrays, bitsets, id pools and the pair set as raw blocks, with a layout hash over the record sizes and checks of all counts when reading.
+Watch out: The file is tied to compiler, architecture and version and is no exchange format. Padding bytes and host pointers must be cleared. Swapped fields of equal size are not noticed by a size fingerprint, so also raise the version by hand. Check every length field when the block is loaded, because all later reads trust them.
+Seen in Box2D: 436365a246 2026-06-07 World snapshots copy arrays, bitsets, id pools and the pair set as raw blocks, with a layout hash over the record sizes and checks of all counts when reading. • Also seen in Dragonfly (dragonfly-111): a1830e1b5e 2024-10-15 Saves the nodes of a list in their packed form, the format of Redis 7, by default. The older format needed a conversion of each node.
 
 ### box2d-078 — Wrap native vector instructions per platform instead of emulating a foreign set
 Lens: platform · Source: Box2D

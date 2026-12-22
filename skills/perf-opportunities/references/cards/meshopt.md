@@ -35,12 +35,12 @@ Watch out: The identity holds for squared distance to points. It does not hold f
 Seen in meshoptimizer: 3d0f1e2779 2020-04-27 Replaced a bounding sphere computed for every candidate by an incrementally updated average centre, which is close enough for the heuristic. • c59860b04a 2023-10-10 Swapped point quadrics for weighted averages in point cloud simplification; 7 floats per cell including color, against 11 before.
 
 ### meshopt-005 — Test a precomputed conservative bound before touching the members of a group
-Lens: algorithms · Source: meshoptimizer
+Lens: algorithms · Source: meshoptimizer · Also: Dragonfly
 Principle: Summarise a group by a bound that guarantees the answer for all members, for instance a sphere of positions plus a cone of directions. Evaluate one inequality per group and process members only when the bound cannot decide. Replace expensive terms by cheap upper bounds that keep the test safe.
 Why it is faster: One dot product and one length replace tens of per-member tests and all their memory traffic. Using sin(a + b) <= sin a + sin b removes trigonometry and an extra stored point, at the cost of slightly fewer rejections.
 Applies elsewhere: Web / backend: Skip list sections or map tiles by their bounds before checking items. • Native / systems: Zone maps and min/max block statistics in databases. • Audio / DSP / graphics: Cluster culling, light culling, skipping silent voice groups by peak. • Embedded: Check a block maximum before scanning samples.
-Watch out: The bound must be conservative after quantisation too; round the cutoff up. Loose bounds reject nothing and add work.
-Seen in meshoptimizer: 1b42caa3ce 2018-10-29 First version of a direction cone per triangle cluster for culling. • 28432f944a 2018-10-29 Made the test correct for perspective views by adding a cone apex. • 757267df47 2018-11-01 Tightened the cone axis with an approximate bounding sphere of the normals; for example 20% rejected clusters became 24%. • 86aef58617 2018-11-02 Replaced the apex by the bounding sphere using the sine inequality, so no apex has to be stored.
+Watch out: The bound must be conservative after quantisation too; round the cutoff up. Loose bounds reject nothing and add work. For a list of rules, keep the smallest lower and the largest upper limit, and reset both when the last rule is removed.
+Seen in meshoptimizer: 1b42caa3ce 2018-10-29 First version of a direction cone per triangle cluster for culling. • 28432f944a 2018-10-29 Made the test correct for perspective views by adding a cone apex. • 757267df47 2018-11-01 Tightened the cone axis with an approximate bounding sphere of the normals; for example 20% rejected clusters became 24%. • 86aef58617 2018-11-02 Replaced the apex by the bounding sphere using the sine inequality, so no apex has to be stored. • Also seen in Dragonfly (dragonfly-045): 5efc8f11d2 2024-10-06 The tracker of allocations compares the size with the common limits of all bands first. It draws a random number only for a size in the band, and none if every such allocation is tracked.
 
 ### meshopt-006 — Move entropy to the low bits before a cheap multiplicative hash
 Lens: algorithms · Source: meshoptimizer
@@ -339,12 +339,12 @@ Watch out: The constant is only valid for bytes that are all zeros or all ones; 
 Seen in meshoptimizer: 199ef259ac 2019-11-06 Reworked the WebAssembly mask extraction to process both halves together with 64-bit folds; about 10-15% faster. • a53af0ea92 2021-03-29 Replaced the folds by a multiply whose constant was found with an SMT solver; about 5% faster. • 33c6f0e8cd 2022-08-07 Used the same constant on NEON instead of horizontal sums; about 2% on an M2. • Also seen in Highway (highway-055): 5d34ad68ef 2021-03-29 Replaces two shift-and-OR steps, an AND and a store of four words with two such multiplications for 16 lanes in WebAssembly.
 
 ### meshopt-051 — Spread bits with a few masked shifts instead of a loop per bit
-Lens: cpu-microopt · Source: meshoptimizer
+Lens: cpu-microopt · Source: meshoptimizer · Also: Dragonfly
 Principle: To insert gaps between the bits of an integer, repeatedly move the upper half of each bit group by a fixed distance and mask. Each step halves the group size, so k bits take about log2(k) steps.
 Why it is faster: Work drops from one iteration per bit to a handful of shift, XOR and AND steps with no branches, and it vectorises trivially.
 Applies elsewhere: Web / backend: Geohash or quadtree tile keys. • Native / systems: Z-order clustering keys, address swizzling, bitboard tricks. • Audio / DSP / graphics: Texture swizzling, voxel addressing, ordered dither patterns. • Embedded: Display controllers with interleaved bit-planes.
-Watch out: The input must already fit the supported bit count; stray high bits corrupt the masks. Dedicated bit-deposit instructions can be faster where present. Measured for this catalogue on a Ryzen 9 7900X: a 1024-entry table was 1.3x to 2.7x faster for 10-bit inputs when the table stayed in cache.
-Seen in meshoptimizer: 07f9172a63 2019-08-05 Replaced one-bit-at-a-time splicing of the Morton key by masked shifts. • f16333f87e 2025-04-12 Widened the same scheme to 20 bits per axis in a 64-bit integer.
+Watch out: The input must already fit the supported bit count; stray high bits corrupt the masks. Dedicated bit-deposit instructions can be faster where present. Measured for this catalogue on a Ryzen 9 7900X: a 1024-entry table was 1.3x to 2.7x faster for 10-bit inputs when the table stayed in cache. The steps in reverse order close gaps between fields, and one multiply-add does such a step for all pairs in a vector.
+Seen in meshoptimizer: 07f9172a63 2019-08-05 Replaced one-bit-at-a-time splicing of the Morton key by masked shifts. • f16333f87e 2025-04-12 Widened the same scheme to 20 bits per axis in a 64-bit integer. • Also seen in Dragonfly (dragonfly-051): c18cb8208e 2022-12-18 Unpacks ASCII with vector operations in three mask-and-shift steps. • 69d9ef2c03 2022-12-18 Uses multiply-add instructions to join neighbouring fields in the packing. • d8318dc4b5 2026-08-28 Uses the bit extract and bit deposit instructions of x86-64 in the version for groups of 8 characters, if the build targets them.
 
 ### meshopt-052 — Work in unnormalised units so that slow operations do not wait for each other
 Lens: cpu-microopt · Source: meshoptimizer

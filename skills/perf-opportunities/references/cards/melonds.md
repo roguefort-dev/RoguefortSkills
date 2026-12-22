@@ -723,12 +723,12 @@ Watch out: —
 Seen in melonDS: `SPU::Mix` wrote into `OutputBackbuffer`, and `TransferOutput()` copied it into `OutputFrontBuffer` once per frame. Now `Mix` writes `OutputBuffer[OutputBufferWritePos++]` under the lock, with `&= 2*OutputBufferSize-1`. Later, blip output is pulled every `512*128` cycles (`BufferAudio()`) instead of at `EndFrame`, with the blip buffer shrunk from 8192 to 512. 3263ab11 2025-07 “Make SPU audio single-buffered (audio latency improvement) (#2286)” · 0e966353 2025-11 “buffer audio at a regular interval instead of at the end of frames”
 
 ### melonds-149 — Replace interpretation of known programs with native implementations, identified by hash
-Lens: algorithms · Source: melonDS
+Lens: algorithms · Source: melonDS · Also: Dragonfly
 Principle: If a guest only ever runs a handful of known programs on a co-processor, hash the program image when it loads. For known hashes, run a native implementation of its behaviour instead of interpreting it instruction by instruction, and fall back to the interpreter for anything unknown. That replaces millions of interpreted cycles with direct library calls.
 Why it is faster: —
 Applies elsewhere: HLE of audio microcode in console emulators, intrinsic recognition in compilers (memcpy loops become `memcpy`), browser fast paths for known polyfills, matching driver shaders by hash and substituting optimised ones.
 Watch out: —
-Seen in melonDS: `DSi_DSP::StartDSPHLE()` CRC32s the 32 KB program in NWRAM B and matches it: `0x7867C94B` is the DSi sound app's AAC ucode, followed by the SDK AAC v0–v4, G711 v0–v3 and graphics ucodes. It then creates `DSP_HLE::AACUcode`, `G711Ucode` or `GraphicsUcode`, using faad2 for AAC, instead of running the Teakra interpreter. 1a9a1351 2025-08 “DSP HLE (#2404)”
+Seen in melonDS: `DSi_DSP::StartDSPHLE()` CRC32s the 32 KB program in NWRAM B and matches it: `0x7867C94B` is the DSi sound app's AAC ucode, followed by the SDK AAC v0–v4, G711 v0–v3 and graphics ucodes. It then creates `DSP_HLE::AACUcode`, `G711Ucode` or `GraphicsUcode`, using faad2 for AAC, instead of running the Teakra interpreter. 1a9a1351 2025-08 “DSP HLE (#2404)” • Also seen in Dragonfly (dragonfly-035): 36773a1495 2026-12-17 Runs the well-known unlock script as a native conditional delete when its digest matches.
 
 ### melonds-150 — Share memory through the owner's mapping table instead of a mirrored flat copy
 Lens: memory-layout · Source: melonDS

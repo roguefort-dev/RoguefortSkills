@@ -1,0 +1,10 @@
+{
+ "redis-137": {
+  "before": "fn scan(buckets) {                        // the misses of node and value come one by one\n    let sum = 0\n    for b in 0..buckets.length {\n        let n = buckets[b]\n        while n != null { sum += n.value.number; n = n.next }\n    }\n    return sum\n}",
+  "after": "fn scan(buckets) {                        // D: a distance of a few buckets; tune it\n    let sum = 0, last = buckets.length\n    for b in 0..last {\n        if b + 2 * D < last { prefetch(buckets[b + 2 * D]) }          // the node, far ahead\n        if b + D < last && buckets[b + D] != null {\n            prefetch(buckets[b + D].value)                            // this node has arrived by now\n        }\n        let n = buckets[b]\n        while n != null { sum += n.value.number; n = n.next }\n    }\n    return sum\n}"
+ },
+ "zstd-044": {
+  "before": "fn add(slot, pos) { table[slot] = address_of(pos) }       // 8 bytes; null means empty\nfn find(slot, pos) {                      // the last position with this slot, if it is near\n    let p = table[slot]\n    return p != null && pos - position_of(p) < WINDOW ? position_of(p) : -1\n}",
+  "after": "let bias = WINDOW                         // an entry is position + bias in 4 bytes; all start as 0\nfn add(slot, pos) {                       // positions never fall; WINDOW is far below LIMIT\n    if pos + bias >= LIMIT {\n        let down = pos + bias - WINDOW    // rare: move all entries down in one plain loop\n        for i in 0..table.length { table[i] = max(table[i] - down, 0) }\n        bias -= down\n    }\n    table[slot] = pos + bias\n}\nfn find(slot, pos) {\n    let e = table[slot]                   // an empty entry is always too far away\n    return pos + bias - e < WINDOW ? e - bias : -1\n}"
+ }
+}

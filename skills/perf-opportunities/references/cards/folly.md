@@ -267,12 +267,12 @@ Watch out: Tune on real key sizes and on each CPU family. Prefetches also occupy
 Seen in Folly: e5722ec421 2021-10-22 Split a speculative `prefetch()` out of `prehash()` because the deeper lines may only pollute the cache. • bbd3273b58 2023-05-22 Later removed an unused deeper prefetch. • 9711d5a7fa 2026-11-25 Moved F14's prefetch to the line right after the header: about 10% on AMD for 16-byte items and up to 21%, 9.5% on Intel, 2–4% on ARM.
 
 ### folly-058 — Walk several linked lists at the same time
-Lens: cpu-microopt · Source: Folly
+Lens: cpu-microopt · Source: Folly · Also: Dragonfly
 Principle: If data is already split over several lists, advance all of them in one loop rather than one after the other. Keep separate accumulators for each list.
 Why it is faster: A pointer chain is limited by latency: the next node is unknown until the current one arrives. Eight chains give eight outstanding misses at once, and the out-of-order window is used fully. Separate counters avoid a new shared dependency.
 Applies elsewhere: Web / backend: Follow several hash chains for a batch of keys. • Native / systems: Garbage collectors and list-based free pools. • Audio / DSP / graphics: Traverse several event lists in lockstep. • Embedded: No gain on cores that allow only one outstanding load.
-Watch out: Processing must be independent between lists. Many finished lists make the round-robin loop waste checks. Measured for this catalogue on a Ryzen 9 7900X: with everything in the first-level cache it ran at 0.36x to 1.06x, and with 80% of nodes in one list it gained at most 1.2x.
-Seen in Folly: fea76d690e 2025-12-18 Hazard-pointer reclamation interleaves the walks of its already sharded retired lists. • e76fae10b1 2026-09-01 Added prefetching of the successors in the same walk.
+Watch out: Processing must be independent between lists. Many finished lists make the round-robin loop waste checks. Measured for this catalogue on a Ryzen 9 7900X: with everything in the first-level cache it ran at 0.36x to 1.06x, and with 80% of nodes in one list it gained at most 1.2x. Prefetch the next node of each chain when you leave it, so that it has arrived when its turn comes again.
+Seen in Folly: fea76d690e 2025-12-18 Hazard-pointer reclamation interleaves the walks of its already sharded retired lists. • e76fae10b1 2026-09-01 Added prefetching of the successors in the same walk. • Also seen in Dragonfly (dragonfly-046): abf3acec4a 2024-09-19 Added a clone operation for the set that walks 32 lists together with a small state machine and prefetches. The message reports about 45 % less CPU time. • 2e1d81ac80 2024-10-04 Clears the set in the same way. The message gives 418,763 ns before and 323,252 ns after for 32,000 elements.
 
 ### folly-060 — Compare short keys with two overlapping loads
 Lens: cpu-microopt · Source: Folly · Also: Tantivy
@@ -347,12 +347,12 @@ Watch out: False sharing returns if neighbours are locked by different cores. Th
 Seen in Folly: ed14d607d7 2016-03-03 Added `MicroLock`, a lock that needs two bits. • 6808ac5ab0 2021-01-25 Let callers keep data in the other six bits of the byte. • 73242d198e 2022-01-07 Replaced 40-byte standard mutexes by 4-byte `SharedMutex` objects in observers, of which a process may hold many. • 13ed0c956f 2022-03-24 Used wider bit-test-and-set instructions for 8-bit atomics, where a compare-and-swap loop was needed before.
 
 ### folly-091 — Store short strings inside the string object
-Lens: memory-layout · Source: Folly
+Lens: memory-layout · Source: Folly · Also: Dragonfly
 Principle: Reuse the bytes of pointer, length and capacity as character storage for short strings. Encode the length as remaining space in the last byte, so that a full string's length byte is also its terminator.
 Why it is faster: Most strings are short, so most need no allocation and no pointer chase. Storing "maximum minus length" gives 23 usable characters in 24 bytes. Each access has to test the category first.
 Applies elsewhere: Web / backend: Keep short ids and tags inline in records. • Native / systems: Identifiers in compilers, keys in trees. • Audio / DSP / graphics: Parameter names without heap use. • Embedded: Fixed-size names with a length byte.
 Watch out: The object may contain its own data, so raw moves are safe only if no internal pointer is stored. Code that keeps a pointer to the characters breaks when the object moves. Measured for this catalogue on a Ryzen 9 7900X: with lengths unpredictably around the inline limit, reading a million strings ran at 0.61x to 0.68x of always-heap strings.
-Seen in Folly: 27494a2039 2012-06-02 The initial import contains `FBString.h`: up to 23 characters in place, copied blocks for medium strings and shared blocks for long ones. • f63b080574 2015-10-04 Improved copying and moving of small strings. • be4c6d6b3e 2016-10-03 Made the category constants fit in one byte, so that the frequently inlined reset shrank from 20 to 10 bytes of code.
+Seen in Folly: 27494a2039 2012-06-02 The initial import contains `FBString.h`: up to 23 characters in place, copied blocks for medium strings and shared blocks for long ones. • f63b080574 2015-10-04 Improved copying and moving of small strings. • be4c6d6b3e 2016-10-03 Made the category constants fit in one byte, so that the frequently inlined reset shrank from 20 to 10 bytes of code. • Also seen in Dragonfly (dragonfly-058): aa2136a406 2022-02-24 Added the compact object: 18 bytes in total, with 16 bytes that hold a short string or the pointer of a longer form, and a tag byte. • cb5fcfa062 2026-11-26 Stores short values of the hash map inside the entry instead of behind a pointer.
 
 ### folly-095 — Round allocations so hot groups stay inside cache lines
 Lens: allocation · Source: Folly

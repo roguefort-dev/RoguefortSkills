@@ -1,4 +1,4 @@
-# Lens: laziness (431 techniques)
+# Lens: laziness (433 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -47,7 +47,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-012 | Compute the base value inside the final step, not as a separate fill | If a second step overwrites everything the first has written and uses only a scalar from it, let the second step compute that scalar.
 - dolphin-018 | Skip the flush when nothing changed | Periodic or shutdown-time persistence often rewrites data that hasn't changed.
 - dolphin-023 | Cache failures too | If a cache stores only successful results, every request for an input that fails repeats the expensive attempt. (also: mGBA, curl, libvips)
-- dolphin-035 | Memoize expensive objects by a key of their inputs | When building an object is costly (generated code, parsed metadata, an opened container) and the same inputs keep coming back, key a map on a compact UID of the inputs and reuse the built object. (also: KFR, libvips)
+- dolphin-035 | Memoize expensive objects by a key of their inputs | When building an object is costly (generated code, parsed metadata, an opened container) and the same inputs keep coming back, key a map on a compact UID of the inputs and reuse the built object. (also: KFR, libvips, Dragonfly)
 - dolphin-046 | Skip output you won't show, but still parse the stream | When the consumer can't keep up, drop whole frames of output while still processing the side effects that keep the state machine correct.
 - dolphin-053 | Parse a container's index only when someone asks for a file | Opening something to list it often needs only a header.
 - dolphin-077 | Materialize derived state only for consumers that read it | Keeping a mirrored variable up to date after every step, such as a program counter or a cursor, costs a store each time even though few readers look at it. (also: ares)
@@ -66,10 +66,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-278 | Clear coverage bits for fully handled ranges so later calls return early | A per-line "may contain something" bitmap lets invalidation return immediately for lines that are already clean.
 - dolphin-309 | Narrow an over-broad invalidation heuristic | Defensive cache invalidation on loosely related events can cost more than it saves, causing stutter from rebuilding the cache.
 - dolphin-312 | Pass the cheap handle, build the expensive object only on the slow path | If a function's fast path returns early without using a derived descriptor, pass the raw inputs and construct the descriptor only after the early return.
+- dragonfly-020 | Register a lock only when another task could see it | Work that starts at once and ends without a pause needs no entry in the lock table.
+- dragonfly-025 | Skip expensive storage for entries that expire soon | Before you move, compress or replicate an entry, look at its remaining life.
 - duckdb-049 | Evaluate each later step only on the rows still undecided | For `A AND B AND C`, evaluate B only on rows that passed A.
 - duckdb-050 | Skip work whose result cannot change the output | Detect computations that are ignored or redundant (no-op updates, checks already done, reorders whose effect is never observed, re-renders of identical output), and choose a cheaper equivalent semantics when… (also: Seastar)
 - duckdb-051 | Skip pipeline phases whose output will not be used | Requests that only need metadata (describe, bind-only), objects that already exist, and re-executions of prepared plans should bypass the planning, binding or optimization phases they cannot benefit from.
-- duckdb-052 | Keep summary flags so one check stands for many items | Track per-block facts such as "nothing deleted here" or "all rows written by the same transaction".
+- duckdb-052 | Keep summary flags so one check stands for many items | Track per-block facts such as "nothing deleted here" or "all rows written by the same transaction". (also: Dragonfly)
 - duckdb-053 | Bound exploratory work: sample by block, and draw only what you need | Detection, inference and sampling should look at a bounded amount of input. (also: Faiss)
 - duckdb-054 | Hand out results that materialize on access | When converting results into a host language is expensive, return a proxy that wraps the native buffers and converts each value only when it is read.
 - duckstation-006 | Track a dirty rectangle instead of invalidating everything | When a cached copy of a large 2D resource goes stale, record the bounding box of what was written.
@@ -293,7 +295,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-019 | Hand out lazy handles; let the consumer decide what to materialize | Return a cheap handle (location plus length plus a few attribute bits) instead of the value, and fetch the value only when the consumer actually reads it. (also: Tantivy)
 - pebble-020 | Skip comparisons whose answer an invariant already implies | Before calling an expensive comparator, check whether the sort order, a sentinel value, or object identity already determines the result.
 - pebble-021 | Ask the cheapest question that suffices: equality over ordering, prefix proxies, dominant field first | If you only need to know whether keys are equal, test equality instead of computing a three-way order. (also: Tantivy)
-- pebble-022 | Replace per-item checks with one coarse check that covers the whole group | If one test shows that an entire block or input lies inside the bound or range, every per-item check in that group is known to pass. (also: Tantivy)
+- pebble-022 | Replace per-item checks with one coarse check that covers the whole group | If one test shows that an entire block or input lies inside the bound or range, every per-item check in that group is known to pass. (also: Tantivy, Dragonfly)
 - pebble-023 | Update incrementally, and skip a rebuild when a cheap check shows nothing relevant changed | After a small local step, rewrite only the parts of derived state that changed.
 - pebble-024 | Skip generic layers when the input is trivially simple | When an input is known to be simple (a single source, no optional component, nothing to interleave), bypass the general combinator, or use a tiny purpose-built implementation that precomputes its few states. (also: Embree)
 - pebble-025 | Let callers give an operation a work limit | Add a soft limit to iteration or search calls so the callee can stop at the limit and report "paused here" instead of walking an unbounded run of invisible entries.
@@ -379,7 +381,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
 - sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto, libvips)
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars, ClickHouse)
-- sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL)
+- sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL, Dragonfly)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
 - sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2)
 - sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back.
@@ -390,13 +392,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-031 | Offer an iteration mode that does not build unused fields | If many callers read only part of each record, provide an iterator that skips the rest, and make it a different type so that access to the missing field does not compile.
 - tigerbeetle-019 | Reject lookups with a min/max check before any search or I/O | Keep the [min, max] key of every searchable unit (a tree, a sorted run, a result window).
 - tigerbeetle-020 | Split execution into a prefetch phase and a synchronous execute phase | Before executing a batch, gather every key it will touch, dedup them, and resolve them concurrently, cheapest source first (object cache, range reject, in-memory table, then disk).
-- tigerbeetle-021 | Single-flight: never do the same in-flight work twice | Before starting an expensive fetch, check whether the same key is already queued, in flight, or being written. (also: esbuild, Netty)
+- tigerbeetle-021 | Single-flight: never do the same in-flight work twice | Before starting an expensive fetch, check whether the same key is already queued, in flight, or being written. (also: esbuild, Netty, Dragonfly)
 - tigerbeetle-022 | Ask the weakest question that answers the need | If the caller only needs to know whether something exists, record a found flag instead of loading the object. (also: RE2)
 - tigerbeetle-023 | Collapse duplicate writes and cancel opposing ones before they are persisted | In a write buffer, keep only the last write per key, and where semantics allow (an index whose key is its whole value, with no upserts), let an insert and a delete of the same key annihilate each other.
 - tigerbeetle-024 | Do not maintain derived data nobody reads | Every secondary index on a hot field costs a remove plus an insert per update.
 - tigerbeetle-025 | Short-circuit trivial, degenerate and already-optimal cases | Test for empty input, a candidate that is already optimal, a feature with nothing to do, or a resource that cannot be used, and exit before the expensive path.
 - tigerbeetle-027 | Drop lookups and dedup that the caller or upstream already guarantees | If the caller already holds the old value, make the API take it instead of looking it up again.
-- tigerbeetle-028 | Hash a key once and carry the fingerprint through every stage | When several stages (prefetch enqueue, cache probe, filter probes at each level, disk lookup) need the same key's hash, compute it at the first stage and pass it along. (also: Folly, mold, hashbrown)
+- tigerbeetle-028 | Hash a key once and carry the fingerprint through every stage | When several stages (prefetch enqueue, cache probe, filter probes at each level, disk lookup) need the same key's hash, compute it at the first stage and pass it along. (also: Folly, mold, hashbrown, Dragonfly)
 - tigerbeetle-031 | Keep the common path O(1); compute rarely needed facts on demand | When a fact is needed only on a rare path (reclaiming a connection slot), store a cheap per-item stamp and compute the fact when needed, instead of maintaining a structure that must be updated on every…
 - tigerbeetle-032 | Respond as soon as the essential work is durable; fan out side effects later | Acknowledge the caller right after the work it depends on completes, and do non-essential follow-ups (notifications, webhooks) asynchronously.
 - tokio-027 | Re-run work only when it was signalled, and drop signals that cannot matter | Guard expensive re-polls with a "woken/dirty" flag that the notifier sets and the consumer swaps back.

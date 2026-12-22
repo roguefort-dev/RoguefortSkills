@@ -1,4 +1,4 @@
-# Head-to-head results (20)
+# Head-to-head results (21)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -7,6 +7,7 @@ When two techniques optimise the same starting point, both were implemented agai
 - mimalloc-028 beat capnp-023 | reduce a hash by a divisor from a short run-time list | stored reciprocal 1.35-1.6x faster per 32-bit reduction and 1.6-7x on 64-bit hashes, 1.1-3x in whole table lookups; the compiler merged the plain switch into a division; stable, run-wise and random sizes, both builds
 - the plain original beat capnp-025 | check that an untrusted offset and then the size of the object behind it stay inside a block | the clamped offset ran at 0.79-1.16x of two plain tests and made the code 9-11% smaller; joining both tests or carrying a failure flag was as fast and as small or smaller; blocks of 256 bytes and 1 MB, 0, 5 and 50% bad offsets, both builds
 - duckdb-116 beat clickhouse-045 | count random keys in a hash table larger than the cache, prefetching the slot of a key a few rows ahead | a fixed 16 rows ahead gave the same speed within 5% at 16 MB and 256 MB with cheap, middle and heavy steps (1.0-2.4x over no prefetch), in both builds; the only gain, no prefetch in cache (up to 13%), comes from the size test that duckdb-116 already asks for
+- duckdb-007 beat dragonfly-056 | a set of texts keeps a chain with an allocated node for each entry | found keys 0.66-1.07x and absent keys 0.93-1.41x of the chains, against 1.2-1.92x and 0.99-2.14x for duckdb-007; table bytes for each text 20 against 21, or 11 when duckdb-007 may be 3/4 full; 1500 to 1.5 million texts, base and native
 - the plain original beat kfr-029 | fill a buffer with uniform random floats | 1.1-1.9x slower than the scalar generator, n=64..1M, SSE2 and AVX2; eight jump-ahead lanes gave the same numbers up to 2.7x faster
 - the plain original beat eigen-001 | a length cut into blocks with a small last block | even blocks 0.88-1.12x of full blocks and a rest, blocks of 32 and 256, base and native, 3 runs
 - the plain original beat eigen-117 | width of the panels when factoring a matrix | width from two costs 0.90-1.14x of a fixed width of 48 or 96, 12 to 1200 rows, both builds, 3 runs

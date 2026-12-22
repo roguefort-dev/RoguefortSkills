@@ -43,12 +43,12 @@ Watch out: It relies on wrapping integer overflow. In languages where overflow i
 Seen in FastNoiseLite: 67c56ca 2020-07-24 "Reduce multiplies for cellular": the 2D and 3D cell searches carry pre-multiplied coordinates and add the prime at each step. • 5eb6a15 2020-07-29 The value noise code multiplies the base corner once and gets the opposite corner by adding the prime.
 
 ### fnl-012 — Slice several independent choices out of one hash
-Lens: cpu-microopt · Source: FastNoiseLite
+Lens: cpu-microopt · Source: FastNoiseLite · Also: Dragonfly
 Principle: A 32-bit hash holds more randomness than one small table index uses. When a site needs two or three random choices, take disjoint bit fields of one hash instead of hashing again. The fields must not overlap and should come from well-mixed bits.
 Why it is faster: Each further choice costs a shift and a mask in place of a full hash with a second seed.
 Applies elsewhere: Web / backend: Bloom filters and sharded caches: shard, bucket and fingerprint from one digest. • Native / systems: Hash tables that use low bits for the slot and high bits for a tag byte. • Audio / DSP / graphics: Particle position, colour and size from one random number. • Embedded: One random draw serving several small decisions.
 Watch out: With a multiply-only hash the lowest bits are the weakest. Shift or fold the high bits down first if the fields look correlated.
-Seen in FastNoiseLite: 1e2fce0 2020-07-27 The domain warp helper takes the gradient index and the output direction index from different bits of the same hash.
+Seen in FastNoiseLite: 1e2fce0 2020-07-27 The domain warp helper takes the gradient index and the output direction index from different bits of the same hash. • Also seen in Dragonfly (dragonfly-050): c82146f00f 2025-07-14 For a small count, random removal from a set picks random members directly. • fa0f64f10e 2025-11-11 Replaced the random source for the choice of a chain with a cheaper generator. • f8eca6d0b0 2026-08-22 Uses one random word for the bucket and for the entry when it picks a random member.
 
 ### fnl-013 — Compute the next point's falloff from the previous one with a linear correction
 Lens: cpu-microopt · Source: FastNoiseLite

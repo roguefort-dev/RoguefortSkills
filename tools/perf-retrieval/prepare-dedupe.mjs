@@ -19,7 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'eigen', prefix: 'eigen', name: 'Eigen', url: 'https://gitlab.com/libeigen/eigen', license: 'MPL-2.0' },
+  { repo: 'dragonfly', prefix: 'dragonfly', name: 'Dragonfly', url: 'https://github.com/dragonflydb/dragonfly', license: 'BSL-1.1' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

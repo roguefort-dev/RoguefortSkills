@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "dragonfly-056",
+  "winner": "duckdb-007",
+  "start": "a set of texts keeps a chain with an allocated node for each entry",
+  "result": "found keys 0.66-1.07x and absent keys 0.93-1.41x of the chains, against 1.2-1.92x and 0.99-2.14x for duckdb-007; table bytes for each text 20 against 21, or 11 when duckdb-007 may be 3/4 full; 1500 to 1.5 million texts, base and native"
+ }
+]

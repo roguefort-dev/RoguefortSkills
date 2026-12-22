@@ -1,4 +1,4 @@
-# Lens: concurrency (474 techniques)
+# Lens: concurrency (481 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -74,6 +74,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-318 | Build off-lock, then swap under the lock | If a shared structure is rebuilt from scratch, build it in a local variable without holding the lock, then take the lock only to swap it in.
 - dolphin-324 | Drain a shared queue into a private buffer in batches | When a consumer polls a lock-protected queue one item at a time, take the lock only when its private buffer runs dry, and swap the whole shared queue in at once. (also: libuv, memcached, Varnish)
 - dolphin-326 | Let other threads post to a single-threaded structure through a side queue | Keep a hot data structure owned by one thread with no locks. (also: Varnish)
+- dragonfly-082 | Represent a key lock by two counters | For each key hash, count the transactions that want to read and those that want to write.
+- dragonfly-083 | Take a global number only for work that spans several owners | Work on a single owner is ordered by the queue of that owner.
+- dragonfly-084 | Send a run of commands to their owners in one step | Collect consecutive commands that each touch one owner.
+- dragonfly-086 | Bind a connection to the thread it talks to most | Look at the owner of the keys that a connection uses.
+- dragonfly-090 | Allow many writers together if only readers and writers conflict | Some structures allow several inserts at the same time, but no search during an insert.
+- dragonfly-091 | Take a consistent snapshot with a version number per bucket | Give the snapshot a number that is higher than all earlier versions.
+- dragonfly-092 | Give each background write a number and drop outdated results | Raise a number for the entry when you start a background operation, and again when the entry changes.
 - duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep, mold, esbuild, Box2D, Embree)
 - duckdb-134 | Partition by key hash so every shared piece has exactly one owner | Scatter data by a few bits of the key hash into partitions. (also: mold, Polars)
 - duckdb-136 | Skip locks the data model makes unnecessary | If data is immutable after a point (sealed, finalized, read-only), or a cheap atomic flag can show that nothing has changed, read it without the mutex. (also: jemalloc, NATS)
@@ -113,7 +120,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-113 | Remove synchronization from state that is single-threaded or immutable after startup | Once thread affinity is established, delete locks around state only one thread touches, and make the common type immutable so only a rare mutable variant pays for locking. (also: Varnish)
 - envoy-115 | Lock only on the final refcount release; CAS everything else | When a refcounted object can be found and resurrected through a locked registry, only the 1 to 0 transition must take the lock.
 - envoy-120 | Give each thread its own timer instead of broadcasting periodic updates | If every worker needs a periodic refresh, let each run its own timer rather than having the main thread post to all of them.
-- envoy-122 | Lock-free rate limiting: one atomic "virtual time" with refill on access | Represent a token bucket as a single atomic timestamp; available tokens are derived from elapsed time, and consuming is a CAS that advances the timestamp.
+- envoy-122 | Lock-free rate limiting: one atomic "virtual time" with refill on access | Represent a token bucket as a single atomic timestamp; available tokens are derived from elapsed time, and consuming is a CAS that advances the timestamp. (also: Dragonfly)
 - esbuild-055 | Encode delta-coded chunks from zero and fix only the first entry when joining | Delta coding seems to force serial output because each value depends on the one before.
 - esbuild-056 | Hold one lock for the whole operation when fine-grained locks cost more | If an operation takes the same lock many times for short map lookups, try one lock around the entire operation.
 - esbuild-057 | Replace a collector thread and channel with a locked append | If a background thread only receives messages and stores them in a list, let producers append directly under a mutex.
@@ -170,7 +177,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-096 | Run the most recently readied work first (LIFO) for cache locality | When ordering among ready callbacks does not matter for correctness, run them newest first.
 - h2o-097 | Lazy one-time init with an acquire-load fast path | Guard lazy initialization with a flag read by an acquire load. (also: libuv, RE2, Faiss)
 - h2o-098 | Hold stable element pointers, not indexes into a vector another thread may grow | If a shared array can be reallocated under a lock, have long-lived references hold pointers to individually allocated, never-moving elements.
-- haproxy-103 | Give each thread its own copy; combine only on the rare read | Keep counters, lists and queues that every thread updates as one instance per thread. (also: H2O, memcached, Envoy)
+- haproxy-103 | Give each thread its own copy; combine only on the rare read | Keep counters, lists and queues that every thread updates as one instance per thread. (also: H2O, memcached, Envoy, Dragonfly)
 - haproxy-105 | Skip locks and atomics when ownership proves nobody else can touch the data | Use the information you already have (a single-thread mode, an ownership mask, the scope of an object, a "maybe shared" flag) to decide cheaply that an object is thread-confined, and then access it with plain… (also: Netty, Seastar, crossbeam)
 - haproxy-107 | Separate write-hot fields from read-mostly fields | Keep configuration and other read-mostly data on cache lines that no thread writes, and move frequently written fields (counters, queue lengths, atomics) to their own aligned lines or to a dedicated "read… (also: Jolt Physics, libuv)
 - haproxy-108 | Read before writing shared memory; write only on a real change | Before a store, CAS or fetch-op on a shared line, load the current value and skip the write if it would not change anything, or if another thread already holds the flag you wanted to set. (also: PostgreSQL, Seastar, mimalloc, mold, Box2D, oneTBB, ClickHouse)
@@ -377,7 +384,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-057 | Enforce a global limit with one checked countdown | To let many workers take at most n items together, share a counter that starts at n.
 - re2-079 | Take the shared lock once per operation, not once per step | If a long loop only needs a structure not to be torn down underneath it, hold a reader lock across the whole operation and upgrade to exclusive only for the rare teardown.
 - redis-140 | Move blocking work off the latency-critical thread | Keep the request-serving loop non-blocking. (also: Aeron, NATS, PostgreSQL, Dolphin, Flycast, Snes9x, nginx, Seastar, Envoy, curl)
-- redis-141 | Free large structures on a background thread, chosen by an effort estimate | Unlink a big object from all visible structures in O(1), then hand it to a background thread for the O(n) teardown. (also: Polars)
+- redis-141 | Free large structures on a background thread, chosen by an effort estimate | Unlink a big object from all visible structures in O(1), then hand it to a background thread for the O(n) teardown. (also: Polars, Dragonfly)
 - redis-142 | Parallelise only the I/O and parsing stage, keep execution single-threaded | If a server spends most of its time in socket syscalls, TLS and protocol parsing rather than in its core logic, run those stages on multiple threads and keep the state-mutating stage on one thread.
 - redis-143 | Make shared counters progressively cheaper: atomics, relaxed ordering, per-thread slots, single writers | Statistics counters updated on every operation are a hidden contention point once threads exist. (also: jemalloc)
 - redis-145 | Hand work between threads in batches and wake the peer only when it is idle | Cross-thread wake-ups (eventfd, pipe, futex) cost a syscall and a context switch. (also: H2O, memcached)
@@ -391,7 +398,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-046 | Pool scratch space and give the pool a slot for every running thread | Matchers shared between threads need mutable scratch.
 - ripgrep-047 | Give each worker its own stack and steal only when it runs dry | For recursive work, push children to the worker's own LIFO deque, and let idle workers take batches from others. (also: Rayon, Embree, Eigen)
 - ripgrep-048 | Detect completion by counting active workers, not pending items | Work is finished when all workers are idle and the queues are empty.
-- rocksdb-158 | Hold the lock only to snapshot or publish state; do I/O and heavy work outside it | Under a shared mutex, take references or swap pointers and nothing else. (also: memcached, NATS, Pebble, mGBA, ares, DuckDB, Varnish, HAProxy, jemalloc, Kafka, curl, Netty, PostgreSQL, Tokio, dav1d, PPSSPP, nginx, ClickHouse, libvips)
+- rocksdb-158 | Hold the lock only to snapshot or publish state; do I/O and heavy work outside it | Under a shared mutex, take references or swap pointers and nothing else. (also: memcached, NATS, Pebble, mGBA, ares, DuckDB, Varnish, HAProxy, jemalloc, Kafka, curl, Netty, PostgreSQL, Tokio, dav1d, PPSSPP, nginx, ClickHouse, libvips, Dragonfly)
 - rocksdb-159 | Defer frees, destruction and logging until after unlock, or hand them to a background thread | Under the lock, collect what must be freed, deleted or logged into a local list or buffer. (also: Varnish, Pebble, Tokio, Folly, LMDB, ClickHouse)
 - rocksdb-160 | Group commit: one leader performs the serialized step for all waiting writers | When many threads each need an expensive serialized operation (log append plus fsync), let the first arrival become leader, combine everyone queued behind it into one operation, then wake the followers.
 - rocksdb-161 | Shard contended state, and choose the shard without creating new contention | Split a structure protected by one lock into independent shards selected by hash, current CPU or a thread-local random number. (also: Pebble, HAProxy, Kafka, PostgreSQL, Folly)
@@ -404,7 +411,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-169 | Let writers insert into a shared structure in parallel, or buffer privately and merge once | Instead of serializing all inserts behind one writer, use a CAS-based structure with per-core allocation. (also: hashbrown)
 - rocksdb-170 | Pipeline the stages of a serialized write path | Split one leader doing "log, then apply" for a whole group into separate queues per stage. (also: Pebble)
 - rocksdb-171 | Offer weaker ordering guarantees when the caller can accept them | If writers don't need to become visible in strict order, or the caller can guarantee there are no conflicts, let each writer proceed independently and skip the coordination phase.
-- rocksdb-172 | Accumulate shared updates privately and publish them in bulk | Collect per-item deltas to shared counters or budgets in thread-private state, and publish once per batch or only when a threshold is crossed. (also: HAProxy, NATS, jemalloc, mimalloc, Seastar, memcached, Varnish, Polars)
+- rocksdb-172 | Accumulate shared updates privately and publish them in bulk | Collect per-item deltas to shared counters or budgets in thread-private state, and publish once per batch or only when a threshold is crossed. (also: HAProxy, NATS, jemalloc, mimalloc, Seastar, memcached, Varnish, Polars, Dragonfly)
 - rocksdb-173 | Match the waiting strategy to the expected wait: spin briefly, then block | For waits usually measured in microseconds, spin (or yield) for a bounded time before sleeping. (also: libuv, PCSX2, mimalloc, DuckStation, Dolphin)
 - rocksdb-174 | Wake only the waiters who can proceed, and skip signalling when nothing changed | Broadcast only when state actually changed. (also: Varnish, PostgreSQL, Filament, HAProxy)
 - rocksdb-175 | Fan out wakeups as a tree instead of one leader waking everyone serially | When one thread must release N parallel workers, have it wake about sqrt(N) helpers, each of which wakes its own stride of workers. (also: oneTBB)

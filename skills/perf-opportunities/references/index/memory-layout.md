@@ -1,4 +1,4 @@
-# Lens: memory-layout (561 techniques)
+# Lens: memory-layout (565 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -72,11 +72,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-305 | Shrink small value types to 16 bytes so they travel in registers | On common 64-bit ABIs, a trivially copyable struct of 16 bytes or less is passed and returned in two registers, while a larger one goes through memory.
 - dolphin-306 | Bit-pack cache keys | Keys that get hashed, compared and stored by the thousand should hold only information that is needed and cannot be derived, packed into the smallest bitfields.
 - dolphin-315 | Process whole blocks straight from the input buffer | In block-based hashing or cipher code, copy into the staging block only to complete a partial block. (also: FFmpeg, KFR, xxHash, BLAKE3)
+- dragonfly-057 | Put a colliding entry into an empty neighbour bucket | If the bucket is taken but the bucket to its left or right is empty, store the entry there and mark it as displaced.
+- dragonfly-059 | Replace an 8-byte pointer by a 4-byte segment and offset | Take small objects from large segments with a known size.
+- dragonfly-062 | Do not store an allocator pointer in every small container | If all containers of a thread use the same allocator, get it from a thread-local variable.
+- dragonfly-066 | Separate the links of a graph from its large vectors | Store the neighbour lists together with a pointer to the vector.
 - duckdb-058 | Represent a filtered subset as an index list, not a copy | After filtering, keep the original data where it is and pass along a small array of surviving positions. (also: Polars)
-- duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes. (also: Polars, ClickHouse)
+- duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes. (also: Polars, ClickHouse, Dragonfly)
 - duckdb-061 | Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid" | Track missing values in a side bitmap, not inside the values, and don't allocate the bitmap until the first NULL appears. (also: ClickHouse)
 - duckdb-062 | Use row-major layout for data accessed by key; give each row one contiguous heap area | Scans favour columns, but hash tables, sort payloads and spill buffers are accessed one key at a time.
-- duckdb-063 | Store variable-length values as one byte blob plus an offsets array; derive what you can | Lay variable-length items out back to back in a single buffer, with a separate array of end offsets. (also: NATS, Folly)
+- duckdb-063 | Store variable-length values as one byte blob plus an offsets array; derive what you can | Lay variable-length items out back to back in a single buffer, with a separate array of end offsets. (also: NATS, Folly, Dragonfly)
 - duckdb-064 | Inline small payloads into pointer slots and use spare pointer bits as tags | When most payloads are tiny (a short prefix, a single row id), store them inside the 8-byte word that would otherwise point to them, and use bits the pointer never needs to say which case applies. (also: Abseil)
 - duckdb-065 | Align and pad record fields, but only when something needs alignment | Pad fixed-width records so fields that need natural alignment (aggregate states, SIMD-loaded values) start on aligned addresses, and leave the padding out when nothing in the record needs it.
 - duckdb-066 | Co-locate on disk what is read together | If storage blocks mix columns, reading one column drags in the others.
@@ -191,7 +195,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-082 | Copy the whole fixed block instead of each live element | If elements can be copied as raw bytes and the storage is small or has the same capacity, copy the complete block. (also: Eigen)
 - folly-085 | Use blocks of slots with a free list for stable addresses | If elements need fixed addresses under insertion and erasure, allocate them in blocks, reuse erased slots through a free list, and skip holes when scanning. (also: EnTT)
 - folly-088 | Embed a lock in two spare bits of an existing word | When millions of objects each need rare locking, use two bits, one for held and one for waiters, inside a byte that also stores data.
-- folly-091 | Store short strings inside the string object | Reuse the bytes of pointer, length and capacity as character storage for short strings.
+- folly-091 | Store short strings inside the string object | Reuse the bytes of pointer, length and capacity as character storage for short strings. (also: Dragonfly)
 - h2o-035 | Track in-flight items in an append-only chain of fixed-size blocks of tagged records | Store an ordered stream of heterogeneous records (a packet header followed by its frames, each with a callback) contiguously in chained fixed-size blocks.
 - h2o-036 | Size each record to its variant, not to the largest member of the union | When records of different kinds share one tagged-union struct, copy or submit only the bytes the given variant uses.
 - haproxy-049 | Put the fields used together on the hot path in the same cache line | Order a record's fields by how often and how close together they are accessed. (also: Mesen2, PCSX2, Brotli)
@@ -276,7 +280,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-165 | Per-page cost tables and a cached region pointer for instruction fetch | If every fetch had to classify its address to find the backing memory and its access cost, the hot loop would carry a decoder.
 - melonds-174 | Burst-prefetch source data into a small per-stream FIFO | Fetching each sample through the full bus or memory-dispatch path costs a call every time.
 - memcached-023 | Store the compact canonical form, and render text at the edge once rendering is cheap | Caching a pre-formatted rendering of each object's metadata speeds up reads but costs memory on every object and formatting on every write.
-- memcached-024 | Gate optional per-object fields behind a presence bit | Don't charge every object for a feature it may not use.
+- memcached-024 | Gate optional per-object fields behind a presence bit | Don't charge every object for a feature it may not use. (also: Dragonfly)
 - memcached-026 | Store large objects as a chain of bounded chunks | Don't create ever larger contiguous size classes for big values.
 - memcached-028 | Reuse fields that mean nothing in a serialised copy | When an in-memory record is written elsewhere (to disk or the wire), fields that only matter in RAM can carry derived data such as a hash or checksum.
 - memcached-031 | Accept a text-safe encoding at the edge, but store raw bytes | Let clients send binary identifiers (hashes, packed integers) in a text-safe encoding such as base64.
@@ -432,12 +436,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-067 | Flatten chains of branch nodes into one contiguous list | Binary "try this, else that" nodes that only lead to other nodes carry no work.
 - re2-068 | Keep the list of holes to patch inside the holes themselves | While building linked code, fields whose target is not yet known are unused memory.
 - re2-069 | Repeat an immutable subtree by reference, not by copy | If nodes never change after construction, the same child can appear in several places.
-- redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL, LMDB)
+- redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL, LMDB, Dragonfly)
 - redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2, Folly, crossbeam)
 - redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold, esbuild)
 - redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers. (also: CRoaring)
 - redis-064 | Store numbers as machine integers, tagged with an encoding | When a value parses as an integer, store the integer itself (even inside the pointer field) and record the representation in a small per-object encoding tag.
-- redis-065 | Use variable-length length/type prefixes and spend spare tag bits on tiny values | Most lengths and integers are small: encode them in one byte, use more bytes only for large values, and pack the type tag and even tiny immediate values into the same byte. (also: Tantivy)
+- redis-065 | Use variable-length length/type prefixes and spend spare tag bits on tiny values | Most lengths and integers are small: encode them in one byte, use more bytes only for large values, and pack the type tag and even tiny immediate values into the same byte. (also: Tantivy, Dragonfly)
 - redis-066 | Choose each object's header width from its payload size | Instead of one header sized for the worst case, offer several header classes (8/16/32/64-bit length fields) and pick per object, with a type tag in the byte just before the payload so access stays O(1).
 - redis-067 | Share one immutable instance of hot small values (flyweight), but only values known to be hot | Preallocate canonical immutable objects for frequent values (small integers, constant replies) and hand out references instead of fresh copies. (also: esbuild)
 - redis-068 | Store data once and point to it; drop fields an invariant already implies | When two indexes hold the same data, keep one copy and reference it from both; drop wrapper objects that add no information and fields whose value is fixed by an invariant. (also: Envoy)
@@ -464,7 +468,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-062 | Erase metadata no reader can tell apart, then exploit the constant | When a field no longer affects any reader (a version older than every snapshot), overwrite it with a constant. (also: Pebble)
 - rocksdb-063 | Compress only where the gain beats the CPU, and learn when it doesn't | Spend compression CPU only on data that is cold, long-lived and actually compressible: store raw when the ratio is poor, skip short-lived or latency-critical data, and track the observed payoff to stop trying…
 - rocksdb-064 | Treat the codec, its speed level and its API as tunable costs | Pick the compressor and its speed/ratio setting per workload, expose acceleration knobs, call the cheapest entry point for fast codecs, and give the compressor a fixed-size output buffer so poor results are… (also: Kafka)
-- rocksdb-065 | Prime small-block compression with a dictionary sampled from the data | Small blocks compress poorly on their own because the compressor starts with no history.
+- rocksdb-065 | Prime small-block compression with a dictionary sampled from the data | Small blocks compress poorly on their own because the compressor starts with no history. (also: Dragonfly)
 - rocksdb-066 | Write down the sizes a reader would otherwise have to guess | Record lengths that the consumer needs (decompressed size, size of trailing metadata) at write time, so it can allocate once and read once instead of guessing and growing.
 - rocksdb-067 | Partition large metadata behind a small top level | Split a large per-file index into fixed-size partitions plus a tiny top-level index, keep the top level pinned, and cut each kind of metadata at its own target size. (also: Pebble)
 - rocksdb-068 | Add a tiny hash directory to sorted blocks for point lookups | Append a compact hash table that maps keys straight to a position in a sorted block, falling back to binary search on collision.
