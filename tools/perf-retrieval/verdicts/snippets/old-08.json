@@ -1,0 +1,338 @@
+{
+ "flycast-017": {
+  "before": "for word in program:                         // same words decoded on every run\n    (op, kind, dst, a, b, imm) = decode(word)     // nested opcode and operand tests\n    execute(op, kind, dst, a, b, imm)",
+  "after": "// once per block\nsteps = [ { fn: HANDLER[op][kind], dst, a, b, imm } for word in program,\n          with (op, kind, dst, a, b, imm) = decode(word) ]\n// every run\nfor s in steps:\n    s.fn(state, s)\n// drop the steps when the source words are overwritten\n// a block that runs only once or twice, or words that decode with a few shifts, gain nothing"
+ },
+ "melonds-003": {
+  "before": "handler_add(state, s):\n    y = operand(s.kind, state, s)      // immediate, or register shifted 4 ways\n    state.r[s.dst] = state.r[s.a] + y\nstep.fn = HANDLER[op]",
+  "after": "// one generated function per (op, kind); the kind is a constant inside it\nhandler_add_shl(state, s):\n    state.r[s.dst] = state.r[s.a] + (state.r[s.b] << s.imm)\nhandler_add_imm(state, s):\n    state.r[s.dst] = state.r[s.a] + s.imm\n...\nstep.fn = HANDLER[op][kind]            // the kind is resolved once, at decode\n// many distinct handlers in random order can mispredict more than they save"
+ },
+ "sqlite-129": {
+  "before": "for s in steps: s.fn(state, s)\n// frequent pair:  ADD_IMM d1, a1, k   followed by   XOR d2, a2, b2",
+  "after": "fused_add_imm_xor(state, s):\n    state.r[s.d1] = state.r[s.a1] + s.k\n    state.r[s.d2] = state.r[s.a2] xor state.r[s.b2]     // reads after the first write\n// when building the steps\ni = 0\nwhile i < n:\n    if i + 1 < n and op[i] is ADD_IMM and op[i+1] is XOR:\n        emit one fused step;  i += 2\n    else:\n        emit step i;  i += 1\nfor s in steps: s.fn(state, s)\n// never fuse when the second instruction is a jump target"
+ },
+ "sqlite-133": {
+  "before": "for each instruction in program:\n    if stop_flag is set: return        // polled on every instruction\n    execute(instruction)",
+  "after": "for each instruction in program:\n    execute(instruction)               // no poll in straight-line code\n    // inside backward jumps only:\n    //     if stop_flag is set: return\n    //     pc = target\n// every long run passes a backward jump, so the flag is still seen soon"
+ },
+ "melonds-079": {
+  "before": "for instruction in block:\n    r = compute(instruction)\n    state.flags = flags_of(r, inputs)       // most are overwritten unread",
+  "after": "// once, when the block is translated\nlive = ALL                                  // flags are visible at the block exit\nfor i from n-1 down to 0:\n    need[i] = writes_flags[i] and live      // bit sets\n    live = (live and not writes_flags[i]) or reads_flags[i]\n    // reset live to ALL at any instruction that can leave the block\n// at run time each instruction uses the variant chosen by need[i]\nif need[i] is empty: r = compute(instruction)\nelse:                r = compute(instruction);  state.flags = flags_of(r, inputs)"
+ },
+ "postgresql-034": {
+  "before": "eval(node, row):\n    match node.kind:\n        COLUMN: return row[node.col]\n        CONST:  return node.value\n        ADD:    return eval(node.left, row) + eval(node.right, row)\n        LESS:   return eval(node.left, row) < eval(node.right, row)",
+  "after": "// once: write the tree in post-order into a flat array of steps\n// per row:\nfor s in steps:\n    match s.kind:\n        COLUMN: push row[s.col]\n        CONST:  push s.value\n        ADD:    y = pop;  top = top + y\n        LESS:   y = pop;  top = (top < y)\nreturn top"
+ },
+ "sqlite-127": {
+  "before": "for s in steps:                        // stack machine\n    match s.kind:\n        COLUMN: push row[s.col]\n        CONST:  push s.value\n        ADD:    y = pop;  top = top + y\n        ...",
+  "after": "// one register file: columns, then constants (filled once), then temporaries\ncopy row into reg[0 .. columns]\nfor s in steps:                        // only operators are left\n    match s.op:\n        ADD:  reg[s.dst] = reg[s.a] + reg[s.b]\n        MUL:  reg[s.dst] = reg[s.a] * reg[s.b]\n        LESS: reg[s.dst] = reg[s.a] < reg[s.b]\nreturn reg[result]"
+ },
+ "melonds-153": {
+  "before": "code = hash_map.find(address)          // hash and probe at every block exit\nif code is missing: code = translate(address)",
+  "after": "// one 64-bit entry per possible block start; empty entries hold an impossible tag\ne = table[(address >> ALIGN_BITS) & MASK]\nif (e >> 32) == address:\n    code = low 32 bits of e            // offset into the code buffer\nelse:\n    code = translate(address)\n    table[(address >> ALIGN_BITS) & MASK] = (address << 32) | code"
+ },
+ "duckstation-130": {
+  "before": "code = hash_map.find(address)\nif code is missing: code = translate(address)",
+  "after": "// first level by the high bits, second level by the low bits\n// address ranges without code all share one default table of COMPILE entries\nsub  = level1[address >> HIGH_SHIFT]\ncode = sub[(address >> ALIGN_BITS) & SUB_MASK]\nif code == COMPILE: code = translate(address)      // gives the range its own table\n// jumps with a fixed target can be patched to go straight to the target block"
+ },
+ "duckstation-019": {
+  "before": "next = hash_map.find(next_address)     // after every block",
+  "after": "// each block remembers the last two successors it was left for\nfor link in block.links:               // 2 entries, empty at first\n    if link.address == next_address: next = link.block;  goto found\nnext = hash_map.find(next_address)\nblock.links[1] = block.links[0]\nblock.links[0] = { next_address, next }\nfound:\n// clear the links that point to a block when that block is invalidated"
+ },
+ "pcsx2-094": {
+  "before": "target = hash_map.find(jump_address)       // each time an indirect jump runs",
+  "after": "// one entry stored with each indirect jump\nif site.address != jump_address:\n    site.address = jump_address\n    site.target  = hash_map.find(jump_address)\ntarget = site.target\n// pays when a site mostly repeats its last target; reset it on invalidation"
+ },
+ "ares-048": {
+  "before": "on overwrite of the code region:\n    drop all compiled code\non run:\n    if compiled is missing: compiled = translate(region)\n    run(compiled)",
+  "after": "store = map from hash to compiled code      // survives overwrites\non run:\n    h = hash(region bytes)\n    if h not in store: store[h] = translate(region)\n    run(store[h])\n// pays when translation costs much more than the hash and the same programs return"
+ },
+ "ares-051": {
+  "before": "on run:\n    h = hash(region bytes)                  // hashed on every run\n    if h not in store: store[h] = translate(region)\n    run(store[h])",
+  "after": "on write to the region:\n    dirty = dirty | bits of the chunks written\non run at entry e:\n    if dirty != 0:\n        for each front[k]: if chunks(front[k]) and dirty: front[k] = none\n        dirty = 0\n    if front[e] is none:\n        h = hash(the bytes this block covers, and e)\n        if h not in store: store[h] = translate(block at e)\n        front[e] = store[h]\n    run(front[e])"
+ },
+ "mesen2-007": {
+  "before": "draw(line, settings):\n    for i in 0..n:\n        v = src[i]\n        if settings.mosaic: v = v and 0xF0\n        if settings.shade:  v = v + 16\n        if settings.blend:  v = (v + dst[i]) / 2\n        dst[i] = v",
+  "after": "draw<MOSAIC, SHADE, BLEND>(line):      // compile-time flags, one copy per combination\n    for i in 0..n:\n        v = src[i]\n        if MOSAIC: v = v and 0xF0      // dead branches are not compiled\n        if SHADE:  v = v + 16\n        if BLEND:  v = (v + dst[i]) / 2\n        dst[i] = v\n// choose the copy once per line, outside the loop\n// a compiler may already do this when the flags are plain locals"
+ },
+ "duckstation-341": {
+  "before": "for i in 0..n:\n    pixel(i, settings.mosaic, settings.shade, settings.blend)",
+  "after": "TABLE = [ draw<bit0, bit1, bit2> for each value 0..8 ]     // all copies, built at compile time\nkey = mosaic | (shade << 1) | (blend << 2)\nTABLE[key](dst, src, n)                                    // one indirect call per batch"
+ },
+ "duckstation-197": {
+  "before": "TABLE[mosaic][shade][blend](dst, src, n)     // each flag doubles the generated code",
+  "after": "// flags that fold into arithmetic become values, not extra copies\nand_mask = 0xF0 if mosaic else 0xFF\nadd      = 16 if shade else 0\nblend_mask = ALL_ONES if blend else 0\nfor i in 0..n:\n    v = (src[i] and and_mask) + add\n    b = (v + dst[i]) / 2\n    dst[i] = (b and blend_mask) or (v and not blend_mask)\n// one copy for all settings; up to 2x slower than the exact copy when most flags are off"
+ },
+ "mesen2-157": {
+  "before": "class Base:\n    virtual pixel(v)\n    draw(): for i in 0..n: dst[i] = this.pixel(src[i])     // indirect call per element",
+  "after": "class Base<Derived>:                         // the concrete type is a parameter\n    draw(): for i in 0..n: dst[i] = (this as Derived).pixel(src[i])\nclass Plain extends Base<Plain>:\n    pixel(v) = v + 5                         // inlined, so the loop can vectorise"
+ },
+ "dolphin-250": {
+  "before": "draw(dst, src, n, op: stored callable):\n    for i in 0..n: dst[i] = op(src[i])       // indirect call per element",
+  "after": "draw<Op>(dst, src, n, op: Op):               // the callable's own type is the parameter\n    for i in 0..n: dst[i] = op(src[i])       // direct and inlinable"
+ },
+ "melonds-096": {
+  "before": "this.write = WRITERS[mode]                   // chosen at setup\nfor i in 0..n: this.write(dst, i, src[i])    // indirect call per element",
+  "after": "draw<WRITE>(dst, src, n):                    // compile-time function parameter\n    for i in 0..n: WRITE(dst, i, src[i])\nif mode == A: draw<write_a>(dst, src, n)     // one branch per batch\nelse:         draw<write_b>(dst, src, n)"
+ },
+ "duckstation-061": {
+  "before": "handler: boxed closure with captured state   // allocation, call through a vtable\nhandler(x)",
+  "after": "handler: { fn: plain function pointer, context: pointer }\nhandler.fn(handler.context, x)               // one indirect call, no allocation\n// about 1.2x per call; still far slower than a call the compiler can inline"
+ },
+ "ares-021": {
+  "before": "class Register { value, on_write: optional callable }\nwrite(r, v):\n    if r.on_write exists: v = r.on_write(v)  // tested and called through a pointer\n    r.value = v",
+  "after": "// only one register has a special case, so test for it directly\nwrite(index, v):\n    if index == SPECIAL: v = adjust(v)\n    value[index] = v"
+ },
+ "mesen2-091": {
+  "before": "for each source pixel (x, y):\n    for j in 0..this.scale:\n        for i in 0..this.scale:              // bound read at run time\n            dst[(y * scale + j) * out_width + x * scale + i] = src[y][x]",
+  "after": "Filter<SCALE>:                               // bounds are constants\n    for each source pixel (x, y):\n        c = src[y][x]\n        for j in 0..SCALE:\n            store SCALE copies of c at dst[(y * SCALE + j) * out_width + x * SCALE]\n// at construction\nfilter = match scale: 1 -> Filter<1>, 2 -> Filter<2>, 4 -> Filter<4>"
+ },
+ "dolphin-089": {
+  "before": "load(dst, src, count):                       // count is 0..16\n    for i in 0..count: dst[i] = byte_swap(src[i])",
+  "after": "load<N>(dst, src):                           // straight-line code for each N\n    for i in 0..N: dst[i] = byte_swap(src[i])\nTABLE = [ load<0>, load<1>, ... load<16> ]\nTABLE[count](dst, src)"
+ },
+ "mesen2-008": {
+  "before": "c = 0\nfor p in 0..planes:                          // planes is 2, 4 or 8\n    c |= ((data[at + (p & 1) + (p >> 1) * 16] >> bit) & 1) << p",
+  "after": "b(k) = (data[at + k] >> bit) & 1\nif planes == 2:   c = b(0) | b(1) << 1\nelif planes == 4: c = b(0) | b(1) << 1 | b(16) << 2 | b(17) << 3\nelse:             c = b(0) | b(1) << 1 | b(16) << 2 | b(17) << 3\n                    | b(32) << 4 | b(33) << 5 | b(48) << 6 | b(49) << 7"
+ },
+ "dolphin-163": {
+  "before": "for i in 0..n:\n    out[this.count] = src[i] * this.scale    // both fields reloaded: out may alias them\n    this.count += 1",
+  "after": "scale = this.scale\np = out + this.count\nfor i in 0..n: p[i] = src[i] * scale         // can vectorise\nthis.count += n\n// only valid when out never overlaps the object"
+ },
+ "ppsspp-038": {
+  "before": "v = load_helper(address)                 // call, then a switch on the region",
+  "after": "if RAM_START <= address < RAM_END:       // the usual region, tested inline\n    v = ram[(address - RAM_START) & RAM_MASK]\nelif address - SCRATCH_START < SCRATCH_SIZE:     // unsigned compare\n    v = scratch[address - SCRATCH_START]\nelse:\n    v = load_helper(address)\n// when regions are mixed at random, a page table of base pointers is faster"
+ },
+ "duckstation-050": {
+  "before": "v = load_helper(address)                 // switch on the region",
+  "after": "// one host pointer per page; none means \"take the slow path\"\nbase = read_pages[address >> PAGE_BITS]\nif base is not none: v = base[address & PAGE_MASK]\nelse:                v = load_helper(address)\n// a separate table for writes lets read-only pages hold none"
+ },
+ "melonds-065": {
+  "before": "v = load_helper(address)                 // every load site handles every region",
+  "after": "// when the site is translated, note which region its first access hit\nsite.region = page_class[first_address >> PAGE_BITS]\n// code generated for the site\nif page_class[address >> PAGE_BITS] == site.region:      // region is a constant here\n    v = region_memory[address & region_mask]             // base and mask are constants\nelse:\n    v = load_helper(address)\n// helps when a site keeps hitting one region; mixed sites mispredict the guard"
+ },
+ "mesen2-154": {
+  "before": "for each tick:\n    work()\n    for e in events:                     // every timer, every tick\n        if e.time == now: fire(e);  e.time += e.period",
+  "after": "next = min(e.time for e in events)\nfor each tick:\n    work()\n    if now == next:\n        for e in events:\n            if e.time == now: fire(e);  e.time += e.period\n        next = min(e.time for e in events)\n// also recompute next when an event is added or moved"
+ },
+ "melonds-166": {
+  "before": "for each tick:\n    work()\n    for e in events: if e.time == now: fire(e)",
+  "after": "while now < end:\n    next = end\n    for each set bit i in active_mask: next = min(next, time[i])\n    // if the next event is only just past the limit, extend the slice to reach it\n    run work() up to next                // no event test inside\n    now = next\n    for each set bit i in active_mask:\n        if time[i] == now: fire(i)\n// for a small fixed set of events; loses when events come every few ticks"
+ },
+ "melonds-084": {
+  "before": "loop:                                    // program waits for a flag\n    r0 = load(flag_address)\n    r1 = r0 & 1\n    if r1 == 0: goto loop                // simulated thousands of times",
+  "after": "// when translating a backward branch, call the loop idle if:\n//   it writes no memory and has no other branch, and\n//   it never writes a register that it read earlier in the same pass\n// at the branch of an idle loop:\nif branch is taken and now < next_event:\n    passes = ceil((next_event - now) / loop_cost)\n    now += passes * loop_cost            // nothing can change before the event"
+ },
+ "melonds-082": {
+  "before": "for each instruction in block:\n    execute(instruction)\n    cycles += cost(instruction)          // memory update every time",
+  "after": "// once, at translation\ntotal = sum of the constant costs in the block\n// at run time\nfor each instruction in block:\n    execute(instruction)\n    // only costs that depend on run-time data are added here\ncycles += total                          // once, at the exit\n// an early exit adds the sum up to that point"
+ },
+ "flycast-215": {
+  "before": "for v in vertices:\n    if format.uv == U8:  ...  elif format.uv == U16: ...       // same answers every time\n    if format.color == PACKED16: ...  elif ...\n    if format.pos == I16: ...  else ...",
+  "after": "parse<UV, COLOR, POS>(src, vertices):    // one copy per format\n    for v in vertices:\n        read UV at a fixed offset with a fixed type\n        read COLOR ...\n        read POS ...\n// once per batch\nPARSERS[format.uv][format.color][format.pos](src, vertices)"
+ },
+ "ppsspp-008": {
+  "before": "for v in vertices:\n    for a in attributes:\n        for c in 0..a.count:\n            x = read(a.type, src + a.offset + c * size(a.type))   // switch per component\n            if a.normalized: x = x / max(a.type)\n            v[a.slot + c] = x",
+  "after": "// built once per format and cached by the format key\nsteps = [ { fn: STEP[a.type][a.normalized][a.count], a.offset, a.slot } for a in attributes ]\nfor v in vertices:\n    for s in steps: s.fn(src + s.offset, v + s.slot)\n// loses for a few vertices (cache lookup) and against inlined, predictable format tests"
+ },
+ "flycast-165": {
+  "before": "read(address, size):\n    match size: 1 -> load byte,  2 -> load 16 bits,  4 -> load 32 bits\nv = read(a, 4)",
+  "after": "read<T>(address) -> T:                   // width known at compile time\n    return load T at address\nv = read<u32>(a)"
+ },
+ "haproxy-175": {
+  "before": "trace(message):                          // the test is inside the callee\n    if not enabled: return\n    ...\ntrace(format(\"x={} s={}\", x, s))         // built even when tracing is off",
+  "after": "if enabled:                              // test at the call site (macro)\n    trace(format(\"x={} s={}\", x, s))\n// arguments with side effects now run only when tracing is on"
+ },
+ "duckstation-224": {
+  "before": "log(channel_name, level, args):\n    if filter_text does not contain channel_name: return      // string search\n    if level > max_level: return\n    ...",
+  "after": "// channels are numbered at compile time; the filter is a bit mask\nif ((channel_mask >> CHANNEL) & 1) and LEVEL <= max_level:\n    log_enabled(CHANNEL, args)           // out of line"
+ },
+ "kafka-171": {
+  "before": "for item in items:\n    process(item)\n    if trace_enabled(): trace(item)      // checked per item",
+  "after": "if trace_enabled():                      // checked once per batch\n    for item in items: process(item);  trace(item)\nelse:\n    for item in items: process(item)\n// gain is large only when the level check itself is slow"
+ },
+ "jemalloc-152": {
+  "before": "for each event:\n    start = read_clock()                 // paid by every event\n    handle(event)\n    elapsed = read_clock() - start\n    if sampled(event): record(elapsed)",
+  "after": "for each event:\n    if sampled(event):\n        start = read_clock()\n        handle(event)\n        record(read_clock() - start)\n    else:\n        handle(event)"
+ },
+ "netty-173": {
+  "before": "for each allocation:\n    lock; records.append(details); unlock",
+  "after": "for each allocation:\n    n = thread_local_count + 1\n    thread_local_count = n\n    if (n & (INTERVAL - 1)) == 0:        // INTERVAL is a power of two\n        lock; records.append(details); unlock\n// can miss rare events; keep a mode that records everything"
+ },
+ "seastar-154": {
+  "before": "for each allocation of size s:\n    lock; records.append(details); unlock",
+  "after": "for each allocation of size s:\n    left = thread_local_left - s\n    if left >= 0:\n        thread_local_left = left         // the usual case: subtract and test\n    else:\n        thread_local_left = -ln(random in (0, 1]) * MEAN_BYTES\n        lock; records.append(details); unlock"
+ },
+ "rocksdb-186": {
+  "before": "for item in items:\n    process(item)\n    atomic_add(shared_count, 1)",
+  "after": "local = 0\nfor item in items:\n    process(item)\n    local += 1\natomic_add(shared_count, local)          // once per operation\n// long operations should also publish every N items, or readers see old values"
+ },
+ "rocksdb-187": {
+  "before": "add(n):  atomic_add(shared_count, n)     // cache line bounces between cores",
+  "after": "slots: one counter per thread, each on its own cache line\nadd(n):\n    s = slots[this_thread]\n    store(s, load(s) + n)                // only this thread writes it\nread():\n    return sum of all slots              // approximate while writers run"
+ },
+ "envoy-163": {
+  "before": "add(n):    lock; value += n; pending += n; unlock\nflush():   lock; delta = pending; pending = 0; unlock",
+  "after": "add(n):\n    atomic_add(value, n)\n    atomic_add(pending, n)\n    store(used, 1)\nflush():\n    if load(used): emit(atomic_exchange(pending, 0))       // exact delta, no lock\n// slower than one atomic add; for very hot counters use one slot per thread"
+ },
+ "memcached-145": {
+  "before": "log(event):\n    lock\n    append(output, format(event))        // formatting on the request path\n    unlock",
+  "after": "log(event):                              // one ring per thread, one writer\n    if write_pos - load_acquire(read_pos) == CAPACITY: dropped += 1;  return\n    ring[write_pos % CAPACITY] = { event id, raw fields }\n    store_release(write_pos, write_pos + 1)\nbackground thread:\n    for each ring:\n        end = load_acquire(write_pos)\n        for r in read_pos..end: append(output, format(ring[r % CAPACITY]))\n        store_release(read_pos, end)"
+ },
+ "varnish-158": {
+  "before": "lock\np = write_pos;  write_pos += size\ncopy the record to p                     // copied while others wait\nunlock",
+  "after": "lock\np = write_pos;  write_pos += size        // only the reservation is locked\nunlock\ncopy the payload to p + HEADER\nstore_release(header at p, tag)          // record becomes visible here\n// readers load the header with acquire and stop at an empty one\n// slightly slower for records of a few words"
+ },
+ "redis-197": {
+  "before": "for p in percentiles:\n    walk the histogram from the start until count reaches p",
+  "after": "order = percentiles sorted ascending\nk = 0;  seen = 0\nfor i in 0..buckets:\n    seen += histogram[i]\n    while seen >= target(order[k]):      // at least 1\n        result[order[k]] = i\n        k += 1\n        if k == number of percentiles: return"
+ },
+ "duckdb-108": {
+  "before": "for row in rows:\n    sum += expr.eval(row)                // virtual call per node per row",
+  "after": "for start in 0..n step 2048:\n    k = min(2048, n - start)\n    out = expr.eval_batch(start, k)      // virtual call per node per batch\n    sum += sum of out[0..k]\nADD.eval_batch(start, k):\n    a = left.eval_batch(start, k);  b = right.eval_batch(start, k)\n    for i in 0..k: self.out[i] = a[i] + b[i]    // plain loop, vectorises\n    return self.out                      // own buffer: a may be the table itself"
+ },
+ "duckdb-109": {
+  "before": "for i in 0..n:                           // generic: any encoding of either input\n    out[i] = a.data[a.sel[i]] * 3 + b.data[b.sel[i]]",
+  "after": "// choose the loop once per batch\nif a is flat and b is flat:\n    for i in 0..n: out[i] = a.data[i] * 3 + b.data[i]\nelif a is flat and b is constant:\n    for i in 0..n: out[i] = a.data[i] * 3 + b.value\nelif a is constant and b is flat:\n    for i in 0..n: out[i] = a.value * 3 + b.data[i]\nelse:\n    generic loop"
+ },
+ "duckdb-110": {
+  "before": "for i in 0..n:\n    if valid(i): sum += x[i];  count += 1",
+  "after": "for each word w of the validity mask, 64 rows at a time:\n    if w has all 64 bits set:            // no nulls in this group\n        sum += sum of the 64 values;  count += 64\n    else:\n        for i in the group: if bit i of w: sum += x[i];  count += 1\n// mask the last word to the rows that exist"
+ },
+ "duckdb-111": {
+  "before": "a = flatten(input_a);  b = flatten(input_b)       // copies constants and dictionaries\nfor i in 0..n: out[i] = f(a[i], b[i])",
+  "after": "// each encoding is viewed as (data, sel) without copying\nflat       -> (values, 0,1,2,...)\nconstant   -> (address of the value, 0,0,0,...)\ndictionary -> (dictionary, codes)\nfor i in 0..n: out[i] = f(a.data[a.sel[i]], b.data[b.sel[i]])\n// for full batches of flat or constant input a direct loop is much faster"
+ },
+ "duckdb-112": {
+  "before": "for i in 0..n: out[i] = f(a[i], b[i])",
+  "after": "if a is constant and b is constant:\n    out = constant(f(a.value, b.value))  // one evaluation, result stays constant\nelse:\n    for i in 0..n: out[i] = f(a[i], b[i])\n// only for functions without side effects or randomness"
+ },
+ "duckdb-113": {
+  "before": "for v in values:                         // each v is a tagged union\n    match v.tag: INT -> sum += v.int,  NULL -> skip,  TEXT -> ...",
+  "after": "// column known to be INT: raw array plus a validity array\nfor i in 0..n:\n    sum += valid[i] ? x[i] : 0           // no tag test, vectorises"
+ },
+ "duckdb-114": {
+  "before": "for i in 0..n:\n    if valid[i]:\n        h = hash(x[i])\n        rank = trailing_zeros(h >> 6) + 1\n        reg[h & 63] = max(reg[h & 63], rank)",
+  "after": "// one batch at a time; the temporaries stay in cache\nfor i in 0..n: h[i] = hash(x[i])                          // vectorises\nfor i in 0..n: rank[i] = trailing_zeros(h[i] >> 6) + 1    // vectorises\nfor i in 0..n:\n    if valid[i]: reg[h[i] & 63] = max(reg[h[i] & 63], rank[i])\n// only a few percent here; building a list of valid rows first was slower"
+ },
+ "duckdb-045": {
+  "before": "filter(rows, name matches '%ab%cd%' and k < 10)      // evaluated in written order",
+  "after": "// at plan time give each term a cost: compare 5, cast 200, pattern match 1000, ...\nsort the terms by cost\nfilter(rows, k < 10 and name matches '%ab%cd%')\n// no gain when the cheap term keeps almost every row"
+ },
+ "sqlite-032": {
+  "before": "for row in rows:\n    if expensive(row) and cheap(row): emit(row)",
+  "after": "for row in rows:\n    if not cheap(row): continue          // rejects most rows first\n    if expensive(row): emit(row)\n// legal only without side effects; no gain when cheap(row) is nearly always true"
+ },
+ "duckdb-044": {
+  "before": "for s in strings: if like(s, \"abc%\"): emit(s)        // general matcher per row",
+  "after": "// once, at plan time\nif the pattern is literal text followed by one trailing '%', without '_' or escapes:\n    prefix = the literal text\n    for s in strings: if s starts with prefix: emit(s)\nelse:\n    for s in strings: if like(s, pattern): emit(s)"
+ },
+ "sqlite-130": {
+  "before": "for row in rows:\n    if row.x < parse_number(\"500\") + 1: emit(row)    // constant part redone per row",
+  "after": "limit = parse_number(\"500\") + 1                      // once, before the loop\nfor row in rows:\n    if row.x < limit: emit(row)"
+ },
+ "duckdb-047": {
+  "before": "for row in rows:\n    if to_float(row.x) < 501.0: emit(row)            // casts every row",
+  "after": "c = to_integer(501.0)                                // exact, so order is preserved\nfor row in rows:\n    if row.x < c: emit(row)\n// do not rewrite when the cast loses information"
+ },
+ "duckdb-042": {
+  "before": "for row in rows:\n    if any(row.x == c for c in list): emit(row)",
+  "after": "if length(list) is large:\n    set = hash set of list               // built once\n    for row in rows: if row.x in set: emit(row)\nelse:\n    compare with each value              // faster for 16 values or fewer here"
+ },
+ "duckdb-026": {
+  "before": "for block in blocks:\n    for x in block: if lo <= x <= hi: emit(x)",
+  "after": "for block in blocks:                     // min and max stored when the block is written\n    if block.max < lo or block.min > hi: continue\n    for x in block: if lo <= x <= hi: emit(x)\n// needs data sorted or clustered on x; on random data nothing is skipped"
+ },
+ "duckdb-037": {
+  "before": "count = 0\nfor block in blocks:\n    for x in block: if lo <= x <= hi: count += 1",
+  "after": "for block in blocks:\n    if block.max < lo or block.min > hi: continue\n    if block.min >= lo and block.max <= hi: count += block.rows      // no scan\n    else: for x in block: if lo <= x <= hi: count += 1\n// the stored counts, min and max must be exact"
+ },
+ "duckdb-034": {
+  "before": "heap = the k best full rows              // wide rows read and moved\nfor row in table: offer(heap, row.key, row)",
+  "after": "heap = the k best (key, row_id)          // reads only the key column\nfor i in 0..n: offer(heap, key[i], i)\nfor (key, id) in sorted(heap): emit(fetch_row(id))"
+ },
+ "duckdb-032": {
+  "before": "for block in blocks:\n    for i in block: offer(heap, key[i], i)           // keeps the k smallest",
+  "after": "bound = +infinity\nfor block in blocks:\n    if heap is full and block.min >= bound: continue // block cannot improve the result\n    for i in block:\n        if heap is not full or key[i] < bound:\n            offer(heap, key[i], i)\n            if heap is full: bound = largest key in heap"
+ },
+ "duckdb-039": {
+  "before": "for k in 0..90: result[k] = sum(x[i] + k for i in 0..n)",
+  "after": "s = sum(x[i] for i in 0..n)              // one pass\nfor k in 0..90: result[k] = s + k * n    // n counts the non-null rows\n// not for floats or types where the sum can overflow"
+ },
+ "sqlite-033": {
+  "before": "for key in probes:\n    row = tree.find(key)                 // most probes find nothing",
+  "after": "// while building the tree, set 2 hashed bits per key; about 10 bits per key\nfor key in probes:\n    if bits[h1(key)] == 0 or bits[h2(key)] == 0: continue\n    row = tree.find(key)\n// about 7% slower when every probe finds a row"
+ },
+ "sqlite-034": {
+  "before": "for i in 0..n:                           // sorted keys\n    if key[i] != last: emit(key[i]);  last = key[i]",
+  "after": "i = 0\nwhile i < n:\n    emit(key[i])\n    i = first position after i with key > key[i]     // binary or tree search\n// needs long runs: in memory it lost at 64 rows per value and won at 4096"
+ },
+ "postgresql-038": {
+  "before": "sort rows by key                         // O(n log n)\nscan, adding up each run of equal keys",
+  "after": "table = empty hash table\nfor row in rows:\n    slot = table.find_or_insert(row.key)\n    slot.sum += row.value\nemit all slots\n// over the memory limit: keep updating existing groups and write rows of new\n// groups to partitions by hash.  Sorting wins on sorted input or nearly unique keys"
+ },
+ "duckdb-040": {
+  "before": "for f in facts:\n    for d in matches(f.key):             // the join multiplies the rows\n        total[d.group] += f.value",
+  "after": "for f in facts: partial[f.key] += f.value            // collapse before the join\nfor (key, value) in partial:\n    for d in matches(key): total[d.group] += value\n// no use when f.key is nearly unique"
+ },
+ "postgresql-029": {
+  "before": "number every row of every partition\nkeep the rows with row_number <= 3",
+  "after": "for each partition:\n    row_number = 1\n    while in partition:\n        if row_number > 3:               // can only grow, so the rest fails too\n            skip to the next partition;  break\n        emit(row);  row_number += 1"
+ },
+ "mgba-142": {
+  "before": "n = 0\nwhile n < 32 and top bit of (x << n) is 0: n += 1     // count leading zeros",
+  "after": "n = count_leading_zeros(x)               // one instruction; 32 when x is 0\n// likewise population_count, count_trailing_zeros and byte_swap\n// compilers already recognise the x &= x - 1 counting loop, but not this one"
+ },
+ "mgba-090": {
+  "before": "sum = a + b                              // unsigned, wraps\ncarry = (a >> 31) + (b >> 31) > (sum >> 31)",
+  "after": "carry = MAX_U32 - a < b                  // compiles to the carry flag\n// for add with carry-in, handle the extra 1 separately"
+ },
+ "duckstation-225": {
+  "before": "sum = a + b\nif ((sum ^ a) & (sum ^ b)) >> 31: trap()",
+  "after": "(sum, overflow) = add_overflow(a, b)     // compiler builtin: add, then branch on the flag\nif overflow: trap()"
+ },
+ "duckstation-033": {
+  "before": "v = to_float(sample) * to_float(volume)  // the scale depends on the sign\nout = to_int16(v)                        // scale, clamp, convert back",
+  "after": "out = clamp((sample * volume) >> 15, -32768, 32767)       // 32-bit integers\n// results can differ from the float version by one or two units"
+ },
+ "dolphin-048": {
+  "before": "y = pow(x, 2)",
+  "after": "y = x * x"
+ },
+ "dolphin-221": {
+  "before": "for each pixel:\n    for c in channels:\n        d = to_float(a[c]) - to_float(b[c])\n        total += d * d",
+  "after": "for each pixel:\n    s = 0                                // integer\n    for c in channels:\n        d = a[c] - b[c]\n        s += d * d\n    total += to_float(s)                 // one conversion per pixel"
+ },
+ "ppsspp-101": {
+  "before": "x0 = a0 / w;  x1 = a1 / w;  x2 = a2 / w;  x3 = a3 / w",
+  "after": "r = 1 / w\nx0 = a0 * r;  x1 = a1 * r;  x2 = a2 * r;  x3 = a3 * r\n// the last bit of a result can differ"
+ },
+ "sqlite-135": {
+  "before": "c = compare_any(a, b)                    // ranks types, handles null, text, real",
+  "after": "if a.type is INT and b.type is INT:\n    c = (a.int > b.int) - (a.int < b.int)\nelse:\n    c = compare_any(a, b)"
+ },
+ "liquiddsp-071": {
+  "before": "for x in input:\n    if read + N >= size: move the last N samples to the front;  read = 0\n    buffer[read + N] = x\n    read += 1",
+  "after": "while input is not empty:\n    if read + N >= size: move the last N samples to the front;  read = 0\n    k = min(size - read - N, length(input))\n    copy k samples from input to buffer[read + N ...]     // one block copy\n    read += k\n    drop k samples from input"
+ },
+ "pcsx2-089": {
+  "before": "for each packet:\n    count = ((header & 15) - 1 & 15) + 1                  // same header, many packets\n    special = number of 4-bit fields in header equal to 14\n    use(count, special)",
+  "after": "// once, when the header arrives\ntag.count   = ((header & 15) - 1 & 15) + 1\ntag.special = number of 4-bit fields in header equal to 14\nfor each packet: use(tag.count, tag.special)"
+ },
+ "sqlite-137": {
+  "before": "op LOAD_TEXT_NUMBER:\n    reg[dst] = parse_number(op.text)     // for every row",
+  "after": "op LOAD_TEXT_NUMBER:\n    op.value = parse_number(op.text)\n    op.code  = LOAD_NUMBER               // the instruction rewrites itself\n    reg[dst] = op.value\nop LOAD_NUMBER:\n    reg[dst] = op.value                  // every later row\n// not safe when several threads run the same program"
+ },
+ "sqlite-147": {
+  "before": "for k in keywords:\n    if equal_ignore_case(word, k): return k",
+  "after": "// a generator script builds: text (keywords overlapped), offset, len, head, next\nif length(word) < MIN or length(word) > MAX: return none\ni = head[hash(first letter, last letter, length)]         // letters in lower case\nwhile i is not none:\n    if len[i] == length(word) and word matches text at offset[i], ignoring case:\n        return i\n    i = next[i]                          // chains ordered by frequency\nreturn none"
+ },
+ "envoy-170": {
+  "before": "for name in names:\n    for rule in rules: if rule.regex matches name: apply(rule, name)",
+  "after": "buckets = rules grouped by the literal first token of their pattern\nfor name in names:\n    for rule in buckets[first token of name]:\n        if name does not contain rule.required_text: continue     // cheap reject\n        if rule.regex matches name: apply(rule, name)\n// a pattern without a literal first token must be tried for every name"
+ },
+ "mesen2-051": {
+  "before": "tick():\n    clock += 1\n    if clock == LINE_END:\n        ... 60 lines of end-of-line work ...",
+  "after": "tick():                                  // small enough to inline everywhere\n    clock += 1\n    if clock == LINE_END: end_of_line()\nend_of_line():  never inlined, marked cold\n    ... 60 lines of end-of-line work ...\n// no gain in a small test loop; it matters when the hot code fills the instruction cache"
+ }
+}

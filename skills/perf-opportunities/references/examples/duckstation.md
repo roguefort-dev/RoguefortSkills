@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (14 cards)
+# Before/after examples for duckstation cards (24 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -25,44 +25,53 @@ on read(area):
 // cheapest for clustered writes; two far-apart writes dirty everything between
 ```
 
-## duckstation-034 — Use bit-scan intrinsics instead of bit loops
+## duckstation-019 — Link translated blocks to skip the dispatcher
 
-### Opus a16cef62 2013-05-19 · `silk/macros.h` · `silk_CLZ16`
-Signal: a function that counts leading zero bits with nested if-tests on nibble and bit masks.
-Source: https://github.com/xiph/opus/commit/a16cef62 (BSD-3-Clause)
+### Generic form
 Before:
-```c
-static inline opus_int32 silk_CLZ16(opus_int16 in16)
-{
-    opus_int32 out32 = 0;
-    if( in16 == 0 ) return 16;
-    if( in16 & 0xFF00 ) {
-        if( in16 & 0xF000 ) { in16 >>= 12; }
-        else { out32 += 4; in16 >>= 8; }
-    } else {
-        if( in16 & 0xFFF0 ) { out32 += 8; in16 >>= 4; }
-        else { out32 += 12; }
-    }
-    if( in16 & 0xC ) {
-        if( in16 & 0x8 ) return out32 + 0;
-        else return out32 + 1;
-    } else {
-        if( in16 & 0xE ) return out32 + 2;
-        else return out32 + 3;
-    }
-}
+```text
+next = hash_map.find(next_address)     // after every block
 ```
 After:
-```c
-#include "ecintrin.h"   /* EC_ILOG uses __builtin_clz where available */
-static inline opus_int32 silk_CLZ16(opus_int16 in16)
-{
-    return 32 - EC_ILOG(in16<<16|0x8000);
-}
-static inline opus_int32 silk_CLZ32(opus_int32 in32)
-{
-    return in32 ? 32 - EC_ILOG(in32) : 0;
-}
+```text
+// each block remembers the last two successors it was left for
+for link in block.links:               // 2 entries, empty at first
+    if link.address == next_address: next = link.block;  goto found
+next = hash_map.find(next_address)
+block.links[1] = block.links[0]
+block.links[0] = { next_address, next }
+found:
+// clear the links that point to a block when that block is invalidated
+```
+
+## duckstation-033 — Use fixed-point arithmetic instead of float round trips
+
+### Generic form
+Before:
+```text
+v = to_float(sample) * to_float(volume)  // the scale depends on the sign
+out = to_int16(v)                        // scale, clamp, convert back
+```
+After:
+```text
+out = clamp((sample * volume) >> 15, -32768, 32767)       // 32-bit integers
+// results can differ from the float version by one or two units
+```
+
+## duckstation-050 — Use a software page table where you can't remap memory
+
+### Generic form
+Before:
+```text
+v = load_helper(address)                 // switch on the region
+```
+After:
+```text
+// one host pointer per page; none means "take the slow path"
+base = read_pages[address >> PAGE_BITS]
+if base is not none: v = base[address & PAGE_MASK]
+else:                v = load_helper(address)
+// a separate table for writes lets read-only pages hold none
 ```
 
 ## duckstation-060 — Keep a sorted linked list when reschedules move items only a little
@@ -81,6 +90,21 @@ loop:
     e.deadline = new_deadline
     walk from e's old position to its new one; relink
 // pays for few events that move only a place or two
+```
+
+## duckstation-061 — Use plain function pointers with a context pointer instead of std::function
+
+### Generic form
+Before:
+```text
+handler: boxed closure with captured state   // allocation, call through a vtable
+handler(x)
+```
+After:
+```text
+handler: { fn: plain function pointer, context: pointer }
+handler.fn(handler.context, x)               // one indirect call, no allocation
+// about 1.2x per call; still far slower than a call the compiler can inline
 ```
 
 ## duckstation-099 — Two-level sparse table with pre-biased pointers
@@ -166,6 +190,24 @@ for (i=0;i<cols;i+=8) {
 }
 ```
 
+## duckstation-130 — Dispatch through a two-level table of code pointers and link blocks directly
+
+### Generic form
+Before:
+```text
+code = hash_map.find(address)
+if code is missing: code = translate(address)
+```
+After:
+```text
+// first level by the high bits, second level by the low bits
+// address ranges without code all share one default table of COMPILE entries
+sub  = level1[address >> HIGH_SHIFT]
+code = sub[(address >> ALIGN_BITS) & SUB_MASK]
+if code == COMPILE: code = translate(address)      // gives the range its own table
+// jumps with a fixed target can be patched to go straight to the target block
+```
+
 ## duckstation-152 — Vectorize per-pixel color conversion with fixed-point lanes
 
 ### Generic form
@@ -187,6 +229,26 @@ for each block of 8 pixels (16 input bytes):
     R, G, B = saturating narrow to bytes                       // branch-free clamp
     interleave R, G, B, 255 into 8 RGBA pixels and store
 scalar loop for the tail
+```
+
+## duckstation-153 — Repack pixel formats with byte shuffles
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[3*i] = in[4*i];  out[3*i+1] = in[4*i+1];  out[3*i+2] = in[4*i+2]
+```
+After:
+```text
+PACK = [0,1,2, 4,5,6, 8,9,10, 12,13,14, zero,zero,zero,zero]
+while 16 pixels remain:
+    a, b, c, d = load 4 vectors of 16 bytes;  shuffle each with PACK    // 12 useful bytes each
+    store  a or (b moved up 12 bytes)
+    store  (b moved down 4 bytes) or (c moved up 8 bytes)
+    store  (c moved down 8 bytes) or (d moved up 4 bytes)
+finish the last n mod 16 pixels one by one
+// a compiler targeting a CPU with byte shuffles may already do this; large gain in a plain x86-64 build
 ```
 
 ## duckstation-156 — Compile hot kernels per ISA and pick one at startup
@@ -380,6 +442,26 @@ static inline mm256i_emu mm256_maddubs_epi16(mm256i_emu a, mm256i_emu b) {
 #endif
 ```
 
+## duckstation-197 — Stop specializing on a flag when code size costs more than the branch
+
+### Generic form
+Before:
+```text
+TABLE[mosaic][shade][blend](dst, src, n)     // each flag doubles the generated code
+```
+After:
+```text
+// flags that fold into arithmetic become values, not extra copies
+and_mask = 0xF0 if mosaic else 0xFF
+add      = 16 if shade else 0
+blend_mask = ALL_ONES if blend else 0
+for i in 0..n:
+    v = (src[i] and and_mask) + add
+    b = (v + dst[i]) / 2
+    dst[i] = (b and blend_mask) or (v and not blend_mask)
+// one copy for all settings; up to 2x slower than the exact copy when most flags are off
+```
+
 ## duckstation-199 — Guarantee alignment, then use aligned accesses
 
 ### liquid-dsp d64eab2ca 2012-01-26 · `src/dotprod/src/dotprod_rrrf.mmx.c` · `dotprod_rrrf_create`
@@ -441,6 +523,37 @@ q->fft  = FFT_CREATE_PLAN(2*q->n, q->time_buf, q->freq_buf, FFT_DIR_FORWARD, FFT
 /* ... destroy ... */
 FFT_FREE(_q->time_buf);
 FFT_FREE(_q->freq_buf);
+```
+
+## duckstation-224 — Make disabled diagnostics nearly free
+
+### Generic form
+Before:
+```text
+log(channel_name, level, args):
+    if filter_text does not contain channel_name: return      // string search
+    if level > max_level: return
+    ...
+```
+After:
+```text
+// channels are numbered at compile time; the filter is a bit mask
+if ((channel_mask >> CHANNEL) & 1) and LEVEL <= max_level:
+    log_enabled(CHANNEL, args)           // out of line
+```
+
+## duckstation-225 — Use overflow-checking builtins instead of hand-written sign tricks
+
+### Generic form
+Before:
+```text
+sum = a + b
+if ((sum ^ a) & (sum ^ b)) >> 31: trap()
+```
+After:
+```text
+(sum, overflow) = add_overflow(a, b)     // compiler builtin: add, then branch on the flag
+if overflow: trap()
 ```
 
 ## duckstation-233 — Vectorize horizontal reductions, then finish with a scalar tail
@@ -609,6 +722,30 @@ for each output i:
     out[i] = horizontal_sum(acc)
 ```
 
+## duckstation-296 — Special-case inputs where most of the work collapses to zero
+
+### Generic form
+Before:
+```text
+for block in blocks:
+    (shift, k0, k1) = header(block)
+    for i in 0..28:
+        x = sign_extended_nibble(block, i) << 12 >> shift
+        y = clamp16(x + ((old * k0 + older * k1 + 32) >> 6))   // waits for the last sample
+        out[i] = y;  older = old;  old = y
+```
+After:
+```text
+for block in blocks:
+    (shift, k0, k1) = header(block)
+    if k0 == 0 and k1 == 0:                    // no feedback: samples are independent
+        for i in 0..28: out[i] = sign_extended_nibble(block, i) << 12 >> shift
+        old = out[27];  older = out[26]        // the next block may use them
+        continue
+    ... general loop ...
+// count how often the case occurs: no gain when no block qualifies
+```
+
 ## duckstation-301 — Go branchless where the outcome is data-dependent and unpredictable
 
 ### Generic form
@@ -646,4 +783,19 @@ worker:
         run(job)
 each time work appears:
     lock(m); queue.push(job); unlock(m); signal(cv)
+```
+
+## duckstation-341 — Pre-instantiate every combination of hot flags into a function-pointer table
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    pixel(i, settings.mosaic, settings.shade, settings.blend)
+```
+After:
+```text
+TABLE = [ draw<bit0, bit1, bit2> for each value 0..8 ]     // all copies, built at compile time
+key = mosaic | (shade << 1) | (blend << 2)
+TABLE[key](dst, src, n)                                    // one indirect call per batch
 ```

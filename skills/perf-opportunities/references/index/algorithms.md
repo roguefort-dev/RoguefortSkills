@@ -1,4 +1,4 @@
-# Lens: algorithms (550 techniques)
+# Lens: algorithms (570 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -47,7 +47,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-210 | Answer "which interval contains x" with an ordered map | Key a sorted map by interval end (or start) and use `upper_bound`/`lower_bound` to find the single candidate, then check one boundary.
 - dolphin-211 | Walk a hierarchy by path components instead of flattening it | Looking up "a/b/c" by building the full path of every node and comparing strings is O(n) string work.
 - dolphin-218 | Compare POD keys with memcmp | A member-wise `operator<` built with `std::tie` compiles into a long, branchy chain, and it runs on every map lookup.
-- dolphin-243 | Parse the query once, then scan with a prebuilt predicate | If a search re-parses its input for every element it tests, most of the work is redundant parsing. (also: simdjson)
+- dolphin-243 | Parse the query once, then scan with a prebuilt predicate | If a search re-parses its input for every element it tests, most of the work is redundant parsing. (also: simdjson, memchr)
 - dolphin-245 | Simplify operations whose operands are the same | When both inputs of a binary operation are the same value, many operations reduce to a constant or to a copy: `x ^ x = 0`, `x & x = x`, `~(x | x) = ~x`.
 - dolphin-248 | Replace division by a constant with multiply and shift | Integer division takes tens of cycles. Dividing by a known constant d equals multiplying by a precomputed "magic" reciprocal and then shifting, with a small sign fix-up. Powers of two need only a bias,…
 - dolphin-252 | Look a key up once instead of find-then-get, and never insert on a read | "Find which layer has the key" followed by "get the key from that layer" runs the same search twice.
@@ -254,7 +254,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-043 | Skip a pass when its input is provably empty | If an earlier stage can report "I produced nothing" cheaply, use that to skip the later stages that would only scan empty buffers.
 - melonds-049 | Update derived tables incrementally | When a big lookup table is derived from N small settings, changing one setting should rewrite only the entries that setting covers.
 - melonds-081 | Fuse adjacent operations into one at decode time | Some logical operations are split across two encoded units only because the encoding is too narrow, for example a long branch built from two half-instructions.
-- melonds-084 | Detect busy-wait loops and skip ahead to the next event | A loop that only polls state it doesn't modify (it writes no memory, and no iteration depends on another) can't make progress until something external changes. (also: Dolphin, Flycast, mGBA)
+- melonds-084 | Detect busy-wait loops and skip ahead to the next event | A loop that only polls state it doesn't modify (it writes no memory, and no iteration depends on another) can't make progress until something external changes. (also: Dolphin, Flycast, mGBA, PCSX2)
 - melonds-106 | Drop batch machinery when the batch size is always one | Code written for N items per call (temporary arrays, inner loops, clearing buffers) costs real overhead when N is effectively always 1.
 - melonds-114 | Let a time slice stretch slightly to absorb a nearby event | A scheduler that caps each run slice at a fixed maximum will, when an event falls just past the cap, run a full slice and then a tiny one.
 - melonds-124 | Pre-scale operands so a division fits a narrower type | On many CPUs a 64-bit divide is several times slower than a 32-bit one, and on 32-bit targets it becomes a library call.
@@ -265,6 +265,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-001 | Replace a general-purpose map with a purpose-built hash table on your own memory | For the one structure on the hottest path, a simple chained hash table with a power-of-two bucket array, links stored inside the objects, and nodes living in your own allocator beats a general library map on…
 - memcached-003 | Pre-size structures when the final size is known, and switch growth off | If you can predict how many entries a structure will hold, allocate that capacity once at startup instead of growing through repeated doublings.
 - memcached-005 | Represent small option sets as a bitmask built during the scan | Design options so each maps to one bit (single-character flags in a range under 64).
+- memchr-001 | Filter candidates by testing two positions of the pattern across a whole vector | For a pattern of length 2 or more, load the text at offset p and at offset q, compare each with the corresponding pattern byte, and AND the results.
+- memchr-002 | Test the statistically rarest parts of the pattern first | When a cheap filter may look at only one or two parts of a pattern, choose those expected to be rarest in the data.
+- memchr-003 | Let the fast scan verify short patterns itself and cap the pattern length to stay linear | Verifying a candidate right inside the scan loop beats returning it to a general matcher, but the worst case grows with pattern length times text length.
+- memchr-004 | Track how much a prefilter skips and turn it off when it stops paying | A prefilter is a bet that candidates are rare.
+- memchr-005 | Split the pattern at a critical position to get linear search with constant memory | Compare the right part of the pattern first, then the left.
+- memchr-006 | Skip a whole window when its last element cannot be in the pattern | Summarise the pattern as a 64-bit set indexed by the low six bits of each byte.
+- memchr-007 | Use the algorithm with the cheapest set-up when the input is tiny | Choose by input size before building anything.
+- memchr-008 | Compare windows by a rolling hash whose base is two | Keep a hash of the current window and update it as the window moves: remove the outgoing element, double, add the incoming one.
+- memchr-009 | Run a pattern automaton as bits in one integer | Give every pattern position one bit. A 256-entry table holds, for each byte, the positions where it does not fit. Each text byte then updates all partial matches at once with one OR and one shift.
 - mesen2-025 | Hash map lookup behind a coarse bitmap filter | A linear scan of a rule list on every memory access grows with the number of rules.
 - mesen2-026 | Mark consumed items instead of sorting | If items are later matched by key rather than taken in order, sorting them up front is wasted work.
 - mesen2-040 | Cache a failed prefix in incremental search | In search-as-you-type, if the query "abc" had no match, then no extension of "abc" can match either.
@@ -285,7 +294,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-102 | Diff in machine words and tune the block size to your change density | Compare XORed words several at a time to find changed runs cheaply.
 - mgba-112 | Prove a term redundant and delete it | In very hot code, look for boolean or algebraic identities that make some sub-terms redundant.
 - mgba-114 | Use the most specialized math routine | General routines like `pow` handle many edge cases.
-- mgba-146 | Accumulate raw counts in the loop and scale once at the end | Keep the inner loop to the minimum state change plus counting.
+- mgba-146 | Accumulate raw counts in the loop and scale once at the end | Keep the inner loop to the minimum state change plus counting. (also: PPSSPP)
 - mgba-168 | Grow hash tables geometrically; move keys during rehash | A fixed-size hash table degrades to O(n) chains.
 - mgba-186 | Producer writes native-rate data into a ring; consumer resamples on pull with a precomputed kernel | Doing rate conversion on the producer's hot thread charges it for every sample, including ones nobody plays.
 - mgba-197 | Put a tiny bloom-style bitset in front of a membership scan | If a hot path asks "is X in this set?" and the answer is almost always no, a few fixed-size words, each hashed from a different slice of the key, reject most queries with some shifts and ANDs.
@@ -349,7 +358,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-131 | Replace a counting loop with arithmetic | A loop that just decrements a counter once per fixed-size chunk can be replaced by one division.
 - pcsx2-147 | Build a reverse index instead of walking chains on each lookup | If finding the owner of a block means walking every file's cluster chain, each lookup costs O(total clusters).
 - pcsx2-151 | Check a precondition that unlocks a single-pass path | Multi-pass algorithms often exist only to handle overlap or dependencies between items.
-- pcsx2-153 | Detect degenerate parameters that make an operation trivial | General operations often reduce to something cheaper for particular parameter values: a subtraction of equal terms is zero, and multiplying by the identity does nothing.
 - pcsx2-154 | Use value-range analysis to narrow the slow path | A slow exact path is often needed only when values can leave a safe range.
 - pcsx2-174 | End chains with a sentinel instead of storing their length | If lookups almost always hit, storing and checking a length on every probe is wasted work.
 - pcsx2-191 | Look up once and use the iterator; reserve before filling | A `find` followed by `at` hashes and probes twice, so keep the iterator from `find`.
@@ -412,7 +420,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-251 | Use open addressing for hot integer-keyed maps | Node-based hash maps allocate per entry and chase a pointer on every probe. (also: Netty, Aeron)
 - ppsspp-256 | Track the few items that need work instead of scanning all of them | If a flush or commit loop visits every slot but only a few are dirty, keep a bitset of candidates, filled where they become dirty, and iterate only that set in the original order. (also: PostgreSQL)
 - ppsspp-259 | Index intervals in a sorted array, with outliers kept apart | An overlap query over intervals sorted by start must look back by the longest interval's length.
-- ppsspp-263 | Hoist constant scale factors out of accumulations | If every term of a weighted sum is multiplied by the same constant, accumulate the unscaled terms and multiply once at the end.
 - ppsspp-275 | Work in machine words, and defer expensive inversions | Big-number code that works byte by byte wastes most of the ALU.
 - ppsspp-278 | Limit incremental work to what actually changed | When new input arrives, redo analysis only for the affected range instead of rebuilding global indexes.
 - ppsspp-288 | Hand-specialized decoders for the most common formats | A generic decoder built from per-attribute step functions pays an indirect call per attribute per element.
@@ -438,6 +445,19 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-022 | Fenwick tree for weighted pick and positional seek across partitions | Keep a binary indexed tree over partition sizes.
 - redis-023 | Reuse a 1-D ordered index for 2-D queries via a space-filling curve | Map 2-D points to 1-D geohash (Z-order) scores, store them in an existing sorted structure, and answer radius queries as a handful of range scans (the center cell plus 8 neighbours) followed by an exact…
 - redis-024 | Shrink a power-of-two hash table by masking the old index | When both tables are powers of two and the target is smaller, an entry's new bucket is just its old bucket index masked to the smaller size.
+- ripgrep-001 | Search the whole buffer and find record boundaries only around hits | When records are delimited by a byte and hits are rare, run the matcher across the full buffer instead of once per record.
+- ripgrep-002 | Find candidates with a cheap necessary condition, then verify only those | If every match must contain one of a few fixed strings, search for those strings and run the full matcher only on the record around each hit.
+- ripgrep-003 | Score the possible prefilters and refuse the poor ones | A compound condition usually offers several necessary sub-conditions.
+- ripgrep-005 | Analyse the core expression before wrapping it in generic decoration | When options are implemented by wrapping a user's expression, run analysis that drives optimisation on the unwrapped core, or teach it to see through the wrapper.
+- ripgrep-006 | Get the overall bounds cheaply and ask for sub-parts only when ambiguous | Extracting inner groups is far more expensive than finding a match.
+- ripgrep-007 | Compute an inverted selection as the gaps between hits | To return everything that does not match, keep the fast search for things that do match and emit the ranges in between as whole runs.
+- ripgrep-008 | Remove duplicate rules before building the matcher | If results do not reveal which rule matched, duplicates add only cost.
+- ripgrep-009 | Hand trivially simple input straight to the specialised structure | When input needs none of a general language's features, build the specialised structure directly instead of printing it as source text and parsing it back.
+- ripgrep-010 | Sort rules by shape and match each class with its cheapest structure | Large pattern sets are mostly simple: exact names, extensions, fixed prefixes or suffixes.
+- ripgrep-011 | Use the any-match form when identity of the match is irrelevant | Determining which rules match requires tracking all of them to the end; determining whether any matches can stop at the first.
+- ripgrep-012 | Match against the shortest field that decides the answer | Prove at build time that a rule depends only on one component of a key, for example the final path segment, then compile and run it against that component alone.
+- ripgrep-013 | Scan only the window that the longest key can reach | For anchored prefix or suffix rules, a match lies within the first or last L bytes, L being the longest key.
+- ripgrep-014 | Produce sorted output by ordering siblings during traversal | For a hierarchical key, visiting each node's children in order yields a globally ordered stream.
 - rocksdb-001 | Exploit sorted order: binary search, and carry the position forward between levels | If a collection is already sorted, never scan it linearly. (also: PPSSPP, NATS)
 - rocksdb-002 | Start the next search where the last one ended (fingers, hints, cursors) | Successive operations usually touch nearby keys. (also: SQLite)
 - rocksdb-003 | Give the common operation its own direct path instead of reusing generic machinery | A general abstraction (build a full iterator stack, then seek; a merge over N inputs) does far more work than the special case needs.
@@ -471,7 +491,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-003 | Collapse a resumable per-step state machine into multi-step chunks | A state machine that returns after every tiny step pays a switch dispatch and a state save/restore each time.
 - snes9x-004 | Coarsen the interleave between cooperating workers | When two loops take turns, each switch costs loop setup, condition checks and lost cache locality.
 - snes9x-013 | Match rates exactly to skip the resampling stage | If a producer runs at a rate the consumer can accept directly, report that exact rate so the interpolation stage disappears.
-- snes9x-023 | Skip a processing pass that a later stage already performs | In a pipeline of optional stages, two stages can do equivalent work.
+- snes9x-023 | Skip a processing pass that a later stage already performs | In a pipeline of optional stages, two stages can do equivalent work. (also: ripgrep)
 - snes9x-024 | Downsample early, when the extra resolution isn't needed | A filter that writes as many pixels as it reads, carrying state from pixel to pixel, does more work than one that combines independent pairs and halves the output.
 - snes9x-054 | Fuse a follow-up pass into the producing loop | If a second pass over an image only derives extra output from values the first pass just computed (darkened scanlines, a doubled row), emit both outputs from the first loop while the value is still in a…
 - snes9x-057 | Parse in a single pass instead of a chain of filter passes | Running several separate passes over the same line list (expand includes, strip pragmas, parse names, parse formats) costs repeated scans and, with `vector::erase`, quadratic shifting.

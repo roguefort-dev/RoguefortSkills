@@ -1,4 +1,4 @@
-# Lens: simd (231 techniques)
+# Lens: simd (237 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -59,7 +59,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-155 | Drop known-zero taps and vectorize the FIR | Many filters have structurally zero coefficients, such as every other tap in a half-band resampler.
 - duckstation-190 | Write SIMD kernels against a width-agnostic vector alias | Write the kernel once in terms of an alias such as `VecN` plus constants like `LANES`, and choose 128-bit or 256-bit lanes at compile time.
 - duckstation-192 | Emulate missing SIMD instructions so one code path serves older CPUs | Don't keep a separate scalar path for CPUs that lack a newer instruction set. (also: Opus)
-- duckstation-193 | Vectorize pixel-format conversion loops | Bit-unpacking loops (5:5:5 to 8:8:8, 565 to RGBA) apply the same shifts and masks to every element, so they map directly onto SIMD.
 - duckstation-194 | Replace per-element conditionals with a computed bit-select mask | "Keep the old value if a flag bit is set, otherwise write the new one" is a per-element branch.
 - duckstation-196 | Pick the cheapest instruction for mask tests and blends on each ISA | The same operation can cost 1 or 5 instructions depending on how it is written.
 - duckstation-233 | Vectorize horizontal reductions, then finish with a scalar tail | To reduce a long array to a sum, min or max, keep a 4-wide vector accumulator in the main loop and collapse it once at the end with a horizontal add, min or max. (also: PPSSPP, liquid-dsp, VOLK, CMSIS-DSP)
@@ -118,6 +117,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-046 | Expand a short repeating pattern once in a register, then only store | A copy whose source is a few bytes behind its destination just repeats a small pattern.
 - lz4-047 | Raise stale entries in one vectorised pass so that the main loop needs no staleness test | If an index may hold entries that are too old to use, sweep it once and replace them by a harmless value: readable, yet still rejected by a test the loop performs anyway.
 - melonds-044 | SIMD within a register: process packed channels in one integer | When the fields are narrow and you leave guard bits between them, one 32- or 64-bit multiply or shift updates several fields at once.
+- memchr-021 | OR the comparison results of several vectors and branch once per block | When hits are rare, a scan loop only needs to know whether anything in a block matched.
+- memchr-022 | Cover the unaligned head and the short tail with overlapping vector loads | If re-examining an element is harmless, process one unaligned block at the start, jump to the next aligned address, and finish with one unaligned block that ends exactly at the end of the data.
+- memchr-024 | Write the vector algorithm once over an abstract vector and mask type | Express the kernel through a tiny interface (lane count, load, compare, any, first, last, count) and instantiate it for each instruction set.
+- memchr-025 | Step down to narrower vectors before falling back to scalar code | When an input is too short for the widest vector, try the next narrower one, and use scalar code only below the narrowest.
+- memchr-026 | Clear already-tested lanes in the overlapping last block when each hit is costly to verify | If the final block steps back over positions already examined, and every flagged lane triggers a verification, mask off the lanes that were covered before.
+- memchr-027 | Count matches with a branch-free kernel instead of iterating over them | If a caller needs only how many elements match, do not find each one in turn.
 - mesen2-052 | Gather bits from two lanes with one mask | If the bits you need sit at fixed distances inside a wider word, shift once and mask with a pattern that selects all of them together, then fold the upper lane down with one more shift.
 - mgba-021 | SWAR: one multiply blends several packed fields | Spread small fields across a wide integer with guard bits between them, so one multiply-add processes every field at once.
 - mgba-052 | De-interleaving SIMD loads for pixel-format narrowing | Structured load and store instructions can split interleaved data into lanes. (also: zstd, VOLK)
@@ -136,7 +141,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-095 | Split serial and vectorisable work into separate loops | Break a loop that mixes vectorisable arithmetic, nonlinear functions or divisions, and a serial step into separate passes over temporary arrays.
 - pcsx2-009 | Avoid partial-register writes that create false dependencies | Instructions that write only part of a vector register (scalar moves, in-place shuffles) have to merge with the register's old contents.
 - pcsx2-018 | Compare fixed-size keys with aligned SIMD and order fields for early exit | For a fixed-size, aligned struct used as a lookup key, a generic `memcmp` is slower than comparing 16 bytes at a time with vector equality plus a movemask.
-- pcsx2-045 | Pack and unpack bitfields with lane-parallel shifts | Converting packed formats (5:5:5:1 to 8:8:8:8 and back) element by element in scalar code needs a dozen shifts and masks per element.
+- pcsx2-045 | Pack and unpack bitfields with lane-parallel shifts | Converting packed formats (5:5:5:1 to 8:8:8:8 and back) element by element in scalar code needs a dozen shifts and masks per element. (also: DuckStation)
 - pcsx2-046 | Evaluate transcendentals with SIMD polynomials instead of x87 | Switching between legacy x87 and SIMD state is costly, and x87 instructions are slow.
 - pcsx2-054 | Stream large one-shot writes past the cache, then fence once | When you write a large buffer that this core won't read again soon, non-temporal stores avoid evicting useful cache lines and skip the read-for-ownership.
 - pcsx2-067 | Compare fixed-layout keys as a few wide words | Comparing a key byte by byte, field by field, or with a general `memcmp` costs many branches and length handling.
@@ -181,10 +186,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-276 | Shape coefficient vectors so results land in storage order | Shuffles can easily cost more than the arithmetic they feed.
 - ppsspp-293 | Pack color channels with multiply-add instead of shifts | To narrow packed channels, mask them, then use a 16-bit multiply-add whose constants shift and combine two fields in one instruction.
 - redis-130 | Process a word at a time (SWAR) and skip uniform words | Without vector instructions, ordinary 32/64-bit registers can still process 4-8 bytes per operation ("SIMD within a register").
-- redis-131 | Ship wide-vector kernels with runtime CPU dispatch and size cutoffs | Compile vector variants of a hot kernel (POPCNT, AVX2, AVX-512, NEON) with per-function target attributes, choose one at runtime based on what the CPU supports, and keep a scalar fallback.
+- redis-131 | Ship wide-vector kernels with runtime CPU dispatch and size cutoffs | Compile vector variants of a hot kernel (POPCNT, AVX2, AVX-512, NEON) with per-function target attributes, choose one at runtime based on what the CPU supports, and keep a scalar fallback. (also: ripgrep)
 - redis-132 | Unpack bit-packed fields in parallel with byte shuffles, and port kernels to every ISA | Densely packed fields (6-bit registers, 10/12-bit samples) are slow to unpack one at a time.
 - redis-133 | Compute on quantized data with integer SIMD | Store vectors as int8 with one scale factor per vector, or as one bit per dimension, and compute distances with integer SIMD: widen to int16, multiply-add into int32 so nothing overflows, and apply the scale…
 - redis-134 | Feed fast kernels chunks big enough to use them | A vector or hardware-accelerated kernel only beats scalar code above a minimum input size.
+- ripgrep-038 | Count matching bytes in a whole word with exact zero-byte arithmetic | To count one byte value, XOR a machine word with that byte repeated, turn each zero byte into one flag bit and add the population count.
 - rocksdb-130 | Test many candidates per instruction instead of branching per candidate | When a query checks several independent positions (filter probe bits, hash-table slots), compute and test them all at once with vector instructions and combine the results, instead of a loop that exits early…
 - rocksdb-131 | Work a machine word at a time (SWAR, popcount, parity) | Treat a 64-bit integer as eight bytes or 64 flags: compare, test and count many elements per ordinary integer instruction, with `ctz`, `popcount` and parity finishing the job.
 - simdjson-067 | Turn each block of bytes into 64-bit bitmasks with compare plus movemask | Compare a whole register of bytes against a splatted character and collapse the result to one bit per byte, so all later logic operates on 64-bit integers with a few ALU ops per block instead of a loop per…
@@ -192,7 +198,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-069 | Validate a multi-byte grammar with three nibble-table lookups ANDed together | Encode each error class as a bit, map three nibbles (high and low nibble of the previous byte, high nibble of the current byte) through 16-entry tables to bitsets of the errors they could take part in, and…
 - simdjson-070 | Compact (left-pack) selected bytes with shuffle masks or a hardware compress instruction | To delete arbitrary elements from a vector without branches, compute a keep-mask, pack the kept bytes to the front with a precomputed shuffle (or a native compress), store the full vector and advance the…
 - simdjson-071 | Size each loop step to the register file: wide enough to fill the machine, narrow enough not to spill | Process as many independent blocks per iteration as the ISA's register count supports, and advance by the native vector width; tune the step per ISA rather than once for all.
-- simdjson-073 | Extract masks and "any set?" answers cheaply on ISAs without movemask | On ISAs lacking a byte movemask, amortize mask building over several vectors (bit weights plus pairwise adds, or deinterleaving loads), use narrowing shifts for position queries, and pick the cheapest… (also: zstd)
+- simdjson-073 | Extract masks and "any set?" answers cheaply on ISAs without movemask | On ISAs lacking a byte movemask, amortize mask building over several vectors (bit weights plus pairwise adds, or deinterleaving loads), use narrowing shifts for position queries, and pick the cheapest… (also: zstd, memchr)
 - simdjson-074 | Keep SIMD wrapper types truly zero-cost: check their generated code | Abstraction layers over intrinsics should return natural types, match the instruction's operand form, avoid returning new multi-register aggregates, and be inspected at the assembly level.
 - snes9x-014 | Shape per-sample DSP code so the compiler can vectorize it | Use the narrowest float type that meets quality needs, fold constant parameters out of the formula, and hoist loop-invariant loads.
 - snes9x-033 | Saturating arithmetic on packed fields within one integer (SWAR) | Several small fields packed into one machine word can be added or subtracted together if each field has a guard bit above it.

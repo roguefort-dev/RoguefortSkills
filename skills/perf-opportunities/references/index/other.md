@@ -1,4 +1,4 @@
-# Lens: other (59 techniques)
+# Lens: other (54 techniques)
 
 Techniques that fit no other lens.
 
@@ -12,10 +12,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-048 | Replace a general math call with its special case | Library functions like `pow` handle arbitrary exponents with logs and exponentials.
 - dolphin-051 | Suspend redraws and narrow scans during bulk UI work | Inserting thousands of items into a visible widget can trigger a layout and repaint after each insert.
 - dolphin-079 | Make sure one-time initialization really runs only once | A "build the table if it is empty" guard that tests a table entry can fail silently when that entry is legitimately zero after the build, so the table is rebuilt on every call.
-- dolphin-092 | Recognize busy-wait loops and fast-forward through them | Code that spins on a status register burns host time without changing anything.
-- dolphin-094 | Put costly accuracy behind per-workload switches | When a faithful but slow code path matters to only a few inputs, make it opt-in per item, with the fast approximation as the default.
+- dolphin-094 | Put costly accuracy behind per-workload switches | When a faithful but slow code path matters to only a few inputs, make it opt-in per item, with the fast approximation as the default. (also: DuckStation)
 - dolphin-107 | Skip output-only work when a generator runs just to compute a key | When one routine both computes a cache key and emits the artifact, the key-only pass runs on every lookup, so any string formatting, canary checks or driver queries it performs are pure waste.
-- dolphin-122 | Pay for debugging hooks only when they're used | Debug support can quietly tax every user.
+- dolphin-122 | Pay for debugging hooks only when they're used | Debug support can quietly tax every user. (also: ares)
 - dolphin-189 | Hoist per-iteration setup and teardown out of the loop | If a loop body saves and restores some state, or takes a lock and checks status, on every iteration, and nothing between iterations needs the restored state, do it once around the loop.
 - dolphin-221 | Stay in integer arithmetic when the range allows it | Converting small integers to float to subtract, square and accumulate costs conversions and float latency. (also: FFmpeg)
 - dolphin-230 | Recognize operations that are no-ops and emit nothing | Some general operations reduce to nothing, or to something trivial, for particular operands: OR with zero into itself, a blend that keeps the destination, a filter tap whose weight is zero.
@@ -23,7 +22,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-280 | Use the lightweight UI component for append-only text, and bound it | Rich-text widgets keep a full document model and re-layout costs grow as content grows.
 - duckstation-033 | Use fixed-point arithmetic instead of float round trips | Converting integers to float and back for a multiply costs conversions, rounding logic and branches.
 - duckstation-043 | Apply targeted updates instead of re-running global reconfiguration | Routing a frequent UI control through a generic "settings changed" path can rebuild or re-check many subsystems on every tick of the control.
-- duckstation-056 | Make rarely needed exactness opt-in | If a correctness guarantee matters only to edge cases that real workloads never hit, turn it off by default and keep it behind a setting.
 - duckstation-183 | Skip presenting frames that didn't change | If the producer hasn't generated a new frame, presenting the old one again costs GPU and compositor time for no visible change.
 - duckstation-223 | Track dirtiness so flushes and resets happen only after real changes | Writing a settings file, resetting a descriptor pool or interrupting execution on every "apply" wastes I/O or driver work when nothing changed.
 - duckstation-224 | Make disabled diagnostics nearly free | Logging and debug markers sit on hot paths.
@@ -35,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-054 | Do nothing when nothing is happening | Idle work burns CPU and battery and steals time from the threads that matter.
 - melonds-112 | Present no more often than the display can show | When simulation outpaces the screen, as in fast-forward or unthrottled mode, drawing every produced frame wastes CPU and GPU on frames the monitor never displays.
 - melonds-113 | Pace frames with a high-resolution clock and carried-over error | Frame limiters built on millisecond ticks and ad-hoc resyncs either oversleep (stutter) or busy-spin.
-- melonds-119 | Make generated code visible to your profiler | Sampling profilers attribute time by mapping instruction addresses to symbols.
+- melonds-119 | Make generated code visible to your profiler | Sampling profilers attribute time by mapping instruction addresses to symbols. (also: PCSX2)
 - melonds-131 | Check a cheap precondition before an expensive call that will fail | Some API calls are slow even when they fail: device enumeration, driver round trips, timeouts.
 - mesen2-065 | Replace a general-purpose hook with a dedicated countdown | A generic instrumentation hook can force an interpreter onto a slower dispatch path for every instruction.
 - mesen2-078 | Throttle refresh rates and redraw only when something can change | Periodic redraws should depend on whether anything changed.
@@ -45,13 +43,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-116 | Compile out parts of a general library your target never uses | A third-party core written for a superset device runs every channel and feature on every sample.
 - mgba-046 | Hot interfaces should return native width; transform at the call site | Rather than multiplying virtual entry points by signedness and width, expose a few functions that return full-width values and do cheap sign extension or masking in the caller.
 - mgba-180 | Fold adjustments that cancel out; skip single-use temporaries | In hot functions, remove pairs of `+1`/`-1` that cancel each other, and don't precompute a value that is used only once.
-- pcsx2-026 | Keep diagnostics and safety checks out of the release hot path | Infinite-loop detectors, debug fills and trace logging are useful during development, but in release builds they cost branches, calls and stores on every execution. (also: ares, Flycast)
 - pcsx2-047 | Put expensive accuracy work behind tiered settings | Some correctness work, such as extra clamping, exact cycle accounting or register caching that was assumed to be faster, costs a lot and matters only for a few workloads. (also: ares)
-- pcsx2-078 | Make disabled logging cost nothing, arguments included | A log call that is disabled at runtime still evaluates its arguments, which may format strings or dump structures, before it bails out.
 - pcsx2-089 | Precompute derived values at decode time | If a hot loop keeps re-deriving a value from a header field (with a test, a mask or a count), compute it once when the header is decoded and store it beside the header.
 - pcsx2-134 | Built-in, switchable profiling and repeatable replay benchmarks | Optimisation needs numbers that are cheap to get and repeatable. (also: Flycast)
 - pcsx2-152 | Offer a cheaper approximation as the default tier | An all-or-nothing accuracy switch makes users choose between wrong results and slow ones.
-- pcsx2-192 | Make generated code visible to the profiler | Sampling profilers can't name code produced at run time, so JIT hot spots show up as unknown addresses.
 - pcsx2-231 | Delete duplicate reads, moves and notifications | Code collects repeats: a table re-read that a callee already performs, a value copied through a temporary register, a cross-thread update sent once per element when once per packet would do.
 - pcsx2-242 | Patch the workload's own busy-wait loops | Sometimes the cost lives in the program being run: spin loops that wait on timing, which are cheap on the original hardware and expensive to simulate.
 - pcsx2-243 | Measure at thread granularity, not per operation | Timing every operation with `rdtsc` start/stop pairs adds overhead to the hot path.

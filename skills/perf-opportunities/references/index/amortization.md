@@ -1,4 +1,4 @@
-# Lens: amortization (131 techniques)
+# Lens: amortization (134 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -105,6 +105,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-035 | Spread large catch-up work across commands and a timer continuation | When a limit is suddenly far exceeded (memory over maxmemory after a big rehash allocation or a lowered limit), do not fix it all in the current request.
 - redis-036 | Tune the tick rate: more frequent, smaller slices vs idle CPU | The frequency of periodic housekeeping is a latency/CPU dial.
 - redis-037 | Stream accumulated deltas to the background worker continuously | While a background job builds a snapshot, the foreground keeps producing changes.
+- ripgrep-022 | Retain just the history that later output can still ask for | In a sliding-window stream, separate look-back needs from look-ahead needs.
+- ripgrep-023 | Build expensive immutable state once and clone handles to workers | Separate a compiled object into a shared immutable part and small mutable scratch.
+- ripgrep-024 | Derive an item's key parts once and hand the bundle to every matcher | When many matchers inspect the same item, compute normalised path, base name and extension a single time into a small struct, and let each borrow the field it needs.
 - rocksdb-051 | Update long-lived derived state by diff, not by full rebuild | When the inputs to a long-lived structure change slightly (a few files added or removed), add and remove only the affected parts instead of rebuilding the whole structure.
 - rocksdb-053 | Recompute derived state once per batch of mutations | When applying many mutations, recompute expensive derived state (scores, layouts, indexes) once at the end rather than after each one. (also: Envoy, PPSSPP)
 - seastar-036 | Accumulate updates locally and publish them once per cycle | Instead of charging every completion or event to a shared or expensive structure one at a time, sum them in a local accumulator and report once per poll pass. (also: memcached, Varnish)

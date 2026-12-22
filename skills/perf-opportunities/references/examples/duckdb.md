@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (19 cards)
+# Before/after examples for duckdb cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -214,6 +214,170 @@ for i in 0..n:
     sel[next[part[i]]] = i
     next[part[i]] += 1
 for p in 0..P: emit(p, sel[start[p] .. start[p + 1]])
+```
+
+## duckdb-026 — Keep per-block min/max summaries and skip blocks that cannot match
+
+### Generic form
+Before:
+```text
+for block in blocks:
+    for x in block: if lo <= x <= hi: emit(x)
+```
+After:
+```text
+for block in blocks:                     // min and max stored when the block is written
+    if block.max < lo or block.min > hi: continue
+    for x in block: if lo <= x <= hi: emit(x)
+// needs data sorted or clustered on x; on random data nothing is skipped
+```
+
+## duckdb-032 — Publish a tightening Top-N boundary as a live scan filter
+
+### Generic form
+Before:
+```text
+for block in blocks:
+    for i in block: offer(heap, key[i], i)           // keeps the k smallest
+```
+After:
+```text
+bound = +infinity
+for block in blocks:
+    if heap is full and block.min >= bound: continue // block cannot improve the result
+    for i in block:
+        if heap is not full or key[i] < bound:
+            offer(heap, key[i], i)
+            if heap is full: bound = largest key in heap
+```
+
+## duckdb-034 — Late materialization: choose rows on narrow data, then fetch wide rows by id
+
+### Generic form
+Before:
+```text
+heap = the k best full rows              // wide rows read and moved
+for row in table: offer(heap, row.key, row)
+```
+After:
+```text
+heap = the k best (key, row_id)          // reads only the key column
+for i in 0..n: offer(heap, key[i], i)
+for (key, id) in sorted(heap): emit(fetch_row(id))
+```
+
+## duckdb-037 — Answer aggregates from metadata instead of data
+
+### Generic form
+Before:
+```text
+count = 0
+for block in blocks:
+    for x in block: if lo <= x <= hi: count += 1
+```
+After:
+```text
+for block in blocks:
+    if block.max < lo or block.min > hi: continue
+    if block.min >= lo and block.max <= hi: count += block.rows      // no scan
+    else: for x in block: if lo <= x <= hi: count += 1
+// the stored counts, min and max must be exact
+```
+
+## duckdb-039 — Rewrite aggregates algebraically into cheaper or shared primitives
+
+### Generic form
+Before:
+```text
+for k in 0..90: result[k] = sum(x[i] + k for i in 0..n)
+```
+After:
+```text
+s = sum(x[i] for i in 0..n)              // one pass
+for k in 0..90: result[k] = s + k * n    // n counts the non-null rows
+// not for floats or types where the sum can overflow
+```
+
+## duckdb-040 — Aggregate early: push partial aggregation below joins, and derive coarse groupings from fine ones
+
+### Generic form
+Before:
+```text
+for f in facts:
+    for d in matches(f.key):             // the join multiplies the rows
+        total[d.group] += f.value
+```
+After:
+```text
+for f in facts: partial[f.key] += f.value            // collapse before the join
+for (key, value) in partial:
+    for d in matches(key): total[d.group] += value
+// no use when f.key is nearly unique
+```
+
+## duckdb-042 — Turn a large literal IN-list into a hash semi-join
+
+### Generic form
+Before:
+```text
+for row in rows:
+    if any(row.x == c for c in list): emit(row)
+```
+After:
+```text
+if length(list) is large:
+    set = hash set of list               // built once
+    for row in rows: if row.x in set: emit(row)
+else:
+    compare with each value              // faster for 16 values or fewer here
+```
+
+## duckdb-044 — Rewrite general operations into specialized primitives at plan time
+
+### Generic form
+Before:
+```text
+for s in strings: if like(s, "abc%"): emit(s)        // general matcher per row
+```
+After:
+```text
+// once, at plan time
+if the pattern is literal text followed by one trailing '%', without '_' or escapes:
+    prefix = the literal text
+    for s in strings: if s starts with prefix: emit(s)
+else:
+    for s in strings: if like(s, pattern): emit(s)
+```
+
+## duckdb-045 — Order predicates by estimated cost so cheap ones run first
+
+### Generic form
+Before:
+```text
+filter(rows, name matches '%ab%cd%' and k < 10)      // evaluated in written order
+```
+After:
+```text
+// at plan time give each term a cost: compare 5, cast 200, pattern match 1000, ...
+sort the terms by cost
+filter(rows, k < 10 and name matches '%ab%cd%')
+// no gain when the cheap term keeps almost every row
+```
+
+## duckdb-047 — Fold constants and cast the constant, not the column
+
+### Generic form
+Before:
+```text
+for row in rows:
+    if to_float(row.x) < 501.0: emit(row)            // casts every row
+```
+After:
+```text
+c = to_integer(501.0)                                // exact, so order is preserved
+for row in rows:
+    if row.x < c: emit(row)
+// do not rewrite when the cast loses information
 ```
 
 ## duckdb-049 — Evaluate each later step only on the rows still undecided
@@ -510,6 +674,135 @@ while v >= 100:
     p -= 2; out[p..p+2] = PAIRS[2r .. 2r+2]  // written straight into final buffer
 write last one or two digits at out[0]
 return k
+```
+
+## duckdb-108 — Process data a cache-sized batch at a time, and keep batches full
+
+### Generic form
+Before:
+```text
+for row in rows:
+    sum += expr.eval(row)                // virtual call per node per row
+```
+After:
+```text
+for start in 0..n step 2048:
+    k = min(2048, n - start)
+    out = expr.eval_batch(start, k)      // virtual call per node per batch
+    sum += sum of out[0..k]
+ADD.eval_batch(start, k):
+    a = left.eval_batch(start, k);  b = right.eval_batch(start, k)
+    for i in 0..k: self.out[i] = a[i] + b[i]    // plain loop, vectorises
+    return self.out                      // own buffer: a may be the table itself
+```
+
+## duckdb-109 — Specialize the inner loop per case at compile time
+
+### Generic form
+Before:
+```text
+for i in 0..n:                           // generic: any encoding of either input
+    out[i] = a.data[a.sel[i]] * 3 + b.data[b.sel[i]]
+```
+After:
+```text
+// choose the loop once per batch
+if a is flat and b is flat:
+    for i in 0..n: out[i] = a.data[i] * 3 + b.data[i]
+elif a is flat and b is constant:
+    for i in 0..n: out[i] = a.data[i] * 3 + b.value
+elif a is constant and b is flat:
+    for i in 0..n: out[i] = a.value * 3 + b.data[i]
+else:
+    generic loop
+```
+
+## duckdb-110 — Check once per batch, then run a check-free loop (no-NULL and dense fast paths)
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    if valid(i): sum += x[i];  count += 1
+```
+After:
+```text
+for each word w of the validity mask, 64 rows at a time:
+    if w has all 64 bits set:            // no nulls in this group
+        sum += sum of the 64 values;  count += 64
+    else:
+        for i in the group: if bit i of w: sum += x[i];  count += 1
+// mask the last word to the rows that exist
+```
+
+## duckdb-111 — Let batches carry cheap encodings, read through one zero-copy accessor
+
+### Generic form
+Before:
+```text
+a = flatten(input_a);  b = flatten(input_b)       // copies constants and dictionaries
+for i in 0..n: out[i] = f(a[i], b[i])
+```
+After:
+```text
+// each encoding is viewed as (data, sel) without copying
+flat       -> (values, 0,1,2,...)
+constant   -> (address of the value, 0,0,0,...)
+dictionary -> (dictionary, codes)
+for i in 0..n: out[i] = f(a.data[a.sel[i]], b.data[b.sel[i]])
+// for full batches of flat or constant input a direct loop is much faster
+```
+
+## duckdb-112 — Compute once for constant inputs
+
+### Generic form
+Before:
+```text
+for i in 0..n: out[i] = f(a[i], b[i])
+```
+After:
+```text
+if a is constant and b is constant:
+    out = constant(f(a.value, b.value))  // one evaluation, result stays constant
+else:
+    for i in 0..n: out[i] = f(a[i], b[i])
+// only for functions without side effects or randomness
+```
+
+## duckdb-113 — Keep hot paths on raw typed arrays, not boxed dynamic values
+
+### Generic form
+Before:
+```text
+for v in values:                         // each v is a tagged union
+    match v.tag: INT -> sum += v.int,  NULL -> skip,  TEXT -> ...
+```
+After:
+```text
+// column known to be INT: raw array plus a validity array
+for i in 0..n:
+    sum += valid[i] ? x[i] : 0           // no tag test, vectorises
+```
+
+## duckdb-114 — Split mixed per-row work into tight single-purpose passes
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    if valid[i]:
+        h = hash(x[i])
+        rank = trailing_zeros(h >> 6) + 1
+        reg[h & 63] = max(reg[h & 63], rank)
+```
+After:
+```text
+// one batch at a time; the temporaries stay in cache
+for i in 0..n: h[i] = hash(x[i])                          // vectorises
+for i in 0..n: rank[i] = trailing_zeros(h[i] >> 6) + 1    // vectorises
+for i in 0..n:
+    if valid[i]: reg[h[i] & 63] = max(reg[h[i] & 63], rank[i])
+// only a few percent here; building a list of valid rows first was slower
 ```
 
 ## duckdb-133 — Morsel-driven parallelism: thread-local state, merge once

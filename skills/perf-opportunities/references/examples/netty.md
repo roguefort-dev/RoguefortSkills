@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (12 cards)
+# Before/after examples for netty cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -293,4 +293,22 @@ for i in 0..=length(query):
         use(query[start .. k], k < i ? query[k+1 .. i] : empty)     // views
         start = i + 1;  eq = none
     else if query[i] == '=' and eq is none: eq = i
+```
+
+## netty-173 — Sample diagnostics and keep their bookkeeping lock-free
+
+### Generic form
+Before:
+```text
+for each allocation:
+    lock; records.append(details); unlock
+```
+After:
+```text
+for each allocation:
+    n = thread_local_count + 1
+    thread_local_count = n
+    if (n & (INTERVAL - 1)) == 0:        // INTERVAL is a power of two
+        lock; records.append(details); unlock
+// can miss rare events; keep a mode that records everything
 ```

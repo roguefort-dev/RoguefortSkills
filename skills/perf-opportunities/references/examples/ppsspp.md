@@ -1,7 +1,28 @@
-# Before/after examples for ppsspp cards (13 cards)
+# Before/after examples for ppsspp cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
+
+## ppsspp-008 — Compile a format descriptor into a step-function list, and cache it
+
+### Generic form
+Before:
+```text
+for v in vertices:
+    for a in attributes:
+        for c in 0..a.count:
+            x = read(a.type, src + a.offset + c * size(a.type))   // switch per component
+            if a.normalized: x = x / max(a.type)
+            v[a.slot + c] = x
+```
+After:
+```text
+// built once per format and cached by the format key
+steps = [ { fn: STEP[a.type][a.normalized][a.count], a.offset, a.slot } for a in attributes ]
+for v in vertices:
+    for s in steps: s.fn(src + s.offset, v + s.slot)
+// loses for a few vertices (cache lookup) and against inlined, predictable format tests
+```
 
 ## ppsspp-021 — For small collections, a linear vector beats a tree map
 
@@ -18,6 +39,44 @@ lookup(k):
     for i in 0..n: if e[i].key == k: return e[i].value
     return none
 // only for a few dozen entries
+```
+
+## ppsspp-028 — Write the first contributor instead of clearing and then accumulating
+
+### Generic form
+Before:
+```text
+fill mix with 0
+for ch in active channels:
+    for i in 0..n: mix[i] += ch[i]
+```
+After:
+```text
+if no channel is active:
+    fill mix with 0
+else:
+    for i in 0..n: mix[i] = first_channel[i]          // store, no read and no clear
+    for ch in remaining channels:
+        for i in 0..n: mix[i] += ch[i]
+// largest gain with one or two channels; close to nothing with eight
+```
+
+## ppsspp-038 — Inline the common case, branch out to the slow path
+
+### Generic form
+Before:
+```text
+v = load_helper(address)                 // call, then a switch on the region
+```
+After:
+```text
+if RAM_START <= address < RAM_END:       // the usual region, tested inline
+    v = ram[(address - RAM_START) & RAM_MASK]
+elif address - SCRATCH_START < SCRATCH_SIZE:     // unsigned compare
+    v = scratch[address - SCRATCH_START]
+else:
+    v = load_helper(address)
+// when regions are mixed at random, a page table of base pointers is faster
 ```
 
 ## ppsspp-046 — Make sure the optimizer and fast paths are actually on
@@ -315,6 +374,20 @@ else:
              | (load_be32(i + 1) >> (64 - end))) & mask
 ```
 
+## ppsspp-101 — Turn divisions into multiplies and constant divisors
+
+### Generic form
+Before:
+```text
+x0 = a0 / w;  x1 = a1 / w;  x2 = a2 / w;  x3 = a3 / w
+```
+After:
+```text
+r = 1 / w
+x0 = a0 * r;  x1 = a1 * r;  x2 = a2 * r;  x3 = a3 * r
+// the last bit of a result can differ
+```
+
 ## ppsspp-107 — Memoize expensive external queries
 
 ### Generic form
@@ -450,6 +523,55 @@ while i < n:
     store(dst + i, f(load(src + i)))          # last store may overshoot
     i += LANES
 end = dst + n                                # advance by the true count
+```
+
+## ppsspp-214 — One-entry “last lookup” cache in front of a locked map
+
+### Generic form
+Before:
+```text
+find(key):
+    lock(m);  value = map[key];  unlock(m)
+    return value
+change(key, value):
+    lock(m);  map[key] = value;  unlock(m)
+```
+After:
+```text
+per thread: last_key, last_value, last_version = none
+find(key):
+    if last_version == load(version, acquire) and last_key == key:
+        return last_value                      // no lock, no probe
+    lock(m);  value = map[key];  v = version;  unlock(m)
+    last_key = key;  last_value = value;  last_version = v
+    return value
+change(key, value):                            // also for removals
+    lock(m);  map[key] = value;  store(version, version + 1, release);  unlock(m)
+// read the version under the lock: clearing other threads' memos instead can race with a find in progress
+// gains only when the same key repeats: slightly slower when every lookup has a new key
+```
+
+## ppsspp-239 — Evaluate edge functions for a group of pixels at once
+
+### Generic form
+Before:
+```text
+for y in box rows:
+    for x in box columns:
+        if e0(x,y) >= 0 and e1(x,y) >= 0 and e2(x,y) >= 0: shade(x, y)
+```
+After:
+```text
+left = box left rounded down to a multiple of 4          // rows hold whole groups of 4
+for i in 0..3: E[i] = edge i at (left, top) + a[i] * [0,1,2,3]
+for y in box rows:
+    F = E
+    for x from left to box right, step 4:
+        outside = sign bits of (F[0] or F[1] or F[2])    // one bit test for 4 pixels
+        if not all 4 are outside: shade the group, store only the lanes inside
+        for i in 0..3: F[i] += 4 * a[i] in every lane
+    for i in 0..3: E[i] += b[i] in every lane
+// use the full box of the triangle: if the box is clipped, also mask the lanes outside it
 ```
 
 ## ppsspp-240 — Vectorize across independent items, not within one

@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (158 techniques)
+# Lens: branching-fast-paths (162 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -78,6 +78,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-107 | Early-out for units that can't produce output | In a loop over many components, check cheaply whether each one can affect the result this tick, because it is disabled, powered down or degenerate, and skip it before any per-tick work.
 - melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. (also: Mesen2)
 - melonds-164 | Instruction dispatch through a table indexed by extracted opcode bits | Decoding an instruction with nested ifs and switches costs several dependent branches.
+- memchr-011 | Combine hit masks first, then extract a single position | To find the first position where any of several conditions holds, OR their bitmasks and count trailing zeros once.
+- memchr-012 | Choose the strategy once and store its function next to its data | When an object picks one of several algorithms at construction, store a function pointer together with an untagged union of the algorithm states.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.
 - mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite)
 - mesen2-018 | Shape hot-loop control flow around the common case | Put the frequent case in the first branch, move rare code into a separate non-inlined function, and hoist calls that every branch makes.
@@ -126,7 +128,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-025 | Call the hottest handler directly, bypassing generic dispatch | A generic dispatcher (decode the ID, look up a table, run common prologue logic) adds overhead to every call.
 - ppsspp-050 | Turn impossible-case checks on hot accessors into debug asserts | If an accessor is called constantly and its arguments are valid by construction, move the validation into a debug-only assert and inline the function. (also: Opus)
 - ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up. (also: liquid-dsp)
-- ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x)
+- ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2)
 - ppsspp-096 | Inner loop for runs of the same command | If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself.
 - ppsspp-146 | A tight inner loop for the hot subset of commands | If a stream of commands is dominated by a few opcodes, put a small dedicated loop in front of the general dispatcher.
 - ppsspp-160 | Fast path for the aligned, full-size case | General code that handles every offset, size and permutation is slow for the usual case.
@@ -138,6 +140,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly.
 - ppsspp-283 | Chain directly into the next compiled block inside the interpreter | Returning to an outer loop after every basic block costs a call, a lookup and a return.
 - ppsspp-287 | Generate the decoder as nested switches from the opcode tables | Table-driven decoding chases a pointer per level.
+- ripgrep-030 | Use the bulk search for distant hits and a plain loop inside a run | When targets cluster, call the vectorised search only to reach the next cluster, then step byte by byte while adjacent elements also match.
+- ripgrep-031 | Reject impossible lengths with a bitmask before hashing | Record the set of key lengths, modulo the word size, in one integer at build time.
 - snes9x-006 | Use non-short-circuit boolean operators on cheap conditions | `&&` and `||` require a conditional jump per operand. (also: zstd)
 - snes9x-034 | Pick the specialized routine once, outside the hot loop | If a slower general case is needed only under some condition, keep the fast routine as the default and switch to the slower one when the condition holds, choosing once per batch (per frame or per scanline).
 - snes9x-043 | Return early on writes that change nothing | If writing a control register sets off expensive recomputation (rescheduling timers, rebuilding derived state), compare the new value with the stored one and return when they match. (also: FFmpeg)

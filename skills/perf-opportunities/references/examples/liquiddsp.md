@@ -2891,6 +2891,24 @@ for (j = 0; j < numRows - col; j++)
 
 ## liquiddsp-071 — Implement bulk writes as contiguous block copies, not repeated single pushes
 
+### Generic form
+Before:
+```text
+for x in input:
+    if read + N >= size: move the last N samples to the front;  read = 0
+    buffer[read + N] = x
+    read += 1
+```
+After:
+```text
+while input is not empty:
+    if read + N >= size: move the last N samples to the front;  read = 0
+    k = min(size - read - N, length(input))
+    copy k samples from input to buffer[read + N ...]     // one block copy
+    read += k
+    drop k samples from input
+```
+
 ### liquid-dsp b1bf3761f 2026-10-04 · `src/buffer/src/window.proto.c` · `window_write`
 Signal: a function that writes an array into a buffer by calling the single-element append routine once per element in a loop.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/b1bf3761f (MIT)

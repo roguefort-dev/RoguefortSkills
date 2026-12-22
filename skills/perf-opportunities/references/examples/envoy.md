@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (6 cards)
+# Before/after examples for envoy cards (8 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -123,4 +123,41 @@ append "HTTP/1.1 ";  append_integer(status);  append " OK\r\n"
 for (k, v) in headers:
     append k;  append ": ";  append v;  append "\r\n"
 // append_integer writes digits backwards into a 20-byte scratch; 0 gives "0"
+```
+
+## envoy-163 — Plain atomic counters with latched deltas and a used flag
+
+### Generic form
+Before:
+```text
+add(n):    lock; value += n; pending += n; unlock
+flush():   lock; delta = pending; pending = 0; unlock
+```
+After:
+```text
+add(n):
+    atomic_add(value, n)
+    atomic_add(pending, n)
+    store(used, 1)
+flush():
+    if load(used): emit(atomic_exchange(pending, 0))       // exact delta, no lock
+// slower than one atomic add; for very hot counters use one slot per thread
+```
+
+## envoy-170 — Prefilter regexes by literal prefix and required substring
+
+### Generic form
+Before:
+```text
+for name in names:
+    for rule in rules: if rule.regex matches name: apply(rule, name)
+```
+After:
+```text
+buckets = rules grouped by the literal first token of their pattern
+for name in names:
+    for rule in buckets[first token of name]:
+        if name does not contain rule.required_text: continue     // cheap reject
+        if rule.regex matches name: apply(rule, name)
+// a pattern without a literal first token must be tried for every name
 ```

@@ -1,0 +1,582 @@
+[
+ {
+  "dup": "dolphin-001",
+  "canonical": "duckstation-336",
+  "why": "same patched direct jumps between compiled blocks, with a list of jump sites"
+ },
+ {
+  "dup": "duckstation-090",
+  "canonical": "duckstation-336",
+  "why": "same patched direct jumps between compiled blocks, with a list of jump sites"
+ },
+ {
+  "dup": "pcsx2-007",
+  "canonical": "duckstation-336",
+  "why": "same patched direct jumps between compiled blocks, with a list of jump sites"
+ },
+ {
+  "dup": "ppsspp-223",
+  "canonical": "duckstation-336",
+  "why": "same patched direct jumps between compiled blocks, with a list of jump sites"
+ },
+ {
+  "dup": "melonds-090",
+  "canonical": "melonds-068",
+  "why": "same exit stub that patches itself into a direct jump on first run"
+ },
+ {
+  "dup": "duckstation-046",
+  "canonical": "flycast-023",
+  "why": "same flat table indexed by code address with a compile stub in empty slots"
+ },
+ {
+  "dup": "pcsx2-285",
+  "canonical": "duckstation-130",
+  "why": "same two-level address table plus direct block links"
+ },
+ {
+  "dup": "dolphin-092",
+  "canonical": "dolphin-207",
+  "why": "same busy-wait recognition that skips simulated time forward"
+ },
+ {
+  "dup": "melonds-158",
+  "canonical": "melonds-084",
+  "why": "same static proof that a spin loop is idle, then skip to next event"
+ },
+ {
+  "dup": "melonds-062",
+  "canonical": "melonds-084",
+  "why": "same static proof that a spin loop is idle, then skip to next event"
+ },
+ {
+  "dup": "pcsx2-060",
+  "canonical": "melonds-084",
+  "why": "same static proof that a spin loop is idle, then skip to next event"
+ },
+ {
+  "dup": "dolphin-009",
+  "canonical": "duckstation-334",
+  "why": "same unchecked access, patched to a slow call after a fault"
+ },
+ {
+  "dup": "dolphin-142",
+  "canonical": "duckstation-334",
+  "why": "same unchecked access, patched to a slow call after a fault"
+ },
+ {
+  "dup": "dolphin-327",
+  "canonical": "duckstation-334",
+  "why": "same unchecked access, patched to a slow call after a fault"
+ },
+ {
+  "dup": "pcsx2-284",
+  "canonical": "duckstation-334",
+  "why": "same unchecked access, patched to a slow call after a fault"
+ },
+ {
+  "dup": "duckstation-017",
+  "canonical": "melonds-057",
+  "why": "same block translation cached by source address"
+ },
+ {
+  "dup": "melonds-078",
+  "canonical": "melonds-057",
+  "why": "same block translation cached by source address"
+ },
+ {
+  "dup": "melonds-059",
+  "canonical": "melonds-079",
+  "why": "same backward liveness pass that drops unread flag results"
+ },
+ {
+  "dup": "melonds-160",
+  "canonical": "melonds-079",
+  "why": "same backward liveness pass that drops unread flag results"
+ },
+ {
+  "dup": "dolphin-196",
+  "canonical": "melonds-079",
+  "why": "same backward liveness pass that drops unread flag results"
+ },
+ {
+  "dup": "pcsx2-165",
+  "canonical": "melonds-079",
+  "why": "same backward liveness pass that drops unread flag results"
+ },
+ {
+  "dup": "melonds-159",
+  "canonical": "melonds-058",
+  "why": "same allocator ranking registers by remaining uses in the block"
+ },
+ {
+  "dup": "dolphin-068",
+  "canonical": "dolphin-150",
+  "why": "same one-instruction lookahead that fuses instruction pairs"
+ },
+ {
+  "dup": "melonds-072",
+  "canonical": "dolphin-150",
+  "why": "same one-instruction lookahead that fuses instruction pairs"
+ },
+ {
+  "dup": "flycast-212",
+  "canonical": "flycast-003",
+  "why": "same long-idiom match replaced by one operation"
+ },
+ {
+  "dup": "dolphin-192",
+  "canonical": "dolphin-144",
+  "why": "same separate far region for rarely run generated code"
+ },
+ {
+  "dup": "duckstation-020",
+  "canonical": "dolphin-144",
+  "why": "same separate far region for rarely run generated code"
+ },
+ {
+  "dup": "dolphin-004",
+  "canonical": "ppsspp-036",
+  "why": "same folding of operations on known registers during code generation"
+ },
+ {
+  "dup": "ppsspp-133",
+  "canonical": "dolphin-294",
+  "why": "same immediate or zero-register encoding instead of loading a constant"
+ },
+ {
+  "dup": "melonds-085",
+  "canonical": "melonds-063",
+  "why": "same baking of literal-pool loads, invalidated on write"
+ },
+ {
+  "dup": "melonds-161",
+  "canonical": "melonds-063",
+  "why": "same baking of literal-pool loads, invalidated on write"
+ },
+ {
+  "dup": "flycast-210",
+  "canonical": "flycast-099",
+  "why": "same SSA pass pipeline on a block before code generation"
+ },
+ {
+  "dup": "dolphin-293",
+  "canonical": "dolphin-230",
+  "why": "same detection of identity operands, emitting nothing"
+ },
+ {
+  "dup": "duckstation-093",
+  "canonical": "pcsx2-059",
+  "why": "same check that emits nothing for no-op instructions"
+ },
+ {
+  "dup": "ares-158",
+  "canonical": "ares-051",
+  "why": "same direct table over a content-hashed store with a dirty mask"
+ },
+ {
+  "dup": "melonds-067",
+  "canonical": "melonds-091",
+  "why": "same parking of invalidated code, revived by content hash"
+ },
+ {
+  "dup": "melonds-154",
+  "canonical": "melonds-091",
+  "why": "same parking of invalidated code, revived by content hash"
+ },
+ {
+  "dup": "dolphin-112",
+  "canonical": "melonds-080",
+  "why": "same skipped load for a register that is only written"
+ },
+ {
+  "dup": "dolphin-257",
+  "canonical": "melonds-080",
+  "why": "same skipped load for a register that is only written"
+ },
+ {
+  "dup": "dolphin-003",
+  "canonical": "dolphin-070",
+  "why": "same dirty bit that skips unchanged write-backs"
+ },
+ {
+  "dup": "melonds-071",
+  "canonical": "melonds-093",
+  "why": "same register pool widened with caller-saved registers"
+ },
+ {
+  "dup": "melonds-064",
+  "canonical": "melonds-086",
+  "why": "same address decode done at compile time for constant addresses"
+ },
+ {
+  "dup": "dolphin-147",
+  "canonical": "dolphin-334",
+  "why": "same visitor over constant, direct and complex handler kinds"
+ },
+ {
+  "dup": "dolphin-191",
+  "canonical": "dolphin-157",
+  "why": "same assumption on a config value with an entry guard and recompile"
+ },
+ {
+  "dup": "melonds-060",
+  "canonical": "melonds-082",
+  "why": "same static cycle costs summed into one update per block"
+ },
+ {
+  "dup": "melonds-083",
+  "canonical": "melonds-061",
+  "why": "same blocks grown past static branches with side exits"
+ },
+ {
+  "dup": "melonds-162",
+  "canonical": "melonds-061",
+  "why": "same blocks grown past static branches with side exits"
+ },
+ {
+  "dup": "dolphin-076",
+  "canonical": "melonds-061",
+  "why": "same blocks grown past static branches with side exits"
+ },
+ {
+  "dup": "melonds-074",
+  "canonical": "melonds-094",
+  "why": "same native versions for operations that fell back to the interpreter"
+ },
+ {
+  "dup": "duckstation-058",
+  "canonical": "melonds-094",
+  "why": "same native versions for operations that fell back to the interpreter"
+ },
+ {
+  "dup": "duckstation-131",
+  "canonical": "duckstation-335",
+  "why": "same page protection with fallback to source checks on hot pages"
+ },
+ {
+  "dup": "pcsx2-286",
+  "canonical": "duckstation-335",
+  "why": "same page protection with fallback to source checks on hot pages"
+ },
+ {
+  "dup": "duckstation-054",
+  "canonical": "duckstation-338",
+  "why": "same code buffer placed inside the program image"
+ },
+ {
+  "dup": "dolphin-246",
+  "canonical": "dolphin-201",
+  "why": "same choice of the shortest equivalent encoding"
+ },
+ {
+  "dup": "pcsx2-008",
+  "canonical": "dolphin-201",
+  "why": "same choice of the shortest equivalent encoding"
+ },
+ {
+  "dup": "pcsx2-071",
+  "canonical": "dolphin-161",
+  "why": "same generated converter per format, cached by descriptor"
+ },
+ {
+  "dup": "pcsx2-292",
+  "canonical": "pcsx2-001",
+  "why": "same generated loop per packed state key"
+ },
+ {
+  "dup": "flycast-136",
+  "canonical": "flycast-063",
+  "why": "same compilation of a small fixed program to straight-line code"
+ },
+ {
+  "dup": "flycast-158",
+  "canonical": "flycast-063",
+  "why": "same compilation of a small fixed program to straight-line code"
+ },
+ {
+  "dup": "dolphin-012",
+  "canonical": "pcsx2-064",
+  "why": "same translation cache sized to the working set"
+ },
+ {
+  "dup": "pcsx2-256",
+  "canonical": "ppsspp-035",
+  "why": "same removal of irrelevant fields from the cache key"
+ },
+ {
+  "dup": "dolphin-199",
+  "canonical": "dolphin-069",
+  "why": "same inlining of a short helper into generated code"
+ },
+ {
+  "dup": "duckstation-023",
+  "canonical": "pcsx2-058",
+  "why": "same inline common case with a call only for special cases"
+ },
+ {
+  "dup": "melonds-095",
+  "canonical": "dolphin-011",
+  "why": "same emit-time removal of redundant moves"
+ },
+ {
+  "dup": "pcsx2-192",
+  "canonical": "melonds-119",
+  "why": "same registration of generated code with the profiler"
+ },
+ {
+  "dup": "ares-133",
+  "canonical": "dolphin-122",
+  "why": "same breakpoint cost only at addresses that have one"
+ },
+ {
+  "dup": "duckstation-191",
+  "canonical": "duckstation-156",
+  "why": "same source compiled per ISA, chosen at startup"
+ },
+ {
+  "dup": "pcsx2-294",
+  "canonical": "duckstation-156",
+  "why": "same source compiled per ISA, chosen at startup"
+ },
+ {
+  "dup": "melonds-123",
+  "canonical": "mgba-142",
+  "why": "same bit intrinsic in place of a bit loop"
+ },
+ {
+  "dup": "mgba-184",
+  "canonical": "mgba-142",
+  "why": "same bit intrinsic in place of a bit loop"
+ },
+ {
+  "dup": "duckstation-034",
+  "canonical": "mgba-142",
+  "why": "same bit intrinsic in place of a bit loop"
+ },
+ {
+  "dup": "snes9x-076",
+  "canonical": "duckstation-117",
+  "why": "same sleep until just before the deadline, then spin"
+ },
+ {
+  "dup": "duckstation-056",
+  "canonical": "dolphin-094",
+  "why": "same costly exactness made opt-in"
+ },
+ {
+  "dup": "duckstation-270",
+  "canonical": "haproxy-175",
+  "why": "same level test before log arguments are evaluated"
+ },
+ {
+  "dup": "pcsx2-078",
+  "canonical": "haproxy-175",
+  "why": "same level test before log arguments are evaluated"
+ },
+ {
+  "dup": "mgba-050",
+  "canonical": "snes9x-040",
+  "why": "same link-time optimisation across modules"
+ },
+ {
+  "dup": "mesen2-021",
+  "canonical": "dolphin-044",
+  "why": "same debug-only guard around development checks"
+ },
+ {
+  "dup": "mesen2-061",
+  "canonical": "dolphin-044",
+  "why": "same debug-only guard around development checks"
+ },
+ {
+  "dup": "melonds-037",
+  "canonical": "dolphin-044",
+  "why": "same debug-only guard around development checks"
+ },
+ {
+  "dup": "pcsx2-026",
+  "canonical": "dolphin-044",
+  "why": "same debug-only guard around development checks"
+ },
+ {
+  "dup": "melonds-038",
+  "canonical": "mesen2-051",
+  "why": "same move of rare code into a separate non-inlined function"
+ },
+ {
+  "dup": "mgba-110",
+  "canonical": "mesen2-051",
+  "why": "same move of rare code into a separate non-inlined function"
+ },
+ {
+  "dup": "mesen2-016",
+  "canonical": "mesen2-157",
+  "why": "same static polymorphism in place of a virtual call"
+ },
+ {
+  "dup": "mgba-218",
+  "canonical": "duckstation-226",
+  "why": "same restrict qualifier on buffers"
+ },
+ {
+  "dup": "ppsspp-245",
+  "canonical": "dolphin-163",
+  "why": "same local copy of a member inside the loop, written back once"
+ },
+ {
+  "dup": "mgba-087",
+  "canonical": "mesen2-006",
+  "why": "same hoisting of loop-invariant values before the element loop"
+ },
+ {
+  "dup": "snes9x-100",
+  "canonical": "melonds-003",
+  "why": "same generated handler per operand variant"
+ },
+ {
+  "dup": "dolphin-090",
+  "canonical": "duckstation-028",
+  "why": "same forced inlining of tiny hot helpers"
+ },
+ {
+  "dup": "snes9x-037",
+  "canonical": "duckstation-028",
+  "why": "same forced inlining of tiny hot helpers"
+ },
+ {
+  "dup": "snes9x-005",
+  "canonical": "duckstation-028",
+  "why": "same forced inlining of tiny hot helpers"
+ },
+ {
+  "dup": "mesen2-017",
+  "canonical": "duckstation-028",
+  "why": "same forced inlining of tiny hot helpers"
+ },
+ {
+  "dup": "duckstation-282",
+  "canonical": "duckstation-067",
+  "why": "same forced inlining of leaf helpers with cold code kept out"
+ },
+ {
+  "dup": "ppsspp-191",
+  "canonical": "ppsspp-145",
+  "why": "same move of small hot functions into the header"
+ },
+ {
+  "dup": "ppsspp-244",
+  "canonical": "ppsspp-145",
+  "why": "same move of small hot functions into the header"
+ },
+ {
+  "dup": "mesen2-124",
+  "canonical": "ppsspp-145",
+  "why": "same move of small hot functions into the header"
+ },
+ {
+  "dup": "mesen2-044",
+  "canonical": "mesen2-007",
+  "why": "same loop-invariant flags made template parameters, dispatched once"
+ },
+ {
+  "dup": "pcsx2-056",
+  "canonical": "mesen2-007",
+  "why": "same loop-invariant flags made template parameters, dispatched once"
+ },
+ {
+  "dup": "pcsx2-104",
+  "canonical": "mesen2-007",
+  "why": "same loop-invariant flags made template parameters, dispatched once"
+ },
+ {
+  "dup": "ppsspp-102",
+  "canonical": "mesen2-007",
+  "why": "same loop-invariant flags made template parameters, dispatched once"
+ },
+ {
+  "dup": "duckstation-031",
+  "canonical": "mesen2-007",
+  "why": "same loop-invariant flags made template parameters, dispatched once"
+ },
+ {
+  "dup": "melonds-171",
+  "canonical": "mesen2-007",
+  "why": "same loop-invariant flags made template parameters, dispatched once"
+ },
+ {
+  "dup": "melonds-122",
+  "canonical": "mesen2-007",
+  "why": "same loop-invariant flags made template parameters, dispatched once"
+ },
+ {
+  "dup": "melonds-014",
+  "canonical": "mesen2-007",
+  "why": "same loop-invariant flags made template parameters, dispatched once"
+ },
+ {
+  "dup": "duckstation-280",
+  "canonical": "melonds-076",
+  "why": "same caller-known parameter made a template parameter"
+ },
+ {
+  "dup": "mesen2-122",
+  "canonical": "melonds-076",
+  "why": "same caller-known parameter made a template parameter"
+ },
+ {
+  "dup": "mesen2-151",
+  "canonical": "duckstation-341",
+  "why": "same table of instantiations indexed by the mode bits"
+ },
+ {
+  "dup": "snes9x-036",
+  "canonical": "snes9x-124",
+  "why": "same kernels built from static policy templates"
+ },
+ {
+  "dup": "snes9x-035",
+  "canonical": "snes9x-011",
+  "why": "same pixel format fixed at compile time"
+ },
+ {
+  "dup": "snes9x-133",
+  "canonical": "snes9x-011",
+  "why": "same pixel format fixed at compile time"
+ },
+ {
+  "dup": "sqlite-132",
+  "canonical": "sqlite-023",
+  "why": "same coroutine producer instead of a temporary table"
+ },
+ {
+  "dup": "sqlite-036",
+  "canonical": "duckdb-025",
+  "why": "same reading and carrying of only the referenced columns"
+ },
+ {
+  "dup": "nginx-145",
+  "canonical": "redis-189",
+  "why": "same rule: measure each optimisation and revert the losers"
+ },
+ {
+  "dup": "sqlite-184",
+  "canonical": "redis-189",
+  "why": "same rule: measure each optimisation and revert the losers"
+ },
+ {
+  "dup": "duckdb-152",
+  "canonical": "rocksdb-184",
+  "why": "same tracking and bisecting of performance regressions"
+ },
+ {
+  "dup": "rocksdb-181",
+  "canonical": "duckdb-150",
+  "why": "same profile-first rule with a tool matched to the resource"
+ },
+ {
+  "dup": "sqlite-186",
+  "canonical": "haproxy-178",
+  "why": "same constants chosen by benchmark sweep and revisited later"
+ }
+]

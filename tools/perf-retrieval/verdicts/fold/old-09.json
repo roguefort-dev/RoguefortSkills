@@ -1,0 +1,177 @@
+[
+ {
+  "dup": "dolphin-019",
+  "canonical": "dolphin-123",
+  "why": "same shadow copy of last-set state, skipping calls that change nothing"
+ },
+ {
+  "dup": "duckstation-004",
+  "canonical": "dolphin-123",
+  "why": "same shadow copy of last-set state, skipping calls that change nothing"
+ },
+ {
+  "dup": "duckstation-163",
+  "canonical": "dolphin-123",
+  "why": "same shadow copy of last-set state, skipping calls that change nothing"
+ },
+ {
+  "dup": "pcsx2-119",
+  "canonical": "dolphin-123",
+  "why": "same shadow copy of last-set state, skipping calls that change nothing"
+ },
+ {
+  "dup": "pcsx2-275",
+  "canonical": "dolphin-123",
+  "why": "same shadow copy of last-set state, skipping calls that change nothing"
+ },
+ {
+  "dup": "ppsspp-001",
+  "canonical": "dolphin-123",
+  "why": "same shadow copy of last-set state, skipping calls that change nothing"
+ },
+ {
+  "dup": "ppsspp-093",
+  "canonical": "dolphin-123",
+  "why": "same shadow copy of last-set state, skipping calls that change nothing"
+ },
+ {
+  "dup": "ppsspp-161",
+  "canonical": "dolphin-123",
+  "why": "same shadow copy of last-set state, skipping calls that change nothing"
+ },
+ {
+  "dup": "ppsspp-200",
+  "canonical": "dolphin-123",
+  "why": "same shadow copy of last-set state, skipping calls that change nothing"
+ },
+ {
+  "dup": "duckstation-005",
+  "canonical": "dolphin-174",
+  "why": "same constant struct mirrored on the CPU, uploaded whole only when dirty"
+ },
+ {
+  "dup": "mgba-155",
+  "canonical": "mgba-122",
+  "why": "same per-row parameter array indexed in the shader, so edits do not flush"
+ },
+ {
+  "dup": "duckstation-168",
+  "canonical": "pcsx2-124",
+  "why": "same unique vertices plus indices instead of duplicated triangle corners"
+ },
+ {
+  "dup": "dolphin-272",
+  "canonical": "pcsx2-226",
+  "why": "same on-disk cache of driver-compiled binaries, looked up by key"
+ },
+ {
+  "dup": "dolphin-338",
+  "canonical": "dolphin-217",
+  "why": "same background compile with a generic variant drawn until it is ready"
+ },
+ {
+  "dup": "duckstation-205",
+  "canonical": "duckstation-171",
+  "why": "same skipping of impossible shader combinations at compile time"
+ },
+ {
+  "dup": "ppsspp-032",
+  "canonical": "dolphin-128",
+  "why": "same ring of several stream buffers to avoid overwriting one in use"
+ },
+ {
+  "dup": "duckstation-211",
+  "canonical": "dolphin-110",
+  "why": "same switchable upload strategy chosen by driver speed"
+ },
+ {
+  "dup": "pcsx2-121",
+  "canonical": "dolphin-110",
+  "why": "same switchable upload strategy chosen by driver speed"
+ },
+ {
+  "dup": "duckstation-073",
+  "canonical": "duckstation-009",
+  "why": "same GPU pass that packs pixels into the compact format before readback"
+ },
+ {
+  "dup": "duckstation-110",
+  "canonical": "ppsspp-031",
+  "why": "same discard of old target contents so tiles are not loaded"
+ },
+ {
+  "dup": "mgba-158",
+  "canonical": "duckstation-108",
+  "why": "same clear command in place of a constant-colour draw"
+ },
+ {
+  "dup": "pcsx2-122",
+  "canonical": "duckstation-077",
+  "why": "same fixed-size immutable texture storage validated once"
+ },
+ {
+  "dup": "duckstation-113",
+  "canonical": "dolphin-022",
+  "why": "same in-place update while size and format match, recreate otherwise"
+ },
+ {
+  "dup": "dolphin-085",
+  "canonical": "dolphin-139",
+  "why": "same dual-source output replacing the second alpha pass"
+ },
+ {
+  "dup": "ppsspp-262",
+  "canonical": "duckstation-072",
+  "why": "same shader variants generated without inactive features and their inputs"
+ },
+ {
+  "dup": "snes9x-086",
+  "canonical": "mesen2-038",
+  "why": "same surface allocated in the backend's native pixel format"
+ },
+ {
+  "dup": "mesen2-149",
+  "canonical": "melonds-108",
+  "why": "same fixed-point weight table indexed by the quantised fraction"
+ },
+ {
+  "dup": "snes9x-147",
+  "canonical": "pcsx2-031",
+  "why": "same row and column address tables for a tiled layout"
+ },
+ {
+  "dup": "mgba-229",
+  "canonical": "mgba-016",
+  "why": "same palette kept in output colours, rebuilt when an entry or brightness is written"
+ },
+ {
+  "dup": "snes9x-132",
+  "canonical": "mgba-016",
+  "why": "same palette kept in output colours, rebuilt when an entry or brightness is written"
+ },
+ {
+  "dup": "snes9x-012",
+  "canonical": "duckstation-200",
+  "why": "same choice of a pixel format the consumer accepts, so no conversion runs"
+ },
+ {
+  "dup": "duckstation-193",
+  "canonical": "pcsx2-045",
+  "why": "same lane-wise shift, mask and OR on whole vectors of packed pixels"
+ },
+ {
+  "dup": "mgba-043",
+  "canonical": "ppsspp-086",
+  "why": "same test for identity parameters, then the trivial path"
+ },
+ {
+  "dup": "pcsx2-153",
+  "canonical": "ppsspp-086",
+  "why": "same test for identity parameters, then the trivial path"
+ },
+ {
+  "dup": "ppsspp-263",
+  "canonical": "mgba-146",
+  "why": "same accumulation of unscaled terms, with one multiply after the loop"
+ }
+]

@@ -1,4 +1,4 @@
-# Lens: caching (230 techniques)
+# Lens: caching (235 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -163,6 +163,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-111 | Replace a pure function over a small domain with a precomputed table | If a hot loop evaluates a pure function over a small discrete domain, compute all values once into a table and replace the computation with a load. (also: jemalloc, simdjson, zstd, Netty)
 - redis-112 | Bound any cache keyed by client-controlled content | A cache whose keys come from clients (script bodies, query texts) must have a size cap and an eviction order, with explicitly pinned entries exempt; use an intrusive list node next to the entry for O(1)…
 - redis-113 | Let clients cache reads, and push one-shot invalidations from the server | Clients keep a local copy of data they read; the server remembers who read which key and sends an invalidation on write.
+- ripgrep-025 | Spend a larger, bounded budget on full tables for hot automata | Give a table-driven engine enough memory to build its complete table for moderately sized inputs, or enough cache for lazily built states.
+- ripgrep-026 | Keep the attributes that enumeration already returned | When an enumeration interface delivers metadata along with names, store it on the item instead of querying it again later.
+- ripgrep-027 | Summarise a chain of ancestors in one inherited flag | When each query walks a hierarchy that usually holds nothing relevant, compute at node creation whether any ancestor contributes, and skip the walk and its preparation if none does.
+- ripgrep-028 | Key a cache on raw bytes and look up the immediate parent first | If keys are stored in one canonical spelling, hash their bytes directly rather than through a normalising hash.
+- ripgrep-029 | Hold cache entries weakly when they can point back to the cache | If cached objects own a reference to the cache that stores them, let the cache store weak references and rebuild on a dead entry.
 - rocksdb-088 | Compute derived values when their inputs change, not on every read | If a value depends only on state that changes rarely, compute it at change time (construction, version install, insert) and store it. (also: Envoy, H2O, Netty, FFmpeg, SQLite, ares, melonDS, Aeron)
 - rocksdb-089 | Build expensive derived structures once per immutable object | When every read needs the same transformation of data that doesn't change (a sorted list, a fragmented interval list, a resolved metadata location, a hash index), build it once when the object is opened or…
 - rocksdb-090 | Cache the ready-to-use form, not just the raw bytes | Store decoded or "digested" objects (a parsed filter reader, a prepared compression dictionary, decoded entries) in the cache entry itself, as self-contained data with no back-pointers, so a hit needs no… (also: Pebble)

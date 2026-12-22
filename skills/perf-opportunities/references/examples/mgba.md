@@ -1,7 +1,29 @@
-# Before/after examples for mgba cards (13 cards)
+# Before/after examples for mgba cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
+
+## mgba-016 — Transform at write time, not read time
+
+### Generic form
+Before:
+```text
+write_palette(i, c): palette[i] = c
+draw():
+    for p in pixels: out[p] = to_host(brighten(palette[index[p]], level))
+```
+After:
+```text
+write_palette(i, c):
+    palette[i] = c
+    ready[i] = to_host(brighten(c, level))
+write_level(l):
+    level = l
+    for i in palette: ready[i] = to_host(brighten(palette[i], l))
+draw():
+    for p in pixels: out[p] = ready[index[p]]
+// loses when entries are written more often than they are read
+```
 
 ## mgba-019 — Step linear functions by their delta (strength reduction)
 
@@ -157,6 +179,20 @@ for k in first..last:       # empty when first >= last
     use(k, x0 + k*a)        # no range test left
 ```
 
+## mgba-090 — Write overflow checks in a form the compiler maps to the carry flag
+
+### Generic form
+Before:
+```text
+sum = a + b                              // unsigned, wraps
+carry = (a >> 31) + (b >> 31) > (sum >> 31)
+```
+After:
+```text
+carry = MAX_U32 - a < b                  // compiles to the carry flag
+// for add with carry-in, handle the extra 1 separately
+```
+
 ## mgba-106 — Reset state without reallocating resources that are still valid
 
 ### liquid-dsp fa4b0e033 2011-10-06 · `src/filter/src/resamp2.c` · `RESAMP2(_recreate)`
@@ -211,6 +247,59 @@ once: for c in 0..16, f in 0..16: if eval(c, f): T[c] |= 1 << f
 ok = (T[cond] >> flags) & 1      // flags = NZCV as 4-bit index
 ```
 
+## mgba-142 — Use bit intrinsics instead of bit loops
+
+### Generic form
+Before:
+```text
+n = 0
+while n < 32 and top bit of (x << n) is 0: n += 1     // count leading zeros
+```
+After:
+```text
+n = count_leading_zeros(x)               // one instruction; 32 when x is 0
+// likewise population_count, count_trailing_zeros and byte_swap
+// compilers already recognise the x &= x - 1 counting loop, but not this one
+```
+
+### Opus a16cef62 2013-05-19 · `silk/macros.h` · `silk_CLZ16`
+Signal: a function that counts leading zero bits with nested if-tests on nibble and bit masks.
+Source: https://github.com/xiph/opus/commit/a16cef62 (BSD-3-Clause)
+Before:
+```c
+static inline opus_int32 silk_CLZ16(opus_int16 in16)
+{
+    opus_int32 out32 = 0;
+    if( in16 == 0 ) return 16;
+    if( in16 & 0xFF00 ) {
+        if( in16 & 0xF000 ) { in16 >>= 12; }
+        else { out32 += 4; in16 >>= 8; }
+    } else {
+        if( in16 & 0xFFF0 ) { out32 += 8; in16 >>= 4; }
+        else { out32 += 12; }
+    }
+    if( in16 & 0xC ) {
+        if( in16 & 0x8 ) return out32 + 0;
+        else return out32 + 1;
+    } else {
+        if( in16 & 0xE ) return out32 + 2;
+        else return out32 + 3;
+    }
+}
+```
+After:
+```c
+#include "ecintrin.h"   /* EC_ILOG uses __builtin_clz where available */
+static inline opus_int32 silk_CLZ16(opus_int16 in16)
+{
+    return 32 - EC_ILOG(in16<<16|0x8000);
+}
+static inline opus_int32 silk_CLZ32(opus_int32 in32)
+{
+    return in32 ? 32 - EC_ILOG(in32) : 0;
+}
+```
+
 ## mgba-143 — Prefer compiler intrinsics to inline assembly
 
 ### Opus 1dc14e90 2025-08-17 · `celt/mips/kiss_fft_mipsr1.h` · `C_MUL_fun`
@@ -241,6 +330,27 @@ static inline kiss_fft_cpx C_MUL_fun(kiss_fft_cpx a, kiss_twiddle_cpx b) {
     m.i = __builtin_mips_extr_w(acc2, 15);
     return m;
 }
+```
+
+## mgba-146 — Accumulate raw counts in the loop and scale once at the end
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    lfsr = step(lfsr)
+    sum += (lfsr and 1) ? volume : 0
+    count += 1
+```
+After:
+```text
+high = 0
+for i in 0..n:
+    lfsr = step(lfsr)
+    high += lfsr and 1
+sum += high * volume                           // volume is constant inside the batch
+count += n
+// a compiler often finds the same form by itself; measured gain only for short batches
 ```
 
 ## mgba-157 — Divide by multiplying with a reciprocal, then shift

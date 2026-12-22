@@ -1,4 +1,4 @@
-# Lens: allocation (401 techniques)
+# Lens: allocation (405 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -188,7 +188,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-106 | Reset state without reallocating resources that are still valid | Keep "reset" separate from "teardown and reinit". (also: liquid-dsp)
 - mgba-116 | Allocate once at init, clear on reset, and combine allocations with the same lifetime | Move allocation out of reset and reuse paths: clear the memory instead of freeing and remapping it.
 - mgba-117 | Skip copy-on-write when you already own the buffer | Copy-on-write protects data that is shared or mapped from a file.
-- mgba-128 | Size buffers to the actual data and copy only the live region | Copying a buffer's full capacity instead of its used length wastes bandwidth in proportion to the gap.
+- mgba-128 | Size buffers to the actual data and copy only the live region | Copying a buffer's full capacity instead of its used length wastes bandwidth in proportion to the gap. (also: ripgrep)
 - mgba-153 | Clear in bulk, then set the exceptions | One wide clear, which compiles to vector stores, followed by the few non-zero assignments is smaller and faster than resetting each field individually.
 - mgba-154 | Let the consumer derive data it can compute itself | Don't build and ship data structures to a consumer that could compute them, particularly across a thread or process boundary where the copy also has to be marshalled.
 - mgba-163 | A small recycled pool where the newest value wins | For streams where only the latest value matters, keep a fixed pool of preallocated buffers.
@@ -303,7 +303,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-084 | Keep and reuse per-call scratch objects, buffers and nodes instead of allocating each time | Allocate hot-path temporaries (argv arrays, key buffers, fake clients, list nodes, command objects) once, clear and refill them on each use, grow only when needed, and release them when the owner goes idle. (also: Aeron, Netty)
 - redis-085 | Pre-size hash tables and pick the final representation when the size is known | If the final element count is known (loading, converting, bulk insert, copy), allocate the right bucket count once; if that count already exceeds the compact-encoding threshold, build the scalable structure…
 - redis-086 | Size byte buffers right the first time: good first guess, exact length, reserve then shrink | Avoid both retry-with-doubling formatting and append-grow loops: estimate a good initial size, use the formatter's returned length to grow exactly once, reserve predictable capacity up front, allocate exactly…
-- redis-087 | Transfer ownership of buffers instead of copying, and use data in place on the common path | When the producer no longer needs a buffer, hand the pointer to the consumer; when data already sits in a usable buffer, parse or store it there instead of copying into a new allocation. (also: curl, Seastar, Tokio, Mesen2)
+- redis-087 | Transfer ownership of buffers instead of copying, and use data in place on the common path | When the producer no longer needs a buffer, hand the pointer to the consumer; when data already sits in a usable buffer, parse or store it there instead of copying into a new allocation. (also: curl, Seastar, Tokio, Mesen2, memchr)
 - redis-088 | Build output directly in its destination; construct the final object instead of replacing a default | Emit straight into each consumer's output buffer instead of building temporary objects and copying them; build the payload first and wrap it, instead of creating a default object and swapping its internals.
 - redis-089 | Borrow, don't materialize: zero-allocation iterators and stack wrappers over existing bytes | Iterators and helper APIs should return a pointer and length into the underlying buffer (or the raw integer plus an encoding tag); when an API needs an object wrapper only for the duration of a call, build… (also: Kafka, Pebble)
 - redis-090 | Update in place when the value is uniquely owned or keeps its encoded size | If a refcounted value has a single owner, mutate it instead of allocating a replacement; if a replacement in a packed array encodes to the same byte length, overwrite the bytes instead of delete+insert. (also: memcached, PostgreSQL, FFmpeg)
@@ -318,6 +318,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-100 | Pass the size when freeing (sized deallocation) | If the caller already knows an allocation's size, use a sized free so the allocator skips looking up the size class. (also: jemalloc, Seastar)
 - redis-101 | Defragment a long-lived heap by relocating objects from sparse allocator runs | The application knows every pointer it owns: ask the allocator, per pointer, whether its slab is less utilized than average, and if so reallocate it elsewhere (bypassing the thread cache), copy, and patch the…
 - redis-102 | Move allocator housekeeping off the request path | Let a background thread return freed memory to the OS, and make stats readers non-blocking so introspection never waits on allocator locks.
+- ripgrep-041 | Reserve the final size, plus one, before reading a file of known length | If the total size is available from metadata, allocate once before reading.
+- ripgrep-042 | Append into the destination and copy only the slice you keep | Helpers that return small new strings, or clone a whole value to trim it, allocate for nothing.
+- ripgrep-043 | Make the empty instance free to build and free to query | If most instances of a structure turn out empty, give them a constant representation with no heap parts, and return early from every query.
+- ripgrep-044 | Swap the allocator only on platforms where the default is slow | The system allocator differs by C library.
 - rocksdb-073 | Keep the common small case on the stack or inline | Give objects that are usually small a fixed inline buffer (on the stack or inside the owner) and fall back to the heap only when they overflow it. (also: curl)
 - rocksdb-074 | Reuse containers and scratch objects across calls instead of rebuilding them | Keep a container, buffer or helper object as a long-lived member, clear it (keeping capacity) between uses, and swap instead of reallocating. (also: Pebble, Varnish, curl, Tokio, FFmpeg)
 - rocksdb-075 | Allocate same-lifetime objects from an arena and free them all at once | When many small objects die together (a memtable, an iterator tree, a request), carve them out of large blocks with a bump pointer and release the blocks in one go. (also: Envoy)

@@ -1,4 +1,4 @@
-# Lens: io (330 techniques)
+# Lens: io (335 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -84,7 +84,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-129 | Register interest once, then drain until the kernel says stop | Register a descriptor for readiness once, and on each wakeup read or write in a loop until the kernel reports it would block.
 - envoy-130 | Ask the kernel only for events you can act on | Keep kernel read interest in step with your ability to consume.
 - envoy-135 | Let the kernel spread and steer connections to workers | Give each worker its own `SO_REUSEPORT` socket so the kernel distributes accepts, and where possible steer each connection or packet in the kernel to the worker that should own it.
-- envoy-136 | Don't make per-operation system queries whose answer nobody uses | Expensive environment queries (interface enumeration, thread ids, address lookups) should run only when a configured feature consumes the result, and stable answers should be computed once.
+- envoy-136 | Don't make per-operation system queries whose answer nobody uses | Expensive environment queries (interface enumeration, thread ids, address lookups) should run only when a configured feature consumes the result, and stable answers should be computed once. (also: ripgrep)
 - envoy-137 | Peek once, share the bytes, and ask for only as many as needed | When several protocol sniffers inspect the start of a connection, do one non-consuming read into a shared buffer per readiness event, start with a small read size that grows only if needed, try reading…
 - envoy-138 | Use completion-based kernel interfaces to amortize submissions | With a submission/completion ring (io_uring), batch submissions made while processing completions into one submit, and use multishot operations with kernel-provided buffer rings so one request keeps…
 - envoy-140 | Take cached timestamps at the right point in the loop | If the event loop caches an approximate "now", refresh it after the poll returns and before events are dispatched, and stamp received packets after the read completes.
@@ -255,6 +255,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-158 | Move blocking filesystem calls off the latency-critical thread | Calls that may block in the kernel for a long time, such as closing the last descriptor of a deleted large file, `unlink`, `rename` over an existing file, or `fsync`, should run on a background thread. (also: Aeron, PostgreSQL)
 - redis-160 | Drop write-once file data from the OS page cache | Files written or read once (snapshots, log replays, backups) should not keep evicting useful cached pages.
 - redis-161 | Seed once from the OS, then generate randomness in user space | For identifiers that must be unique and unpredictable but are produced in bulk, read a seed from the kernel once and expand it with a hash or cipher in counter mode, instead of reading `/dev/urandom` per ID.
+- ripgrep-056 | Enlarge the read buffer until refill overhead stops mattering | Each refill costs a system call, a tail move and a restart of the scan.
+- ripgrep-057 | Buffer output in blocks unless a person is watching | Detect whether output goes to an interactive device.
+- ripgrep-058 | Drop the staging buffer when there is only one producer | Intermediate buffering exists to prevent interleaving.
+- ripgrep-059 | Resolve names lexically, once, and only if something consumes them | Making a path absolute can be string work on the current directory, whereas canonicalising consults the file system for every component.
+- ripgrep-060 | Read the directory once and answer existence checks from the listing | Before probing for several optional files in a directory you will enumerate anyway, enumerate first and test the names in memory.
 - rocksdb-138 | Submit every independent read before waiting on any of them | When one request needs several reads that don't depend on each other, issue them all at once (vectored, async or thread-pooled) and then wait. (also: Kafka)
 - rocksdb-139 | Suspend instead of block: keep many I/Os in flight per thread behind a synchronous-looking API | Turn each blocking read into a suspension point (coroutine, async task) backed by an async I/O engine.
 - rocksdb-140 | Sort pending reads by offset and merge neighbours into fewer, larger I/Os | Collect the reads you know you will need, sort them by position, and merge ranges that touch or nearly touch (up to a gap threshold). (also: DuckDB)

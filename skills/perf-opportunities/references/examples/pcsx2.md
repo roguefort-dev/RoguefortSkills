@@ -1,7 +1,30 @@
-# Before/after examples for pcsx2 cards (12 cards)
+# Before/after examples for pcsx2 cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
+
+## pcsx2-002 — Gate values with an AND mask instead of multiplying by 0 or 1
+
+### Generic form
+Before:
+```text
+// gate[v] is 0 or 1
+for each output sample:
+    dry = 0;  wet = 0
+    for v in voices:
+        dry += s[v] * dry_gate[v]
+        wet += s[v] * wet_gate[v]
+```
+After:
+```text
+// when a switch changes: mask[v] = on ? all ones (-1) : 0
+for each output sample:
+    dry = 0;  wet = 0
+    for v in voices:
+        dry += s[v] and dry_mask[v]
+        wet += s[v] and wet_mask[v]
+// gains where the vector set has no 32-bit multiply (plain x86-64); equal to the multiply with AVX2 or newer
+```
 
 ## pcsx2-014 — Store entries by value in a sorted array and binary-search it
 
@@ -17,6 +40,26 @@ After:
 sorted = array of records, stored by value in key order
 binary search:
     if sorted[mid].key < key: ...      // no pointer chase
+```
+
+## pcsx2-031 — Precompute offset tables for swizzled or tiled addressing
+
+### Generic form
+Before:
+```text
+for y in rows:
+    for x in columns:
+        out[y][x] = mem[spread_bits(x0 + x) or (spread_bits(y0 + y) << 1)]
+```
+After:
+```text
+// once per layout
+for x in 0..MAX: COL[x] = spread_bits(x)
+for y in 0..MAX: ROW[y] = spread_bits(y) << 1
+for y in rows:
+    base = ROW[y0 + y]
+    for x in columns: out[y][x] = mem[base + COL[x0 + x]]
+// works when the address splits into a row part plus a column part
 ```
 
 ## pcsx2-045 — Pack and unpack bitfields with lane-parallel shifts
@@ -68,6 +111,41 @@ if n_bytes < STREAM_LIMIT:             # small: keep it cached
 else:                                  # dst aligned to the vector
     for i in 0..n step W: stream_store(dst + i, compute(i))
     store_fence()                      # once, before hand-over
+```
+
+## pcsx2-089 — Precompute derived values at decode time
+
+### Generic form
+Before:
+```text
+for each packet:
+    count = ((header & 15) - 1 & 15) + 1                  // same header, many packets
+    special = number of 4-bit fields in header equal to 14
+    use(count, special)
+```
+After:
+```text
+// once, when the header arrives
+tag.count   = ((header & 15) - 1 & 15) + 1
+tag.special = number of 4-bit fields in header equal to 14
+for each packet: use(tag.count, tag.special)
+```
+
+## pcsx2-094 — Per-site cache for indirect jump targets
+
+### Generic form
+Before:
+```text
+target = hash_map.find(jump_address)       // each time an indirect jump runs
+```
+After:
+```text
+// one entry stored with each indirect jump
+if site.address != jump_address:
+    site.address = jump_address
+    site.target  = hash_map.find(jump_address)
+target = site.target
+// pays when a site mostly repeats its last target; reset it on invalidation
 ```
 
 ## pcsx2-099 — Precompute ownership instead of dividing per query
@@ -249,6 +327,29 @@ void celt_fir_c(const opus_val16 *x, const opus_val16 *num, opus_val16 *y,
 }
 ```
 
+## pcsx2-199 — Compute addresses incrementally, not through cached offset tables
+
+### Generic form
+Before:
+```text
+t = cached_tables[(base, format)]              // hash lookup for every rectangle
+for y in rows:
+    b = t.row[y0 + y]
+    for x in columns: out[y][x] = mem[b + t.col[x0 + x]]
+```
+After:
+```text
+MASK = bits of the address that hold x         // constant for a known format
+b = spread_bits(y0) << 1
+for y in rows:
+    a = spread_bits(x0)
+    for x in columns:
+        out[y][x] = mem[b or a]
+        a = (a - MASK) and MASK                // next x, carry skips the y bits
+    b = (b - (MASK << 1)) and (MASK << 1)
+// gains on small rectangles; on large ones the lookup is spread out and both are equal
+```
+
 ## pcsx2-200 — Skip the zero taps in polyphase filters
 
 ### Generic form
@@ -304,6 +405,47 @@ for i in 0..n:
     b = signed_min(b, HI)            # caps positives, negatives pass
     b = unsigned_min(b, LO)          # caps negatives, positives pass
     out[i] = bits_to_float(b)
+```
+
+## pcsx2-265 — Fill linear runs of a swizzled layout with a plain vector fill
+
+### Generic form
+Before:
+```text
+for y in 0..h:
+    for x in 0..w: mem[address(x, y)] = c
+```
+After:
+```text
+// 8x8 tiles, each 64 contiguous pixels, pitch tiles per row; the rectangle starts at a tile corner
+for ty in 0..h / 8:
+    fill mem[ty * pitch * 64 .. + (w / 8) * 64] with c      // order inside a tile is irrelevant
+for y in 0..h:                                              // ragged right and bottom edges
+    first = y < (h / 8) * 8 ? (w / 8) * 8 : 0
+    for x in first..w: mem[address(x, y)] = c
+```
+
+## pcsx2-278 — Lay out filter coefficients for SIMD multiply-add
+
+### Generic form
+Before:
+```text
+for each output sample:
+    i = pos >> 8;  f = pos and 255
+    out = (T[255-f] * s[i]   >> 15) + (T[511-f] * s[i+1] >> 15)      // four scattered loads
+        + (T[256+f] * s[i+2] >> 15) + (T[f]     * s[i+3] >> 15)
+    pos += step
+```
+After:
+```text
+// once: the four taps of a phase side by side, 16-bit
+for f in 0..256: R[f] = [T[255-f], T[511-f], T[256+f], T[f]]
+for each output sample:
+    i = pos >> 8
+    p = 4 lanes of s[i .. i+4] * R[pos and 255] >> 15                // two 8-byte loads
+    out = sum of the lanes of p
+    pos += step
+// no table value may be -32768, so each product fits 16 bits after the shift
 ```
 
 ## pcsx2-290 — Use a single-producer ring with indices on separate cache lines

@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (4 cards)
+# Before/after examples for kafka cards (5 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -71,4 +71,22 @@ while read_at(p, header) returns a full header:
     if check(header) says found: stop
     p += HEADER + header.length                      // jump over the body
 // pays when bodies are large; for bodies of a few KB or less read big chunks
+```
+
+## kafka-171 — Keep log calls out of per-item loops: demote, hoist, log on transitions only
+
+### Generic form
+Before:
+```text
+for item in items:
+    process(item)
+    if trace_enabled(): trace(item)      // checked per item
+```
+After:
+```text
+if trace_enabled():                      // checked once per batch
+    for item in items: process(item);  trace(item)
+else:
+    for item in items: process(item)
+// gain is large only when the level check itself is slow
 ```

@@ -1,7 +1,72 @@
-# Before/after examples for flycast cards (2 cards)
+# Before/after examples for flycast cards (7 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
+
+## flycast-017 — Pre-bind operands into closure arrays when you can't generate code
+
+### Generic form
+Before:
+```text
+for word in program:                         // same words decoded on every run
+    (op, kind, dst, a, b, imm) = decode(word)     // nested opcode and operand tests
+    execute(op, kind, dst, a, b, imm)
+```
+After:
+```text
+// once per block
+steps = [ { fn: HANDLER[op][kind], dst, a, b, imm } for word in program,
+          with (op, kind, dst, a, b, imm) = decode(word) ]
+// every run
+for s in steps:
+    s.fn(state, s)
+// drop the steps when the source words are overwritten
+// a block that runs only once or twice, or words that decode with a few shifts, gain nothing
+```
+
+## flycast-027 — Rasterize in blocks with trivial accept and reject
+
+### Generic form
+Before:
+```text
+for y in box rows:
+    for x in box columns:
+        if e0(x,y) >= 0 and e1(x,y) >= 0 and e2(x,y) >= 0: shade(x, y)
+```
+After:
+```text
+for each 8x8 block (bx, by) that touches the box:
+    for i in 0..3: e[i] = edge i at the block corner
+    if any e[i] + highest_change[i] < 0: continue        // all outside one edge
+    if all e[i] + lowest_change[i] >= 0:
+        shade the 64 pixels, no tests
+    else:
+        for y, x in block: step e by its increments; shade if (e0 or e1 or e2) >= 0
+// highest_change[i] = 7 * (max(a[i],0) + max(b[i],0)); lowest uses min
+// the target must be padded to whole blocks;  slower than single pixels for tiny triangles
+// use the full box of the triangle: if the box is clipped, also mask the lanes outside it
+```
+
+## flycast-031 — Pre-expand data into the layout the inner loop consumes
+
+### Generic form
+Before:
+```text
+sample(u, v):
+    x1 = (x + 1) mod W;  y1 = (y + 1) mod H
+    q = decode(tex[y][x]), decode(tex[y][x1]), decode(tex[y1][x]), decode(tex[y1][x1])
+    return blend(q, fraction(u), fraction(v))
+```
+After:
+```text
+// once per texture upload: 16 aligned bytes per texel
+for y in 0..H: for x in 0..W:
+    quad[y][x] = decode(tex[y][x]),  decode(tex[y][x1]),
+                 decode(tex[y1][x]), decode(tex[y1][x1])        // x1, y1 wrap around
+sample(u, v):
+    return blend(quad[y][x], fraction(u), fraction(v))          // one load
+// 8 times the memory of a 16-bit texture: random access into a large one can lose the gain
+```
 
 ## flycast-077 — Split data-parallel image work statically across cores
 
@@ -36,4 +101,41 @@ for x0 in steps of BLOCK over 0..width:
         for x in x0 .. min(x0 + BLOCK, width):
             out[y][x] = f(in[y-1][x], in[y][x], in[y+1][x])
 // neighbouring rows of the block stay cached
+```
+
+## flycast-165 — Specialize on access width with templates, not a runtime size argument
+
+### Generic form
+Before:
+```text
+read(address, size):
+    match size: 1 -> load byte,  2 -> load 16 bits,  4 -> load 32 bits
+v = read(a, 4)
+```
+After:
+```text
+read<T>(address) -> T:                   // width known at compile time
+    return load T at address
+v = read<u32>(a)
+```
+
+## flycast-215 — Specialise the parser per record type and continue through a function pointer
+
+### Generic form
+Before:
+```text
+for v in vertices:
+    if format.uv == U8:  ...  elif format.uv == U16: ...       // same answers every time
+    if format.color == PACKED16: ...  elif ...
+    if format.pos == I16: ...  else ...
+```
+After:
+```text
+parse<UV, COLOR, POS>(src, vertices):    // one copy per format
+    for v in vertices:
+        read UV at a fixed offset with a fixed type
+        read COLOR ...
+        read POS ...
+// once per batch
+PARSERS[format.uv][format.color][format.pos](src, vertices)
 ```

@@ -1,11 +1,11 @@
-# Lens: query-planning (61 techniques)
+# Lens: query-planning (60 techniques)
 
 Cost-based choice of execution strategy, predicate handling, plan rewrites.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - duckdb-024 | Push filters as close to the data as possible, and derive new ones | Move predicates through joins, aggregates, DISTINCT, set operations, unnest and windows down to the scan.
-- duckdb-025 | Read and carry only the columns that are still needed | Remove unreferenced columns at the scan, and drop columns from intermediates as soon as no later operator uses them.
+- duckdb-025 | Read and carry only the columns that are still needed | Remove unreferenced columns at the scan, and drop columns from intermediates as soon as no later operator uses them. (also: SQLite)
 - duckdb-026 | Keep per-block min/max summaries and skip blocks that cannot match | Record cheap statistics (min, max, null and all-null information) per file, row group, segment and page.
 - duckdb-027 | Rewrite predicates into forms that block-skipping can use | Turn predicates that statistics cannot check (IN-lists, ORs, inequalities, functions of columns) into conservative range or set filters on bare columns.
 - duckdb-028 | Order joins by cost with exact search, bounded by a budget | Enumerate join orders with dynamic programming over connected subgraphs (DPccp/DPhyp), each pair exactly once.
@@ -61,7 +61,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-033 | Put a Bloom filter in front of expensive probes, but only where it can pay | While building one side of a join or IN set, also fill a small bit array of key hashes.
 - sqlite-034 | Seek over runs of uninteresting rows instead of stepping through them | When the leading index column has few distinct values, iterate those values and seek each one (skip-scan).
 - sqlite-035 | Answer OR with a union of index lookups | When each term of an OR can use some index, look up each term separately and merge the row IDs, with deduplication, instead of scanning the whole table.
-- sqlite-036 | Produce only the columns someone reads | Track, with a bitmask, which fields each consumer references.
 - sqlite-037 | Do modifications in one pass and never repeat a seek | When a statement can touch at most one row, or no trigger or constraint needs a stable snapshot, modify rows in the same pass that finds them instead of collecting IDs first.
 - sqlite-038 | Specialize plans on bound values, and re-plan only when the value class changes | When a parameter's value changes the best plan (a LIKE prefix, a LIMIT, a range bound), read the bound value during planning and record a dependency.
 - sqlite-039 | Build persistent access paths for the query shapes you expect | Give the planner structures that match frequent query shapes: indexes on prefixes for prefix search, partial indexes on the subset that is queried, and storage order matching the common scan direction.

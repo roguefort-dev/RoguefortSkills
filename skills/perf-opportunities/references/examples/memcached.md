@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (6 cards)
+# Before/after examples for memcached cards (7 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -127,4 +127,27 @@ pick(key, servers):                     // no table
     return b                            // -1 when there are no servers
 // servers can only be added or removed at the end of the list
 // with key tags, hash only the tag so related keys share a server
+```
+
+## memcached-145 — Log by writing compact binary records into per-thread buffers drained by a background formatter
+
+### Generic form
+Before:
+```text
+log(event):
+    lock
+    append(output, format(event))        // formatting on the request path
+    unlock
+```
+After:
+```text
+log(event):                              // one ring per thread, one writer
+    if write_pos - load_acquire(read_pos) == CAPACITY: dropped += 1;  return
+    ring[write_pos % CAPACITY] = { event id, raw fields }
+    store_release(write_pos, write_pos + 1)
+background thread:
+    for each ring:
+        end = load_acquire(write_pos)
+        for r in read_pos..end: append(output, format(ring[r % CAPACITY]))
+        store_release(read_pos, end)
 ```

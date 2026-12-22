@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (275)
+# PCSX2 — technique cards (254)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -8,7 +8,7 @@ Principle: When a hot loop's behavior depends on a dozen mode flags, a generic v
 Why it is faster: —
 Applies elsewhere: query engines compiling a filter expression to native code once per query shape, regex engines JIT-compiling patterns, shader permutation caches keyed by material flags.
 Watch out: —
-Seen in PCSX2: The GSdx software rasterizer replaced its template/function-pointer scanline variants with an xbyak code generator. `GSDrawScanline` looks up `m_env.sel` (a bitfield of ztst, fge, tfx, iip, alpha modes and so on) in a map of `GSDrawScanlineCodeGenerator` objects and calls the emitted function through `m_dsf`. A follow-up moved more of the pipeline into generated code and deleted about 2,500 lines of hand-written variants. 9ee9d817c 2009-02 “GSdx software renderer speed-up, using xbyak to JIT compile a few things” · e131e22ea 2009-02 “GSdx: more JIT code and a little clean-up”
+Seen in PCSX2: The GSdx software rasterizer replaced its template/function-pointer scanline variants with an xbyak code generator. `GSDrawScanline` looks up `m_env.sel` (a bitfield of ztst, fge, tfx, iip, alpha modes and so on) in a map of `GSDrawScanlineCodeGenerator` objects and calls the emitted function through `m_dsf`. A follow-up moved more of the pipeline into generated code and deleted about 2,500 lines of hand-written variants. 9ee9d817c 2009-02 “GSdx software renderer speed-up, using xbyak to JIT compile a few things” · e131e22ea 2009-02 “GSdx: more JIT code and a little clean-up” • Also seen in PCSX2 (pcsx2-292): `GSCodeGeneratorFunctionMap` keeps `std::unordered_map<u64, VALUE> m_cgmap`, where the key is the scanline selector (`sel.key`), with code memory from `GSCodeReserve`. `GSFunctionMap` also keeps per-key frame, prim, tick and pixel statistics for profiling. There are x64 and arm64 generators (`GSDrawScanlineCodeGenerator.all.cpp`/`.arm64.cpp`). current code: pcsx2/GS/Renderers/Common/GSFunctionMap.h, pcsx2/GS/Renderers/SW/
 
 ### pcsx2-002 — Gate values with an AND mask instead of multiplying by 0 or 1
 Lens: branching-fast-paths · Source: PCSX2
@@ -41,22 +41,6 @@ Why it is faster: —
 Applies elsewhere: lazy PLT binding in dynamic linkers, vtables whose entries point at a resolver on first call, lazy-initialized function pointers in plugin hosts.
 Watch out: —
 Seen in PCSX2: The EE and IOP block managers fill `recLUT` (now a static `uptr recLUT[0x10000]`) with the address of `JITCompile`. The dispatcher went from a `PC_GETBLOCK` lookup, a `startpc` compare and a conditional recompile to `mov ecx,[recLUT+esi*4]; jmp [ecx+ebx*2]`. `JITCompile` recompiles the block and jumps into it. 482505d24 2009-03 “Improved block managers for EE/IOP recompilers! … replacing NULL/invalid pointer checks with a direct link to a JIT dispatcher” · 801d71f7f 2009-03 “Fixes for the new block manager optimizations… a bit more speed even”
-
-### pcsx2-007 — Patch direct jumps when targets appear, using a back-reference list
-Lens: jit-interpreters · Source: PCSX2
-Principle: Generated code that jumps to another block should jump straight there instead of returning to a dispatcher each time. Record every jump site by target address. When the target is compiled, patch all waiting sites at once. Linking then costs nothing at execution time.
-Why it is faster: —
-Applies elsewhere: incremental linkers fixing up relocations, a bundler patching module references when a chunk loads, trace-linking in tracing JITs.
-Watch out: —
-Seen in PCSX2: The runtime dispatchers that patched the previous block's `jmp` were removed. `BaseBlocks::Link(pc, jumpptr)` writes either the target's `fnptr` or the recompiler stub and inserts the site into a `std::multimap<u32,uptr> links`. `BaseBlocks::New` walks `links.equal_range(startpc)` and rewrites each rel32 to the new block. The commit deleted 86 lines of assembly from each dispatcher file. c483f1733 2009-03 “Rewrite immediate jumps from the block manager instead of having dispatchers to do this at execution time”
-
-### pcsx2-008 — Choose the shortest equivalent instruction encoding
-Lens: jit-interpreters · Source: PCSX2
-Principle: When two encodings do the same thing, the shorter one fits more code into the instruction cache and the decoders. Code generators should prefer short forms, such as xor-zeroing, base-plus-displacement addressing instead of absolute addresses, and opcodes without a prefix byte.
-Why it is faster: —
-Applies elsewhere: compiler backends (`xor eax,eax` instead of `mov eax,0`), WebAssembly and bytecode encoders using varint and short-form opcodes, firmware tuned to fit flash.
-Watch out: —
-Seen in PCSX2: The x86 emitter has an `AlwaysUseMovaps` constant that routes every MOVDQA through MOVAPS, which is one byte shorter because it has no 0x66 prefix. The yuv2rgb and Freeze*Regs code switched to Mod/RM memory-operand forms. Loads of GPR 0 emit `XOR32RtoR`. microVU keeps the VI register file base in a GPR (`gprR`) and addresses it as `[gprR+disp]` instead of 32-bit absolute addresses. 79cde4c09 2009-03 “x86 emitter … always uses MOVAPS over MOVDQA” · 71e2dc2fb 2009-03 “Optimized yuvrgb_sse2, by using Mod/RM form instructions” · 4c8cf52c9 2009-04 “zero register should use xor” · a8094d578 2009-05 “use a GPR as a reg-offset index to save a few bytes”
 
 ### pcsx2-009 — Avoid partial-register writes that create false dependencies
 Lens: simd · Source: PCSX2
@@ -194,14 +178,6 @@ Applies elsewhere: SIMD code generators for shader compilers, SSA-based vector l
 Watch out: —
 Seen in PCSX2: microVU's regAlloc `clearNeeded` used to write back every partial write (`xyzw < 0xf`). Now, if a read-only copy of the same VF register is cached, it calls `mVUmergeRegs(i, reg, xyzw)` and drops the partial register. Loads of VF0 without the w lane emit `PXOR`. Finishing regAlloc removed the per-op `flushAll` “for Testing” calls, for a 0–2% gain. 98c185591 2009-07 “More regalloc work/fixes” · 37675b6c4 2009-07 “Finished implementing regAlloc”
 
-### pcsx2-026 — Keep diagnostics and safety checks out of the release hot path
-Lens: other · Source: PCSX2 · Also: ares, Flycast
-Principle: Infinite-loop detectors, debug fills and trace logging are useful during development, but in release builds they cost branches, calls and stores on every execution. Compile them in for dev builds only, so release code runs only the real work.
-Why it is faster: —
-Applies elsewhere: `assert` versus `NDEBUG`, log levels checked at compile time, React development-only warnings stripped from production bundles.
-Watch out: —
-Seen in PCSX2: microVU now emits the “Exiting from Possible Infinite Loop” cycle test only for dev builds or VU0. An earlier change commented out `mVUtestCycles` (“costs a few fps”). `UpdateCP0Status` lost its unimplemented kernel/user memory-mode switch “given this function is called so much”. In the bundled wxWidgets, Windows-message trace logging in `window.cpp` was disabled. fa0e10557 2009-05 “Disabled breaking execution on bad programs since it's not needed anymore and costs speed” · 5025b3886 2009-08 “Removed the "Exiting from Possible Infinite Loop" logic from Release builds” · 149f84b00 2009-03 “A few tweaks to more often called functions = general speedup” · 7b800cf29 2009-09 “Disable debug trace logigng of Windows Messages, because it's really! slow” • Also seen in ares (ares-137): Two days after adding detailed link and lookup metrics (`linkAbortDirty`, `lookupSteps`, ...), the CPU JIT removed about 200 lines of counters and reporting. That also removed a duplicated state-commit emission. 6b88fdfbb 2026-04 “n64: remove CPU JIT metrics instrumentation” • Also seen in Flycast (flycast-088): Unmapped-access `printf`s were removed from the `_vmem` default handlers, which one game hit constantly, along with the `addv`, `subv` and `tst.b` warnings in `sh4_opcodes.cpp`. `spg_line_sched` stopped calling `os_SetWindowText(fpsStr)` every second, because the commit subject says it “delays frames”, and prints to stdout instead. b8f3d37df 2018-04 “Disabled some logging (Mr.Driller)” · 2fb992768 2018-08 “Less console spamming” · 3cac9134c 2018-07 “Don't use the window title for debug info as it delays frames”
-
 ### pcsx2-027 — Force-inline tiny hot functions and use register calling conventions
 Lens: compiler-build · Source: PCSX2
 Principle: Small functions called from very hot loops pay call overhead that can exceed their bodies, and stack-based argument passing adds memory traffic. Mark them for forced inlining, or use a register-argument convention where they can't be inlined. Uninline large, rarely called helpers.
@@ -235,12 +211,12 @@ Watch out: —
 Seen in PCSX2: GSdx's local-to-local transfer used `rp`/`wp` function pointers per pixel. It now computes `sbase = spsm.pa(0,sy,…)` and `soffset = spsm.rowOffset[sy&7]` once per row and, when both formats are `PSM_PSMCT32`, calls `WritePixel32(dbase+doffset[dx], ReadPixel32(sbase+soffset[sx]))` directly. This fixed BoF5's speed, and a further rework boosted FFXII and ICO. 35655edb4 2009-04 “GSdx: the BoF5 speed fix” · 09ee76d9e 2009-05 “GSdx: optimized local-local transfer a bit”
 
 ### pcsx2-031 — Precompute offset tables for swizzled or tiled addressing
-Lens: lookup-tables · Source: PCSX2 · Also: Flycast
+Lens: lookup-tables · Source: PCSX2 · Also: Flycast, Snes9x
 Principle: Addressing tiled or swizzled memory involves bit shuffling for every pixel. Precompute per-row and per-column offset tables, and per-block tables for coarser loops, so the inner loop becomes base plus a table lookup.
 Why it is faster: —
 Applies elsewhere: Morton/Z-order texture addressing, tiled framebuffer drivers, column-major to row-major transposes with index tables.
 Watch out: —
-Seen in PCSX2: GSdx added `blockOffset32/16/8/4[256]` tables beside the existing `rowOffset` tables to support block-granular texture-cache tracking. CLUT reads went from `ReadPixel32(base + offset[i])` to `s[o[i]]`, using a cached `PixelOffset` with `row[]`/`col[]` arrays obtained through `GetPixelOffset`. 3202a4257 2009-05 “GSdx: Reworked the sw renderer texture cache a bit … keeping track of blocks” · f9f056d58 2009-07 “GSdx: fixing/breaking things again…” • Also seen in Flycast (flycast-216): `u32 detwiddle[2][11][1024]` is filled at load by `twiddle_slow` for every power-of-two size. Converters use `static u32 twop(u32 x, u32 y, u32 bcx, u32 bcy) { return detwiddle[0][bcy][x] + detwiddle[1][bcx][y]; }`. A twiddle table already existed in the 2013 import (1c16baeb0). current code: core/rend/texconv.cpp
+Seen in PCSX2: GSdx added `blockOffset32/16/8/4[256]` tables beside the existing `rowOffset` tables to support block-granular texture-cache tracking. CLUT reads went from `ReadPixel32(base + offset[i])` to `s[o[i]]`, using a cached `PixelOffset` with `row[]`/`col[]` arrays obtained through `GetPixelOffset`. 3202a4257 2009-05 “GSdx: Reworked the sw renderer texture cache a bit … keeping track of blocks” · f9f056d58 2009-07 “GSdx: fixing/breaking things again…” • Also seen in Flycast (flycast-216): `u32 detwiddle[2][11][1024]` is filled at load by `twiddle_slow` for every power-of-two size. Converters use `static u32 twop(u32 x, u32 y, u32 bcx, u32 bcy) { return detwiddle[0][bcy][x] + detwiddle[1][bcx][y]; }`. A twiddle table already existed in the 2013 import (1c16baeb0). current code: core/rend/texconv.cpp • Also seen in Snes9x (snes9x-147): `fx_computeScreenPointers()` fills `GSU.apvScreen[32]` and `GSU.x[32]` for each height and mode. It runs only `if (GSU.vMode != GSU.vPrevMode || GSU.vPrevScreenHeight != GSU.vScreenHeight || GSU.vSCBRDirty)`. The plot then does `a = GSU.apvScreen[y >> 3] + GSU.x[x >> 3] + ((y & 7) << 1);`. current code: fxemu.cpp (fx_computeScreenPointers), fxinst.cpp (fx_plot_*)
 
 ### pcsx2-032 — Write uploads straight into mapped destination memory
 Lens: gpu-rendering · Source: PCSX2
@@ -339,12 +315,12 @@ Watch out: —
 Seen in PCSX2: The MTGS dummy GIF transfer (`gifTransferDummy`) walked every register of every loop to find A+D writes that might raise GS interrupts. The tag now records `numregs` and `hasADreg`. If there's no A+D register and `numregs*nloop <= size`, `nloopOpt` calls `incTag` twice to skip all remaining loops and sets `nloop = 0`. A follow-up reverted this because it broke games. 8234604dc 2009-09 “MTGS: Optimization for gsTransferDummy to reduce idle loops”
 
 ### pcsx2-045 — Pack and unpack bitfields with lane-parallel shifts
-Lens: simd · Source: PCSX2
+Lens: simd · Source: PCSX2 · Also: DuckStation
 Principle: Converting packed formats (5:5:5:1 to 8:8:8:8 and back) element by element in scalar code needs a dozen shifts and masks per element. Do the same shift/mask/OR sequence on whole vector registers, so every lane converts at once with no branches.
 Why it is faster: —
 Applies elsewhere: RGB565/RGBA5551 conversion in image libraries, bit-packed column decoding in Parquet/ORC readers, network header field extraction with SIMD.
 Watch out: —
-Seen in PCSX2: The EE MMI instructions PPAC5/PEXT5 used to fall back to the interpreter. Now they are recompiled as SSE2 sequences of `PSLLD`/`PSRLD`/`PSRLW`/`POR` on two temporary XMM registers that pack or unpack the 1:5:5:5 fields of four words at once. The same series added recompiled versions of other MMI opcodes and SSSE3 detection. 33d5c66ac 2009-02 “This update adds recompiling for several MMI opcodes … and adds SSSE3 detection” · b6f3f8e41 2009-03 “MMI: Added recompiled version of PPAC5/PEXT5, and optimized PADDUW a bit”
+Seen in PCSX2: The EE MMI instructions PPAC5/PEXT5 used to fall back to the interpreter. Now they are recompiled as SSE2 sequences of `PSLLD`/`PSRLD`/`PSRLW`/`POR` on two temporary XMM registers that pack or unpack the 1:5:5:5 fields of four words at once. The same series added recompiled versions of other MMI opcodes and SSSE3 detection. 33d5c66ac 2009-02 “This update adds recompiling for several MMI opcodes … and adds SSSE3 detection” · b6f3f8e41 2009-03 “MMI: Added recompiled version of PPAC5/PEXT5, and optimized PADDUW a bit” • Also seen in DuckStation (duckstation-193): `DecodeTexture4/8/16` in the texture cache were templated on the destination format and vectorized, about 100% faster for RGBA8 and 50% for RGB5A1. `Image::ConvertToRGBA8` got a SIMD path for RGB565, 8 pixels at a time with `srl16`/`sll16`. A `DONT_VECTORIZE_THIS_LOOP` macro stops the compiler from auto-vectorizing the scalar tail as well. c6e2235ee 2024-11 “GPU/HW: Vectorize texture conversion routines” · b68d7c8ad 2025-02 “Image: Vectorize RGBA8 conversion and add A1BGR5”
 
 ### pcsx2-046 — Evaluate transcendentals with SIMD polynomials instead of x87
 Lens: simd · Source: PCSX2
@@ -418,14 +394,6 @@ Applies elsewhere: replacing an `extern "C"` asm memcmp with SSE/NEON intrinsics
 Watch out: —
 Seen in PCSX2: The newVif block cache compared keys through a JIT-generated function, `nVifMemCmp`. It switched to an inline `_mm_movemask_ps(_mm_cmpeq_epi32(_mm_load_si128(a), _mm_load_si128(b))) & 0x7` ("about 1-2% faster"). `memcpy_vibes` also got an SSE intrinsic version, a Duff's-device `switch` over `_mm_store_ps/_mm_load_ps`, that "is able to inline fully (no call/ret overhead)". c5b47530f 2009-12 “newVif: minor optimizations…” · 383c58ba3 2010-07 “Added a third alternative for memcpy_vibes. This one uses SSE intrinsics and is able to inline fully…”
 
-### pcsx2-056 — Turn runtime mode flags into template parameters
-Lens: compiler-build · Source: PCSX2
-Principle: When a hot loop checks a few configuration values on every iteration, and those values don't change during the loop, make them template parameters. Dispatch once through a table of instantiations. Each instance then has its dead branches removed, its constants folded, and often fully unrolled inner loops.
-Why it is faster: —
-Applies elsewhere: image filters specialized per pixel format; a renderer's shader-permutation table; a codec with separate kernels for each bit depth, chosen once per stream.
-Watch out: —
-Seen in PCSX2: The VIF unpack interpreter became `template<bool doMask, int size, class T>` routines reached through `VIFfuncTable[v->cmd & 0x1f]`. SPU2-X merged its linear and cubic voice paths into `template<int InterpType> GetVoiceValues`, picked by a switch. The GIFpath copy became `template<CpuExtType CpuExt, int pathidx> CopyTag`, so the aligned SSE loads are chosen at compile time. Later, the VIF globals `vif`/`vifRegs` were replaced by a templated `vifIdx` ("simpler and faster!"). zzogl's `Resolve_32b_to_32b` is templated on its page table and conversion function, with the inner loop unrolled. f34f3ac0c 2009-12 “* Significant optimizations to the VIFunpack interpreter (employs templated maskmode and cyclesize constants)…” · cc4b78d7a 2010-03 “SPU2-X: Optimized interpolation to use a switch-template-based lookup table.” · 43cd55980 2010-07 “ReorderingMTGS: Templated the GIFPath parsers…” · 2f8f86a3e 2010-09 “Significant VIFunpack retooling…” · 28819c209 2010-09 “… speed resolve 32bits functions…”
-
 ### pcsx2-057 — Search outward from the most likely position, and cache the answer
 Lens: algorithms · Source: PCSX2
 Principle: When a brute-force search target usually sits near a known point, start there and move outward in both directions, instead of sweeping from one end. Expected cost drops from proportional to the range to proportional to the typical offset. Persist the result under a compact key so the search only ever runs once per input.
@@ -435,28 +403,20 @@ Watch out: —
 Seen in PCSX2: `FindLayer1Start` looked for the DVD layer-break "CD001" descriptor by scanning from 25% to 75% of the image. It now begins at `midsector = (iso->blocks/2) & ~0xf` and reads `midsector-deviation` and `midsector+deviation` on each step, because "most images have the layer break quite close to the middle". The result is cached in `LayerBreakCache.ini` under `HashTools::Hash(filename)`. c2368da81 2009-11 “Layer break search works on an inside->out path now (should be a good bit faster for most images).” · fedbb42a9 2009-11 “* Cdvd Layer break cache uses hashed strings instead of the literal filename…”
 
 ### pcsx2-058 — Emit trivial operations inline instead of calling a generic handler
-Lens: jit-interpreters · Source: PCSX2 · Also: ares, Flycast
+Lens: jit-interpreters · Source: PCSX2 · Also: ares, Flycast, DuckStation
 Principle: If a frequently executed operation is only a few loads, tests and stores, generating that code directly avoids flushing cached registers, the function call itself, and any forced exit from the fast path. Keep the generic call only for the rare complex cases.
 Why it is faster: —
 Applies elsewhere: a bytecode VM that inlines `GETFIELD` on monomorphic shapes; a template engine that compiles simple property lookups to direct accesses instead of going through a resolver.
 Watch out: —
-Seen in PCSX2: `recDI` (Disable Interrupts) used to `iFlushCall(0)`, end the block's cycle window and call `Interp::DI`. It now emits `xMOV eax, Status; xTEST eax, 0x20006; …; xAND eax, ~0x10000; xMOV Status, eax` inline. The commit reports "a significant speedup in Suikoden 3 menu's." e2933b842 2009-11 “Disable Interrupt is now recompiled, thanks to pseudonym :p This is a significant speedup in Suikoden 3 menu's…” • Also seen in ares (ares-120): J/JAL/JR/JALR used to call `RSP::J` and similar. They are now emitted as `mov32(BranchReg(nextpc), imm(...)); mov32(BranchReg(nstate), imm(DelaySlot|EndBlock));`, with the link value masked inline. 2585b4667 2026-04 “n64: inline simple RSP JIT jump opcodes” • Also seen in Flycast (flycast-049): The ARM64 and x64 backends first fell back to `CallRuntime(OpDesc[...]->oph)`, the interpreter handler, for most SH4 IL ops. They now emit native code for shifts, logic, add/sub, `adc`/`sbc`, rotates, `shld`/`shad`, the set-compare family, 16-bit multiplies, `swaplb` and more, using a generic `ngen_BinaryOp_RRO(op, &MacroAssembler::And, ...)` that takes member-function pointers. a9a2aad8f 2019-01 “arm64: use register spans allocation. Implement some opcodes natively” · 18a16f83a 2019-01 “arm64: more native opcodes implemented” · e5ee48efa 2019-01 “arm64: implement swaplb and pref. Various optimizations” · a2cd9d7af 2019-01 “x64 dynarec: ... implement native opcodes”
+Seen in PCSX2: `recDI` (Disable Interrupts) used to `iFlushCall(0)`, end the block's cycle window and call `Interp::DI`. It now emits `xMOV eax, Status; xTEST eax, 0x20006; …; xAND eax, ~0x10000; xMOV Status, eax` inline. The commit reports "a significant speedup in Suikoden 3 menu's." e2933b842 2009-11 “Disable Interrupt is now recompiled, thanks to pseudonym :p This is a significant speedup in Suikoden 3 menu's…” • Also seen in ares (ares-120): J/JAL/JR/JALR used to call `RSP::J` and similar. They are now emitted as `mov32(BranchReg(nextpc), imm(...)); mov32(BranchReg(nstate), imm(DelaySlot|EndBlock));`, with the link value masked inline. 2585b4667 2026-04 “n64: inline simple RSP JIT jump opcodes” • Also seen in Flycast (flycast-049): The ARM64 and x64 backends first fell back to `CallRuntime(OpDesc[...]->oph)`, the interpreter handler, for most SH4 IL ops. They now emit native code for shifts, logic, add/sub, `adc`/`sbc`, rotates, `shld`/`shad`, the set-compare family, 16-bit multiplies, `swaplb` and more, using a generic `ngen_BinaryOp_RRO(op, &MacroAssembler::And, ...)` that takes member-function pointers. a9a2aad8f 2019-01 “arm64: use register spans allocation. Implement some opcodes natively” · 18a16f83a 2019-01 “arm64: more native opcodes implemented” · e5ee48efa 2019-01 “arm64: implement swaplb and pref. Various optimizations” · a2cd9d7af 2019-01 “x64 dynarec: ... implement native opcodes” • Also seen in DuckStation (duckstation-023): GTE (coprocessor 2) instructions used to make the recompiler fall back to the interpreter. They became native code that calls thunks. Register reads now emit `EmitLoadCPUStructField(offsetof(Core, m_cop2.m_regs.r32[index]))` for most indices. Only IRGB/ORGB reads and a few sign-extending writes still call `Thunks::ReadGTERegister`/`WriteGTERegister`. a5afb250e 2019-12 “CPU/Recompiler: Don't require fallback for GTE instructions” · 37933e967 2019-12 “CPU/Recompiler: Read GTE registers directly from struct”
 
 ### pcsx2-059 — Generate nothing for operations that do nothing
-Lens: jit-interpreters · Source: PCSX2 · Also: ares
+Lens: jit-interpreters · Source: PCSX2 · Also: ares, DuckStation
 Principle: A code generator that faithfully translates no-ops still pays for register flushes, calls and the instruction bytes. Spot instructions whose effect is empty, such as a canonical NOP or a call to an empty function, and emit nothing. Account only for their cost in the timing model.
 Why it is faster: —
 Applies elsewhere: a query planner that drops `WHERE 1=1`; a shader compiler that removes multiply-by-one; a JS engine that compiles away calls to empty functions after inlining.
 Watch out: —
-Seen in PCSX2: `recCACHE` flushed every register and called the interpreter's `CACHE`, which is an empty function. That code is now commented out ("Suikoden 3 uses it a lot"). The EE recompiler also checks `cpuRegs.code == 0x00000000` and only adds cycles, skipping `opcode.recompile()` for NOPs, which share an opcode table entry with `SLL`. 7bf9a0d99 2010-01 “Disable recCACHE, since it calls an empty interpreter function only. Small speedup in Suikoden 3.” · 2edc49552 2010-02 “Added a check for NOPs in the eerec…” • Also seen in ares (ares-116): The RSP JIT used to emit `mov32(mem(R0), imm(0))` after every op that defined a register. Now each ALU case starts with `if(!Rtn) return 0;`. Helpers that have side effects still run, and they guard the write themselves with `if(&rt != &ipu.r[0])`. a4ac042f2 2026-04 “n64: skip R0 writes in RSP JIT paths”
-
-### pcsx2-060 — Detect provably idle loops and fast-forward time
-Lens: jit-interpreters · Source: PCSX2
-Principle: A polling loop whose body leaves the machine state unchanged each time round will keep spinning until some external event happens. So after one iteration you can jump the clock straight to the next scheduled event instead of simulating every iteration. The check is static: the body reads only registers it doesn't write (other than constants or loads) and has no side effects.
-Why it is faster: —
-Applies elsewhere: discrete-event simulators that skip idle intervals; an OS tickless idle that sleeps until the next timer; game servers that skip ticks for zones with no players.
-Watch out: —
-Seen in PCSX2: When a block branches back to its own start, the IOP recompiler's block epilogue (with `s_nBlockFF` set) clamps `psxRegs.cycle` to `g_psxNextBranchCycle` using `xCMOVNS`, instead of adding just the block's cycles. A later commit replaced the hard-coded 0x81FC0 kernel address check with general "constant loop detection": the loop is scanned so that "as long as a loop doesn't write to a register it's already read … it will do the same thing on every iteration". 7c817d97e 2010-04 “Extended "BIFCO" speed hack to the typical IOP idle loop…” · 8da2dc7df 2010-04 “R5900: Replaced 0x81FC0 address check with constant loop detection logic…”
+Seen in PCSX2: `recCACHE` flushed every register and called the interpreter's `CACHE`, which is an empty function. That code is now commented out ("Suikoden 3 uses it a lot"). The EE recompiler also checks `cpuRegs.code == 0x00000000` and only adds cycles, skipping `opcode.recompile()` for NOPs, which share an opcode table entry with `SLL`. 7bf9a0d99 2010-01 “Disable recCACHE, since it calls an empty interpreter function only. Small speedup in Suikoden 3.” · 2edc49552 2010-02 “Added a check for NOPs in the eerec…” • Also seen in ares (ares-116): The RSP JIT used to emit `mov32(mem(R0), imm(0))` after every op that defined a register. Now each ALU case starts with `if(!Rtn) return 0;`. Helpers that have side effects still run, and they guard the write themselves with `if(&rt != &ipu.r[0])`. a4ac042f2 2026-04 “n64: skip R0 writes in RSP JIT paths” • Also seen in DuckStation (duckstation-093): `CompileInstruction()` now checks `IsNopInstruction(cbi.instruction)` (`bits == 0`) and emits only the prologue and epilogue (cycle counting). Before this, every `sll $zero,$zero,0` also went through PGXP hooks. The commit reports a 35% speedup in PGXP CPU mode in Racing Lagoon. baad1a4b2 2021-05 “CPU/Recompiler: Optimize away nops completely”
 
 ### pcsx2-061 — Tune the time-slice and event granularity of cooperative units
 Lens: scheduling · Source: PCSX2
@@ -483,12 +443,12 @@ Watch out: —
 Seen in PCSX2: SPU2-X's "free-running" muted voices still have to move their address, loop flags and ENDX bits. `GetNextDataDummy` does that without decoding ADPCM samples. A follow-up advances 4 samples at a time (`vc.SCurrent += 4; vc.SP -= 16384`), and the last change skips the update entirely when `(vc.LoopFlags & 3) == 3` and the voice loops in place. The author notes that speed was then "within measuring error" of the version before the feature. 155c96c0a 2010-02 “SPU2-X: - Pseudonym made the voice free-run system a bit faster…” · a564d4bba 2010-02 “Runaway voices should be faster with this…” · ea766db4c 2010-02 “I guess I should've tried this from the beginning…”
 
 ### pcsx2-064 — Size a translation cache to the working set, and let it grow
-Lens: jit-interpreters · Source: PCSX2
+Lens: jit-interpreters · Source: PCSX2 · Also: Dolphin, Flycast
 Principle: If a code or result cache is smaller than the hot working set, it thrashes: entries are evicted and rebuilt over and over, and rebuilding costs far more than looking up. Make the default large enough for real workloads. Then grow on demand up to a cap, rather than flushing everything when it fills.
 Why it is faster: —
 Applies elsewhere: JVM/V8 code-cache sizing; database buffer pools; a CDN edge cache sized to the hot-object set.
 Watch out: —
-Seen in PCSX2: VU0's microVU cache went from 5 MB to 8 MB because it "fixes constant recompilation problems in Ratchet and Clank". Soon after, `mVUresizeCache` was added. When `x86end` is reached, mVU `SysMmapEx`s a bigger block, up to `mVUcacheMaxSize` (100 MB for VU1, 50 MB for VU0). The dispatchers moved into their own `dispCache` so they survive a resize. e8f546849 2010-06 “Increase vu0 dynarec cache to 8mb, fixes constant recompilation problems in Ratchet and Clank…” · 8ae1e91f7 2010-06 “microVU: Now supports growable rec-cache…”
+Seen in PCSX2: VU0's microVU cache went from 5 MB to 8 MB because it "fixes constant recompilation problems in Ratchet and Clank". Soon after, `mVUresizeCache` was added. When `x86end` is reached, mVU `SysMmapEx`s a bigger block, up to `mVUcacheMaxSize` (100 MB for VU1, 50 MB for VU0). The dispatchers moved into their own `dispCache` so they survive a resize. e8f546849 2010-06 “Increase vu0 dynarec cache to 8mb, fixes constant recompilation problems in Ratchet and Clank…” · 8ae1e91f7 2010-06 “microVU: Now supports growable rec-cache…” • Also seen in Dolphin (dolphin-012): `JitCache.cpp`: `CODE_SIZE` went from 8 MB to 16 MB and `MAX_NUM_BLOCKS` from 65536 to 131072. 7dfbc574ae 2008-11 “Increase default JIT cache size to 16MB.” • Also seen in Flycast (flycast-058): `CODE_SIZE` in `core/hw/sh4/dyna/ngen.h` went from 6 MB to 10 MB. The commit message says frequent invalidation for lack of space “kills performance (Extreme Sports)”. 0df91770d 2018-07 “Increase dynarec code cache size to 10 MB”
 
 ### pcsx2-065 — Bucket a cache by its lookup key and keep a last-hit shortcut
 Lens: algorithms · Source: PCSX2
@@ -538,14 +498,6 @@ Applies elsewhere: glibc's ifunc-selected `memcpy`/`strlen`; image libraries wit
 Watch out: —
 Seen in PCSX2: microVU's partial-vector store `mVUsaveReg` uses `SSE4_EXTRACTPS_XMM_to_M32` to store a single lane directly when `x86caps.hasStreamingSIMD4Extensions` is set, and otherwise falls back to `PSHUFD` + `MOVSS`. The VIF unpack recompiler and interpreter also gained "a lot of sse4.1 optimizations". 1d338c3a6 2010-06 “microVU: untested sse4 optimizations…” · a5272f8dc 2009-12 “Wrote a vif 'unpack' packet recompiler…”
 
-### pcsx2-071 — Compile hot data-transform configurations into native kernels
-Lens: jit-interpreters · Source: PCSX2
-Principle: A generic data-conversion routine branches on format, mask and stride for every element. When the same few configurations come up again and again, generate a native kernel for each one the first time it is seen, cache it under a key built from the configuration, and from then on just call it.
-Why it is faster: —
-Applies elsewhere: JIT-compiled pixel-format converters (Pixman, Skia); compiled regexes; serialization libraries that generate a codec per schema at runtime.
-Watch out: —
-Seen in PCSX2: VIF "unpack" commands expand packed data into VU memory under many combinations of type, mask, mode and cycle settings. `dVifUnpack` builds an `nVifBlock` key from `{num, upkType, mode, scl, cl, wl, mask}`, looks it up in a `HashBucket<_hSize = 0x4000>`, and compiles a new SSE routine on a miss. The routines use fixed register roles such as `xmmRow` and `xmmCol0..3`. a5272f8dc 2009-12 “Wrote a vif 'unpack' packet recompiler…” · b27b89b16 2009-12 “newVif: I'm a terrible person…”
-
 ### pcsx2-072 — Skip preserving state that is almost never read again
 Lens: jit-interpreters · Source: PCSX2
 Principle: When a translator can't see what a successor will need, such as after an indirect jump, the safe choice is to materialize all pending state, and that can be expensive. Where the chance of that state being read is negligible, for example two blocks later, skip the materialization behind an opt-in switch.
@@ -593,14 +545,6 @@ Why it is faster: —
 Applies elsewhere: `setvbuf` with a big buffer for log files; zstd level 1 for checkpoints; a database WAL writing aligned large chunks.
 Watch out: —
 Seen in PCSX2: The gzip savestate writer now calls `gzsetparams(m_gzfp, Z_BEST_SPEED, Z_FILTERED)` and `gzbuffer(m_gzfp, 0x100000)`, a 1 MB buffer. This fixed heavy NTFS fragmentation and was also "a small speedup". Loading uses the same 1 MB buffer. f2c11e23a 2010-03 “Tweaks to the savestate system that fix some heavy file fragmentation on NTFS in windows…”
-
-### pcsx2-078 — Make disabled logging cost nothing, arguments included
-Lens: other · Source: PCSX2
-Principle: A log call that is disabled at runtime still evaluates its arguments, which may format strings or dump structures, before it bails out. Have the compiler remove the whole expression with a constant-false short circuit, and order runtime checks so the cheapest master switch is tested first.
-Why it is faster: —
-Applies elsewhere: `if (log.isDebugEnabled())` guards in Java; Rust's `log!` macros checking the level before formatting; `#define DBG(...) (0 && printf(__VA_ARGS__))` in firmware.
-Watch out: —
-Seen in PCSX2: `IConsoleWriter::Write*` were changed to return `bool`, so release builds can define `DevCon` as `0&&ConsoleWriter_Null` and the call disappears entirely. A later regression came from `GIF_LOG(... tag.DumpRegsToString() ...)` still evaluating its arguments in Release. It was fixed with `macTrace(trace) = SysTraceActive(trace) && SysTrace.trace.Write`. Register trace hooks now test `EmuConfig.Trace.Enabled` and `m_EnableAll` before the per-category flag. Per-block `PreBlockCheck` calls in debug builds became opt-in through the ini. 04c86ea6d 2009-11 “Console logging performance tweaks…” · 1dd9f8d0d 2010-10 “Fix for some general slowness in Release builds…” · 14513cecb 2010-09 “Fix for some major slowdowns present in dev/debug modes when using trace logging features.” · 4352a3927 2010-07 “… Also sped up debug mode execution a bit by removing some per-block recompiled code overhead…”
 
 ### pcsx2-079 — Place fixed-size memory at static addresses the compiler can see
 Lens: memory-layout · Source: PCSX2
@@ -786,14 +730,6 @@ Applies elsewhere: a query planner skipping a sort when the input is already ord
 Watch out: —
 Seen in PCSX2: In `GSRendererSW::GetScanlineGlobalData`, if the vertex trace's minimum LOD is already at or above `TEX1.MXL`, the draw now sets `sel.lcm = 1` (constant LOD) and `sel.mmin = 1`, because tri-linear filtering can't have any effect. This happens before the per-pixel LOD path would be selected. The commit notes it makes those draws “half fps maybe” cheaper. d7a6b484c 2011-03 “GSdx: small mipmapping optimization, half fps maybe”
 
-### pcsx2-104 — Turn runtime mode flags into template parameters
-Lens: compiler-build · Source: PCSX2
-Principle: A loop that tests a mode flag on every iteration does extra work and leaves the compiler unsure which path to optimise. Make the flag a template or compile-time parameter, instantiate every combination, and pick the instance once through a function-pointer table. Each instance is branch-free and fully specialised.
-Why it is faster: —
-Applies elsewhere: pixel-format converters templated on source and destination format, serializers specialised per field type, `std::sort` with an inlined comparator instead of `qsort`'s function pointer.
-Watch out: —
-Seen in PCSX2: `GSBlock::ExpandBlock16` became `template<bool AEM>`, replacing an `if(TEXA.AEM)` around two copies of the loop. `GSRendererSW::ConvertVertexBuffer<primclass, tme, fst>` is instantiated for every combination into `m_cvb[P][tme][fst]` and chosen once per draw. 19be60515 2012-02 “GSdx: this should fix xp/wine crashing when extrathreads > 0, and added a sprite drawing shortcut” · 9b8c753ea 2012-01 “GSdx: broken frame skipping should be fixed, and a few random sw renderer optimizations.”
-
 ### pcsx2-105 — Dedicated handler for the most frequent input shape
 Lens: branching-fast-paths · Source: PCSX2
 Principle: Measure which input format dominates, and give it a straight-line handler that decodes the whole record at once instead of going through per-field generic dispatch. Detect the shape once per batch header so the check is amortised.
@@ -890,14 +826,6 @@ Applies elsewhere: promises or condition variables instead of `setInterval` poll
 Watch out: —
 Seen in PCSX2: When VIF1 is waiting on GIF path 3 (`vif1Regs.stat.VGW && gifPath[GIF_PATH_3].state != GIF_PATH_IDLE`), `vif1Interrupt` and `vifMFIFOInterrupt` no longer re-queue `CPU_INT(DMAC_VIF1, …)`. Instead, `gifInterrupt` fires `CPU_INT(DMAC_VIF1, 1)` when path 3 finishes. The loop had been running “over 1000 times”. Reported results: Outrun 2006 went from 43–46 to 45–47 fps and GTA:SA from 63–67 to 66–70. GIF likewise stops re-scheduling itself while path 3 is masked, so the recompiler exits less often. 489bce662 2012-05 “Path 3 games speed up. Stopping VIF looping when waiting for Path 3 to finish” · 098640b06 2012-05 “Path3: Stopped Path3 looping when MskPath3 is enabled” · 64447dd23 2012-06 “Path3 Masking: Optimization got missed during r5277 revert.” • Also seen in memcached (memcached-100): 7f09e20ba5 2009-01-27 `assoc_expand()` only signals `maintenance_cond`, and the expansion thread waits on it. • 57a9856a2f 2012-07-15 The rebalancer waits on `slab_rebalance_cond`, and `slabs_reassign` signals it, so "it should start moving a page instantly". 0d1f505c15 2014-04-14 the LRU crawler wakes the same way. • 2896cc6c49 2020-11-12 The idle-timeout thread uses `cond_timedwait` so shutdown doesn't wait out the full sleep. d63db64889 2021-08-09 the logger thread "would wake up once per second looking for watchers … Now sleeps on a condition".
 
-### pcsx2-119 — Shadow GPU state and skip redundant API calls
-Lens: gpu-rendering · Source: PCSX2
-Principle: Each graphics API call costs driver validation even when it sets the value that is already there. Keep a CPU-side mirror of the bound state, compare against it, and only issue calls that change something.
-Why it is faster: —
-Applies elsewhere: state caches in WebGL engines (three.js, Babylon), virtual-DOM diffing before touching the real DOM, and skipping redundant register writes on slow embedded buses.
-Watch out: —
-Seen in PCSX2: zzogl's GLSL4 path added `g_current_texture_bind[unit]`, `g_current_vs`/`g_current_ps` and dirty flags for its uniform buffers, so that `glActiveTexture`/`glBindTexture`, `glUseProgramStages` and buffer uploads happen only on change. The God of War menu trace dropped from 4600 to 3000 calls. GSdx-OGL later moved FBO, draw buffer, viewport, scissor, blend and depth-stencil micro-state into a `GLState` namespace and saved “10,000 opengl call by frame” in Colin McRae 3. 0154639e1 2012-05 “zzogl glsl: optimize state change.” · a46b489a2 2013-08 “gsdx ogl: various minor optimization.”
-
 ### pcsx2-120 — Bind context-global resources once
 Lens: gpu-rendering · Source: PCSX2
 Principle: Some bindings belong to the context rather than to the object you are drawing with. Binding them again on every draw is wasted work. Bind them once at setup and drop the per-draw parameter.
@@ -905,22 +833,6 @@ Why it is faster: —
 Applies elsewhere: binding a UBO to a fixed binding index once in WebGL2, setting static descriptor sets once in Vulkan, configuring a peripheral's clock once instead of before each transfer.
 Watch out: —
 Seen in PCSX2: In `GSDeviceOGL`, `glBindBufferBase(GL_UNIFORM_BUFFER, …)` for the merge and interlace constant buffers moved into `Create()`. `VSSetShader`/`PSSetShader`/`StretchRect` lost their per-call constant-buffer argument and the rebind logic with it: “constant buffer are attached to contexts not programs. So do it only once!” 4029cc519 2011-12 “gsdx-ogl: LINUX-ONLY * constant buffer are attached to contexts not programs. So do it only once!”
-
-### pcsx2-121 — Prefer async-capable upload paths to synchronous mapping
-Lens: gpu-rendering · Source: PCSX2
-Principle: Mapping a GPU buffer can force the CPU to wait until the GPU has finished with it. A copy-in call such as `glBufferSubData` lets the driver stage the data and return straight away. Which path wins depends on the driver, so keep the choice switchable and benchmark it.
-Why it is faster: —
-Applies elsewhere: `queue.writeBuffer` instead of `mapAsync` in WebGPU for small updates, staging buffers for Vulkan uploads, and double-buffered DMA instead of waiting on a single buffer.
-Watch out: —
-Seen in PCSX2: `GSUniformBufferOGL::upload` replaced `glMapBufferRange(…INVALIDATE…)`, `memcpy` and unmap with `gl_BufferSubData`, noting that “the call is synchronous whereas glBufferSubData could be asynchronous” (“More fps :)”). A later commit added an `ogl_vertex_subdata` option for vertex buffers, because subdata was faster on FGLRX. 65b5a376e 2013-06 “gsdx-ogl-wnd: … Use glBufferSubData to upload data into the constant buffer instead of map/unmap. More fps :)” · ca1edbf2c 2013-06 “gsdx ogl: … add the new option "ogl_vertex_subdata"”
-
-### pcsx2-122 — Immutable storage so the driver validates once
-Lens: gpu-rendering · Source: PCSX2
-Principle: If a resource can change shape or format at any time, the driver has to recheck it whenever it is used. Allocating it with a fixed, immutable layout lets the driver validate once at creation.
-Why it is faster: —
-Applies elsewhere: `texStorage2D` in WebGL2, `Object.freeze`d config objects that JITs can constant-fold, read-only memory mappings.
-Watch out: —
-Seen in PCSX2: `GSTextureOGL` replaced its per-format `glTexImage2D` branches with a single `glTexStorage2D(m_texture_target, 1, m_format, w, h)` for render targets, depth-stencil and textures: “use immutable texture, it would avoid multiple validation from the driver”. 15b255617 2013-05 “gsdx ogl: use immutable texture, it would avoid multiple validation from the driver”
 
 ### pcsx2-123 — Don't allocate an output nobody reads
 Lens: gpu-rendering · Source: PCSX2
@@ -931,12 +843,12 @@ Watch out: —
 Seen in PCSX2: `GSDevice11::SetupDATE` used to `CreateRenderTarget` a temporary texture just so the stencil-setup draw would have a colour target. It now calls `OMSetRenderTargets(NULL, ds)`, since D3D10+ allows that. The D3D9 path was left as it was. 96c8c13ea 2012-07 “GSDX: don't unnecessarily create and use a render target for the DATE setup stage”
 
 ### pcsx2-124 — Index shared vertices instead of duplicating them
-Lens: gpu-rendering · Source: PCSX2
+Lens: gpu-rendering · Source: PCSX2 · Also: DuckStation
 Principle: Expanding strips and fans into independent triangles copies each shared vertex up to three times. Store every vertex once and emit 32-bit indices instead. That cuts copying and conversion work, and the buffer can be trimmed of unused trailing vertices.
 Why it is faster: —
 Applies elsewhere: indexed meshes in any 3D engine, string interning and dictionary encoding in columnar formats, and deduplicated tile references in sprite sheets.
 Watch out: —
-Seen in PCSX2: GSdx's `GSState` gained `m_vertex` (head/tail/stride) and `m_index` buffers. For `GS_TRIANGLESTRIP`, `VertexKick` now writes `buff[0..2] = head+0..2` and advances `head` by one instead of copying three vertices. The buffers grow by 1.5× with a −100 slack, so that skipped vertices never trigger growth inside the hot `VertexKick`. f68f007f0 2012-01 “GSdx: the promised index buffer update, needed a lot of changes”
+Seen in PCSX2: GSdx's `GSState` gained `m_vertex` (head/tail/stride) and `m_index` buffers. For `GS_TRIANGLESTRIP`, `VertexKick` now writes `buff[0..2] = head+0..2` and advances `head` by one instead of copying three vertices. The buffers grow by 1.5× with a −100 slack, so that skipped vertices never trigger growth inside the hot `VertexKick`. f68f007f0 2012-01 “GSdx: the promised index buffer update, needed a lot of changes” • Also seen in DuckStation (duckstation-168): `GPU_HW` moved from `AddVertex` into a mapped vertex buffer to `MapGPUBuffer(required_vertices, required_indices)`, which maps both the vertex and index stream buffers (`m_batch_index_ptr`, with space capped at `u16` max). Draws are indexed. 250fb5683 2024-03 “GPU/HW: Switch to indexed draws”
 
 ### pcsx2-125 — One large read instead of a read and seek per record
 Lens: io · Source: PCSX2 · Also: NATS
@@ -1138,14 +1050,6 @@ Applies elsewhere: approximate COUNT DISTINCT (HyperLogLog) by default with an e
 Watch out: —
 Seen in PCSX2: The `accurate_date` checkbox became Off/Fast/Full, with Fast as the new default. In `GSRendererOGL`, `ACC_DATE_FAST` uses the single-pass `DATE_one` path. `ACC_DATE_FULL` keeps the image-load-store or full-barrier method. 584397a3f 2018-11 “GSdx-ogl: Implement a fast Accurate Date algorithm.”
 
-### pcsx2-153 — Detect degenerate parameters that make an operation trivial
-Lens: algorithms · Source: PCSX2
-Principle: General operations often reduce to something cheaper for particular parameter values: a subtraction of equal terms is zero, and multiplying by the identity does nothing. Recognise those values on the CPU and send the cheaper variant or skip the correction pass.
-Why it is faster: —
-Applies elsewhere: skip the matrix multiply when the transform is identity. Bypass gain stages at unity gain in audio DSP. Skip compression when the payload is already compressed.
-Watch out: —
-Seen in PCSX2: When `ALPHA.A == ALPHA.B` the blend is a plain copy and can't overflow, so the colclip wrap passes are skipped. The same test, plus `C == 2 && afix <= 1`, avoids the slow software blend. A MODULATE texture function with constant vertex colour 128 is replaced by DECAL, which saves 5 fragment-shader instructions. 7979dec5b 2015-05 “gsdx-ogl: optimize colclip 0” · c2e851b3a 2015-06 “gsdx-ogl: don't use slow SW blend for nothing” · cb4af8fe8 2015-07 “gsdx-ogl: small optimization for the GPU”
-
 ### pcsx2-154 — Use value-range analysis to narrow the slow path
 Lens: algorithms · Source: PCSX2
 Principle: A slow exact path is often needed only when values can leave a safe range. Compute the actual min and max of the inputs, which can be lazy and cached, and take the slow path only when the range proves it is needed.
@@ -1225,14 +1129,6 @@ Why it is faster: —
 Applies elsewhere: sprite batchers that use strips or indexed quads. Instanced quads in particle systems.
 Watch out: —
 Seen in PCSX2: `tfx_vgs.glsl` changed from `max_vertices = 6` with two `EndPrimitive` calls to `max_vertices = 4` with one strip (lt, lb, rt, rb) for sprites and lines. c5d35d434 2017-07 “glsl: reduce geometry shader complexity”
-
-### pcsx2-165 — Drop status-flag updates that are never read (liveness)
-Lens: jit-interpreters · Source: PCSX2
-Principle: Emulated or generated code often computes status flags on every operation, although later code reads only a few of them. Scan the block backwards, find which flag writes are later read (keeping the writes still live at the block exit), and emit only those.
-Why it is faster: —
-Applies elsewhere: dead-flag elimination in x86-to-ARM translators. Skip computing derived fields that no subscriber consumes. Liveness-based dead-code elimination in compilers.
-Watch out: —
-Seen in PCSX2: The microVU flag speedhack in `microVU_Flags.inl` now covers MAC flags as well as status flags. It walks the block, marks `sFLAG.skipWrite` on flag instances that are overwritten before any read, protects the last few ops for block linking (`aCount`, `writeProtect`), and changes `sFlagCond` so skipped writes emit no code. Gains ranged from nothing to about 30 fps. d8343cea2 2015-05 “microVU: New improved flag speedhack.”
 
 ### pcsx2-166 — Replace a large switch with a lookup table built once
 Lens: lookup-tables · Source: PCSX2
@@ -1386,14 +1282,6 @@ Applies elsewhere: `map.get` instead of `has` followed by `get` in JS. `HashMap:
 Watch out: —
 Seen in PCSX2: Accelerator lookups in `AppMain.cpp`, `FrameForGS.cpp` and `GlobalCommands.cpp` replaced `find(k) != end()` followed by `at(k)` with one `find` and `iter->second`. `GSLocalMemory::GetPage2TileMap` calls `p2t[page].reserve(m.size())` before filling. ba7b0612d 2014-07 “Use the iterator to get the value from maps to avoid two look ups.” · f8e89b694 2017-05 “GSdx GSLocalMemory: Reserve space required in the std::vector before adding elements to it.”
 
-### pcsx2-192 — Make generated code visible to the profiler
-Lens: other · Source: PCSX2
-Principle: Sampling profilers can't name code produced at run time, so JIT hot spots show up as unknown addresses. Write a symbol map from each generated block's address and size to a guest-level name, so tools can attribute samples correctly.
-Why it is faster: —
-Applies elsewhere: `/tmp/perf-PID.map` from Node (`--perf-basic-prof`) and the JVM (perf-map-agent). The JIT profiling APIs of VTune and Tracy.
-Watch out: —
-Seen in PCSX2: `common/src/Utilities/Perf.cpp` adds `Perf::Info{m_x86, m_size, m_symbol}` lists that write `/tmp/perf-<pid>.map`, mapping x86 ranges to EE, IOP or VU block PCs. The recompilers register their blocks with it. 92d763926 2015-12 “profiler: add functions to plug linux Perf Event on JIT”
-
 ### pcsx2-193 — Use a byte shuffle as a 16-entry lookup table
 Lens: simd · Source: PCSX2 · Also: DuckStation
 Principle: When the table is small (16 entries or fewer) and the indices are 4 bits wide, keep the table in vector registers and use a byte shuffle (`pshufb`/`vpshufb`) as the lookup. One instruction does 16 or 32 lookups at once, where a gather or scalar loop needs a memory access per element.
@@ -1455,7 +1343,7 @@ Lens: algorithms · Source: PCSX2
 Principle: Half-band and interpolation filters have coefficients that are zero at every other tap, and upsampling buffers are half zeros. Loop only over the non-zero taps, store only the real samples, and select the phase by parity. That halves the multiply-adds.
 Why it is faster: —
 Applies elsewhere: audio resamplers, 2× image upscalers, and decimation stages in software-defined radio.
-Watch out: —
+Watch out: Measured on a 39-tap half-band filter: 1.5x faster in a native build, but 1.8x slower than the full loop in a plain x86-64 build.
 Seen in PCSX2: In the SPU2 `Reverb.cpp` downsampler, the tap loop now steps `i += 2` and adds the centre tap (19) separately. `ReverbUpsample(bool phase)` stores samples at half rate in `RevbUpBuf[R][pos >> 1]`. It uses only the centre tap on one phase and only the even coefficients on the other. 458f22d21 2021-02 “SPU2: Optimize reverb downsampling.” · 64c526ede 2021-02 “SPU2: Optimize reverb upsampling”
 
 ### pcsx2-201 — Use a FIFO ring, not a scan for enabled slots
@@ -1651,12 +1539,12 @@ Watch out: —
 Seen in PCSX2: The OGL `PSConstantBuffer` merged `MaxDepth` (a separate `GSVector4`) into `TA_Af.z`, renamed `TA_MaxDepth_Af`. That drops one vec4 from the buffer and one lane from the dirty-compare in `Update()`. `common_header.glsl` was updated to match. 6c3e357d9 2021-12 “GS-ogl: Optimize fragment shader uniform buffer.”
 
 ### pcsx2-226 — Persist compiled shader binaries keyed by source hash
-Lens: gpu-rendering · Source: PCSX2
+Lens: gpu-rendering · Source: PCSX2 · Also: Dolphin
 Principle: Compiling and linking shaders at runtime causes stutter and slows startup. Hash the source of each stage, look the hash up in an on-disk index, and load the driver's program binary on a hit. Compile only on a miss, then append the result to the cache. Add a version constant so the cache is invalidated when the shaders change.
 Why it is faster: —
 Applies elsewhere: browser GPU process shader caches, Python `.pyc` files, ccache-style build caches.
 Watch out: —
-Seen in PCSX2: `GL::ShaderCache` stores `CacheIndexEntry` records (MD5 low/high plus length for each of the vertex, geometry and fragment stages, the blob offset and format). `GetProgram` calls `prog.CreateFromBinary(...)` on a hit. `GSDeviceOGL` replaced `Compile()`/`Link()` with `m_shader_cache.GetProgram(...)` and added `SHADER_VERSION`. 69ff12645 2021-12 “Common: Add GL/ShaderCache” · 55695bb5b 2021-10 “GS/OpenGL: Use ShaderCache”
+Seen in PCSX2: `GL::ShaderCache` stores `CacheIndexEntry` records (MD5 low/high plus length for each of the vertex, geometry and fragment stages, the blob offset and format). `GetProgram` calls `prog.CreateFromBinary(...)` on a hit. `GSDeviceOGL` replaced `Compile()`/`Link()` with `m_shader_cache.GetProgram(...)` and added `SHADER_VERSION`. 69ff12645 2021-12 “Common: Add GL/ShaderCache” · 55695bb5b 2021-10 “GS/OpenGL: Use ShaderCache” • Also seen in Dolphin (dolphin-272): Backends gained support for returning "cache data" from `AbstractPipeline`. `ShaderCache` now serializes `SerializedGXPipelineUid`/`SerializedGXUberPipelineUid` keys with the pipeline data in `LoadCaches()` and passes the data back when creating pipelines, alongside the existing shader-source caches. 00b83b4196 2019-04 “ShaderCache: Utilize pipeline cache data where possible”
 
 ### pcsx2-227 — Pick memory types by access direction
 Lens: gpu-rendering · Source: PCSX2 · Also: Flycast
@@ -1874,14 +1762,6 @@ Applies elsewhere: relying on `cvttss2si`'s "integer indefinite" result, or on s
 Watch out: —
 Seen in PCSX2: For FTOI/CVT.W, `cvttss2si` already returns `0x80000000` for negative overflow. The fix-up code went from `MOVMSKPS`, AND, ADD and CMP/CMOVE down to `xCMP(edx, 0x4f000000); xMOV(edx, 0x7fffffff); xCMOVGE(eax, edx)` on the raw float bits. The double-precision fallback paths were removed as well. c72e894fc 2025-05 “iR5900: Faster FTOI”
 
-### pcsx2-256 — Mask irrelevant state out of a code-cache key
-Lens: jit-interpreters · Source: PCSX2
-Principle: When compiled blocks are looked up by entry state, any field in the key that the block ignores causes needless misses and recompiles. Mask those fields out of the comparison whenever a setting makes them irrelevant.
-Why it is faster: —
-Applies elsewhere: normalizing request headers before an HTTP cache lookup, and leaving unused uniforms out of shader-variant keys.
-Watch out: —
-Seen in PCSX2: In `microBlockManager::search`, when the MAC-flag speedhack (`mVUsFlagHack`) is on, the 64-bit quick key is compared with the MAC-flag bits masked off (`ref.quick & ~0x0C04`; the mask is `~0x3002` in the current tree). Blocks that differ only in incoming MAC flags now share code. 43e5ec25a 2025-10 “microVU: Ignore MAC flags in block match if not required”
-
 ### pcsx2-257 — Have the emitter pick non-destructive three-operand encodings
 Lens: jit-interpreters · Source: PCSX2
 Principle: Two-operand SIMD forms overwrite a source, so the translator has to copy it first whenever both inputs must survive. Have the assembler accept `dst, src1, src2` everywhere: it emits the VEX form when AVX is present and falls back to a move plus the legacy form otherwise. Call sites become simpler, and the extra moves disappear on modern CPUs.
@@ -2026,14 +1906,6 @@ Applies elsewhere: alias analysis that allows `memcpy` instead of `memmove`, and
 Watch out: —
 Seen in PCSX2: When the texture is the RT, `GSRendererHW` now computes `src_rect` from `m_vt.m_min/max.t` and returns early if `m_r.rintersect(src_rect).rempty()`. Separately, draw-list analysis recognizes triangle strips and fans whose triangles pair into non-overlapping quads by checking which side of the shared edge each unshared vertex falls on. Those draws need fewer barriers. 054e0509c 2026-05 “GS/HW: Avoid hazard copy if read and draw don't overlap” · a1173c53d 2026-01 “GS/HW: Reduce barriers in triangle strips/fans.”
 
-### pcsx2-275 — Filter redundant API state changes with a shadow copy
-Lens: gpu-rendering · Source: PCSX2
-Principle: Driver calls to bind resources or upload constants cost CPU time even when nothing changes. Keep a shadow copy of what was last bound or uploaded, compare against it, and skip the call when they match.
-Why it is faster: —
-Applies elsewhere: the GL state caches in game engines, and diffing props before DOM writes in a virtual DOM.
-Watch out: —
-Seen in PCSX2: DX11 compares `ps_sr_views` and `ps_ss` against `ps_cached_sr_views` and `ps_cached_ss` before calling `PSSetShaderResources` or `PSSetSamplers`. A wrapper `UpdateSubresource(buffer, cb, cached, size)` uploads only when `memcmp` finds a difference. On Metal, binding a null texture no longer triggers a rebind. 722bc9427 2025-06 “GS/DX11: Cache shader resource and sampler.” · 936836e09 2025-07 “GS/DX11: Expand caching constant buffer updates.” · ff1b47942 2026-06 “GS:MTL: Reduce unneccessary texture rebinds”
-
 ### pcsx2-276 — Stage constant data into device-local memory
 Lens: gpu-rendering · Source: PCSX2
 Principle: Reading constants directly from CPU-visible upload heaps makes the GPU fetch them over the bus on every access. Write them to the upload buffer, then copy the written range once per batch into a device-local buffer that the shaders read.
@@ -2090,30 +1962,6 @@ Applies elsewhere: NaN-boxing and pointer tagging in JS engines, and the "presen
 Watch out: —
 Seen in PCSX2: `VTLBVirtual` holds `value = host_base - vaddr_page` for RAM, or a handler ID with `POINTER_SIGN_BIT` set. `isHandler(vaddr)` is `(sptr)(value + vaddr) < 0` and `assumePtr(vaddr)` is `value + vaddr`, so one add serves both the test and the address. Handlers come from a `RWFT[5][2][128]` table indexed by width and direction. current code: pcsx2/vtlb.h
 
-### pcsx2-284 — Emit direct memory accesses and patch them when they fault
-Lens: jit-interpreters · Source: PCSX2
-Principle: Reserve a host address range that mirrors the guest address space, and emit guest loads and stores as plain host accesses with no lookup. If one faults on an unmapped or protected page, the signal handler rewrites that instruction into a jump to a thunk. The thunk saves live registers and calls the slow handler.
-Why it is faster: —
-Applies elsewhere: guard-page bounds checks in WebAssembly engines, and fastmem in other console emulators.
-Watch out: —
-Seen in PCSX2: `vtlb_DynBackpatchLoadStore()` receives the faulting code address and size together with bitmasks of live GPRs and XMMs. It emits a thunk through `recBeginThunk()` that saves only the caller-saved registers that are live, keeping the stack 16-byte aligned with Win32 shadow space. Then it overwrites the original instruction with a jump. `vtlb_UpdateFastmemProtection()` keeps the fastmem view's page protection in sync. current code: pcsx2/x86/ix86-32/recVTLB.cpp
-
-### pcsx2-285 — Dispatch through a two-level PC table and link block exits directly
-Lens: jit-interpreters · Source: PCSX2
-Principle: To find compiled code for an arbitrary PC, index a page table by the upper half of the PC and a per-page array by the lower half, then jump indirectly. Exits with a known target are instead patched into a direct `jmp rel32` to the target block, or to the compiler stub until that block exists.
-Why it is faster: —
-Applies elsewhere: QEMU TB chaining, and inline caches in JavaScript JITs.
-Watch out: —
-Seen in PCSX2: `_DynGen_DispatcherReg` is four instructions: `mov eax,[pc]; mov edx,eax; shr eax,16; mov rcx,[recLUT+rax*8]; jmp [rcx+rdx*2]`. `BaseBlocks::Link()` writes `*jumpptr = target->fnptr - (jumpptr+1)` and records the site in a multimap so it can be unlinked later. Unmapped LUT pages point at a stub page instead of null. current code: pcsx2/x86/ix86-32/iR5900.cpp, pcsx2/x86/BaseblockEx.h, pcsx2/x86/BaseblockEx.cpp
-
-### pcsx2-286 — Detect self-modifying code with page protection, falling back to inline compares
-Lens: jit-interpreters · Source: PCSX2 · Also: Flycast
-Principle: Write-protect host pages that hold translated guest code, so a write to one faults and invalidates its blocks at no cost on normal runs. On pages that keep getting written because code and data share them, switch to blocks that compare their own source words inline. After several reprotects, mark the page permanently manual.
-Why it is faster: —
-Applies elsewhere: write-protection of JIT-ed pages in DBT systems such as Valgrind and DynamoRIO, and copy-on-write tracking.
-Watch out: —
-Seen in PCSX2: A block's page can be in mode `ProtMode_Write`, which calls `mmap_MarkCountedRamPage` to protect both the RAM and fastmem views, or `ProtMode_Manual`. Manual blocks emit `xCMP(ptr32[PSM(lpc)], imm); xJNE(DispatchBlockDiscard)` for every word. Counted blocks also add their size to a 16-bit `manual_page` counter, and a carry out of it jumps to `DispatchPageReset` to try reprotecting. When `manual_counter > 3` the page stays uncounted. current code: pcsx2/x86/ix86-32/iR5900.cpp, pcsx2/Memory.cpp • Also seen in Flycast (flycast-206): `SetProtectedFlags` adds each block to `blocks_per_page` and locks a page when its list becomes non-empty. `bm_RamWriteAccess` marks the page in `unprotected_pages`, unlocks it, and discards its blocks. Unprotected blocks get x64 `CheckBlock` code that compares 8, 4 or 2 bytes at a time: `mov(rdx, *(u64*)ptr); cmp(qword[rax], rdx);`. After more than five check failures a block address joins `smc_hotspots` and is compiled into the temp buffer with `do_opts = false`. current code: core/hw/sh4/dyna/blockmanager.cpp, core/hw/sh4/dyna/driver.cpp, core/rec-x64/rec_x64.cpp
-
 ### pcsx2-287 — Run a backward liveness pass and fold known constants before emitting code
 Lens: compiler-build · Source: PCSX2
 Principle: Before generating code for a block, walk it backwards and record, per instruction, which registers are used later and where each is last used. The allocator can then drop dead values without writing them back, and a constant-propagation bitmask lets instructions with constant inputs be folded at compile time.
@@ -2154,14 +2002,6 @@ Applies elsewhere: futex-based mutexes, and Go's runtime parking with a spinning
 Watch out: —
 Seen in PCSX2: In `WorkSema`, `NotifyOfWork()` is `if (m_state.fetch_add(2, release) == STATE_SLEEPING) m_sema.Post();`. The states are `SPINNING = -2`, `SLEEPING = -1` and `RUNNING_N >= 0`, with a `STATE_FLAG_WAITING_EMPTY` bit. A comment says to "optimize states for fast NotifyOfWork". `WaitForEmptyWithSpin()` calls `ShortSpin()` until `SPIN_TIME_NS` passes and then sleeps on `m_empty_sema`. current code: common/Threading.h, common/Semaphore.cpp • Also seen in PCSX2 (pcsx2-209): The software renderer's `GSJobQueue` worker now keeps draining while `waited < SPIN_TIME_NS`, accumulating `ShortSpin()`, and `Wait()` spins on `IsEmpty()` before blocking. `Threading::WorkSema` has states `STATE_SPINNING`/`SLEEPING`/`RUNNING_N` and `WaitForWorkWithSpin`. It replaced `Semaphore` plus two ring-buffer mutexes in MTGS and `SysThreadBase`. c3e5b4225 2021-03 “GSdx:SW: Prevent thread ping-pong in software renderer sync” · d73373095 2022-03 “Common: Add WorkSema” · 1a0a0423e 2022-03 “Core: Switch MTGS and SysThreadBase to WorkSema”
 
-### pcsx2-292 — JIT one specialized function per pipeline-state key
-Lens: jit-interpreters · Source: PCSX2
-Principle: Rather than a generic pixel loop that branches on dozens of state bits per pixel, pack the state into an integer key and generate a branch-free routine for each key the first time it is seen. Cache the routines in a map from key to function.
-Why it is faster: —
-Applies elsewhere: SwiftShader and llvmpipe shader specialization, and regex engines compiling patterns to machine code.
-Watch out: —
-Seen in PCSX2: `GSCodeGeneratorFunctionMap` keeps `std::unordered_map<u64, VALUE> m_cgmap`, where the key is the scanline selector (`sel.key`), with code memory from `GSCodeReserve`. `GSFunctionMap` also keeps per-key frame, prim, tick and pixel statistics for profiling. There are x64 and arm64 generators (`GSDrawScanlineCodeGenerator.all.cpp`/`.arm64.cpp`). current code: pcsx2/GS/Renderers/Common/GSFunctionMap.h, pcsx2/GS/Renderers/SW/
-
 ### pcsx2-293 — Split rasterization by interleaved scanline bands, fed from a ring-buffer heap
 Lens: concurrency · Source: PCSX2
 Principle: Give each thread every Nth band of scanlines, so the load stays balanced without locking pixels and every thread can process the same primitive list. Allocate the shared per-draw data from a ring-shaped heap that one producer writes and many consumers free roughly in order, so per-draw allocation stays cheap.
@@ -2169,14 +2009,6 @@ Why it is faster: —
 Applies elsewhere: sort-middle tiled rendering, and arena or region allocators for per-frame data.
 Watch out: —
 Seen in PCSX2: `GSRasterizerList` keeps a `m_scanline` ownership table (`m_thread_height` rows per band) and `GSJobQueue<GSRingHeap::SharedPtr<GSRasterizerData>, 65536>` workers. `IsOneOfMyScanlines()` gates the work for each primitive. `GSRingHeap` is documented as "A ring buffer pretending to be a heap… one producer… multiple consumer threads". current code: pcsx2/GS/Renderers/SW/GSRasterizer.h, pcsx2/GS/GSRingHeap.h
-
-### pcsx2-294 — Compile the hot module once per ISA and dispatch at runtime
-Lens: platform · Source: PCSX2
-Principle: Build the SIMD-heavy sources several times, once each for SSE4, AVX and AVX2, each copy in its own namespace. At startup, detect the CPU and select the matching set of entry points, so one binary runs on old CPUs and uses wide vectors on new ones.
-Why it is faster: —
-Applies elsewhere: GCC `target_clones`, simdjson's runtime kernels, and per-ISA dispatch in OpenSSL.
-Watch out: —
-Seen in PCSX2: `MULTI_ISA_UNSHARED_START` opens `namespace CURRENT_ISA`, which is `isa_sse4`, `isa_avx` or `isa_avx2` depending on the compilation, and `MULTI_ISA_COMPILE_ONCE` marks code to compile only once. `ProcessorFeatures::VectorISA` chooses between SSE4, AVX, AVX2 and AVX512F. `GSVector4/8` wrappers, with NEON versions in `_arm64.h`, keep the source the same for every ISA. current code: pcsx2/GS/MultiISA.h, pcsx2/GS/GSVector*.h
 
 ### pcsx2-295 — Select vector operations from template-constant masks
 Lens: simd · Source: PCSX2

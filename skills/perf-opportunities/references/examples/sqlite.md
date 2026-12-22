@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (17 cards)
+# Before/after examples for sqlite cards (27 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -38,6 +38,56 @@ for x in a (sorted):
     while b[j] < x and steps < LIMIT: j += 1; steps += 1
     if steps == LIMIT: j = lower_bound(b[j..], x)      // give up, seek
     if b[j] == x: emit x
+```
+
+## sqlite-032 — Evaluate cheap and selective work first; verify expensive terms on survivors
+
+### Generic form
+Before:
+```text
+for row in rows:
+    if expensive(row) and cheap(row): emit(row)
+```
+After:
+```text
+for row in rows:
+    if not cheap(row): continue          // rejects most rows first
+    if expensive(row): emit(row)
+// legal only without side effects; no gain when cheap(row) is nearly always true
+```
+
+## sqlite-033 — Put a Bloom filter in front of expensive probes, but only where it can pay
+
+### Generic form
+Before:
+```text
+for key in probes:
+    row = tree.find(key)                 // most probes find nothing
+```
+After:
+```text
+// while building the tree, set 2 hashed bits per key; about 10 bits per key
+for key in probes:
+    if bits[h1(key)] == 0 or bits[h2(key)] == 0: continue
+    row = tree.find(key)
+// about 7% slower when every probe finds a row
+```
+
+## sqlite-034 — Seek over runs of uninteresting rows instead of stepping through them
+
+### Generic form
+Before:
+```text
+for i in 0..n:                           // sorted keys
+    if key[i] != last: emit(key[i]);  last = key[i]
+```
+After:
+```text
+i = 0
+while i < n:
+    emit(key[i])
+    i = first position after i with key > key[i]     // binary or tree search
+// needs long runs: in memory it lost at 64 rows per value and won at 4096
 ```
 
 ## sqlite-059 — Choose array-of-structs or struct-of-arrays by access pattern
@@ -603,4 +653,140 @@ while v >= 100:
     p -= 2; tmp[p..p+2] = PAIRS[2r .. 2r+2]   // "00".."99" table
 write last one or two digits
 copy tmp[p..end] to out
+```
+
+## sqlite-127 — Prefer a register-based virtual machine over a stack machine
+
+### Generic form
+Before:
+```text
+for s in steps:                        // stack machine
+    match s.kind:
+        COLUMN: push row[s.col]
+        CONST:  push s.value
+        ADD:    y = pop;  top = top + y
+        ...
+```
+After:
+```text
+// one register file: columns, then constants (filled once), then temporaries
+copy row into reg[0 .. columns]
+for s in steps:                        // only operators are left
+    match s.op:
+        ADD:  reg[s.dst] = reg[s.a] + reg[s.b]
+        MUL:  reg[s.dst] = reg[s.a] * reg[s.b]
+        LESS: reg[s.dst] = reg[s.a] < reg[s.b]
+return reg[result]
+```
+
+## sqlite-129 — Fuse common instruction sequences into superinstructions, and add type-specialized opcodes
+
+### Generic form
+Before:
+```text
+for s in steps: s.fn(state, s)
+// frequent pair:  ADD_IMM d1, a1, k   followed by   XOR d2, a2, b2
+```
+After:
+```text
+fused_add_imm_xor(state, s):
+    state.r[s.d1] = state.r[s.a1] + s.k
+    state.r[s.d2] = state.r[s.a2] xor state.r[s.b2]     // reads after the first write
+// when building the steps
+i = 0
+while i < n:
+    if i + 1 < n and op[i] is ADD_IMM and op[i+1] is XOR:
+        emit one fused step;  i += 2
+    else:
+        emit step i;  i += 1
+for s in steps: s.fn(state, s)
+// never fuse when the second instruction is a jump target
+```
+
+## sqlite-130 — Evaluate constant subexpressions once, in the program prologue
+
+### Generic form
+Before:
+```text
+for row in rows:
+    if row.x < parse_number("500") + 1: emit(row)    // constant part redone per row
+```
+After:
+```text
+limit = parse_number("500") + 1                      // once, before the loop
+for row in rows:
+    if row.x < limit: emit(row)
+```
+
+## sqlite-133 — Keep rare checks out of the instruction loop: poll at back-edges, piggyback, jump to the error handler
+
+### Generic form
+Before:
+```text
+for each instruction in program:
+    if stop_flag is set: return        // polled on every instruction
+    execute(instruction)
+```
+After:
+```text
+for each instruction in program:
+    execute(instruction)               // no poll in straight-line code
+    // inside backward jumps only:
+    //     if stop_flag is set: return
+    //     pc = target
+// every long run passes a backward jump, so the flag is still seen soon
+```
+
+## sqlite-135 — Put a common-type fast path at the top of polymorphic opcodes
+
+### Generic form
+Before:
+```text
+c = compare_any(a, b)                    // ranks types, handles null, text, real
+```
+After:
+```text
+if a.type is INT and b.type is INT:
+    c = (a.int > b.int) - (a.int < b.int)
+else:
+    c = compare_any(a, b)
+```
+
+## sqlite-137 — Self-patching instructions: do one-time work on first execution and rewrite the opcode
+
+### Generic form
+Before:
+```text
+op LOAD_TEXT_NUMBER:
+    reg[dst] = parse_number(op.text)     // for every row
+```
+After:
+```text
+op LOAD_TEXT_NUMBER:
+    op.value = parse_number(op.text)
+    op.code  = LOAD_NUMBER               // the instruction rewrites itself
+    reg[dst] = op.value
+op LOAD_NUMBER:
+    reg[dst] = op.value                  // every later row
+// not safe when several threads run the same program
+```
+
+## sqlite-147 — Generate the keyword recognizer offline: packed strings, a tuned hash, early rejects
+
+### Generic form
+Before:
+```text
+for k in keywords:
+    if equal_ignore_case(word, k): return k
+```
+After:
+```text
+// a generator script builds: text (keywords overlapped), offset, len, head, next
+if length(word) < MIN or length(word) > MAX: return none
+i = head[hash(first letter, last letter, length)]         // letters in lower case
+while i is not none:
+    if len[i] == length(word) and word matches text at offset[i], ignoring case:
+        return i
+    i = next[i]                          // chains ordered by frequency
+return none
 ```

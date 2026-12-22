@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (5 cards)
+# Before/after examples for postgresql cards (8 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -40,6 +40,68 @@ while i + m <= len(h):
     if c == p[m-1] and h[i .. i+m] == p: return i
     i += shift[c]                      // skips up to m bytes
 // pays for long needles, or a common first byte
+```
+
+## postgresql-029 — Use monotonicity and ranges to stop early
+
+### Generic form
+Before:
+```text
+number every row of every partition
+keep the rows with row_number <= 3
+```
+After:
+```text
+for each partition:
+    row_number = 1
+    while in partition:
+        if row_number > 3:               // can only grow, so the rest fails too
+            skip to the next partition;  break
+        emit(row);  row_number += 1
+```
+
+## postgresql-034 — Compile expression trees into flat step programs with specialized steps
+
+### Generic form
+Before:
+```text
+eval(node, row):
+    match node.kind:
+        COLUMN: return row[node.col]
+        CONST:  return node.value
+        ADD:    return eval(node.left, row) + eval(node.right, row)
+        LESS:   return eval(node.left, row) < eval(node.right, row)
+```
+After:
+```text
+// once: write the tree in post-order into a flat array of steps
+// per row:
+for s in steps:
+    match s.kind:
+        COLUMN: push row[s.col]
+        CONST:  push s.value
+        ADD:    y = pop;  top = top + y
+        LESS:   y = pop;  top = (top < y)
+return top
+```
+
+## postgresql-038 — Aggregate by hashing and spill only what does not fit
+
+### Generic form
+Before:
+```text
+sort rows by key                         // O(n log n)
+scan, adding up each run of equal keys
+```
+After:
+```text
+table = empty hash table
+for row in rows:
+    slot = table.find_or_insert(row.key)
+    slot.sum += row.value
+emit all slots
+// over the memory limit: keep updating existing groups and write rows of new
+// groups to partitions by hash.  Sorting wins on sorted input or nearly unique keys
 ```
 
 ## postgresql-075 — Embed container links in the payload allocation

@@ -1,4 +1,4 @@
-# Lens: scheduling (144 techniques)
+# Lens: scheduling (147 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -22,7 +22,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-127 | Send less over the control-plane stream, and reuse what was already received | On long-lived config streams, send constant identity data once, avoid listing every name for wildcard subscriptions, multiplex subscriptions over shared streams, and cache resources so an updated consumer can…
 - envoy-128 | Hand over state across restarts, transferring only what is durable and used | For zero-downtime restarts, have the new process take listening sockets and needed state from the old one.
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does.
-- ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing.
+- ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer.
 - ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones.
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch.
@@ -100,6 +100,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-061 | Tune the time-slice and event granularity of cooperative units | When several simulated or cooperative components share one thread, the slice length sets the trade-off.
 - pcsx2-062 | Complete trivially short asynchronous work synchronously | Putting an event on a timed queue costs an insertion, a later dispatch and extra bookkeeping.
 - pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing.
+- ripgrep-052 | Traverse depth first when each open node holds state | Trees are usually wider than deep. If visiting a node creates state that lives until its subtree is finished, use a stack rather than a queue so that few nodes are open at a time.
+- ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container.
+- ripgrep-055 | Let idle workers sleep briefly rather than spin on an empty queue | If a queue offers no blocking wait, or finishing is signalled separately, back off with a short sleep between polls.
 - seastar-014 | Turn every event source into a poller checked by one loop | On a dedicated core, check each event source (I/O completions, timers, signals, cross-thread queues, helper-thread results) by reading memory or making a zero-timeout call once per loop iteration, instead of…
 - seastar-015 | Poll while busy, then switch sources to wake-up mode and sleep when idle | After a short idle period, ask every event source to arm a wake-capable notification (any source can veto if work raced in), then block.
 - seastar-016 | Bound cooperative run time with a time quota, not a task count | A cooperative scheduler should yield to I/O polling when a fixed time slice has elapsed, measured by a timer that sets a flag, rather than after N tasks or continuations.

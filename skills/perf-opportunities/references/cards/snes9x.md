@@ -1,4 +1,4 @@
-# Snes9x — technique cards (143)
+# Snes9x — technique cards (132)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -25,14 +25,6 @@ Why it is faster: —
 Applies elsewhere: raising the batch size in a producer/consumer pipeline. Larger quanta in a green-thread scheduler. Processing N events per poll in an event loop instead of one.
 Watch out: —
 Seen in Snes9x: `S9xSA1MainLoop` now runs up to 5 SA-1 opcodes per call instead of 3: `for (int i = 0; i < 5 && !(Memory.FillRAM[0x2200] & 0x60); i++)`. 162ccbb1 2017-11 “Increase the number of opcodes executed on the SA1 to 5 per S-CPU opcode.”
-
-### snes9x-005 — Make tiny hot functions inlinable
-Lens: compiler-build · Source: Snes9x · Also: ares
-Principle: A call to a tiny function costs more than its body: argument setup, a jump and return, spilled registers, and no optimization across the call boundary. Mark per-instruction helpers `inline` or force-inline them so the compiler can fold them into the dispatch loop. This matters most in an interpreter's inner loop, where speed problems appeared as soon as the helpers stopped inlining.
-Why it is faster: —
-Applies elsewhere: getters and arithmetic helpers in game-engine math libraries. Byte-code VMs (`static inline` opcode helpers). Codec bit-readers.
-Watch out: —
-Seen in Snes9x: `SMP::tick()` and `Timer::tick()` were declared out-of-line, and one commit marks them `inline` “to fix speed issues”. Another marks the ALU helpers `op_adc`, `op_and`, `op_cmp`, `op_asl` and others `inline`. Later the DSP voice-pipeline stages `VOICE_CLOCK(V3c)` and `VOICE_CLOCK(V4)` in `SPC_DSP.cpp` were also made `inline`. 2b5a54b4 2011-07 “Inline ticks. This should fix speed issues.” · 804d419b 2012-01 “Inline some functions to avoid vtable lookups.” · 97f4067c 2018-04 “Inline a couple functions. ...” • Also seen in ares (ares-146): SH-2 `MOVWI`, `MOVLI` and `MOVA` each consist of a PC computation and one read, and all three had `NALL_NOINLINE`. The commit removed it. ed1e34c74 2025-04 “remove errant NALL_NOINLINE macro from SH2 instructions”
 
 ### snes9x-006 — Use non-short-circuit boolean operators on cheap conditions
 Lens: branching-fast-paths · Source: Snes9x · Also: zstd
@@ -72,15 +64,7 @@ Principle: Supporting several data formats through runtime dispatch puts an indi
 Why it is faster: —
 Applies elsewhere: template-specialized pixel or audio-sample formats in media libraries. Feature flags compiled out of embedded firmware. Monomorphized generics instead of trait objects.
 Watch out: —
-Seen in Snes9x: `GFX_MULTI_FORMAT` was defined unconditionally in `port.h`, so `BUILD_PIXEL` went through runtime-selected builders. It is now defined only by the unix port. `PIXEL_FORMAT` defaults to `RGB565`, GTK passes `-DPIXEL_FORMAT=RGB555`, and libretro requires RGB565 instead of switching at runtime. The commit says the `BuildPixel` calls cost about 3%. 51392652 2018-04 “Don't set GFX_MULTI_FORMAT if not needed. The BuildPixel calls cost ~3% performance.” • Also seen in ares (ares-155): `Accuracy::RSP::SIMD = !SISD`, with `SISD = Reference | !ARCHITECTURE_SUPPORTS_SSE4_1`. Each vector op contains both an `if constexpr(Accuracy::RSP::SISD)` loop and an SSE block. The CPU/RSP `Recompiler` flags and `JitInterleaving` work the same way. current code: ares/n64/accuracy.hpp, ares/n64/rsp/interpreter-vpu.cpp
-
-### snes9x-012 — Produce data in the format the consumer accepts natively
-Lens: platform · Source: Snes9x
-Principle: Every format mismatch between producer and consumer means a conversion pass, sometimes per pixel per frame. Pick the internal format the downstream API or hardware takes directly, so the data can be uploaded or handed over unchanged.
-Why it is faster: —
-Applies elsewhere: decode video straight to the texture format the GPU samples. Use RGB565 framebuffers on embedded displays. Choose the audio sample format the device opens natively.
-Watch out: —
-Seen in Snes9x: The libretro core asks the frontend for `RETRO_PIXEL_FORMAT_RGB565`, the format that OpenGL ES and low-power devices support natively, and renders directly in it. GTK's renderer switched from 15-bit to 16-bit pixels. Its OpenGL driver now uploads with `GL_RGB, GL_UNSIGNED_SHORT_5_6_5` instead of `GL_BGRA, GL_UNSIGNED_SHORT_1_5_5_5_REV`, and the converters and filters (xBRZ, blend masks) were adjusted to 565. d7e3fa64 2012-10 “libretro: use RGB565 if available” · dcfb7c3a 2018-05 “Use 16-bit instead of 15-bit pixel format on Gtk+. ...”
+Seen in Snes9x: `GFX_MULTI_FORMAT` was defined unconditionally in `port.h`, so `BUILD_PIXEL` went through runtime-selected builders. It is now defined only by the unix port. `PIXEL_FORMAT` defaults to `RGB565`, GTK passes `-DPIXEL_FORMAT=RGB555`, and libretro requires RGB565 instead of switching at runtime. The commit says the `BuildPixel` calls cost about 3%. 51392652 2018-04 “Don't set GFX_MULTI_FORMAT if not needed. The BuildPixel calls cost ~3% performance.” • Also seen in ares (ares-155): `Accuracy::RSP::SIMD = !SISD`, with `SISD = Reference | !ARCHITECTURE_SUPPORTS_SSE4_1`. Each vector op contains both an `if constexpr(Accuracy::RSP::SISD)` loop and an SSE block. The CPU/RSP `Recompiler` flags and `JitInterleaving` work the same way. current code: ares/n64/accuracy.hpp, ares/n64/rsp/interpreter-vpu.cpp • Also seen in Snes9x (snes9x-035): Under `GFX_MULTI_FORMAT`, `BUILD_PIXEL` and `DECOMPOSE_PIXEL` expanded to `(*GFX.BuildPixel)(R,G,B)`, and masks such as `MAX_RED` or `RGB_LOW_BITS_MASK` were `extern uint32` variables. Color addition went through the 128 KB `GFX.X2` table. Most of this was removed: the masks are now macros, there are no function pointers, and `GFX.X2` and its setup loop are gone. 76b6342c 2019-03 “Remove most of GFX_MULTI_FORMAT.” • Also seen in Snes9x (snes9x-133): `pixform.h` defines `BUILD_PIXEL_RGB565`, `BUILD_PIXEL_RGB555`, … and selects them with `BUILD_PIXEL(R, G, B)` → `CONCAT(BUILD_PIXEL_, PIXEL_FORMAT)`. `COLOR_ADD` uses `#if GREEN_SHIFT_BITS == 6` to add the 565 green fix-up only when needed. current code: pixform.h, gfx.h
 
 ### snes9x-013 — Match rates exactly to skip the resampling stage
 Lens: algorithms · Source: Snes9x
@@ -155,12 +139,12 @@ Watch out: —
 Seen in Snes9x: Win32's `WM_DEVICECHANGE` handler called `S9xDetectJoypads()` on every message. It was first limited to `DBT_DEVICEARRIVAL`/`DBT_DEVICEREMOVECOMPLETE`. Later it arms `SetTimer(hWnd, TIMER_SCANJOYPADS, 500, NULL)` and rescans once in `WM_TIMER`. 70cf3df1 2015-02 “Win32: only check joypads on arrival/disconnect” · f7c3117f 2018-04 “win32: do hotplugging detection 500ms after arrival/removal”
 
 ### snes9x-023 — Skip a processing pass that a later stage already performs
-Lens: algorithms · Source: Snes9x
+Lens: algorithms · Source: Snes9x · Also: ripgrep
 Principle: In a pipeline of optional stages, two stages can do equivalent work. Have each stage declare its capabilities, and run the generic pass only when the selected stage doesn't already cover it.
 Why it is faster: —
 Applies elsewhere: don't gzip already-compressed assets, skip CPU-side colour conversion when the shader converts, avoid double escaping in templating layers.
 Watch out: —
-Seen in Snes9x: Win32 rendering gained `GetFilterBlendSupport()`. The new `RenderMethod` wrapper calls `RenderMergeHires` into `BlendBuffer` only when `GUI.BlendHiRes && Src.Width == 512 && !GetFilterBlendSupport(GUI.ScaleHiRes)`. Filters that blend by themselves (Blargg NTSC, Simple1x) skip it. 481bf064 2011-03 “Win32: rework hi-res blending”
+Seen in Snes9x: Win32 rendering gained `GetFilterBlendSupport()`. The new `RenderMethod` wrapper calls `RenderMergeHires` into `BlendBuffer` only when `GUI.BlendHiRes && Src.Width == 512 && !GetFilterBlendSupport(GUI.ScaleHiRes)`. Filters that blend by themselves (Blargg NTSC, Simple1x) skip it. 481bf064 2011-03 “Win32: rework hi-res blending” • Also seen in ripgrep (ripgrep-004): 0ea65efd6d 2020-03-22 Limited one form of literal extraction to whole-word searches, after applying it everywhere made the search prefilter twice. • ca740d9ace 2023-06-21 Skips extraction when the regex engine reports itself accelerated or the pattern is just an alternation of literals. • c21302b409 2023-10-11 Refined the rule: patterns with Unicode word boundaries still get the outer filter even if the engine is accelerated, because its fast automaton gives up on non-ASCII text there.
 
 ### snes9x-024 — Downsample early, when the extra resolution isn't needed
 Lens: algorithms · Source: Snes9x
@@ -250,30 +234,6 @@ Applies elsewhere: picking a premultiplied or straight-alpha blit routine once p
 Watch out: —
 Seen in Snes9x: Brightness-capped color addition is needed only when the screen is not at full brightness. In `S9xSelectTileRenderers`, when `IPPU.MaxBrightness != 0xf`, the renderer index is remapped to new `Add_Brightness_` variants. Otherwise the plain SWAR add runs with no brightness check per pixel. 9721f78d 2019-03 “Select brightness function in tile renderer.”
 
-### snes9x-035 — Turn runtime-configurable formats into compile-time constants
-Lens: compiler-build · Source: Snes9x
-Principle: If a data format can be chosen at run time through function pointers and global mask variables, every pixel operation becomes an indirect call plus memory loads. Fixing the format at build time makes the masks immediates and the helpers inlinable. Lookup tables that only existed to make the generic path fast can then be deleted as well.
-Why it is faster: —
-Applies elsewhere: a graphics library built per target pixel format, serializers specialized per schema rather than driven by reflection, DSP code with sample width as a template parameter.
-Watch out: —
-Seen in Snes9x: Under `GFX_MULTI_FORMAT`, `BUILD_PIXEL` and `DECOMPOSE_PIXEL` expanded to `(*GFX.BuildPixel)(R,G,B)`, and masks such as `MAX_RED` or `RGB_LOW_BITS_MASK` were `extern uint32` variables. Color addition went through the 128 KB `GFX.X2` table. Most of this was removed: the masks are now macros, there are no function pointers, and `GFX.X2` and its setup loop are gone. 76b6342c 2019-03 “Remove most of GFX_MULTI_FORMAT.”
-
-### snes9x-036 — Generate specialized kernels from static policy templates
-Lens: compiler-build · Source: Snes9x
-Principle: Write a kernel once as a template over small policy types (how to write a pixel, which blend to apply, how to step lines), each exposing static member functions. Every combination becomes its own straight-line function with all calls known at compile time, so the optimizer can inline the whole chain. This is fast like hand-written macro expansion, but stays debuggable and type-checked.
-Why it is faster: —
-Applies elsewhere: C++ image-processing libraries parameterized on pixel type and blend op, Rust generics over traits for codecs, game engines specializing shaders or CPU skinning per vertex format.
-Watch out: —
-Seen in Snes9x: `tile.cpp` used to `#include` itself several levels deep and stamp out renderers with `DRAW_TILE`, `DRAW_PIXEL`, `GET_CACHED_TILE` and similar macros. A series of commits replaced this with `struct Normal1x1`/`Normal2x1`/`Hires` exposing `static void Draw(...)`, blend policies such as `typedef REGMATH<COLOR_ADD> Blend_Add` calling `MATHOP::Calc`, and a `CachedTile` class, all instantiated per combination. 7b31af02 2019-04 “Unmacro DRAW_TILE.” · b4142cb1 2019-04 “Remove tile drawing facade functions.” · e59ccab0 2019-04 “Unmacro GET_CACHED_TILE, IS_BLANK_TILE and SELECT_PALETTE.” · e54b9f43 2019-04 “Remove top-level #include.”
-
-### snes9x-037 — Force-inline tiny hot helpers
-Lens: compiler-build · Source: Snes9x
-Principle: The compiler's inlining heuristics can give up inside large template instantiations or after code was moved out of macros, leaving call overhead on a two-line function in the innermost loop. A portable `alwaysinline` macro (`__attribute__((always_inline))` or `__forceinline`) restores the inlining that macros used to guarantee.
-Why it is faster: —
-Applies elsewhere: vector math helpers in game engines, byte-swap and checksum helpers in network stacks, accessor functions in embedded HAL layers.
-Watch out: —
-Seen in Snes9x: Two private macros (`FORCE_INLINE` in `xbrz.cpp`, `alwaysinline` in the APU) were merged into one in `port.h`. It was then applied to `COLOR_ADD::fn`/`fn1_2`, the blend `Calc` functions, the `CachedTile` methods and the per-pixel `Draw`/`Get` policies in `tile.cpp`. c71429c2 2019-04 “Merge `FORCE_INLINE` macro to `alwaysinline` into port.h.” · 3b9820d7 2019-04 “Use alwaysinline with COLOR functions in gfx.h, MATH functions in tile.cpp, and CachedTile class in tile.cpp.” · 1f2b5988 2019-04 “Define alwaysinline to PIXEL functions.”
-
 ### snes9x-038 — A rolled loop can beat a manual unroll
 Lens: compiler-build · Source: Snes9x
 Principle: Hand-unrolling a short fixed-count loop inside a macro that is expanded many times multiplies code size and puts pressure on the instruction cache. A plain `for` loop with a constant trip count lets the compiler decide how far to unroll, and it may vectorize or schedule the loop better than the copy-pasted version.
@@ -291,12 +251,12 @@ Watch out: —
 Seen in Snes9x: The renderer templates moved from `tile.cpp` into `tileimpl.h`. The instantiations were split into `tileimpl-n1x1.cpp`, `tileimpl-n2x1.cpp` and `tileimpl-h2x1.cpp`, which were added to the Unix makefile and the Xcode project. 7603ed09 2019-05 “tile: Divide instantiations. This enables parallel compilation.”
 
 ### snes9x-040 — Enable link-time / whole-program optimization
-Lens: compiler-build · Source: Snes9x · Also: ares
+Lens: compiler-build · Source: Snes9x · Also: ares, mGBA
 Principle: Without LTO the compiler cannot inline or specialize across source files, so hot calls between modules (CPU core to memory map, renderer to PPU) remain real calls. LTO (`-flto`, or MSVC `WholeProgramOptimization`) runs optimization again over the whole program at link time.
 Why it is faster: —
 Applies elsewhere: release builds of browsers and databases, firmware images where code size and speed both matter, Rust `lto = "fat"`.
 Watch out: —
-Seen in Snes9x: The libretro `Makefile` added `-flto` to CFLAGS/CXXFLAGS/LDFLAGS for Unix, macOS, iOS, Vita, Wii/WiiU and others. It was later removed for toolchains without LTO (PS3), and an override was added. The win32 project turned on `<WholeProgramOptimization>true`. 8064f7f2 2018-08 “Makefile Changes: Use Link-time optimization on GCC, and define __WIN32__ in all MSVC targets” · df9e37d7 2019-02 “win32: Fix poor performance with OpenGL/snes_ntsc.” • Also seen in ares (ares-066): `nall/GNUmakefile` set `lto = true` for every non-debug build type. Tuning dropped `-fwhole-program` and switched to `-flto=auto -fno-fat-lto-objects` for GCC and `-flto=thin` for clang, which gave the Game Boy core about +10 fps on average. LTO was turned off in desktop-ui for a while and then made the default again: "the difference between barely scraping 50-55fps on 32x core to getting constant 60-70fps". cb9f94ae3 2021-07 “nall: enable lto by default on non-debug builds” · 9c5ecf52c 2022-07 “nall: tweak LTO settings for better performance in compiled builds” · 9aa05bcbe 2022-07 “nall: more LTO tuning” · 4da6316d1 2022-12 “desktop-ui: make LTO default again”
+Seen in Snes9x: The libretro `Makefile` added `-flto` to CFLAGS/CXXFLAGS/LDFLAGS for Unix, macOS, iOS, Vita, Wii/WiiU and others. It was later removed for toolchains without LTO (PS3), and an override was added. The win32 project turned on `<WholeProgramOptimization>true`. 8064f7f2 2018-08 “Makefile Changes: Use Link-time optimization on GCC, and define __WIN32__ in all MSVC targets” · df9e37d7 2019-02 “win32: Fix poor performance with OpenGL/snes_ntsc.” • Also seen in ares (ares-066): `nall/GNUmakefile` set `lto = true` for every non-debug build type. Tuning dropped `-fwhole-program` and switched to `-flto=auto -fno-fat-lto-objects` for GCC and `-flto=thin` for clang, which gave the Game Boy core about +10 fps on average. LTO was turned off in desktop-ui for a while and then made the default again: "the difference between barely scraping 50-55fps on 32x core to getting constant 60-70fps". cb9f94ae3 2021-07 “nall: enable lto by default on non-debug builds” · 9c5ecf52c 2022-07 “nall: tweak LTO settings for better performance in compiled builds” · 9aa05bcbe 2022-07 “nall: more LTO tuning” · 4da6316d1 2022-12 “desktop-ui: make LTO default again” • Also seen in mGBA (mgba-050): Release builds got `-flto`, later limited to GCC and Apple and made optional. The Wii build switched to `gcc-ar`/`gcc-ranlib`. `isa-arm.c` and `isa-thumb.c` got `-fno-lto` to dodge a GCC bug. `BUILD_LTO` remains in HEAD. 07feb10f6 2015-02 “All: Enable link-time optimization” · 486a0e401 2015-02 “All: Disable LTO in non-Darwin non-gcc (it seems to be broken in Clang on other OSes)” · 6a3e1f499 2015-08 “Wii: Enable building with LTO” · c7d48ab08 2015-09 “ARM7: Force disable LTO on two files to work around a GCC bug”
 
 ### snes9x-041 — Choose optimization levels per compiler, and keep the safe ones
 Lens: compiler-build · Source: Snes9x
@@ -546,14 +506,6 @@ Applies elsewhere: coalescing small socket writes (corking), flushing DOM update
 Watch out: —
 Seen in Snes9x: The libretro core registered `S9xAudioCallback` via `S9xSetSamplesAvailableCallback`, which fired about eight times per frame with a 256-sample static buffer. Now no callback is registered. `retro_run` calls `S9xGetSampleCount()` once, resizes a `static std::vector<int16_t>` if needed, and calls `audio_batch_cb` once. A later commit moved this inside the frame callback. 0a206817 2022-03 “libretro: Send all samples at frame end.” · 6628042f 2022-04 “libretro: Get audio samples during frame callback.”
 
-### snes9x-076 — Sleep coarsely, then spin for the last stretch
-Lens: platform · Source: Snes9x
-Principle: OS sleeps overshoot by about a millisecond or more, and a pure busy-wait burns a core. Sleep on a high-resolution waitable timer until shortly before the deadline, then yield-spin on a monotonic clock for the remaining time. The deadline is met precisely and the CPU cost stays low.
-Why it is faster: —
-Applies elsewhere: frame pacing in games and video players, real-time audio schedulers, precise rate limiters, test harnesses that need µs timing on Windows.
-Watch out: —
-Seen in Snes9x: The Windows throttle first went from timer messages to a QueryPerformanceCounter loop (`ThrottleTimer`). Then `CreateWaitableTimer`/`SetWaitableTimer` was added for long waits and `Sleep(0)` for short ones, and the split was tuned. The shared `Throttle::wait_for_frame` in std_chrono_throttle.cpp does the same: if more than 2 ms remain, it waits on a waitable timer for `time_to_wait - 2000` µs (`sleep_for(time_to_wait - 1ms)` on other platforms), then runs `while (remaining() > 0) std::this_thread::yield();`. e9233823 2023-02 “win32: Replace timer-based throttling.” · daf4a60b 2023-02 “win32: Fix CPU usage with new throttle.” · 1907b9e2 2023-02 “win32: Tweak busy loop/sleep balance a bit.” · faaf900e 2023-07 “More precise std::chrono throttle implementation.” · f1837aa0 2023-07 “Proper sleep implementation for Windows.”
-
 ### snes9x-077 — Pace with an accumulating deadline, not "now + period"
 Lens: algorithms · Source: Snes9x
 Principle: If each wait is computed from the current time, the error of every wait adds up. Advance a target timestamp by a fixed period each frame (`then += period`) and wait until it arrives. Errors no longer accumulate, catching up after a short stall is automatic, and the target is re-based only after a long stall.
@@ -625,14 +577,6 @@ Why it is faster: —
 Applies elsewhere: Vulkan/D3D12 resource transitions, memory fences in lock-free code (use acquire/release, not seq_cst, where enough).
 Watch out: —
 Seen in Snes9x: In vulkan_pipeline_image.cpp and vulkan_shader_chain.cpp, layout transitions with `eAllGraphics` and `eColorAttachmentWrite`/`eMemoryRead` were replaced with `eVertexShader | eFragmentShader`, `eTransfer` and `eBottomOfPipe`, using `eShaderRead`, `eTransferRead` or `eNone` as appropriate. The single barrier batch was split into two barriers at the correct stages. 39c0f841 2024-10 “Vulkan: Use recommended access flags for image layout transitions.” • Also seen in Filament (filament-131): 514ad6ad1 2025-07-24 Waits at the fragment stage in place of all commands, so vertex processing can overlap.
-
-### snes9x-086 — Pick the GPU's native pixel layout
-Lens: gpu-rendering · Source: Snes9x
-Principle: Surfaces and swapchains on most desktop GPUs are natively BGRA. Choosing RGBA can force a swizzle, or a conversion copy, on every blit or present. Prefer the native format when you have a choice.
-Why it is faster: —
-Applies elsewhere: `BGRA` textures for video frames on Windows, choosing `kCVPixelFormatType_32BGRA` on Apple platforms, canvas `ImageData` layout choices.
-Watch out: —
-Seen in Snes9x: In vulkan_slang_pipeline.cpp, the fallback render-target format for shader passes changed from `VK_FORMAT_R8G8B8A8_UNORM`/`_SRGB` to `VK_FORMAT_B8G8R8A8_UNORM`/`_SRGB`. 56a6396c 2023-02 “Favor BGRA over RGBA.”
 
 ### snes9x-087 — Size textures to the image, not to a padded power of two
 Lens: gpu-rendering · Source: Snes9x
@@ -729,14 +673,6 @@ Why it is faster: —
 Applies elsewhere: a parser that swaps its token-handler table when it enters a string or comment state; a codec with separate inner loops for 8- and 16-bit samples, picked once per stream.
 Watch out: —
 Seen in Snes9x: The 65c816 has emulation mode plus 8/16-bit accumulator (M) and index (X) widths. `cpuops.cpp` defines five 256-entry tables (`S9xOpcodesE1`, `M1X1`, `M1X0`, `M0X1`, `M0X0`), and `S9xFixCycles()` in `cpuexec.h` repoints `ICPU.S9xOpcodes` and `ICPU.S9xOpLengths` only when P changes. Handlers like `Op69M1` just call `ADC(Immediate8(READ))`, with no width check at run time. current code: cpuops.cpp, cpuexec.h (S9xFixCycles), globals.cpp (S9xOpLengths*)
-
-### snes9x-100 — Generate handler variants from one macro body
-Lens: compiler-build · Source: Snes9x
-Principle: When dozens of handlers differ only in an addressing function, operand width and operation, write the body once as a macro (or template) and pass those three parts in. Every variant is fully inlined and specialized, and the source does not become thousands of hand-copied functions.
-Why it is faster: —
-Applies elsewhere: generating typed array kernels (`add_i8`, `add_f32`…) from one template; SQL engines that stamp out a comparison function per column type.
-Watch out: —
-Seen in Snes9x: `cpumacro.h` defines `rOP8`/`rOP16`/`wOPC`/`mOPM`/`bOP`. A line like `rOP8 (75E1, DirectIndexedXE1, WRAP_BANK, ADC)` expands to a `static void Op75E1()` that inlines the addressing mode, the read and the ALU op. Addressing modes in `cpuaddr.h` are `static inline` and take an `AccessMode` constant, so `if (a & READ)` folds away at compile time. current code: cpumacro.h, cpuaddr.h, cpuops.cpp
 
 ### snes9x-101 — Pair every fast handler with a general fallback
 Lens: branching-fast-paths · Source: Snes9x
@@ -880,7 +816,7 @@ Principle: Express each kernel variant as a template combining small policy type
 Why it is faster: —
 Applies elsewhere: image libraries (Skia, pixman) that instantiate blitters per format pair; `std::sort` with an inlined comparator; shader permutations compiled per feature set.
 Watch out: —
-Seen in Snes9x: `tileimpl.h` defines blend policies (`NOMATH`, `REGMATH<COLOR_ADD>`, `MATHF1_2`, `MATHS1_2`…), plotters (`Normal1x1`, `Normal2x1`, `Hires`, `Interlace`) and walkers (`DrawTile16`, `DrawClippedTile16`, `DrawMode7BG1`…). `Renderers<TILE, PIXEL>::Functions[9]` holds all blend variants. `S9xSelectTileRenderers()` sets `GFX.DrawTileMath = DT[i]` once. The 1.52 code produced the same matrix by re-including `tile.cpp` under different macros. Instantiations are now split across `tileimpl-*.cpp` files. current code: tileimpl.h, tile.cpp (S9xSelectTileRenderers), tileimpl-n1x1.cpp, tileimpl-n2x1.cpp, tileimpl-h2x1.cpp 867ee9c6 7603ed09
+Seen in Snes9x: `tileimpl.h` defines blend policies (`NOMATH`, `REGMATH<COLOR_ADD>`, `MATHF1_2`, `MATHS1_2`…), plotters (`Normal1x1`, `Normal2x1`, `Hires`, `Interlace`) and walkers (`DrawTile16`, `DrawClippedTile16`, `DrawMode7BG1`…). `Renderers<TILE, PIXEL>::Functions[9]` holds all blend variants. `S9xSelectTileRenderers()` sets `GFX.DrawTileMath = DT[i]` once. The 1.52 code produced the same matrix by re-including `tile.cpp` under different macros. Instantiations are now split across `tileimpl-*.cpp` files. current code: tileimpl.h, tile.cpp (S9xSelectTileRenderers), tileimpl-n1x1.cpp, tileimpl-n2x1.cpp, tileimpl-h2x1.cpp 867ee9c6 7603ed09 • Also seen in Snes9x (snes9x-036): `tile.cpp` used to `#include` itself several levels deep and stamp out renderers with `DRAW_TILE`, `DRAW_PIXEL`, `GET_CACHED_TILE` and similar macros. A series of commits replaced this with `struct Normal1x1`/`Normal2x1`/`Hires` exposing `static void Draw(...)`, blend policies such as `typedef REGMATH<COLOR_ADD> Blend_Add` calling `MATHOP::Calc`, and a `CachedTile` class, all instantiated per combination. 7b31af02 2019-04 “Unmacro DRAW_TILE.” · b4142cb1 2019-04 “Remove tile drawing facade functions.” · e59ccab0 2019-04 “Unmacro GET_CACHED_TILE, IS_BLANK_TILE and SELECT_PALETTE.” · e54b9f43 2019-04 “Remove top-level #include.”
 
 ### snes9x-126 — Resolve layer priority with a depth buffer
 Lens: algorithms · Source: Snes9x
@@ -921,22 +857,6 @@ Why it is faster: —
 Applies elsewhere: gamma tables for 8/16-bit images; CRC byte tables; 16-bit RGB→YUV tables in video converters.
 Watch out: —
 Seen in Snes9x: `S9xGraphicsInit()` builds `GFX.ZERO[0x10000]`, which clears every channel whose high bit is unset. `COLOR_SUB::fn1_2` uses it as `GFX.ZERO[((C1 | RGB_HI_BITS_MASKx2) - (C2 & RGB_REMOVE_LOW_BITS_MASK)) >> 1]`. `brightness_cap[64]` clamps channel sums to the current brightness ceiling in `COLOR_ADD_BRIGHTNESS`. current code: gfx.cpp (S9xGraphicsInit), gfx.h, ppu.cpp (S9xFixColourBrightness) • Also seen in Flycast (flycast-030): `decoded_colors[3][65536]` in `softrend.cpp` is filled once for 565, 1555 and 4444 using `REP_32/REP_64/REP_16` bit replication. The texture path reads `decoded_colors[textype][pdata[u+v*width]]`. e6a9d3e66 2015-08 “softrend: Resembling a pixel pipeline, textures, sort, cull”
-
-### snes9x-132 — Keep palettes pre-converted to the output format
-Lens: lookup-tables · Source: Snes9x · Also: ares
-Principle: Convert source colours to the final display format, with global adjustments like brightness already applied, when the palette or the adjustment changes. Per-pixel output is then a single indexed load.
-Why it is faster: —
-Applies elsewhere: indexed-colour framebuffers with a hardware CLUT; terminal emulators caching ANSI-to-RGB maps; theme colours resolved at load time.
-Watch out: —
-Seen in Snes9x: On a CGRAM write, `REGISTER_2122` computes `IPPU.ScreenColors[PPU.CGADD] = BUILD_PIXEL(IPPU.Red[...], ...)` through `IPPU.XB` = `mul_brightness[PPU.Brightness]`. A brightness change (0x2100) calls `S9xFixColourBrightness()` and `S9xBuildDirectColourMaps()` to rebuild all 256 colours. current code: ppu.h (REGISTER_2122), ppu.cpp (S9xFixColourBrightness), globals.cpp (mul_brightness), gfx.cpp • Also seen in ares (ares-014): The new PPU allocates `light_table[16][32768]`, which maps every 15-bit color at each of 16 brightness levels to output, and indexes `light_table[display_brightness][color]`. The video path was likewise reworked so each core's `video.generate_palette()` builds the native-to-output table once, and the UI blits with `*dp++ = palette[color]`. f1009ec63 2010-09 “Update to v068r08 release.” · 616372e96 2012-04 “Update to v088r03 release.” • Also seen in ares (ares-161): The SNES PPU registers `screen->colors(1 << 19, color)`. `refreshPalette()` fills `_palette[_colors]` lazily (`if(_palette) return;`), and the output loops are `*target++ = _palette[*source++]`. current code: ares/ares/node/video/screen.cpp, ares/sfc/ppu-performance/ppu.cpp
-
-### snes9x-133 — Choose the pixel format at compile time
-Lens: compiler-build · Source: Snes9x
-Principle: If the output format is fixed for a build, make channel shifts and masks compile-time constants. All colour packing and blending code then folds to immediate operands.
-Why it is faster: —
-Applies elsewhere: embedded display drivers built for RGB565 or RGB888; serialization code generated per endianness.
-Watch out: —
-Seen in Snes9x: `pixform.h` defines `BUILD_PIXEL_RGB565`, `BUILD_PIXEL_RGB555`, … and selects them with `BUILD_PIXEL(R, G, B)` → `CONCAT(BUILD_PIXEL_, PIXEL_FORMAT)`. `COLOR_ADD` uses `#if GREEN_SHIFT_BITS == 6` to add the 565 green fix-up only when needed. current code: pixform.h, gfx.h
 
 ### snes9x-137 — Start in the cheap representation, upgrade retroactively
 Lens: laziness · Source: Snes9x
@@ -1017,14 +937,6 @@ Why it is faster: —
 Applies elsewhere: hot-swapping a logger implementation on config reload; installing an optimized `memcpy` into a function pointer at CPU-feature detection time.
 Watch out: —
 Seen in Snes9x: `fx_readRegisterSpace()` picks `GSU.pfPlot = fx_PlotTable[GSU.vMode]` and `GSU.pfRpix = fx_PlotTable[GSU.vMode + 5]` for the colour depth. It writes them into `fx_OpcodeTable[0x04c]`, `[0x14c]`, `[0x24c]` and `[0x34c]`, so PLOT dispatches straight to `fx_plot_2bit`/`4bit`/`8bit`. current code: fxemu.cpp (fx_readRegisterSpace), fxinst.cpp (fx_PlotTable)
-
-### snes9x-147 — Precompute row and column base addresses for tiled layouts
-Lens: lookup-tables · Source: Snes9x
-Principle: For a framebuffer stored in an irregular tiled layout, precompute arrays of base addresses per tile row and per tile column whenever the layout changes. Each pixel address becomes two lookups and an add, with no multiply or layout branching.
-Why it is faster: —
-Applies elsewhere: swizzled texture addressing; line-start tables for framebuffers with odd strides; precomputed offsets in a struct-of-arrays layout.
-Watch out: —
-Seen in Snes9x: `fx_computeScreenPointers()` fills `GSU.apvScreen[32]` and `GSU.x[32]` for each height and mode. It runs only `if (GSU.vMode != GSU.vPrevMode || GSU.vPrevScreenHeight != GSU.vScreenHeight || GSU.vSCBRDirty)`. The plot then does `a = GSU.apvScreen[y >> 3] + GSU.x[x >> 3] + ((y & 7) << 1);`. current code: fxemu.cpp (fx_computeScreenPointers), fxinst.cpp (fx_plot_*)
 
 ### snes9x-148 — Fixed-point trig from quantized angle tables
 Lens: lookup-tables · Source: Snes9x · Also: Flycast, liquid-dsp

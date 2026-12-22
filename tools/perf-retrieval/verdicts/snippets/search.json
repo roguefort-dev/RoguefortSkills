@@ -1,0 +1,22 @@
+{
+ "haproxy-086": {
+  "before": "for i in 0..n:\n    if data[i] == key: return i\nreturn none",
+  "after": "ones = 0x0101010101010101;  high = 0x8080808080808080\nrepeated = key * ones\ni = 0\nwhile i + 8 <= n:\n    x = load_8_bytes(data, i) xor repeated   # match -> zero byte\n    if (x - ones) and (not x) and high != 0: break\n    i += 8                                   # subtraction wraps\nwhile i < n:                                 # exact place, or tail\n    if data[i] == key: return i\n    i += 1\nreturn none\n# the mask proves a zero byte exists; it does not count them"
+ },
+ "opus-094": {
+  "before": "if n mod 32 == 0:\n    process_32_wide(all)\nelse:\n    for i in 0..n: process_one(i)      # any other size: all scalar",
+  "after": "i = 0\nwhile i + 32 <= n: process_32(i);  i += 32\nif i + 16 <= n:    process_16(i);  i += 16\nif i + 8 <= n:     process_8(i);   i += 8\nwhile i < n:       process_one(i); i += 1     # at most 7\n# each element is handled once, so sums and counts stay exact;\n# a repeatable operation can overlap its last vector instead"
+ },
+ "zstd-076": {
+  "before": "table = [run_a, run_b, run_c]\nfunction call(kind, args):\n    return table[kind](args)           # indirect, never inlined",
+  "after": "function call(kind, args):\n    switch kind:                       # small closed set\n        case A: return run_a(args)     # direct calls\n        case B: return run_b(args)\n        case C: return run_c(args)\n# measure both: a pointer to a fixed target can be just as fast"
+ },
+ "tokio-044": {
+  "before": "buf = empty with capacity expected_size\nloop:\n    if buf is full: grow buf to twice its capacity (at least 1)\n    n = read(source, free part of buf)\n    if n == 0: return buf\n    buf.length += n",
+  "after": "buf = empty with capacity expected_size\nloop:\n    if buf is full:\n        n = read(source, probe)        # probe: 32 bytes on the stack\n        if n == 0: return buf          # no growth just to see the end\n        grow buf to max(2 * capacity, length + n)\n        append probe[0..n] to buf\n        continue\n    n = read(source, free part of buf)\n    if n == 0: return buf\n    buf.length += n"
+ },
+ "tokio-011": {
+  "before": "# worker's own queue is empty\nfor victim in other_workers:\n    task = victim.queue.take_one()     # back again after every task\n    if task: run(task); break",
+  "after": "# worker's own queue is empty\nfor victim in other_workers:\n    n = victim.queue.length\n    batch = victim.queue.take_oldest(n - n / 2)   # one claim, rounds up\n    if batch is empty: continue\n    task = batch.remove_last()\n    own.queue.append_all(batch)        # publish the rest at once\n    run(task)\n    break"
+ }
+}

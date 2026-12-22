@@ -1,7 +1,29 @@
-# Before/after examples for melonds cards (8 cards)
+# Before/after examples for melonds cards (23 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
+
+## melonds-003 — Generate one specialised handler per operand variant
+
+### Generic form
+Before:
+```text
+handler_add(state, s):
+    y = operand(s.kind, state, s)      // immediate, or register shifted 4 ways
+    state.r[s.dst] = state.r[s.a] + y
+step.fn = HANDLER[op]
+```
+After:
+```text
+// one generated function per (op, kind); the kind is a constant inside it
+handler_add_shl(state, s):
+    state.r[s.dst] = state.r[s.a] + (state.r[s.b] << s.imm)
+handler_add_imm(state, s):
+    state.r[s.dst] = state.r[s.a] + s.imm
+...
+step.fn = HANDLER[op][kind]            // the kind is resolved once, at decode
+// many distinct handlers in random order can mispredict more than they save
+```
 
 ## melonds-004 — Fixed-slot event table with an occupancy bitmask
 
@@ -20,6 +42,26 @@ next(): best = END; m = active
         k = lowest_set_bit(m); m = m & (m-1)
         if deadline[k] < best: best = deadline[k]; who = k
 // for a few dozen kinds at most
+```
+
+## melonds-015 — Compute the expensive interpolation weight once, reuse it for every attribute
+
+### Generic form
+Before:
+```text
+for x in 0..n:
+    f1 = (n - x) * wr;  f2 = x * wl
+    for k in attributes:
+        out[k] = (f1 * left[k] + f2 * right[k]) / (f1 + f2)       // one divide each
+```
+After:
+```text
+for x in 0..n:
+    f1 = (n - x) * wr;  f2 = x * wl
+    t = (f2 << 16) / (f1 + f2)                 // one divide per pixel
+    for k in attributes:
+        out[k] = left[k] + (((right[k] - left[k]) * t) >> 16)     // 64-bit product
+// t is rounded: a 20-bit attribute was off by up to 8 steps
 ```
 
 ## melonds-016 — Multiply by a precomputed reciprocal instead of dividing
@@ -106,6 +148,28 @@ if(_k>_n){
 for(;p>_i;p=CELT_PVQ_U_ROW[_k][_n])_k--;
 ```
 
+## melonds-030 — Precompute a per-row mask and test bits in the inner loops
+
+### Generic form
+Before:
+```text
+for layer in layers:
+    for x in 0..n:
+        if x in window0: allow = win0_layers
+        else if x in window1: allow = win1_layers
+        else: allow = outside_layers
+        if allow has layer and src[layer][x] is opaque: out[x] = src[layer][x]
+```
+After:
+```text
+fill mask[0..n] with outside_layers            // once per row, lowest priority first
+fill mask[window1, clipped to 0..n] with win1_layers
+fill mask[window0, clipped to 0..n] with win0_layers
+for layer in layers:
+    for x in 0..n:
+        if mask[x] has layer and src[layer][x] is opaque: out[x] = src[layer][x]
+```
+
 ## melonds-032 — Replace per-element modulo with a wrapping counter
 
 ### Generic form
@@ -122,6 +186,26 @@ for i in 0..n:
     use(phase)
     phase += 1
     if phase == N: phase = 0
+```
+
+## melonds-034 — Tabulate small periodic waveforms
+
+### Generic form
+Before:
+```text
+for each output sample:
+    phase = (pos >> 16) and 7
+    out = phase < 7 - duty ? LOW : HIGH
+    pos += step
+```
+After:
+```text
+// once: every duty and phase
+for d in 0..8: for p in 0..8: WAVE[d][p] = p < 7 - d ? LOW : HIGH
+row = WAVE[duty and 7]                         // picked when the duty register is written
+for each output sample:
+    out = row[(pos >> 16) and 7]
+    pos += step
 ```
 
 ## melonds-050 — Swap buffer pointers instead of copying buffers
@@ -197,6 +281,128 @@ for (k=0;k<L;k++)
 }
 ```
 
+## melonds-065 — Speculate on the region observed at first execution, with a cheap guard
+
+### Generic form
+Before:
+```text
+v = load_helper(address)                 // every load site handles every region
+```
+After:
+```text
+// when the site is translated, note which region its first access hit
+site.region = page_class[first_address >> PAGE_BITS]
+// code generated for the site
+if page_class[address >> PAGE_BITS] == site.region:      // region is a constant here
+    v = region_memory[address & region_mask]             // base and mask are constants
+else:
+    v = load_helper(address)
+// helps when a site keeps hitting one region; mixed sites mispredict the guard
+```
+
+## melonds-079 — Eliminate dead side-effect computation with a backward liveness pass
+
+### Generic form
+Before:
+```text
+for instruction in block:
+    r = compute(instruction)
+    state.flags = flags_of(r, inputs)       // most are overwritten unread
+```
+After:
+```text
+// once, when the block is translated
+live = ALL                                  // flags are visible at the block exit
+for i from n-1 down to 0:
+    need[i] = writes_flags[i] and live      // bit sets
+    live = (live and not writes_flags[i]) or reads_flags[i]
+    // reset live to ALL at any instruction that can leave the block
+// at run time each instruction uses the variant chosen by need[i]
+if need[i] is empty: r = compute(instruction)
+else:                r = compute(instruction);  state.flags = flags_of(r, inputs)
+```
+
+## melonds-082 — Fold statically known costs into one update per block
+
+### Generic form
+Before:
+```text
+for each instruction in block:
+    execute(instruction)
+    cycles += cost(instruction)          // memory update every time
+```
+After:
+```text
+// once, at translation
+total = sum of the constant costs in the block
+// at run time
+for each instruction in block:
+    execute(instruction)
+    // only costs that depend on run-time data are added here
+cycles += total                          // once, at the exit
+// an early exit adds the sum up to that point
+```
+
+## melonds-084 — Detect busy-wait loops and skip ahead to the next event
+
+### Generic form
+Before:
+```text
+loop:                                    // program waits for a flag
+    r0 = load(flag_address)
+    r1 = r0 & 1
+    if r1 == 0: goto loop                // simulated thousands of times
+```
+After:
+```text
+// when translating a backward branch, call the loop idle if:
+//   it writes no memory and has no other branch, and
+//   it never writes a register that it read earlier in the same pass
+// at the branch of an idle loop:
+if branch is taken and now < next_event:
+    passes = ceil((next_event - now) / loop_cost)
+    now += passes * loop_cost            // nothing can change before the event
+```
+
+## melonds-096 — Hoist runtime-invariant choices out of hot loops with templates
+
+### Generic form
+Before:
+```text
+this.write = WRITERS[mode]                   // chosen at setup
+for i in 0..n: this.write(dst, i, src[i])    // indirect call per element
+```
+After:
+```text
+draw<WRITE>(dst, src, n):                    // compile-time function parameter
+    for i in 0..n: WRITE(dst, i, src[i])
+if mode == A: draw<write_a>(dst, src, n)     // one branch per batch
+else:         draw<write_b>(dst, src, n)
+```
+
+## melonds-108 — Precompute fixed-point weight tables for interpolation
+
+### Generic form
+Before:
+```text
+for each output sample:
+    i = pos >> 8;  f = (pos and 255) / 256
+    w = cubic_weights(f)                       // or (1 - cos(pi * f)) / 2
+    out = (s[i]*w[0] + s[i+1]*w[1] + s[i+2]*w[2] + s[i+3]*w[3]) >> 14
+    pos += step
+```
+After:
+```text
+// once: fixed-point weights for every 8-bit fraction
+for k in 0..256: W[k] = round(cubic_weights(k / 256) * 2^14)     // 4 integers per row
+for each output sample:
+    i = pos >> 8
+    w = W[pos and 255]
+    out = clamp16((s[i]*w[0] + s[i+1]*w[1] + s[i+2]*w[2] + s[i+3]*w[3]) >> 14)
+    pos += step
+// the source needs 3 readable samples past the last position
+```
+
 ## melonds-116 — Declare constant tables constexpr
 
 ### Opus 79a6f4d2 2012-08-29 · `silk/fixed/apply_sine_window_FIX.c`
@@ -221,6 +427,24 @@ static const opus_int16 freq_table_Q16[ 27 ] = {
 static const char * const error_strings[8] = {
    "success", "invalid argument", /* ... */
 };
+```
+
+## melonds-125 — Convert a small palette once, then index it per pixel
+
+### Generic form
+Before:
+```text
+for i in pixels:
+    c = palette[index[i]]
+    out[i] = pack(red(c)*255/31, green(c)*255/31, blue(c)*255/31)
+```
+After:
+```text
+for k in 0..K:                                 // K palette entries
+    c = palette[k]
+    table[k] = pack(red(c)*255/31, green(c)*255/31, blue(c)*255/31)
+for i in pixels: out[i] = table[index[i]]
+// only when there are clearly more pixels than entries
 ```
 
 ## melonds-126 — Build lookup tables at compile time with constexpr
@@ -271,4 +495,89 @@ buffer = growable bytes
 for field in fields: append field to buffer
 write(file, buffer)                          // one call
 // memory grows with the state; the same buffer serves in-memory snapshots
+```
+
+## melonds-145 — Upload only the dirty sub-ranges of a GPU texture
+
+### Generic form
+Before:
+```text
+upload(texture, 0, source, size)               // everything, every frame
+```
+After:
+```text
+// a write to address a sets bit a / 512 in dirty
+b = 0
+while b < blocks:
+    if the 64-bit word of dirty from bit b on is 0: b = start of the next word;  continue
+    b = next set bit
+    first = b
+    while b < blocks and dirty bit b is set: b += 1
+    end = min(b * 512, size)                   // the last block may be short
+    upload(texture, first * 512, source + first * 512, end - first * 512)
+clear dirty
+// when every block is dirty this costs slightly more than one upload
+```
+
+## melonds-153 — Direct-mapped, tagged lookup table for translated code
+
+### Generic form
+Before:
+```text
+code = hash_map.find(address)          // hash and probe at every block exit
+if code is missing: code = translate(address)
+```
+After:
+```text
+// one 64-bit entry per possible block start; empty entries hold an impossible tag
+e = table[(address >> ALIGN_BITS) & MASK]
+if (e >> 32) == address:
+    code = low 32 bits of e            // offset into the code buffer
+else:
+    code = translate(address)
+    table[(address >> ALIGN_BITS) & MASK] = (address << 32) | code
+```
+
+## melonds-166 — Bitmask-guarded event scheduler with a coalescing margin
+
+### Generic form
+Before:
+```text
+for each tick:
+    work()
+    for e in events: if e.time == now: fire(e)
+```
+After:
+```text
+while now < end:
+    next = end
+    for each set bit i in active_mask: next = min(next, time[i])
+    // if the next event is only just past the limit, extend the slice to reach it
+    run work() up to next                // no event test inside
+    now = next
+    for each set bit i in active_mask:
+        if time[i] == now: fire(i)
+// for a small fixed set of events; loses when events come every few ticks
+```
+
+## melonds-173 — Snapshot decoder state at the loop point to make looping free
+
+### Generic form
+Before:
+```text
+for each output sample:
+    if pos == length:
+        state = initial_state                  // decode the intro again to rebuild the state
+        for k in 0..loop_start: decode(state, data[k])
+        pos = loop_start
+    out = decode(state, data[pos]);  pos += 1
+```
+After:
+```text
+for each output sample:
+    if pos == length:
+        state = saved;  pos = loop_start       // loop_start < length
+    if pos == loop_start: saved = state        // state before the first looped sample
+    out = decode(state, data[pos]);  pos += 1
+// no gain when the loop starts at or near the beginning
 ```

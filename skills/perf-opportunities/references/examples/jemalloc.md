@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (5 cards)
+# Before/after examples for jemalloc cards (6 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -140,4 +140,26 @@ After:
 table = map_anonymous(COUNT * ENTRY)     # reads as zero, no memory yet
 for (i, v) in few_entries:
     table[i] = v                         # only these pages become resident
+```
+
+## jemalloc-152 — Pay instrumentation costs only for sampled events
+
+### Generic form
+Before:
+```text
+for each event:
+    start = read_clock()                 // paid by every event
+    handle(event)
+    elapsed = read_clock() - start
+    if sampled(event): record(elapsed)
+```
+After:
+```text
+for each event:
+    if sampled(event):
+        start = read_clock()
+        handle(event)
+        record(read_clock() - start)
+    else:
+        handle(event)
 ```

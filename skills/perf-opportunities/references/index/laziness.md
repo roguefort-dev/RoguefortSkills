@@ -1,4 +1,4 @@
-# Lens: laziness (397 techniques)
+# Lens: laziness (400 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -48,7 +48,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-278 | Clear coverage bits for fully handled ranges so later calls return early | A per-line "may contain something" bitmap lets invalidation return immediately for lines that are already clean.
 - dolphin-309 | Narrow an over-broad invalidation heuristic | Defensive cache invalidation on loosely related events can cost more than it saves, causing stutter from rebuilding the cache.
 - dolphin-312 | Pass the cheap handle, build the expensive object only on the slow path | If a function's fast path returns early without using a derived descriptor, pass the raw inputs and construct the descriptor only after the early return.
-- duckdb-048 | Stop as soon as the answer is determined | Let operators signal "finished" upstream: a satisfied LIMIT, an empty join build side, a DISTINCT that already has N groups.
+- duckdb-048 | Stop as soon as the answer is determined | Let operators signal "finished" upstream: a satisfied LIMIT, an empty join build side, a DISTINCT that already has N groups. (also: ripgrep)
 - duckdb-049 | Evaluate each later step only on the rows still undecided | For `A AND B AND C`, evaluate B only on rows that passed A.
 - duckdb-050 | Skip work whose result cannot change the output | Detect computations that are ignored or redundant (no-op updates, checks already done, reorders whose effect is never observed, re-renders of identical output), and choose a cheaper equivalent semantics when…
 - duckdb-051 | Skip pipeline phases whose output will not be used | Requests that only need metadata (describe, bind-only), objects that already exist, and re-executions of prepared plans should bypass the planning, binding or optimization phases they cannot benefit from.
@@ -57,7 +57,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-054 | Hand out results that materialize on access | When converting results into a host language is expensive, return a proxy that wraps the native buffers and converts each value only when it is read.
 - duckstation-006 | Track a dirty rectangle instead of invalidating everything | When a cached copy of a large 2D resource goes stale, record the bounding box of what was written.
 - duckstation-018 | Revalidate cached artefacts by content before throwing them away | A write to an area marked as cached does not always change the data.
-- duckstation-041 | Initialise subsystems on first use | Starting every subsystem at launch costs startup time and resources, even for features that are never used.
+- duckstation-041 | Initialise subsystems on first use | Starting every subsystem at launch costs startup time and resources, even for features that are never used. (also: ripgrep)
 - duckstation-063 | Use coarse time slices by default and fine ones only when needed | Interleaving two simulations at fine granularity is accurate but costs a context switch each time.
 - duckstation-078 | Defer destroying GPU objects until the frame's fence passes | Destroying a resource that in-flight GPU work may still use requires waiting for the GPU to go idle.
 - duckstation-100 | Invalidate caches on rollback instead of discarding them | After a state restore, most cached derived data (compiled code, prepared plans) is probably still valid.
@@ -113,7 +113,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-034 | Test for "nothing to do" before calling the expensive routine | Before calling cleanup, send, GC, formatting or encoding code, test cheaply whether there is anything for it to do (empty list, nothing queued, nothing freed, no room for output) and return early. (also: Aeron, Varnish, libuv, PostgreSQL)
 - haproxy-035 | Compute only what the consumer will use, when it uses it | Do not fetch, convert or decode data on the critical path that only some outputs, debug modes or rare fallbacks need; obtain it at the moment of first use.
 - haproxy-036 | Derive values when read instead of maintaining them on every write | If a value is written constantly but read rarely, or can be computed from state that exists anyway, store the raw inputs and compute the value on read. (also: memcached, PostgreSQL)
-- haproxy-037 | Order checks by cost: cheap rejection before expensive work | Run the inexpensive test that usually decides the outcome (length, a precomputed bound, a literal parse, a collision check) before the costly operation (string compare, copy, DNS, object construction). (also: Varnish)
+- haproxy-037 | Order checks by cost: cheap rejection before expensive work | Run the inexpensive test that usually decides the outcome (length, a precomputed bound, a literal parse, a collision check) before the costly operation (string compare, copy, DNS, object construction). (also: Varnish, ripgrep)
 - haproxy-038 | Skip the search when state already proves the answer | If existing state guarantees the result of a search (all candidates saturated, a scan just failed and nothing changed), return that result directly or back off instead of searching again.
 - haproxy-039 | Give the common or trivial case its own minimal path | Detect inputs that need much less than the general algorithm (count only, full and contiguous, never-emitted variants) and run a tight specialized loop, falling back to the generic code for the rest.
 - haproxy-040 | Abandon doomed work early and skip preparation for objects about to die | Check for cancellation or errors before starting a costly operation, and when an object is taken over only to be destroyed, skip the steps that would make it reusable. (also: Varnish)
@@ -172,7 +172,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-030 | Filter at the source so disabled logging and checks cost nothing | Check log levels before formatting or handing messages to another thread. (also: curl, Seastar)
 - mgba-034 | Prove a busy-wait is side-effect-free, then sleep to the next event | A polling loop that touches no external state can only exit when an external event fires.
 - mgba-037 | Coalesce writes with a coarse dirty bitmap | Track modifications at chunk granularity with one bit per chunk, and dedupe at write time: if the bit is already set, return.
-- mgba-043 | Detect parameters that make an operation a no-op | Check for identity settings such as scale 1, alpha 1.0 or an empty filter, and take the cheap path instead of computing a result that equals the input. (also: FFmpeg)
 - mgba-057 | Under load, drop presentation but keep simulating | Decouple simulation from output. Under load, keep the authoritative state updates and skip rendering. Make that decision locally in the producer, without taking locks. (also: Flycast)
 - mgba-060 | Push updates instead of polling on a timer | Repaint exactly when new data arrives. A polling timer wastes work when nothing has changed and adds latency when something has.
 - mgba-061 | Idempotent setters and one invalidate per batch | Return early when a setter's value hasn't changed, and apply many mutations before a single redraw.
@@ -327,6 +326,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-056 | Compute serialized size with a dry-run serializer, not by writing it somewhere | To learn how big something will be once serialized, let the serializer accept a NULL sink and return byte counts, instead of writing to /dev/null and asking for the file position.
 - redis-057 | Format the body first, then prepend the header into reserved room | When a variable-length prefix depends on the body's length, leave the maximum header space before the body, format the body, then write the prefix right-aligned in front of it.
 - redis-058 | Delete with tombstones; trim approximately at block granularity | Deleting from the middle of a packed block means a memmove plus re-encoding.
+- ripgrep-015 | Take the streaming path when the request provably does not need the whole input | A general mode may require all data in memory, yet most concrete requests in that mode do not use the generality.
+- ripgrep-016 | Defer position counters until a result needs them | If line or record numbers are shown only for hits, remember how far you have counted and count the skipped stretch when a hit is reported.
+- ripgrep-017 | Classify input from a prefix and from the parts you touch anyway | When a whole-file property only decides how to treat a file, check a bounded prefix plus the regions that are about to be used, rather than scanning everything first.
+- ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it.
 - rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar)
 - rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload.
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2)
@@ -384,7 +387,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-027 | Short-circuit once the outcome is decided | Once an error or terminal decision is reached, latch it and make every later step return immediately, instead of running the rest of a chain or method.
 - varnish-029 | Set up eagerly for the overwhelmingly likely next step | When the next step is almost certain, prepare for it unconditionally at the start and remove the check-and-setup branch from the common path.
 - varnish-030 | Delete checks, features and optimizations that no longer pay | Re-measure hot-path checks, counters, fast paths and speculative features; remove those whose cost (parsing, locking, struct size, code complexity) exceeds their benefit, especially after the platform changes. (also: jemalloc)
-- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT)
+- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr)
 - zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too. (also: LZ4)
 - zstd-022 | Bail out early when a cheap signal says the work won't pay | Before an expensive transform, look at a statistic you already have or can sample cheaply (the most frequent symbol's count, a whole-unit size estimate, an already tiny result) and skip straight to the…
 - zstd-023 | Defer index maintenance until a query needs it | If many inserted items will never be searched, make insertion O(1) by appending them to an unsorted run, and sort them into the real structure only when a lookup touches that bucket.

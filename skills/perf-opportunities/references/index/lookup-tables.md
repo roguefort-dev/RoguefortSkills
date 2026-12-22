@@ -1,4 +1,4 @@
-# Lens: lookup-tables (105 techniques)
+# Lens: lookup-tables (101 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -35,7 +35,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffx-015 | Bake per-frame random values once into a small tile | If each pixel draws its random numbers from a repeating tile, there are only as many distinct values per frame as texels in the tile.
 - filament-021 | Bake a chain of colour operations into one 3D table | When an output depends only on three input components, evaluate the full chain on a coarse lattice and look results up with trilinear filtering.
 - filament-022 | Precompute per-axis terms before filling a multi-dimensional table | In a grid over (r, g, b), each input coordinate takes only N values.
-- flycast-023 | Direct-mapped address-to-handler table | To find the compiled code for an address, index a flat array by the address itself (shifted by the instruction alignment and masked), rather than searching a map.
+- flycast-023 | Direct-mapped address-to-handler table | To find the compiled code for an address, index a flat array by the address itself (shifted by the instruction alignment and masked), rather than searching a map. (also: DuckStation)
 - flycast-072 | Replace a fitted approximation with a texture lookup | If a curve is defined by a table, fitting an analytic function to it on the CPU and evaluating that function per pixel is both slow and inexact. (also: FidelityFX)
 - flycast-107 | Flat page table for translation, with partial flushes | A directly indexed array (vpn → physical page) turns translation into a shift and a load that generated code can inline.
 - flycast-115 | Collapse a family of lookup tables into one | If several tables differ only by a shift or a size parameter, keep one table and derive the variants with cheap arithmetic.
@@ -51,7 +51,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-034 | Tabulate small periodic waveforms | If a signal's value is a simple function of a small phase index and a small parameter, store every combination in a table.
 - melonds-070 | Put a small lossy cache in front of an authoritative map | A flat array indexed by every possible key is fast but huge.
 - melonds-092 | Direct-mapped lookup tables instead of hashing for dense keys | When keys are addresses inside a few known, bounded regions, a hash map spends time hashing and probing.
-- melonds-108 | Precompute fixed-point weight tables for interpolation | Interpolation kernels such as cosine and cubic evaluate transcendental or polynomial functions of the fractional position. (also: ares)
+- melonds-108 | Precompute fixed-point weight tables for interpolation | Interpolation kernels such as cosine and cubic evaluate transcendental or polynomial functions of the fractional position. (also: ares, Mesen2)
 - melonds-125 | Convert a small palette once, then index it per pixel | If every pixel looks up one of K colours and then converts it, do the conversion K times up front and keep the results in a table.
 - melonds-126 | Build lookup tables at compile time with constexpr | If a table is computed at runtime, you pay an init call and an "initialised yet?" flag check, and you can't make the table `const`. (also: Opus)
 - mesen2-001 | Replace range-check cascades and switches with a precomputed table | When a function maps a small key to a result through a chain of comparisons or a big switch, compute every answer once at startup and store it in an array.
@@ -59,12 +59,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-053 | Flatten multi-step decode into tables indexed by a combined key | If a value comes from a nested table lookup followed by scaling or sign extension, pack the inputs into a single small index and precompute the final answers.
 - mesen2-074 | Precompute reflection metadata once per type | Reflection lookups such as reading custom attributes off enum values are slow and allocate. (also: Pebble)
 - mesen2-119 | Skip identity transforms when building lookup tables | When user settings are at their neutral values, the color-adjustment math is a no-op that can still introduce rounding errors.
-- mesen2-149 | Precompute a polyphase filter-coefficient table | Windowed-sinc interpolation is expensive to compute per sample.
 - mesen2-156 | Precompute per-region access costs into a small table | If a cost depends on a handful of address bits plus a mode, compute it for every combination once, and again only when a configuration register changes.
 - mesen2-166 | Replace number-to-text conversion with a 256-entry string table | Formatting bytes as hex in a hot loop with general-purpose formatting is slow.
 - mesen2-167 | Precompute a full color-space conversion table | If a filter compares colors in a perceptual space for every pixel and every neighbour, convert each possible RGB value once at startup.
 - mgba-001 | Dispatch through a small table keyed on the opcode bits that matter | Replace a decode tree with a function-pointer table indexed by only the distinguishing bits, and make each entry a handler that is already specialized.
-- mgba-016 | Transform at write time, not read time | If an input changes rarely but is read constantly, precompute its derived forms when it is written.
+- mgba-016 | Transform at write time, not read time | If an input changes rarely but is read constantly, precompute its derived forms when it is written. (also: Snes9x, ares)
 - mgba-062 | Pre-render static drawables and cache them by input | Do text layout, shaping and multi-pass rendering once, and invalidate only when the inputs change.
 - mgba-084 | Invalidate many cache entries at once with version counters | Don't walk every dependent entry to clear a flag.
 - mgba-138 | Truth-table bitmask instead of a switch | When a yes/no answer depends on a few bits of state, precompute the full truth table as one integer and test it with `table[key] & (1 << state)`. (also: melonDS)
@@ -73,13 +72,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-181 | Encode rarely-changing state as a bitmask; answer hot queries with mask & table[phase] | When a costly predicate depends on state that changes rarely, decode that state into a bitmask once per change.
 - mgba-183 | Advance bit-serial recurrences k bits at a time with a 2^k table | An LFSR, a CRC or a bitstream decoder stepped one bit at a time forms a long dependency chain.
 - mgba-219 | Dispatch through a dense table of fully specialized handlers | For a dense opcode space, index a precomputed array of handler functions with the opcode bits. (also: ares)
-- mgba-229 | Transform the small lookup table, not every element that indexes it | Apply a colour or style transform to the palette when the palette or the transform parameter changes.
 - mimalloc-020 | Index small keys directly to the object, not to the bucket | For the small range that makes up most requests, keep a table from key to the current target object.
 - opus-020 | Precompute a bounded two-parameter recurrence into a constant table | When an algorithm repeatedly needs entries of a recurrence over two small bounded integers, compute the whole reachable triangle once, offline or at first use, and index it directly instead of regenerating…
 - opus-022 | Index a lookup cache on geometrically spaced levels instead of every integer | When callers can accept a coarser set of input values, restrict inputs to logarithmically spaced levels, cache only those, and map level index to value with a cheap formula.
 - opus-023 | Exploit symmetry to halve trig and odd-function lookup tables | Store only a quarter-wave cosine table and read sines from mirrored indices, apply a small fixed phase offset as a cheap separate rotation, and for odd functions such as tanh store only the non-negative half… (also: KFR)
 - opus-025 | Store weights derived from a codebook entry in a table next to it | If weights derived from a codebook entry are a pure function of that entry, precompute them and ship them as a constant table indexed like the codebook, used by both encoder and decoder.
-- pcsx2-031 | Precompute offset tables for swizzled or tiled addressing | Addressing tiled or swizzled memory involves bit shuffling for every pixel. (also: Flycast)
+- pcsx2-031 | Precompute offset tables for swizzled or tiled addressing | Addressing tiled or swizzled memory involves bit shuffling for every pixel. (also: Flycast, Snes9x)
 - pcsx2-043 | Pad a handler table to the full index range to drop the range check | Dispatching through a small table means bounds-checking the index first.
 - pcsx2-099 | Precompute ownership instead of dividing per query | A modulo by a runtime value compiles to a hardware divide, which costs tens of cycles.
 - pcsx2-110 | Direct-indexed arrays for small key spaces | When a key has only a few bits, such as a shader-variant selector, a plain array indexed by the key beats a hash map.
@@ -102,10 +100,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-103 | Check a block boundary once per item, not once per byte | If a variable-length item might straddle a buffer boundary, look up its length in a table and test the boundary once before decoding.
 - snes9x-123 | Spread bits with a nibble lookup table | To turn bit-planar data into packed per-pixel values, precompute a table that maps each 4-bit nibble to four bytes with that plane's bit in the right position.
 - snes9x-131 | Whole-value lookup tables for awkward per-channel ops | When an operation on a packed 16-bit value is hard to express branch-free, precompute its result for all 65536 inputs (or for a small sum range) once. (also: Flycast)
-- snes9x-132 | Keep palettes pre-converted to the output format | Convert source colours to the final display format, with global adjustments like brightness already applied, when the palette or the adjustment changes. (also: ares)
 - snes9x-144 | Split bit permutations into per-byte lookup tables | An arbitrary bit permutation of a 16- or 32-bit word decomposes into one table per input byte, combined by addition or OR.
 - snes9x-145 | Fold prefix state into the dispatch index | When prefix instructions change how the next opcode behaves, OR the prefix bits into the dispatch index and use a larger table.
-- snes9x-147 | Precompute row and column base addresses for tiled layouts | For a framebuffer stored in an irregular tiled layout, precompute arrays of base addresses per tile row and per tile column whenever the layout changes.
 - snes9x-148 | Fixed-point trig from quantized angle tables | When angles come from a small integer domain, store sin/cos in fixed-point tables indexed by angle. (also: Flycast, liquid-dsp)
 - snes9x-160 | Pack derived values into one word and compare lanes | Precompute a costly per-colour transform (RGB to YUV) for every input value, packed into one integer.
 - snes9x-162 | Precompute linear-filter responses per input value | If a filter is linear, its output is a sum of each input sample's response.

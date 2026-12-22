@@ -1,4 +1,4 @@
-# ares — technique cards (93)
+# ares — technique cards (91)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ares-NNN " ares.md
 
@@ -208,7 +208,7 @@ Principle: Put a direct-addressed array in front of the slower hashed store. Rec
 Why it is faster: —
 Applies elsewhere: a TLB in front of page tables, a per-request memo in front of a shared cache, an L1 dictionary in front of Redis with version stamps for invalidation.
 Watch out: —
-Seen in ares: In `RSP::Recompiler::block`, writes set bits in `dirty` at 64-byte granularity. On the next call, `context[]` entries whose `mask(address, block->size)` overlaps are nulled. On a miss, `measure()` finds the block's length by scanning to its terminal branch and `hash()` covers only those bytes before checking `blocks`. The commit notes this stopped unbounded cache growth, and blocks may now wrap around the end of IMEM. 8759a7d3e 2022-08 “n64: precise rsp block invalidation”
+Seen in ares: In `RSP::Recompiler::block`, writes set bits in `dirty` at 64-byte granularity. On the next call, `context[]` entries whose `mask(address, block->size)` overlaps are nulled. On a miss, `measure()` finds the block's length by scanning to its terminal branch and `hash()` covers only those bytes before checking `blocks`. The commit notes this stopped unbounded cache growth, and blocks may now wrap around the end of IMEM. 8759a7d3e 2022-08 “n64: precise rsp block invalidation” • Also seen in ares (ares-158): `block()` first checks a direct `context[2048]` array. On a miss it computes `XXH3_64bits` of the measured block, XORs in the pipeline hash and the address, and probes a `hashset<BlockHashPair>`. `invalidate()` does `dirty |= mask(address,size)`, with wraparound handled by combining two shifted masks. current code: ares/n64/rsp/recompiler.cpp, ares/n64/rsp/rsp.hpp
 
 ### ares-052 — Emit short direct calls when the target is within reach
 Lens: jit-interpreters · Source: ares
@@ -594,14 +594,6 @@ Applies elsewhere: storing data in network byte order so it can be sent without 
 Watch out: —
 Seen in ares: The FPU's flag/enable/cause records used to be structs of `n1` fields. They are now `n8 data` words whose bit indices follow MXCSR on x86-64 and FPSR on ARM64 (selected by `#if ARCHITECTURE_ARM64`). After a host FP op the JIT tests `fallbackMask` (enabled traps, denormal, and flags that can't be passed through), then executes `or8(cause, ..., hostflags & stickyMask)`. 86fa83fc2 2026-04 “n64: in FPU JIT, implement passthrough of flag bits from host processor”
 
-### ares-133 — Make debugging hooks cost nothing where no breakpoint is set
-Lens: jit-interpreters · Source: ares
-Principle: Having a debugger attached should not slow down code that has no breakpoint. End compiled blocks only at the addresses that actually have breakpoints. Single-instruction compilation is then needed only where it matters, not everywhere.
-Why it is faster: —
-Applies elsewhere: patching in breakpoint instructions instead of single-stepping; tracepoints that are compiled out until enabled.
-Watch out: —
-Seen in ares: When any breakpoint existed, `block()` used to compile single-instruction blocks. Now `buildEmitPlan` stops at `GDB::server.hasBreakpointAt(pc)`. Watchpoints set a state-key bit, so only blocks that need the slow memory path get it. dd834d2c5 2026-05 “n64: revisit integration between JIT and gdb to improve performance”
-
 ### ares-134 — Resolve argument moves as a parallel copy
 Lens: compiler-build · Source: ares
 Principle: When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other. Ordering them as a parallel move, and breaking cycles with one temporary, makes it safe to pass registers directly. Spilling through memory is no longer needed.
@@ -721,14 +713,6 @@ Why it is faster: —
 Applies elsewhere: fixed-point audio mixing; image arithmetic with clamping.
 Watch out: —
 Seen in ares: `VADD`: `sum=_mm_add_epi16(vs,vte); ACCL=_mm_sub_epi16(sum,VCOL); min=_mm_subs_epi16(_mm_min_epi16(vs,vte),VCOL); vd=_mm_adds_epi16(min,_mm_max_epi16(vs,vte));` current code: ares/n64/rsp/interpreter-vpu.cpp
-
-### ares-158 — Look up compiled code by content hash, with a bitmap of dirty regions
-Lens: jit-interpreters · Source: ares
-Principle: For a small code memory that is overwritten constantly, key compiled blocks by a hash of their bytes plus context. A program that is uploaded again then reuses its existing code. A 64-bit dirty mask, one bit per 64-byte region, makes invalidating on a write a single OR, and the actual flushing is deferred to the next lookup.
-Why it is faster: —
-Applies elsewhere: content-addressed build caches; shader caches keyed by bytecode hash.
-Watch out: —
-Seen in ares: `block()` first checks a direct `context[2048]` array. On a miss it computes `XXH3_64bits` of the measured block, XORs in the pipeline hash and the address, and probes a `hashset<BlockHashPair>`. `invalidate()` does `dirty |= mask(address,size)`, with wraparound handled by combining two shifted masks. current code: ares/n64/rsp/recompiler.cpp, ares/n64/rsp/rsp.hpp
 
 ### ares-162 — Render whole scanlines, and skip rendering frames that won't be shown
 Lens: laziness · Source: ares

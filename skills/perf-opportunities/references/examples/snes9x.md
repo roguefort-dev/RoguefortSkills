@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (7 cards)
+# Before/after examples for snes9x cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -62,6 +62,48 @@ for s in MIN_INPUT..=MAX_INPUT:
     table[s - MIN_INPUT] = clamp(s + bias, 0, ceiling)
 for i in 0..n:
     out[i] = table[src[i] - MIN_INPUT]
+```
+
+## snes9x-093 — Precompute filter weights per output phase in fixed point
+
+### Generic form
+Before:
+```text
+for y in 0..h * S: for x in 0..w * S:
+    u = round(256 * kernel((x mod S + 0.5) / S))            // float, per pixel
+    v = round(256 * kernel((y mod S + 0.5) / S))
+    out[y][x] = blend 4 source pixels with u and v
+```
+After:
+```text
+// once: only S different positions exist
+for p in 0..S: W[p] = round(256 * kernel((p + 0.5) / S))
+for y in 0..h * S: for x in 0..w * S:
+    out[y][x] = blend 4 source pixels with W[x mod S] and W[y mod S]      // integers, >> 8
+```
+
+## snes9x-128 — Represent masks as span lists, then choose a kernel per span
+
+### Generic form
+Before:
+```text
+for layer in layers:
+    for x in 0..n:
+        allow = layers allowed at x            // window tests per pixel
+        if allow has layer and src[layer][x] is opaque: out[x] = src[layer][x]
+```
+After:
+```text
+// when a window changes: cut the row at the window edges
+edges = sort(0, n, every window edge clipped to 0..n)
+spans = []
+for each neighbouring pair (l, r) of edges with l < r:
+    allow = layers allowed at l                // constant inside the span
+    if last span has the same allow: extend it to r
+    else: append (l, r, allow)
+for layer in layers:
+    for (l, r, allow) in spans:
+        if allow has layer: draw src[layer][l..r]          // no window test per pixel
 ```
 
 ## snes9x-148 — Fixed-point trig from quantized angle tables
@@ -151,6 +193,28 @@ void freqmod_modulate(freqmod _q, float _m, float complex * _s)
 }
 ```
 
+## snes9x-149 — Advance timers by N ticks in one call
+
+### Generic form
+Before:
+```text
+repeat n times:                                // n idle ticks
+    for t in timers:
+        t.stage1 += 1
+        if t.stage1 == t.period:
+            t.stage1 = 0
+            advance_stage2(t)
+```
+After:
+```text
+for t in timers:                               // one call for all n ticks
+    t.stage1 += n
+    while t.stage1 >= t.period:                // a loop, in case n spans several periods
+        t.stage1 -= t.period
+        advance_stage2(t)
+// period must be at least 1;  little or nothing to gain when n is usually 1
+```
+
 ## snes9x-151 — Branch-free clamp to a signed 16-bit range
 
 ### Generic form
@@ -165,6 +229,27 @@ After:
 if (v as int16) as int32 != v:           // one compare in the common case
     v = (v >> 31) xor 0x7FFF               // 0x7FFF or 0x8000 from the sign
 out = v as int16
+```
+
+## snes9x-152 — Derive many periodic counters from one global counter
+
+### Generic form
+Before:
+```text
+for each tick:
+    for r in 0..32:                            // one counter per rate, used or not
+        counter[r] = counter[r] == 0 ? period[r] - 1 : counter[r] - 1
+    for v in voices: if counter[v.rate] == 0: step_envelope(v)
+```
+After:
+```text
+// COMMON is a multiple of every period
+for each tick:
+    global = global == 0 ? COMMON - 1 : global - 1
+    for v in voices:
+        if (global + offset[v.rate]) mod period[v.rate] == 0: step_envelope(v)
+// one word of state, and all users of a rate stay in phase
+// a remainder per voice costs more than 32 vectorised decrements from about 4 voices on
 ```
 
 ## snes9x-154 — Wraparound ring buffer with split block copies
@@ -203,4 +288,25 @@ rb = (((a & 0xF81F)*wa + (b & 0xF81F)*wb) >> 4) & 0xF81F   // red+blue in one mu
 g  = (((a & 0x07E0)*wa + (b & 0x07E0)*wb) >> 4) & 0x07E0
 out = rb | g
 // valid while weights sum to <= 2^shift so blue cannot carry into red
+```
+
+## snes9x-163 — Fixed scale factor → constant weights, separable passes
+
+### Generic form
+Before:
+```text
+for y in 0..h * 4: for x in 0..w * 4:
+    top    = mix(src[j][i],   src[j][i+1],   W[x mod 4])    // j = y / 4, i = x / 4
+    bottom = mix(src[j+1][i], src[j+1][i+1], W[x mod 4])
+    out[y][x] = mix(top, bottom, W[y mod 4])
+```
+After:
+```text
+for j in 0..h: for i in 0..w:                               // one 4x4 output block
+    for k in 0..4:                                          // horizontal blends, once per column
+        top[k]    = mix(src[j][i],   src[j][i+1],   W[k])
+        bottom[k] = mix(src[j+1][i], src[j+1][i+1], W[k])
+    for d in 0..4: for k in 0..4:
+        out[4*j + d][4*i + k] = mix(top[k], bottom[k], W[d])
+// clamp i+1 to w-1 and j+1 to h-1 at the edges
 ```

@@ -1,4 +1,4 @@
-# Lens: concurrency (473 techniques)
+# Lens: concurrency (477 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -55,7 +55,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-318 | Build off-lock, then swap under the lock | If a shared structure is rebuilt from scratch, build it in a local variable without holding the lock, then take the lock only to swap it in.
 - dolphin-324 | Drain a shared queue into a private buffer in batches | When a consumer polls a lock-protected queue one item at a time, take the lock only when its private buffer runs dry, and swap the whole shared queue in at once. (also: libuv, memcached, Varnish)
 - dolphin-326 | Let other threads post to a single-threaded structure through a side queue | Keep a hot data structure owned by one thread with no locks.
-- duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX)
+- duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep)
 - duckdb-134 | Partition by key hash so every shared piece has exactly one owner | Scatter data by a few bits of the key hash into partitions.
 - duckdb-135 | Hold locks only to claim or publish; do the slow work outside | Split each operation into a tiny locked part (claim work, publish a result, insert a placeholder) and an unlocked part that holds the expensive allocation, encoding, I/O or construction. (also: Varnish)
 - duckdb-136 | Skip locks the data model makes unnecessary | If data is immutable after a point (sealed, finalized, read-only), or a cheap atomic flag can show that nothing has changed, read it without the mutex. (also: jemalloc, NATS)
@@ -372,6 +372,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-150 | Free memory on the thread that allocated it | With per-thread allocator caches or arenas, freeing on a different thread sends memory to a remote arena.
 - redis-151 | Optimistic concurrency: expensive work under a shared lock, short version-checked commit | Split a write into a long read-only phase (searching, computing) done under a shared read lock alongside other readers, and a brief exclusive commit that first checks a version number.
 - redis-152 | Get a consistent snapshot for free from process copy-on-write | Fork the process: the child sees a frozen point-in-time copy of memory and can serialise it while the parent keeps serving, with the OS copying pages only when the parent modifies them.
+- ripgrep-045 | Format results privately and publish each unit under one short lock | When workers emit multi-part output that must not interleave, let each build its complete unit in a private reusable buffer, then lock only for a single append.
+- ripgrep-046 | Pool scratch space and give the pool a slot for every running thread | Matchers shared between threads need mutable scratch.
+- ripgrep-047 | Give each worker its own stack and steal only when it runs dry | For recursive work, push children to the worker's own LIFO deque, and let idle workers take batches from others.
+- ripgrep-048 | Detect completion by counting active workers, not pending items | Work is finished when all workers are idle and the queues are empty.
 - rocksdb-158 | Hold the lock only to snapshot or publish state; do I/O and heavy work outside it | Under a shared mutex, take references or swap pointers and nothing else. (also: memcached, NATS, Pebble, mGBA, ares)
 - rocksdb-159 | Defer frees, destruction and logging until after unlock, or hand them to a background thread | Under the lock, collect what must be freed, deleted or logged into a local list or buffer. (also: Varnish, Pebble, Tokio)
 - rocksdb-160 | Group commit: one leader performs the serialized step for all waiting writers | When many threads each need an expensive serialized operation (log append plus fsync), let the first arrival become leader, combine everyone queued behind it into one operation, then wake the followers.
@@ -380,7 +384,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-163 | Publish an immutable, refcounted snapshot of shared state, and cache it per thread | Bundle the pointers a reader needs into one immutable object. (also: Pebble)
 - rocksdb-164 | Lock-free readers through immutable nodes and release/acquire publication | If published data is never modified or freed while readers may see it, readers need no locks.
 - rocksdb-165 | Pack an entry's whole concurrent state into one atomic word | Put reference count, eviction metadata and state bits into a single 64-bit atomic. (also: PostgreSQL)
-- rocksdb-166 | Use the weakest atomic operation that is still correct | Counters need atomicity, not ordering, so use relaxed operations.
+- rocksdb-166 | Use the weakest atomic operation that is still correct | Counters need atomicity, not ordering, so use relaxed operations. (also: ripgrep)
 - rocksdb-167 | Cut shared refcount traffic: borrow, share one owner, or replicate per core | Every `shared_ptr` copy or cache Ref/Release is an atomic on a shared line. (also: Envoy)
 - rocksdb-168 | Try the cheap unsynchronized path first; take the lock only when the check fails | Do the operation optimistically (atomic flag check, naive pass, lock-free grab), validate, and fall back to the careful or locked algorithm only on the rare miss. (also: Kafka, jemalloc, H2O)
 - rocksdb-169 | Let writers insert into a shared structure in parallel, or buffer privately and merge once | Instead of serializing all inserts behind one writer, use a CAS-based structure with per-core allocation.

@@ -1,4 +1,4 @@
-# Flycast — technique cards (142)
+# Flycast — technique cards (138)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -16,7 +16,7 @@ Principle: Code often spells out a high-level operation as a long fixed sequence
 Why it is faster: —
 Applies elsewhere: compilers that recognize popcount or memcpy loops and replace them with an intrinsic, SQL optimizers that turn a correlated subquery into a join, and bytecode VMs with superinstructions for common opcode pairs.
 Watch out: —
-Seen in Flycast: When the SH4 decoder (`dyna/decoder.cpp`) sees the opening division instruction, `MatchDiv32` scans ahead for 32 repetitions of `ROTCL Rn` / `DIV1 Rm,Rn` that use the same registers. On a match it emits a single `shop_div32u`/`shop_div32s` and a fix-up `shop_div32p2`. The commit cited here removed a `printf` that fired every time a match failed. 3b1c38ad5 2015-03 “sh4/driver: don't log on div32 missmatch”
+Seen in Flycast: When the SH4 decoder (`dyna/decoder.cpp`) sees the opening division instruction, `MatchDiv32` scans ahead for 32 repetitions of `ROTCL Rn` / `DIV1 Rm,Rn` that use the same registers. On a match it emits a single `shop_div32u`/`shop_div32s` and a fix-up `shop_div32p2`. The commit cited here removed a `printf` that fired every time a match failed. 3b1c38ad5 2015-03 “sh4/driver: don't log on div32 missmatch” • Also seen in Flycast (flycast-212): `MatchDiv32` scans 32 `rotcl`/`div1` pairs that use consistent registers. If `match == 65`, the decoder emits `shop_div32u` or `shop_div32s` followed by `shop_div32p2`, which replaces the 64-instruction software division loop. current code: core/hw/sh4/dyna/decoder.cpp
 
 ### flycast-004 — Run cheap peephole passes over the IR before code generation
 Lens: jit-interpreters · Source: Flycast
@@ -131,12 +131,12 @@ Watch out: —
 Seen in Flycast: `rdv_CompilePC` flushes the cache when `emit_FreeSpace() < 16*1024` or at the BIOS boot entry points. Those addresses were fixed to the 0xAC... mirror the BIOS actually uses. In rec-cpp, a block that would exceed the fixed block-object pool forces a reset through `emit_Skip(emit_FreeSpace()-16)`. ae8ce5ad2 2015-02 “sh4/rdv_CompilePC: Fix boot time automatic cache flushes” · fc01428c3 2015-07 “rec-cpp: Force resets when running out of blocks” • Also seen in ares (ares-153): `bump_allocator::acquire()` returns `_memory + _offset` for a block of unknown size, `reserve(size)` commits it, and `release()` resets the offset to zero. The executable backing buffer is a static 64 MiB array aligned to 64 KiB and mprotected once, with no runtime mapping, on every platform except macOS. current code: nall/nall/bump-allocator.hpp, ares/ares/memory/fixed-allocator.cpp
 
 ### flycast-023 — Direct-mapped address-to-handler table
-Lens: lookup-tables · Source: Flycast
+Lens: lookup-tables · Source: Flycast · Also: DuckStation
 Principle: To find the compiled code for an address, index a flat array by the address itself (shifted by the instruction alignment and masked), rather than searching a map. A lookup is one shift, one AND and one load. Unfilled entries point at a "compile me" stub, so the hot path has no branch for a miss. Size the table to the real address space it covers.
 Why it is faster: —
 Applies elsewhere: page tables, jump tables for dense switch statements, and flat arrays indexed by file descriptor in event loops.
 Watch out: —
-Seen in Flycast: `FPCA(x)` in `dyna/blockmanager.cpp` is `sh4rcb.fpcb[(x>>1)&FPCB_MASK]`, and `bm_GetCode` returns that entry directly. The table had a fixed 8M entries. It now follows `FPCB_SIZE = RAM_SIZE/2`, and its offset from the context block is checked with `verify(rcb_noffs(fpcb) == -(FPCB_SIZE*sizeof(void*)+0x40000))`. 9bc0a8ff0 2015-08 “shrec/bm: BM lookup table size follows RAM_SIZE” · 5b609a6be 2015-05 “linux: Sh4 dynarec works”
+Seen in Flycast: `FPCA(x)` in `dyna/blockmanager.cpp` is `sh4rcb.fpcb[(x>>1)&FPCB_MASK]`, and `bm_GetCode` returns that entry directly. The table had a fixed 8M entries. It now follows `FPCB_SIZE = RAM_SIZE/2`, and its offset from the context block is checked with `verify(rcb_noffs(fpcb) == -(FPCB_SIZE*sizeof(void*)+0x40000))`. 9bc0a8ff0 2015-08 “shrec/bm: BM lookup table size follows RAM_SIZE” · 5b609a6be 2015-05 “linux: Sh4 dynarec works” • Also seen in DuckStation (duckstation-046): The recompiler used to look up the next block in a `std::unordered_map<u32, CodeBlock*>`. `s_fast_map` now has one `HostCodePointer` per word of RAM and BIOS, and each slot starts out pointing at `FastCompileBlockFunction`. The loop body became `s_fast_map[GetFastMapIndex(pc)]();`, and the commit message reports "up to 15%". Today it is a two-level, cache-line-aligned `g_code_lut` with function pointers pre-offset so the caller does not need to subtract. b1377fe0d 2020-08 “CPU/Recompiler: Add a fast block lookup array” • Also seen in Flycast (flycast-055): The dispatchers find the next block with `ubfx w1, w29, #1, #24` (32 MB RAM) and `ldr x0, [x2, x1, lsl #3]; br x0`. The ARM32 JIT uses the same idiom (`UBFX(r1, r4, 1, 24)`). A later commit sizes `FPCB_SIZE` and the ARM7 `EntryPoints[ARAM_SIZE_MAX/4]` for the maximum RAM so the mask (`and $0x7FFFFC`) is fixed. bfbb01d47 2015-08 “naomi: 32MB-aware block lookups from arm-jit” · 75a04d6d2 2019-01 “arm64 dynarec: implement tail calling and block linking” · 91cfd4b2f 2019-01 “Reserve and allocate maximum RAM/VRAM/ARAM in all cases” • Also seen in Flycast (flycast-205): `Sh4RCB` places `void* fpcb[FPCB_SIZE]` directly before the padded `Sh4Context`, so the dynarec's context register reaches the table at a negative offset. Lookup is `#define FPCA(x) ((DynarecCodeEntryPtr&)p_sh4rcb->fpcb[(x>>1)&FPCB_MASK])`. ARM64 indexes it with `Ubfx(w1, w29, 1, 24)` plus a scaled load. On arm32, `FPCB_PAD` is chosen so the subtraction fits in one immediate. The design dates back to the 2013 import (1c16baeb0). current code: core/hw/sh4/sh4_if.h, core/hw/sh4/dyna/blockmanager.cpp
 
 ### flycast-025 — Bring up a new JIT with per-op interpreter fallback, then widen native coverage
 Lens: jit-interpreters · Source: Flycast · Also: ares
@@ -336,7 +336,7 @@ Principle: When a short program is run thousands of times per second and rarely 
 Why it is faster: —
 Applies elsewhere: BPF packet-filter JITs, compiled regular expressions, and shader or audio-graph compilation in DAWs.
 Watch out: —
-Seen in Flycast: The AICA sound DSP runs a fixed 128-step microprogram. `DSPAssembler::Compile` (`core/hw/aica/dsp_arm64.cpp`) calls `DecodeInst` for each step at compile time and emits straight-line AArch64. Accumulators such as `ACC`, `B` and `MDEC_CT` live in fixed registers (w19–w29), and a stopped DSP compiles to four `Stp xzr` stores. The audio CPU, an ARM7, got an ARM64 dynarec in the same week. A follow-up stops compiling in the DSP interpreter whenever the DSP JIT is in use. 3a064cd06 2019-01 “DSP dynarec for arm64” · 9f3f13eef 2019-01 “aica arm dynarec for arm64” · 1501e2273 2019-01 “Don't enable the dsp interpreter if using the dynarec”
+Seen in Flycast: The AICA sound DSP runs a fixed 128-step microprogram. `DSPAssembler::Compile` (`core/hw/aica/dsp_arm64.cpp`) calls `DecodeInst` for each step at compile time and emits straight-line AArch64. Accumulators such as `ACC`, `B` and `MDEC_CT` live in fixed registers (w19–w29), and a stopped DSP compiles to four `Stp xzr` stores. The audio CPU, an ARM7, got an ARM64 dynarec in the same week. A follow-up stops compiling in the DSP interpreter whenever the DSP JIT is in use. 3a064cd06 2019-01 “DSP dynarec for arm64” · 9f3f13eef 2019-01 “aica arm dynarec for arm64” · 1501e2273 2019-01 “Don't enable the dsp interpreter if using the dynarec” • Also seen in Flycast (flycast-136): `core/hw/aica/dsp_x64.cpp` added an x64 JIT for the AICA DSP alongside the existing ARM64 one. The AICA ARM7 sound CPU got an x64 recompiler (`arm7_rec_x64.cpp`) that reads ARM registers with `dword[rip + &arm_Reg[...]]`, with simple LDM/STM handling added to it and to the ARM32 rec. 091c14c78 2020-02 “X64 dsp jit compiler” · 882e14f13 2020-02 “aica: x64 jit for arm” • Also seen in Flycast (flycast-158): The new `core/hw/aica/dsp_arm32.cpp` adds a `DSPAssembler` built on vixl. For each of the 128 steps it calls `DecodeInst(mpro, &op)` at compile time and emits only the loads, shifts and adds that this step's `op.XSEL`, `op.IRA`, `op.BSEL` and so on select. Accumulators stay in fixed registers (`ACC`=r5, `B`=r10). This brought the DSP JIT to 32-bit ARM, alongside the existing back ends. e5ca63db2 2021-08 “aica: arm32 dsp dynarec. Correct dsp level when dsp disabled”
 
 ### flycast-064 — Fuse recognized instruction idioms, with a way to turn fusion off
 Lens: jit-interpreters · Source: Flycast
@@ -512,7 +512,7 @@ Principle: Version every register write (SSA). That makes constant propagation, 
 Why it is faster: —
 Applies elsewhere: query-plan constant folding; a template engine pre-evaluating static expressions; shader compilers; Babel/Terser constant folding.
 Watch out: —
-Seen in Flycast: `core/hw/sh4/dyna/ssa.h` added `AddVersionPass`, `ConstPropPass`, `DeadCodeRemovalPass` and `ConstantExpressionsPass`, and `ssa_regalloc.h` added an SSA register allocator. Fully constant ops are run through the canonical SHIL implementations (`ExecuteConstOp`). Later a `WriteAfterWritePass` drops stores that are overwritten before being read. 692556ca5 2019-06 “dynarec: ssa initial commit” · 623d70d71 2019-06 “ssa register allocator and more ssa stuff” · 70ea7c4d7 2019-06 “ssa: use canonical implementations to compute const ops” · 318852e26 2019-06
+Seen in Flycast: `core/hw/sh4/dyna/ssa.h` added `AddVersionPass`, `ConstPropPass`, `DeadCodeRemovalPass` and `ConstantExpressionsPass`, and `ssa_regalloc.h` added an SSA register allocator. Fully constant ops are run through the canonical SHIL implementations (`ExecuteConstOp`). Later a `WriteAfterWritePass` drops stores that are overwritten before being read. 692556ca5 2019-06 “dynarec: ssa initial commit” · 623d70d71 2019-06 “ssa register allocator and more ssa stuff” · 70ea7c4d7 2019-06 “ssa: use canonical implementations to compute const ops” · 318852e26 2019-06 • Also seen in Flycast (flycast-210): `SSAOptimizer::Optimize` runs `AddVersionPass`, `ConstPropPass`, `DeadCodeRemovalPass`, `SimplifyExpressionPass`, `CombineShiftsPass`, `DeadRegisterPass`, `IdentityMovePass` and `SingleBranchTargetPass`. `CombineShiftsPass` merges adjacent same-direction shifts while the total stays ≤ 31. `skipSingleBranchTarget` follows up to five `bra`+`nop` hops within the block's pages. current code: core/hw/sh4/dyna/ssa.cpp
 
 ### flycast-100 — Jump straight past trampoline blocks
 Lens: jit-interpreters · Source: Flycast
@@ -650,14 +650,6 @@ Applies elsewhere: `-O2` for game debug builds; `-ffast-math` in audio DSP code;
 Watch out: —
 Seen in Flycast: Android debug builds now use the release flags plus `-O3` and `-fno-stack-protector`. The macOS Xcode project turned on `GCC_FAST_MATH` to match the other platforms. The Linux x64 Makefile added `LDFLAGS := -no-pie`. 493a833f5 2020-08 “android: compile with -O3 in debug...” · 2bb5a5de9 2020-11 “Enable -ffast-math flag in macOS build also...” · fd7cf9a0f 2019-06 “linux-x64: make a non position independent exec”
 
-### flycast-136 — JIT-compile small fixed programs that run continuously
-Lens: jit-interpreters · Source: Flycast
-Principle: A short program that stays the same for long stretches but runs at a very high rate (a DSP microprogram per audio sample, a co-processor loop) is worth compiling to native code. That removes the per-instruction decode and dispatch overhead. Inside the generated code, address host-side state relative to the instruction pointer instead of loading base pointers.
-Why it is faster: —
-Applies elsewhere: eBPF JIT; compiled regexes (PCRE JIT); shader-like expression evaluators in data pipelines.
-Watch out: —
-Seen in Flycast: `core/hw/aica/dsp_x64.cpp` added an x64 JIT for the AICA DSP alongside the existing ARM64 one. The AICA ARM7 sound CPU got an x64 recompiler (`arm7_rec_x64.cpp`) that reads ARM registers with `dword[rip + &arm_Reg[...]]`, with simple LDM/STM handling added to it and to the ARM32 rec. 091c14c78 2020-02 “X64 dsp jit compiler” · 882e14f13 2020-02 “aica: x64 jit for arm”
-
 ### flycast-137 — Pool large per-frame objects and recycle idle ones
 Lens: allocation · Source: Flycast
 Principle: If a big object is created and destroyed every frame, keep the released ones in a small free list and hand them back on the next request. When a lookup misses, reuse an entry nobody has touched for a while before allocating a new one. Allocation, page faults and zeroing then happen once instead of every cycle.
@@ -761,14 +753,6 @@ Why it is faster: —
 Applies elsewhere: `std::fma` or `-mfma` in DSP and ML kernels, `Math.fround`-sensitive code that must stay deterministic, and BLAS dispatch by CPU feature.
 Watch out: —
 Seen in Flycast: The x64 JIT (`core/rec-x64/rec_x64.cpp`) gained its own `shop_fmac` case. It emits `vfmadd231ss(rd, rs2, rs3)` when `cpu.has(Cpu::tFMA) && !config::GGPOEnable`, and `movss/mulss/addss` otherwise. Netplay keeps the non-fused path so that every peer computes identical results. 879372cb7 2023-09 “rec-x64: use FMA when available” • Also seen in FFmpeg (ffmpeg-123): 27cffd16aa 2022-05-21 Replaced the AVX split-radix FFT with an FMA3 one because FMA3 "adds 6-7% across all platforms that support it", after a slow-gather flag had accidentally disabled the FMA path on Zen CPUs. • 78e1565f84 2024-06-30 Fused the multiply-adds in a RISC-V inverse transform: 128.0 to 120.0 cycles for the 4x4 case. • 716b396740 2021-10-05 The AVX2 tetrahedral 3D-LUT interpolation uses FMA; about 301.7M units per frame against 574.8M for AVX and 1434M for C. • c5effe7d3d 2023-09-10 Added an FMA3 complex multiply-accumulate for the FIR convolution filter. • 7d7487e85c 2014-03-10 Scaled-accumulate float kernels with fused operations: about 7% faster. • a1ac12bddd 2014-04-03 Interpolation filter with fused operations: about 10%. • aa1f38015c 2014-03-17 A synthesis filter's fused version further improved. • Also seen in FFmpeg (ffmpeg-291): 568cdca9cc 2026-03-09 swscale's x86 vertical filter gains a separate fused path used when exactness is not requested: about 15% faster. • c765486353 2026-12-20 Fused kernels move to a separate table selected by a per-kernel check on the pixel type, because the exact fused linear ops were rarely picked and gained almost nothing. • c94ffc7432 2026-10-21 The Vulkan backend decorates bit-exact linear ops as non-contractible, so the shader compiler may not fuse them, emitting the decoration with each instruction. • Also seen in PFFFT (pffft-014): f81b024 2026-04-22 Rewrote complex multiplication with fused operations. • 3c480ca 2026-08-29 Found that clang never merges across intrinsics; explicit forms cut 979 floating-point instructions to 940 on AArch64 and 939 to 900 on x86. • 04d23fe 2026-08-29 Enabled it for a compiler that does not announce the feature: 20 operations per iteration became 12.
-
-### flycast-158 — Compile a fixed microprogram into straight-line native code
-Lens: jit-interpreters · Source: Flycast
-Principle: When a small program runs unchanged millions of times (for example 128 steps for every audio sample), decode it once and emit host code with every field already resolved and every unused operation left out. Runtime decoding and switch dispatch disappear completely.
-Why it is faster: —
-Applies elsewhere: compiling BPF filters and regexes to machine code, shader compilation, and generating specialized SQL expression evaluators.
-Watch out: —
-Seen in Flycast: The new `core/hw/aica/dsp_arm32.cpp` adds a `DSPAssembler` built on vixl. For each of the 128 steps it calls `DecodeInst(mpro, &op)` at compile time and emits only the loads, shifts and adds that this step's `op.XSEL`, `op.IRA`, `op.BSEL` and so on select. Accumulators stay in fixed registers (`ACC`=r5, `B`=r10). This brought the DSP JIT to 32-bit ARM, alongside the existing back ends. e5ca63db2 2021-08 “aica: arm32 dsp dynarec. Correct dsp level when dsp disabled”
 
 ### flycast-159 — Outline rare checks from generated code and test before updating
 Lens: jit-interpreters · Source: Flycast
@@ -1042,14 +1026,6 @@ Applies elsewhere: tagged pointers in Lisp and JS engines, pointer-plus-flag tri
 Watch out: —
 Seen in Flycast: `memInfo_ptr[0x100]` covers the address space in 16 MB pages. `readt` does `uintptr_t iirf = (uintptr_t)memInfo_ptr[page]; void *ptr = (void *)(iirf & ~HANDLER_MAX);`. If `ptr` is non-null (marked `likely`), it shifts by `iirf & HANDLER_MAX` and dereferences. Otherwise it calls `RF32[id]`. `mapBlock` pre-biases each entry with `FindMask(mask) - (j & mask)` so mirrors share one pointer. current code: core/hw/mem/addrspace.cpp
 
-### flycast-210 — Classic SSA passes on a block's intermediate code
-Lens: compiler-build · Source: Flycast
-Principle: Versioning each register write lets cheap linear passes prove facts locally: propagate constants, drop dead writes, fold back-to-back shifts, and follow trivial branch chains. Each removed operation is host code that never has to be generated or run.
-Why it is faster: —
-Applies elsewhere: LLVM's mem2reg/SCCP/DCE, eBPF verifier simplifications, query-plan rewriting.
-Watch out: —
-Seen in Flycast: `SSAOptimizer::Optimize` runs `AddVersionPass`, `ConstPropPass`, `DeadCodeRemovalPass`, `SimplifyExpressionPass`, `CombineShiftsPass`, `DeadRegisterPass`, `IdentityMovePass` and `SingleBranchTargetPass`. `CombineShiftsPass` merges adjacent same-direction shifts while the total stays ≤ 31. `skipSingleBranchTarget` follows up to five `bra`+`nop` hops within the block's pages. current code: core/hw/sh4/dyna/ssa.cpp
-
 ### flycast-211 — Spill the register whose next use is furthest away
 Lens: compiler-build · Source: Flycast
 Principle: When registers run out, evicting the value needed latest minimises reloads. This is Belady's rule, and it is optimal for a single straight-line block. A value with no further use is evicted immediately.
@@ -1057,14 +1033,6 @@ Why it is faster: —
 Applies elsewhere: cache replacement simulations (OPT), register allocators in linear-scan JITs, page replacement in teaching OSes.
 Watch out: —
 Seen in Flycast: `RegAlloc::SpillReg` scans forward through `block->oplist` for each allocated register's first use. It picks the candidate with the largest `first_use`, or breaks out at once if a register has none. Dirty victims are marked `write_back`, and evictions are delayed through `pending_flushes`. current code: core/hw/sh4/dyna/ssa_regalloc.h
-
-### flycast-212 — Recognise a long idiom and replace it with one operation
-Lens: compiler-build · Source: Flycast
-Principle: Guest compilers emit fixed instruction sequences for operations the guest CPU lacks. Pattern-match the whole sequence at decode time and emit a single host operation instead of dozens of emulated steps.
-Why it is faster: —
-Applies elsewhere: compilers spotting popcount or memcpy loops, peephole optimisers fusing multiply-add, CPU macro-op fusion.
-Watch out: —
-Seen in Flycast: `MatchDiv32` scans 32 `rotcl`/`div1` pairs that use consistent registers. If `match == 65`, the decoder emits `shop_div32u` or `shop_div32s` followed by `shop_div32p2`, which replaces the 64-instruction software division loop. current code: core/hw/sh4/dyna/decoder.cpp
 
 ### flycast-213 — Table-driven state machine with a "slow path" bit
 Lens: lookup-tables · Source: Flycast

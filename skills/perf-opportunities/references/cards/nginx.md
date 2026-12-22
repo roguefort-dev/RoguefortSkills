@@ -1,4 +1,4 @@
-# nginx — technique cards (146)
+# nginx — technique cards (145)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### nginx-NNN " nginx.md
 
@@ -1121,14 +1121,6 @@ Why it is faster: A lock-free atomic increment gives unique numbers across worke
 Applies elsewhere: Native / systems: ID generation across forked workers, and ring-buffer slot claiming with `fetch_add`. • Data / databases: shard-local sequences plus random jitter for object-store key prefixes, avoiding hot partitions. • Web / backend: upload staging names in shared directories across processes.
 Watch out: predictable temp names in world-writable directories are a security risk. Always use `O_EXCL` and private directories.
 Seen in nginx: 3a5893593 2009-08-21 `ngx_next_temp_number()` became `ngx_atomic_fetch_add(ngx_temp_number, add)` with `add = collision ? ngx_random_number : 1`. The counter sits in its own cache line of the shared segment, and `ngx_random_number = (msec << 16) + pid`.
-
-### nginx-145 — Treat each optimization as a hypothesis, and revert it when measurement disagrees
-Lens: observability · Source: nginx
-Principle: An optimization rests on assumptions about frequency, hardware, kernel behaviour or deployment. Recheck them after shipping and as the environment changes. Back out changes that turn out neutral, harmful or incorrect, including long-standing defaults.
-Why it is faster: A branch reordered for a case that is rare at that point in the pipeline makes the common path slower. A user-space lock that the kernel has made redundant only adds latency and imbalance. A "faster" clock with 4 ms granularity breaks rate limiting while saving time that is negligible next to the rest of a loop iteration. Shortcuts that break semantics cost more than they save. Reverting restores both performance and correctness.
-Applies elsewhere: Web / backend: put performance flags behind config switches so they can be turned off. Re-benchmark old workarounds after runtime upgrades (V8, JVM, Go). • Native / systems: after kernel upgrades, re-test user-space mitigations such as locks, sleeps and pre-reads. • Data / databases: query hints and index choices that were right for last year's data distribution. • Embedded: recheck hand-tuned timing loops when the toolchain or silicon revision changes.
-Watch out: reverting on a single benchmark is as risky as adopting on one. Look at distributions and real deployments, and at correctness as well as speed.
-Seen in nginx: dc1e3060e 2006-09-01 Linux O_NOATIME added. fc54daadb (2006-09-14) backs it out because it "requires CAP_FOWNER" in real deployments. • 0338645ec 2009-11-12 `r->header_only` moved first in the gzip header filter, assuming it is frequent. 58b1f9e9e (2009-12-07) moves it last: "it's not actually frequent here". • 46dd747c9 2016-07-15 `accept_mutex` off by default after 12 years: it "brings more harm than benefits", because one worker grabs all connections once EPOLLEXCLUSIVE/reuseport exist. • c7e8a6f21 2018-03-01 `ngx_current_msec` moved to CLOCK_MONOTONIC, preferring the COARSE/FAST variants. f29d7ade5 (2021-10-21) removes COARSE: the savings are "negligible compared to other costs at each event loop iteration", while it made `limit_rate` inaccurate and produced negative timing deltas. • d2c0b9a6c 2021-01-19 An incorrect HEAD-request optimization was removed because it broke filters that modify responses.
 
 ### nginx-146 — Profile production-like workloads, and record the measurement next to the code
 Lens: observability · Source: nginx

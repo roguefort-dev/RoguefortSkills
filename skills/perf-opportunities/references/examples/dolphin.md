@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (16 cards)
+# Before/after examples for dolphin cards (22 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -38,6 +38,37 @@ for each pixel pair (y0, u, y1, v):
     store saturating_pack_to_bytes(p0, p1)   // clamp is free
 ```
 
+## dolphin-031 — Compute small conversions with shifts instead of tables
+
+### Generic form
+Before:
+```text
+// LUT5[v] = (v << 3) or (v >> 2);  LUT6[v] = (v << 2) or (v >> 4)
+for i in pixels:
+    c = in[i]
+    out[i] = pack(LUT5[c and 31], LUT6[(c >> 5) and 63], LUT5[c >> 11])
+```
+After:
+```text
+for i in pixels:
+    c = in[i]
+    r = c and 31;  g = (c >> 5) and 63;  b = c >> 11
+    out[i] = pack((r << 3) or (r >> 2), (g << 2) or (g >> 4), (b << 3) or (b >> 2))
+// same values as these tables (not as round(v * 255 / 31)), and the loop can now be vectorised
+```
+
+## dolphin-048 — Replace a general math call with its special case
+
+### Generic form
+Before:
+```text
+y = pow(x, 2)
+```
+After:
+```text
+y = x * x
+```
+
 ## dolphin-061 — Drain a staging buffer by offset instead of shifting it
 
 ### Generic form
@@ -71,6 +102,22 @@ on each call:
     items = local array of MAX elements, uninitialised;  count = 0
     assert(needed <= MAX)
     fill(items, count);  use(items, count)
+```
+
+## dolphin-089 — Template-unroll small variable-count loops behind a function table
+
+### Generic form
+Before:
+```text
+load(dst, src, count):                       // count is 0..16
+    for i in 0..count: dst[i] = byte_swap(src[i])
+```
+After:
+```text
+load<N>(dst, src):                           // straight-line code for each N
+    for i in 0..N: dst[i] = byte_swap(src[i])
+TABLE = [ load<0>, load<1>, ... load<16> ]
+TABLE[count](dst, src)
 ```
 
 ## dolphin-097 — Widen packed data with unpack instructions, not per-element broadcasts
@@ -112,6 +159,24 @@ for each 64-bit word x in data:
     h = crc32_instruction(h, x)   // one hardware op mixes 8 bytes
 return h
 // keep the software hash as fallback when the CPU lacks CRC32
+```
+
+## dolphin-163 — Copy globals into locals inside inner loops
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[this.count] = src[i] * this.scale    // both fields reloaded: out may alias them
+    this.count += 1
+```
+After:
+```text
+scale = this.scale
+p = out + this.count
+for i in 0..n: p[i] = src[i] * scale         // can vectorise
+this.count += n
+// only valid when out never overlaps the object
 ```
 
 ## dolphin-166 — Break a serial dependency chain with independent accumulators
@@ -252,6 +317,40 @@ After:
 m = ordered_map keyed by interval end
 v = first entry of m with end > x      // O(log n)
 return v if v.start <= x else none
+```
+
+## dolphin-221 — Stay in integer arithmetic when the range allows it
+
+### Generic form
+Before:
+```text
+for each pixel:
+    for c in channels:
+        d = to_float(a[c]) - to_float(b[c])
+        total += d * d
+```
+After:
+```text
+for each pixel:
+    s = 0                                // integer
+    for c in channels:
+        d = a[c] - b[c]
+        s += d * d
+    total += to_float(s)                 // one conversion per pixel
+```
+
+## dolphin-250 — Make the callable or flag a template parameter instead of a runtime value
+
+### Generic form
+Before:
+```text
+draw(dst, src, n, op: stored callable):
+    for i in 0..n: dst[i] = op(src[i])       // indirect call per element
+```
+After:
+```text
+draw<Op>(dst, src, n, op: Op):               // the callable's own type is the parameter
+    for i in 0..n: dst[i] = op(src[i])       // direct and inlinable
 ```
 
 ## dolphin-284 — Direct-mapped table over a sparse key space, backed by lazily committed memory

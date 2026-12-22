@@ -1,7 +1,51 @@
-# Before/after examples for mesen2 cards (4 cards)
+# Before/after examples for mesen2 cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
+
+## mesen2-007 — Turn runtime mode flags into template parameters
+
+### Generic form
+Before:
+```text
+draw(line, settings):
+    for i in 0..n:
+        v = src[i]
+        if settings.mosaic: v = v and 0xF0
+        if settings.shade:  v = v + 16
+        if settings.blend:  v = (v + dst[i]) / 2
+        dst[i] = v
+```
+After:
+```text
+draw<MOSAIC, SHADE, BLEND>(line):      // compile-time flags, one copy per combination
+    for i in 0..n:
+        v = src[i]
+        if MOSAIC: v = v and 0xF0      // dead branches are not compiled
+        if SHADE:  v = v + 16
+        if BLEND:  v = (v + dst[i]) / 2
+        dst[i] = v
+// choose the copy once per line, outside the loop
+// a compiler may already do this when the flags are plain locals
+```
+
+## mesen2-008 — Unroll small fixed-count loops
+
+### Generic form
+Before:
+```text
+c = 0
+for p in 0..planes:                          // planes is 2, 4 or 8
+    c |= ((data[at + (p & 1) + (p >> 1) * 16] >> bit) & 1) << p
+```
+After:
+```text
+b(k) = (data[at + k] >> bit) & 1
+if planes == 2:   c = b(0) | b(1) << 1
+elif planes == 4: c = b(0) | b(1) << 1 | b(16) << 2 | b(17) << 3
+else:             c = b(0) | b(1) << 1 | b(16) << 2 | b(17) << 3
+                    | b(32) << 4 | b(33) << 5 | b(48) << 6 | b(49) << 7
+```
 
 ## mesen2-010 — Unswitch loops: move invariant branches outside
 
@@ -104,6 +148,48 @@ for(i=0;i<N4;i++)
 }
 ```
 
+## mesen2-048 — Occupancy map to skip empty positions
+
+### Generic form
+Before:
+```text
+for x in 0..n:
+    out[x] = 0
+    for s in sprites:                          // priority order
+        if s covers x and s.pixel(x) != 0: out[x] = s.pixel(x);  break
+```
+After:
+```text
+fill covered[0 .. n + 16] with false
+for s in sprites: fill covered[s.x .. s.x + 16] with true
+for x in 0..n:
+    out[x] = 0
+    if covered[x]:
+        for s in sprites:
+            if s covers x and s.pixel(x) != 0: out[x] = s.pixel(x);  break
+// no gain on rows without sprites, or when sprites cover most of the row
+```
+
+## mesen2-051 — Split cold paths out of a hot function
+
+### Generic form
+Before:
+```text
+tick():
+    clock += 1
+    if clock == LINE_END:
+        ... 60 lines of end-of-line work ...
+```
+After:
+```text
+tick():                                  // small enough to inline everywhere
+    clock += 1
+    if clock == LINE_END: end_of_line()
+end_of_line():  never inlined, marked cold
+    ... 60 lines of end-of-line work ...
+// no gain in a small test loop; it matters when the hot code fills the instruction cache
+```
+
 ## mesen2-072 — Skip the write when serialized output hasn't changed
 
 ### Generic form
@@ -119,6 +205,27 @@ save:
     if data != last:
         write_file(data)
         last = data
+```
+
+## mesen2-091 — Turn a runtime constant into a template parameter and pick the instance once
+
+### Generic form
+Before:
+```text
+for each source pixel (x, y):
+    for j in 0..this.scale:
+        for i in 0..this.scale:              // bound read at run time
+            dst[(y * scale + j) * out_width + x * scale + i] = src[y][x]
+```
+After:
+```text
+Filter<SCALE>:                               // bounds are constants
+    for each source pixel (x, y):
+        c = src[y][x]
+        for j in 0..SCALE:
+            store SCALE copies of c at dst[(y * SCALE + j) * out_width + x * SCALE]
+// at construction
+filter = match scale: 1 -> Filter<1>, 2 -> Filter<2>, 4 -> Filter<4>
 ```
 
 ## mesen2-100 — Scan text in place instead of splitting it into a vector of strings
@@ -139,4 +246,68 @@ loop:
     parse(line)
     if e == end of text: stop
     p = e + 1
+```
+
+## mesen2-154 — Keep one "next event" deadline and compare against it
+
+### Generic form
+Before:
+```text
+for each tick:
+    work()
+    for e in events:                     // every timer, every tick
+        if e.time == now: fire(e);  e.time += e.period
+```
+After:
+```text
+next = min(e.time for e in events)
+for each tick:
+    work()
+    if now == next:
+        for e in events:
+            if e.time == now: fire(e);  e.time += e.period
+        next = min(e.time for e in events)
+// also recompute next when an event is added or moved
+```
+
+## mesen2-157 — Use static polymorphism (CRTP) for hot customization points
+
+### Generic form
+Before:
+```text
+class Base:
+    virtual pixel(v)
+    draw(): for i in 0..n: dst[i] = this.pixel(src[i])     // indirect call per element
+```
+After:
+```text
+class Base<Derived>:                         // the concrete type is a parameter
+    draw(): for i in 0..n: dst[i] = (this as Derived).pixel(src[i])
+class Plain extends Base<Plain>:
+    pixel(v) = v + 5                         // inlined, so the loop can vectorise
+```
+
+## mesen2-160 — Mix audio only at timestamps where the output changes
+
+### Generic form
+Before:
+```text
+for t in 0..ticks:                             // every tick of the frame
+    for c in channels: level[c] += delta[c][t]
+    m = mixer(level)                           // costly, non-linear
+    if m != previous:
+        emit(t, m - previous);  previous = m
+```
+After:
+```text
+// a channel whose output changes at t:  delta[c][t] += change;  stamps.append(t)
+sort stamps;  remove duplicates
+for t in stamps:                               // only ticks where something changed
+    for c in channels:
+        level[c] += delta[c][t];  delta[c][t] = 0
+    m = mixer(level)
+    if m != previous:
+        emit(t, m - previous);  previous = m
+clear stamps
+// slower than the full scan when most ticks carry a change, because of the sort
 ```

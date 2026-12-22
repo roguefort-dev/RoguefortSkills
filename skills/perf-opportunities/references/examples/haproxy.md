@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (24 cards)
+# Before/after examples for haproxy cards (26 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -257,6 +257,31 @@ for key in keys:
     use(last_val)
 on remove(key): if key == last_key: last_key = none
 // pays off for runs of equal keys; no gain when keys alternate
+```
+
+## haproxy-086 — Scan several bytes per instruction with SWAR word tricks
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    if data[i] == key: return i
+return none
+```
+After:
+```text
+ones = 0x0101010101010101;  high = 0x8080808080808080
+repeated = key * ones
+i = 0
+while i + 8 <= n:
+    x = load_8_bytes(data, i) xor repeated   # match -> zero byte
+    if (x - ones) and (not x) and high != 0: break
+    i += 8                                   # subtraction wraps
+while i < n:                                 # exact place, or tail
+    if data[i] == key: return i
+    i += 1
+return none
+# the mask proves a zero byte exists; it does not count them
 ```
 
 ## haproxy-088 — Specialise the hot loop for the common input shape
@@ -590,6 +615,23 @@ while exchange_acquire(flag, true):
         repeat delay times: cpu_pause()
         if delay > 512: yield_thread()
         delay = min(delay * 2, 1024)
+```
+
+## haproxy-175 — Make disabled instrumentation cost nothing, including its arguments
+
+### Generic form
+Before:
+```text
+trace(message):                          // the test is inside the callee
+    if not enabled: return
+    ...
+trace(format("x={} s={}", x, s))         // built even when tracing is off
+```
+After:
+```text
+if enabled:                              // test at the call site (macro)
+    trace(format("x={} s={}", x, s))
+// arguments with side effects now run only when tracing is on
 ```
 
 ## haproxy-179 — Microbenchmark primitives in isolation, in units that transfer

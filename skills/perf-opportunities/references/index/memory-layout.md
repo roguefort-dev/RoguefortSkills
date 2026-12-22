@@ -1,4 +1,4 @@
-# Lens: memory-layout (458 techniques)
+# Lens: memory-layout (460 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -205,6 +205,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-026 | Store large objects as a chain of bounded chunks | Don't create ever larger contiguous size classes for big values.
 - memcached-028 | Reuse fields that mean nothing in a serialised copy | When an in-memory record is written elsewhere (to disk or the wire), fields that only matter in RAM can carry derived data such as a hash or checksum.
 - memcached-031 | Accept a text-safe encoding at the edge, but store raw bytes | Let clients send binary identifiers (hashes, packed integers) in a text-safe encoding such as base64.
+- memchr-028 | Store pattern offsets in one byte and look only at the first 255 positions | When an offset only guides a heuristic, limit the range it can cover so it fits in a byte.
 - mesen2-002 | Shrink tables and buffers so the working set stays in cache | A lookup table only helps while it stays cache-resident.
 - mesen2-013 | Store data at the width it is accessed | If every access reassembles a value from two bytes (`a[i] | a[i+1] << 8`), store the array as native 16-bit words. (also: ares)
 - mesen2-015 | Interleave tables that are read together | If a kernel always reads `A[i]` and `B[i]` together, store them interleaved as one array of pairs. (also: zstd, Netty, Opus)
@@ -254,7 +255,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-053 | Prefer a simple fast encoding over a clever compact one | Measure both CPU and bytes before adopting a space-optimizing encoder; a small size gain rarely justifies a large CPU cost on a hot path.
 - netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element.
 - netty-037 | Pack flags, small values and trees into machine words and flat arrays | Encode booleans, small enums, handles and multi-value results as bit fields of an int or long, and store trees as implicit arrays indexed by position instead of linked nodes.
-- netty-040 | Keep ASCII protocol text as bytes, not as wide strings | Header names, methods, status lines and pass-through payloads are ASCII on the wire.
+- netty-040 | Keep ASCII protocol text as bytes, not as wide strings | Header names, methods, status lines and pass-through payloads are ASCII on the wire. (also: ripgrep)
 - netty-041 | Size defaults and metadata from the common case and the exact bound | Choose initial capacities, per-connection buffer sizes and allocator metadata from what the typical workload actually uses and from the protocol's exact limits, not from a generous worst case.
 - nginx-034 | Shrink the objects you allocate per request or connection | Any object that exists once per unit of concurrency should be as small as possible. (also: Netty, Seastar)
 - nginx-035 | Lay out fields by when they are used: hot first, setup-only last, phase-dead fields reused | Put the fields the hot path reads at the front of the struct, and move setup-only fields to the end.
@@ -370,6 +371,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-080 | Trim slack once a buffer is sealed or becomes long-lived, but only when the saving is real | Greedy growth leaves up to 2x slack; once a buffer can no longer be appended to, or is stored long-term, shrink it, but only when the waste is large enough that realloc actually moves to a smaller size class.
 - redis-081 | Gate large structure growth on the memory budget | Before doubling a huge table, ask a policy hook whether the new allocation fits the memory budget; allow it only if it fits or if the load factor is dangerously high, and size it to the next power of two…
 - redis-082 | Approximate large counters with a few bits: probabilistic logarithmic counting with lazy decay | Increment a small counter with decreasing probability (Morris counting) so 8 bits can represent millions of events, store it next to a coarse timestamp in existing header bits, and decay it lazily when the…
+- ripgrep-040 | Reuse the parent node when a child contributes nothing | In an immutable chain of scopes, do not add a link for a scope with no content; return the parent itself.
 - rocksdb-054 | Pack the fields the hot path reads together, and move the rest away | Group the data a hot loop actually touches into as few cache lines as possible: hot fields first, statistics and init-only fields last. (also: jemalloc, PostgreSQL)
 - rocksdb-055 | Shrink hot objects: remove padding, drop derivable fields, share instead of copy | Order fields so the compiler inserts no padding, remove members that can be derived or held once elsewhere, and keep a pointer to shared configuration instead of a copy in every object.
 - rocksdb-056 | Prefer flat, contiguous containers over node-based ones | Store elements inline in one array (sorted vector, open-addressing table, packed record buffer) instead of one heap node per element (tree maps, chained hash maps, vectors of strings). (also: H2O, Kafka)

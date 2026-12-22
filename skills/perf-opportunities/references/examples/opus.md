@@ -3564,6 +3564,25 @@ for (i=0;i<rows;i++) _out[i] = SCALE_1*out[i];
 
 ## opus-094 — Cascade wide, narrow and scalar blocks for vector remainders
 
+### Generic form
+Before:
+```text
+if n mod 32 == 0:
+    process_32_wide(all)
+else:
+    for i in 0..n: process_one(i)      # any other size: all scalar
+```
+After:
+```text
+i = 0
+while i + 32 <= n: process_32(i);  i += 32
+if i + 16 <= n:    process_16(i);  i += 16
+if i + 8 <= n:     process_8(i);   i += 8
+while i < n:       process_one(i); i += 1     # at most 7
+# each element is handled once, so sums and counts stay exact;
+# a repeatable operation can overlap its last vector instead
+```
+
 ### Opus 62b54643 2023-10-30 · `dnn/vec_avx.h` · `sgemv`
 Signal: A dispatcher that uses a SIMD kernel only when the size is divisible by the vector width and otherwise processes the whole array with a scalar loop.
 Source: https://github.com/xiph/opus/commit/62b54643 (BSD-3-Clause)

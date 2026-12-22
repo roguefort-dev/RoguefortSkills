@@ -1,4 +1,4 @@
-# mGBA — technique cards (195)
+# mGBA — technique cards (186)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mgba-NNN " mgba.md
 
@@ -91,12 +91,12 @@ Watch out: —
 Seen in mGBA: The renderer used to compute the tile address and composite per output pixel. Now it loads `tileData = ((uint32_t*)vram)[charBase]` once per 8-pixel tile, then repeats `tileData >>= 4` in an 8× unrolled body. `if (tileData)` skips transparent tiles, and horizontally flipped tiles get their own unrolled path. 7bb4d9d5f 2013-04 “Throw out slow background renderer. Let me try again.”; 6cdfa43e9 2013-04 “hflip in fast path”; edecf6c1f 2013-07 “Minor optimization to backgroud mode 0”; 76266a4ee 2013-10 “Move mode 0 loops out of macros”
 
 ### mgba-016 — Transform at write time, not read time
-Lens: lookup-tables · Source: mGBA
+Lens: lookup-tables · Source: mGBA · Also: Snes9x, ares
 Principle: If an input changes rarely but is read constantly, precompute its derived forms when it is written. Here a 512-entry palette changes occasionally while about 38K pixels per frame read it.
 Why it is faster: —
 Applies elsewhere: storing pre-normalized search keys, computing theme-derived colors when the theme changes, materialized views.
 Watch out: —
-Seen in mGBA: `writePalette` converts each entry to host format (32-bit or 5-6-5) into `normalPalette[]`, and maintains brightened or darkened `variantPalette[]` copies, rebuilt when the brightness register BLDY changes. The 5-6-5 conversion moved from every output pixel to palette-write time. 0d7657e84 2013-04 “Implement BLDCNT (partially) and BLDY”; 6c2f7b3b7 2013-04 “Use 32-bit color internally”; 40e9a7ef2 2013-05 “Update variant palettes when writing to palette”; f43c82e79 2013-11 “Preprocess instead of post-process 5-6-5 color”
+Seen in mGBA: `writePalette` converts each entry to host format (32-bit or 5-6-5) into `normalPalette[]`, and maintains brightened or darkened `variantPalette[]` copies, rebuilt when the brightness register BLDY changes. The 5-6-5 conversion moved from every output pixel to palette-write time. 0d7657e84 2013-04 “Implement BLDCNT (partially) and BLDY”; 6c2f7b3b7 2013-04 “Use 32-bit color internally”; 40e9a7ef2 2013-05 “Update variant palettes when writing to palette”; f43c82e79 2013-11 “Preprocess instead of post-process 5-6-5 color” • Also seen in mGBA (mgba-229): Writing a palette entry or BLDY recomputes `variantPalette[i] = _brighten/_darken(color, bldy)` and the highlight palettes. Layers then read from `normalPalette` or `variantPalette`. current code: src/gba/renderers/video-software.c • Also seen in Snes9x (snes9x-132): On a CGRAM write, `REGISTER_2122` computes `IPPU.ScreenColors[PPU.CGADD] = BUILD_PIXEL(IPPU.Red[...], ...)` through `IPPU.XB` = `mul_brightness[PPU.Brightness]`. A brightness change (0x2100) calls `S9xFixColourBrightness()` and `S9xBuildDirectColourMaps()` to rebuild all 256 colours. current code: ppu.h (REGISTER_2122), ppu.cpp (S9xFixColourBrightness), globals.cpp (mul_brightness), gfx.cpp • Also seen in ares (ares-014): The new PPU allocates `light_table[16][32768]`, which maps every 15-bit color at each of 16 brightness levels to output, and indexes `light_table[display_brightness][color]`. The video path was likewise reworked so each core's `video.generate_palette()` builds the native-to-output table once, and the UI blits with `*dp++ = palette[color]`. f1009ec63 2010-09 “Update to v068r08 release.” · 616372e96 2012-04 “Update to v088r03 release.” • Also seen in ares (ares-161): The SNES PPU registers `screen->colors(1 << 19, color)`. `refreshPalette()` fills `_palette[_colors]` lazily (`if(_palette) return;`), and the output loops are `*target++ = _palette[*source++]`. current code: ares/ares/node/video/screen.cpp, ares/sfc/ppu-performance/ppu.cpp
 
 ### mgba-017 — Pre-offset base pointers and hoist invariants into locals
 Lens: memory-layout · Source: mGBA
@@ -290,14 +290,6 @@ Applies elsewhere: middleware that takes a no-tracing fast path unless a trace h
 Watch out: —
 Seen in mGBA: `ARMDebuggerRun` uses the batched `ARMRunLoop` when there are no breakpoints or watchpoints, and per-instruction `ARMRun` otherwise. The breakpoint lists changed from malloc'd linked lists to `DEFINE_VECTOR` arrays. e30674d05 2016-01 “Debugger: Convert breakpoints and watchpoints from linked-lists to vectors”
 
-### mgba-043 — Detect parameters that make an operation a no-op
-Lens: laziness · Source: mGBA · Also: FFmpeg
-Principle: Check for identity settings such as scale 1, alpha 1.0 or an empty filter, and take the cheap path instead of computing a result that equals the input.
-Why it is faster: —
-Applies elsewhere: a compositor skipping blending when `globalAlpha == 1` with source-over.
-Watch out: —
-Seen in mGBA: When `BLEND_ALPHA` has `blda == 0x10 && bldb == 0`, the renderer clears the target flags, so the non-blending composite path runs. a7cb0ec85 2015-09 “GBA Video: Restore a fixed version of a removed optimization” • Also seen in FFmpeg (ffmpeg-043): 846c3d6aca 2019-01-01 AArch64 H.264 loop filter exits "as soon as possible if no filtering will be done": horizontal luma 97.1 to 56.3, horizontal chroma 51.6 to 25.7 cycles. • ee281b884e 2016-02-13 Blend filter copies when opacity is 0: "For xor mode, 1.8x faster on Haswell." • af5419f91b 2016-04-12 Wavelet denoiser skips planes whose strength is 0: luma-only denoise "is now 1.5 times faster". • 30b2611ed3 2016-08-18 The resampler skips its dither steps when the dither scale is 0. • 29a8ed7663 2018-04-04 The hardware video-processing filter is bypassed when the requested output equals the input. • 44a5e7b64c 2010-01-18 H.264 moves the "quantiser too low for the filter to do anything" check ahead of the neighbour-cache fill. • c9640c17ac 2010-01-19 Outer-pixel work skipped when the clip limit is zero: 3.7% faster C loop filtering. • 1cc2d21175 2010-01-23 Inner edges skipped for any block with one partition and no coded luma, not only "skip" blocks. • 5657d14094 2011-01-14 DC coefficient presence tracked so the hierarchical DC transform is not run on empty input. • a4501a45db 2010-05-27 VP3 skips the loop filter when its strength is 0. • a8cdb7b95a 2012-02-20 Resampler rematrix: output channel with no inputs is just cleared: +10% overall on a pan test; a5c6349358 then skips even the clear when the buffer is known zero. • 4164b0e8d3 2012-12-28 Mixing matrix reduced at set-up: pass-through and silent channels are dropped from the mix loop. • cf7c961b19 2010-12-17 AC-3 encoder skips psycho-acoustic curve calculation for blocks whose result is never consumed: ~20% faster in that function. • 4cb989e836 2021-02-28 A fast path that copies float samples directly when the gamma is exactly 1 and no power function is needed. • a73f4ca49b 2022-12-12 Skips the wet-gain multiply when the gain is 1. • 8d662adcc9 2023-05-27 and 29710dd7f2 2023-05-26 Once start-of-stream silence trimming is over, samples bypass the detector: "No point to call filter_start on samples that will pass them unchanged". • 17130321f3 2021-09-06 Skips decoding substreams whose channels are not going to be output; a18d0659f4 2024-06-06 skips coefficient decoding when the count is 0. • 628fb97efb 2022-08-22 Runs decompression before re-acquiring the frame buffer, so corrupt input fails before the costly step. • 5a343853c0 2021-02-04 Writes only the palette entries a frame actually uses.
-
 ### mgba-044 — Power-of-two range checks as masks; replicate bits by doubling
 Lens: branching-fast-paths · Source: mGBA
 Principle: For a power-of-two `N`, `(x & ~(N-1)) == 0` checks `0 <= x < N` in one operation, negatives included. To broadcast a value across a word, double the span each step, which takes O(log n) operations instead of O(n).
@@ -345,14 +337,6 @@ Why it is faster: —
 Applies elsewhere: `[[unlikely]]` on C++20 error paths; `if (__builtin_expect(err, 0))` in networking loops.
 Watch out: —
 Seen in mGBA: The guard read `#ifdef _MSC_VER` and should have been `#ifndef`. Until the fix, GCC and Clang builds got the no-op versions of `LIKELY`/`UNLIKELY`. c0909c871 2015-06 “All: Fix typo, disabling __builtin_expect on MSVS” • Also seen in zstd (zstd-094): 0338635e93 2015-12-01 A `zstd-pgo` make target: `-fprofile-generate`, train with `./zstd -b`, then `-fprofile-use`. • 718f00ff6f 2019-11-25 Introduces `LIKELY`/`UNLIKELY`, with the rule that a hint stays only if removing it changes speed on gcc and clang. They are used on the 64-bit reload condition, the end of the loop (`UNLIKELY(!--nbSeq)`) and the error path. 6004c1117f uses `LIKELY` on the in-bounds read in `FSE_readNCount`. • b558190ac7 2023-03-28 Removes clang-only `LIKELY` hints in `ZSTD_decodeSequence` after measuring the `ofBits>1` branch at about 75% taken, one of several clang PGO tweaks.
-
-### mgba-050 — Link-time optimisation across module boundaries
-Lens: compiler-build · Source: mGBA
-Principle: LTO lets the compiler inline and specialise across translation units, which helps most when hot calls cross files. Use the LTO-aware archiver and keep a per-file opt-out for compiler bugs.
-Why it is faster: —
-Applies elsewhere: `-flto=thin` in Clang servers; `lto = "fat"` in Cargo release profiles.
-Watch out: —
-Seen in mGBA: Release builds got `-flto`, later limited to GCC and Apple and made optional. The Wii build switched to `gcc-ar`/`gcc-ranlib`. `isa-arm.c` and `isa-thumb.c` got `-fno-lto` to dodge a GCC bug. `BUILD_LTO` remains in HEAD. 07feb10f6 2015-02 “All: Enable link-time optimization” · 486a0e401 2015-02 “All: Disable LTO in non-Darwin non-gcc (it seems to be broken in Clang on other OSes)” · 6a3e1f499 2015-08 “Wii: Enable building with LTO” · c7d48ab08 2015-09 “ARM7: Force disable LTO on two files to work around a GCC bug”
 
 ### mgba-051 — Fast-math on weak FPUs; clean PGO instrumentation
 Lens: compiler-build · Source: mGBA
@@ -594,14 +578,6 @@ Applies elsewhere: occlusion culling in browser compositors and game engines; ea
 Watch out: —
 Seen in mGBA: The GB background was drawn across the full span and then overwritten by the window. It is now drawn only up to `wx - 7`, and the window from there on. 63f14876c 2016-02 “GB: Only draw full background when not covered by a window”
 
-### mgba-087 — Hoist per-object constants out of per-element loops
-Lens: compiler-build · Source: mGBA
-Principle: Values reached through struct pointers often can't be hoisted by the compiler, because stores in the loop might alias them. Precompute base pointers, strides and tables into locals once, so each iteration does fewer loads and branches.
-Why it is faster: —
-Applies elsewhere: caching `arr.length` and `obj.prop` in locals before a JS loop; precomputing row pointers in image code.
-Watch out: —
-Seen in mGBA: Mode 2 precomputes `uint8_t* screenBase` and `charBase` instead of casting `vram` on every pixel. Sprites compute `stride` once instead of evaluating a `DISPCNT` ternary per pixel. LDM/STM stopped reassigning `waitstatesRegion` after every register and instead fold the N→S correction into the initial `wait`. f5ee8330f 2016-08 “GBA Video: Minor mode 2 optimization”; d77793231 2016-10 “GBA Video: Minor sprite optimization”; 5e50a635c 2016-08 “GBA Memory: Optimize Load-/StoreMultiple”
-
 ### mgba-088 — Index by byte offset when you already have one
 Lens: memory-layout · Source: mGBA
 Principle: Writing `((T*)base)[off >> k]` shifts right only for the hardware to scale back left. The compiler can't fold the two, because it doesn't know the low bits are zero. Adding the byte offset to the pointer saves ALU operations on every access.
@@ -738,14 +714,6 @@ Applies elsewhere: a text editor that caches a line's shaped glyph run and re-sh
 Watch out: —
 Seen in mGBA: Mode-0 BGs re-ran the screen-block address calculation and a VRAM load for every tile span. Each BG now has a `mapCache[64]` plus a `yCache` tag, so the whole map row is decoded once per 8 scanlines. VRAM writes set `yCache = -1` to invalidate it. This is still in the current code. 4e296c3ef 2017-10 “GBA Video: Cache mode 0 map data per 8 rows”
 
-### mgba-110 — Inline the hot path, move the cold path out of line
-Lens: compiler-build · Source: mGBA
-Principle: When bulky rare-case code is expanded by a macro into hundreds of call sites, the hot code gets larger, i-cache misses rise, and register pressure goes up. Move that code into a `noinline`/`cold` function. The rare path then costs one call.
-Why it is faster: —
-Applies elsewhere: error formatting in a `__attribute__((cold,noinline))` function so a parser's fast loop stays small. In Rust, `#[cold]` on panic helpers.
-Watch out: —
-Seen in mGBA: The NZCV flag update in the `ARM_ADDITION_S`/`SUBTRACTION_S` macros moved into `ATTRIBUTE_NOINLINE` helpers. The large open-bus switch in `LOAD_BAD` became a single call to `GBALoadBad(cpu)`. 73010a412 2018-02 “ARM: Prevent register check code from being inlined” · 27e7837fa 2020-06 “De-inline GBALoadBad”
-
 ### mgba-111 — Overwrite the whole word instead of updating packed fields
 Lens: memory-layout · Source: mGBA
 Principle: Setting individual bitfields compiles to load-old-word, mask, OR, store. That creates a read-modify-write dependency. When you are going to set every bit anyway, zero or overwrite the containing unit first so the compiler can build the value in a register and store it once.
@@ -816,7 +784,7 @@ Principle: If a parameter changes along one axis of a batch, move it from per-dr
 Why it is faster: —
 Applies elsewhere: per-instance transforms in an instance buffer; per-row colours for a data grid in a 1D texture.
 Watch out: —
-Seen in mGBA: Affine matrices, scroll offsets and window bounds that change on every scanline (HBlank effects) became `uniform ivec4 transform[160]`, `offset[160]`, `win0[160]` and similar. The backdrop and flags became a 1×160 texture, so the finalize pass runs once per frame. 5cc4c752e · 33d13b375 · ef2a2e500 · f781c793f 2019-05
+Seen in mGBA: Affine matrices, scroll offsets and window bounds that change on every scanline (HBlank effects) became `uniform ivec4 transform[160]`, `offset[160]`, `win0[160]` and similar. The backdrop and flags became a 1×160 texture, so the finalize pass runs once per frame. 5cc4c752e · 33d13b375 · ef2a2e500 · f781c793f 2019-05 • Also seen in mGBA (mgba-155): The GL palette used to be `uniform int palette[256]`, so any palette write mid-frame forced a batch flush. It is now `shadowPalette[160][512]`: one RGB565 row per scanline, carried forward with a memcpy at each new line and uploaded once as a texture. The shader samples it with `texelFetch(palette, ivec2(entry, y))`. fc3a6153e 2020-11 “New GL palette approach, no more batch splitting on palette edits”
 
 ### mgba-123 — Upload only dirty blocks, merge adjacent ones, and ignore what nobody reads
 Lens: laziness · Source: mGBA
@@ -859,12 +827,12 @@ Watch out: —
 Seen in mGBA: Each shader got a VAO over a shared VBO, and its uniform locations are cached at compile time. Previously client-side vertex arrays were respecified on every draw. ee6cd3640 2019-05 “OpenGL: Use VAOs” · 90c656961 2018-09
 
 ### mgba-128 — Size buffers to the actual data and copy only the live region
-Lens: allocation · Source: mGBA
+Lens: allocation · Source: mGBA · Also: ripgrep
 Principle: Copying a buffer's full capacity instead of its used length wastes bandwidth in proportion to the gap. Double-buffering plus a copy back is usually worse than one buffer and one copy.
 Why it is faster: —
 Applies elsewhere: send only the used length of a pooled 64 KB network buffer.
 Watch out: —
-Seen in mGBA: Qt copied an 8 MB (1024×2048×4) buffer twice per frame. It now copies only 256×height×4 bytes, about 160 KB, which is roughly 100× less memory traffic. c5fc0f049 2019-06 “Qt: Remove excess memcpying”
+Seen in mGBA: Qt copied an 8 MB (1024×2048×4) buffer twice per frame. It now copies only 256×height×4 bytes, about 160 KB, which is roughly 100× less memory traffic. c5fc0f049 2019-06 “Qt: Remove excess memcpying” • Also seen in ripgrep (ripgrep-021): d9ca529356 2018-04-29 The line buffer grows by a multiple of its length and rolls the unconsumed tail (`line_buffer.rs`). • 813c676eca 2019-08-02 Fixed a roll that copied to the end of the allocation. After one file with a 7.5-million-byte line, every later small file paid for moving the whole grown buffer.
 
 ### mgba-129 — Render directly into a ring of buffers the device can read
 Lens: concurrency · Source: mGBA
@@ -955,12 +923,12 @@ Watch out: —
 Seen in mGBA: SM83 register pairs were stored little-endian, so every access on big-endian hosts (Wii/PPC) needed a `LOAD_16LE` swap. A union whose byte order depends on host endianness made `return cpu->hl;` a plain load. 89f9a0b8b 2020-07 “SM83: Simplify register pair access on big endian” • Also seen in Aeron (aeron-046): 1e48650592 2014-03-12 First `AtomicBuffer`: `if (NATIVE_BYTE_ORDER != byteOrder) Long.reverseBytes(...)`, so the little-endian path does no swap. • 7625feb172 2014-10-04 Centralised `isPaddingFrame` and compared the type against 0, so no endianness handling is needed (29bd86da5e 2014-10-04). • 7ca7a03886 2015-11-14 Header writes branch on a static-final `nativeOrder()` that the JIT folds away. 3882380df3 2017-12-21 later split big- and little-endian header writers into separate classes chosen once. • Also seen in Dolphin (dolphin-042): DSP LLE `gdsp_memory.cpp`: `dsp_imem_read`/`dsp_dmem_read`/`write` lost their `dsp_swap16`. The IROM and COEF ROMs are byteswapped once after loading, and the DMA routines (`gdsp_ddma_in`/`out`, `gdsp_idma_in`) apply `Common::swap16` while copying to or from emulated RAM. 8c861ad58d 2009-04 “DSP LLE: Remove byteswaps and other bloat from the hot path (do them at load/dma time).”
 
 ### mgba-142 — Use bit intrinsics instead of bit loops
-Lens: platform · Source: mGBA
+Lens: platform · Source: mGBA · Also: melonDS, DuckStation, Opus
 Principle: popcount, clz/ctz and bswap are single instructions on most CPUs, and have branch-free SWAR fallbacks elsewhere. A loop over bits costs time in proportion to the data and adds branches.
 Why it is faster: —
 Applies elsewhere: bitmap indexes (`Long.bitCount`, `__builtin_popcountll`), finding the next free slot with `ctz`, log2 via `clz`.
 Watch out: —
-Seen in mGBA: The stack tracer counted LDM register-list bits with a Kernighan loop. It now calls `popcount32()`. In `mgba-util/math.h`, that function is SWAR unless `HAVE_POPCOUNT32` is defined. `clz32` uses `__builtin_clz` and falls back to a 256-entry table. 1a9ead1e2 2020-07 “Stack trace: use popcount function instead of inline loop”
+Seen in mGBA: The stack tracer counted LDM register-list bits with a Kernighan loop. It now calls `popcount32()`. In `mgba-util/math.h`, that function is SWAR unless `HAVE_POPCOUNT32` is defined. `clz32` uses `__builtin_clz` and falls back to a 256-entry table. 1a9ead1e2 2020-07 “Stack trace: use popcount function instead of inline loop” • Also seen in melonDS (melonds-123): `A_LDM`/`A_STM` looped over 16 bits to work out the base for a descending block transfer, and `T_PUSH` looped over 9 bits. Each is now one expression, for example `base -= 4 * __builtin_popcount(cpu->CurInstr & 0xFFFF);`. 6c21f116 2026-01 “Use intrinsics to optimize bit counting operations (#2531)” • Also seen in mGBA (mgba-184): A new `ctz32()` uses `__builtin_ctz`, or a 256-entry `int8_t` table applied bytewise. The existing `clz32` table shrank from `int` to `int8_t`. 987307340 2023-06 “Util: Add ctz32 function” • Also seen in DuckStation (duckstation-034): The GTE's `CountLeadingBits` (used for LZCR and division) had two 32-step loops. It is now `if (v & 0x80000000) v ^= ~0u; return v ? CountLeadingZeros(v) : 32;` using `bitutils.h` intrinsics. The commit calls it a “Super tiny micro-optimization”. d1e841f55 2020-04 “GTE: Use intrinsic CountLeadingZeros()” • Also seen in Opus (opus-115): 83006eec 2008-03-21 `libcelt/fixed_c5x.h` defines `celt_ilog2(x)` as `(30 - _lnorm(x))` with `OVERRIDE_CELT_ILOG2`, and `libcelt/mathops.h` wraps the generic version in `#ifndef OVERRIDE_CELT_ILOG2`; no measurement given. • a16cef62 2013-05-19 In `silk/macros.h`, `silk_CLZ16` became `32 - EC_ILOG(in16<<16|0x8000)` and `silk_CLZ32` became `in32 ? 32 - EC_ILOG(in32) : 0`; commit message notes "In most cases these will use __builtin_clz()". No measurement given. • b08c8757 2025-08-24 In `silk/mips/macros_mipsr1.h`, moved the `__builtin_clz`-based `silk_CLZ16`/`silk_CLZ32` overrides out of the `__mips_dsp` block into a `defined(__mips_isa_rev)` (MIPS32r1+) block; message: "CLZ instruction first appeared in MIPS32". No measurement given.
 
 ### mgba-143 — Prefer compiler intrinsics to inline assembly
 Lens: compiler-build · Source: mGBA · Also: Opus, FFmpeg
@@ -979,12 +947,12 @@ Watch out: —
 Seen in mGBA: `GBAudioRun` gained a `channels` bitmask, so a write to NR1x updates only channel 1. An `if (diff >= period)` guard skips the divide in the common case where no period has elapsed. Channels whose envelope has decayed to zero (`envelope.dead == 2`) are skipped entirely. cdabfd491 2022-05 “GB Audio: Minor optimizations”
 
 ### mgba-146 — Accumulate raw counts in the loop and scale once at the end
-Lens: algorithms · Source: mGBA
+Lens: algorithms · Source: mGBA · Also: PPSSPP
 Principle: Keep the inner loop to the minimum state change plus counting. Move loop-invariant computation out of it, and apply multiplies or weights once to the aggregate after the loop. Processing in larger batches also cuts how often per-event overhead is paid.
 Why it is faster: —
 Applies elsewhere: an analytics aggregator that counts per bucket and multiplies by weight when it flushes; histogram building; a weighted sum computed as `count × w` instead of `Σw`.
 Watch out: —
-Seen in mGBA: The channel-4 LFSR loop used to update sample, count, sum and a recomputed coefficient on every step. Now it only shifts the LFSR and counts `positiveSamples`, and does `samples += positiveSamples * volume` once afterwards. The GBA sample event was also made to fire half as often, in 16-sample batches, and a debug `abort()` bounds check was removed from the hot FIFO loop. 46b59268d 2022-06 “GB Audio: Optimize channel 4” · 9f5267e24 2022-06 “GBA Audio: Claw back some performance”
+Seen in mGBA: The channel-4 LFSR loop used to update sample, count, sum and a recomputed coefficient on every step. Now it only shifts the LFSR and counts `positiveSamples`, and does `samples += positiveSamples * volume` once afterwards. The GBA sample event was also made to fire half as often, in 16-sample batches, and a debug `abort()` bounds check was removed from the hot FIFO loop. 46b59268d 2022-06 “GB Audio: Optimize channel 4” · 9f5267e24 2022-06 “GBA Audio: Claw back some performance” • Also seen in PPSSPP (ppsspp-263): The non-JIT morph decoders now do `uv[0] += (float)uvdata[0] * w;` in the loop and `out[0] = uv[0] * (1.f / 128.f);` after it, with `const int onesize = dec->onesize_` hoisted. New `LoadConvertU8` helpers widen 4 bytes to a float vector in one step. 3378faca5e 2026-01 “Optimize morph code (non-JIT vertex decoders)”
 
 ### mgba-147 — Reschedule only if the scan found something
 Lens: laziness · Source: mGBA
@@ -1042,14 +1010,6 @@ Applies elsewhere: send IDs rather than whole records the receiver already cache
 Watch out: —
 Seen in mGBA: On every scanline, the core copied up to 10 `GBObj` structs and pushed them through the threaded renderer proxy. Now the core only counts objects for timing, in a loop bounded by `i<40 && o<10`, and the renderer selects its own objects. 3b93e762a 2020-10 “GB Video: Clean up OBJ parsing outside of renderer”
 
-### mgba-155 — Store mid-batch state as indexed data so batches don't split
-Lens: gpu-rendering · Source: mGBA
-Principle: If a parameter changes partway through what would otherwise be one draw, don't flush and re-upload. Store the parameter in an array or texture indexed by the batch dimension (row, instance or element) and keep issuing one large draw.
-Why it is faster: —
-Applies elsewhere: in WebGL, put per-series colours in a texture indexed by series ID; per-instance transforms in an instance buffer.
-Watch out: —
-Seen in mGBA: The GL palette used to be `uniform int palette[256]`, so any palette write mid-frame forced a batch flush. It is now `shadowPalette[160][512]`: one RGB565 row per scanline, carried forward with a memcpy at each new line and uploaded once as a texture. The shader samples it with `texelFetch(palette, ivec2(entry, y))`. fc3a6153e 2020-11 “New GL palette approach, no more batch splitting on palette edits”
-
 ### mgba-156 — Upload packed integers as integer textures
 Lens: gpu-rendering · Source: mGBA
 Principle: Keep binary data in its native integer form on the GPU and decode it with shifts and masks. A normalized float round-trip costs conversions and multiplies, and risks precision errors.
@@ -1065,14 +1025,6 @@ Why it is faster: —
 Applies elsewhere: box-filter downscalers, hash-bucket mapping (Lemire's fastrange), dividing by a runtime constant in a hot loop (libdivide).
 Watch out: —
 Seen in mGBA: GLSL mosaic used `x - x % n`. It now uses `((x * mosaicTable[n]) >> 12) * n`, with a 17-entry table of round(4096/n). 41a40acef 2020-11 “Avoid integer division using reciprocal tricks” • Also seen in jemalloc (jemalloc-077): 289053c95b 2009-06-22 `arena_run_reg_dalloc()`: "Using actual division here can reduce allocator throughput by over 20%!" It uses a log2 table for powers of two and reciprocal tables with `SIZE_INV_SHIFT 21`. 47e57f9bda 2011-03-22 caps regions per run so the product cannot overflow. • e3d13060c8 2012-10-30 `arena_chunk_dirty_comp()` "multiplies away the denominator prior to comparison, in order to avoid division". • bacb6afc6c 2016-12-21 Replaces the reciprocal table with a generated `switch (binind)` where each case divides by a literal, so the compiler strength-reduces it (enabled by compile-time bin info, 627372b459 2016-04-07). • 21f7c13d0b 2017-12-19 `div_init`/`div_compute`: `n / d == (n * ceil(2^32/d)) >> 32` for exact multiples, with a proof in the comments. d41b19f9c7 2017-12-20 uses a per-bin `div_info_t` instead of the giant switch. • 229994a204 2021-01-29 Keeps the `div_info` in registers across a batch dealloc loop.
-
-### mgba-158 — Replace a constant-output pass with a clear
-Lens: gpu-rendering · Source: mGBA
-Principle: When a pass would produce a uniform result, a hardware clear or fill is far cheaper than a shader pass: no program switch, no uniform upload, no fragment work, and often a compressed fast-clear.
-Why it is faster: —
-Applies elsewhere: `fillRect` for a solid background instead of drawing an image; `memset` instead of a per-element loop.
-Watch out: —
-Seen in mGBA: The window pass always bound a shader and uploaded two `ivec4[160]` arrays. When neither WIN0 nor WIN1 is enabled it now just calls `glClearBufferiv`. 13c36a54f 2020-11 “Only use shader for setting window params if a clear is insufficient”
 
 ### mgba-159 — Don't pass large arrays by value in shaders; short-circuit on priority
 Lens: gpu-rendering · Source: mGBA
@@ -1217,14 +1169,6 @@ Why it is faster: —
 Applies elsewhere: slice-by-8 CRC32, table-driven Huffman decoding, and a PRNG that skips ahead in blocks.
 Watch out: —
 Seen in mGBA: The GB noise channel used to step its 15-bit LFSR one bit per iteration. It now takes 5 steps per iteration using `noiseMaskTable[lfsr & 0x3F]` (the next 5 feedback bits) and `noisePopulationTable` (how many of those outputs are high): `lfsr = (lfsr>>5) | 0x4000*mask[bits]>>4; positiveSamples += pop[bits];` bd15285ea 2023-06 “GB Audio: More accurate LFSR implementation for noise channel”
-
-### mgba-184 — Use hardware bit-scan intrinsics, with a compact table fallback
-Lens: platform · Source: mGBA
-Principle: Count-trailing-zeros, popcount and byteswap are single instructions on modern CPUs. Wrap each in a helper that uses the builtin where available and falls back to a small table, using `int8_t` entries so the table fits in fewer cache lines.
-Why it is faster: —
-Applies elsewhere: a bitmap allocator finds a free slot with `ctz(~word)`, and a scheduler picks the highest-priority ready queue with `clz`.
-Watch out: —
-Seen in mGBA: A new `ctz32()` uses `__builtin_ctz`, or a 256-entry `int8_t` table applied bytewise. The existing `clz32` table shrank from `int` to `int8_t`. 987307340 2023-06 “Util: Add ctz32 function”
 
 ### mgba-185 — Update idle entities lazily, with only an overflow-prevention catch-up
 Lens: laziness · Source: mGBA
@@ -1450,14 +1394,6 @@ Applies elsewhere: specialize recursive TypeScript conditional types for small t
 Watch out: —
 Seen in mGBA: `_mCALL_N`, `_mEVEN_N` and `_mODD_N` in `macros.h` were rewritten from self-recursive forms to flat ones, for example `_mCALL_4(FN,A,B,C,D) FN(A), FN(B), FN(C), FN(D)`, to help MSVC. 45762c8f9 2023-04 “Util: Partially evaluate preprocessor utility macros to help MSVC chew”
 
-### mgba-218 — Declare non-aliasing buffers restrict
-Lens: compiler-build · Source: mGBA
-Principle: A `restrict` qualifier promises that input and output pointers don't overlap. The compiler can then keep values in registers and vectorize copy or transform loops without reloading after every store.
-Why it is faster: —
-Applies elsewhere: image kernels `f(const float* restrict src, float* restrict dst)`, and the BLAS-style APIs in numerics libraries.
-Watch out: —
-Seen in mGBA: `Patch::applyPatch` and the IPS, UPS and BPS implementations now take `const void* restrict in, void* restrict out`. `common.h` maps `restrict` to `__restrict` for MSVC and C++. a55c6acc2 2026-03 “Util: Modernize API a bit with restrict, use NULL init”
-
 ### mgba-219 — Dispatch through a dense table of fully specialized handlers
 Lens: lookup-tables · Source: mGBA · Also: ares
 Principle: For a dense opcode space, index a precomputed array of handler functions with the opcode bits. Generate one variant per mode combination, so no handler needs runtime decode branches. Dispatch becomes one load and an indirect call.
@@ -1505,14 +1441,6 @@ Why it is faster: —
 Applies elsewhere: dense component arrays in an ECS, and a visible-object list rebuilt on scene changes.
 Watch out: —
 Seen in mGBA: When `oamDirty` is set, `GBAVideoRendererCleanOAM()` compacts the 128 OAM entries into `sprites[]`. Each entry carries its width, height and cycle cost, and disabled or off-screen sprites are left out. Per-line sprite processing iterates only up to `oamMax`. current code: src/gba/renderers/common.c, src/gba/renderers/video-software.c
-
-### mgba-229 — Transform the small lookup table, not every element that indexes it
-Lens: lookup-tables · Source: mGBA
-Principle: Apply a colour or style transform to the palette when the palette or the transform parameter changes. Per-pixel work then reduces to choosing a different base pointer.
-Why it is faster: —
-Applies elsewhere: palette swaps in indexed-colour graphics, and CSS variable theming.
-Watch out: —
-Seen in mGBA: Writing a palette entry or BLDY recomputes `variantPalette[i] = _brighten/_darken(color, bldy)` and the highlight palettes. Layers then read from `normalPalette` or `variantPalette`. current code: src/gba/renderers/video-software.c
 
 ### mgba-230 — Pack sort key and payload into one word; generate one inner loop per mode
 Lens: memory-layout · Source: mGBA

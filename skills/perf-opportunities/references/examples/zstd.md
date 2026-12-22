@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (11 cards)
+# Before/after examples for zstd cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -162,6 +162,25 @@ arm_status arm_mat_mult_opt_q31(
     arm_mat_trans_q31(pSrcB, &BT);
     /* ... 2x2 blocked multiply ... */
 }
+```
+
+## zstd-076 — Dispatch through a switch of direct calls, not a function-pointer table
+
+### Generic form
+Before:
+```text
+table = [run_a, run_b, run_c]
+function call(kind, args):
+    return table[kind](args)           # indirect, never inlined
+```
+After:
+```text
+function call(kind, args):
+    switch kind:                       # small closed set
+        case A: return run_a(args)     # direct calls
+        case B: return run_b(args)
+        case C: return run_c(args)
+# measure both: a pointer to a fixed target can be just as fast
 ```
 
 ## zstd-113 — Encode one long serial bitstream as several independently decodable streams

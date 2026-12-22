@@ -1,0 +1,126 @@
+{
+ "pcsx2-002": {
+  "before": "// gate[v] is 0 or 1\nfor each output sample:\n    dry = 0;  wet = 0\n    for v in voices:\n        dry += s[v] * dry_gate[v]\n        wet += s[v] * wet_gate[v]",
+  "after": "// when a switch changes: mask[v] = on ? all ones (-1) : 0\nfor each output sample:\n    dry = 0;  wet = 0\n    for v in voices:\n        dry += s[v] and dry_mask[v]\n        wet += s[v] and wet_mask[v]\n// gains where the vector set has no 32-bit multiply (plain x86-64); equal to the multiply with AVX2 or newer"
+ },
+ "ppsspp-028": {
+  "before": "fill mix with 0\nfor ch in active channels:\n    for i in 0..n: mix[i] += ch[i]",
+  "after": "if no channel is active:\n    fill mix with 0\nelse:\n    for i in 0..n: mix[i] = first_channel[i]          // store, no read and no clear\n    for ch in remaining channels:\n        for i in 0..n: mix[i] += ch[i]\n// largest gain with one or two channels; close to nothing with eight"
+ },
+ "melonds-108": {
+  "before": "for each output sample:\n    i = pos >> 8;  f = (pos and 255) / 256\n    w = cubic_weights(f)                       // or (1 - cos(pi * f)) / 2\n    out = (s[i]*w[0] + s[i+1]*w[1] + s[i+2]*w[2] + s[i+3]*w[3]) >> 14\n    pos += step",
+  "after": "// once: fixed-point weights for every 8-bit fraction\nfor k in 0..256: W[k] = round(cubic_weights(k / 256) * 2^14)     // 4 integers per row\nfor each output sample:\n    i = pos >> 8\n    w = W[pos and 255]\n    out = clamp16((s[i]*w[0] + s[i+1]*w[1] + s[i+2]*w[2] + s[i+3]*w[3]) >> 14)\n    pos += step\n// the source needs 3 readable samples past the last position"
+ },
+ "mesen2-160": {
+  "before": "for t in 0..ticks:                             // every tick of the frame\n    for c in channels: level[c] += delta[c][t]\n    m = mixer(level)                           // costly, non-linear\n    if m != previous:\n        emit(t, m - previous);  previous = m",
+  "after": "// a channel whose output changes at t:  delta[c][t] += change;  stamps.append(t)\nsort stamps;  remove duplicates\nfor t in stamps:                               // only ticks where something changed\n    for c in channels:\n        level[c] += delta[c][t];  delta[c][t] = 0\n    m = mixer(level)\n    if m != previous:\n        emit(t, m - previous);  previous = m\nclear stamps\n// slower than the full scan when most ticks carry a change, because of the sort"
+ },
+ "duckstation-296": {
+  "before": "for block in blocks:\n    (shift, k0, k1) = header(block)\n    for i in 0..28:\n        x = sign_extended_nibble(block, i) << 12 >> shift\n        y = clamp16(x + ((old * k0 + older * k1 + 32) >> 6))   // waits for the last sample\n        out[i] = y;  older = old;  old = y",
+  "after": "for block in blocks:\n    (shift, k0, k1) = header(block)\n    if k0 == 0 and k1 == 0:                    // no feedback: samples are independent\n        for i in 0..28: out[i] = sign_extended_nibble(block, i) << 12 >> shift\n        old = out[27];  older = out[26]        // the next block may use them\n        continue\n    ... general loop ...\n// count how often the case occurs: no gain when no block qualifies"
+ },
+ "melonds-173": {
+  "before": "for each output sample:\n    if pos == length:\n        state = initial_state                  // decode the intro again to rebuild the state\n        for k in 0..loop_start: decode(state, data[k])\n        pos = loop_start\n    out = decode(state, data[pos]);  pos += 1",
+  "after": "for each output sample:\n    if pos == length:\n        state = saved;  pos = loop_start       // loop_start < length\n    if pos == loop_start: saved = state        // state before the first looped sample\n    out = decode(state, data[pos]);  pos += 1\n// no gain when the loop starts at or near the beginning"
+ },
+ "snes9x-152": {
+  "before": "for each tick:\n    for r in 0..32:                            // one counter per rate, used or not\n        counter[r] = counter[r] == 0 ? period[r] - 1 : counter[r] - 1\n    for v in voices: if counter[v.rate] == 0: step_envelope(v)",
+  "after": "// COMMON is a multiple of every period\nfor each tick:\n    global = global == 0 ? COMMON - 1 : global - 1\n    for v in voices:\n        if (global + offset[v.rate]) mod period[v.rate] == 0: step_envelope(v)\n// one word of state, and all users of a rate stay in phase\n// a remainder per voice costs more than 32 vectorised decrements from about 4 voices on"
+ },
+ "snes9x-149": {
+  "before": "repeat n times:                                // n idle ticks\n    for t in timers:\n        t.stage1 += 1\n        if t.stage1 == t.period:\n            t.stage1 = 0\n            advance_stage2(t)",
+  "after": "for t in timers:                               // one call for all n ticks\n    t.stage1 += n\n    while t.stage1 >= t.period:                // a loop, in case n spans several periods\n        t.stage1 -= t.period\n        advance_stage2(t)\n// period must be at least 1;  little or nothing to gain when n is usually 1"
+ },
+ "melonds-034": {
+  "before": "for each output sample:\n    phase = (pos >> 16) and 7\n    out = phase < 7 - duty ? LOW : HIGH\n    pos += step",
+  "after": "// once: every duty and phase\nfor d in 0..8: for p in 0..8: WAVE[d][p] = p < 7 - d ? LOW : HIGH\nrow = WAVE[duty and 7]                         // picked when the duty register is written\nfor each output sample:\n    out = row[(pos >> 16) and 7]\n    pos += step"
+ },
+ "mgba-146": {
+  "before": "for i in 0..n:\n    lfsr = step(lfsr)\n    sum += (lfsr and 1) ? volume : 0\n    count += 1",
+  "after": "high = 0\nfor i in 0..n:\n    lfsr = step(lfsr)\n    high += lfsr and 1\nsum += high * volume                           // volume is constant inside the batch\ncount += n\n// a compiler often finds the same form by itself; measured gain only for short batches"
+ },
+ "melonds-125": {
+  "before": "for i in pixels:\n    c = palette[index[i]]\n    out[i] = pack(red(c)*255/31, green(c)*255/31, blue(c)*255/31)",
+  "after": "for k in 0..K:                                 // K palette entries\n    c = palette[k]\n    table[k] = pack(red(c)*255/31, green(c)*255/31, blue(c)*255/31)\nfor i in pixels: out[i] = table[index[i]]\n// only when there are clearly more pixels than entries"
+ },
+ "mgba-016": {
+  "before": "write_palette(i, c): palette[i] = c\ndraw():\n    for p in pixels: out[p] = to_host(brighten(palette[index[p]], level))",
+  "after": "write_palette(i, c):\n    palette[i] = c\n    ready[i] = to_host(brighten(c, level))\nwrite_level(l):\n    level = l\n    for i in palette: ready[i] = to_host(brighten(palette[i], l))\ndraw():\n    for p in pixels: out[p] = ready[index[p]]\n// loses when entries are written more often than they are read"
+ },
+ "pcsx2-031": {
+  "before": "for y in rows:\n    for x in columns:\n        out[y][x] = mem[spread_bits(x0 + x) or (spread_bits(y0 + y) << 1)]",
+  "after": "// once per layout\nfor x in 0..MAX: COL[x] = spread_bits(x)\nfor y in 0..MAX: ROW[y] = spread_bits(y) << 1\nfor y in rows:\n    base = ROW[y0 + y]\n    for x in columns: out[y][x] = mem[base + COL[x0 + x]]\n// works when the address splits into a row part plus a column part"
+ },
+ "pcsx2-199": {
+  "before": "t = cached_tables[(base, format)]              // hash lookup for every rectangle\nfor y in rows:\n    b = t.row[y0 + y]\n    for x in columns: out[y][x] = mem[b + t.col[x0 + x]]",
+  "after": "MASK = bits of the address that hold x         // constant for a known format\nb = spread_bits(y0) << 1\nfor y in rows:\n    a = spread_bits(x0)\n    for x in columns:\n        out[y][x] = mem[b or a]\n        a = (a - MASK) and MASK                // next x, carry skips the y bits\n    b = (b - (MASK << 1)) and (MASK << 1)\n// gains on small rectangles; on large ones the lookup is spread out and both are equal"
+ },
+ "pcsx2-265": {
+  "before": "for y in 0..h:\n    for x in 0..w: mem[address(x, y)] = c",
+  "after": "// 8x8 tiles, each 64 contiguous pixels, pitch tiles per row; the rectangle starts at a tile corner\nfor ty in 0..h / 8:\n    fill mem[ty * pitch * 64 .. + (w / 8) * 64] with c      // order inside a tile is irrelevant\nfor y in 0..h:                                              // ragged right and bottom edges\n    first = y < (h / 8) * 8 ? (w / 8) * 8 : 0\n    for x in first..w: mem[address(x, y)] = c"
+ },
+ "duckstation-153": {
+  "before": "for i in 0..n:\n    out[3*i] = in[4*i];  out[3*i+1] = in[4*i+1];  out[3*i+2] = in[4*i+2]",
+  "after": "PACK = [0,1,2, 4,5,6, 8,9,10, 12,13,14, zero,zero,zero,zero]\nwhile 16 pixels remain:\n    a, b, c, d = load 4 vectors of 16 bytes;  shuffle each with PACK    // 12 useful bytes each\n    store  a or (b moved up 12 bytes)\n    store  (b moved down 4 bytes) or (c moved up 8 bytes)\n    store  (c moved down 8 bytes) or (d moved up 4 bytes)\nfinish the last n mod 16 pixels one by one\n// a compiler targeting a CPU with byte shuffles may already do this; large gain in a plain x86-64 build"
+ },
+ "dolphin-031": {
+  "before": "// LUT5[v] = (v << 3) or (v >> 2);  LUT6[v] = (v << 2) or (v >> 4)\nfor i in pixels:\n    c = in[i]\n    out[i] = pack(LUT5[c and 31], LUT6[(c >> 5) and 63], LUT5[c >> 11])",
+  "after": "for i in pixels:\n    c = in[i]\n    r = c and 31;  g = (c >> 5) and 63;  b = c >> 11\n    out[i] = pack((r << 3) or (r >> 2), (g << 2) or (g >> 4), (b << 3) or (b >> 2))\n// same values as these tables (not as round(v * 255 / 31)), and the loop can now be vectorised"
+ },
+ "ares-141": {
+  "before": "for each pixel:\n    w = alpha / 255.0\n    for each channel:\n        out = to_byte((a/255.0 * w + b/255.0 * (1 - w)) * 255 + 0.5)",
+  "after": "expand(v) = (v << 8) or v                      // 0..255 -> 0..65535\nmul(x, y) = (64-bit x * y) >> 16\nfor each pixel:\n    w = expand(alpha);  u = 65535 - w\n    for each channel:\n        s = mul(expand(a), w) + mul(expand(b), u)\n        out = min(s + 128, 65535) >> 8\n// differs from the float result by at most 1"
+ },
+ "flycast-031": {
+  "before": "sample(u, v):\n    x1 = (x + 1) mod W;  y1 = (y + 1) mod H\n    q = decode(tex[y][x]), decode(tex[y][x1]), decode(tex[y1][x]), decode(tex[y1][x1])\n    return blend(q, fraction(u), fraction(v))",
+  "after": "// once per texture upload: 16 aligned bytes per texel\nfor y in 0..H: for x in 0..W:\n    quad[y][x] = decode(tex[y][x]),  decode(tex[y][x1]),\n                 decode(tex[y1][x]), decode(tex[y1][x1])        // x1, y1 wrap around\nsample(u, v):\n    return blend(quad[y][x], fraction(u), fraction(v))          // one load\n// 8 times the memory of a 16-bit texture: random access into a large one can lose the gain"
+ },
+ "flycast-027": {
+  "before": "for y in box rows:\n    for x in box columns:\n        if e0(x,y) >= 0 and e1(x,y) >= 0 and e2(x,y) >= 0: shade(x, y)",
+  "after": "for each 8x8 block (bx, by) that touches the box:\n    for i in 0..3: e[i] = edge i at the block corner\n    if any e[i] + highest_change[i] < 0: continue        // all outside one edge\n    if all e[i] + lowest_change[i] >= 0:\n        shade the 64 pixels, no tests\n    else:\n        for y, x in block: step e by its increments; shade if (e0 or e1 or e2) >= 0\n// highest_change[i] = 7 * (max(a[i],0) + max(b[i],0)); lowest uses min\n// the target must be padded to whole blocks;  slower than single pixels for tiny triangles\n// use the full box of the triangle: if the box is clipped, also mask the lanes outside it"
+ },
+ "ppsspp-239": {
+  "before": "for y in box rows:\n    for x in box columns:\n        if e0(x,y) >= 0 and e1(x,y) >= 0 and e2(x,y) >= 0: shade(x, y)",
+  "after": "left = box left rounded down to a multiple of 4          // rows hold whole groups of 4\nfor i in 0..3: E[i] = edge i at (left, top) + a[i] * [0,1,2,3]\nfor y in box rows:\n    F = E\n    for x from left to box right, step 4:\n        outside = sign bits of (F[0] or F[1] or F[2])    // one bit test for 4 pixels\n        if not all 4 are outside: shade the group, store only the lanes inside\n        for i in 0..3: F[i] += 4 * a[i] in every lane\n    for i in 0..3: E[i] += b[i] in every lane\n// use the full box of the triangle: if the box is clipped, also mask the lanes outside it"
+ },
+ "melonds-030": {
+  "before": "for layer in layers:\n    for x in 0..n:\n        if x in window0: allow = win0_layers\n        else if x in window1: allow = win1_layers\n        else: allow = outside_layers\n        if allow has layer and src[layer][x] is opaque: out[x] = src[layer][x]",
+  "after": "fill mask[0..n] with outside_layers            // once per row, lowest priority first\nfill mask[window1, clipped to 0..n] with win1_layers\nfill mask[window0, clipped to 0..n] with win0_layers\nfor layer in layers:\n    for x in 0..n:\n        if mask[x] has layer and src[layer][x] is opaque: out[x] = src[layer][x]"
+ },
+ "snes9x-128": {
+  "before": "for layer in layers:\n    for x in 0..n:\n        allow = layers allowed at x            // window tests per pixel\n        if allow has layer and src[layer][x] is opaque: out[x] = src[layer][x]",
+  "after": "// when a window changes: cut the row at the window edges\nedges = sort(0, n, every window edge clipped to 0..n)\nspans = []\nfor each neighbouring pair (l, r) of edges with l < r:\n    allow = layers allowed at l                // constant inside the span\n    if last span has the same allow: extend it to r\n    else: append (l, r, allow)\nfor layer in layers:\n    for (l, r, allow) in spans:\n        if allow has layer: draw src[layer][l..r]          // no window test per pixel"
+ },
+ "mesen2-048": {
+  "before": "for x in 0..n:\n    out[x] = 0\n    for s in sprites:                          // priority order\n        if s covers x and s.pixel(x) != 0: out[x] = s.pixel(x);  break",
+  "after": "fill covered[0 .. n + 16] with false\nfor s in sprites: fill covered[s.x .. s.x + 16] with true\nfor x in 0..n:\n    out[x] = 0\n    if covered[x]:\n        for s in sprites:\n            if s covers x and s.pixel(x) != 0: out[x] = s.pixel(x);  break\n// no gain on rows without sprites, or when sprites cover most of the row"
+ },
+ "melonds-015": {
+  "before": "for x in 0..n:\n    f1 = (n - x) * wr;  f2 = x * wl\n    for k in attributes:\n        out[k] = (f1 * left[k] + f2 * right[k]) / (f1 + f2)       // one divide each",
+  "after": "for x in 0..n:\n    f1 = (n - x) * wr;  f2 = x * wl\n    t = (f2 << 16) / (f1 + f2)                 // one divide per pixel\n    for k in attributes:\n        out[k] = left[k] + (((right[k] - left[k]) * t) >> 16)     // 64-bit product\n// t is rounded: a 20-bit attribute was off by up to 8 steps"
+ },
+ "melonds-145": {
+  "before": "upload(texture, 0, source, size)               // everything, every frame",
+  "after": "// a write to address a sets bit a / 512 in dirty\nb = 0\nwhile b < blocks:\n    if the 64-bit word of dirty from bit b on is 0: b = start of the next word;  continue\n    b = next set bit\n    first = b\n    while b < blocks and dirty bit b is set: b += 1\n    end = min(b * 512, size)                   // the last block may be short\n    upload(texture, first * 512, source + first * 512, end - first * 512)\nclear dirty\n// when every block is dirty this costs slightly more than one upload"
+ },
+ "ppsspp-214": {
+  "before": "find(key):\n    lock(m);  value = map[key];  unlock(m)\n    return value\nchange(key, value):\n    lock(m);  map[key] = value;  unlock(m)",
+  "after": "per thread: last_key, last_value, last_version = none\nfind(key):\n    if last_version == load(version, acquire) and last_key == key:\n        return last_value                      // no lock, no probe\n    lock(m);  value = map[key];  v = version;  unlock(m)\n    last_key = key;  last_value = value;  last_version = v\n    return value\nchange(key, value):                            // also for removals\n    lock(m);  map[key] = value;  store(version, version + 1, release);  unlock(m)\n// read the version under the lock: clearing other threads' memos instead can race with a find in progress\n// gains only when the same key repeats: slightly slower when every lookup has a new key"
+ },
+ "ares-140": {
+  "before": "for channel in 0..3:\n    for x in 0..out_width:\n        a = x * ratio;  b = min(a + ratio, in_width)\n        sum = 0;  total = 0\n        for i in floor(a) .. ceil(b):\n            w = overlap of [i, i+1) with [a, b)\n            sum += in[i][channel] * w;  total += w\n        out[x][channel] = sum / total",
+  "after": "// once per pair of widths\nfor x in 0..out_width: col[x] = { first, weights[], total }\n// every line\nfor x in 0..out_width:\n    sum = [0, 0, 0]\n    for j in 0..length(col[x].weights):\n        for c in 0..3: sum[c] += in[col[x].first + j][c] * col[x].weights[j]\n    for c in 0..3: out[x][c] = sum[c] / col[x].total"
+ },
+ "snes9x-093": {
+  "before": "for y in 0..h * S: for x in 0..w * S:\n    u = round(256 * kernel((x mod S + 0.5) / S))            // float, per pixel\n    v = round(256 * kernel((y mod S + 0.5) / S))\n    out[y][x] = blend 4 source pixels with u and v",
+  "after": "// once: only S different positions exist\nfor p in 0..S: W[p] = round(256 * kernel((p + 0.5) / S))\nfor y in 0..h * S: for x in 0..w * S:\n    out[y][x] = blend 4 source pixels with W[x mod S] and W[y mod S]      // integers, >> 8"
+ },
+ "snes9x-163": {
+  "before": "for y in 0..h * 4: for x in 0..w * 4:\n    top    = mix(src[j][i],   src[j][i+1],   W[x mod 4])    // j = y / 4, i = x / 4\n    bottom = mix(src[j+1][i], src[j+1][i+1], W[x mod 4])\n    out[y][x] = mix(top, bottom, W[y mod 4])",
+  "after": "for j in 0..h: for i in 0..w:                               // one 4x4 output block\n    for k in 0..4:                                          // horizontal blends, once per column\n        top[k]    = mix(src[j][i],   src[j][i+1],   W[k])\n        bottom[k] = mix(src[j+1][i], src[j+1][i+1], W[k])\n    for d in 0..4: for k in 0..4:\n        out[4*j + d][4*i + k] = mix(top[k], bottom[k], W[d])\n// clamp i+1 to w-1 and j+1 to h-1 at the edges"
+ },
+ "pcsx2-278": {
+  "before": "for each output sample:\n    i = pos >> 8;  f = pos and 255\n    out = (T[255-f] * s[i]   >> 15) + (T[511-f] * s[i+1] >> 15)      // four scattered loads\n        + (T[256+f] * s[i+2] >> 15) + (T[f]     * s[i+3] >> 15)\n    pos += step",
+  "after": "// once: the four taps of a phase side by side, 16-bit\nfor f in 0..256: R[f] = [T[255-f], T[511-f], T[256+f], T[f]]\nfor each output sample:\n    i = pos >> 8\n    p = 4 lanes of s[i .. i+4] * R[pos and 255] >> 15                // two 8-byte loads\n    out = sum of the lanes of p\n    pos += step\n// no table value may be -32768, so each product fits 16 bits after the shift"
+ }
+}

@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (3 cards)
+# Before/after examples for seastar cards (4 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -63,4 +63,23 @@ consumer:
     n = load_acquire(tail) - head
     copy n items out;  store_release(head, head + n)
     process the n copies
+```
+
+## seastar-154 — Sample allocations instead of tracking each one
+
+### Generic form
+Before:
+```text
+for each allocation of size s:
+    lock; records.append(details); unlock
+```
+After:
+```text
+for each allocation of size s:
+    left = thread_local_left - s
+    if left >= 0:
+        thread_local_left = left         // the usual case: subtract and test
+    else:
+        thread_local_left = -ln(random in (0, 1]) * MEAN_BYTES
+        lock; records.append(details); unlock
 ```
