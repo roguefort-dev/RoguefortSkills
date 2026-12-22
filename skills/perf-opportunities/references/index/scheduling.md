@@ -1,4 +1,4 @@
-# Lens: scheduling (166 techniques)
+# Lens: scheduling (168 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -37,7 +37,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch.
 - ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met.
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
-- ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first.
+- ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics)
 - ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.
 - fftw-036 | Pick a batch size that divides the total | If a batch that divides the item count exists near the ideal size, use it.
 - ffx-034 | Group items that use the same parameters into one dispatch slice | If pixel (x, y) uses one of k sample patterns chosen by position, threads in a group normally mix patterns.
@@ -78,6 +78,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-030 | Admit expensive operations through a bounded, load-aware queue | Limit how many CPU-heavy operations run concurrently per thread, queue the rest in order, and shrink the concurrency you offer to new clients when a smoothed load metric exceeds a target.
 - haproxy-031 | Sleep until the moment work becomes possible, instead of polling or re-waking | Compute when a limit lifts, a pacing credit refills or a retry is likely to succeed, and arm a timer for that moment; drop periodic wakeups whose reason is gone. (also: H2O, curl)
 - highway-106 | Create one thread pool per group of cores that share a cache | Read the topology from the operating system: packages, clusters with a common last-level cache, cores, hyperthreads.
+- jolt-073 | Split conflicting updates into parallel groups with one bitmask per resource | Give each update that writes two resources the lowest group not yet used by either of them.
+- jolt-074 | Cut a connected problem into dense clusters and leave only the border sequential | Grow fixed-size clusters by adding the vertex with the most links into the current cluster.
 - kfr-050 | Split a long computation into steps the caller can spread over time | If a computation consists of stages with clear intermediate states, expose start and step functions besides the complete call.
 - libdeflate-074 | Give look-ahead work a fraction of the normal effort | When you already hold a good result and only check whether waiting would be better, reduce the search budget for that check.
 - libuv-010 | Report synchronous completions through a pending phase, not on the caller's stack | When an async operation finishes immediately, queue its completion for a dedicated "pending" phase of the loop instead of invoking the callback inline.
@@ -135,7 +137,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-024 | Isolate blocking offload work by class, and signal each completion promptly | Give latency-critical blocking work its own helper thread or queue, separate from slow unrelated calls, and wake the event loop after each completion rather than after a whole batch.
 - seastar-025 | Do the work on the caller's task instead of handing it to a background worker | When a hand-off queue plus a background fiber exists only to serialize work, chain the work directly from the caller when it's uncontended, and keep just enough bookkeeping for cancellation.
 - seastar-026 | Push unavoidable preparatory work onto idle-priority threads | Work that must happen eventually but not on the critical path (page faulting, hugepage collapse) should run ahead of time on low-priority background threads, so latency-critical code never pays for it.
-- seastar-027 | Bound every queue and make producers pay for overflow | Cap in-flight work at each stage (per-destination queues, cross-core requests, batching stages), and when a cap is hit make the producer wait or do the flushing itself, instead of buffering without limit.
+- seastar-027 | Bound every queue and make producers pay for overflow | Cap in-flight work at each stage (per-destination queues, cross-core requests, batching stages), and when a cap is hit make the producer wait or do the flushing itself, instead of buffering without limit. (also: Jolt Physics)
 - snes9x-029 | Force a GPU sync after present, touching as little data as possible | Drivers queue several frames ahead, which adds latency.
 - tokio-008 | Private per-worker queues plus one shared injection queue, with an atomic length in front of its lock | Give each worker a private run queue for work it creates, and send work from outside the pool to a single shared queue that any free worker drains.
 - tokio-009 | Same-thread submissions skip synchronization | If the code scheduling work is already running on the thread that owns the target queue, push to an unsynchronized local structure.

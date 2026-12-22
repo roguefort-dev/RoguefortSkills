@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (228 techniques)
+# Lens: branching-fast-paths (230 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -92,6 +92,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng, libdeflate)
 - highway-031 | Let callers declare what they know about the input and drop the special cases | Offer compile-time flags for facts such as "no subnormals", "non-negative", "at least one vector" or "padded to a full vector".
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
+- jolt-026 | Find the lowest free slot with a bit scan and claim it with an atomic OR | Keep slot occupancy in one machine word.
+- jolt-027 | Take the precise path only for items that exceed a safe limit | Derive a bound under which the simple method cannot fail badly, and test each item against it.
 - jpegturbo-025 | Derive magnitude and one's-complement form from the sign mask | Shift a signed value right by its width minus one to get a mask that is all ones for negative numbers and zero otherwise.
 - jpegturbo-026 | Extend a variable-width signed field with a mask instead of a table and a branch | Some formats store a signed value of s bits so that patterns below half the range stand for negative numbers.
 - jpegturbo-028 | Perform the common action first and undo it in the rare branch | Do the work for the usual case unconditionally, then test for the exception and reverse the effect there.

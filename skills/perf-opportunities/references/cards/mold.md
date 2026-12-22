@@ -235,12 +235,12 @@ Watch out: The loop must not change the gathered fields through another path. Fo
 Seen in mold: 6a44075396 2026-10-03 Read sizes and alignments into an array before laying out sections with thunks; on an ARM64 Chrome release link two passes went from 34 to 27 ms and from 25 to 15 ms, on a debug link from 87 to 81 ms and from 72 to 50 ms.
 
 ### mold-064 — Give each thread a private block of a shared arena
-Lens: allocation · Source: mold
+Lens: allocation · Source: mold · Also: Jolt Physics
 Principle: Take blocks of tens of kilobytes from the shared arena with one atomic add, and serve small allocations from the current thread's block without synchronisation. Large requests go directly to the arena. Pools per owner, such as one per file, work the same way.
 Why it is faster: An allocation becomes an addition and a comparison on thread-local variables. The shared pointer is touched once per block, and objects made by one thread lie next to each other.
 Applies elsewhere: Web / backend: Allocate request-scoped objects from a per-worker arena. • Native / systems: The core of most thread-caching allocators. • Audio / DSP / graphics: Use frame arenas per job thread. • Embedded: Give each task its own pool to avoid disabling interrupts.
-Watch out: Objects are freed only with the arena. Many threads with mostly empty blocks waste memory. Check the arena limit in the slow path. Measured for this catalogue on a Ryzen 9 7900X: on one thread with 3 million allocations it gained only 1.15x to 1.25x over the shared atomic add; with several threads it gained 9x to 35x.
-Seen in mold: 5ef9acad1f 2026-08-14 Added 64 KiB thread-local blocks to the arena, with requests above a quarter of a block going to the shared pointer. • 1c11d94c02 2026-07-19 Allocated sections from a pool per file; the allocation count fell to a quarter and the constructor left the profile, though total time did not change.
+Watch out: Objects are freed only with the arena. Many threads with mostly empty blocks waste memory. Check the arena limit in the slow path. Measured for this catalogue on a Ryzen 9 7900X: on one thread with 3 million allocations it gained only 1.15x to 1.25x over the shared atomic add; with several threads it gained 9x to 35x. If the next block directly follows the current one, extend the current block instead of dropping its rest.
+Seen in mold: 5ef9acad1f 2026-08-14 Added 64 KiB thread-local blocks to the arena, with requests above a quarter of a block going to the shared pointer. • 1c11d94c02 2026-07-19 Allocated sections from a pool per file; the allocation count fell to a quarter and the constructor left the profile, though total time did not change. • Also seen in Jolt Physics (jolt-054): 3fbc1039 2021-12-24 Introduced per-thread allocator contexts for the contact cache so that the shared write offset is bumped per block, and contiguous blocks are merged. Object counts became assert-only.
 
 ### mold-075 — Resolve races with an atomic minimum over a total rank
 Lens: concurrency · Source: mold

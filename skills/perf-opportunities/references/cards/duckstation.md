@@ -75,12 +75,12 @@ Watch out: —
 Seen in DuckStation: For plain 15-bit, non-interlaced output, scanout used to `CopySubresourceRegion`/`glCopyImageSubData` the visible area into `m_display_texture`. It now calls `SetDisplayTexture(m_vram_texture, offset_x, offset_y, width, -height, ...)` and the host display samples VRAM directly. a397979d7 2019-11 “GPU/HW: Elide buffer copy in scanout and fix flipped display”
 
 ### duckstation-012 — Never read back from write-combined memory
-Lens: memory-layout · Source: DuckStation · Also: Dolphin
+Lens: memory-layout · Source: DuckStation · Also: Dolphin, Jolt Physics
 Principle: Mapped GPU upload buffers are usually write-combining and uncached. Writes are fast, but each read goes over the bus and is extremely slow. Keep any value you need to read again in normal memory and only write into the mapped buffer.
 Why it is faster: —
 Applies elsewhere: filling a mapped Vulkan/D3D upload heap, framebuffer memory in embedded displays, memory-mapped device registers. Never do `*dst++ = dst[-1]` on them.
-Watch out: Without a copy in normal memory, decoding the few source vertices again also avoids the read.
-Seen in DuckStation: Duplicating a vertex for strip restarts used `memcpy(ptr, ptr - 1, ...)`, which read back from the mapped vertex buffer. `AddVertex()` now builds the vertex in `m_batch_last_vertex` (ordinary RAM), copies it out, and duplicates from that local. Culling rewinds the pointer instead of re-reading. The commit message reports “+100fps in recompiler modes”. 504510c24 2020-01 “GPU: Fix reading of write-combined GPU buffers” • Also seen in Dolphin (dolphin-136): When a strip or fan is split across vertex-buffer flushes, `VertexLoader::RunVertices` used to `memcpy_gc` the last converted vertices out of `s_pCurBufferPointer`. It now rewinds `g_pVideoData` and calls the new `ConvertVertices(n)` to decode them again into the new buffer, which keeps the buffer write-only for mapping. 7a89faf13f 2013-02 “converting the last vertices again instead of copying from buffer on buffer split”
+Watch out: Without a copy in normal memory, decoding the few source vertices again also avoids the read. Compound updates such as += on a mapped field are hidden reads, so assemble the record locally and copy it once.
+Seen in DuckStation: Duplicating a vertex for strip restarts used `memcpy(ptr, ptr - 1, ...)`, which read back from the mapped vertex buffer. `AddVertex()` now builds the vertex in `m_batch_last_vertex` (ordinary RAM), copies it out, and duplicates from that local. Culling rewinds the pointer instead of re-reading. The commit message reports “+100fps in recompiler modes”. 504510c24 2020-01 “GPU: Fix reading of write-combined GPU buffers” • Also seen in Dolphin (dolphin-136): When a strip or fan is split across vertex-buffer flushes, `VertexLoader::RunVertices` used to `memcpy_gc` the last converted vertices out of `s_pCurBufferPointer`. It now rewinds `g_pVideoData` and calls the new `ConvertVertices(n)` to decode them again into the new buffer, which keeps the buffer write-only for mapping. 7a89faf13f 2013-02 “converting the last vertices again instead of copying from buffer on buffer split” • Also seen in Jolt Physics (jolt-084): 827592aa 2025-12-27 The debug renderer built triangles directly in locked vertex memory. They are now built on the side, since the memory may be uncached and reading it is extremely slow.
 
 ### duckstation-013 — Use the dedicated copy primitive instead of a general-purpose path
 Lens: gpu-rendering · Source: DuckStation
@@ -731,12 +731,12 @@ Watch out: —
 Seen in DuckStation: tb_image_write's built-in deflate was replaced via `#define STBIW_ZLIB_COMPRESS compress_for_stbiw`, which calls `compress2()` from zlib. This is used for screenshots and save-state previews. `StringUtil::FromChars` for floats used `std::istringstream` on non-MSVC toolchains and now uses `fast_float::from_chars`, and the integer versions use `std::from_chars`. 673f9927a 2021-07 “dep/stb: Use zlib for png compression” · 01270bac3 2023-01 “StringUtil: Add ToChars/fast_float FromChars”
 
 ### duckstation-125 — Leave large, rarely changing data out of frequent snapshots
-Lens: laziness · Source: DuckStation
+Lens: laziness · Source: DuckStation · Also: Jolt Physics
 Principle: When snapshots are taken every frame, serializing big blobs that almost never change dominates the cost. Record when the blob last changed. Include it only if it changed within the rollback window, and take one backup when a change starts so rollbacks past that point can be restored. Data that can be recomputed or reloaded (such as firmware) can be replaced by a hash.
 Why it is faster: —
 Applies elsewhere: incremental and differential backups, Redis RDB vs AOF, game netcode rollback that leaves static level geometry out of snapshots, Docker layer caching.
-Watch out: —
-Seen in DuckStation: With runahead, writing 128 KB per memory card into every frame's memory state took up to 17% of CPU time. `Pad::DoState(sw, is_memory_state)` now stores `s_last_memory_card_transfer_frame`, includes card data only if `frames_since_transfer <= runahead_frames`, and calls `BackupMemoryCardState()` when a transfer begins outside that window. A reused `GetDummyMemcard()` replaced a `make_unique<MemoryCard>` per load, and the backup was then made conditional on `ShouldAvoidSavingToState()`. The 512 KB BIOS was also removed from save states and replaced by a hash check, which is skipped entirely for memory states. 367382736 2023-03 “PAD: Intelligently skip saving memcard state for runahead” · 3bbce19df 2023-03 “Pad: Don't backup card state unconditionally” · 33f5d9cb9 2023-03 “System: Remove BIOS from save state”
+Watch out: Fields fixed at creation need no change tracking if the target objects still exist and nobody changed them since the save.
+Seen in DuckStation: With runahead, writing 128 KB per memory card into every frame's memory state took up to 17% of CPU time. `Pad::DoState(sw, is_memory_state)` now stores `s_last_memory_card_transfer_frame`, includes card data only if `frames_since_transfer <= runahead_frames`, and calls `BackupMemoryCardState()` when a transfer begins outside that window. A reused `GetDummyMemcard()` replaced a `make_unique<MemoryCard>` per load, and the backup was then made conditional on `ShouldAvoidSavingToState()`. The 512 KB BIOS was also removed from save states and replaced by a hash check, which is skipped entirely for memory states. 367382736 2023-03 “PAD: Intelligently skip saving memcard state for runahead” · 3bbce19df 2023-03 “Pad: Don't backup card state unconditionally” · 33f5d9cb9 2023-03 “System: Remove BIOS from save state” • Also seen in Jolt Physics (jolt-078): 7ff50429 2023-08-05 Body snapshots no longer contain friction, restitution, collision group, motion type, damping, speed limits and gravity factor. Restoring no longer needs to count bodies with continuous collision.
 
 ### duckstation-126 — Size auxiliary output to what's displayed, not to the source resolution
 Lens: laziness · Source: DuckStation
@@ -1099,12 +1099,12 @@ Watch out: —
 Seen in DuckStation: The “Skip Duplicate Frame Display” option compares `s_last_presented_internal_frame_number != s_internal_frame_number`, with `MAX_SKIPPED_FRAME_COUNT = 2`. 5b4f74122 2024-05 “System: Add "Skip Duplicate Frame Display" option”
 
 ### duckstation-184 — Turn off unused language runtime features
-Lens: compiler-build · Source: DuckStation
+Lens: compiler-build · Source: DuckStation · Also: Jolt Physics
 Principle: RTTI and exception support add type-info tables, unwind data and code-size overhead, and can inhibit some optimizations. Code that doesn't use them should build with `-fno-rtti`/`-fno-exceptions`. That gives smaller binaries and better i-cache density.
 Why it is faster: —
 Applies elsewhere: LLVM and Chromium build without RTTI and exceptions, embedded C++ (`-fno-exceptions`), Rust's `panic = "abort"`.
 Watch out: —
-Seen in DuckStation: The build drops `/EHsc` and `/GR`, defines `_HAS_EXCEPTIONS=0` and keeps `-fno-exceptions`. Later, `RuntimeTypeInfo` was set to false for Windows builds (“It's not used”), with RTTI kept only for Qt debug builds. cee4f9309 2023-09 “Build: Use precompiled headers” · 128d5254c 2024-09 “MSBuild: Disable RTTI on Windows builds”
+Seen in DuckStation: The build drops `/EHsc` and `/GR`, defines `_HAS_EXCEPTIONS=0` and keeps `-fno-exceptions`. Later, `RuntimeTypeInfo` was set to false for Windows builds (“It's not used”), with RTTI kept only for Qt debug builds. cee4f9309 2023-09 “Build: Use precompiled headers” · 128d5254c 2024-09 “MSBuild: Disable RTTI on Windows builds” • Also seen in Jolt Physics (jolt-041): 760974d7 2024-08-11 Made both features optional and off by default. The performance test ran about 5% faster with MSVC; with Clang no difference was measured.
 
 ### duckstation-186 — Spin briefly, then sleep, and wake the consumer only once enough work has built up
 Lens: concurrency · Source: DuckStation

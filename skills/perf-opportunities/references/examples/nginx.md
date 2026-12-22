@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (55 cards)
+# Before/after examples for nginx cards (56 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -1335,4 +1335,24 @@ function allow(client, now):
 // 2.0-2.2x for a rate of 100 per second; two numbers per client instead of up to 100
 // not the same rule: RATE on average with up to BURST at once, not a strict count per window
 // limit now - last before the product, or it can overflow after a long pause
+```
+
+## nginx-149 — Keep diagnostics from becoming the bottleneck
+
+### Generic form
+Before:
+```text
+test_triangle(t):
+    scoped_timer("test_triangle")      // costs as much as the test
+    return exact_test(t)
+test_mesh(m):
+    for t in m: test_triangle(t)
+```
+After:
+```text
+test_triangle(t):
+    return exact_test(t)
+test_mesh(m):
+    scoped_timer("test_mesh")          // one timer for the whole loop
+    for t in m: test_triangle(t)
 ```

@@ -1,4 +1,4 @@
-# Lens: allocation (410 techniques)
+# Lens: allocation (411 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -145,6 +145,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-148 | Search for an exact aligned fit before over-allocating for alignment | For an aligned request, check whether existing free blocks happen to satisfy the alignment instead of always demanding `size + alignment` worth of space.
 - jemalloc-149 | Trim an over-sized block before committing it | Split off the unneeded parts of an over-sized block while it is still uncommitted, then commit only the piece you keep.
 - jemalloc-150 | Keep memory that cannot be returned in its own pool and reuse it first | Tag memory that the OS cannot reclaim (pinned, hugetlb) at the source, keep it out of decay and purge logic, and reuse it before ordinary memory.
+- jolt-056 | Run the encoder once without output to learn the exact size | Let a first pass follow the same decisions as the encoder but only add up sizes.
 - jpegturbo-070 | Allocate small objects from pools grouped by lifetime and release each pool as a whole | Give every allocation a lifetime class, such as "until the image ends" or "until the instance is destroyed".
 - jpegturbo-071 | Collect all large buffer requests first and decide their sizes together | Let modules register the size and access pattern of the large arrays they need during initialisation.
 - jpegturbo-072 | Allocate a two-dimensional array in large chunks with a separate list of row pointers | Instead of one allocation per row, reserve as many consecutive rows as the allocator's limit allows and set row pointers into the chunk.
@@ -211,7 +212,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-208 | Intern constant keys and build short-lived records on the stack | Heap-allocating identical key strings and boxed values on every event wastes time in malloc and free.
 - mgba-209 | Send large buffers to the page allocator and small ones to malloc | Big long-lived buffers taken directly from the OS with mmap are page-aligned, zeroed lazily, and returned to the OS on free.
 - mimalloc-046 | Keep the block on resize if the waste is acceptable | When a buffer changes size, return the same buffer if the new size still fits and does not leave too much unused.
-- mold-064 | Give each thread a private block of a shared arena | Take blocks of tens of kilobytes from the shared arena with one atomic add, and serve small allocations from the current thread's block without synchronisation.
+- mold-064 | Give each thread a private block of a shared arena | Take blocks of tens of kilobytes from the shared arena with one atomic add, and serve small allocations from the current thread's block without synchronisation. (also: Jolt Physics)
 - nats-055 | Hand out views instead of copies, cap their capacity, and copy only what escapes | Return sub-slices of an existing buffer (header values, stored records, internal state) instead of copies, and copy only the one item the caller keeps.
 - nats-057 | Remove copies whose only purpose is to be copied again | If the destination is already a fresh private buffer, a defensive copy before it is waste.
 - nats-060 | Shape APIs so the compiler can keep data on the stack | Pass slices by value and return them (append-style) instead of passing pointers to them; call concrete types rather than interfaces on hot paths; declare scratch only in the branch that uses it; and keep the…
@@ -326,7 +327,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-042 | Append into the destination and copy only the slice you keep | Helpers that return small new strings, or clone a whole value to trim it, allocate for nothing.
 - ripgrep-043 | Make the empty instance free to build and free to query | If most instances of a structure turn out empty, give them a constant representation with no heap parts, and return early from every query.
 - ripgrep-044 | Swap the allocator only on platforms where the default is slow | The system allocator differs by C library.
-- rocksdb-073 | Keep the common small case on the stack or inline | Give objects that are usually small a fixed inline buffer (on the stack or inside the owner) and fall back to the heap only when they overflow it. (also: curl, SQLite, Pebble, PostgreSQL, Redis, Aeron, Envoy, H2O, libuv, NATS, simdjson, KFR, FFTW, Seastar, PPSSPP, RE2, Folly, fmt)
+- rocksdb-073 | Keep the common small case on the stack or inline | Give objects that are usually small a fixed inline buffer (on the stack or inside the owner) and fall back to the heap only when they overflow it. (also: curl, SQLite, Pebble, PostgreSQL, Redis, Aeron, Envoy, H2O, libuv, NATS, simdjson, KFR, FFTW, Seastar, PPSSPP, RE2, Folly, fmt, Jolt Physics)
 - rocksdb-076 | Size arena blocks to the real workload: inline first block, capped blocks, per-core shards | Serve tiny arenas from an inline first block, cap block size so mostly empty instances don't reserve megabytes, and give concurrent writers small per-core shards that fall back to the main arena for large…
 - rocksdb-078 | Hand out pinned views of cached data instead of copies | Return a slice that points into the source buffer (cache block, mmap, blob) and keeps it alive with a reference, released when the caller is done, instead of copying the bytes into a caller-owned string. (also: memcached, Netty, DuckDB, FFmpeg, Mesen2)
 - rocksdb-079 | Let many views share one owner, and move cleanups instead of objects | When N results point into the same buffer, take one reference and wrap it in a small refcounted owner that all N share. (also: Seastar)
@@ -355,12 +356,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-036 | Remove incidental allocations at API boundaries, in globals and on frequent miss paths | Take non-owning views as parameters, keep static tables and singletons as plain literals and trivially destructible objects, and never build heap strings on a path that runs in normal operation.
 - simdutf-059 | Tell the compiler that a scratch buffer needs no initial value | Hardening options and newer language modes fill local variables that have no initialiser. (also: CRoaring)
 - snes9x-068 | Grow buffers to the actual size, not a worst-case guess | Pre-allocating a huge "safe" buffer for input of unknown length wastes memory and page-faults in pages that are mostly unused.
-- speexdsp-052 | Give all layers one scratch stack | Put temporaries in one block reserved at start-up and used as a stack: a call advances the position and restores it on return. (also: meshoptimizer)
+- speexdsp-052 | Give all layers one scratch stack | Put temporaries in one block reserved at start-up and used as a stack: a call advances the position and restores it on return. (also: meshoptimizer, Jolt Physics)
 - sqlite-065 | Serve small, short-lived objects from a per-owner slab with a free list | Give each owner (connection, request, thread) a fixed arena of equal-sized slots threaded on a singly linked free list.
 - sqlite-066 | Tune slab geometry to the request histogram and encode the size class in the address | For a fixed memory budget, choose slot sizes and counts from the measured size distribution, using a few size classes rather than one.
 - sqlite-067 | Keep a buffer when its contents change, and check capacity before resizing | When a value is replaced, keep its backing buffer and reuse it if it is big enough. (also: Abseil)
 - sqlite-068 | Grow transient buffers geometrically; size long-lived ones exactly | Builders that are appended to should double (or grow by a constant factor) and start at a size that fits the common case, with a fast path for the first element.
-- sqlite-069 | Make one allocation for an object and its variable-size parts | Allocate a header together with its trailing array or string, carve several arrays out of one block, and pack related strings back to back, so one malloc and one free serve the whole object. (also: libuv, Pebble, Varnish, zstd, curl, Opus, x264, zlib-ng, yyjson, LuaJIT, CRoaring)
+- sqlite-069 | Make one allocation for an object and its variable-size parts | Allocate a header together with its trailing array or string, carve several arrays out of one block, and pack related strings back to back, so one malloc and one free serve the whole object. (also: libuv, Pebble, Varnish, zstd, curl, Opus, x264, zlib-ng, yyjson, LuaJIT, CRoaring, Jolt Physics)
 - sqlite-070 | Zero and write only the memory that will be read before it is written | Do not memset whole objects or buffers that are filled before use. (also: curl, Redis, Pebble, simdjson, Netty, Seastar, nginx, Opus)
 - sqlite-071 | Move, share or reference data instead of copying it | When the source no longer needs a buffer, transfer the pointer. (also: Envoy, PostgreSQL, FFmpeg, CRoaring)
 - sqlite-072 | Pass values in the form the consumer needs and write results straight into their destination | Do not serialize data only for the callee to parse it back; pass the decoded values. (also: PostgreSQL)
@@ -380,7 +381,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-062 | Give small and large buffers separate pools, until static sizing makes the split pointless | When most messages are small (header-only), a separate pool of small buffers stops them from consuming large slots.
 - tigerbeetle-063 | Make a large static footprint resident, cheap to translate, and out of core dumps | Once all memory is allocated at startup, lock it in RAM (`mlockall`), back large regions with huge pages (`MADV_HUGEPAGE`), and exclude big caches from core dumps (`MADV_DONTDUMP`), merging adjacent ranges…
 - tigerbeetle-064 | State the overlap at each call site: memcpy versus memmove | Replace a generic "copy" with explicit primitives (disjoint, copy-left, copy-right) so each site uses the cheapest correct routine and asserts its precondition.
-- tokio-039 | Read into uninitialized memory and track an "initialized" watermark | Don't zero a buffer that a read is about to overwrite.
+- tokio-039 | Read into uninitialized memory and track an "initialized" watermark | Don't zero a buffer that a read is about to overwrite. (also: Jolt Physics)
 - tokio-042 | Start small and don't inherit a grown capacity | Allocate for the typical case, not the maximum.
 - tokio-043 | Pre-size from exact knowledge, and trust size hints only when they are reliable | When you know the final size (header plus payload, number of workers, an exact length hint), reserve exactly that once.
 - tokio-044 | Probe with a tiny stack read before growing a full buffer | When a growable buffer is exactly full (often because it was sized correctly), read a few bytes into a small stack array to check for EOF before doubling the buffer.

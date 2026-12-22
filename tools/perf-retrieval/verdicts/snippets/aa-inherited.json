@@ -1586,5 +1586,41 @@
  "mesen2-134": {
   "before": "line = whole line of text around position\nmessage = {text: note, line: line, column: column}\nsend(serialise(message))",
   "after": "line = whole line of text around position     // a view, not a copy\nfirst = max(0, column - WINDOW)\nlast = min(length(line), column + WINDOW)\nmessage = {text: note, line: copy of line[first .. last],\n           column: column - first}\nsend(serialise(message))\n// output differs by design: the hidden part of the line is dropped"
+ },
+ "pcsx2-233": {
+  "before": "flags = -O2 -mfma -ffp-contract=off",
+  "after": "flags = -O2 -mfma -ffp-contract=fast\n# builds that must give identical results everywhere:\nif CROSS_PLATFORM_DETERMINISTIC:\n    flags = -O2 -ffp-contract=off\n# results differ in the last bits between the two settings"
+ },
+ "duckstation-184": {
+  "before": "cxx_flags = -O2                      # both features on by default",
+  "after": "cxx_flags = -O2 -fno-exceptions -fno-rtti\n# MSVC: leave out /EHsc, add /GR- and define _HAS_EXCEPTIONS=0\n# offer both as build options for users who link code that needs them"
+ },
+ "rocksdb-055": {
+  "before": "struct Point:\n    inv_mass_a, inv_mass_b       // equal for all points of a contact\n    lever_a, lever_b             // lever_a unused if a is fixed\n    impulse\nstruct Contact: points[4]",
+  "after": "struct Point<kind>:\n    if kind.a_moves: lever_a\n    if kind.b_moves: lever_b\n    impulse\nstruct Contact<kind>:\n    inv_mass_a, inv_mass_b       // once\n    point_count\n    points[point_count]          // variable length, packed"
+ },
+ "kafka-039": {
+  "before": "for t in tasks:\n    queue.push(t)\n    semaphore.release(1)      // possible kernel call each time",
+  "after": "if tasks is empty: return\nfor t in tasks:\n    queue.push(t)\n// more permits than workers would only cause empty wake-ups\n// workers drain the queue until it is empty before sleeping\nsemaphore.release(min(tasks.count, worker_count))"
+ },
+ "seastar-027": {
+  "before": "produce(item):\n    while queue.is_full(): wait()\n    queue.push(item)",
+  "after": "produce(item):\n    if queue.is_full():\n        process(item)          // back-pressure without waiting\n    else:\n        queue.push(item)\n// items may finish in a different order"
+ },
+ "duckdb-142": {
+  "before": "job setup:\n    for i in 0..n: prepare(i)        // others wait for this job",
+  "after": "jobs = clamp(ceil(n / BATCH), 1, worker_count)\nnext = 0                             // atomic\nstart jobs times:\n    loop:\n        begin = next.fetch_add(BATCH, relaxed)\n        if begin >= n: break\n        for i in begin .. min(begin + BATCH, n): prepare(i)\n// the following stage depends on all of these jobs\n// requires prepare(i) to be independent of prepare(j)"
+ },
+ "dolphin-094": {
+  "before": "items = gather_from_threads()     // order depends on timing\nitems.sort(by = stable_key)\nprocess(items)",
+  "after": "items = gather_from_threads()\nif settings.deterministic:        // default: on\n    items.sort(by = stable_key)\nprocess(items)\n// with the setting off, results may differ from run to run"
+ },
+ "duckstation-012": {
+  "before": "r = pointer into mapped buffer\nr.v0 = a; r.v1 = b; r.v2 = c\nr.normal = normal_of(r.v0, r.v1, r.v2)      // reads mapped memory",
+  "after": "local r\nr.v0 = a; r.v1 = b; r.v2 = c\nr.normal = normal_of(r.v0, r.v1, r.v2)      // reads the cache\ncopy r to the mapped buffer                 // forward writes only"
+ },
+ "nginx-149": {
+  "before": "test_triangle(t):\n    scoped_timer(\"test_triangle\")      // costs as much as the test\n    return exact_test(t)\ntest_mesh(m):\n    for t in m: test_triangle(t)",
+  "after": "test_triangle(t):\n    return exact_test(t)\ntest_mesh(m):\n    scoped_timer(\"test_mesh\")          // one timer for the whole loop\n    for t in m: test_triangle(t)"
  }
 }

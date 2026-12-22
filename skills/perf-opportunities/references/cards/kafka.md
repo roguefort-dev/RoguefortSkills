@@ -187,12 +187,12 @@ Watch out: A shared ratio across very different data streams converges to a misl
 Seen in Kafka: 9bc47bc136 2014-03-26 `Compressor` keeps a per-codec `TYPE_TO_RATE[]` updated as `rate*0.9 + observed*0.1`; `estimatedBytesWritten()` returns `written * rate * 1.05`. • a071e3554b 2016-01-17 Fixes the ratio being computed after the buffer rewind.
 
 ### kafka-039 — One lock acquisition and one wake-up per batch
-Lens: amortization · Source: Kafka
+Lens: amortization · Source: Kafka · Also: Jolt Physics
 Principle: Accept a collection and perform all inserts under a single lock acquisition with a single signal to the consumer, instead of locking and signalling per item.
 Why it is faster: Each acquisition costs atomic operations and possible contention; each signal can wake a thread and cost a context switch. Doing N items under one acquisition and one wake-up divides both by N, and lets a single eviction pass run at the end.
 Applies elsewhere: Web / backend: `postMessage` a batch to a worker instead of per item; one IndexedDB transaction for many writes. • Native / systems: Bulk enqueue on a mutex-protected queue with one condition-variable signal; batched `eventfd` writes. • Data / databases: Many inserts in one transaction.
-Watch out: A very large batch holds the lock longer and raises other threads' latency; cap the batch or build it before taking the lock.
-Seen in Kafka: 769882d910 2021-10-07 `InMemoryKeyValueStore.putAll` takes the lock once and calls an unlocked internal `put`. • 53c8fab814 2025-10-23 `ShareFetchBuffer.add(List)` uses `addAll`; all partitions of a response are collected first. • dc9f1f4282 2026-11-21 `ExpiringErrorCache.put(Collection, ttl)` replaces per-topic puts "to avoid repeated locking", with one eviction pass at the end.
+Watch out: A very large batch holds the lock longer and raises other threads' latency; cap the batch or build it before taking the lock. When waking a worker pool, release no more permits than there are workers, provided that each drains the queue before sleeping.
+Seen in Kafka: 769882d910 2021-10-07 `InMemoryKeyValueStore.putAll` takes the lock once and calls an unlocked internal `put`. • 53c8fab814 2025-10-23 `ShareFetchBuffer.add(List)` uses `addAll`; all partitions of a response are collected first. • dc9f1f4282 2026-11-21 `ExpiringErrorCache.put(Collection, ttl)` replaces per-topic puts "to avoid repeated locking", with one eviction pass at the end. • Also seen in Jolt Physics (jolt-070): 6c38e33d 2026-10-24 Added a batched CreateJobs call. Job building time went from 200 us to 50 us because most of it was spent in Semaphore::Release, which now runs once per batch. • 686ab6ab 2021-08-12 JobSystemThreadPool.cpp in the initial import already released min(number of jobs, number of threads) once when a group of jobs became ready together.
 
 ### kafka-041 — Bulk-load state through one reader, in write batches, with load-tuned storage settings
 Lens: amortization · Source: Kafka

@@ -1227,12 +1227,12 @@ Watch out: —
 Seen in PCSX2: New `common/FastJmp.asm` and `FastJmp.cpp` provide `fastjmp_set`/`fastjmp_jmp` for x86-32 and x86-64. The x86-32 version saves eip, ebx, esp, ebp, esi and edi. `iR5900-32.cpp` switched `m_SetJmp_StateCheck` from `jmp_buf`/`longjmp` to `fastjmp_buf`. 4594e0281 2021-09 “Common: Add Fastjmp” · 8e1470f63 2021-09 “iR5900: Use fastjmp instead of longjmp”
 
 ### pcsx2-207 — Semaphores with a userspace fast path
-Lens: concurrency · Source: PCSX2 · Also: Abseil
+Lens: concurrency · Source: PCSX2 · Also: Abseil, Jolt Physics
 Principle: Put an atomic counter in front of a kernel semaphore. Post increments it and makes a syscall only if a waiter is parked (the old value was negative). Wait decrements it and sleeps only if the count goes below zero. When nothing is contended, neither side enters the kernel, and acquire/release ordering is all that is needed.
 Why it is faster: —
 Applies elsewhere: futex-based mutexes, Go's runtime semaphores, lightweight semaphores in lock-free queue libraries.
-Watch out: If the count never goes negative, waking only when it was zero is safe with a single waiter.
-Seen in PCSX2: `DarwinSemaphore` called `semaphore_signal`/`semaphore_wait` on every Post and Wait. Now `if (__atomic_fetch_add(&m_counter, 1, __ATOMIC_RELEASE) < 0) semaphore_signal(...)`. Later, `Threading::UserspaceSemaphore` wraps `KernelSemaphore` the same way and replaces it for MTGS `m_sem_Vsync`, `m_sem_OnRingReset` and MTVU `semaXGkick`. cf02893d2 2021-02 “macOS: faster semaphores” · faf750a54 2022-11 “GS: Use semaphores with a fast userspace path” • Also seen in Abseil (abseil-118): fa8c75182f 2019-11-13 Brings this rule, which the futex version already had, to the semaphore version. • ab3552a189 2019-10-15 Runs idle housekeeping only after a wake-up without a token, because after a real wake-up it is wasted work. • 77f87009a3 2019-12-06 Uses the value that a failed compare-and-swap returns, instead of loading it again.
+Watch out: If the count never goes negative, waking only when it was zero is safe with a single waiter. When releasing n permits at once, post only min(n, sleepers) to the kernel semaphore in a single call.
+Seen in PCSX2: `DarwinSemaphore` called `semaphore_signal`/`semaphore_wait` on every Post and Wait. Now `if (__atomic_fetch_add(&m_counter, 1, __ATOMIC_RELEASE) < 0) semaphore_signal(...)`. Later, `Threading::UserspaceSemaphore` wraps `KernelSemaphore` the same way and replaces it for MTGS `m_sem_Vsync`, `m_sem_OnRingReset` and MTVU `semaXGkick`. cf02893d2 2021-02 “macOS: faster semaphores” · faf750a54 2022-11 “GS: Use semaphores with a fast userspace path” • Also seen in Abseil (abseil-118): fa8c75182f 2019-11-13 Brings this rule, which the futex version already had, to the semaphore version. • ab3552a189 2019-10-15 Runs idle housekeeping only after a wake-up without a token, because after a real wake-up it is wasted work. • 77f87009a3 2019-12-06 Uses the value that a failed compare-and-swap returns, instead of loading it again. • Also seen in Jolt Physics (jolt-060): af77fa8e 2025-01-18 Replaced the mutex and condition variable on Linux and macOS by pthread semaphores and Grand Central Dispatch behind the atomic count. A release went from 30 us to 1 us per call, and the performance test ran 5-20% faster at higher thread counts, mainly on Linux.
 
 ### pcsx2-208 — Try the wait before releasing a lock to sleep
 Lens: concurrency · Source: PCSX2
@@ -1419,12 +1419,12 @@ Watch out: —
 Seen in PCSX2: `GSVector4`/`4i`/`8`/`8i` `(__m128)` constructors got `__forceinline` because MSVC was not inlining them. `GSDevice::GetCurrent()` moved from the .cpp file to the header as `__fi ... const`. `GSRendererDX11` became `final`, with `DrawPrims(...) final` and private inline helpers. 9a435c1a7 2021-03 “GSdx: Re-add __forceinline to GSVector functions” · 212848e93 2021-12 “GSDevice: Force inline accessor methods” · 7b4133ac0 2019-01 “GSdx-d3d11: Add final to Renderer class and DrawPrims, also change some voids to inline.”
 
 ### pcsx2-233 — Allow the compiler to fuse multiply-add
-Lens: compiler-build · Source: PCSX2
+Lens: compiler-build · Source: PCSX2 · Also: Jolt Physics
 Principle: Some compilers keep `a*b+c` as two rounded operations by default. Enabling FP contraction lets them emit a single FMA instruction, which halves the instruction count and latency of multiply-add chains (with slightly different rounding).
 Why it is faster: —
 Applies elsewhere: DSP filters, matrix and physics code, ML inference kernels.
-Watch out: —
-Seen in PCSX2: `pcsx2/CMakeLists.txt` adds `-ffp-contract=fast` for GCC/Clang (Clang defaults to off) and `/fp:contract` for MSVC 1930+. ced58a047 2022-05 “CMake: Set fp-contract=fast”
+Watch out: Contraction is a separate option from fast-math, so NaN and ordering rules stay; x*x - y*y can turn slightly negative, so guard square roots.
+Seen in PCSX2: `pcsx2/CMakeLists.txt` adds `-ffp-contract=fast` for GCC/Clang (Clang defaults to off) and `/fp:contract` for MSVC 1930+. ced58a047 2022-05 “CMake: Set fp-contract=fast” • Also seen in Jolt Physics (jolt-040): 5414078c 2026-05-16 Contraction in fast mode gave 2-5% on x86-64 with Clang and GCC. ARM keeps the mode on, because fast could split explicit fused operations there. A comment explains that -ffast-math is avoided because of inaccuracies.
 
 ### pcsx2-235 — Collapse per-field or per-row work into one block operation
 Lens: memory-layout · Source: PCSX2 · Also: Dolphin, Mesen2

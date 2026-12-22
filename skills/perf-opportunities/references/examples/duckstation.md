@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (85 cards)
+# Before/after examples for duckstation cards (87 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -53,6 +53,23 @@ function feed(fifo, words):
     extend(fifo, words[i..len(words)])               // incomplete tail
 // 6x for commands of 4 words
 // the producer's block must stay unchanged until feed returns
+```
+
+## duckstation-012 — Never read back from write-combined memory
+
+### Generic form
+Before:
+```text
+r = pointer into mapped buffer
+r.v0 = a; r.v1 = b; r.v2 = c
+r.normal = normal_of(r.v0, r.v1, r.v2)      // reads mapped memory
+```
+After:
+```text
+local r
+r.v0 = a; r.v1 = b; r.v2 = c
+r.normal = normal_of(r.v0, r.v1, r.v2)      // reads the cache
+copy r to the mapped buffer                 // forward writes only
 ```
 
 ## duckstation-018 — Revalidate cached artefacts by content before throwing them away
@@ -839,6 +856,20 @@ film_grain_db : one process-wide table, initialised once
 hrd_params    : allocated for the count the header declares
 remap_units   : allocated only when remapping is on, sized to pixel count
 queue         : smallest depth that measurements show does not starve
+```
+
+## duckstation-184 — Turn off unused language runtime features
+
+### Generic form
+Before:
+```text
+cxx_flags = -O2                      # both features on by default
+```
+After:
+```text
+cxx_flags = -O2 -fno-exceptions -fno-rtti
+# MSVC: leave out /EHsc, add /GR- and define _HAS_EXCEPTIONS=0
+# offer both as build options for users who link code that needs them
 ```
 
 ## duckstation-187 — Carry payloads inline in the queue instead of heap-allocated closures

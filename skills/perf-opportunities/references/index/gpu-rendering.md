@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (262 techniques)
+# Lens: gpu-rendering (264 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -168,6 +168,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-183 | Follow vendor best-practice hints for sampler state | Some GPUs run a slower sampler path when the three wrap modes differ or when LOD clamping is enabled, even for 2-D textures that never use them.
 - flycast-184 | Don't throw away compiled pipelines on a resize | Compiled GPU pipelines are expensive to create and don't depend on framebuffer size.
 - flycast-218 | Shadow API state to skip redundant driver calls, and pool object names | Every GL call costs driver validation even when it changes nothing.
+- jolt-079 | Simulate a few guide elements and derive the visible ones from them | Run the expensive model on a sparse set and compute the dense output as a weighted blend of a few guides.
+- jolt-080 | Replace pairwise interactions by averages in a grid, added up in fixed point | Let every element add its quantity and weight to the surrounding grid cells and read back the local average.
 - melonds-051 | Read GPU results back asynchronously through a staging buffer | A synchronous readback stalls the CPU until the GPU has finished every queued command. (also: x264)
 - melonds-052 | Keep big data on the GPU; send it a small per-pixel recipe | If the CPU does the final composition, a high-resolution GPU image has to cross the bus every frame.
 - melonds-053 | Submit GPU work early and don't let presentation block the producer | GL drivers can hold commands in a client-side queue.

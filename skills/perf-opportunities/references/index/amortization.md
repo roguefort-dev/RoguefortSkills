@@ -1,10 +1,10 @@
-# Lens: amortization (156 techniques)
+# Lens: amortization (158 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-024 | Purge tombstones in place by relabelling states instead of allocating a new table | When a table is full of deleted markers rather than elements, rebuild it inside its own memory: turn every special byte to empty and every full byte to "pending", then walk the pending elements and put each… (also: hashbrown)
+- abseil-024 | Purge tombstones in place by relabelling states instead of allocating a new table | When a table is full of deleted markers rather than elements, rebuild it inside its own memory: turn every special byte to empty and every full byte to "pending", then walk the pending elements and put each… (also: hashbrown, Jolt Physics)
 - aeron-028 | Coalesce small messages into one transmission unit up to a size cap | Scan forward over as many ready, contiguous small items as fit in one unit (an MTU, a frame, a page) and emit them in a single operation, without waiting on a timer to accumulate more.
 - aeron-029 | Batch naturally: drain what is available, then publish progress or flush once | Consume everything that is ready up to a limit, then do the per-batch cost once: one head update, one write call.
 - aeron-030 | Bound the work per cycle, and tune the bound per path | Cap the items, bytes or scans processed per loop iteration so one source cannot starve the others or stall the loop.
@@ -60,13 +60,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-025 | Do periodic maintenance incrementally: a bounded slice per trigger, rate-limited by time | Instead of sweeping everything, visit one or a few buckets per trigger in round-robin order, trim only what went unused since the last visit (below a low-water mark), and require a minimum interval between…
 - jemalloc-026 | Replace many per-target counters with one randomized trigger | Instead of one countdown per (thread, target) pair, keep one counter per thread whose reset value is drawn from a geometric distribution, so each target still fires at the same average rate with O(1) state.
 - jemalloc-027 | Buffer many small writes into few large ones | Wrap a write callback that may be a raw syscall in a buffered writer with the same signature, and fall back to unbuffered output if the buffer cannot be allocated.
+- jolt-020 | Loosen an index in place now and rebuild the changed parts in the background | On a change, make the smallest edit that keeps queries correct, even if the index becomes less selective.
+- jolt-021 | Build a subtree for a batch and attach it with one link | When many items arrive together, build a balanced subtree from them off to the side and insert its root as a single node.
 - jpegturbo-016 | Produce several outputs from a single pass over the expensive input | When several derived results of the same source are needed, decode the source once, retain the intermediate form and generate all results from it in one call.
 - kafka-031 | Concentrate items so batches fill, and keep batches whole | Instead of spreading items round-robin across destinations (many thin batches), stick to one destination until a byte budget fills, switch only at batch boundaries, and never split a stored batch to satisfy a…
 - kafka-033 | Adaptive batching: send immediately when idle, coalesce while busy | Instead of a fixed timer, send as soon as nothing is in flight, and let items that arrive meanwhile accumulate until the outstanding work completes (or until a flush event queued behind pending writes runs).
 - kafka-035 | One file or store write per batch, not per item; throttle checkpoints by change volume | When a batch operation touches many items that share a persisted file or record, apply all changes in memory and write once.
 - kafka-036 | Compress whole batches once, at the producer | Compress many small records together into one block and keep it compressed at rest and on the wire, so compression is paid once by the writer and not per hop or per reader.
 - kafka-037 | Estimate a batch's final size with an EWMA of observed ratios | When a batch's compressed size is unknown until it is closed, estimate it from bytes written times a running average compression ratio (with a safety margin) so batches fill close to the target without…
-- kafka-039 | One lock acquisition and one wake-up per batch | Accept a collection and perform all inserts under a single lock acquisition with a single signal to the consumer, instead of locking and signalling per item.
+- kafka-039 | One lock acquisition and one wake-up per batch | Accept a collection and perform all inserts under a single lock acquisition with a single signal to the consumer, instead of locking and signalling per item. (also: Jolt Physics)
 - kafka-041 | Bulk-load state through one reader, in write batches, with load-tuned storage settings | When rebuilding state from a log, restore all stores together, write records in large batches, and put the storage engine into a bulk-load mode, compacting once at the end.
 - kafka-042 | Lease blocks of identifiers from a central allocator | Have workers request a block of ids in one round trip and hand them out locally, prefetching the next block asynchronously before the current one runs out. (also: Varnish)
 - kafka-043 | Debounce bursts of triggers into one expensive reaction | When many events each trigger the same costly recomputation (rebalance, propagation, assignment), coalesce them: set a flag, wait for a quiet period or a maximum interval, and react once.
@@ -148,7 +150,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-034 | Move from item-at-a-time push to batched, non-blocking pull | Instead of a callback iterator that delivers one buffer per call and may block, let the consumer pull a batch: storage fills a caller-provided scatter array with many extents, returns "try again" plus a…
 - varnish-036 | Process large sets in bounded batches with a resumable bookmark | When collecting work into fixed scratch space, loop in rounds instead of failing when it fills; release the lock between rounds and resume from a referenced bookmark element rather than from per-element…
 - varnish-037 | Drain the backlog before re-checking expensive status | While a consumer has work and no interruptions, keep dispatching; check an expensive health or status call once per drained backlog, not between every batch.
-- volk-004 | Compute sine and cosine together, sharing one argument reduction | When callers need both sin and cos of the same inputs, provide a combined kernel that reduces each argument once, evaluates both polynomials once, and derives both outputs from the same quadrant bits by…
+- volk-004 | Compute sine and cosine together, sharing one argument reduction | When callers need both sin and cos of the same inputs, provide a combined kernel that reduces each argument once, evaluates both polynomials once, and derives both outputs from the same quadrant bits by… (also: Jolt Physics)
 - x264-021 | Build all box sums with a running sum and let the integers wrap | The sum of every W-wide window follows from its neighbour by adding one sample and removing one.
 - x264-023 | Produce overlapping results as one slightly larger block | Two results that are shifted by one row or column share almost all of their samples.
 - x264-024 | Compute several related metrics from one shared transform | Larger Hadamard-type transforms are built from smaller ones.

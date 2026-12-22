@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (42 cards)
+# Before/after examples for kafka cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -450,6 +450,25 @@ function checkpoint(store, offsets):
             last[p] = offsets[p]
 // 40x when 10 of 1,000 entries moved
 // needs a single writer: another process changing the store makes "last" wrong
+```
+
+## kafka-039 — One lock acquisition and one wake-up per batch
+
+### Generic form
+Before:
+```text
+for t in tasks:
+    queue.push(t)
+    semaphore.release(1)      // possible kernel call each time
+```
+After:
+```text
+if tasks is empty: return
+for t in tasks:
+    queue.push(t)
+// more permits than workers would only cause empty wake-ups
+// workers drain the queue until it is empty before sleeping
+semaphore.release(min(tasks.count, worker_count))
 ```
 
 ## kafka-042 — Lease blocks of identifiers from a central allocator

@@ -1,4 +1,4 @@
-# Lens: cpu-microopt (623 techniques)
+# Lens: cpu-microopt (625 techniques)
 
 Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks.
 
@@ -137,7 +137,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-027 | Combine scalar factors before multiplying them into a vector | Multiplication order matters for cost when the operands have different widths.
 - filament-028 | Approximate powers and trigonometry with float bits and short polynomials | When a small error is acceptable, use the exponent field of a float as a rough logarithm, or fit a parabola with one correction term.
 - filament-029 | Replace general bilinear sampling by an average when positions are fixed | When every sample falls exactly between four pixels, as when halving an image, all bilinear weights are one quarter.
-- filament-030 | Compare angles through squared dot products and identities, not inverse trigonometry | A threshold on an angle can be tested on its sine or cosine directly, and squaring both sides removes the vector normalization.
+- filament-030 | Compare angles through squared dot products and identities, not inverse trigonometry | A threshold on an angle can be tested on its sine or cosine directly, and squaring both sides removes the vector normalization. (also: Jolt Physics)
 - fmt-039 | Take the high half of a product from the native widening multiplication | Fixed-point scaling usually needs only the upper word of a full product.
 - fmt-040 | Keep arithmetic as narrow as the values | Instantiate or select the algorithm for the narrowest type that holds the value, rather than widening everything to the largest type.
 - fmt-041 | Insert a sentinel bit instead of testing for zero | Bit-scan instructions are undefined or slow for zero.
@@ -175,7 +175,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-085 | Lay out branches for the common case, and verify hints by measurement | Order tests and mark rare conditions so the hot path runs as straight-line fall-through code, and fold several rare checks into one test. (also: Aeron, H2O, jemalloc, memcached, simdjson, LZ4, zlib-ng, yyjson)
 - haproxy-086 | Scan several bytes per instruction with SWAR word tricks | Load 4 or 8 bytes as one integer and use carry and borrow arithmetic to test all of them at once for "below X", "equals X" or "outside [lo, hi]". (also: simdjson, Netty, PostgreSQL, memchr, Folly)
 - haproxy-087 | Pad buffers with a sentinel so inner loops skip bound checks | Allocate slack bytes after the data and plant a terminator there, so the scan loop can over-read whole words and stop on the terminator instead of testing the end pointer every iteration. (also: yyjson)
-- haproxy-088 | Specialise the hot loop for the common input shape | Add a tight routine for the dominant case (complete, contiguous, small, no options) and fall back to the general code for everything else. (also: PPSSPP, Opus, melonDS, memcached)
+- haproxy-088 | Specialise the hot loop for the common input shape | Add a tight routine for the dominant case (complete, contiguous, small, no options) and fall back to the general code for everything else. (also: PPSSPP, Opus, melonDS, memcached, Jolt Physics)
 - haproxy-089 | Write incremental parsers as resumable state machines with direct jumps | Express the parser as explicit states joined by direct jumps, with one "advance, or save state and return" step that handles running out of input.
 - haproxy-090 | Use the hardware's single instructions for bit and checksum work | Replace portable loops for find-first-set, count-leading-zeros, popcount, byte swap and CRC with the matching CPU instruction or compiler builtin, and with branch-free bit arithmetic where none exists. (also: H2O, Redis, SQLite, CMSIS-DSP, PostgreSQL, memcached)
 - haproxy-091 | Move small, fixed-size data with direct loads and stores, not generic calls | For copies and compares of a few bytes, or for assembling a multi-byte integer, use plain assignments, one wide load or an open-coded loop instead of calling `memcpy`, `memcmp` or byte-by-byte assembly. (also: FFmpeg, LuaJIT)
@@ -221,6 +221,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-081 | Make multi-key comparators branchless | A lexicographic compare with an early return mispredicts when both outcomes are common.
 - jemalloc-086 | Let the compiler and linker see the whole program | Hide internal symbols so calls inside a shared library do not go through the PLT, and allow all sources to compile as a single translation unit so the compiler can inline across files.
 - jemalloc-087 | Use fixed-point arithmetic where floating point is unsafe or unwanted | In code that must not touch floating-point state (allocators, kernels, interrupt handlers), represent fractional parameters as a small fixed-point type with wide intermediates.
+- jolt-033 | Subtract a local origin in double precision and continue in single precision | Store positions with high precision, but compute with differences to a nearby reference point.
+- jolt-035 | Convert an operator to its fast form when applying it more than once | A compact representation, such as a quaternion, can cost more per application than an expanded one.
 - jpegturbo-032 | Test a whole word for bytes that need escaping, then store it in one piece | If an output byte only needs special treatment when it has one particular value, check all bytes of a machine word at once with a carry-free bit trick.
 - jpegturbo-033 | Choose between a count-leading-zeros instruction and a table per processor family | The number of significant bits in an integer can come from a dedicated instruction or from a precomputed table.
 - jpegturbo-034 | Write each byte once instead of pre-filling a word and overwriting parts of it | When assembling a small record from bytes, do not first store a filler word and then replace most of it.
@@ -418,7 +420,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-129 | Inline the small case before dispatch, and delete micro-optimizations that no longer pay | Wrap a dispatched or heavyweight kernel in an inline function that handles small or compile-time-constant sizes directly. (also: memchr)
 - postgresql-130 | Shape loops so the compiler auto-vectorizes them, and enable vector flags per file | Write hot numeric loops as simple forward, indexed loops with the bound in a local, no carried dependencies and the narrowest operand types. (also: zstd)
 - postgresql-132 | Compute in the machine's native width and representation | Do arithmetic, comparisons and bit sets in full machine words.
-- postgresql-133 | Avoid hardware division and checked arithmetic in hot loops | Use power-of-two sizes so modulo becomes a mask and division a shift.
+- postgresql-133 | Avoid hardware division and checked arithmetic in hot loops | Use power-of-two sizes so modulo becomes a mask and division a shift. (also: Jolt Physics)
 - postgresql-135 | Tight lexers: no backtracking, process runs not characters, bulk-decode common shapes | Keep tokenizers in a tight DFA loop with no backup states.
 - postgresql-136 | Initialize only what is read, and make size checks fold at compile time | Don't zero a large per-call struct when only a few fields are read; set those fields.
 - postgresql-137 | Give the optimizer facts it cannot prove, and avoid constructs that generate poor code | State invariants to the compiler (non-null, unreachable) in release builds, use plain fields instead of bitfields in hot structs, and hide symbols that need not be exported. (also: jemalloc, simdjson)
@@ -474,7 +476,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-077 | Use cheap callable wrappers: inline storage, move-only, shared thunks, or no erasure | On hot paths, store small closures inline in the wrapper, avoid the copyability requirement of `std::function`, share identical move/destroy thunks across types, and skip type erasure entirely when the… (also: Folly)
 - seastar-078 | Batch calls to the same code for instruction-cache locality | Queue invocations of the same function and run them back to back, instead of interleaving many different code paths per request; bound the queue and flush promptly.
 - seastar-080 | Give hot callers a narrow, specialized entry point | When a call site already knows its context, call a variant that skips the general dispatch; when it needs one field, provide a getter instead of returning a whole snapshot; compute derived values once and…
-- seastar-082 | Software-prefetch a batch of pointers ahead of processing | When you hold a batch of pointers to work items, prefetch item i+k while processing item i, and start the first prefetch before doing other bookkeeping, so cache misses overlap with useful work. (also: mold)
+- seastar-082 | Software-prefetch a batch of pointers ahead of processing | When you hold a batch of pointers to work items, prefetch item i+k while processing item i, and start the first prefetch before doing other bookkeeping, so cache misses overlap with useful work. (also: mold, Jolt Physics)
 - seastar-083 | Switch user-level contexts with register-only primitives | Create a stack once with the heavyweight API, then switch between user-level threads with a primitive that saves only registers, not the signal mask.
 - seastar-084 | Replace data-dependent branches with indexing and single tests | Pick between parameter sets by indexing a small table with a 0/1 value, and restructure wrap-around logic so the common case takes one branch. (also: zstd)
 - seastar-085 | Accumulate in a wider type to take carry handling out of the inner loop | Sum into an accumulator wide enough that overflow cannot happen inside the loop, and fold or reduce once at the end.
@@ -507,7 +509,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - soundtouch-008 | Apply exponential decay once per block | Fading old statistics by a factor at every sample equals fading them once by that factor raised to the block length, as long as the additions in the block may share one weight.
 - soundtouch-009 | Adapt one shared shift to the signal level to stay in narrow integers | To sum large products in 32 bits, shift each partial product right first.
 - speexdsp-027 | Advance a rational position with precomputed whole and fractional steps | Walking through input at a ratio num/den needs a whole index and a remainder for each output.
-- speexdsp-029 | Transform away a vertical slope before fitting a polynomial | Polynomials fit badly where a function has an infinite slope. (also: meshoptimizer)
+- speexdsp-029 | Transform away a vertical slope before fitting a polynomial | Polynomials fit badly where a function has an infinite slope. (also: meshoptimizer, Jolt Physics)
 - speexdsp-030 | Fold the input by symmetry and use a polynomial in the square | An even function needs only even powers, so evaluate the polynomial in x squared.
 - speexdsp-031 | Use a small private float only where the range is huge | In integer code, values such as energies, products of energies and adaptation rates may span more than 32 bits.
 - speexdsp-032 | Add a group at full precision, then shift once | In integer dot products, do not scale each product before adding.

@@ -1,4 +1,4 @@
-# Lens: caching (253 techniques)
+# Lens: caching (254 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -68,6 +68,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call.
 - highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index.
 - jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest.
+- jolt-024 | Reuse last step’s result for a pair, validate cheapest test first, and cache negatives too | Store the result of an expensive pairwise computation with the relative inputs it was computed from.
 - jpegturbo-017 | Cache processor detection per instance and give the unset state a safe meaning | Feature detection can be slow, so do it once and store the result.
 - jpegturbo-018 | Compute nearest matches on demand and store them in a coarse direct-mapped grid | When each input needs the nearest entry of a small set, quantise the input to a grid cell and remember the answer per cell.
 - kafka-067 | Keep a secondary or inverted index for the dominant lookup, built eagerly or lazily as the access pattern demands | When code repeatedly asks "which X belongs to key K?" or "is K owned by anyone?", maintain a map from K to X next to the primary data.

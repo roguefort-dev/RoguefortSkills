@@ -1,4 +1,4 @@
-# Lens: algorithms (748 techniques)
+# Lens: algorithms (756 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -22,7 +22,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-003 | Pass messages between threads as inline records in a pre-allocated byte ring | Serialize each command into a fixed byte ring buffer as a length-prefixed record instead of queueing pointers to heap objects.
 - aeron-004 | Pad to the end of a buffer instead of splitting a record across the wrap | When a record does not fit before the end of a circular or segmented buffer, write a padding record over the remainder and start the record at the beginning (or in the next segment).
 - aeron-005 | Encode stream positions as one wrap-safe 64-bit number derived by shifts | Fold a segment number and an offset into one monotonic 64-bit position, `(segmentCount << log2(segmentSize)) + offset`, computed relative to an initial segment id so 32-bit ids can wrap.
-- aeron-006 | Remove from unordered arrays by swapping in the last element; compact after the pass | When element order does not matter, delete by moving the last element into the hole and shrinking (O(1)) rather than shifting the tail (O(n)). (also: Varnish)
+- aeron-006 | Remove from unordered arrays by swapping in the last element; compact after the pass | When element order does not matter, delete by moving the last element into the hole and shrinking (O(1)) rather than shifting the tail (O(n)). (also: Varnish, Jolt Physics)
 - aeron-007 | Bound every scan by what can actually contain a match | Stop a scan as soon as structure guarantees nothing further can match: at the first never-used slot in an append-only table, when the live-entry count hits zero, at the last position where a pattern can still…
 - aeron-009 | Pick the timer mechanism for the timer count: deadline fields, wheel or heap | With a few timers, store a precomputed deadline per object and compare it to the loop's `now`.
 - aeron-010 | Fan out with a single-writer overwriting broadcast buffer | For one-to-many notification, let a single transmitter overwrite a ring without waiting for receivers.
@@ -157,7 +157,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-016 | Use the cheap solver for passes that do not need the expensive one's generality | A multi-pass refinement uses a general solver every pass, but the first pass has uniform weights and only needs an initial estimate.
 - ffmpeg-017 | Build a multiplicative lookup table with a sieve instead of calling the expensive function per entry | If f(a*b) can be derived from f(a) and f(b), fill the table by walking multiples of primes the way a prime sieve does, so the slow library function runs only for the primes.
 - ffmpeg-019 | Gather all pairwise statistics in one pass, then score candidates from the table | If a greedy selection loop rescans the raw data once per chosen candidate, replace the rescans with a single pass that fills a small co-occurrence table.
-- ffmpeg-021 | Start an iterative search from the previous answer and cache per-step costs | Rate control and similar searches run every frame on data that changes slowly.
+- ffmpeg-021 | Start an iterative search from the previous answer and cache per-step costs | Rate control and similar searches run every frame on data that changes slowly. (also: Jolt Physics)
 - ffmpeg-022 | Iterate over a worklist of frontier items instead of rescanning the whole grid each pass | Propagation algorithms that repeatedly sweep every cell looking for ones adjacent to already-solved cells should keep an explicit list of candidates.
 - ffmpeg-023 | Provide a reduced search as a selectable tier and run the extra pass only when its output is wanted | Keep a simpler variant of an expensive optimisation loop for speed-sensitive uses, make a statistics-gathering second pass conditional on the option that consumes it, and use the cheapest adequate primitive…
 - ffmpeg-024 | Skip the duplicate search while keys keep arriving in increasing order | When inserting keyed items into an unsorted list requires checking for an existing key, track one flag: "all keys so far were strictly increasing".
@@ -258,6 +258,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-010 | Derive several independent hashes from one wide hash call | A hash function that emits 128 bits in one call yields two independent 64-bit hashes at no extra cost, which is all cuckoo or double hashing needs.
 - jemalloc-011 | Use a cheap LCG for non-cryptographic randomness: take high bits, reject to stay unbiased | For jitter, offsets and sampling, an LCG is enough if you take its top bits (low bits are weak) and get an unbiased value in [0, range) by retrying when a power-of-two draw exceeds the range.
 - jemalloc-012 | Order pointer writes so an existing field serves as the temporary | In linked-structure splices, reorder the writes so a field you are about to overwrite holds the intermediate value, removing temporaries and type parameters.
+- jolt-001 | Exploit that links point backwards to label and group everything in linear passes | If every element links to an element with a lower or equal index, one forward pass gives each its final group.
+- jolt-002 | Leave out links through nodes that cannot carry influence | When work is partitioned by connectivity, connect two items only if one can really affect the other.
+- jolt-004 | Visit the nearest subtree first and check it again when it comes off the stack | In a closest-hit query, sort the children so that the nearest is processed next.
+- jolt-005 | Split a decoded leaf once more at query time | When a leaf holds many items, compute bounds for a few sub-blocks of the decoded leaf and skip those outside the query.
+- jolt-006 | Apply an aggregate effect once at an average point instead of once per sample | If several samples describe one contact, zone or cluster, compute a secondary effect once for their centre.
+- jolt-008 | Fill the histograms for all candidate keys in one pass over the data | If the same elements are binned once per key, turn the loops around: go over the elements once and update the bins of every key.
+- jolt-009 | Divide points spatially until all-pairs comparison is cheap | To merge points within a distance, split the set recursively and copy points near the split into both halves.
+- jolt-010 | Offer a faster, lower-quality build for indexes used briefly | Index construction can trade build time against query speed.
 - jpegturbo-001 | Run an unchecked decoder while plenty of input remains and redo rare failures in the careful one | Write the hot decoder without end-of-input tests and enter it only if the remaining input exceeds the worst case for one unit.
 - jpegturbo-002 | Compact the live items and find the two smallest in a single pass | Greedy merging repeatedly needs the two smallest entries.
 - jpegturbo-005 | Slide a separable filter by keeping the partial sums of neighbouring columns | In a two-dimensional weighted average, first combine the samples of each column vertically.
@@ -575,7 +583,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-004 | Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool | Exact LRU needs a linked list that every access updates.
 - redis-005 | Augment ordered indexes with counts for O(log N) rank, count and offset | Store at each link or inner node how many elements it skips (span or subtree count).
 - redis-006 | Pick the algorithm per call from cheap metadata (cost model, input ratio) | When competing algorithms win in different regions of the input space, estimate the cost of each from cardinalities you already know and dispatch per call. (also: NATS, RE2)
-- redis-007 | Partition the index along the dimension you query by | If a workload constantly asks "all items in partition P" (count, iterate, drop), give each partition its own structure instead of keeping one global index plus a secondary index by partition.
+- redis-007 | Partition the index along the dimension you query by | If a workload constantly asks "all items in partition P" (count, iterate, drop), give each partition its own structure instead of keeping one global index plus a secondary index by partition. (also: Jolt Physics)
 - redis-009 | Accumulate unordered, then order once | When merging many keyed inputs into an ordered result, aggregate into a hash map first and build the ordered structure once at the end, pre-sized.
 - redis-010 | Walk the big space once and group by key so expensive work runs once per key | "For each owner, scan every slot" or "for each subscriber, match its pattern" repeats work. (also: PostgreSQL, mold)
 - redis-011 | Turn per-element edits of packed arrays into one batched pass | In a contiguous packed array every insert or resize moves the tail. (also: PostgreSQL)
@@ -689,7 +697,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-017 | Make backtracking matchers skip ahead and abort early | After a wildcard, jump to the next position where the following literal can match instead of recursing at every position.
 - sqlite-018 | Use logarithmic and exact-integer numeric algorithms | Compute powers by squaring, not by repeated multiplication.
 - tigerbeetle-001 | Use one hash probe per check-and-insert, and pick the map shape for how it is iterated | Do "does it exist, otherwise insert" as a single get-or-put.
-- tigerbeetle-002 | Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange | When a key is a known-size integer, hash it with a few inlined multiply-xor steps instead of a general byte-stream hasher. (also: PPSSPP, Highway, Abseil)
+- tigerbeetle-002 | Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange | When a key is a known-size integer, hash it with a few inlined multiply-xor steps instead of a general byte-stream hasher. (also: PPSSPP, Highway, Abseil, Jolt Physics)
 - tigerbeetle-003 | K-way merge: from a binary heap to a cache-aligned struct-of-arrays loser tree | Merge k sorted streams with a tournament (loser) tree: one leaf-to-root path of log2(k) compares per output, with nodes in an implicit flat array, keys and ids in separate cache-aligned arrays, and the winner…
 - tigerbeetle-004 | Exploit existing order: track sortedness, sort small suffixes into runs, and merge | Append to a flat buffer and keep a running "still sorted" flag, sorting only if it is false.
 - tigerbeetle-005 | Sort fixed-width integer keys with an LSD radix sort that skips trivial passes | For unsigned fixed-width keys, use a stable out-of-place LSD radix sort. (also: FFmpeg, Folly, mold)

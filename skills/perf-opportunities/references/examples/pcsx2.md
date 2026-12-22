@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (91 cards)
+# Before/after examples for pcsx2 cards (92 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -1600,6 +1600,22 @@ function draw(source, clip_start, clip_end, out):          // with scaling, map 
     for x in clip_start..clip_end: out[x] = tmp[x]
 // 1,024 pixels: 10-12x when 5% is visible, 1.8-2x at 50%, no loss at 100%
 // filters read neighbours: widen the range by their reach and clamp it to the source
+```
+
+## pcsx2-233 — Allow the compiler to fuse multiply-add
+
+### Generic form
+Before:
+```text
+flags = -O2 -mfma -ffp-contract=off
+```
+After:
+```text
+flags = -O2 -mfma -ffp-contract=fast
+# builds that must give identical results everywhere:
+if CROSS_PLATFORM_DETERMINISTIC:
+    flags = -O2 -ffp-contract=off
+# results differ in the last bits between the two settings
 ```
 
 ## pcsx2-235 — Collapse per-field or per-row work into one block operation

@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (109 cards)
+# Before/after examples for dolphin cards (110 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -863,6 +863,24 @@ function translate(page):
     return v
 // in front of a lookup of 8 ns: 6.5x for 40 live pages, 5x for 100, 1.2x for 400, 0.87x for 5,000
 // clear all tags whenever the table changes
+```
+
+## dolphin-094 — Put costly accuracy behind per-workload switches
+
+### Generic form
+Before:
+```text
+items = gather_from_threads()     // order depends on timing
+items.sort(by = stable_key)
+process(items)
+```
+After:
+```text
+items = gather_from_threads()
+if settings.deterministic:        // default: on
+    items.sort(by = stable_key)
+process(items)
+// with the setting off, results may differ from run to run
 ```
 
 ## dolphin-097 — Widen packed data with unpack instructions, not per-element broadcasts

@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (97 cards)
+# Before/after examples for duckdb cards (98 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -2374,6 +2374,27 @@ parallel for job in jobs:              // archives may add more jobs
   my_results.push(job.position, open_and_parse(job.arg, job.state))
 inputs = concatenate(all my_results)
 sort(inputs) by position
+```
+
+## duckdb-142 — Hunt down the remaining serial phases
+
+### Generic form
+Before:
+```text
+job setup:
+    for i in 0..n: prepare(i)        // others wait for this job
+```
+After:
+```text
+jobs = clamp(ceil(n / BATCH), 1, worker_count)
+next = 0                             // atomic
+start jobs times:
+    loop:
+        begin = next.fetch_add(BATCH, relaxed)
+        if begin >= n: break
+        for i in begin .. min(begin + BATCH, n): prepare(i)
+// the following stage depends on all of these jobs
+// requires prepare(i) to be independent of prepare(j)
 ```
 
 ## duckdb-144 — Make sequential-looking work splittable: search for split points, resync at boundaries

@@ -267,12 +267,12 @@ Watch out: The shorter form `(x - 0x01..) and not x and 0x80..`, which the 2016 
 Seen in ripgrep: 19615245cd 2016-09-10 Replaced repeated byte searches with word-at-a-time counting to avoid a branch in the inner loop. • 02de97b8ce 2016-09-23 Moved to a dedicated vectorised byte-counting library; the changelog entry says some searches ran twice as fast. • 6cdb99ea61 2023-09-02 Swapped that dependency for the counting mode of the byte-search library already in use, accepting 1.473 s against 1.532 s on a 13 GB file for one dependency less.
 
 ### ripgrep-040 — Reuse the parent node when a child contributes nothing
-Lens: memory-layout · Source: ripgrep · Also: esbuild
+Lens: memory-layout · Source: ripgrep · Also: esbuild, Jolt Physics
 Principle: In an immutable chain of scopes, do not add a link for a scope with no content; return the parent itself. Track visited scopes separately if that matters.
 Why it is faster: Lookups walk the chain, so its length should be the number of contributing scopes, not the nesting depth. It also saves an allocation and reference counting per empty scope.
 Applies elsewhere: Web / backend: Skip context objects for middleware layers that add no values. • Native / systems: Collapse empty lexical scopes in a compiler's symbol table. • Audio / DSP / graphics: Collapse identity transforms when flattening a scene graph. • Embedded: Omit empty layers in a configuration overlay.
-Watch out: Code that uses the node to find its own directory, depth or boundary must get that from elsewhere, because identity no longer maps one to one.
-Seen in ripgrep: 9d07a92260 2026-10-15 Reuses the parent matcher for directories without rules or repository boundary: warm replay improved 4.6–6.6% and 3.2–6.2% on two path sets, with dense-rule controls within 0.6%. • Also seen in esbuild (esbuild-013): d476c9cc33 2023-01-15 The renamer allocates a scope only when needed and walks chains of single children with a loop. The comment says that with cases like 10,000 nested scopes, 80% of the time was taken by this function without the change.
+Watch out: Code that uses the node to find its own directory, depth or boundary must get that from elsewhere, because identity no longer maps one to one. The same holds for decorators: a transform wrapper with zero offset and identity rotation can return its payload when it is built.
+Seen in ripgrep: 9d07a92260 2026-10-15 Reuses the parent matcher for directories without rules or repository boundary: warm replay improved 4.6–6.6% and 3.2–6.2% on two path sets, with dense-rule controls within 0.6%. • Also seen in esbuild (esbuild-013): d476c9cc33 2023-01-15 The renamer allocates a scope only when needed and walks chains of single children with a loop. The comment says that with cases like 10,000 nested scopes, 80% of the time was taken by this function without the change. • Also seen in Jolt Physics (jolt-018): dca46822 2023-06-30 A compound with one child that has no translation or rotation now yields the child shape itself.
 
 ### ripgrep-041 — Reserve the final size, plus one, before reading a file of known length
 Lens: allocation · Source: ripgrep · Also: yyjson

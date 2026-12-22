@@ -387,12 +387,12 @@ Watch out: Do not use the loaded values as pointers before the fence. Check the 
 Seen in Folly: 33ab993fb3 2025-09-19 Skipped null values before inserting into the protected set. • 07c228d733 2025-12-15 Changed the hazard-pointer scan to relaxed loads with a single acquire fence. • 10cf99b59d 2025-12-16 Loaded a chunk of slots first and tested them afterwards, for more parallel loads.
 
 ### folly-115 — Link a run privately and publish it with one atomic operation
-Lens: concurrency · Source: Folly
+Lens: concurrency · Source: Folly · Also: Jolt Physics
 Principle: Before pushing items to a shared list, collect consecutive items with the same destination into a private chain. Attach the entire chain with a single compare-and-swap.
 Why it is faster: Each atomic operation costs an exclusive cache-line transfer, regardless of how much it publishes. Building the chain uses plain stores to private memory. Grouping only adjacent equal destinations needs no lookup table.
 Applies elsewhere: Web / backend: Group log lines or jobs by queue before publishing. • Native / systems: Return freed blocks to their owners in chains. • Audio / DSP / graphics: Post a block's note events to the UI queue at once. • Embedded: Splice descriptors into a DMA chain with one register write.
 Watch out: Empty chains must not be published. Alternating destinations give runs of one and no gain.
-Seen in Folly: 3c1182171f 2017-06-02 Reclaimed retired objects in bulk rather than singly. • 9742be306a 2026-09-28 Hazard-pointer reclamation pushes one compare-and-swap per run of objects of the same cohort.
+Seen in Folly: 3c1182171f 2017-06-02 Reclaimed retired objects in bulk rather than singly. • 9742be306a 2026-09-28 Hazard-pointer reclamation pushes one compare-and-swap per run of objects of the same cohort. • Also seen in Jolt Physics (jolt-061): 686ab6ab 2021-08-12 FixedSizeFreeList.inl in the initial import offers AddObjectToBatch and DestructObjectBatch, which push a chain of objects with one compare-exchange on a 32-bit index plus 32-bit tag. • 305fba2a 2022-05-07 Added relaxed, acquire and release orders and the weak compare-exchange to this list to help ARM. • 1b1da867 2026-11-14 Later fixed a race in the same structure: a reader could see the new object count before the page pointer on weakly ordered CPUs, so the count is now stored with release and read with acquire.
 
 ### folly-120 — Try the atomic update first and look only after failure
 Lens: concurrency · Source: Folly

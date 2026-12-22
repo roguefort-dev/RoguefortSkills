@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (31 cards)
+# Before/after examples for seastar cards (32 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -204,6 +204,25 @@ function run_tasks(queue, expired):          // a helper thread or a timer sets 
             return
 // 206-237x per check; matters for tasks shorter than about 1 us
 // the flag needs a cache line of its own that only the timer writes
+```
+
+## seastar-027 — Bound every queue and make producers pay for overflow
+
+### Generic form
+Before:
+```text
+produce(item):
+    while queue.is_full(): wait()
+    queue.push(item)
+```
+After:
+```text
+produce(item):
+    if queue.is_full():
+        process(item)          // back-pressure without waiting
+    else:
+        queue.push(item)
+// items may finish in a different order
 ```
 
 ## seastar-033 — Drop work that has already expired before doing it

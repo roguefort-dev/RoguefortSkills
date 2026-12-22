@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (85 cards)
+# Before/after examples for rocksdb cards (86 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -651,6 +651,29 @@ struct State, aligned to 64:
     hold; bits; table; window         # one cache line
     mode; header
     stats[32]; name[64]
+```
+
+## rocksdb-055 — Shrink hot objects: remove padding, drop derivable fields, share instead of copy
+
+### Generic form
+Before:
+```text
+struct Point:
+    inv_mass_a, inv_mass_b       // equal for all points of a contact
+    lever_a, lever_b             // lever_a unused if a is fixed
+    impulse
+struct Contact: points[4]
+```
+After:
+```text
+struct Point<kind>:
+    if kind.a_moves: lever_a
+    if kind.b_moves: lever_b
+    impulse
+struct Contact<kind>:
+    inv_mass_a, inv_mass_b       // once
+    point_count
+    points[point_count]          // variable length, packed
 ```
 
 ## rocksdb-058 — Separate what you search from what you return (struct of arrays)
