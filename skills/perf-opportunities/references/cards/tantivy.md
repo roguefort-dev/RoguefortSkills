@@ -35,12 +35,12 @@ Watch out: The bitmap costs memory for the whole row range even when few rows ma
 Seen in Tantivy: 203751f2fe 2025-09-16 Existence queries over a dynamic JSON field checked every document in every sub-column. With a bitmap, 256 sub-columns became 99% faster and 65,536 became 99.97% faster. Four and five sub-columns became 43% and 21% slower, so the code keeps the direct check below four.
 
 ### tantivy-010 — Keep the top K in a buffer of 2K and cut it at the median
-Lens: algorithms · Source: Tantivy
+Lens: algorithms · Source: Tantivy · Also: Faiss
 Principle: Append candidates to a buffer of twice the wanted size. When it is full, partition it around the K-th best element, drop the worse half, and use the K-th value as a threshold that rejects later candidates at once. Sort only the final K.
 Why it is faster: Partitioning 2K elements is linear, and it happens once per K accepted items, so an accepted item costs constant time on average. A heap costs a logarithmic number of unpredictable swaps for each accepted item. Rejected items cost one comparison in both.
 Applies elsewhere: Web / backend: Compute top products, slowest requests or best matches from a stream. • Native / systems: Use it for ORDER BY … LIMIT with a large limit. • Audio / DSP / graphics: Pick the loudest partials or brightest lights per frame. • Embedded: Use a fixed array of 2K entries for the K largest readings; no heap code is needed.
 Watch out: The threshold lags behind the true K-th best between cuts. If other code uses it to skip work, a heap may be better. Ties are only right when ids arrive in ascending order; otherwise include the id in the comparison. Measured for this catalogue on a Ryzen 9 7900X: on ascending scores it ran at 0.21x to 0.91x of selecting once over all rows, and with block skipping on evenly spread scores a heap was up to 1.4x faster
-Seen in Tantivy: b525f653c0 2023-09-27 Replaced the binary heap by this buffer with a linear-time selection. • c0f21a45ae 2025-12-18 Made the threshold test strict and wrote down the rule behind it: ids are pushed in ascending order, so an equal key can never displace an earlier one.
+Seen in Tantivy: b525f653c0 2023-09-27 Replaced the binary heap by this buffer with a linear-time selection. • c0f21a45ae 2025-12-18 Made the threshold test strict and wrote down the rule behind it: ids are pushed in ascending order, so an equal key can never displace an earlier one. • Also seen in Faiss (faiss-029): e1adde0d84 2020-11-04 Added a reservoir result collector for k of 100 and more; the message reports 10% to 50% faster search on datasets of 10,000 vectors. • 6d0bc58db6 2020-12-03 Reused the reservoir in the vector-scan result handlers.
 
 ### tantivy-013 — Fuse a small nested grouping into one flat grid
 Lens: algorithms · Source: Tantivy

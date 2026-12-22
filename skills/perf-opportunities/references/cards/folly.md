@@ -27,12 +27,12 @@ Watch out: With concurrent inserts, publish the shard before widening the bounds
 Seen in Folly: 13e9943ee2 2021-12-09 ConcurrentHashMap tracked these bounds: `begin()` on an empty map went from 689 to 6 ns, and constructing plus destroying an empty map from 200 to 96 ns.
 
 ### folly-004 — Move a hole through the heap instead of swapping
-Lens: algorithms · Source: Folly
+Lens: algorithms · Source: Folly · Also: Faiss
 Principle: When replacing a heap's root, hold the new element aside, move the better child up into the hole at each level, and write the element once at the end.
 Why it is faster: A swap is three moves per level, while a hole costs one. The held element also stays in a register, so each level compares with a register instead of reloading memory. Exceptions during the walk need care, because one slot is logically empty.
 Applies elsewhere: Web / backend: Top-k and scheduling heaps in services. • Native / systems: Timer heaps and k-way merges replace the root all the time. • Audio / DSP / graphics: Event queues in sequencers gain the same way. • Embedded: Fewer writes also help when the heap lives in slow RAM.
-Watch out: If comparison or move can throw, restore the held element before leaving. Library `pop` followed by `push` does twice the work of replace-root. Measured for this catalogue on a Ryzen 9 7900X: with 8-byte elements it only tied with swapping, 0.97x to 1.16x; 32-byte elements gained 1.1x to 2.1x.
-Seen in Folly: 5c8a61928d 2025-08-12 Marked the heap comparison as unpredictable, so the compiler prefers conditional moves. • beb34fd14d 2026-06-11 Rewrote the heap sift in the digest merge this way.
+Watch out: If comparison or move can throw, restore the held element before leaving. Library `pop` followed by `push` does twice the work of replace-root. Measured for this catalogue on a Ryzen 9 7900X: with 8-byte elements it only tied with swapping, 0.97x to 1.16x; 32-byte elements gained 1.1x to 2.1x. Without the id as second key, ties can keep another item than pop and push did.
+Seen in Folly: 5c8a61928d 2025-08-12 Marked the heap comparison as unpredictable, so the compiler prefers conditional moves. • beb34fd14d 2026-06-11 Rewrote the heap sift in the digest merge this way. • Also seen in Faiss (faiss-002): 908812266c 2021-01-20 Added a replace-top operation to the heap utilities and used it in place of the pop and push pairs across the search code.
 
 ### folly-006 — Merge sorted runs into the consumer instead of a temporary array
 Lens: algorithms · Source: Folly · Also: Tantivy
@@ -147,12 +147,12 @@ Watch out: Small capacities make every step a transfer. Do not use it where the 
 Seen in Folly: 17c08956e0 2017-12-14 Added `DynamicBoundedQueue`; its header describes debit, credit and transfer counters with a transfer at one tenth of the capacity.
 
 ### folly-028 — Skip the restore step between tasks with the same context
-Lens: amortization · Source: Folly
+Lens: amortization · Source: Folly · Also: oneTBB
 Principle: When consecutive tasks need the same ambient state, change it only when the next task differs. Restore the original state once at the end.
 Why it is faster: Setting and resetting the state for each task runs hooks and reference counting twice per task. Work for the same request is usually adjacent, so a pointer compare avoids most of it.
 Applies elsewhere: Web / backend: Reuse tenant or locale settings between adjacent jobs. • Native / systems: Privilege, file-system or profiler context in pools. • Audio / DSP / graphics: Sort draws by state, and change state only on a difference. • Embedded: Keep bus settings between transfers to the same device.
-Watch out: Code that runs between tasks sees the last task's context. A task that throws must not skip the final restore.
-Seen in Folly: 9b6edfac49 2024-05-01 The serial executor stopped resetting the request context between related tasks. • 08a2651bbf 2024-06-14 Did the same in `EventBase`.
+Watch out: Code that runs between tasks sees the last task's context. A task that throws must not skip the final restore. This also fits the floating-point control register; compare only the bits you set, since status bits change by themselves.
+Seen in Folly: 9b6edfac49 2024-05-01 The serial executor stopped resetting the request context between related tasks. • 08a2651bbf 2024-06-14 Did the same in `EventBase`. • Also seen in oneTBB (onetbb-019): 51c0b2f7 2020-09-25 Source import. src/tbb/scheduler_common.h, context_guard_helper: used in the bypass loop, whose comment warns that it is on the hot path; it compares the settings directly and calls set_env only on a difference.
 
 ### folly-034 — Refresh the CPU number only once in a while
 Lens: caching · Source: Folly
@@ -403,20 +403,20 @@ Watch out: For flags that are usually set, do the opposite and read first. Know 
 Seen in Folly: 6f9d8a145e 2018-05-01 `MicroSpinLock` tries the compare-and-swap first; mixed in micro-benchmarks but a clear win in the digest builder benchmark. • 9bae3c1c3f 2022-09-19 Timed waits test the condition once before reading the clock. • 0d361f7492 2023-07-11 Replaced compare-and-swap by exchange, which is as fast or faster for a lock with two states.
 
 ### folly-123 — Let every waiter spin on its own cache line
-Lens: concurrency · Source: Folly
+Lens: concurrency · Source: Folly · Also: oneTBB
 Principle: Queue waiting threads and give each a private flag to watch, normally on its own stack. The releasing thread writes only the next waiter's flag.
 Why it is faster: With one shared flag, each release invalidates the line in all waiting cores and starts a burst of traffic. A private flag turns that into one line transfer. Order is close to first-come, first-served.
 Applies elsewhere: Web / backend: Relevant in runtimes with many threads on one hot lock. • Native / systems: Kernel and allocator locks on many-core machines. • Audio / DSP / graphics: Batch render farms with shared caches. • Embedded: On two cores a simple lock is enough.
 Watch out: If the next waiter is not running, everyone behind it waits. Combine queueing with a sleep path. Measured for this catalogue on a Ryzen 9 7900X: on this single chip with 12 threads it was 1.45x to 1.75x slower than a plain spin lock, and at 4 threads it tied.
-Seen in Folly: c746867a95 2018-10-11 Added `DistributedMutex`, in which waiters spin on their own stack node. • 4930436bc8 2023-12-06 Later reduced how long it spins.
+Seen in Folly: c746867a95 2018-10-11 Added `DistributedMutex`, in which waiters spin on their own stack node. • 4930436bc8 2023-12-06 Later reduced how long it spins. • Also seen in oneTBB (onetbb-046): 51c0b2f7 2020-09-25 Source import. include/tbb/queuing_mutex.h implements it. A comment there says that making the flag a full word instead of a byte "seems to help performance slightly". • ee718990 2025-09-09 Added a plain load of the tail before the swap in try_acquire.
 
 ### folly-124 — Send short critical sections to the thread that holds the lock
-Lens: concurrency · Source: Folly
+Lens: concurrency · Source: Folly · Also: oneTBB
 Principle: Waiters publish a small function to execute, and the current lock holder runs several of them before releasing. Results come back in the waiter's own cache line.
 Why it is faster: The protected data stays in one core's cache instead of moving at each handoff. One lock transfer serves many operations. The function must be short and must not depend on running in the original thread.
 Applies elsewhere: Web / backend: Group many small updates to one hot counter or balance. • Native / systems: Free lists, statistics and sequence allocation. • Audio / DSP / graphics: Hand state changes to the engine thread rather than locking. • Embedded: Command queues served by one core use this idea.
-Watch out: Thread-local data, thread ids and exceptions belong to the executing thread, not to the requester. Long sections starve the holder. Measured for this catalogue on a Ryzen 9 7900X: without work between sections, a spin lock with capped back-off was 2.2x to 2.5x faster at 4 and 12 threads.
-Seen in Folly: 85361b0c20 2017-03-23 Added a general flat-combining building block. • 223ef4eb26 2017-05-03 Built a priority queue on it. • f11ea4c6fc 2019-03-25 Added combining to `DistributedMutex`: up to 4x the previous version on Broadwell and 5x on Skylake for short sections. • 886a70d916 2019-06-12 Passed results through the waiter's cache line, for about 8% more.
+Watch out: Thread-local data, thread ids and exceptions belong to the executing thread, not to the requester. Long sections starve the holder. Measured for this catalogue on a Ryzen 9 7900X: without work between sections, a spin lock with capped back-off was 2.2x to 2.5x faster at 4 and 12 threads. Seeing the whole batch also allows shortcuts, such as pairing an insertion with a removal.
+Seen in Folly: 85361b0c20 2017-03-23 Added a general flat-combining building block. • 223ef4eb26 2017-05-03 Built a priority queue on it. • f11ea4c6fc 2019-03-25 Added combining to `DistributedMutex`: up to 4x the previous version on Broadwell and 5x on Skylake for short sections. • 886a70d916 2019-06-12 Passed results through the waiter's cache line, for about 8% more. • Also seen in oneTBB (onetbb-047): 51c0b2f7 2020-09-25 Source import. include/tbb/detail/_aggregator.h; used by concurrent_priority_queue, by flow graph nodes and, in src/tbbmalloc/large_objects.cpp, by each bin of the large object cache.
 
 ### folly-128 — Keep two copies so readers never wait for the writer
 Lens: concurrency · Source: Folly

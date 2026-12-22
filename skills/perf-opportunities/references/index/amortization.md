@@ -1,4 +1,4 @@
-# Lens: amortization (163 techniques)
+# Lens: amortization (167 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -29,6 +29,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-034 | Expire many entries with one timer armed for the oldest | Keep entries in access order (an LRU list) and arm a single timer for the oldest entry's expiry.
 - esbuild-017 | Count during a scan you already do, and size the next table from it | If an earlier pass reads all the data anyway, have it count the items a later pass will store.
 - esbuild-018 | Keep one helper process alive and send it requests | Replace a process start per call with a long-lived process that takes framed requests.
+- faiss-031 | Keep per-item locks and work arrays between calls | An operation that allocates and initialises one lock per existing item makes each small append cost as much as the whole structure.
 - ffmpeg-051 | Split a search iteration into stages and recompute only the stage that depends on the search variable | A parameter search that reruns a whole analysis per trial usually repeats work that does not depend on the trial value. (also: libdeflate)
 - ffmpeg-054 | Record what the first pass found so later passes iterate only the survivors, in processing order | When several passes run over the same block and only some elements are relevant, have the first pass write the indices of relevant elements to a compact list.
 - ffmpeg-055 | Precompute per-row and per-column stepping tables before entering the kernels | Derive everything the inner loops need to know about geometry once per setup: per-line pointer bumps, per-output input offsets, bytes per pixel, the number of lines a pass needs.
@@ -40,7 +41,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-022 | Buffer samples per thread or core and digest them in batches | When folding one sample into a summary is expensive, append raw samples to a small local buffer.
 - folly-023 | Hold samples for the common divisor of all bucket widths | A multi-resolution time series only has to place a sample in the right bucket.
 - folly-025 | Return queue capacity in batches | In a bounded queue, let producers count what they add and consumers count what they remove.
-- folly-028 | Skip the restore step between tasks with the same context | When consecutive tasks need the same ambient state, change it only when the next task differs.
+- folly-028 | Skip the restore step between tasks with the same context | When consecutive tasks need the same ambient state, change it only when the next task differs. (also: oneTBB)
 - h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS, Netty, Envoy, memcached, FFmpeg, Seastar)
 - h2o-023 | Accumulate control-plane changes and reconcile them once | Do not issue a kernel call for every interest change or submission.
 - h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL)
@@ -108,6 +109,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-019 | Defer handlers to the end of the loop iteration so many triggers become one call | Instead of running a handler synchronously each time something small happens, mark the object and post one event; the loop runs it once after all of this iteration's input has been read.
 - nginx-020 | Carry progress across calls instead of restarting from the beginning | Remember where the last call stopped (scan offset, tail pointer, insertion position, already-built key) on the object itself, so repeated or re-entered operations continue in O(new work) rather than O(total). (also: PostgreSQL, memcached, Varnish, FFmpeg)
 - nginx-022 | Amortize cleanup: expire a few entries per operation, and only when space is needed | Instead of sweeping a table, remove one or two expired entries each time an entry is released or inserted, and run that cleanup only on the path that actually needs room.
+- onetbb-011 | Reclaim holes in place before deciding to grow | A queue whose middle entries can be taken early fills up with holes.
+- onetbb-012 | Split hash buckets on first access after the table has grown | When a power-of-two hash table doubles, only publish the new mask and mark the new buckets as "not split yet".
+- onetbb-013 | Fetch more after the second miss in a row | A first miss may be a single event, so fetch one unit.
 - opus-016 | Advance a combinatorial count row by its recurrence instead of recomputing each value | When a loop needs a family of counts f(n,k) whose parameters change by one per step, keep one row of values and step it forward or backward with the recurrence.
 - pebble-027 | Wait a little on purpose so more work can join the batch | When sync or flush requests arrive faster than a threshold, delay the next one by a small fixed interval so more requests arrive to share it.
 - pebble-029 | Batch updates per lock acquisition, with a bounded batch size | Instead of taking an exclusive lock for every small update, buffer the updates and apply them in groups under one acquisition.
@@ -145,7 +149,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later. (also: LuaJIT)
 - sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x, Folly, Tantivy)
 - sqlite-051 | Check rare conditions periodically, not on every step | Poll for interrupts, progress callbacks and rare error flags only at loop back-edges or every N units of work.
-- sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg, mold)
+- sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg, mold, Faiss)
 - sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy, Abseil)
 - tigerbeetle-033 | Make the batch the unit of the API, and fill it to the limit | Design every operation to take many items.
 - tigerbeetle-035 | Process whole blocks in tight loops, and emit only full blocks | Do not pull one value at a time through an iterator that can block on I/O mid-merge.

@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (239 techniques)
+# Lens: branching-fast-paths (240 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-045 | Stop a scan at a sentinel instead of checking every slot | Scanning a fixed-size array and testing each slot for "used" visits every slot even when only one or two are filled.
 - dolphin-047 | Test the common case first and let rare cases fall through | Checking for NaN on every float compare before the ordinary <, >, == tests puts the rare case on the hot path.
 - dolphin-072 | Fold several range checks into one mask test | When the address regions you need to catch are marked by specific high bits, one `TEST addr, MASK` plus one branch replaces a chain of compares and jumps.
-- dolphin-099 | Dispatch on CPU features once, outside the loop | Checking a capability flag inside a per-pixel or per-vertex loop adds a load and a branch to every iteration, and the branch can stop the compiler from keeping constants in registers. (also: SoundTouch, Highway, zlib-ng, libjpeg-turbo, LuaJIT)
+- dolphin-099 | Dispatch on CPU features once, outside the loop | Checking a capability flag inside a per-pixel or per-vertex loop adds a load and a branch to every iteration, and the branch can stop the compiler from keeping constants in registers. (also: SoundTouch, Highway, zlib-ng, libjpeg-turbo, LuaJIT, Faiss)
 - dolphin-118 | Guard an expensive slow path with cheap state tests | Leaving the fast path unconditionally "just in case" (for instance, to check for pending interrupts) costs the full exit every time.
 - dolphin-145 | Pair calls with returns so the CPU's return predictor works | CPUs predict `RET` targets with a hardware return-stack buffer, but only when every `RET` matches a `CALL`.
 - dolphin-148 | Store the result itself, not the flags derived from it | If several flags are cheap to derive from a value (zero, positive, negative), store the value lazily in a form where each flag test is a single instruction, rather than computing and packing flags with…
@@ -53,6 +53,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-290 | Guard expensive calls with the cheapest condition that makes them pointless | Before calling an eligibility check or bookkeeping hook, test the trivial condition under which its result can't matter.
 - duckstation-301 | Go branchless where the outcome is data-dependent and unpredictable | A saturation branch costs nothing when it's almost always taken one way, and about 15 cycles each time it mispredicts.
 - duckstation-312 | Early-out when an increment doesn't cross any threshold | The slow path in an accumulate-then-check routine is only needed when the new value crosses a boundary.
+- faiss-038 | Split a loop whose branch depends only on the index | If a loop body asks whether the index is in the first or the second half, the answer is known in advance.
 - ffmpeg-074 | Compute context indices with comparison sums and small transition tables instead of if-chains | Where code picks one of a few contexts or modes from thresholds or from counters of what was seen so far, compute the index as a sum of comparison results, or keep a small "node" state and step it through a…
 - ffmpeg-075 | Turn multi-way data-dependent kernels into conditional selects | Small kernels whose control flow depends on comparing data values (median of three, four-way sign cases, per-edge filter decisions) can be computed for all cases with compares that produce masks, then blended. (also: x264)
 - ffmpeg-078 | Use a conditional-select decoder where the bit is data, a branching one where the caller branches on it anyway | Provide two forms of the same primitive.
@@ -133,7 +134,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memchr-011 | Combine hit masks first, then extract a single position | To find the first position where any of several conditions holds, OR their bitmasks and count trailing zeros once.
 - memchr-012 | Choose the strategy once and store its function next to its data | When an object picks one of several algorithms at construction, store a function pointer together with an untagged union of the algorithm states.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.
-- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament)
+- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament, oneTBB)
 - mesen2-018 | Shape hot-loop control flow around the common case | Put the frequent case in the first branch, move rare code into a separate non-inlined function, and hoist calls that every branch makes.
 - mesen2-048 | Occupancy map to skip empty positions | If every output position has to search a small list of objects for one that covers it, mark the covered positions in a byte array once per row.
 - mesen2-054 | Answer "anything pending?" with a single mask test | If a status check loops over sources or calls a general query with a wildcard argument, store the state as bitmasks and test `active & ~disabled` directly.

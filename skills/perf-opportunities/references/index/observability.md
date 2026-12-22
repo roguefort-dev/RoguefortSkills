@@ -1,4 +1,4 @@
-# Lens: observability (178 techniques)
+# Lens: observability (179 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -24,7 +24,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-166 | Decouple progress reporting from state updates and rate-limit it | Update counters on every event, but render progress or emit statistics at a fixed low rate, and only when the displayed value changes.
 - duckdb-150 | Profile first, then attack the top line with the right counter | Before optimizing, measure where the cost actually goes, and choose the metric that matches the suspected bottleneck: CPU share per function, instructions retired, allocation count, lock-wait time, page… (also: curl, Netty, PostgreSQL, RocksDB)
 - duckdb-151 | Commit a reproducible benchmark with each optimization | Every performance change ships with a small, named benchmark that exercises exactly the targeted path, kept in the repository and re-run later. (also: NATS, Tokio, Netty)
-- duckdb-153 | Measure at runtime and adapt (explore / exploit) | Where the best choice depends on the data or the environment (predicate order, compression level, whether a filter pays off), time or count the alternatives while running, keep the winner, and keep exploring… (also: Highway)
+- duckdb-153 | Measure at runtime and adapt (explore / exploit) | Where the best choice depends on the data or the environment (predicate order, compression level, whether a filter pays off), time or count the alternatives while running, keep the winner, and keep exploring… (also: Highway, Faiss)
 - duckdb-154 | Keep instrumentation always available but free when off; expose engine decisions | Build profiler names, debug strings and loggers only when profiling or logging is enabled.
 - duckdb-155 | Prove fast paths equal the slow path | When a specialized or closed-form implementation replaces a general one, assert in debug builds that both give the same result, or test the replacement exhaustively over its parameter space.
 - envoy-161 | Create metric objects once per long-lived owner, and look them up before deriving | Build stats structs in the factory or cluster that outlives connections and pass references down; when a stat may already exist, probe the registry before running expensive derivation such as tag extraction.
@@ -42,6 +42,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-175 | Skip a periodic job while the previous run is still going | Guard expensive periodic tasks with an in-progress flag, drop overlapping runs, and count the drops.
 - envoy-176 | Benchmarks and memory budgets enforced in CI | Keep microbenchmarks next to hot code and assert memory per entity in tests, requiring each change that moves the number to record it.
 - envoy-177 | Expose allocator, contention and heap data at runtime | Make allocator statistics, lock contention and allocation profiles available from the running process, and measure memory pressure from bytes actually allocated rather than bytes mapped.
+- faiss-111 | Test that the fast path is really used | Optimised variants can be bypassed without any error: a wrong type alias, a missing registration or a missing compiler flag falls back to a slow version that gives the same results.
 - ffmpeg-299 | Keep logging and polling out of per-item paths | A log call, console poll or status check inside a loop that runs per macroblock or per frame costs far more than the work it accompanies.
 - ffmpeg-300 | Measure small kernels with serialized timestamps, outlier-aware statistics and a per-function test bench | Read the cycle counter with a serializing instruction so out-of-order execution cannot move the measured code outside the window; record the distribution, not just a mean; and keep a tool that runs every… (also: x264)
 - ffmpeg-301 | Make generators, exhaustive tests and logging cheap enough to run constantly | Treat build-time generators and exhaustive test sweeps as code to optimise: run enumeration across threads, reuse expensive fixtures across test cases, skip generating data a test does not inspect, take the…
@@ -126,7 +127,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-182 | Count the mechanism, not just the outcome | Expose low-level counters such as key comparisons, checksum computations, I/O counts and redundant inserts, so an optimization can be verified by the work it removes, independent of throughput noise.
 - rocksdb-183 | Build workload-specific, low-noise benchmarks and add a workload whenever a new trade-off appears | Keep a configurable benchmark harness covering the workloads that matter (fill, random and sequential read, scan while writing). (also: curl)
 - rocksdb-184 | Treat performance regressions as bugs: detect, bisect and fix at the root | Compare every release and refactor against a baseline. (also: zstd, DuckDB)
-- rocksdb-187 | Keep counters per thread or per core and sum them on read | Writes go to an uncontended per-thread or per-core slot, and readers fold over all slots. (also: H2O, Folly)
+- rocksdb-187 | Keep counters per thread or per core and sum them on read | Writes go to an uncontended per-thread or per-core slot, and readers fold over all slots. (also: H2O, Folly, oneTBB)
 - rocksdb-188 | Collect expensive statistics in the background, tolerate staleness, and never under the main lock | Metrics that need a scan (cache contents, memory usage) should be computed periodically or on a budget and served stale.
 - rocksdb-189 | Keep test and debug instrumentation cheap enough that tests stay representative | Test hooks, sync points and debug assertions on hot paths must cost almost nothing when inactive.
 - rocksdb-190 | Revisit defaults with measurements: defaults are performance features | Most users never change defaults, so periodically re-benchmark them against current hardware and workloads, and promote options proven in production.

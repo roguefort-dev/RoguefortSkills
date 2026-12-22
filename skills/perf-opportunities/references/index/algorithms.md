@@ -1,4 +1,4 @@
-# Lens: algorithms (795 techniques)
+# Lens: algorithms (819 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -161,6 +161,24 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - esbuild-006 | Drop the sort when the traversal order is already deterministic | If items come from walking a graph in a fixed way from fixed roots, their order is stable from run to run.
 - esbuild-009 | Process everything uniformly, then subtract the exceptions | For a total or histogram that should leave out some parts, scan the entire input with a simple loop, then subtract the parts that do not count.
 - esbuild-010 | Assign reusable slots by nesting depth, then count per slot | Items in sibling scopes never coexist, so they can share numbers.
+- faiss-001 | Add a matrix-vector path for a batch of one | A general matrix product packs its inputs into a friendly layout, and that cost is spread over many right-hand sides.
+- faiss-003 | Accept any split point in a range when partitioning | If a buffer must shrink to roughly k items, do not insist on exactly k.
+- faiss-004 | Select approximate top items in parallel lanes, then merge | When a small loss is acceptable, split the input into interleaved buckets, one per lane, and keep only the best N of each bucket.
+- faiss-006 | Replace the heap by counters when distances are small integers | If scores can only take a small number of integer values, keep one list per value, each limited to k entries.
+- faiss-008 | Stop a distance computation early with a bound on what is left | Split vectors into a few levels and store the norm of the remaining part at each level.
+- faiss-009 | Abandon a candidate when a random projection makes it very unlikely | Apply a random rotation to all vectors once.
+- faiss-010 | Stop an iterative optimiser when the objective stops moving | A fixed iteration count wastes work on inputs that converge early.
+- faiss-012 | Build a large partition in two levels with sizes in proportion | Finding C clusters directly costs about n times C distance computations per iteration.
+- faiss-013 | Update the minimum with the newest centre only | Greedy selection methods need the distance of each item to its nearest chosen centre.
+- faiss-014 | Use sorted order and prefix sums for one-dimensional clustering | In one dimension, optimal clusters are contiguous ranges of the sorted values.
+- faiss-015 | Compute the change of a move, not the whole objective | In local search or annealing over permutations, a swap touches only the terms that involve the two swapped elements.
+- faiss-016 | Turn all-pairs distances into a matrix product plus norms | The squared distance equals the two squared norms minus twice the dot product.
+- faiss-017 | Split a formula by what each part depends on | Expand a score into terms that depend only on the query, only on stored data, or on both.
+- faiss-018 | Skip pairs that were already compared in an earlier round | Iterative refinement often compares the same pairs again.
+- faiss-019 | Process distinct items and attach copies to a representative | Real data often contains exact duplicates.
+- faiss-020 | Repeat only the items that failed the last check | If a repair loop alternates between testing a sample and fixing problems, do not test the entire sample again in each round.
+- faiss-021 | Choose between a mark array and a hash set by universe size | A mark array is fastest while it fits in cache.
+- faiss-022 | Sort small keys by parallel counting and in-place cycles | For keys in a limited range, count per thread, combine the counts into start positions and write each item to its place.
 - ffmpeg-001 | Evaluate polynomial predictors and ramps incrementally | A fixed polynomial predictor of order k equals k nested first differences, and a linear ramp across a row is one addition per step. (also: dav1d)
 - ffmpeg-002 | Compute a parameter in closed form rather than trying every candidate | When an encoder picks a parameter by evaluating the cost of each possible value, look for an estimate derived from a statistic already at hand (a sum, a mean) that lands on or next to the optimum.
 - ffmpeg-005 | Use a heap when you repeatedly extract the smallest and insert a new element | Building Huffman code lengths needs the two smallest weights again and again.
@@ -222,7 +240,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-001 | Count displaced keys per bucket instead of leaving tombstones | In an open-addressed table, keep in each bucket group a small saturating count of the keys that wanted it but were placed further along.
 - folly-002 | Skip the duplicate check when the caller already knows the key is new | Offer an insert variant for callers that have proved the key absent, such as when copying a table or right after a failed lookup. (also: hashbrown)
 - folly-003 | Remember the lowest and highest non-empty shard | A sharded container spends most of its iteration and teardown time on shards that were never used.
-- folly-004 | Move a hole through the heap instead of swapping | When replacing a heap's root, hold the new element aside, move the better child up into the hole at each level, and write the element once at the end.
+- folly-004 | Move a hole through the heap instead of swapping | When replacing a heap's root, hold the new element aside, move the better child up into the hole at each level, and write the element once at the end. (also: Faiss)
 - folly-006 | Merge sorted runs into the consumer instead of a temporary array | When a merged sequence is consumed once in order, feed each element straight from the merge to the consumer. (also: Tantivy)
 - folly-007 | Repair nearly sorted output while writing it | If a process emits values that are sorted except for rare small inversions, insert each value into place as it is written.
 - folly-008 | Use a digest that is precise in the tails and coarse in the middle | Represent a distribution by weighted centroids whose allowed weight shrinks near quantiles 0 and 1.
@@ -385,7 +403,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memchr-007 | Use the algorithm with the cheapest set-up when the input is tiny | Choose by input size before building anything. (also: libdeflate, fmt)
 - memchr-008 | Compare windows by a rolling hash whose base is two | Keep a hash of the current window and update it as the window moves: remove the outgoing element, double, add the incoming one.
 - memchr-009 | Run a pattern automaton as bits in one integer | Give every pattern position one bit. A 256-entry table holds, for each byte, the positions where it does not fit. Each text byte then updates all partial matches at once with one OR and one shift.
-- mesen2-025 | Hash map lookup behind a coarse bitmap filter | A linear scan of a rule list on every memory access grows with the number of rules.
+- mesen2-025 | Hash map lookup behind a coarse bitmap filter | A linear scan of a rule list on every memory access grows with the number of rules. (also: Faiss)
 - mesen2-026 | Mark consumed items instead of sorting | If items are later matched by key rather than taken in order, sorting them up front is wasted work.
 - mesen2-040 | Cache a failed prefix in incremental search | In search-as-you-type, if the query "abc" had no match, then no extension of "abc" can match either.
 - mesen2-082 | Hand-written span tokenizer instead of backtracking regexes | For a simple `key=value,key=value` format, regexes full of optional `.*` groups backtrack and allocate a `Match` and a string for every group. (also: curl, Envoy)
@@ -487,6 +505,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-015 | Use the order you already maintain to stop scanning early | If a queue or list is ordered by the key you are matching, scan from the matching end and break as soon as you pass the range, or on the first match when matches are unique.
 - nginx-016 | Rate-limit per key in constant memory with a salted, periodically reset bitmap | When you only need "have I seen this key recently, roughly", hash the key with k salted hashes into a fixed bitmap, decline when all k bits are already set, and clear the bitmap and re-salt every interval.
 - nginx-017 | Find an unknown limit by doubling until failure, then binary search | When probing for the largest value that works and each probe is expensive, grow exponentially until the first failure, then bisect between the last success and the failure. (also: FFmpeg)
+- onetbb-001 | Do the extra prefix-sum pass only for parts that ran early | A parallel prefix sum normally reads all data twice: once for block sums, once for final values.
+- onetbb-002 | Serve heap pops from freshly pushed items before sorting them in | When a heap receives operations in batches, append new items behind the heap without ordering them.
+- onetbb-003 | Keep all hash nodes in one list sorted by reversed hash bits | Put every element in a single sorted linked list, ordered by the bit-reversed hash.
+- onetbb-004 | Partition an array in parallel by pairing mirrored chunks | Cut the front half into chunks and pair each with the chunk at the mirrored position in the back half.
+- onetbb-006 | Test for already sorted input, and stop at the first proof against it | Before a parallel sort, check whether the input is already sorted.
+- onetbb-007 | Match returns with requests inside one batch | When a combined batch of cache operations holds both returned blocks and requests, hand the returned blocks directly to the requests.
 - opus-001 | Peel small problem sizes into closed-form special cases | When a general table-driven or iterative routine has a simple low-degree formula for the smallest sizes, dispatch those sizes to dedicated code.
 - opus-002 | Choose the enumeration order that indexes data in its natural form | For a combinatorial codebook, pick an enumeration whose rank can be computed directly from the vector as stored, so encode and decode skip conversion to and from an intermediate representation such as sorted…
 - opus-003 | Prune candidates that cannot win and shrink the survivor count | In a greedy or beam search, skip candidate moves that point away from the target while many steps remain, and cut the number of survivors carried to an expensive second stage when the first stage is accurate…
@@ -519,7 +543,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-003 | Share unchanged structure between versions (copy-on-write, persistent trees) | When you build a new version of a large collection from a small edit, reuse the parts that did not change and copy only the modified path.
 - pebble-006 | Normalize overlapping intervals into a sorted, disjoint array | Turn a set of overlapping ranges into non-overlapping fragments sorted by start, computed once.
 - pebble-007 | Pack overlapping items into non-overlapping layers (interval layering), built by line sweep | When many sorted runs overlap, assign them to the fewest possible "layers" in which runs do not overlap.
-- pebble-008 | Binary-search sorted metadata and return sub-slices instead of scanning | When a list is sorted and its entries do not overlap, find the matching range with two binary searches and return a view (sub-slice) of the original.
+- pebble-008 | Binary-search sorted metadata and return sub-slices instead of scanning | When a list is sorted and its entries do not overlap, find the matching range with two binary searches and return a view (sub-slice) of the original. (also: Faiss)
 - pebble-009 | Pick the hash table design for the real table size; re-measure as designs improve | General-purpose maps leave speed on the table.
 - pebble-010 | Design the ordered in-memory index for its workload: arena offsets, truncated towers, single-writer variant | An ordered in-memory index should store nodes contiguously and link them by small integer offsets.
 - pebble-011 | Track many thresholds with a min-heap "frontier" instead of checking each one per item | When many observers each need a callback once a sorted stream passes their key, keep their thresholds in a min-heap.
@@ -574,7 +598,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-008 | Apply a sort permutation in place by following already moved slots | Given, for each final position, the index its element came from, reorder the array with swaps only.
 - rayon-009 | Merge two sorted runs in parallel by cutting the longer one in half | Take the middle element of the longer run and find its place in the shorter run by binary search.
 - rayon-010 | Detect runs that are already in order and leave them alone | Before merging two neighbouring sorted runs, compare the last element of the left with the first of the right. (also: Tantivy)
-- rayon-011 | Split off all keys equal to the pivot when the pivot repeats | In a quicksort recursion, remember the pivot just left of the current range.
+- rayon-011 | Split off all keys equal to the pivot when the pivot repeats | In a quicksort recursion, remember the pivot just left of the current range. (also: oneTBB)
 - rayon-013 | Try a few cheap repairs before redoing the whole job | If signs suggest that the data is almost in the wanted state, scan for violations and fix up to a small fixed number of them locally.
 - rayon-014 | Share the best result so far and prune every branch against it | In a parallel exhaustive search, keep the cost of the best complete solution in one shared variable.
 - re2-001 | Evaluate one representative per equivalence class and share the answer | When a loop runs over a whole domain but the function only depends on the class of each element, compute once per class.
@@ -714,7 +738,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery. (also: CRoaring)
 - sqlite-006 | Return what you already computed; never recompute it downstream | If a callee already knows a value the caller needs next (a length, a size, a classification, a seek result, an end-of-data state), return it. (also: curl, simdutf)
 - sqlite-007 | Sort with buffered runs and a k-way merge, not by inserting into a tree | Buffer records in memory, sort them in bulk, spill sorted runs sequentially when memory fills, and merge the runs with a tournament tree. (also: PostgreSQL)
-- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB)
+- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB, Faiss)
 - sqlite-009 | Drive recursive and best-first evaluation from a work queue | Evaluate fixpoints breadth-first from one FIFO queue instead of copying "current" and "next" tables each round.
 - sqlite-010 | Edit in place with the minimum movement | When a structure changes a little, change only that part.
 - sqlite-011 | Shape linked structures for the dominant operations | Keep data only on leaves so interior nodes have high fanout.
@@ -729,7 +753,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-006 | Combine dense sorted streams through small bitmap windows | Process the id space in windows of a few thousand ids.
 - tantivy-008 | Abandon a candidate when the remaining parts cannot save it | If a score is a sum of parts that become available one by one, precompute the sum of upper bounds of all later parts.
 - tantivy-009 | Invert the loops: let each source mark a bitmap | To find the rows that appear in at least one of many sources, do not ask every source about every row.
-- tantivy-010 | Keep the top K in a buffer of 2K and cut it at the median | Append candidates to a buffer of twice the wanted size.
+- tantivy-010 | Keep the top K in a buffer of 2K and cut it at the median | Append candidates to a buffer of twice the wanted size. (also: Faiss)
 - tantivy-013 | Fuse a small nested grouping into one flat grid | If items are grouped by A and then by B, and the product of both ranges is small, count into a flat array indexed by a times width plus b in a single pass.
 - tantivy-015 | Search a prefix-compressed list without rebuilding the keys | In a sorted list where each key stores the length of the prefix it shares with its predecessor plus a suffix, a search needs only one number: how many bytes of the target are matched so far.
 - tantivy-016 | Test whether a pattern can match anything between two block keys | A sparse index knows the last key of each block, so all keys of a block lie in a known interval.
@@ -766,7 +790,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - wgn-001 | Hash integer lattice points with a permutation polynomial instead of a lookup table | A quadratic (a*x + b)*x modulo a suitable m visits every residue once, so it acts as a shuffled table that needs no storage.
 - wgn-002 | Search fewer neighbour cells and limit the jitter so errors become rare | Nearest-point searches on a jittered grid normally visit a full 3x3 or 3x3x3 block.
 - wgn-003 | Return the analytic derivative with the value instead of sampling again | If a function is a sum of polynomial weights times linear terms, its gradient uses the same weights, offsets and directions.
-- x264-001 | Reject candidates with a lower bound built from precomputed block sums | The sum of absolute differences between two blocks can never be smaller than the absolute difference of their sums.
+- x264-001 | Reject candidates with a lower bound built from precomputed block sums | The sum of absolute differences between two blocks can never be smaller than the absolute difference of their sums. (also: Faiss)
 - x264-002 | Rotate a search pattern so that each step tests only new points | When an iterative pattern search moves to the best neighbour, part of the next pattern overlaps the previous one.
 - x264-005 | Add the unavoidable cost before the search so limits trip sooner | If an option carries a fixed cost, start its running total with that cost instead of adding it at the end.
 - x264-006 | After the first half, stop if a cheap estimate says the whole will lose | A split choice is only useful if all its parts together beat the best alternative.

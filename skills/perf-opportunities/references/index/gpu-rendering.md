@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (264 techniques)
+# Lens: gpu-rendering (266 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -76,6 +76,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-330 | Change presentation mode per present instead of recreating the swap chain | Recreating a swap chain to toggle vsync is expensive and causes hitches, so with blocking vsync people skip presents instead.
 - duckstation-343 | Accumulate draws into persistently mapped buffers and flush only on state change | Write vertices straight into a mapped stream buffer through a cursor pointer.
 - duckstation-344 | Page-indexed texture cache with content-hash reuse and intrusive lists | Index cached textures by the fixed-size pages of source memory they cover, so a write invalidates only the sources on the touched pages.
+- faiss-101 | Tile a job so that data larger than device memory still fits | If neither input fits into device memory together with its results, cut both into tiles.
+- faiss-102 | Use contiguous access order for each hardware thread | On a GPU, threads of a group should read neighbouring addresses together, while each CPU thread should read a contiguous range.
 - ffmpeg-244 | Keep frames in device memory across stages; map or import them instead of downloading and re-uploading | Carry a frames-context handle along the pipeline so each stage can operate on the same surfaces, derive a compatible context when two APIs share a device, and when host access is unavoidable, map the memory…
 - ffmpeg-245 | Submit transfers asynchronously and rotate over every available command queue | Give uploads their own execution context, submit without waiting, track completion with per-image synchronisation objects, and distribute submissions round-robin across all queues the device exposes for that…
 - ffmpeg-246 | Size device surface pools from the real pipeline depth and keep surfaces registered between uses | Hardware codecs work from a fixed set of surfaces.

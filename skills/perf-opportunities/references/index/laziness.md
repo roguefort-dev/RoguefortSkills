@@ -1,4 +1,4 @@
-# Lens: laziness (421 techniques)
+# Lens: laziness (427 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -66,7 +66,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-050 | Skip work whose result cannot change the output | Detect computations that are ignored or redundant (no-op updates, checks already done, reorders whose effect is never observed, re-renders of identical output), and choose a cheaper equivalent semantics when… (also: Seastar)
 - duckdb-051 | Skip pipeline phases whose output will not be used | Requests that only need metadata (describe, bind-only), objects that already exist, and re-executions of prepared plans should bypass the planning, binding or optimization phases they cannot benefit from.
 - duckdb-052 | Keep summary flags so one check stands for many items | Track per-block facts such as "nothing deleted here" or "all rows written by the same transaction".
-- duckdb-053 | Bound exploratory work: sample by block, and draw only what you need | Detection, inference and sampling should look at a bounded amount of input.
+- duckdb-053 | Bound exploratory work: sample by block, and draw only what you need | Detection, inference and sampling should look at a bounded amount of input. (also: Faiss)
 - duckdb-054 | Hand out results that materialize on access | When converting results into a host language is expensive, return a proxy that wraps the native buffers and converts each value only when it is read.
 - duckstation-006 | Track a dirty rectangle instead of invalidating everything | When a cached copy of a large 2D resource goes stale, record the bounding box of what was written.
 - duckstation-018 | Revalidate cached artefacts by content before throwing them away | A write to an area marked as cached does not always change the data.
@@ -90,6 +90,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-024 | Materialize per-thread replicas only for entities that see traffic | When every worker keeps its own copy of every configured entity, cost grows as entities × workers.
 - envoy-028 | Avoid redundant validation and transformation | Transform or validate once, where the data is produced or first built, not again at every consumer.
 - envoy-029 | Draw randomness or hashes only when the outcome depends on them | If a percentage check is 0% or 100%, the answer is fixed, so don't draw a random number.
+- faiss-025 | Enumerate the smallest sums in order and sort only what is reached | To find the k smallest sums that take one term from each of several lists, start from the sum of all minima.
+- faiss-027 | Compute pairwise values when asked instead of filling the matrix | An algorithm with early exits may use only a small part of a pairwise matrix.
+- faiss-028 | Do not rebuild derived tables that the user may not need | Precomputed tables that are derived from stored data can take longer to build than the file takes to read.
 - ffmpeg-034 | Collect optional information lazily and retry expensive probes only when the input has doubled | Do not scan ahead at open time for information that is optional; record it when it naturally appears. (also: LZ4)
 - ffmpeg-035 | Offer explicit modes that trade exactness, resolution or binary size for speed | Some users need throughput more than bit-exact or full-resolution output.
 - ffmpeg-036 | Gather only the context this item's type will read | Instead of one routine that eagerly fills every neighbour cache for every item, branch on the item type first and load just the fields that type consumes; defer derived values until the path that needs them…
@@ -257,6 +260,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-031 | Stop repeating an expensive reaction to a failure that persists | When a resource is broken (disk full, cache zone full), remember when it failed, skip attempts for a while, and log the failure at most once per interval.
 - nginx-032 | Do not recompute what another layer already computes | If a library or hardware offload already produces a value (a checksum, framing), use its result instead of computing it again in your wrapper. (also: LZ4)
 - nginx-033 | Overwrite an existing entry instead of tombstoning it and appending a new one | When replacing a value in a list or table, reuse the existing slot rather than marking the old one dead and pushing a new element.
+- onetbb-008 | Create a second accumulator only if the halves really overlap | In a divide-and-conquer reduction the right half needs its own accumulator only while the left half is still running.
+- onetbb-009 | Grow a lock-free lookup table by chaining a larger one in front | For a table that only gains entries, do not rehash.
+- onetbb-010 | Keep granted resources until somebody else asks for them | When a client stops using its share of a limited resource, only mark the grant as inactive if nobody else is waiting.
 - opus-011 | Do not clear buffer regions that no consumer reads | Remove zeroing of array regions that nothing reads, write the payload first and pad only the bytes actually left over, and let the routine that processes the active range zero the inactive part itself instead…
 - opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp, libjpeg-turbo)
 - opus-013 | Recompute derived values only for entries that changed | When a pass conditionally modifies some entries of an array, refresh their derived values inside the modifying branch instead of recomputing every entry afterwards, and delete per-element conversions that a…
@@ -317,7 +323,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-280 | Compile or skip operations that have no observable effect | An operation the emulator gives no effect still costs a slow fallback if the fast path doesn't recognize it.
 - re2-033 | Build a huge transition table one visited edge at a time | When a state machine could have exponentially many states but any one input visits few of them, start with an empty table and compute an edge the first time it is followed.
 - re2-036 | Drop laziness for facts that are cheap or always needed | A lazy field costs a guard and a check at every access.
-- redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown, HAProxy, Varnish, ripgrep, Folly, Jolt Physics, Box2D, PPSSPP, fmt)
+- redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown, HAProxy, Varnish, ripgrep, Folly, Jolt Physics, Box2D, PPSSPP, fmt, Faiss)
 - redis-039 | Skip work that nobody observes and updates that change nothing | Do not produce output nobody will read. Do not fire invalidations, log writes or durability work for operations that did not change state. Detect identity updates (same value, same owner, empty input) and do…
 - redis-040 | Operate on the native encoding; never decode just to re-encode or compare | If a value is stored compactly (as an integer, or in a packed array), consumers should handle that form directly: compare integers as integers, write them to disk as integers, hash them from a stack buffer. (also: simdjson)
 - redis-041 | Stream results straight to the output; skip intermediate collections | "Collect into a temp list or dict, then iterate it to emit" doubles the passes and allocates per element. (also: Netty)

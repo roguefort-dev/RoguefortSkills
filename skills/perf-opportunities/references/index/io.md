@@ -1,4 +1,4 @@
-# Lens: io (320 techniques)
+# Lens: io (324 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -88,6 +88,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-140 | Take cached timestamps at the right point in the loop | If the event loop caches an approximate "now", refresh it after the poll returns and before events are dispatched, and stamp received packets after the read completes.
 - envoy-141 | Bypass the network stack for same-host hops | For TCP between processes on the same host, redirect payloads socket-to-socket in the kernel with eBPF instead of traversing the full TCP/IP stack twice, with transparent fallback for anything ineligible.
 - esbuild-068 | Send large payloads through a temporary file and small ones through the pipe | Choose the transport by size. Below a measured threshold send data inline; above it write a temporary file and send only the path. Fall back to the pipe if the file cannot be written.
+- faiss-095 | Let a container either own its memory or view a mapped file | Give array members a type that either owns a buffer or refers to external memory.
+- faiss-096 | Keep a small filter in memory and full records on disk | If the data exceeds memory, keep a compact code per record in RAM that yields a lower bound.
+- faiss-097 | Wait for a completion instead of polling | In an asynchronous I/O loop, poll without waiting only while other useful work exists.
+- faiss-099 | Copy through a pooled ring of pinned buffers | Direct transfers from ordinary memory make the driver stage the data itself or pin the caller's pages for each copy.
 - ffmpeg-231 | Remember what seeking has already discovered, and order reads to avoid seeks | Every timestamp/position pair found while scanning is a reusable index entry.
 - ffmpeg-233 | Shape I/O calls to what the underlying device makes cheap | Use large transfer units for bulk copies, satisfy short forward seeks by reading and discarding rather than issuing a real seek, and keep a local spool of data from sources that cannot seek backwards.
 - ffmpeg-235 | Retain or refetch a window behind the read position so short backward seeks stay in memory | Readers that parse indexes or trailers seek backward by small amounts repeatedly.
@@ -175,7 +179,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-025 | Map files copy-on-write instead of reading and copying them | A private copy-on-write mapping loads pages on demand and copies only the pages that get modified, so a large file is never duplicated in full.
 - mgba-055 | Stream into a looping output buffer instead of one-shot submissions | Set up one long-lived circular hardware or OS buffer and write into it.
 - mgba-064 | Don't probe children eagerly to decorate a listing | Evaluate subdirectories on demand. Opening everything up front to decide what to display multiplies I/O, which hurts on slow storage.
-- mgba-095 | Use futex-style locks: atomics on the fast path, kernel only on contention | Lock primitives that always make a system call charge kernel-entry cost on every uncontended lock and unlock. (also: Filament)
+- mgba-095 | Use futex-style locks: atomics on the fast path, kernel only on contention | Lock primitives that always make a system call charge kernel-entry cost on every uncontended lock and unlock. (also: Filament, oneTBB)
 - mgba-167 | Pace on the real hardware signal, with minimal spin slack | Block on the actual event (vsync interrupt, fence, completion) rather than polling a clock against an estimate.
 - mgba-194 | Use positional I/O instead of seek, write, seek back | Writing at an offset with `lseek`/`write`/`lseek` costs three or four syscalls and races on the shared file cursor. (also: Aeron)
 - mgba-196 | Wait on event sources with a timeout instead of blocking | A loop that serves several sources should never park indefinitely in one blocking read.
@@ -220,7 +224,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-159 | Treat each remote request as expensive: open once, coalesce reads, never serialize them | With object storage, separate the "open" metadata lookup from reads so it is paid once.
 - pebble-162 | Count buffered, not-yet-written data when deciding where to cut output files | A rolling writer that decides when to start a new file should include the blocks it is still buffering (index, value and range-deletion blocks) in its size estimate.
 - pebble-163 | Keep hot and cold copies side by side, and summarize data by age with compact sketches | For tiered storage, record both the hot and the cold location of a value, so reads use the fast copy while the slow copy is retained.
-- postgresql-177 | Look ahead and keep many I/Os in flight | If you know which blocks come next, request them before you need them, either as a hint to the OS or as real asynchronous reads.
+- postgresql-177 | Look ahead and keep many I/Os in flight | If you know which blocks come next, request them before you need them, either as a hint to the OS or as real asynchronous reads. (also: Faiss)
 - postgresql-181 | Make cache replacement cheap and contention-free (clock sweep) | Approximate LRU with a per-entry saturating usage counter and a rotating clock hand, so a cache hit only bumps a counter and never touches a shared list.
 - postgresql-183 | Cache kernel answers and remove redundant syscalls | Treat every syscall on a hot path as expensive. (also: curl, Seastar, Dolphin, PCSX2)
 - postgresql-187 | Keep the pin when the next access hits the same page | When consecutive accesses are likely to land on the same buffer, compare and keep the reference instead of releasing and re-acquiring it.

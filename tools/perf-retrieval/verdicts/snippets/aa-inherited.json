@@ -1714,5 +1714,9 @@
  "varnish-100": {
   "before": "for i in 0..count:\n    assert(index_is_valid(item[i]))         # active in every build with assertions\n    process(item[i])\nassert(whole_structure_is_consistent())",
   "after": "# build option VALIDATE: off by default, on in a test configuration\nfor i in 0..count:\n    validate(index_is_valid(item[i]))       # compiled only with VALIDATE\n    process(item[i])\nif VALIDATE: check_whole_structure()\nassert(count <= capacity)                   # cheap, stays in assertion builds"
+ },
+ "haproxy-142": {
+  "before": "fn create_group(node, count):\n  group = allocate(count)\n  initialise(group)              // pages land on the caller's node\n  group.bind_workers_to(node)\n  return group",
+  "after": "fn create_group(node, count):\n  previous = current_affinity()\n  bind_this_thread(node)         // first, so that new pages land on node\n  group = allocate(count)\n  initialise(group)\n  bind_this_thread(previous)\n  group.bind_workers_to(node)\n  return group"
  }
 }

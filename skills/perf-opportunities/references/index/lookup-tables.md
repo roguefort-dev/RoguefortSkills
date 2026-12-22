@@ -1,4 +1,4 @@
-# Lens: lookup-tables (141 techniques)
+# Lens: lookup-tables (145 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -31,6 +31,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-279 | Put per-opcode metadata next to the handler pointer in a constexpr table | If every handler starts by checking "do I have enough input yet?" against a per-opcode constant, store that constant in the dispatch table beside the function pointer.
 - duckstation-339 | Two-level page tables of function pointers for address-keyed dispatch | Look up "what code runs at address X" or "which handler serves address X" with a two-level table: top bits select a table, low bits select a slot.
 - esbuild-028 | Find near matches by indexing every word with one character removed | To suggest a correction for a one-character mistake, store each valid word under all its forms with one character deleted.
+- faiss-035 | Shrink lookup tables until one table fits in a vector register | When a loop sums table lookups over many records, cut the digit size so each table has 16 entries of one byte.
+- faiss-036 | Look up the low and high bytes separately and recombine per segment | When 8-bit table entries are too coarse, store 16-bit entries as two byte tables.
+- faiss-037 | Build a table of subset sums from smaller subsets | A 16-entry table holding the sum of every subset of four values does not need a loop over the bits of each index.
 - ffmpeg-067 | Precompute the encoder's symbol-to-code mapping, escapes and trailing bits included | On the encoding side, index a table by the symbol tuple (run, level, last) and get back the finished bit pattern and its length, including sign or offset bits and any escape form. (also: libdeflate)
 - ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264, libjpeg-turbo)
 - ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
@@ -96,6 +99,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-181 | Encode rarely-changing state as a bitmask; answer hot queries with mask & table[phase] | When a costly predicate depends on state that changes rarely, decode that state into a bitmask once per change.
 - mgba-183 | Advance bit-serial recurrences k bits at a time with a 2^k table | An LFSR, a CRC or a bitstream decoder stepped one bit at a time forms a long dependency chain.
 - mimalloc-020 | Index small keys directly to the object, not to the bucket | For the small range that makes up most requests, keep a table from key to the current target object.
+- onetbb-016 | Prove that a pointer is yours with a back-reference table | Store in each block header a small index into a table whose entry points back to that header.
 - opus-020 | Precompute a bounded two-parameter recurrence into a constant table | When an algorithm repeatedly needs entries of a recurrence over two small bounded integers, compute the whole reachable triangle once, offline or at first use, and index it directly instead of regenerating…
 - opus-022 | Index a lookup cache on geometrically spaced levels instead of every integer | When callers can accept a coarser set of input values, restrict inputs to logarithmically spaced levels, cache only those, and map level index to value with a cheap formula.
 - opus-023 | Exploit symmetry to halve trig and odd-function lookup tables | Store only a quarter-wave cosine table and read sines from mirrored indices, apply a small fixed phase offset as a cheap separate rotation, and for odd functions such as tanh store only the non-negative half… (also: KFR)

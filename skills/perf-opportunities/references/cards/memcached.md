@@ -147,12 +147,12 @@ Watch out: in-place mutation APIs make aliasing visible. Document whether return
 Seen in memcached: 742125f69e 2023-01-09 Modified requests are rebuilt with a few C string copies, "faster with less lua + fewer allocations". • 3304459c09 2024-03-06 `flag_add/set/replace/del` edit the request buffer directly, in contrast to `req:flag_add("F" .. token)`, which "would create a new string to be GC'd". • e6970b9f80 2024-07-25 `r:token_int()` returns a token as a Lua integer.
 
 ### memcached-045 — Choose when to carve a fresh page: lazy bump pointer or one-time pre-split
-Lens: allocation · Source: memcached
+Lens: allocation · Source: memcached · Also: oneTBB
 Principle: A new page can be handed out lazily from a bump pointer, or split into free-list entries once when it arrives. Lazy carving avoids touching memory early. Pre-splitting leaves the allocation fast path a single free-list pop.
 Why it is faster: Bump allocation doesn't pre-touch the page (RSS grows only with use) and needs no free-list storage for untouched chunks, but every allocation carries an extra branch and state. Pre-splitting moves that work to a rare event, the arrival of a page, which shortens the hot path. memcached chose the first when free-list storage was a separate array, and the second once the free list became intrusive and branches mattered more.
 Applies elsewhere: Native / systems: bump arenas in compilers (lazy), or NIC buffer pools sliced from hugepages at startup (pre-split). • Embedded: pre-split pools at boot so runtime allocation is deterministic. • Data / databases: lazily initialised extents versus pre-formatted free-page lists.
-Watch out: pre-splitting touches every chunk, which faults in the whole page and defeats lazy commit on huge arenas.
-Seen in memcached: 66b288105d 2003-06-19 "don't chunk new pages up onto the freelist. instead, allocate off the end of the last page": `end_page_ptr` and `end_page_free`. Follow-up fix in e38c74c9a2. • 845a4fe1c4 2012-07-14 `split_slab_page_into_freelist`. 423b9fd4b5 removed `end_page_ptr` and the third branch in `do_slabs_alloc`: "Cuts the memory assignment hotpath a tiny bit".
+Watch out: pre-splitting touches every chunk, which faults in the whole page and defeats lazy commit on huge arenas. When all objects of a block are back, reset the pointer, so that later allocations get sequential addresses again.
+Seen in memcached: 66b288105d 2003-06-19 "don't chunk new pages up onto the freelist. instead, allocate off the end of the last page": `end_page_ptr` and `end_page_free`. Follow-up fix in e38c74c9a2. • 845a4fe1c4 2012-07-14 `split_slab_page_into_freelist`. 423b9fd4b5 removed `end_page_ptr` and the third branch in `do_slabs_alloc`: "Cuts the memory assignment hotpath a tiny bit". • Also seen in oneTBB (onetbb-030): 51c0b2f7 2020-09-25 Source import. src/tbbmalloc/frontend.cpp: allocateFromFreeList is tried first, then allocateFromBumpPtr; restoreBumpPtr runs when the last object of a slab is freed.
 
 ### memcached-047 — Allocate a large object piece by piece as data arrives, and fit the last piece
 Lens: allocation · Source: memcached

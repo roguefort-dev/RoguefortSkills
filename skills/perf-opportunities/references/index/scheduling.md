@@ -1,4 +1,4 @@
-# Lens: scheduling (175 techniques)
+# Lens: scheduling (188 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -31,6 +31,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-128 | Hand over state across restarts, transferring only what is durable and used | For zero-downtime restarts, have the new process take listening sockets and needed state from the old one.
 - esbuild-062 | Test for trivial work before starting a task | If a cheap check on the caller's side can show that a work item will do nothing, skip it there.
 - esbuild-063 | Poll a random slice each tick and always re-check recent changes | To watch many items by polling, shuffle them and check a fixed fraction each tick, so that a full cycle takes a bounded time.
+- faiss-088 | Pass the remaining work budget into the loop that spends it | If a request may scan at most N items, do not check the limit only between batches.
+- faiss-089 | Switch algorithms on total work, not on one dimension | A rule such as "use the heavy method from 20 items" ignores how large each item is.
+- faiss-090 | Split work along the axis that has enough items | A loop over queries cannot use many threads when there are only a few queries.
+- faiss-091 | Replace a barrier per block by one long parallel region | If a loop runs over many blocks and starts a parallel region in each, invert the nesting.
+- faiss-092 | Look for serial steps between parallel ones | After the main computation has been parallelised, the remaining serial steps set the limit.
+- faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each.
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does.
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer.
@@ -117,15 +123,22 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-021 | Schedule a per-key serial runner only on the empty-to-non-empty transition | For ordered execution per key (per connection, per entity), give each key a queue. (also: Folly)
 - netty-022 | Size and choose event-loop threads from measurement, and let them scale | Pick the number of I/O threads by measuring, not by assumption.
 - netty-023 | Detect a spinning poller and rebuild it | If the blocking wait keeps returning immediately with nothing to do, the poller is broken (a JDK epoll bug, or an error storm).
+- onetbb-057 | Offer a task in two queues and settle ownership with one swap | A task may have a preferred worker, yet must not wait for it.
+- onetbb-058 | Remember which worker ran each chunk and send it there again | When the same loop runs many times over the same data, record who executed each chunk and use that record as the placement hint for the next run.
+- onetbb-060 | Split a range in proportion to the workers on each side | Halving a range gives a power-of-two number of pieces, which is uneven when the number of workers is not a power of two.
+- onetbb-061 | Let idle workers linger briefly before they go to sleep | Parallel sections often follow each other within a short time.
+- onetbb-063 | Let threads that wait for a one-time initialisation join its work | When one thread runs an expensive one-time computation that is itself parallel, others that need the result should not just block.
+- onetbb-064 | Park items that arrive out of order instead of blocking a thread | An ordered stage may only process item number k after item k - 1.
+- onetbb-065 | Take several items at a time from a source only one task can read | An input iterator or generator can be advanced by one task only.
 - pcsx2-061 | Tune the time-slice and event granularity of cooperative units | When several simulated or cooperative components share one thread, the slice length sets the trade-off.
 - pcsx2-062 | Complete trivially short asynchronous work synchronously | Putting an event on a timed queue costs an insertion, a later dispatch and extra bookkeeping.
 - pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing.
-- rayon-061 | Split work a little at first and split again only when a piece gets stolen | Give a parallel loop a small splitting budget, about one piece per worker, that halves at each split.
+- rayon-061 | Split work a little at first and split again only when a piece gets stolen | Give a parallel loop a small splitting budget, about one piece per worker, that halves at each split. (also: oneTBB)
 - rayon-062 | Let callers bound the piece length from below and above | Automatic splitting cannot see how much one item costs.
 - rayon-064 | Wake only as many sleepers as the awake idle threads cannot cover | When new jobs arrive, compare their number with the threads that are awake and already searching.
 - rayon-066 | Get first-in-first-out order out of a stack by queuing tokens | If some jobs must run oldest first but the scheduler works newest first, put the real jobs in a side queue and push a token on the normal stack for each of them.
 - rayon-067 | Pop and run until you meet your own job instead of tracking depth | After finishing its first half, a worker needs the second half back, but nested calls may have queued more on top of it.
-- rayon-069 | Parallelise the outer loop and keep short inner loops serial | If the outer loop already gives enough independent work, run inner loops as plain loops inside the current task.
+- rayon-069 | Parallelise the outer loop and keep short inner loops serial | If the outer loop already gives enough independent work, run inner loops as plain loops inside the current task. (also: Faiss)
 - re2-080 | Leave the cached fast path when it stops paying for itself | A cache-based algorithm is only fast while entries are reused.
 - ripgrep-052 | Traverse depth first when each open node holds state | Trees are usually wider than deep. If visiting a node creates state that lives until its subtree is finished, use a stack rather than a queue so that few nodes are open at a time.
 - ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container. (also: mold)

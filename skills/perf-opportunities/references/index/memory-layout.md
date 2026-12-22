@@ -1,4 +1,4 @@
-# Lens: memory-layout (540 techniques)
+# Lens: memory-layout (549 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -115,6 +115,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - esbuild-036 | Do not give each item a table sized by its global index | If every one of n items allocates an array indexed by global item number, only to use its own slot, total memory grows with n squared.
 - esbuild-037 | Store a mapping only where it differs from the identity | If a conversion is the identity for most of the data, store a flag or start position for the first deviation and keep a table only from there on.
 - esbuild-038 | Store an optional index as a complemented integer whose zero value means absent | Replace a pointer to an optional number with a 32-bit field that holds the bitwise complement of the index.
+- faiss-066 | Interleave records in blocks as wide as the vector unit | If a scan applies the same operation to the same field of every record, store fixed-size blocks in which field m of all records in the block is contiguous.
+- faiss-067 | Store short vectors by component so one instruction compares many | For many short vectors compared with one query, keep a second copy in which component i of all vectors is contiguous.
+- faiss-068 | Decode compressed input block by block instead of all at once | If a computation needs values in a wide format but the input is stored in a narrow one, do not convert the entire input first.
+- faiss-069 | Store only the triangle of a pairwise table | When a table of interactions between M groups is symmetric, or only earlier groups are ever combined with later ones, store only those blocks.
+- faiss-070 | Read large records in place and gather only small ones | Copying scattered records into a contiguous buffer helps small records, because the copy is cheap and later access is sequential.
+- faiss-071 | Size per-request tables by what is visited | If a request touches only P of L partitions, do not allocate one entry per partition.
+- faiss-072 | Store the scan bits and the remaining bits separately, each once | A two-stage search scans the leading bits of a code and refines with the full code.
 - ffmpeg-180 | Pad buffers and index spaces so inner loops need no edge or bounds checks | Allocate a guard region after input and output buffers so that reads and block copies may overrun by a bounded amount, and check limits once per chunk instead of per byte. (also: dav1d)
 - ffmpeg-183 | Merge the small tables a hot routine uses into one block addressed from a single base | When a routine indexes several separate global tables, lay them out back to back in one array and address each as base plus constant offset.
 - ffmpeg-185 | Produce sub-images by adjusting offset and stride, not by copying pixels | If the output is a rectangular or row-interleaved subset of the input, describe it as a new view: same storage, different start pointer, row step and dimensions.
@@ -123,7 +130,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-189 | Keep one shared copy of large kernels and tables, and spend the saved footprint on specialised variants | Macro-expanded cores duplicated into every entry point, and identical tables instantiated per build variant, bloat code and data. (also: libjpeg-turbo)
 - ffmpeg-190 | Run a serial recurrence on several adjacent columns at once, or in small square tiles | A vertical IIR or column transform has a dependency along the column, so one column cannot be vectorised.
 - ffmpeg-191 | Permute by reading through the index table, not writing through it | When data must be reordered through a permutation table, store the inverse table so the loop writes sequentially and reads at random (out[i] = in[lut[i]]) instead of reading sequentially and writing at random…
-- ffmpeg-193 | Restructure nested loops so the inner loop walks memory sequentially | When an index formula makes the inner loop hop between distant addresses, or a blocked loop revisits the same rows once per column strip, reorder the loops (or unroll by the hop period) so that each stream is… (also: dav1d, Redis)
+- ffmpeg-193 | Restructure nested loops so the inner loop walks memory sequentially | When an index formula makes the inner loop hop between distant addresses, or a blocked loop revisits the same rows once per column strip, reorder the loops (or unroll by the hop period) so that each stream is… (also: dav1d, Redis, Faiss)
 - ffmpeg-196 | Shrink scratch arrays to the narrowest element type and the real block width | Size temporary tables for the value range they actually hold (flags and small levels as bytes, coefficients as 16-bit when they fit) and give scratch buffers a stride matching the block, not the maximum frame.
 - ffmpeg-198 | Have the producer store data in the order the SIMD kernel consumes it | If a transform's first step is a transpose or interleave of its input, move that permutation into the code that fills the block: write each coefficient directly to its permuted position using a permuted scan…
 - fftw-027 | Copy strided data into a small contiguous buffer before working on it | For columns or other large-stride access, copy a batch into a compact buffer, run the kernel there and copy back. (also: x264)
@@ -190,11 +197,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-094 | Pad every row of a multi-dimensional array to a multiple of the vector size | Store shape and stride separately. Round up the length of the innermost dimension so that each row begins at an aligned address and may be read to the end of the last vector. (also: libjpeg-turbo)
 - jemalloc-028 | Store the value the hot path needs where its first lookup lands | If a fast path follows a chain such as key → index entry → object → descriptor just to read one small attribute, copy that attribute into the first record it touches. (also: Folly, Box2D)
 - jemalloc-030 | Pack small fields into one machine word and size structs to cache lines | Fold flags, small enums, counters and indices into the bitfields of a single word, then shrink the struct until it fits a whole number of cache lines, with all hot fields in the first one.
-- jemalloc-033 | Eliminate per-object headers: find metadata from the address | Do not prepend a header to every object. (also: mimalloc)
+- jemalloc-033 | Eliminate per-object headers: find metadata from the address | Do not prepend a header to every object. (also: mimalloc, oneTBB)
 - jemalloc-034 | Encode a rare property in an object's alignment | Force rare, special objects to a distinctive alignment, such as page-aligned.
 - jemalloc-035 | Keep invariant metadata in one shared read-only table | Move per-class constants and layout data that every instance would compute identically out of per-instance (per-thread, per-arena) mutable structs and into one global table.
 - jemalloc-037 | Align shared structures to cache lines and colocate fields written together | Hand out shared metadata in cache-line-sized, aligned units so unrelated writers never share a line, and put fields that are always written together (a lock and its stats, a hint flag and its neighbours) on… (also: Abseil)
-- jemalloc-038 | Randomize start offsets of page-aligned objects (cache colouring) | Large page-aligned objects all start at the same cache set. (also: mimalloc, Highway)
+- jemalloc-038 | Randomize start offsets of page-aligned objects (cache colouring) | Large page-aligned objects all start at the same cache set. (also: mimalloc, Highway, oneTBB)
 - jemalloc-042 | Keep reporting-only and feature-only data out of hot structures | Fields that exist only for statistics, profiling or a build-time feature should live in side structures, or shrink to nothing when the feature is compiled out, rather than enlarging hot per-instance structs.
 - jolt-049 | Store bounds in a smaller format, rounded outwards | Bounds used for rejection may be larger than the data but never smaller. (also: Tantivy)
 - jolt-050 | Store references as small offsets from a base per block | If the items of a block refer to things that lie close together, store one full base per block and a byte per reference.
@@ -330,6 +337,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-043 | Make direct-indexed tables sparse: null for empty buckets, sentinel-terminated rows | In a large first-level index array, store only a pointer per slot and leave it NULL when the bucket is empty.
 - nginx-044 | Intern identical values: keep one copy and share the pointer | When many entries carry the same value, or many config entries refer to the same resource, deduplicate at build time and let them all point to a single instance. (also: Kafka, NATS, Seastar)
 - nginx-045 | Audit the per-connection memory of library defaults | Libraries can quietly allocate large state for each session for features you never use.
+- onetbb-025 | Keep wait queues in one global table, hashed by address | A lock needs a wait queue only while somebody waits.
+- onetbb-026 | Grow an array by adding segments that double in size | Store a growing array as a short table of segments, each as large as all earlier ones together.
 - opus-097 | Store identical lookup-table rows once and index into them | When generated or computed tables contain many identical rows, emit each distinct row once, trimmed to its useful length and stored in the narrowest type, and use a small index of offsets or aliases.
 - opus-101 | Align small two-field structs so they load in one access | Give a struct of two 16-bit fields 4-byte alignment so a 32-bit CPU can load or store it with one word access.
 - pcsx2-010 | Group hot lookup tables into one cache-aligned block | Placing related hot tables as separate globals lets the linker scatter them. (also: fmt)
@@ -357,7 +366,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-036 | Two-level prefix compression that keeps O(1) random access | Store one prefix shared by the whole block.
 - pebble-037 | Frame-of-reference integers: one base plus the narrowest fixed-width deltas | Encode an integer array as a base value plus deltas of 0, 1, 2, 4 or 8 bytes, using the smallest width that holds max minus min. (also: LuaJIT)
 - pebble-038 | Fixed-width offset tables for positional lookup instead of searchable key/value blocks | When lookups are always by a dense integer ID, store a fixed-width tuple array (widths sized to the maximum values) and find entry K at K × width.
-- pebble-039 | Bit-pack k-bit codes and read them with one unaligned word load | Pack k-bit values (4, 10, 12 bits) tightly. (also: Tantivy)
+- pebble-039 | Bit-pack k-bit codes and read them with one unaligned word load | Pack k-bit values (4, 10, 12 bits) tightly. (also: Tantivy, Faiss)
 - pebble-040 | Give degenerate columns (all-zero, no-null, constant) a zero-byte encoding | Reserve an encoding tag meaning "every value is zero / absent / constant". (also: meshoptimizer, Tantivy)
 - pebble-041 | Add small summary or rank structures to bitmaps | Pair a bitmap with a tiny auxiliary index: a summary bit per 64-bit word for "next set bit", or a running popcount (rank) interleaved with each bitmap word, for "dense index of row i". (also: Tantivy)
 - pebble-043 | Precompute expensive read-time facts at write time and store them as per-row bits | The writer already compares neighbours and knows things readers would pay to rediscover, such as "this row is shadowed" or "this value is stored out of line".

@@ -1,4 +1,4 @@
-# Lens: caching (256 techniques)
+# Lens: caching (258 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -7,7 +7,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-028 | Interpolate an expensive clock from a cheap counter | Sample the system clock every couple of seconds together with the cycle counter.
 - abseil-029 | Cache a configuration decision at each call site and push updates | For checks such as "is verbose logging on for this file", keep an atomic integer next to the check.
 - abseil-030 | Do not invalidate a cache for a key that cannot exist | A lookup that misses often refreshes its source in case it is stale.
-- aeron-064 | Copy invariant values and OS query results into the hot object | If a value never changes after setup (a configuration limit, an initial id, a socket option, an environment variable), read it once and store it in a final field of the object that uses it on the hot path. (also: PCSX2, NATS)
+- aeron-064 | Copy invariant values and OS query results into the hot object | If a value never changes after setup (a configuration limit, an initial id, a socket option, an environment variable), read it once and store it in a final field of the object that uses it on the hot path. (also: PCSX2, NATS, Faiss)
 - aeron-065 | Let a single writer keep derived state locally and update it incrementally | When one thread is the only mutator of a structure, it can keep its own copies of derived values (current partition, term base position, offset) and update them by known deltas on rare events, instead of… (also: crossbeam)
 - aeron-066 | Check against a local snapshot of another thread's value, and refresh it only when exhausted | Instead of reading a counter another core writes on every check, keep a local copy (the last limit seen, the last status message sent) and validate against it. (also: Folly)
 - aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt, LuaJIT)
@@ -40,6 +40,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - esbuild-019 | Cache facts per directory, built from the parent's cached facts, misses included | When many lookups walk up the same tree, cache one record per directory.
 - esbuild-024 | Keep parsed data immutable and place changes in a small overlay | If results are shared between runs or jobs, never modify them.
 - esbuild-025 | Preprocess the constant part once and copy it only when customised | If configuration consists of a large built-in set and a few user entries, process the built-in set once.
+- faiss-033 | Run the common first stage once for all shards | If shards use an identical first stage, such as routing, parsing or embedding, compute it once in the coordinator and pass the result to every shard.
 - ffmpeg-056 | Do an expensive discovery step once, and keep every fact it reveals | If learning something requires a seek to the end or a probe of the stream, guard it with a "done" flag, and record all by-products (every position/timestamp pair seen) in an index so later operations start…
 - ffmpeg-057 | Cache scattered byte ranges of a slow source in an ordered interval map | To make a slow seekable source fast for non-sequential access, store each fetched range in a local file and keep an ordered map from logical offset to cached location.
 - ffmpeg-064 | Share a block cache between processes through a mapped file and a small state map | When several processes or decoders read the same remote resource, cache fixed-size blocks in a file that mirrors the resource byte for byte, plus a compact side file with one state byte per block.
@@ -142,6 +143,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-086 | Honor authoritative TTLs and rotate cached multi-answers | Expire cached answers on the source's own TTL rather than a fixed constant.
 - nginx-087 | Key content variants with a secondary hash and confirm the full key on a match | When one key can have several representations, store a hash of the varying inputs.
 - nginx-088 | Cache huge objects as fixed-size slices | Split large objects into fixed-size ranges that are fetched and cached independently, so partial reads hit the cache and the origin sends only missing pieces.
+- onetbb-014 | Let each cache bin learn how long it should keep freed blocks | Do not cache the first freed block of a size; just note the time.
 - opus-019 | Memoize expensive trials keyed by their quantised parameters | In an iterative search that re-runs an expensive encode or simulation per candidate, pack the quantised parameters into a compact key and reuse the stored result when the key matches an earlier trial, such as… (also: FFmpeg)
 - pcsx2-181 | Memoize expensive derived bitmaps by their input key | When the same parameters keep producing the same derived structure (such as a coverage bitmap), compute it once per distinct key and keep it in a hash map.
 - pebble-081 | Per-file membership filters, built from one hash and keyed on a prefix | Keep a filter per immutable file so point lookups skip files that cannot contain the key.
@@ -198,7 +200,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-102 | Keep only evictable entries on the eviction list, and work outside the lock | Entries currently referenced cannot be freed, so keep them off the LRU list.
 - rocksdb-104 | Skip the cache layer for objects that are always resident | If a class of objects will be kept open anyway (unlimited open files), store direct pointers to them and skip the cache lookup, hash and lock on every access.
 - rocksdb-105 | Remember misses and recent results, not only hits | Cache the fact that something is absent, or the result of an expensive read, and keep a tiny victim cache of the most recent buffers, so repeated calls don't redo the same I/O. (also: PostgreSQL, FFmpeg)
-- rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work. (also: Tantivy)
+- rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work. (also: Tantivy, oneTBB)
 - rocksdb-107 | Cache final results, and normalize keys so equivalent requests share an entry | For point lookups, cache the final key-to-value result above the block layer. (also: RE2)
 - rocksdb-108 | Add a compressed in-memory tier between RAM and storage | Keep a second cache tier of compressed blocks.
 - rocksdb-109 | Erase entries whose backing object is gone | When the source of cached data is deleted, actively remove its entries (in the background, with tunable effort) instead of waiting for them to age out.

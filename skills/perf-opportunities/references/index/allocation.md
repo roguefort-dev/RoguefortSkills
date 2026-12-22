@@ -1,10 +1,10 @@
-# Lens: allocation (419 techniques)
+# Lens: allocation (422 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-105 | Double small arrays, grow large ones by a quarter | Doubling keeps reallocation rare, but the last doubling leaves up to half of a big array unused.
+- abseil-105 | Double small arrays, grow large ones by a quarter | Doubling keeps reallocation rare, but the last doubling leaves up to half of a big array unused. (also: Faiss)
 - abseil-107 | Take worst-case scratch space from the stack in size steps | If scratch memory has a known maximum but usually needs little, round the request up to one of a few constant sizes and call a non-inlined function for that size, which holds the array in its own frame and…
 - aeron-047 | Reserve space in the destination and encode in place (claim, write, commit) | Instead of building a message in a scratch buffer and copying it into a log or queue, reserve a slot in the destination, encode directly into it, and publish it with a single commit store. (also: SoundTouch)
 - aeron-048 | Gather multi-part messages straight into the destination | When a message is a header plus a body (or several pieces), accept the pieces as a vector and copy each directly into its final position, instead of concatenating them into a temporary buffer first.
@@ -38,7 +38,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-260 | Write straight into the output buffer, and skip buffers for data you'll reuse | Building data in a growing temporary vector and then copying it into the final output means repeated reallocations plus one extra full copy.
 - dolphin-279 | Compare strings in place instead of building converted copies | Converting every candidate name to a new `std::string` (decoding, lowercasing) just to compare it allocates once per comparison. (also: ares, yyjson, esbuild)
 - dolphin-311 | One container entry per owner, not one per item | If many small records are created and destroyed together (per block, per request), store them as a vector under one map key.
-- duckdb-078 | Allocate once, reset and reuse per batch | Scratch buffers, output batches, executor state and hash-table shells should live as long as the operator or query, and be reset between batches or iterations instead of being freed and allocated again. (also: PostgreSQL, Folly, LuaJIT, Rayon)
+- duckdb-078 | Allocate once, reset and reuse per batch | Scratch buffers, output batches, executor state and hash-table shells should live as long as the operator or query, and be reset between batches or iterations instead of being freed and allocated again. (also: PostgreSQL, Folly, LuaJIT, Rayon, Faiss)
 - duckdb-079 | Bump-allocate same-lifetime objects from an arena and free them all at once | When many small objects die together (per query, per group, per metadata parse), carve them from large chunks with a pointer bump and release the whole arena in one call. (also: PostgreSQL, RocksDB, Envoy, nginx, H2O, Varnish, Redis, Filament, yyjson)
 - duckdb-080 | Use fixed-size slab allocators and block pools for uniform objects | For objects of a few fixed sizes (tree nodes, storage blocks), allocate from large buffers sliced into slots and track free slots with a bitmask or a lock-free index queue. (also: Netty)
 - duckdb-081 | Choose and tune the general-purpose allocator, and size requests to its classes | The system allocator can serialize threads and hold on to freed memory. (also: Varnish, mold)
@@ -81,6 +81,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-077 | Transform or allocate only when the input actually needs it | Scan read-only first to decide whether canonicalization is needed, and short-circuit identity operations (joining with an empty value) to return the original. (also: Varnish, curl)
 - esbuild-049 | Turn garbage collection off in a process that is about to exit | A command that runs once and exits can let memory grow and leave cleanup to the operating system.
 - esbuild-050 | Release per-job state when a job ends, including on cancellation | A long-lived process must drop everything tied to a job on success, failure and cancel.
+- faiss-075 | Free the source while the target grows | When converting one large structure into another, avoid holding both completely.
 - ffmpeg-199 | Allocate once from a known or bounded size; grow geometrically and without copying when unknown | If the final element count is in a header, size the array up front and fill it directly.
 - ffmpeg-205 | Embed the private part of an object in the same allocation as the public part | Instead of a public struct holding a pointer to a separately allocated "internal" struct, make the public struct the first member of a larger private struct and allocate once.
 - ffmpeg-206 | Pool reference-counted objects so taking and sharing a reference never allocates | Put the reference count in a hidden header in front of the object and recycle whole objects through a pool with a reset callback.
@@ -105,7 +106,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-049 | Pool kernel-backed resources per thread, and prefill the pool at startup | Treat kernel objects that are expensive or contended to create (pipes, timer handles) like memory: keep spare ones on a per-thread free list, reset them before reuse, and create a few at initialization so the…
 - h2o-050 | Represent unallocated buffers by a shared prototype and allocate on first use | An empty buffer points to a static, immutable prototype that records its intended initial size and allocator. (also: CRoaring, crossbeam)
 - h2o-053 | Grow a consume-from-front buffer by compacting first, and double only when it is genuinely full | When tail room runs out, use what remains if it fits. (also: LuaJIT, esbuild)
-- h2o-054 | Touch each byte once: fuse copy with transform and pass large structs by reference | When data must be copied and transformed (lowercased, validated), do both in one loop. (also: Opus, Highway, zlib-ng)
+- h2o-054 | Touch each byte once: fuse copy with transform and pass large structs by reference | When data must be copied and transformed (lowercased, validated), do both in one loop. (also: Opus, Highway, zlib-ng, Faiss)
 - h2o-055 | Let callers, the stack or static storage own objects the framework would otherwise allocate | APIs should accept a pointer to caller-provided storage (often static or embedded) instead of allocating an object per call. (also: libuv, NATS)
 - h2o-056 | Use a double buffer only when filling and sending overlap; collapse to one buffer when production is paced by completion | A double buffer (one filling while the other is in flight) caps in-flight data and overlaps production with I/O.
 - h2o-057 | Spill oversized buffers to a file-backed mapping above a threshold | When a buffer grows past a configurable size, move its backing store to an unlinked temporary file mapped into memory, and preallocate the file's disk blocks.
@@ -181,7 +182,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-041 | Carve small objects out of the large pooled buffers | Rather than run a separate pool (and memory limit) for small objects, sub-divide one large pooled buffer into N small objects with a per-bundle refcount, and keep a "next likely free" hint.
 - memcached-042 | Give every transient-object pool a hard cap derived from a global budget | Divide a global megabyte budget by the number of threads and cap each per-thread pool.
 - memcached-044 | Design APIs that don't force callers to allocate | Offer API shapes that take parts separately and edit buffers in place, or return native scalars, so callers in a managed language don't build temporary strings just to make a call.
-- memcached-045 | Choose when to carve a fresh page: lazy bump pointer or one-time pre-split | A new page can be handed out lazily from a bump pointer, or split into free-list entries once when it arrives.
+- memcached-045 | Choose when to carve a fresh page: lazy bump pointer or one-time pre-split | A new page can be handed out lazily from a bump pointer, or split into free-list entries once when it arrives. (also: oneTBB)
 - memcached-047 | Allocate a large object piece by piece as data arrives, and fit the last piece | Allocate the next chunk only when the current one is full, and size the final chunk to the bytes that remain.
 - memcached-048 | Reserve the arena up front and back it with huge pages | Allocate the whole cache arena as one region aligned to, and advised for, huge pages, then bump-allocate slab pages from it.
 - memcached-049 | Don't zero memory that is already zero, but do wipe memory that might not be | Fresh anonymous pages from the OS are already zero.
@@ -260,6 +261,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-064 | Bound per-connection buffering and spill the overflow to disk | Between a fast producer and a slow consumer, read into a fixed number of buffers.
 - nginx-065 | Give a third-party library one preallocated block for its internal mallocs | When a library makes several predictable allocations, install a custom allocator that carves them from one block.
 - nginx-067 | Remove redundant allocations and cap allocation triggered by untrusted input | Remove allocations that only duplicate data already available.
+- onetbb-031 | Use separate high and low marks so a cache does not oscillate | When a cache exceeds its high mark, empty it down to a low mark, not just below the limit. (also: Faiss)
+- onetbb-032 | Cache costly objects in a small ring, reuse the newest, destroy the oldest outside the lock | Keep a fixed ring of released objects such as stacks or coroutines.
 - opus-104 | Order processing stages so scratch-buffer lifetimes do not overlap | With a stack or bump allocator, run the memory-hungry stage before allocating buffers only later stages need, and allocate each buffer just before first use. (also: speexdsp)
 - opus-108 | Size per-instance state to the configuration actually used | When an object embeds state for alternative engines or a worst-case buffer, let the configuration exclude unused engines and put the variable-size buffer at the end of the struct, then allocate only the… (also: libdeflate)
 - opus-110 | Size scratch arrays from runtime or generated dimensions, not fixed maxima | Replace large local arrays dimensioned by compile-time maximums with allocations sized from the actual frame or model dimensions, through a macro that can map to the stack or a pseudo-stack, or with maxima…
@@ -363,7 +366,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-036 | Remove incidental allocations at API boundaries, in globals and on frequent miss paths | Take non-owning views as parameters, keep static tables and singletons as plain literals and trivially destructible objects, and never build heap strings on a path that runs in normal operation.
 - simdutf-059 | Tell the compiler that a scratch buffer needs no initial value | Hardening options and newer language modes fill local variables that have no initialiser. (also: CRoaring)
 - snes9x-068 | Grow buffers to the actual size, not a worst-case guess | Pre-allocating a huge "safe" buffer for input of unknown length wastes memory and page-faults in pages that are mostly unused.
-- speexdsp-052 | Give all layers one scratch stack | Put temporaries in one block reserved at start-up and used as a stack: a call advances the position and restores it on return. (also: meshoptimizer, Jolt Physics, Box2D)
+- speexdsp-052 | Give all layers one scratch stack | Put temporaries in one block reserved at start-up and used as a stack: a call advances the position and restores it on return. (also: meshoptimizer, Jolt Physics, Box2D, Faiss)
 - sqlite-065 | Serve small, short-lived objects from a per-owner slab with a free list | Give each owner (connection, request, thread) a fixed arena of equal-sized slots threaded on a singly linked free list.
 - sqlite-066 | Tune slab geometry to the request histogram and encode the size class in the address | For a fixed memory budget, choose slot sizes and counts from the measured size distribution, using a few size classes rather than one.
 - sqlite-067 | Keep a buffer when its contents change, and check capacity before resizing | When a value is replaced, keep its backing buffer and reuse it if it is big enough. (also: Abseil)

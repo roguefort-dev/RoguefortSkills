@@ -1,4 +1,4 @@
-# Lens: platform (128 techniques)
+# Lens: platform (131 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -94,6 +94,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-132 | Let the kernel pick buffers: multishot requests with provided buffer rings | Arm one multishot request that keeps producing completions (accept, recv, poll) instead of re-arming per event.
 - netty-133 | Probe platform capabilities once, cheaply, and gate them by version | Decide platform features (native transports, unaligned access, Unsafe, io_uring opcodes, memory limits) once at startup with the cheapest reliable source: a system property, a runtime-internal field or a… (also: jemalloc)
 - netty-134 | Treat native glue as hot code: optimize the build and the calling conventions | Compile JNI and FFI glue with full optimization, mark small helpers `static inline`, pass structs by const pointer rather than by value, and keep frame pointers so profilers can walk native stacks.
+- onetbb-067 | Run a critical section as a hardware transaction, with bounded retries | Where the processor offers transactional memory, start a transaction, check that the lock is free, and run the critical section without writing the lock.
+- onetbb-068 | Resize large blocks in place or by moving page tables, not bytes | For a reallocation, first check whether the current block already has room.
+- onetbb-070 | Tell the system where pages belong before touching them | To spread a large array over several memory nodes, set an interleave policy on the untouched address range.
 - opus-117 | Map fixed-point multiply macros onto native DSP and widening multiplies | Implement Q-format multiply, multiply-accumulate and saturate macros with the target's multiply-high, widening 32x32-to-64 or fused multiply-shift-accumulate instructions, and enable the 64-bit product path…
 - opus-119 | Factor hot loops into overridable kernels with a stable signature | Extract a hot inner loop into a standalone function, rename the portable version with a _c suffix, and make the public name a macro that resolves to the portable, compile-time SIMD or runtime-dispatched…
 - opus-120 | Audit dispatch so capable CPUs actually reach the fast kernel | Check that hot call sites go through the dispatching name rather than the _c reference, that runtime detection tests every extension the tier's code uses (AVX2 and FMA, not just AVX), that "presume level N"…

@@ -1,4 +1,4 @@
-# Lens: compiler-build (266 techniques)
+# Lens: compiler-build (267 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -38,7 +38,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one. (also: melonDS)
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
 - dolphin-159 | Let liveness drive register-cache spills and loads | A register allocator that knows which values are still needed can write a dead value back once, at its last use, rather than at every branch.
-- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT, CRoaring, Jolt Physics)
+- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT, CRoaring, Jolt Physics, Faiss)
 - dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse. (also: FidelityFX, xxHash, LZ4, yyjson, Box2D)
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant. (also: speexdsp)
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly. (also: Folly)
@@ -71,6 +71,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-346 | Raise the ISA baseline and use whole-program optimization in release builds | Set a realistic minimum ISA (SSE4.1 on x86-64, NEON-VFPv4 on ARMv7) so every translation unit can use those instructions without dispatch.
 - esbuild-033 | Generate the construct that the target runtime executes fastest | A code generator can choose among constructs that give the same result for valid programs.
 - esbuild-034 | Replace constant lookups with their values across module boundaries | If a named constant's value is known when code is generated, write the literal at each use.
+- faiss-058 | Give each compiled variant its own symbol | When the same header is compiled several times with different instruction-set flags, inline functions and templates get identical names.
 - ffmpeg-131 | Audit build flags: error-reporting semantics, addressing model, assertions and auto-vectorisation | A few global flags change the code generated for every hot loop.
 - ffmpeg-132 | Write source shapes the compiler cannot pessimise: evaluate once, test at the bottom, index flat | Function-like macros evaluate their arguments at every mention, so a call or memory read passed to a min/max/clip macro runs two or three times; bind it to a local first or use an inline function.
 - ffmpeg-136 | Use forms of min, abs, rounding and complex math that compile to single instructions | Some standard math functions carry semantics (NaN handling, rounding-mode independence, errno, a fixed Cartesian representation) that stop the compiler from emitting one instruction.
@@ -186,7 +187,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mimalloc-033 | Fuse a counter update with its zero test | Write the decrement and the comparison as one expression, so that the flags or the register of the update serve as the test. (also: LuaJIT)
 - mimalloc-038 | Give compile-time constants an inline entry that folds the dispatch | Offer a small inline function for arguments known at compile time. (also: mold)
 - opus-077 | Make configuration values compile-time constants in specialised builds | Access parameters like channel count through a macro that becomes a literal in specialised builds, and derive sizes from constants inside functions rather than passing them as arguments.
-- opus-080 | Let the compiler vectorise simple kernels with targeted flags | When simple numeric loops are meant to be compiler-vectorised, enable the vectorizer for that file or region with pragmas, and offer an opt-in fast-math option for builds that already accept approximate float… (also: SoundTouch)
+- opus-080 | Let the compiler vectorise simple kernels with targeted flags | When simple numeric loops are meant to be compiler-vectorised, enable the vectorizer for that file or region with pragmas, and offer an opt-in fast-math option for builds that already accept approximate float… (also: SoundTouch, Faiss)
 - opus-081 | Gate large constant tables behind a build-time maximum | When a library embeds large precomputed tables for many levels of a rarely used feature, expose a build-time maximum and compile only the tables up to it, returning an "unimplemented" error for higher levels.
 - pcsx2-027 | Force-inline tiny hot functions and use register calling conventions | Small functions called from very hot loops pay call overhead that can exceed their bodies, and stack-based argument passing adds memory traffic.
 - pcsx2-028 | Turn on optimization flags for bundled third-party libraries | Vendored libraries often build with default or debug-leaning settings even in release builds.

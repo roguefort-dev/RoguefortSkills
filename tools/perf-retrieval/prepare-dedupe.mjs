@@ -19,7 +19,8 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'box2d', prefix: 'box2d', name: 'Box2D', url: 'https://github.com/erincatto/box2d', license: 'MIT' },
+  { repo: 'onetbb', prefix: 'onetbb', name: 'oneTBB', url: 'https://github.com/uxlfoundation/oneTBB', license: 'Apache-2.0' },
+  { repo: 'faiss', prefix: 'faiss', name: 'Faiss', url: 'https://github.com/facebookresearch/faiss', license: 'MIT' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "onetbb-048",
+  "winner": "folly-130",
+  "start": "queue with many producers and many consumers",
+  "result": "eight ticketed lanes ran at 0.42x to 0.84x of one ring with tickets and a turn number per slot, 2 to 8 threads"
+ }
+]

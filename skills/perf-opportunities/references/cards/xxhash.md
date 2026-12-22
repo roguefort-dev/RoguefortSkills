@@ -179,12 +179,12 @@ Watch out: The copy for the first record goes from offset 32 to 0, so source and
 Seen in xxHash: 981414861b 2023-07-23 After the first pass of the collision tester, only the "seen twice" half of each line is kept and the filter is reallocated to half its size, before candidates are stored.
 
 ### xxhash-037 — Give each thread a slice of the key space instead of sharing a structure
-Lens: concurrency · Source: xxHash
+Lens: concurrency · Source: xxHash · Also: Faiss
 Principle: To deduplicate or join in parallel without locks, let every worker scan the whole input and keep only items whose hash falls in its own partition. Equal items always meet in the same worker, and each worker has a private structure.
 Why it is faster: There are no locks, no shared cache lines and no merge beyond adding counters. Producing the input is repeated by every worker, which is worthwhile when generation is cheap and access to a huge shared table is the bottleneck. Private tables also shrink with the number of workers.
 Applies elsewhere: Web / backend: partition consumers by key so that no coordination is required. • Native / systems: radix-partitioned joins and aggregations; partition the input in a first pass if scanning is expensive. • Audio / DSP / graphics: assign screen tiles to workers and let each cull the full list. • Embedded: split work between two cores without shared locks.
-Watch out: Total generation work grows with the number of workers, so the gain fades once scanning dominates. Skewed keys overload one worker, and the partition bits should not be reused for indexing inside the private table without further mixing.
-Seen in xxHash: dadcbc4a0f 2020-02-28 Each thread of the collision tester goes through all samples, keeps those whose hash matches its selector, and works with its own filter and candidate table. The filter budget is divided by the number of threads and results are summed at the end.
+Watch out: Total generation work grows with the number of workers, so the gain fades once scanning dominates. Skewed keys overload one worker, and the partition bits should not be reused for indexing inside the private table without further mixing. Order within each key's list is preserved, because every worker passes over the input in order.
+Seen in xxHash: dadcbc4a0f 2020-02-28 Each thread of the collision tester goes through all samples, keeps those whose hash matches its selector, and works with its own filter and candidate table. The filter budget is divided by the number of threads and results are summed at the end. • Also seen in Faiss (faiss-081): 213ab22b71 2021-04-07 Applied the owner rule to adding uncompressed vectors to an inverted index, and to its variant that removes duplicates. • ea107641d4 2026-07-10 Used it for product-quantised codes too, where the serial append loop had become the bottleneck at high thread counts; the order within each list stays the same.
 
 ### xxhash-040 — Test alignment once per call and run a loop specialized for the answer
 Lens: platform · Source: xxHash · Also: libjpeg-turbo

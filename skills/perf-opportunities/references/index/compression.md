@@ -1,4 +1,4 @@
-# Lens: compression (95 techniques)
+# Lens: compression (100 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -18,6 +18,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-075 | Use heavyweight compression only where it pays: cold or large values, and adaptively for spill | General-purpose codecs (gzip, zstd) get great ratios but cost CPU on every access.
 - duckdb-076 | Compress strings with a per-block symbol table that keeps each string separately decodable (FSST) | Replace frequent 1-8 byte substrings with 1-byte codes from a small per-segment symbol table.
 - duckdb-077 | Compress floats by exploiting their structure: XOR with similar neighbours, or recover hidden decimals (Chimp/Patas, ALP) | Consecutive floats share sign, exponent and high mantissa bits, so XOR each value with a well-matching recent value and store only the meaningful bits.
+- faiss-103 | Count bits with a 16-entry shuffle and reduce once | Without a vector popcount instruction, split bytes into nibbles, look both up in a 16-entry table of bit counts, and add.
+- faiss-104 | Store small integers as bit planes and multiply with AND and popcount | To compute dot products between a one-bit vector and a vector of few-bit integers, rearrange the integers into planes, where plane j holds bit j of every element.
+- faiss-106 | Convert a float to a short unsigned key that sorts the same way | To pack a distance with an id or to sort by integers, convert the float's bits to an unsigned number with the same order.
+- faiss-107 | Number a constrained set of vectors by counting instead of listing | When only vectors with a certain property occur, for example a fixed sum of squares, give each a consecutive number.
+- faiss-108 | Compute the position in a packed layout once per record | Accessor functions for interleaved layouts often derive block, lane and byte from the record number on every field.
 - ffmpeg-257 | Make reader state a single bit index and fetch with one unaligned wide load | Instead of keeping a cached word plus a bit count that must be refilled conditionally, keep only a bit position.
 - ffmpeg-258 | Decode prefix codes with a peek-indexed table and compile-time depth | Peek a fixed number of bits and index a table that directly returns (symbol, length). (also: libjpeg-turbo)
 - ffmpeg-259 | Refill the bit cache only when the next read could exhaust it, and peek several flags at once | Know how many bits a refill guarantees and skip the refill between reads whose combined worst-case length fits. (also: libjpeg-turbo, libdeflate)

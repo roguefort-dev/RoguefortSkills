@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (115 cards)
+# Before/after examples for haproxy cards (116 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -2682,6 +2682,29 @@ function lookup_all(table, keys, out):       // out has room for len(keys)
             out[base + j] = e
 // 3.6x for 8M entries when hashing a key takes 15 ns; for 1M and a cheap hash 0.6-1.7x: measure
 // 0.6-1.0x for 4,096 entries in the cache with a cheap hash: the processor overlaps those by itself
+```
+
+## haproxy-142 — Place memory with NUMA first-touch from pinned threads
+
+### Generic form
+Before:
+```text
+fn create_group(node, count):
+  group = allocate(count)
+  initialise(group)              // pages land on the caller's node
+  group.bind_workers_to(node)
+  return group
+```
+After:
+```text
+fn create_group(node, count):
+  previous = current_affinity()
+  bind_this_thread(node)         // first, so that new pages land on node
+  group = allocate(count)
+  initialise(group)
+  bind_this_thread(previous)
+  group.bind_workers_to(node)
+  return group
 ```
 
 ## haproxy-143 — Attempt the I/O first; register for readiness only after it would block
