@@ -136,7 +136,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-055 | Store power-of-two scale factors as shift counts | If a scale factor is always 1, 2, 4 and so on, store log2 of it.
 - melonds-069 | Count budgets down so the sign flag is your exit test | If a budget counts up toward a limit, you need a compare against the limit. (also: jemalloc, Folly)
 - melonds-107 | Early-out for units that can't produce output | In a loop over many components, check cheaply whether each one can affect the result this tick, because it is disabled, powered down or degenerate, and skip it before any per-tick work. (also: Flycast)
-- melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. (also: Mesen2, EnTT)
+- melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. (also: Mesen2, EnTT, PPSSPP)
 - memchr-011 | Combine hit masks first, then extract a single position | To find the first position where any of several conditions holds, OR their bitmasks and count trailing zeros once.
 - memchr-012 | Choose the strategy once and store its function next to its data | When an object picks one of several algorithms at construction, store a function pointer together with an untagged union of the algorithm states.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.

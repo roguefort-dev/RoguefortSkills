@@ -1,0 +1,422 @@
+{
+ "duckstation-024": {
+  "before": "function emit_branch_if_clear(e, reg, bit, target):\n    e.bit_test(reg, bit)                 // copies the bit to the carry flag\n    e.jump_if_not_carry(target)",
+  "after": "function emit_branch_if_clear(e, reg, bit, target):\n    if bit < 31:                         // the mask is sign-extended in 64-bit forms: bit 31 is left out\n        e.test(reg, 1 << bit)            // the processor fuses test and jump into one operation\n        e.jump_if_zero(target)\n    else:\n        e.bit_test(reg, bit)\n        e.jump_if_not_carry(target)\n// timed: 1.1 to 1.2x faster with 8 predictable branches, 0.90 to 1.6x with one\n// no gain when the branch is random (0.99 to 1.1x)"
+ },
+ "ppsspp-037": {
+  "before": "function reverse_bits(x):                // 32 bits\n    r = 0\n    for i in 0..32:\n        r = u32((r << 1) | (x & 1))\n        x = x >>> 1\n    return r",
+  "after": "function reverse_bits(x):                // swap neighbours, pairs, nibbles, bytes, halves\n    x = ((x >>> 1) & 0x55555555) | ((x & 0x55555555) << 1)\n    x = ((x >>> 2) & 0x33333333) | ((x & 0x33333333) << 2)\n    x = ((x >>> 4) & 0x0f0f0f0f) | ((x & 0x0f0f0f0f) << 4)\n    x = ((x >>> 8) & 0x00ff00ff) | ((x & 0x00ff00ff) << 8)\n    return u32((x >>> 16) | (x << 16))\n// timed: 9.5 to 12x faster\n// lea in place of a copy and an add is only shorter: 0.98 to 1.1x"
+ },
+ "dolphin-114": {
+  "before": "function emit_shift_right(e, d, s, count):    // the guest's count has 6 bits: 32 and more give 0\n    done = e.new_label()\n    zero = e.new_label()\n    e.test(count, 32)\n    e.jump_if_not_zero(zero)\n    e.shift_right32(d, s, count)         // the host uses only the low 5 bits of the count\n    e.jump(done)\n    e.place(zero)\n    e.set(d, 0)\n    e.place(done)",
+  "after": "function emit_shift_right(e, d, s, count):\n    e.zero_extend(d, s)                  // upper half 0; d must not be the register of the count\n    e.shift_right64(d, d, count)         // the host uses 6 bits here, so 32..63 give 0 by themselves\n// timed: 1.1 to 1.9x faster with random counts 0..63, 0.92 to 1.1x when all are below 32"
+ },
+ "pcsx2-185": {
+  "before": "function emit_index(e, d, s):            // ((s & 0xff) << 2) + 16 of a 32-bit value\n    e.and64(d, s, 0xff)\n    e.shift_left64(d, 2)\n    e.add64(d, 16)",
+  "after": "function emit_index(e, d, s):            // a 32-bit result clears the upper half of the register\n    e.and32(d, s, 0xff)\n    e.shift_left32(d, 2)\n    e.add32(d, 16)\n// timed: 1.0 to 1.5x faster, each instruction is a byte shorter unless it uses the registers 8 to 15\n// only for values that are not negative: a 32-bit result is never sign-extended"
+ },
+ "dolphin-258": {
+  "before": "function emit_to_double(e, d, s):\n    e.convert_low(d, s)                  // writes only the low half: waits for the old value of d",
+  "after": "function emit_to_double(e, d, s):\n    e.clear(d)                           // known to the processor as independent of the old value\n    e.convert_low(d, s)\n// timed: 3.7 to 3.8x faster when d was written by a full vector operation before\n// 0.96 to 1.1x otherwise; the upper half is 0 now, keep the first form if it must survive"
+ },
+ "flycast-061": {
+  "before": "function emit_add(e, d, a, b):           // b: a register or a constant\n    if b.is_constant:\n        e.set(SCRATCH, b.value)\n        e.add(d, a, SCRATCH)\n    else:\n        e.add(d, a, b.reg)\nSCRATCH = 15",
+  "after": "function emit_add(e, d, a, b):\n    if not b.is_constant:\n        e.add(d, a, b.reg)\n    else if b.value >= MIN and b.value <= MAX:\n        e.add_constant(d, a, b.value)    // the constant is part of the instruction\n    else:\n        e.set(SCRATCH, b.value)\n        e.add(d, a, SCRATCH)\nSCRATCH = 15\nMIN = -2048                              // what the target can encode\nMAX = 2047\n// timed on x86-64 with 4 constants in a row: 1.2 to 1.4x faster, and SCRATCH stays free"
+ },
+ "dolphin-251": {
+  "before": "function emit_mul(e, d, a, b):           // a and b stay in use; the two-operand form overwrites its first\n    if d == b:\n        e.mul(d, a)\n    else:\n        if d != a:\n            e.copy(d, a)\n        e.mul(d, b)",
+  "after": "function emit_mul(e, d, a, b):\n    if e.has_three_operands:             // AVX\n        e.mul3(d, a, b)\n    else if d == b:\n        e.mul(d, a)\n    else:\n        if d != a:\n            e.copy(d, a)\n        e.mul(d, b)\n// timed: 1.0 to 1.4x faster where every operation needed a copy before"
+ },
+ "pcsx2-184": {
+  "before": "function emit_floor(e, d, s):            // chosen when the program was built, for the oldest processor\n    e.to_int(d, s)                       // cuts off towards zero\n    e.to_float(d, d)\n    e.greater(1, d, s)                   // too large for negative fractions: all bits set\n    e.and_constant(1, 1, 1.0)\n    e.sub(d, d, 1)",
+  "after": "function emit_floor(e, d, s):\n    if e.has_round:                      // asked for once at start-up, SSE4.1 on x86\n        e.round_down(d, s)\n    else:\n        e.to_int(d, s)\n        e.to_float(d, d)\n        e.greater(1, d, s)\n        e.and_constant(1, 1, 1.0)\n        e.sub(d, d, 1)\n// timed: 1.8 to 3.0x faster on a processor with the instruction; the test runs once, when code is made\n// for values that fit in 32 bits; the short form also keeps -0"
+ },
+ "pcsx2-025": {
+  "before": "function write_lanes(e, cache, v, reg, lanes):    // reg holds new values for some lanes of variable v\n    e.store_lanes(v, reg, lanes)\n    cache.where[v] = none\nfunction read(e, cache, v, reg):\n    if cache.where[v] == none:\n        e.load(reg, v)                   // waits until all the narrow stores have reached the cache\n        cache.where[v] = reg\n    return cache.where[v]",
+  "after": "function write_lanes(e, cache, v, reg, lanes):\n    old = cache.where[v]\n    if old != none:\n        e.blend_lanes(old, reg, lanes)   // the whole variable stays in a register\n        e.store_lanes(v, reg, lanes)     // or later, when the register is given up\n    else:\n        e.store_lanes(v, reg, lanes)\nfunction read(e, cache, v, reg):\n    if cache.where[v] == none:\n        e.load(reg, v)\n        cache.where[v] = reg\n    return cache.where[v]\n// timed: 6.1 to 16x faster for a lane that is changed and then used, without the store"
+ },
+ "pcsx2-248": {
+  "before": "function emit_send(e, cache, slot, reg): // a value for the vector unit, which reads all lanes of it\n    e.store(slot, reg)\n    cache.vector[slot] = none\nfunction emit_use(e, cache, slot, v):\n    if cache.vector[slot] == none:\n        e.load_all_lanes(v, slot)\n        cache.vector[slot] = v\n    return cache.vector[slot]",
+  "after": "function emit_send(e, cache, slot, reg):\n    v = cache.home[slot]                 // vector register kept for this slot\n    e.move_to_vector(v, reg)\n    cache.vector[slot] = v\n    cache.stale[slot] = true             // memory is written when somebody else needs it\nfunction emit_use(e, cache, slot, v):\n    if cache.vector[slot] == none:\n        e.load_all_lanes(v, slot)\n        cache.vector[slot] = v\n    return cache.vector[slot]\nfunction flush(e, cache, slot):\n    if cache.stale[slot]:\n        e.store_lane(slot, cache.vector[slot])\n        cache.stale[slot] = false\n// timed: 1.3 to 1.5x faster when the next step waits for the value, 0.79 to 1.1x when it does not"
+ },
+ "ppsspp-222": {
+  "before": "function lower(ops):                     // ops on 4 lanes each: {op, d, a, b}\n    out = []\n    for o in ops:\n        for i in 0..4:\n            append(out, {op: o.op, d: o.d + i, a: o.a + i, b: o.b + i, lanes: 1})\n    return out",
+  "after": "function lower(ops):                     // d, a and b are first lanes of whole vectors\n    out = []\n    for o in ops:\n        if o.d % 4 == 0 and o.a % 4 == 0 and o.b % 4 == 0:\n            append(out, {op: o.op, d: o.d, a: o.a, b: o.b, lanes: 4})\n        else:                            // registers that overlap: one lane after the other, as before\n            for i in 0..4:\n                append(out, {op: o.op, d: o.d + i, a: o.a + i, b: o.b + i, lanes: 1})\n    return out\n// timed for a product and a sum: 1.5 to 2.8x faster than lanes that are split and joined again"
+ },
+ "ppsspp-224": {
+  "before": "function emit_dot(e, d, a, b):           // 4 lanes\n    e.dot_product(d, a, b)               // one instruction, but many internal steps",
+  "after": "function emit_dot(e, d, a, b):           // register 1 is free\n    e.mul(d, a, b)                       // x y z w\n    e.shuffle(1, d, 1, 0, 3, 2)          // y x w z\n    e.add(d, d, 1)                       // x+y . z+w .\n    e.shuffle(1, d, 2, 3, 0, 1)\n    e.add(d, d, 1)\n// timed: 1.4 to 1.7x faster on Zen 4; same order of additions as dpps"
+ },
+ "dolphin-193": {
+  "before": "function link(code, at, target):         // at: a jump of 5 bytes at the end of a block\n    write_jump(code, at, target)",
+  "after": "function link(code, at, target):\n    if target == at + 5:                 // the next block starts right behind\n        write_nop5(code, at)             // one operation of 5 bytes; can become a jump again later\n    else:\n        write_jump(code, at, target)\n// timed with 8 small blocks in a row: 2.7 to 5.0x faster; leaving the jump out gives the same (2.7 to 4.9x)"
+ },
+ "pcsx2-069": {
+  "before": "function emit_add_saturate(e, d, a, b):  // 32-bit lanes, limits at both ends\n    e.add(d, a, b)\n    e.greater(1, 0, a)                   // register 1: a < 0; register 0 always holds zeros\n    e.greater(2, 0, b)\n    e.greater(3, 0, d)\n    e.equal(2, 2, 1)                     // same signs\n    e.equal(3, 3, 1)                     // sign kept\n    e.and_not(3, 3, 2)                   // same signs, but the sum has the other one\n    e.shift_right_logic(1, 1, 31)\n    e.add_constant(1, 1, 0x7fffffff)     // the limit on the side of a\n    e.blend(d, d, 1, 3)",
+  "after": "function emit_add_saturate(e, d, a, b):  // d is not a or b\n    e.add(d, a, b)\n    e.xor(1, a, d)\n    e.xor(2, b, d)\n    e.bit_and(2, 2, 1)                       // sign bit set: the sum differs from both in sign\n    e.shift_right_signed(2, 2, 31)\n    e.shift_right_signed(1, a, 31)\n    e.xor_constant(1, 1, 0x7fffffff)     // the limit on the side of a\n    e.blend(d, d, 1, 2)\n// timed: 1.0 to 1.5x faster"
+ },
+ "dolphin-202": {
+  "before": "function emit_and_not(e, d, a, b):       // a & ~b\n    e.copy(SCRATCH, b)\n    e.invert(SCRATCH)\n    e.copy(d, a)\n    e.bit_and(d, SCRATCH)\nSCRATCH = 15",
+  "after": "function emit_and_not(e, d, a, b):\n    if e.has_and_not:                    // asked once at start-up, BMI1 on x86\n        e.and_not(d, a, b)\n    else:\n        e.copy(SCRATCH, b)\n        e.invert(SCRATCH)\n        e.copy(d, a)\n        e.bit_and(d, SCRATCH)\nSCRATCH = 15\n// timed: 1.3 to 1.6x faster with andn; spreading 4 fields with pdep 2.1 to 2.3x over shifts and masks\n// pdep is very slow on AMD processors before Zen 3 (known, not measured here)"
+ },
+ "duckstation-057": {
+  "before": "function emit_calls(e, cached, helpers): // cached: registers that a call may overwrite, all in use\n    for h in helpers:\n        for r in cached:\n            e.push(r)\n        e.call(h)\n        for i in 0..length(cached):\n            e.pop(cached[length(cached) - 1 - i])",
+  "after": "function emit_calls(e, cached, helpers):\n    if length(helpers) == 0:\n        return\n    for r in cached:\n        e.store_home(r)                  // to its place in the guest's state, once\n    for h in helpers:\n        e.call(h)                        // helpers may read the state, but must not change these values\n    for r in cached:\n        e.load_home(r)                   // better: only when it is used again\n// timed: 1.1 to 1.4x faster with 3 calls and 4 cached values"
+ },
+ "pcsx2-187": {
+  "before": "function emit_helper(e, helper, args):\n    for i in 0..length(args):\n        e.push(args[length(args) - 1 - i])\n    e.call_stack(helper, length(args))\n    e.drop(length(args))",
+  "after": "function emit_helper(e, helper, args):   // the only place that knows the convention\n    for i in 0..length(args):\n        if i < length(ARGUMENTS):\n            e.move(ARGUMENTS[i], args[i])\n    for i in 0..length(args) - length(ARGUMENTS):\n        e.push(args[length(args) - 1 - i])\n    e.call_registers(helper, length(args))\n    e.drop(max(length(args) - length(ARGUMENTS), 0))\nARGUMENTS = [\"c\", \"d\", \"r8\", \"r9\"]       // args are values in memory or constants, not these registers\n// timed with 3 arguments: 1.1 to 1.5x faster"
+ },
+ "duckstation-215": {
+  "before": "function dispatch(cpu, blocks):          // a block jumps back to the dispatcher, it never returns\n    while cpu.left > 0:\n        cpu.call(blocks[cpu.at])         // pushes a return address\n        cpu.drop_return()                // the block did not use it",
+  "after": "function dispatch(cpu, blocks):\n    while cpu.left > 0:\n        cpu.jump(blocks[cpu.at])         // the processor's stack of return addresses stays correct\n// timed: 1.6 to 3.2x faster; the gain grows when real calls around the dispatcher return afterwards"
+ },
+ "pcsx2-206": {
+  "before": "function run(code, state):\n    where = {}\n    if save_context(where) == 0:         // the library also stores vector registers and more\n        code(state, where)               // leaves with unwind_to(where, 1): walks over every frame",
+  "after": "function run(code, state):               // save and restore written in a few lines of machine code\n    where = {}\n    if save_registers(where) == 0:       // stack pointer, return address, registers the callee must keep\n        code(state, where)               // leaves with load_registers(where, 1)\n// timed on Windows: 58 to 70x faster than the library with unwinding, 1.8 to 2.5x faster than without it\n// nothing between the two points is cleaned up: only for generated code that owns no resources"
+ },
+ "pcsx2-240": {
+  "before": "function read_wide(bus, at, out):        // the result goes through memory\n    out[0..4] = bus.page(at)\nfunction copy_wide(bus, to, from):\n    t = zeros(4)\n    read_wide(bus, from, t)\n    bus.write(to, t)",
+  "after": "function read_wide(bus, at):             // returned in one vector register (__vectorcall, System V)\n    return bus.page(at)\nfunction copy_wide(bus, to, from):\n    bus.write(to, read_wide(bus, from))\n// timed: 1.9 to 2.1x faster for 16 bytes"
+ },
+ "pcsx2-055": {
+  "before": "function find(entries, key):\n    for i in 0..length(entries):\n        if compare_routine(entries[i], key):     // generated code behind a pointer\n            return i\n    return -1",
+  "after": "function find(entries, key):             // keys of 4 words\n    for i in 0..length(entries):\n        k = entries[i]                   // one vector compare and one mask test, inlined here\n        if k[0] == key[0] and k[1] == key[1] and k[2] == key[2] and k[3] == key[3]:\n            return i\n    return -1\n// timed: 3.4 to 4.5x faster for keys of 16 bytes"
+ },
+ "melonds-093": {
+  "before": "KEPT = [\"b\", \"r12\", \"r13\", \"r14\"]        // registers that a called function must preserve\nfunction home(value):                    // values sorted by use, most used first\n    if value < length(KEPT):\n        return KEPT[value]\n    return none                          // lives in memory\nfunction emit_call(e, helper, live):\n    e.call(helper)",
+  "after": "KEPT = [\"b\", \"r12\", \"r13\", \"r14\"]\nLOST = [\"r9\", \"r10\", \"r11\"]              // a call may overwrite these\nfunction home(value):\n    if value < length(KEPT):\n        return KEPT[value]\n    if value < length(KEPT) + length(LOST):\n        return LOST[value - length(KEPT)]\n    return none\nfunction emit_call(e, helper, live):     // live: registers whose value is needed after the call\n    for r in LOST:\n        if r in live:\n            e.save(r)\n    e.call(helper)\n    for r in LOST:\n        if r in live:\n            e.restore(r)\n// timed with 7 values and one call per 14 operations: 2.0 to 2.3x faster"
+ },
+ "dolphin-290": {
+  "before": "function emit_check(e, reg, slow):       // slow: {size, often, emit}\n    far = e.far.new_label()\n    back = e.new_label()\n    e.jump_if_set(reg, far)\n    e.place(back)\n    e.far.place(far)\n    slow.emit(e.far)\n    e.far.jump(back)",
+  "after": "function emit_check(e, reg, slow):\n    if slow.size > 3 and not slow.often:\n        far = e.far.new_label()\n        back = e.new_label()\n        e.jump_if_set(reg, far)\n        e.place(back)\n        e.far.place(far)\n        slow.emit(e.far)\n        e.far.jump(back)\n    else:                                // short or common: stay here and jump over it\n        over = e.new_label()\n        e.jump_if_clear(reg, over)\n        slow.emit(e)\n        e.place(over)\n// timed for 3 instructions: 0.99 to 1.7x if never needed, 1.1 to 3.9x at 10%, 1.5 to 8.2x at 50%,\n// 2.3 to 18x at 90%; long and rare paths were not timed"
+ },
+ "pcsx2-246": {
+  "before": "function emit_set_state(e, words):\n    for i in 0..length(words):\n        e.store_constant(i, words[i])    // 10 bytes of code for each word",
+  "after": "function emit_set_state(e, words):       // number of words: a multiple of 4\n    at = e.data(words)                   // the values lie beside the code\n    e.call_with(copy_state, at)\nfunction copy_state(state, table, at):   // one routine for all blocks, 16 bytes at a time\n    for i in 0..length(state) step 4:\n        state[i..i + 4] = table[at + i..at + i + 4]\n// timed for 160 bytes: 0.99 to 1.1x with 8 blocks, 1.3 to 1.5x with 500, 1.4 to 1.8x with 8,000\n// a block has 192 instead of 319 bytes"
+ },
+ "dolphin-132": {
+  "before": "function make_tables(memory, code, size):\n    return memory.allocate(size)         // anywhere: each use loads a 64-bit address first\nfunction emit_load(e, d, table, index):\n    e.set64(SCRATCH, table)\n    e.load(d, SCRATCH, index, 0)\nSCRATCH = 15",
+  "after": "function make_tables(memory, code, size):\n    return memory.allocate_near(code, size)      // or below 2 GB, or inside the code area\nfunction emit_load(e, d, table, index):\n    if table >= -(2 ** 31) and table < 2 ** 31:\n        e.load(d, none, index, table)    // the address is part of the instruction\n    else:\n        e.set64(SCRATCH, table)\n        e.load(d, SCRATCH, index, 0)\nSCRATCH = 15\n// timed: 0.99 to 1.1x with up to 500 blocks, 0.96 to 1.4x with 8,000 (mostly 1.1 to 1.2x),\n// where the shorter code fits the caches better\n// an address relative to the code gave 0.81 to 1.1x, but frees the register as well"
+ },
+ "flycast-197": {
+  "before": "function patch(memory, area, at, bytes):\n    memory.allow_write(area.start, area.size)\n    memory.write(at, bytes)\n    memory.forbid_write(area.start, area.size)",
+  "after": "function patch(memory, area, at, bytes):\n    first = at - at % PAGE               // the bytes may reach into the next page\n    size = at + length(bytes) - first    // the system rounds up to whole pages\n    memory.allow_write(first, size)\n    memory.write(at, bytes)\n    memory.forbid_write(first, size)\nPAGE = 4096\n// timed on Windows: 4.5 to 5.4x faster with 1 MB of code, 45 to 64x with 16 MB, 425 to 501x with 128 MB\n// other threads must not run the page meanwhile, unless it stays executable"
+ },
+ "ppsspp-249": {
+  "before": "function patch_all(cpu, patches):\n    for p in patches:\n        cpu.write(p.at, p.bytes)\n        cpu.flush_code(p.at, p.at + length(p.bytes))     // cleaning and barriers each time",
+  "after": "function patch_all(cpu, patches):        // none of this code may run before the end\n    if length(patches) == 0:\n        return\n    first, last = patches[0].at, 0\n    for p in patches:\n        cpu.write(p.at, p.bytes)\n        first = min(first, p.at)\n        last = max(last, p.at + length(p.bytes))\n    cpu.flush_code(first, last)\n// timed with the system call of Windows on x86-64: 1.5 to 1.7x faster for 2 places, 3.7 to 9.0x for 20 to 200\n// on ARM a flush works on each line of the range: clean the pieces one by one there and share only the barriers"
+ },
+ "ares-074": {
+  "before": "function switch_to(cpu, from, to):       // both: areas for the saved registers\n    for r in SAVED:\n        from[r] = cpu[r]\n    for r in SAVED:\n        cpu[r] = to[r]\n    cpu.return_to(cpu[\"link\"])           // known last\nSAVED = [\"r19\", \"r20\", \"r21\", \"r22\", \"stack\", \"link\"]",
+  "after": "function switch_to(cpu, from, to):       // from and to are different areas\n    for r in SAVED:                      // stack and link first, each load next to its store\n        x = cpu[r]\n        cpu[r] = to[r]\n        from[r] = x\n    cpu.jump_to(cpu[\"link\"])             // a jump: a return would not match the last call\nSAVED = [\"stack\", \"link\", \"r19\", \"r20\", \"r21\", \"r22\"]\n// timed on x86-64: 1.9 to 2.6x faster than stores, then loads, then a return"
+ },
+ "ares-043": {
+  "before": "function run(scheduler, a, b, n):        // two coroutines that change after every step\n    for i in 0..n:\n        scheduler.resume(a)\n        scheduler.resume(b)",
+  "after": "function run(scheduler, a, b, n):        // same order, no scheduler\n    for i in 0..n:\n        a.step()\n        b.step()\n// timed for tiny steps: 14 to 20x faster than two coroutines with a plain register swap\n// only for parts that always advance at the same rate and never wait in the middle of a step"
+ },
+ "seastar-100": {
+  "before": "function next(g):                        // one switch to the producer for each item\n    if g.done:\n        return none\n    x = g.resume()\n    if x == none:\n        g.done = true\n    return x",
+  "after": "function next(g):                        // g.buffer = [], g.at = 0 at the start\n    if g.at == length(g.buffer):\n        if g.done:\n            return none\n        g.buffer = []\n        g.at = 0\n        while length(g.buffer) < 16 and not g.done:      // runs inside the producer, without switches\n            x = g.produce()\n            if x == none:\n                g.done = true\n            else:\n                append(g.buffer, x)\n        if length(g.buffer) == 0:\n            return none\n    g.at += 1\n    return g.buffer[g.at - 1]\n// timed with 16 numbers: 8.1 to 15x faster than a switch for each\n// up to 15 items are made too early: hand over a part of the buffer when the producer has to wait"
+ },
+ "ares-087": {
+  "before": "function run(a, b, ticks):\n    for t in 0..ticks:\n        a.step(t)\n        b.run_until(t + 1)               // a switch at every tick",
+  "after": "function run(a, b, ticks):\n    for t in 0..ticks:\n        if a.touches(b, t):              // a is about to use something that b may have changed\n            b.run_until(t)\n        a.step(t)\n        if (t + 1) % LIMIT == 0:\n            b.run_until(t + 1)\n    b.run_until(ticks)\nLIMIT = 64                               // one for each pair, found by trying real programs\n// timed: 5.8 to 9.1x faster with 64 ticks, 3.7 to 5.3x with 8\n// the result is the same only if every access to shared state is noticed; otherwise b lags up to LIMIT ticks"
+ },
+ "pcsx2-279": {
+  "before": "function run(main, other, end):\n    while main.time < end:\n        main.run_until(min(main.time + 32, end))\n        other.run_until(main.time)",
+  "after": "function run(main, other, end):\n    while main.time < end:\n        stop = min(main.time + CAP, end)\n        if other.next_event > main.time:\n            stop = min(stop, other.next_event)   // nothing visible happens before it\n        main.run_until(stop)\n        other.run_until(main.time)\nCAP = 384\n// timed for switches at events only: 6.2 to 9.4x faster than at every tick; at most as many as with a slice of 64\n// events that start in between must lower next_event"
+ },
+ "seastar-089": {
+  "before": "function begin(io, x):\n    s = {value: none, ready: false, then: none}      // shared block on the heap, for every result\n    if io.has(x):\n        s.value = io.take(x)\n        s.ready = true\n    else:\n        io.wait(x, s)                    // sets the value and calls s.then later\n    return s\nfunction use(s, f):\n    if s.ready:\n        f(s.value)\n    else:\n        s.then = f",
+  "after": "function begin(io, x):\n    if io.has(x):\n        return {value: io.take(x), wait: none}       // returned by value, no heap\n    s = {then: none}\n    io.wait(x, s)\n    return {value: none, wait: s}\nfunction use(r, f):\n    if r.wait == none:\n        f(r.value)\n    else:\n        r.wait.then = f\n// timed: 18 to 23x faster when every result is there at once, 3.1 to 3.6x when 10% come later,\n// 0.98 to 1.1x when all of them do"
+ },
+ "seastar-092": {
+  "before": "function handle(queue, x, out):\n    queue.later(() => parse_step(queue, x, out))\nfunction parse_step(queue, x, out):\n    y = parse(x)\n    queue.later(() => check_step(queue, y, out))\nfunction check_step(queue, y, out):\n    z = check(y)\n    queue.later(() => append(out, z))",
+  "after": "function handle(queue, x, out):          // no step waits for anything: one task does all of them\n    queue.later(() => all_steps(x, out))\nfunction all_steps(x, out):\n    append(out, check(parse(x)))\n// timed with 4 short steps: 3.1 to 4.3x faster\n// other tasks run in between less often: keep a split where the steps are long"
+ },
+ "seastar-094": {
+  "before": "function loop(queue, s):\n    if s.i == s.n:\n        s.finished = true\n        return\n    ready = step(s, s.i)\n    s.i += 1\n    if ready:\n        run_now(() => loop(queue, s))    // a new continuation for every step\n    else:\n        queue.later(() => loop(queue, s))",
+  "after": "function loop(queue, s):                 // s.task: one object, made once: () => loop(queue, s)\n    while s.i < s.n:\n        ready = step(s, s.i)\n        s.i += 1\n        if not ready or (s.i % 256 == 0 and s.i < s.n):  // let others run now and then\n            queue.later(s.task)\n            return\n    s.finished = true\n// timed for loops of 200 steps: 15 to 21x faster when each step waits, 16 to 20x when one in ten does"
+ },
+ "seastar-096": {
+  "before": "function outer(x):\n    try_call(() => inner(x), e => throw_error(wrap(e)))   // caught and thrown again at every level\n    return LAST.value",
+  "after": "function outer(x):                       // inner returns {ok, value, error} and never throws\n    r = inner(x)\n    if not r.ok:\n        return {ok: false, value: none, error: wrap(r.error)}\n    return r                             // the caller must look at ok: let the compiler warn if it does not\n// timed over 4 levels: 0.96 to 1.4x without errors, 14 to 22x faster with 1% errors, 326 to 405x with 100%"
+ },
+ "seastar-099": {
+  "before": "function outer(heap, x):                 // each asynchronous call puts its frame on the heap\n    f = heap.new_frame()\n    f.x = x\n    f.a = inner(heap, x + 1)\n    r = f.a ^ f.x\n    heap.free(f)\n    return r\nfunction inner(heap, x):\n    f = heap.new_frame()\n    f.x = x * 3\n    r = f.x + 1\n    heap.free(f)\n    return r",
+  "after": "function outer(heap, x):                 // awaited at once and finished before the caller goes on:\n    f = heap.new_frame()                 // the inner frame is a field of the outer one\n    f.x = x\n    f.a = inner_in(f, x + 1)\n    r = f.a ^ f.x\n    heap.free(f)\n    return r\nfunction inner_in(f, x):\n    f.inner_x = x * 3\n    return f.inner_x + 1\n// timed for 5 nested calls whose frames all lie in the caller: 104 to 187x faster (115 to 201 ns before)\n// Rust does this by itself unless a call is boxed; in C++ it depends on the compiler, so count allocations in a test"
+ },
+ "seastar-101": {
+  "before": "function pass(layers, x):                // x: a large value\n    for f in layers:\n        x = f(copy_of(x))                // each layer takes the value and gives it back\n    return x",
+  "after": "function pass(layers, x):                // changed in place; the caller gives x away\n    for f in layers:\n        f(x)\n    return x\n// timed through 4 layers that are not inlined: 5.5 to 14x faster for 32 and 128 bytes, 12 to 19x for 512\n// nobody may keep a reference to x while it is changed"
+ },
+ "tokio-065": {
+  "before": "function fire(event, queue):             // event.waiting: tasks that asked for this event\n    event.count += 1\n    for t in event.waiting:\n        if not t.queued:\n            t.queued = true\n            queue.push(t)",
+  "after": "function fire(event, queue):\n    event.count += 1\n    list = event.waiting\n    event.waiting = []                   // each entry is used once; who still waits enters itself again\n    for t in list:\n        if not t.queued:\n            t.queued = true\n            queue.push(t)\n// timed with 4 events: 1.0 to 1.2x faster, 14% fewer tasks were run for nothing (counted)\n// a task must enter itself before it looks at the event for the last time, or a wake is lost"
+ },
+ "simdjson-084": {
+  "before": "function wide_product(a, b):             // 128 bits of result, one bit of a after the other\n    high, low = 0n, 0n\n    for i in 0..64:\n        high = ((high << 1n) | (low >> 63n)) & MASK\n        low = (low << 1n) & MASK\n        if bit(a, 63 - i):\n            low += b\n            if low > MASK:\n                low = low & MASK\n                high += 1n\n    return high, low\nMASK = 0xffffffffffffffffn",
+  "after": "function wide_product(a, b):\n    if HAS_WIDE:                         // asked for when the program is built: compiler and processor\n        return native_product(a, b)\n    a0, a1 = a & HALF, a >> 32n          // four products of 32 bits; no sum below exceeds 64 bits\n    b0, b1 = b & HALF, b >> 32n\n    p = a0 * b0\n    q = a1 * b0 + (p >> 32n)\n    r = a0 * b1 + (q & HALF)\n    return a1 * b1 + (q >> 32n) + (r >> 32n), ((r & HALF) << 32n) | (p & HALF)\nHALF = 0xffffffffn\n// timed: the wide product of the machine is 41 to 68x faster, four products are 25 to 37x"
+ },
+ "simdjson-088": {
+  "before": "function nearest(digits, low, high, locale):     // low and high: the two doubles next to the number\n    text = digits.text\n    return library_parse(text, locale)           // simulates decimal shifts and asks for the decimal point",
+  "after": "function nearest(digits, low, high, locale):     // digits: value * 10^power as a large integer\n    a, h = digits.value, 2n * low.mantissa + 1n  // the middle is h * 2^(low.power - 1)\n    e = low.power - 1\n    if digits.power >= 0:\n        a = a * 10n ** BigInt(digits.power)\n    else:\n        h = h * 10n ** BigInt(-digits.power)\n    if e >= 0:\n        h = h << BigInt(e)\n    else:\n        a = a << BigInt(-e)\n    if a < h or (a == h and low.mantissa % 2n == 0n):    // a tie goes to the even one\n        return low.value\n    return high.value\n// timed for 25 to 60 digits next to the middle of two doubles: 1.5 to 1.8x faster\n// only for the rare numbers that the fast path cannot decide"
+ },
+ "simdjson-094": {
+  "before": "function digits_of(v):                   // 16 digits, without zeros at the end; v is not 0\n    while v % 10 == 0:\n        v = v / 10\n    t = []\n    while v > 0:\n        append(t, v % 10)\n        v = floor(v / 10)\n    return reversed(t)",
+  "after": "function digits_of(v):                   // v has exactly 16 digits\n    high, low = floor(v / 100000000), v % 100000000\n    out = eight(high)\n    if low != 0:\n        append_all(out, eight(low))\n    n = length(out)\n    while out[n - 1] == 0:               // one instruction on the packed digits: count the zero bytes\n        n -= 1\n    return out[0..n]\nfunction eight(x):                       // all pairs, then all digits at once in one 64-bit register\n    a, b = floor(x / 10000), x % 10000\n    p = [floor(a / 100), a % 100, floor(b / 100), b % 100]\n    out = []\n    for q in p:\n        append(out, (q * 103) >> 10, q - 10 * ((q * 103) >> 10))\n    return out\n// timed for these digits: 2.8 to 15x faster; a shortest-digits algorithm in place of printing with more and\n// more digits until the text reads back: 13 to 15x"
+ },
+ "simdjson-100": {
+  "before": "function read_string(text, at, scratch, s):      // text[at] is the first letter, a quote ends the string\n    start = length(scratch)\n    while text[at] != QUOTE:\n        if text[at] == BACKSLASH:\n            at += 1\n        append(scratch, text[at])\n        at += 1\n    s.set(scratch[start..])              // the bytes are written a second time\n    return at + 1",
+  "after": "function read_string(text, at, scratch, s):      // needs 24 readable bytes behind the end of the text\n    n = find_first(text, at, 24, QUOTE)\n    if n < s.room and find_first(text, at, n, BACKSLASH) == n:   // both from one vector compare\n        s.set_short(text[at..at + 24], n)        // copy of fixed size into the string itself\n        return at + n + 1\n    start = length(scratch)\n    while text[at] != QUOTE:\n        if text[at] == BACKSLASH:\n            at += 1\n        append(scratch, text[at])\n        at += 1\n    s.set(scratch[start..])\n    scratch.length = start\n    return at + 1\n// timed: 4.0 to 4.4x faster for short strings, 1.4 to 1.6x with 20% long ones and 5% with escapes\n// find_first gives the third argument if there is none; s.room is at most 24"
+ },
+ "ppsspp-140": {
+  "before": "function hash_of(data):\n    return hash32(data)                  // words of 32 bits on every machine",
+  "after": "hash_of = choose_hash()\nfunction choose_hash():                  // decided when the program is built or at its start, from measurements\n    if WORD_BITS == 64:\n        return hash64\n    return hash32                        // on a 32-bit processor each 64-bit product costs several steps\n// timed for xxHash on x86-64: 1.7 to 2.2x faster from 1 KB on, no clear difference for 16 to 64 bytes (0.94 to 1.3x)\n// the values differ between the two: never store them in a file that another build reads"
+ },
+ "opus-117": {
+  "before": "function mul_q31(a, b):                  // (a * b) >> 31 of signed 32-bit numbers, from 16-bit halves\n    ah, al = a >> 16, a & 0xffff\n    bh, bl = b >> 16, b & 0xffff\n    low = floor(al * bl / 65536)\n    m1, m2 = ah * bl, al * bh\n    mid = low + (m1 & 0xffff) + (m2 & 0xffff)\n    high = ah * bh + (m1 >> 16) + (m2 >> 16) + (mid >> 16)\n    return i32(high * 2 + ((mid >> 15) & 1))",
+  "after": "function mul_q31(a, b):                  // one widening product, one shift\n    return i32((BigInt(a) * BigInt(b)) >> 31n)\n// timed in a recursive filter on x86-64: 2.1 to 2.3x faster, the results are the same bit for bit\n// on a processor without a fast wide product keep the halves"
+ },
+ "volk-016": {
+  "before": "function multiply(a, b):                 // complex numbers, as the C standard wants it\n    x = a.re * b.re - a.im * b.im\n    y = a.re * b.im + a.im * b.re\n    if x != x and y != y:                // both not a number: an infinity may have been lost\n        return repair(a, b)\n    return {re: x, im: y}",
+  "after": "function multiply(a, b):                 // -fcx-limited-range, or written out by hand\n    x = a.re * b.re - a.im * b.im\n    y = a.re * b.im + a.im * b.re\n    return {re: x, im: y}\n// timed: 1.2 to 1.5x faster, because the loop has no test and vectorises well\n// different on purpose: infinite factors can give two NaN"
+ },
+ "volk-058": {
+  "before": "function power_spectrum(out, a, scale):  // library logarithm for each number\n    for i in 0..length(out):\n        p = a[2 * i] * a[2 * i] + a[2 * i + 1] * a[2 * i + 1]\n        out[i] = 10 * log2(p * scale) * LOG10_2\nLOG10_2 = 0.30102999566398120",
+  "after": "function power_spectrum(out, a, scale):  // passes of kernels that exist for each vector unit\n    for at in 0..length(out) step 4096:  // blocks stay in the cache\n        n = min(4096, length(out) - at)\n        square_magnitude(out, at, a, 2 * at, n)\n        multiply_all(out, at, scale, n)\n        log2_all(out, at, n)\n        multiply_all(out, at, 10 * LOG10_2, n)\nLOG10_2 = 0.30102999566398120\n// timed: 4.9 to 12x faster than the loop with the library's logarithm\n// the gain comes from the vector logarithm: one loop with the same formula was as fast or faster (0.66 to 1.2 times the time)"
+ },
+ "netty-164": {
+  "before": "function decode(bits, tree, n):\n    out = []\n    at = 0\n    for i in 0..n:\n        node = 0\n        repeat:\n            node = tree[node][bit_at(bits, at)]\n            at += 1\n            if node < 0:\n                break\n        append(out, -1 - node)\n    return out",
+  "after": "function decode(bits, table, n):         // table[the next 11 bits] = {symbol, length}\n    out = []\n    at = 0\n    while length(out) < n:\n        w = load64(bits, at >> 3)        // highest bit first; needs 8 readable bytes behind the end\n        used = at & 7\n        while used + 11 <= 64 and length(out) < n:\n            e = table[bits_of(w, used, 11)]\n            append(out, e.symbol)\n            used += e.length\n        at += used - (at & 7)\n    return out\n// timed for codes of up to 11 bits, 3 on average: 1.2 to 3.8x faster than bit by bit\n// and 1.1 to 1.2x faster than the same table with an input that is refilled byte by byte"
+ },
+ "simdjson-083": {
+  "before": "function find_structure(text, kind):    // vector code rebuilt with masks of 64 bits\n    out = []\n    inside = false\n    escaped = false\n    before = false                       // the byte before belongs to a number or a word\n    for at in 0..length(text) step 64:\n        marks = filled(64, false)\n        for i in 0..min(64, length(text) - at):\n            c = kind[text[at + i]]\n            quote = c == QUOTE and not escaped\n            escaped = c == BACKSLASH and not escaped\n            word = not inside and (c == OTHER or c == BACKSLASH)\n            marks[i] = not inside and (quote or c == MARK or (word and not before))\n            before = word\n            if quote:\n                inside = not inside\n        for i in 0..64:\n            if marks[i]:\n                append(out, at + i)\n    return out",
+  "after": "function find_structure(text, kind):    // valid text: a word starts behind a space or a mark\n    out = []\n    i = 0\n    n = length(text)\n    while i < n:\n        c = kind[text[i]]\n        if c != SPACE:\n            append(out, i)\n        i += 1\n        if c == QUOTE:\n            while i < n and kind[text[i]] != QUOTE:\n                i += if_else(kind[text[i]] == BACKSLASH, 2, 1)\n            i += 1                       // behind the closing quote\n        else if c == OTHER:\n            while i < n and kind[text[i]] == OTHER:\n                i += 1\n    return out\n// timed on JSON text: 2.1 to 3.4x faster"
+ },
+ "sqlite-180": {
+  "before": "function sorted_sum(items, use):\n    sort(items)                          // one thread\n    for x in items:\n        use(x)",
+  "after": "function sorted_sum(pool, items, use):\n    n = length(items)\n    if n < 100000:                       // starting and merging would cost more than they save\n        sort(items)\n        for x in items:\n            use(x)\n        return\n    w = ceil(n / 8)\n    pool.each(8, i => sort_part(items, min(i * w, n), min(i * w + w, n)))\n    heap = new_heap()                    // the next item of each run\n    for i in 0..8:\n        if i * w < n:\n            heap.push({x: items[i * w], run: i, at: i * w})\n    while heap.size > 0:\n        h = heap.pop()\n        use(h.x)                         // while merging: no second array, and the first items come early\n        if h.at + 1 < min(h.run * w + w, n):\n            heap.push({x: items[h.at + 1], run: h.run, at: h.at + 1})\n// timed with 8 threads: 1.2 to 1.6x faster for 300,000 text keys (1.1 to 1.4x with an array in between)\n// slower for plain 64-bit numbers: 0.72 to 1.0x with a million, 0.28 to 0.36x with 2,000"
+ },
+ "postgresql-043": {
+  "before": "function join(pool, build, probe):\n    counts = filled(8, 0)\n    pool.each(8, i => worker(i, build, probe, counts))\n    return sum(counts)\nfunction worker(i, build, probe, counts):\n    t = new_table(length(build))         // every thread builds the whole table\n    for k in build:\n        t.insert(k)\n    for k in part(probe, i, 8):\n        if t.contains(k):\n            counts[i] += 1",
+  "after": "function join(pool, build, probe):\n    // below about 50,000 rows let one thread do all of it\n    t = new_table(length(build))         // one table; insert claims a slot by compare and swap\n    counts = filled(8, 0)\n    pool.each(8, i => fill(t, part(build, i, 8)))\n    pool.each(8, i => count(t, part(probe, i, 8), counts, i))      // starts when all parts are in\n    return sum(counts)\nfunction fill(t, keys):\n    for k in keys:\n        t.insert(k)\nfunction count(t, keys, counts, i):\n    n = 0\n    for k in keys:\n        if t.contains(k):\n            n += 1\n    counts[i] = n\n// timed with 200,000 and a million rows: 2.8 to 4.6x faster than one thread; a table for each thread 1.0 to 1.4x\n// with 1,000 and 5,000 rows 0.19 to 0.85x: too small"
+ },
+ "postgresql-212": {
+  "before": "function maintain(table):\n    for index in table.indexes:\n        clean(index)",
+  "after": "function maintain(pool, table):\n    big = []\n    for index in table.indexes:\n        if index.size >= WORTH_IT:       // the others do not pay for waking a worker\n            append(big, index)\n    pool.each(min(length(big), pool.size), length(big), i => clean(big[i]))\n    for index in table.indexes:\n        if index.size < WORTH_IT:\n            clean(index)\nWORTH_IT = 1000\n// timed for 12 units of 30 to 140 us: 2.9 to 3.3x faster with 4 threads, 5.0 to 6.3x with 12\n// for units below 0.2 us 0.43 to 0.97x and 0.03 to 0.06x; share one budget for disk load between the workers"
+ },
+ "ares-011": {
+  "before": "function frame(machine, out):\n    for y in 0..machine.lines:\n        machine.run_line(y)\n        out[y] = render(machine.registers, y)",
+  "after": "function frame(pool, machine, out):\n    kept = []\n    for y in 0..machine.lines:\n        machine.run_line(y)\n        append(kept, copy_of(machine.registers))     // all that drawing the line needs\n    pool.each(pool.size, machine.lines, y => draw(out, kept, y))     // returns when all are done\nfunction draw(out, kept, y):\n    out[y] = render(kept[y], y)\n// timed for 12 independent units of 30 to 140 us: 2.9 to 3.3x faster with 4 threads, 5.0 to 6.3x with 12\n// memory that lines read and the program changes during the frame must be copied too"
+ },
+ "zstd-142": {
+  "before": "function best_setting(data):\n    best = none\n    for k in 16..2048 step 16:\n        for d in [6, 8, 10, 12, 14, 16]:\n            r = trial(data, k, d)\n            if best == none or r.size < best.size:\n                best = r\n    return best",
+  "after": "function best_setting(pool, data):\n    trials = []\n    for k in 48..2048 step 16:           // ranges that never won on real data are left out\n        for d in [6, 8]:\n            append(trials, [k, d])\n    best = {r: none, at: 0}\n    pool.each(pool.size, length(trials), i => attempt(data, trials[i], i, best))\n    return best.r\nfunction attempt(data, t, i, best):\n    r = trial(data, t[0], t[1])          // each trial needs memory of its own\n    lock(best)\n    if best.r == none or r.size < best.r.size or (r.size == best.r.size and i < best.at):\n        best.r, best.at = r, i           // equal sizes: the first one, whatever order the threads have\n    unlock(best)\n// timed: 4.3 to 6.6x faster on 8 threads, 8 to 14x if half of the trials are left out as well\n// a pruned range can hide the best setting for unusual data: keep a switch for the full search"
+ },
+ "duckstation-189": {
+  "before": "function save(state, file):              // on the thread that draws the frames\n    write_file(file, compress(state))",
+  "after": "function save(queue, state, file):\n    data = copy_of(state)                // the job must not see later changes\n    queue.push(() => write_file(file, compress(data)))   // a few workers that already run\nfunction shutdown(queue):\n    queue.wait_until_empty()             // or the last files are lost\n// timed for jobs of 20 us in frames of 2.5 us: the frame is 9.8 to 11x shorter, with a new thread for each job 1.1 to 1.6x"
+ },
+ "dolphin-133": {
+  "before": "function on_command_list(audio, list):\n    mix(audio, list)                     // the processor thread waits for the whole mix\n    audio.interrupts += 1",
+  "after": "function on_command_list(audio, list):\n    lock(audio)\n    append(audio.todo, copy_of(list))\n    unlock(audio)\n    signal(audio)\nfunction worker(audio):                  // one thread: lists keep their order\n    repeat:\n        lock(audio)\n        while length(audio.todo) == 0 and not audio.stop:\n            wait(audio)                  // gives the lock back while it waits\n        if length(audio.todo) == 0:\n            unlock(audio)\n            return\n        list = take_first(audio.todo)\n        unlock(audio)\n        mix(audio, list)\n        audio.interrupts += 1            // reported when the work is really done\n// timed for jobs of 20 us in frames of 2.5 us: the frame of the caller is 9.8 to 11x shorter"
+ },
+ "mgba-164": {
+  "before": "function draw(renderer, pieces):\n    for p in pieces:\n        renderer.post(p)\n        renderer.wait_until_done()",
+  "after": "function draw(renderer, pieces):\n    for p in pieces:\n        renderer.post(p)\n    if renderer.must_wait:               // only callers that read the picture right away ask for it\n        renderer.wait_until_done()\nfunction read_pixels(renderer):\n    renderer.wait_until_done()           // everything posted so far\n    return renderer.pixels\n// timed with 16 pieces of about 0.6 us: 2.1 to 2.4x faster"
+ },
+ "redis-142": {
+  "before": "function serve(clients, db):\n    for c in clients:\n        c.reply = format(execute(db, parse(c.input)))",
+  "after": "function serve(pool, clients, db):       // a barrier after each step\n    pool.each(4, length(clients), i => parse_one(clients[i]))\n    for c in clients:                    // only this thread touches the data: no locks in the commands\n        c.result = execute(db, c.command)\n    pool.each(4, length(clients), i => format_one(clients[i]))\nfunction parse_one(c):\n    c.command = parse(c.input)\nfunction format_one(c):\n    c.reply = format(c.result)\n// timed for parsing alone, 4 threads: 2.6 to 3.2x faster when it takes 95% of the time, 0.98 to 1.1x at 5%"
+ },
+ "tokio-108": {
+  "before": "function set_timer(shared, worker, t):\n    lock(shared)\n    shared.wheel.insert(t)\n    unlock(shared)\nfunction cancel(shared, worker, t):\n    lock(shared)\n    shared.wheel.remove(t)\n    unlock(shared)",
+  "after": "function set_timer(shared, worker, t):   // runs on the worker's own thread\n    t.owner = worker\n    worker.wheel.insert(t)               // nobody else touches this wheel\nfunction cancel(shared, worker, t):\n    if t.owner == worker:\n        worker.wheel.remove(t)\n    else:\n        t.owner.inbox.push(t)            // a queue for several senders; its owner empties it\n        wake(t.owner)\nfunction before_sleep(worker):\n    for t in worker.inbox.take_all():\n        worker.wheel.remove(t)           // may have fired meanwhile: then nothing happens\n// timed with 8 threads: 84 to 124x faster than one lock; 8 wheels with locks chosen by timer only 2.4 to 4.4x\n// cancels from other threads were not timed"
+ },
+ "haproxy-136": {
+  "before": "function schedule(shared, task):         // whoever is free runs it\n    lock(shared)\n    append(shared.ready, task)\n    unlock(shared)\n    wake_any(shared)",
+  "after": "function schedule(shared, task):         // task.owner: chosen when the task was made, in turn\n    w = shared.workers[task.owner]\n    if w == current_worker():\n        append(w.ready, task)            // its own list, no lock\n    else:\n        w.inbox.push(task)\n        wake(w)\n// timed for lists that 8 threads fill: 84 to 124x faster than one list with a lock\n// an owner can get too much: compare the loads now and then and give tasks away"
+ },
+ "nats-109": {
+  "before": "function source_loop(source, log):       // one thread for each source\n    repeat:\n        x = source.next()                // waits\n        if x == none:\n            return\n        lock(log)                        // all of them meet here\n        log.append(x)\n        unlock(log)",
+  "after": "function log_loop(sources, log, signal): // one thread; the sources only fill their lists\n    repeat:\n        open = 0\n        for s in sources:\n            for x in s.take_all():\n                log.append(x)\n            if not s.closed or s.has_items():\n                open += 1\n        if open == 0:\n            return\n        wait_for(signal)                 // set by a source after it added items or closed\n// timed with 8 sources: 5.5 to 8.4x faster; through a channel, item by item, 3.4 to 4.7x\n// one slow append delays all sources: only right if they share the log anyway"
+ },
+ "tigerbeetle-092": {
+  "before": "function compact_all(pool, levels):      // job i reads level i and writes level i + 1\n    pool.each(pool.size, length(levels) - 1, i => locked_job(levels, i))\nfunction locked_job(levels, i):\n    lock(levels[i])\n    lock(levels[i + 1])\n    move_down(levels, i)\n    unlock(levels[i + 1])\n    unlock(levels[i])",
+  "after": "function compact_all(pool, levels):      // jobs of one phase never share a level\n    jobs = length(levels) - 1\n    pool.each(pool.size, (jobs + 1) >> 1, k => move_down(levels, 2 * k))\n    pool.each(pool.size, jobs >> 1, k => move_down(levels, 2 * k + 1))\n// timed with 16 jobs of 5 us on 8 threads: 2.2 to 3.0x faster than one thread, with locks 1.8 to 2.3x\n// jobs of 0.1 us are faster on one thread (0.04 to 0.68x)\n// the order differs from one job after the other: even levels move first"
+ },
+ "envoy-113": {
+  "before": "function option(server, name):\n    lock(server)\n    x = server.options.get(name)\n    unlock(server)\n    return x",
+  "after": "function start(server, options):         // before the first worker starts\n    server.options = frozen(options)\nfunction option(server, name):\n    return server.options.get(name)      // never written again: no lock\n// timed with 8 threads: 30 to 42x faster than a lock, which readers can share only for 1.4 to 2.3x\n// check in test builds that nobody writes after the start"
+ },
+ "duckstation-044": {
+  "before": "function wait_a_bit():\n    sleep_ms(1)                          // Windows wakes sleepers at its next tick, by default every 15.6 ms",
+  "after": "function start_playing():\n    set_timer_period(1)\nfunction wait_a_bit():\n    sleep_ms(1)\nfunction stop_playing():\n    clear_timer_period(1)                // finer ticks cost energy: give them back\n// timed on Windows 11: a sleep of 1 ms takes 2.0 ms (2.7 in one run) instead of 7 to 16, depending on\n// what other running programs have asked for"
+ },
+ "tokio-111": {
+  "before": "function now(clock):\n    t = thread_context().stopped_clock   // a test may have stopped the time\n    if t != none:\n        lock(t)\n        x = t.time\n        unlock(t)\n        if x != none:\n            return x\n    return system_now()",
+  "after": "EVER_STOPPED = false                     // set by stop_time() and never cleared\nfunction now(clock):\n    if EVER_STOPPED:\n        t = thread_context().stopped_clock\n        if t != none:\n            lock(t)\n            x = t.time\n            unlock(t)\n            if x != none:\n                return x\n    return system_now()\n// timed: 1.1 to 1.4x faster, the clock itself takes most of the time"
+ },
+ "curl-165": {
+  "before": "function speed(t, bytes):                // system ticks: steps of 10 to 16 ms\n    ms = ticks_ms() - t\n    if ms == 0:\n        return 0\n    return floor(bytes * 1000 / ms)",
+  "after": "function speed(t, bytes):                // whole microseconds of a clock that never goes back\n    us = monotonic_us() - t\n    if us == 0:\n        return 0\n    return floor(bytes * 1000000 / us)\n// measured for transfers of 5 ms: 40 or 41 of 60 took 0 ms by the coarse clock, its mean error was 6.8 to 6.9 ms\n// the fine clock costs 21 to 25 ns for each reading, the coarse one 1: read once and pass it on"
+ },
+ "aeron-122": {
+  "before": "function open_buffers(files, name, sizes):\n    out = []\n    for i in 0..length(sizes):\n        append(out, files.map(name + \".\" + i, 0, sizes[i]))\n    return out",
+  "after": "function open_buffers(files, name, sizes):\n    at = 0\n    starts = []\n    for s in sizes:\n        append(starts, at)\n        at += ceil(s / PAGE) * PAGE      // no page is shared by two buffers\n    all = files.map(name, 0, at)\n    out = []\n    for i in 0..length(sizes):\n        append(out, view(all, starts[i], sizes[i]))\n    return out\nPAGE = 4096\n// timed for 24 buffers of 64 KB, from open to close: 2.6 to 6.6x faster; reading them afterwards 0.84 to 1.3x\n// one buffer can no longer grow by itself"
+ },
+ "libuv-077": {
+  "before": "function append_log(file, bytes):\n    file.write(bytes)\n    file.flush_all()                     // data, facts about the file and the disk's own cache",
+  "after": "function append_log(file, bytes, promise):\n    file.write(bytes)\n    if promise == \"survives power loss\":\n        file.flush_all()\n    else if promise == \"survives a crash of the system\":\n        file.flush_to_disk()             // leaves the disk's cache alone\n    // otherwise nothing: written data survives a crash of the program\n// timed for 4 KB on Windows: 11 to 14x faster without the disk's cache, 14 to 34x if the file's facts go along\n// never take the weaker form where the caller was promised the stronger one"
+ },
+ "aeron-114": {
+  "before": "function send(pipe, message):\n    pipe.write(message)                  // a system call and a copy; the reader does the same\nfunction receive(pipe):\n    return pipe.read(16)",
+  "after": "function send(ring, message):            // ring: words of one file that both processes have mapped\n    at = (ring.sent % ring.slots) * 17   // 16 words and a length, 0 in an empty slot\n    while load_acquire(ring.words, at) != 0:\n        pause()                          // full; also look if the reader still lives\n    ring.words[at + 1..at + 17] = message\n    store_release(ring.words, at, 16)    // last: the message is complete\n    ring.sent += 1\nfunction receive(ring):\n    at = (ring.taken % ring.slots) * 17\n    while load_acquire(ring.words, at) == 0:\n        pause()\n    x = copy_of(ring.words[at + 1..at + 17])\n    store_release(ring.words, at, 0)\n    ring.taken += 1\n    return x\n// timed between two threads with a map each: 24 to 255x faster one way, 32 to 244x there and back\n// both sides keep a core busy; ring.sent belongs to the writer, ring.taken to the reader"
+ },
+ "flycast-194": {
+  "before": "function quick_save(machine):\n    f = open_file(\"quick.state\")\n    write_state(machine, f)\n    f.close()",
+  "after": "function quick_save(machine, slot):      // slot: a buffer that stays allocated\n    f = memory_file(slot)                // fmemopen or a stream class: write_state does not notice\n    write_state(machine, f)\n    f.close()\n// timed for 8 MB: 27 to 113x faster than a file that is not even flushed\n// gone when the program ends"
+ },
+ "flycast-040": {
+  "before": "function apply(ui, engine):\n    text = \"\"\n    for name, value in ui.settings:\n        text = text + name + \"=\" + value + \"\\n\"\n    write_file(\"settings\", text)\n    engine.reload()                      // reads and parses it",
+  "after": "function apply(ui, engine):\n    for name, value in ui.settings:\n        engine.set(name, value)          // write the file once, when the program ends\n// timed for 20 settings on Windows: under 0.1 us instead of 0.5 to 2.6 ms"
+ },
+ "nats-042": {
+  "before": "function put(disk, id, value):\n    disk.write_file(\"session-\" + id, value)\nfunction find(disk, id):\n    return disk.read_file(\"session-\" + id)",
+  "after": "function put(disk, id, value):           // disk.index: map, empty at the start; rebuilt from the log at start-up\n    set(disk.index, id, disk.log_size())\n    disk.append_record(id, value)\nfunction find(disk, id):\n    at = get(disk.index, id)\n    if at == none:\n        return none\n    return disk.read_record(at)\n// timed for 300 records of 100 bytes, written, read and removed: 56 to 156x faster than a file for each\n// old values stay in the log until it is rewritten"
+ },
+ "mesen2-102": {
+  "before": "function to_wide(text, facet):\n    out = []\n    at = 0\n    while at < length(text):\n        c, at = facet.next(text, at)     // a call through a table for every letter\n        append_utf16(out, c)\n    return out",
+  "after": "function to_wide(text, facet):\n    if length(text) == 0:\n        return []                        // the system's function reports an error for 0 bytes\n    n = system_to_wide(text, none)       // first call: only the length\n    out = zeros(n)\n    system_to_wide(text, out)\n    return out\n// timed on Windows: 5.4 to 6.0x faster for a path of 90 letters, 0.99 to 1.9x for 40 KB with many letters beyond ASCII"
+ },
+ "libuv-071": {
+  "before": "function parent_of(system, me):\n    for p in system.list_processes():    // a copy of facts about every process\n        if p.id == me:\n            return p.parent\n    return 0",
+  "after": "function parent_of(system, me):\n    return system.query(me).parent       // one call about one process\n// timed on Windows: 0.23 to 0.26 us instead of 3.0 to 8.7 ms"
+ },
+ "tokio-097": {
+  "before": "function read_all(pool, file, requests, done):\n    for r in requests:\n        pool.push(() => done(r, file.read(r.at, r.size)))    // a blocked thread for each read under way",
+  "after": "function read_all(port, file, requests, done):\n    next = 0\n    open = 0\n    while next < length(requests) or open > 0:\n        while next < length(requests) and open < 32:\n            port.start_read(file, requests[next])            // returns at once\n            next += 1\n            open += 1\n        for c in port.wait():            // one call can bring many results\n            done(c.request, c.data)\n            open -= 1\n// timed on Windows, 2,048 scattered reads of 16 KB: one thread is as fast as 32 blocked ones\n// (0.89 to 13x and 0.78 to 13x over one read at a time; no gain in runs with a busy disk)\n// the buffer belongs to the system until the result is there"
+ },
+ "rocksdb-139": {
+  "before": "function lookup_all(file, keys, use):\n    for k in keys:\n        block = file.read(block_of(k))   // the thread sleeps for each block\n        use(k, search(block, k))",
+  "after": "function lookup_all(file, keys, use):    // up to 32 look-ups under way\n    next = 0\n    open = 0\n    while next < length(keys) or open > 0:\n        while next < length(keys) and open < 32:\n            k = keys[next]\n            next += 1\n            if file.is_cached(block_of(k)):\n                use(k, search(file.cached(block_of(k)), k))  // no need to suspend\n            else:\n                file.start_read(block_of(k), k)\n                open += 1\n        if open > 0:\n            c = file.wait_for_one()      // the look-up goes on where it stopped\n            use(c.key, search(c.block, c.key))\n            open -= 1\n// timed for 2,048 scattered reads of 16 KB from the disk: 0.89 to 13x of one at a time\n// (no gain in runs with a busy disk); results come in another order"
+ },
+ "mgba-224": {
+  "before": "function load_be32(bytes, at):           // the file has the highest byte first\n    return u32((bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3])",
+  "after": "function load_be32(bytes, at):\n    x = load_word(bytes, at)             // one load in the order of the machine\n    if LITTLE_ENDIAN:                    // known when the program is built\n        x = swap_bytes(x)                // one instruction; load and swap in one with movbe or lwbrx\n    return x\n// timed on x86-64: 2.0 to 3.1x faster than four bytes, for a file with the lowest byte first 1.6 to 3.2x"
+ },
+ "melonds-113": {
+  "before": "function limit(clock, s):                // s.last starts as now in whole milliseconds\n    used = clock.ms() - s.last\n    if used < 4:                         // 240 frames per second would be 4.167\n        clock.sleep(4 - used)\n    s.last = clock.ms()",
+  "after": "function limit(clock, s):                // s.last starts as clock.now(), s.debt as 0; fractions of ms\n    t = clock.now()\n    s.debt = clamp(s.debt - (t - s.last), -STEP, STEP) + STEP    // the error is at most one frame\n    s.last = t\n    ms = round(s.debt)\n    if ms > 0:\n        clock.sleep(ms)\n        s.last = clock.now()\n        s.debt -= s.last - t             // what the sleep really took\nSTEP = 1000 / 240\n// timed over 100 frames: 4.166 to 4.180 ms per frame, before 4.67 to 4.85 ms (4.167 wanted)"
+ },
+ "duckstation-053": {
+  "before": "function emit_branch_equal(e, a, b, target):\n    e.load(1, a)\n    e.load(2, b)\n    e.compare(1, 2)\n    e.jump_if_equal(target)",
+  "after": "function emit_branch_equal(e, a, b, target):\n    if a == b:                           // the same register on both sides: always taken\n        e.jump(target)\n        return\n    e.load(1, a)\n    e.load(2, b)\n    e.compare(1, 2)\n    e.jump_if_equal(target)\n// counted: 1 instead of 4 instructions; code behind such a branch belongs to another block"
+ },
+ "duckstation-059": {
+  "before": "function emit_add(e, d, a, b):\n    e.add(d, a, b)\n    e.call(track_add, [d, a, b])         // the result travels along, three registers stay in use\nfunction track_add(shadow, result, a, b):\n    shadow.sum = shadow.sum ^ result ^ (a & b)",
+  "after": "function emit_add(e, d, a, b):           // d may be a or b: the hook runs before they are overwritten\n    e.call(track_add, [a, b])\n    e.add(d, a, b)\nfunction track_add(shadow, a, b):\n    shadow.sum = shadow.sum ^ u32(a + b) ^ (a & b)\n// counted: 2 instead of 3 values are moved for each call\n// only when the result is cheap to compute again"
+ },
+ "duckstation-098": {
+  "before": "function emit_load_left(e, rt, address):         // merge a part of a word into rt\n    value = e.temp()\n    e.load_word(value, address)          // a call: what is held now must survive or is held after it\n    shift = e.temp()\n    mask = e.temp()\n    e.shift_of(shift, address)\n    e.mask_of(mask, shift)\n    e.merge(rt, value, mask, shift)\n    e.free(value, shift, mask)",
+  "after": "function emit_load_left(e, rt, address):\n    shift = e.temp()\n    mask = e.temp()\n    e.shift_of(shift, address)\n    e.mask_of(mask, shift)\n    e.bit_and(rt, rt, mask)              // the mask is used up before the load\n    e.free(mask)\n    value = e.temp()\n    e.load_word(value, address)\n    e.merge_shifted(rt, value, shift)\n    e.free(value, shift)\n// counted: 2 instead of 3 temporary registers at the worst moment\n// if the load can fault, rt must be restored or changed only after it"
+ },
+ "duckstation-138": {
+  "before": "function translate_branch(e, branch, slot):      // slot: the instruction behind it, runs before the jump\n    e.save_condition(branch)\n    e.save_target(branch)\n    e.emit(slot)\n    e.jump_saved()",
+  "after": "function translate_branch(e, branch, slot):\n    if not slot.is_branch and not slot.can_fault and not (slot.writes in branch.reads):\n        e.emit(slot)                     // same effect, and the branch is an ordinary one\n        e.jump_direct(branch)\n    else:\n        e.save_condition(branch)\n        e.save_target(branch)\n        e.emit(slot)\n        e.jump_saved()\n// counted: 2 instead of 4 steps for each branch whose slot can move\n// a branch that also writes a register must not write one that the slot uses"
+ },
+ "duckstation-217": {
+  "before": "function has_room(cache, block):\n    return cache.left >= length(block) * 128             // a guess from the first version",
+  "after": "function has_room(cache, block):         // checked again when the generator changes\n    return cache.left >= length(block) * MOST_PER_INSTRUCTION + SMALLEST_RESERVE\nMOST_PER_INSTRUCTION = 64\nSMALLEST_RESERVE = 512                   // entry and exit of the block\n// counted for blocks of 1 to 100 instructions at 16 to 40 bytes each in a cache of 64 KB: 7% fewer flushes\n// the gain is large only if the largest block is not small against the cache; assert the bound after each block"
+ },
+ "ppsspp-055": {
+  "before": "function emit_return(e, cache):\n    for r in cache.dirty:\n        e.store_home(r)\n    cache.dirty = []\n    e.jump_return()",
+  "after": "function emit_return(e, cache):          // only for programs that keep to the calling convention\n    for r in cache.dirty:\n        if not (r in SCRATCH):           // dead after a return: nobody may read them\n            e.store_home(r)\n    cache.dirty = []\n    e.jump_return()\nSCRATCH = [8, 9, 10, 11, 12, 13, 14, 15, 24, 25]\n// counted: no store for the temporary registers that are still in use\n// different on purpose: their places in memory keep old values. Hand-written code may read them: make it an option"
+ },
+ "dolphin-156": {
+  "before": "function emit_multiply(e, d, a, b):\n    e.round_to_25_bits(1, b)             // what the real unit does with the second factor\n    e.multiply(d, a, 1)\nfunction emit_load_single(e, d, at):\n    e.load_single(d, at)",
+  "after": "function emit_multiply(e, facts, d, a, b):       // facts.single: registers known to hold a rounded value\n    if facts.single[b]:\n        e.multiply(d, a, b)              // 24 bits already: rounding to 25 changes nothing\n    else:\n        e.round_to_25_bits(1, b)\n        e.multiply(d, a, 1)\n    facts.single[d] = false\nfunction emit_load_single(e, facts, d, at):\n    e.load_single(d, at)\n    facts.single[d] = true               // all facts are false at the start of a block\n// counted: one instead of two instructions if the factor was loaded as a single"
+ },
+ "dolphin-316": {
+  "before": "function emit_reverse_subtract(e, d, a, constant):       // d = constant - a\n    t = e.temp()\n    e.set(t, constant)\n    e.subtract(t, t, a)\n    e.copy(d, t)\n    e.free(t)",
+  "after": "function emit_reverse_subtract(e, d, a, constant):\n    if d != a:\n        e.set(d, constant)               // the target itself is the scratch register\n        e.subtract(d, d, a)\n        return\n    t = e.temp()\n    e.set(t, constant)\n    e.subtract(d, t, a)\n    e.free(t)\n// counted: 2 instead of 3 instructions, and a temporary register only if d is a"
+ },
+ "flycast-059": {
+  "before": "function on_control_write(cpu, value):\n    if (value & CLEAR_CACHE) != 0:\n        cpu.code_cache.clear()           // some programs send this all the time\nCLEAR_CACHE = 2048\nfunction on_code_write(cpu, page):\n    cpu.memory_changed[page] = true",
+  "after": "function on_control_write(cpu, value):\n    return                               // says nothing about the code itself\nfunction on_code_write(cpu, page):       // the pages with translated code are protected or checked\n    cpu.memory_changed[page] = true\n    cpu.code_cache.drop_page(page)\n// counted: with a clear in every frame and no changed code nothing is translated again\n// only right if every way to change code is noticed, DMA too"
+ },
+ "flycast-189": {
+  "before": "function emit_entry(e, block):\n    e.check_unit_enabled()               // needed only if the block uses the floating-point unit\n    e.check_address(block)\n    e.check_code(block)",
+  "after": "function emit_entry(e, mode, block):\n    e.check_code(block)\n    if mode.has_mmu:                     // without it addresses are what they seem\n        e.check_address(block)           // the usual reason to leave comes first\n        if block.uses_floats:\n            e.check_unit_enabled()\n// counted: 1 instead of 3 checks at each entry without address translation\n// without translation the program is trusted to have the unit enabled"
+ },
+ "flycast-221": {
+  "before": "function step(dsp):\n    code = compile(dsp.program)\n    code(dsp)",
+  "after": "function step(dsp):                      // dirty starts true\n    if dsp.dirty:\n        dsp.dirty = false\n        dsp.stopped = is_all_zero(dsp.program)\n        if not dsp.stopped:\n            dsp.code = compile(dsp.program)\n    if not dsp.stopped:                  // an empty program changes nothing\n        dsp.code(dsp)\nfunction write_program(dsp, at, x):\n    dsp.program[at] = x\n    dsp.dirty = true\n// counted: one compilation for each change instead of one for each step"
+ },
+ "pcsx2-205": {
+  "before": "function find_program(cache, unit):\n    p = get(cache, unit.at)              // a program that was interrupted goes on at another address\n    if p == none:\n        p = compile(unit.memory, unit.at)\n        set(cache, unit.at, p)\n    return p",
+  "after": "function start(unit, at):\n    unit.at = at\n    unit.started_at = at                 // stays the same when the program is interrupted\nfunction find_program(cache, unit):\n    p = get(cache, unit.started_at)\n    if p == none:\n        p = compile(unit.memory, unit.started_at)\n        set(cache, unit.started_at, p)\n    return p                             // the caller goes on at p.blocks[unit.at]\n// counted: one compilation for each start address, however often a program stops and goes on"
+ },
+ "tigerbeetle-151": {
+  "before": "MESSAGE_MAX = 4194304                    // bytes; as large as throughput tests liked it\nfunction longest_wait_ms(link_bits):\n    return MESSAGE_MAX * 8 * 1000 / link_bits",
+  "after": "function message_max(link_bits, wait_ms):        // how long may one message block the next one?\n    n = link_bits / 8 * wait_ms / 1000\n    size = 65536                         // below this the headers and calls cost too much\n    while size * 2 <= n:\n        size = size * 2\n    return size\n// computed for 1 Gbit/s: a message of 4 MiB blocks the link for 34 ms, 2 MiB for 17 ms\n// with a limit of 20 ms this gives 2 MiB; measure that throughput has levelled off there"
+ },
+ "h2o-108": {
+  "before": "function fill_packet(streams, room):     // most important first\n    out = []\n    for s in streams:\n        while length(out) < room and length(s.buffer) > 0:\n            append(out, take_first(s.buffer))\n        if length(s.buffer) == 0 and s.has_more():\n            s.ask_for_more()             // arrives in a later turn, the packet goes to others\n    return out",
+  "after": "function fill_packet(streams, room):\n    out = []\n    for s in streams:\n        repeat:\n            while length(out) < room and length(s.buffer) > 0:\n                append(out, take_first(s.buffer))\n            if length(out) == room or not s.has_more():\n                break\n            s.produce(room - length(out))        // now; adds at least one item, does not wait or send\n    return out\n// counted for buffers of 4 items and packets of 10: the first stream fills whole packets,\n// before 6 of 10 places went to less important ones"
+ },
+ "h2o-110": {
+  "before": "function next_stream(level):             // streams of equal importance, one after the other\n    return level[0]                      // a tunnel that never ends keeps this place for ever",
+  "after": "function next_stream(level):             // called when level is not empty\n    s = level[0]\n    if s.never_ends:                     // tunnels, long downloads: useful piece by piece\n        take_first(level)\n        append(level, s)                 // behind the others\n    return s\n// simulated: a response behind a tunnel gets every second turn; before it never got one\n// responses that are useful only when complete keep the plain order: sharing would delay all of them"
+ },
+ "h2o-112": {
+  "before": "function on_readable(conn):\n    for r in parse_all(conn.read()):\n        append(conn.waiting, r)          // grows without limit\n    start_some(conn)\nfunction on_done(conn):\n    conn.running -= 1\n    start_some(conn)",
+  "after": "function on_readable(conn):              // called only while reading is on\n    for r in parse_all(conn.read()):\n        append(conn.waiting, r)\n    start_some(conn)\n    if length(conn.waiting) > 0 and conn.reading:\n        conn.reading = false\n        conn.stop_reading()              // the rest waits in the socket and slows the sender down\nfunction on_done(conn):\n    conn.running -= 1\n    start_some(conn)\n    if length(conn.waiting) == 0 and not conn.reading:\n        conn.reading = true              // on every path that finishes a request\n        conn.start_reading()\n// counted for a client that sends 1,000 requests at once: at most one read's worth waits, before all of them"
+ },
+ "h2o-114": {
+  "before": "function first_window(token):\n    return 10                            // packets, for everybody",
+  "after": "function first_window(token):            // token: made by the server at the last visit, signed\n    if token == none or not token.is_valid or token.age_s > 3600:\n        return 10\n    seen = floor(token.bytes_per_s * token.round_trip_s / PACKET)\n    return clamp(seen >> 1, 10, 200)     // half of it: the path may have changed\nPACKET = 1200\n// computed for doubling windows and a path that carried 400 packets: 200 packets arrive in 1 round trip\n// instead of 5; go back to 10 at the first sign of loss"
+ },
+ "seastar-151": {
+  "before": "function reply(conn, request, r):\n    conn.log(r.version + \" \" + r.status + \" \" + r.reason)\n    conn.write(r.version + \" \" + r.status + \" \" + r.reason)\n    conn.write(\"\\r\\n\")\n    conn.write(r.body)",
+  "after": "function reply(conn, request, r):\n    line = r.version + \" \" + r.status + \" \" + r.reason\n    conn.log(line)\n    out = line + \"\\r\\n\"\n    if has_body(request, r):\n        out = out + r.body\n    conn.write(out)\nfunction has_body(request, r):\n    return request.method != \"HEAD\" and r.status >= 200 and r.status != 204 and r.status != 304\n// counted: 1 instead of 3 writes, the line is built once\n// different on purpose: no body where the protocol allows none; the reader needs the same rule"
+ },
+ "kafka-166": {
+  "before": "function update(parts, tables, clock):\n    for p in parts:\n        t = get(tables.throttled, p.id)          // side table\n        now = clock.now()\n        if quota_exceeded(now) and t and not p.in_sync:\n            p.wait_until = now + 100\n        else:\n            p.wait_until = 0",
+  "after": "function update(parts, tables, clock):   // p.throttled is kept up to date by whoever changes the table\n    exceeded = none                      // asked at most once in a pass\n    now = none\n    for p in parts:\n        p.wait_until = 0                 // 0: no delay\n        if not p.in_sync and p.throttled:        // cheap tests first; most followers are in sync\n            if exceeded == none:\n                now = clock.now()\n                exceeded = quota_exceeded(now)\n            if exceeded:\n                p.wait_until = now + 100\n// counted for 1,000 parts of which 1% lag: 1 clock reading and no look-up instead of 1,000 of each"
+ },
+ "nats-172": {
+  "before": "function deliver(sender, receivers, message):\n    for r in receivers:\n        r.queue(message)\n        r.flush()                        // blocks while the receiver's socket is full",
+  "after": "function deliver(sender, receivers, message):\n    budget = 500                         // microseconds, for all receivers together\n    for r in receivers:\n        r.queue(message)\n        if budget > 0 and not r.is_slow:\n            budget -= r.flush_within(budget)     // returns the time used; what is left stays queued\n            if r.has_queued():\n                r.is_slow = true         // cleared by its own writer when the queue is empty\n                r.wake_writer()\n        else:\n            r.wake_writer()\n// simulated with one of 10 receivers blocked for 10 ms: the sender loses 0.5 ms once instead of 10 ms each time\n// NATS gave up flushing for others in the end: waking the writer always is simpler"
+ },
+ "nats-123": {
+  "before": "function on_subscribe(hub, from, subject):\n    for c in hub.clients:                // everybody, to find the few leaves\n        if c.is_leaf and c != from:\n            c.send(subject)",
+  "after": "function on_subscribe(hub, from, subject):\n    if subject.is_local:                 // internal wiring: nobody else can use it\n        return\n    for c in hub.leaves:                 // a list of its own, kept when leaves come and go\n        if c != from and not (from.is_isolated and c.is_isolated):\n            c.send(subject)\n// counted for 1,000 clients and 20 isolated leaves: 20 instead of 1,000 entries visited, no message instead of 19\n// isolated leaves no longer reach each other: the operator must choose that"
+ },
+ "nats-146": {
+  "before": "function on_append(node, m):             // from the leader: index and term of the entry before\n    if m.index == node.index and m.term == node.term:\n        accept(node, m)\n    else:\n        node.ask_for_catch_up()          // the log is complete, only the terms differ: asks for ever",
+  "after": "function on_append(node, m):\n    if m.index == node.index and m.term != node.term:\n        if node.log_term(m.index) == m.term:     // the log agrees with the leader, our field was stale\n            node.term = m.term\n    if m.index == node.index and m.term == node.term:\n        accept(node, m)\n    else:\n        node.ask_for_catch_up()\n// simulated: accepted at once instead of a request for every message\n// never take over a term that the log does not confirm"
+ },
+ "pebble-159": {
+  "before": "function open_table(store, name):\n    footer = store.read(name, store.size(name) - 48, 48)\n    index = store.read(name, footer.index_at, footer.index_size)\n    facts = store.read(name, footer.facts_at, footer.facts_size)\n    return {index: index, facts: facts}",
+  "after": "function open_table(store, name):\n    size = store.size(name)              // once; kept with the open table\n    at = max(size - 32768, 0)            // the tail usually holds all three\n    tail = store.read(name, at, size - at)\n    footer = footer_of(tail)\n    index = piece(store, name, tail, at, footer.index_at, footer.index_size)\n    facts = piece(store, name, tail, at, footer.facts_at, footer.facts_size)\n    return {index: index, facts: facts}\nfunction piece(store, name, tail, at, from, n):\n    if from >= at:\n        return tail.part(from - at, n)\n    return store.read(name, from, n)     // larger than expected\n// counted: 1 read instead of 3; choose the size of the tail from real files"
+ },
+ "kafka-100": {
+  "before": "function loop(w):\n    while w.running:\n        w.wait(10)                       // milliseconds, whether something is due or not\n        run_due(w)",
+  "after": "function loop(w):\n    while w.running:\n        next = NEVER\n        for t in w.timers:\n            if t.active:                 // those of another role must not count\n                next = min(next, t.at)\n        if next > w.now():\n            w.wait(next - w.now())       // ends early when somebody calls wake()\n        run_due(w)                       // moves every timer that fired, or the loop spins\nNEVER = 10 ** 15\n// simulated for two timers of 100 and 250 ms over 10 s: 120 instead of 1,000 wake-ups, and nothing runs late"
+ },
+ "mgba-029": {
+  "before": "function run(machine, screen, frames):\n    for i in 0..frames:\n        poll_input(machine)\n        picture = machine.run_frame(true)\n        screen.show(picture)",
+  "after": "function run(machine, screen, frames):   // screen.due(): time for a new picture?\n    for i in 0..frames:\n        shown = screen.due()             // decided before the frame, no lock needed\n        if shown:\n            poll_input(machine)\n        picture = machine.run_frame(shown)       // the machine's state is the same without drawing\n        if shown:\n            screen.show(picture)\n// counted at four times the normal speed: a quarter of the pictures is drawn\n// drawing must not change the state that the program can read; input is seen once per picture"
+ },
+ "snes9x-081": {
+  "before": "function make_frames(gpu, images):\n    out = []\n    for i in 0..images:                  // the driver may hand out 3 to 8 images\n        append(out, gpu.new_frame_data())\n    return out\nfunction begin_frame(gpu, frames, n):\n    f = frames[n % length(frames)]\n    gpu.wait_for(f.fence)\n    return f",
+  "after": "function make_frames(gpu, images):\n    out = []\n    for i in 0..IN_FLIGHT:               // command buffers, fences and descriptors for each of them\n        append(out, gpu.new_frame_data())\n    return out\nfunction begin_frame(gpu, frames, n):\n    f = frames[n % IN_FLIGHT]\n    gpu.wait_for(f.fence)                // the program is never more than two frames ahead\n    return f\nIN_FLIGHT = 2\n// counted for 5 images: 2 instead of 5 sets of data, input is at most 2 instead of 5 frames old\n// what belongs to an image, such as its view, is still chosen by the image's own number"
+ },
+ "haproxy-158": {
+  "before": "function connect(peer, requests):\n    peer.send([\"preface\", \"settings\"])\n    peer.receive()                       // a round trip, only to learn the limits of the peer\n    peer.send(requests)\n    return peer.receive()",
+  "after": "function connect(peer, requests):        // the protocol gives defaults that hold until the settings arrive\n    first = []\n    for r in requests:\n        if not r.needs_settings and length(first) < DEFAULT_STREAMS:\n            append(first, r)\n    peer.send([\"preface\", \"settings\"])\n    peer.send(first)                     // in the same flight\n    answers = peer.receive()\n    rest = []\n    for r in requests:\n        if not (r in first):\n            append(rest, r)\n    if length(rest) > 0:\n        peer.send(rest)\n        append_all(answers, peer.receive())\n    return answers\nDEFAULT_STREAMS = 100\n// counted: 1 instead of 2 round trips until the first answer"
+ }
+}

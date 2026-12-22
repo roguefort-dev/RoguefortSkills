@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (152 cards)
+# Before/after examples for redis cards (153 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -2995,6 +2995,29 @@ function delete_key(db, key):                // on the main thread
         free_all(v)
 // time on the main thread: 0.6-0.8x for 16 nodes, 2x for 64, 40x for 1,000 (12 us -> 0.3 us)
 // memory comes back later than the delete returns; v must not point into data that stays live
+```
+
+## redis-142 — Parallelise only the I/O and parsing stage, keep execution single-threaded
+
+### Generic form
+Before:
+```text
+function serve(clients, db):
+    for c in clients:
+        c.reply = format(execute(db, parse(c.input)))
+```
+After:
+```text
+function serve(pool, clients, db):       // a barrier after each step
+    pool.each(4, length(clients), i => parse_one(clients[i]))
+    for c in clients:                    // only this thread touches the data: no locks in the commands
+        c.result = execute(db, c.command)
+    pool.each(4, length(clients), i => format_one(clients[i]))
+function parse_one(c):
+    c.command = parse(c.input)
+function format_one(c):
+    c.reply = format(c.result)
+// timed for parsing alone, 4 threads: 2.6 to 3.2x faster when it takes 95% of the time, 0.98 to 1.1x at 5%
 ```
 
 ## redis-143 — Make shared counters progressively cheaper: atomics, relaxed ordering, per-thread slots, single writers

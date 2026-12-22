@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (38 cards)
+# Before/after examples for libuv cards (40 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -762,6 +762,24 @@ function on_ready(c):
 // one step more for each message: for a few very busy connections the first way is better
 ```
 
+## libuv-071 — Query system state with the narrowest direct call, not a heavyweight library or a whole-system snapshot
+
+### Generic form
+Before:
+```text
+function parent_of(system, me):
+    for p in system.list_processes():    // a copy of facts about every process
+        if p.id == me:
+            return p.parent
+    return 0
+```
+After:
+```text
+function parent_of(system, me):
+    return system.query(me).parent       // one call about one process
+// timed on Windows: 0.23 to 0.26 us instead of 3.0 to 8.7 ms
+```
+
 ## libuv-072 — Multiplex many watchers onto one kernel notification object
 
 ### Generic form
@@ -817,6 +835,28 @@ function on_timer(s):                    // at most every 50 ms, on another thre
             tell_listeners(v)
 // simulated, bursts of 100 events, 1 program in 20 is the wanted one: 493 -> 115 calls to listeners
 // a value that changes and changes back within 50 ms is never reported
+```
+
+## libuv-077 — Pick the cheapest flush primitive that still gives the durability or ordering you promised
+
+### Generic form
+Before:
+```text
+function append_log(file, bytes):
+    file.write(bytes)
+    file.flush_all()                     // data, facts about the file and the disk's own cache
+```
+After:
+```text
+function append_log(file, bytes, promise):
+    file.write(bytes)
+    if promise == "survives power loss":
+        file.flush_all()
+    else if promise == "survives a crash of the system":
+        file.flush_to_disk()             // leaves the disk's cache alone
+    // otherwise nothing: written data survives a crash of the program
+// timed for 4 KB on Windows: 11 to 14x faster without the disk's cache, 14 to 34x if the file's facts go along
+// never take the weaker form where the caller was promised the stronger one
 ```
 
 ## libuv-084 — Harvest many events per wait, and keep polling while the buffer comes back full

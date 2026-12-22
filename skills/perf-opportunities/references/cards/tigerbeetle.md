@@ -1,4 +1,4 @@
-# TigerBeetle — technique cards (123)
+# TigerBeetle — technique cards (122)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### tigerbeetle-NNN " tigerbeetle.md
 
@@ -905,14 +905,6 @@ Why it is faster: Isolated benchmarks make design choices (layout, search strate
 Applies elsewhere: Native / systems: Google Benchmark `DoNotOptimize`; Criterion cases run at tiny sizes in CI. • Web / backend: a `--quick` mode for JS benchmark suites; JMH blackholes.
 Watch out: microbenchmarks run with hot caches and no contention; confirm wins end to end.
 Seen in TigerBeetle: 2b43bd8736 2022-01-25 `ewah_benchmark.zig`; 757bb22eb6 and 6340eb262e segmented-array and manifest-level benchmarks that chose between two search designs. • 0e39649231 2022-09-21 Uses `doNotOptimizeAway`. • 24e40b3ae9 2023-02-07 `stdx.timeit`, "invaluable for ad-hoc profiling". • 6c77f7d604 2025-12-06 Micro-benchmark harness with smoke and real parameter sets; 29b800afd6 `estimate` takes the third-fastest of the sorted durations. • 962919ec99 2025-12-21 Binary search benchmark made reproducible with less noise; new benchmarks for k-way merge (8fd368a71e) and checksum (6048aac1c3).
-
-### tigerbeetle-159 — Require a meaningful win before accepting complexity
-Lens: observability · Source: TigerBeetle
-Principle: Measure before hand-optimizing, and remove micro-optimizations whose effect is statistically real but practically small.
-Why it is faster: Hand-written SIMD, raw pointers and manual prefetch cost review time and future flexibility. If the compiler already autovectorizes the naive loop, or the gain is under a few percent, simpler code makes later, bigger optimizations easier.
-Applies elsewhere: Native / systems: review `__builtin_prefetch`, manual unrolling and `restrict` against a threshold. • Web / backend: the same for hand-written wasm SIMD or micro-tuned JS.
-Watch out: small wins can compound on a very hot path; set the threshold per path, not globally.
-Seen in TigerBeetle: c7fde8c403 2023-08-31 Drops a "zeroed" performance TODO after showing the plain u64-OR loop and a `@Vector(16,u8)` version compile to the same code. • 2c2be78ae9 2025-09-15 Removes direct-pointer access and prefetching from radix sort: "statistically significant but practically negligible (below 2% on our benchmarks)".
 
 ### tigerbeetle-160 — Build span tracing in, at zero cost when off
 Lens: observability · Source: TigerBeetle · Also: Tokio

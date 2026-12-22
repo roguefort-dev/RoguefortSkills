@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (162 cards)
+# Before/after examples for duckstation cards (172 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -240,6 +240,28 @@ function translate(block):
 // but together with the removal of dead work and moves 1.7 to 2.9x (1.3 to 1.4x in the short ones)
 ```
 
+## duckstation-024 — Pick the cheaper equivalent instruction
+
+### Generic form
+Before:
+```text
+function emit_branch_if_clear(e, reg, bit, target):
+    e.bit_test(reg, bit)                 // copies the bit to the carry flag
+    e.jump_if_not_carry(target)
+```
+After:
+```text
+function emit_branch_if_clear(e, reg, bit, target):
+    if bit < 31:                         // the mask is sign-extended in 64-bit forms: bit 31 is left out
+        e.test(reg, 1 << bit)            // the processor fuses test and jump into one operation
+        e.jump_if_zero(target)
+    else:
+        e.bit_test(reg, bit)
+        e.jump_if_not_carry(target)
+// timed: 1.1 to 1.2x faster with 8 predictable branches, 0.90 to 1.6x with one
+// no gain when the branch is random (0.99 to 1.1x)
+```
+
 ## duckstation-026 — Count up toward a deadline instead of updating two counters
 
 ### Generic form
@@ -467,6 +489,26 @@ function release(s):
 // 20x for creating a literal and sharing it twice; other strings pay one extra branch
 ```
 
+## duckstation-044 — Raise OS timer resolution for sleep-based pacing
+
+### Generic form
+Before:
+```text
+function wait_a_bit():
+    sleep_ms(1)                          // Windows wakes sleepers at its next tick, by default every 15.6 ms
+```
+After:
+```text
+function start_playing():
+    set_timer_period(1)
+function wait_a_bit():
+    sleep_ms(1)
+function stop_playing():
+    clear_timer_period(1)                // finer ticks cost energy: give them back
+// timed on Windows 11: a sleep of 1 ms takes 2.0 ms (2.7 in one run) instead of 7 to 16, depending on
+// what other running programs have asked for
+```
+
 ## duckstation-050 — Use a software page table where you can't remap memory
 
 ### Generic form
@@ -512,6 +554,30 @@ function emit_load(out, d, a, offset, known):
 // a change of the memory map must throw this code away
 ```
 
+## duckstation-053 — Peephole-specialize trivially decidable instructions
+
+### Generic form
+Before:
+```text
+function emit_branch_equal(e, a, b, target):
+    e.load(1, a)
+    e.load(2, b)
+    e.compare(1, 2)
+    e.jump_if_equal(target)
+```
+After:
+```text
+function emit_branch_equal(e, a, b, target):
+    if a == b:                           // the same register on both sides: always taken
+        e.jump(target)
+        return
+    e.load(1, a)
+    e.load(2, b)
+    e.compare(1, 2)
+    e.jump_if_equal(target)
+// counted: 1 instead of 4 instructions; code behind such a branch belongs to another block
+```
+
 ## duckstation-055 — Return error codes from slow-path helpers so the fast path stores no context
 
 ### Generic form
@@ -536,6 +602,55 @@ function emitted_code(m, addr):          // pc is a constant in this copy of the
         return 0
     return v
 // counted, one fault in 1,000 accesses: 0 stores of the position instead of 1,000
+```
+
+## duckstation-057 — Spend registers carefully around calls
+
+### Generic form
+Before:
+```text
+function emit_calls(e, cached, helpers): // cached: registers that a call may overwrite, all in use
+    for h in helpers:
+        for r in cached:
+            e.push(r)
+        e.call(h)
+        for i in 0..length(cached):
+            e.pop(cached[length(cached) - 1 - i])
+```
+After:
+```text
+function emit_calls(e, cached, helpers):
+    if length(helpers) == 0:
+        return
+    for r in cached:
+        e.store_home(r)                  // to its place in the guest's state, once
+    for h in helpers:
+        e.call(h)                        // helpers may read the state, but must not change these values
+    for r in cached:
+        e.load_home(r)                   // better: only when it is used again
+// timed: 1.1 to 1.4x faster with 3 calls and 4 cached values
+```
+
+## duckstation-059 — Pass inputs and let the callee recompute derived values
+
+### Generic form
+Before:
+```text
+function emit_add(e, d, a, b):
+    e.add(d, a, b)
+    e.call(track_add, [d, a, b])         // the result travels along, three registers stay in use
+function track_add(shadow, result, a, b):
+    shadow.sum = shadow.sum ^ result ^ (a & b)
+```
+After:
+```text
+function emit_add(e, d, a, b):           // d may be a or b: the hook runs before they are overwritten
+    e.call(track_add, [a, b])
+    e.add(d, a, b)
+function track_add(shadow, a, b):
+    shadow.sum = shadow.sum ^ u32(a + b) ^ (a & b)
+// counted: 2 instead of 3 values are moved for each call
+// only when the result is cheap to compute again
 ```
 
 ## duckstation-060 — Keep a sorted linked list when reschedules move items only a little
@@ -975,6 +1090,38 @@ function access(m, addr, cost):          // cost is a constant in the generated 
 // differs by design: the caller now adds the cycles of the whole block at its end
 ```
 
+## duckstation-098 — Order operations to keep fewer values live at once
+
+### Generic form
+Before:
+```text
+function emit_load_left(e, rt, address):         // merge a part of a word into rt
+    value = e.temp()
+    e.load_word(value, address)          // a call: what is held now must survive or is held after it
+    shift = e.temp()
+    mask = e.temp()
+    e.shift_of(shift, address)
+    e.mask_of(mask, shift)
+    e.merge(rt, value, mask, shift)
+    e.free(value, shift, mask)
+```
+After:
+```text
+function emit_load_left(e, rt, address):
+    shift = e.temp()
+    mask = e.temp()
+    e.shift_of(shift, address)
+    e.mask_of(mask, shift)
+    e.bit_and(rt, rt, mask)              // the mask is used up before the load
+    e.free(mask)
+    value = e.temp()
+    e.load_word(value, address)
+    e.merge_shifted(rt, value, shift)
+    e.free(value, shift)
+// counted: 2 instead of 3 temporary registers at the worst moment
+// if the load can fault, rt must be restored or changed only after it
+```
+
 ## duckstation-099 — Two-level sparse table with pre-biased pointers
 
 ### Generic form
@@ -1352,6 +1499,32 @@ function write_backs(block):             // backwards: is the value replaced bef
     return out                           // last store first
 // timed: 1.01 to 1.07x faster when only the stores go away
 // where the instruction itself is dead, drop it as well (1.5 to 1.8x with many dead results)
+```
+
+## duckstation-138 — Reorder instructions to remove pipeline-hazard bookkeeping
+
+### Generic form
+Before:
+```text
+function translate_branch(e, branch, slot):      // slot: the instruction behind it, runs before the jump
+    e.save_condition(branch)
+    e.save_target(branch)
+    e.emit(slot)
+    e.jump_saved()
+```
+After:
+```text
+function translate_branch(e, branch, slot):
+    if not slot.is_branch and not slot.can_fault and not (slot.writes in branch.reads):
+        e.emit(slot)                     // same effect, and the branch is an ordinary one
+        e.jump_direct(branch)
+    else:
+        e.save_condition(branch)
+        e.save_target(branch)
+        e.emit(slot)
+        e.jump_saved()
+// counted: 2 instead of 4 steps for each branch whose slot can move
+// a branch that also writes a register must not write one that the slot uses
 ```
 
 ## duckstation-140 — Materialize a base register on first use, not up front
@@ -2077,6 +2250,24 @@ function drain(q, state):
 // every slot is as large as the largest kind: put rare big payloads behind a pointer
 ```
 
+## duckstation-189 — Send slow I/O and compression to a shared worker pool
+
+### Generic form
+Before:
+```text
+function save(state, file):              // on the thread that draws the frames
+    write_file(file, compress(state))
+```
+After:
+```text
+function save(queue, state, file):
+    data = copy_of(state)                // the job must not see later changes
+    queue.push(() => write_file(file, compress(data)))   // a few workers that already run
+function shutdown(queue):
+    queue.wait_until_empty()             // or the last files are lost
+// timed for jobs of 20 us in frames of 2.5 us: the frame is 9.8 to 11x shorter, with a new thread for each job 1.1 to 1.6x
+```
+
 ## duckstation-190 — Write SIMD kernels against a width-agnostic vector alias
 
 ### Generic form
@@ -2464,6 +2655,24 @@ function emit_pick(out, d, c, a, b):
 // 0.82 to 0.86x when the choice is always the same; keep the branch there
 ```
 
+## duckstation-215 — Use plain jumps, not calls, for tail transfers
+
+### Generic form
+Before:
+```text
+function dispatch(cpu, blocks):          // a block jumps back to the dispatcher, it never returns
+    while cpu.left > 0:
+        cpu.call(blocks[cpu.at])         // pushes a return address
+        cpu.drop_return()                // the block did not use it
+```
+After:
+```text
+function dispatch(cpu, blocks):
+    while cpu.left > 0:
+        cpu.jump(blocks[cpu.at])         // the processor's stack of return addresses stays correct
+// timed: 1.6 to 3.2x faster; the gain grows when real calls around the dispatcher return afterwards
+```
+
 ## duckstation-216 — Reset only the used prefix of a large buffer
 
 ### Generic form
@@ -2483,6 +2692,24 @@ reset():
   for i in 0..used: buf[i] = 0
   used = 0
 # no gain when most of the buffer is filled each time
+```
+
+## duckstation-217 — Base JIT space reservations on real code expansion
+
+### Generic form
+Before:
+```text
+function has_room(cache, block):
+    return cache.left >= length(block) * 128             // a guess from the first version
+```
+After:
+```text
+function has_room(cache, block):         // checked again when the generator changes
+    return cache.left >= length(block) * MOST_PER_INSTRUCTION + SMALLEST_RESERVE
+MOST_PER_INSTRUCTION = 64
+SMALLEST_RESERVE = 512                   // entry and exit of the block
+// counted for blocks of 1 to 100 instructions at 16 to 40 bytes each in a cache of 64 KB: 7% fewer flushes
+// the gain is large only if the largest block is not small against the cache; assert the bound after each block
 ```
 
 ## duckstation-218 — Map only the hot alias of a mirrored memory region

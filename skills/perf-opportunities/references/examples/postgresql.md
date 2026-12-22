@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (119 cards)
+# Before/after examples for postgresql cards (121 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -630,6 +630,45 @@ function add_order(db, order):
 // timed, a small expression over rows: its own loop is 16 to 17x faster than the general tree walk,
 // but only 1.2 to 1.5x faster than general code that works on batches
 // the special path has to keep all rules of the general one: rights, isolation, conversions
+```
+
+## postgresql-043 — Parallelize by splitting work and sharing structures, not duplicating them
+
+### Generic form
+Before:
+```text
+function join(pool, build, probe):
+    counts = filled(8, 0)
+    pool.each(8, i => worker(i, build, probe, counts))
+    return sum(counts)
+function worker(i, build, probe, counts):
+    t = new_table(length(build))         // every thread builds the whole table
+    for k in build:
+        t.insert(k)
+    for k in part(probe, i, 8):
+        if t.contains(k):
+            counts[i] += 1
+```
+After:
+```text
+function join(pool, build, probe):
+    // below about 50,000 rows let one thread do all of it
+    t = new_table(length(build))         // one table; insert claims a slot by compare and swap
+    counts = filled(8, 0)
+    pool.each(8, i => fill(t, part(build, i, 8)))
+    pool.each(8, i => count(t, part(probe, i, 8), counts, i))      // starts when all parts are in
+    return sum(counts)
+function fill(t, keys):
+    for k in keys:
+        t.insert(k)
+function count(t, keys, counts, i):
+    n = 0
+    for k in keys:
+        if t.contains(k):
+            n += 1
+    counts[i] = n
+// timed with 200,000 and a million rows: 2.8 to 4.6x faster than one thread; a table for each thread 1.0 to 1.4x
+// with 1,000 and 5,000 rows 0.19 to 0.85x: too small
 ```
 
 ## postgresql-053 — Change schemas in metadata instead of rewriting data
@@ -3087,6 +3126,31 @@ function load_rows(t, rows):
         mark_all_visible(t)              // after an abort the whole file is thrown away
     commit()
 // counted: a page is written once instead of up to four times
+```
+
+## postgresql-212 — Parallelize independent maintenance units
+
+### Generic form
+Before:
+```text
+function maintain(table):
+    for index in table.indexes:
+        clean(index)
+```
+After:
+```text
+function maintain(pool, table):
+    big = []
+    for index in table.indexes:
+        if index.size >= WORTH_IT:       // the others do not pay for waking a worker
+            append(big, index)
+    pool.each(min(length(big), pool.size), length(big), i => clean(big[i]))
+    for index in table.indexes:
+        if index.size < WORTH_IT:
+            clean(index)
+WORTH_IT = 1000
+// timed for 12 units of 30 to 140 us: 2.9 to 3.3x faster with 4 threads, 5.0 to 6.3x with 12
+// for units below 0.2 us 0.43 to 0.97x and 0.03 to 0.06x; share one budget for disk load between the workers
 ```
 
 ## postgresql-213 — Leave headroom on bulk-built pages, and don't build side structures for tiny objects

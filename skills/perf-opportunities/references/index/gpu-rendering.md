@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (250 techniques)
+# Lens: gpu-rendering (248 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -6,18 +6,17 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 
 - ares-112 | Don't emit duplicated output that the presenter can scale | Writing every line twice into a framebuffer doubles the memory traffic and the work for every later pass.
 - ares-163 | Batch GPU commands and wait only at explicit sync points | Collect emulated display-list words into a local buffer and enqueue whole commands to the GPU backend asynchronously.
-- dolphin-022 | Reuse resources instead of destroying and recreating them | Creating a texture or device buffer allocates driver memory, validates it and possibly syncs. (also: DuckStation)
+- dolphin-022 | Reuse resources instead of destroying and recreating them | Creating a texture or device buffer allocates driver memory, validates it and possibly syncs. (also: DuckStation, PPSSPP)
 - dolphin-025 | Upload in the narrowest format and let the GPU build mipmaps | Expanding single-channel data to RGBA on the CPU quadruples the bytes decoded, copied and uploaded.
 - dolphin-026 | Move per-pixel decoding to a GPU compute kernel | Texture and color-format decoding is fully data-parallel: every output block depends only on its own input bytes.
 - dolphin-058 | Filter redundant state uploads with a shadow copy and one memcmp | Driver calls are expensive. Keep a shadow copy of what was last sent and skip the call when nothing changed. Do the comparison as a single `memcmp` over the whole range and the update as one `memcpy`, not as… (also: PCSX2, libuv, memcached)
 - dolphin-084 | Match the upload mechanism to how often data is reused | GPU buffer objects pay for allocation, mapping and synchronization, which is worth it only when the data is drawn more than once.
-- dolphin-104 | Use the processor's native number type in hot shader math | GPUs have far more float throughput than integer throughput, and every int-to-float conversion is an extra instruction.
+- dolphin-104 | Use the processor's native number type in hot shader math | GPUs have far more float throughput than integer throughput, and every int-to-float conversion is an extra instruction. (also: mGBA)
 - dolphin-110 | Pick the buffer-upload path per driver, and say what you will overwrite | Mapping a GPU buffer, sub-data copies and orphaning cost different amounts on different drivers. (also: DuckStation, PCSX2)
 - dolphin-123 | Shadow the state you set and drop no-op updates | Driver and hardware state changes are expensive, and many writes merely repeat the current value. (also: Flycast, DuckStation, PCSX2, PPSSPP)
 - dolphin-124 | Cache small immutable GPU objects keyed by their parameters | Creating or re-uploading tiny objects like samplers, fullscreen-quad VBOs or state blocks every draw costs driver calls and allocations.
 - dolphin-128 | Rotate through several streaming buffers to avoid CPU–GPU stalls | If the CPU writes into a buffer the GPU is still reading, the driver must either block or copy. (also: PPSSPP)
 - dolphin-137 | Give the driver everything it would otherwise compute or infer | Some API calls make the driver scan your data to find things you already know.
-- dolphin-138 | Help tile-based GPUs skip memory traffic | Mobile tiled GPUs must load the previous contents of every attachment into tile memory unless told otherwise.
 - dolphin-139 | Collapse a two-pass effect into one pass, and don't write what isn't tested | A second geometry pass to produce one more output (such as destination alpha) doubles vertex and raster work.
 - dolphin-174 | Upload shader constants as one buffer, only when dirty | Setting uniforms one by one per draw costs a driver call each. (also: DuckStation)
 - dolphin-175 | Stream dynamic data through pinned or persistently mapped memory | For data rewritten every frame, a buffer the GPU reads directly from client memory avoids the driver's staging copy and the map/unmap round trips.
@@ -180,14 +179,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-137 | Specialised shader permutations plus redundant-state elision | One "uber" shader that branches on mode flags pays for the worst-case register count everywhere.
 - melonds-145 | Upload only the dirty sub-ranges of a GPU texture | Re-uploading a whole texture each frame wastes bus bandwidth when only a few blocks changed.
 - mesen2-037 | Throttle and filter UI refresh notifications | A producer that can emit thousands of updates per second will swamp a UI thread that redraws on each one.
-- mesen2-038 | Use the renderer's native pixel format | If bitmaps are stored in a format other than the one the drawing backend composites in, every draw converts each pixel. (also: Snes9x)
+- mesen2-038 | Use the renderer's native pixel format | If bitmaps are stored in a format other than the one the drawing backend composites in, every draw converts each pixel. (also: Snes9x, DuckStation)
 - mesen2-039 | Draw only the visible range, with a fast path for simple content | Virtualize a large view: ask the data source for just the visible rows, and bound the loop by row count rather than pixel height.
 - mesen2-071 | Keep long-lived device resources across sessions | Tearing down and rebuilding a renderer, connection or context on each new document repeats setup work that rarely changes. (also: Snes9x)
 - mesen2-107 | Track dirtiness and skip uploads and presents when nothing changed | A render loop that wakes on a timer redraws and re-uploads overlays even when they are identical to last time. (also: PPSSPP, Flycast)
 - mesen2-112 | Batch UI notifications during bulk changes | Each "changed" event can trigger a full re-render or re-sort of every listener. (also: PPSSPP)
 - mesen2-115 | Bind once at the container instead of walking ancestors per item | Bindings that search the visual tree for an ancestor (`$parent[...]`) are resolved per templated item and fail noisily before the tree is attached.
 - meshopt-094 | Compute every case and select, and decode in units of whole input bytes | On wide parallel hardware, write a decoder so that every lane performs the same reads and arithmetic for every code, and choose results with selects.
-- mgba-033 | Write shader math in the GPU's native vector float types | Older GPUs emulate integer operations. Express the math in floats and pack paired scalar work into vec2 and dot operations so it maps onto the GPU's vector lanes.
 - mgba-053 | Offload layout transforms, copies and fills to hardware engines; fence lazily | Give memory-bound swizzles, copies and clears to the DMA engine, blitter or GPU, and wait on its completion only when you consume the result.
 - mgba-065 | Allocate textures once, update in place, describe native layout | Re-specifying a texture every frame can force the driver to reallocate. (also: Flycast)
 - mgba-099 | Flush and upload only the bytes you wrote; bind state only when it changes | Cache maintenance and GPU upload costs scale with the bytes touched.
@@ -227,7 +225,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-276 | Stage constant data into device-local memory | Reading constants directly from CPU-visible upload heaps makes the GPU fetch them over the bus on every access.
 - pcsx2-298 | Cache pipeline objects under a packed state selector | Creating GPU pipeline objects is expensive. (also: Flycast)
 - ppsspp-003 | Defer and merge many small submissions into one batch | Fixed per-call overhead dominates when each call carries little data. (also: Dolphin, Flycast)
-- ppsspp-031 | Tell tiled GPUs the old contents are garbage | Mobile tile-based GPUs must load the previous framebuffer contents into tile memory unless told they are irrelevant. (also: DuckStation)
+- ppsspp-031 | Tell tiled GPUs the old contents are garbage | Mobile tile-based GPUs must load the previous framebuffer contents into tile memory unless told they are irrelevant. (also: DuckStation, Dolphin)
 - ppsspp-033 | Coalesce many small uploads into one call | When all elements of an array-valued parameter changed, upload them in one call over a contiguous staging array instead of one call per element. (also: Dolphin)
 - ppsspp-070 | Push per-element fixups into the shader | A transformation applied to every element on the CPU before upload, such as a channel reorder or a sign flip, can usually be one swizzle or multiply in the shader, where it costs nothing.
 - ppsspp-072 | Remove false dependencies that force batches to be split | A batching pipeline often flushes on any state change, including changes that don't affect pending work.

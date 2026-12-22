@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (125 cards)
+# Before/after examples for mgba cards (128 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -486,6 +486,31 @@ function tick(now):
     next = smallest u.due over units         // NEVER when all are off
 // 2,000 ticks, 8 units: 11x with one enabled, 7.4-7.9x with all, periods of 100 to 370
 // never add to NEVER: it would wrap around to a time that has passed
+```
+
+## mgba-029 — Decouple simulation from presentation and drop frames
+
+### Generic form
+Before:
+```text
+function run(machine, screen, frames):
+    for i in 0..frames:
+        poll_input(machine)
+        picture = machine.run_frame(true)
+        screen.show(picture)
+```
+After:
+```text
+function run(machine, screen, frames):   // screen.due(): time for a new picture?
+    for i in 0..frames:
+        shown = screen.due()             // decided before the frame, no lock needed
+        if shown:
+            poll_input(machine)
+        picture = machine.run_frame(shown)       // the machine's state is the same without drawing
+        if shown:
+            screen.show(picture)
+// counted at four times the normal speed: a quarter of the pictures is drawn
+// drawing must not change the state that the program can read; input is seen once per picture
 ```
 
 ## mgba-030 — Filter at the source so disabled logging and checks cost nothing
@@ -2118,6 +2143,29 @@ function on_pause(p):
 // 10 s, and the last one is always shown
 ```
 
+## mgba-164 — Make synchronous barriers opt-in
+
+### Generic form
+Before:
+```text
+function draw(renderer, pieces):
+    for p in pieces:
+        renderer.post(p)
+        renderer.wait_until_done()
+```
+After:
+```text
+function draw(renderer, pieces):
+    for p in pieces:
+        renderer.post(p)
+    if renderer.must_wait:               // only callers that read the picture right away ask for it
+        renderer.wait_until_done()
+function read_pixels(renderer):
+    renderer.wait_until_done()           // everything posted so far
+    return renderer.pixels
+// timed with 16 pieces of about 0.6 us: 2.1 to 2.4x faster
+```
+
 ## mgba-165 — Coalesce retries onto one persistent timer
 
 ### Generic form
@@ -2827,6 +2875,24 @@ function find_by_md5(db, md5):
     return get(db.by_md5, md5)
 // timed: 19x faster with 1,000 rows, 650x with 30,000; building costs about 30 ns for each row
 // with 16 rows the scan was 3x faster; every index also costs time when a row is added
+```
+
+## mgba-224 — Hide byte order behind macros that compile to the host's native swapping load
+
+### Generic form
+Before:
+```text
+function load_be32(bytes, at):           // the file has the highest byte first
+    return u32((bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3])
+```
+After:
+```text
+function load_be32(bytes, at):
+    x = load_word(bytes, at)             // one load in the order of the machine
+    if LITTLE_ENDIAN:                    // known when the program is built
+        x = swap_bytes(x)                // one instruction; load and swap in one with movbe or lwbrx
+    return x
+// timed on x86-64: 2.0 to 3.1x faster than four bytes, for a file with the lowest byte first 1.6 to 3.2x
 ```
 
 ## mgba-227 — Track dirty output units and snapshot their inputs

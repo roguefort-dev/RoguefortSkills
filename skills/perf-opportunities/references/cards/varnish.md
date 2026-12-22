@@ -839,7 +839,7 @@ Lens: observability · Source: Varnish
 Principle: When a consumer processes a stored log file, mmap it and walk records in place rather than reading into heap buffers.
 Why it is faster: Buffered `read()` copies every byte into user memory and churns allocations; a mapping lets the parser use the page cache directly while the kernel handles readahead.
 Applies elsewhere: Data / databases: read-only index and segment files; analytics over large log dumps. • Native / systems: asset loading in games; binary trace viewers.
-Watch out: truncation of a mapped file raises SIGBUS; only map files that will not shrink underneath you.
+Watch out: truncation of a mapped file raises SIGBUS; only map files that will not shrink underneath you. Measured on Windows for files of 64 KB to 256 MB in the cache that are read once from start to end: a map ran at 0.63 to 1.3x of reading into new memory and at 0.38 to 0.93x of reading in pieces of 64 KB into one buffer, which was faster in every case. A map paid for 1% of the pages. Not tested: Linux, where the card reports a gain of 6x, and walking real log records.
 Seen in Varnish: 61f3d9a936 2020-10-09 `vslc_mmap` cursor for regular files: varnishlog on a 13 GB dump to /dev/null dropped from about 6m15s to 1m01s.
 
 ### varnish-172 — Keep the consumer's hot loop free of redundant work

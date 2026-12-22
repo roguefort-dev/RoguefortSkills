@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (144 cards)
+# Before/after examples for rocksdb cards (145 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -2817,6 +2817,38 @@ for info in infos
     append(requests, read_postings(info.postings_range))
     append(requests, read_positions(info.positions_range))
 await_all(requests)                                 // round two
+```
+
+## rocksdb-139 — Suspend instead of block: keep many I/Os in flight per thread behind a synchronous-looking API
+
+### Generic form
+Before:
+```text
+function lookup_all(file, keys, use):
+    for k in keys:
+        block = file.read(block_of(k))   // the thread sleeps for each block
+        use(k, search(block, k))
+```
+After:
+```text
+function lookup_all(file, keys, use):    // up to 32 look-ups under way
+    next = 0
+    open = 0
+    while next < length(keys) or open > 0:
+        while next < length(keys) and open < 32:
+            k = keys[next]
+            next += 1
+            if file.is_cached(block_of(k)):
+                use(k, search(file.cached(block_of(k)), k))  // no need to suspend
+            else:
+                file.start_read(block_of(k), k)
+                open += 1
+        if open > 0:
+            c = file.wait_for_one()      // the look-up goes on where it stopped
+            use(c.key, search(c.block, c.key))
+            open -= 1
+// timed for 2,048 scattered reads of 16 KB from the disk: 0.89 to 13x of one at a time
+// (no gain in runs with a busy disk); results come in another order
 ```
 
 ## rocksdb-140 — Sort pending reads by offset and merge neighbours into fewer, larger I/Os

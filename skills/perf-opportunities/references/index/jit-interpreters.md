@@ -1,4 +1,4 @@
-# Lens: jit-interpreters (180 techniques)
+# Lens: jit-interpreters (177 techniques)
 
 Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches.
 
@@ -44,7 +44,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-262 | Call hot helpers through a custom, minimal calling convention | The standard ABI forces the caller to save every caller-saved register it has in use. (also: Flycast)
 - dolphin-263 | Recognize a whole loop idiom and run it in bulk | A tight loop that applies the same operation to consecutive addresses pays its per-iteration cost (dispatch, checks, counters) N times.
 - dolphin-264 | Limit spill and flush sets to registers the instruction actually touches | "Flush everything not needed later" makes the generator scan, and sometimes emit stores for, registers this instruction never used.
-- dolphin-290 | Put only genuinely rare paths in the cold section | Splitting code into hot and cold areas keeps the instruction cache dense, but only if the cold side is really cold.
+- dolphin-290 | Put only genuinely rare paths in the cold section | Splitting code into hot and cold areas keeps the instruction cache dense, but only if the cold side is really cold. (also: DuckStation)
 - dolphin-319 | Paired loads and early-issued loads in a hot dispatcher | In a tight lookup sequence, fetch adjacent fields with one paired load, and issue every load before the compare that first needs it, so memory latency overlaps with other work.
 - dolphin-322 | Optimise cold code for size, hot code for latency | For code that rarely runs, instruction fetch and i-cache misses outweigh pipeline latency.
 - dolphin-334 | Describe handlers as data so a code generator can inline the simple ones | Instead of opaque callbacks, describe each device register as "constant", "direct pointer plus mask" or "complex function". (also: Flycast)
@@ -65,7 +65,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-141 | Don't optimize the pathological case; punt it to the slow path | Supporting a rare, complex pattern in the fast path adds bookkeeping and invalidation coupling that every common case then pays for.
 - duckstation-142 | Bake an indirection, not a value, when the value can change | If generated or cached code embeds a parameter that can change at run time, every change forces invalidation and recompilation.
 - duckstation-213 | Emit conditional-select instead of a branch in generated code | A data-dependent branch in hot generated code mispredicts whenever the outcome is irregular.
-- duckstation-214 | Keep tiny slow paths inline, and reload values instead of spilling them | Moving cold code to a far section helps when it is large.
 - duckstation-215 | Use plain jumps, not calls, for tail transfers | Branch-and-link pushes a return address onto the CPU's return-stack predictor.
 - duckstation-216 | Reset only the used prefix of a large buffer | If a buffer is filled from the front, record a high-water mark and clear or flush only up to it on reset. (also: Brotli, Cap'n Proto)
 - duckstation-217 | Base JIT space reservations on real code expansion | A JIT flushes its whole code cache when free space drops below the worst case for the next block.
@@ -141,7 +140,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-251 | Fast-forward idle countdown loops to the next event | A guest loop that only decrements a counter until it reaches zero burns host time while doing nothing observable.
 - pcsx2-253 | Drop frame setup for code you never return through | If JIT code is entered once and always left with a long jump, its entry stub does not need to save callee-saved registers or build a frame.
 - pcsx2-258 | Skip work at compile time when masks make it dead | A specialized code generator knows the write and fill masks when it compiles.
-- pcsx2-261 | Address constants RIP-relative to free base registers | On x86-64, generated code can reach constants near the code buffer with RIP-relative addressing.
 - ppsspp-036 | Constant-fold through known register values at code-generation time | A code generator that tracks which registers hold compile-time constants can evaluate operations on them during compilation, emitting nothing or a single immediate. (also: Dolphin)
 - ppsspp-037 | Choose richer target instructions and fuse instruction pairs | A one-to-one translation leaves throughput behind when the target ISA has more expressive instructions. (also: ares)
 - ppsspp-038 | Inline the common case, branch out to the slow path | Calling a safe helper for every memory access costs a call and register saves each time. (also: ares)
@@ -177,7 +175,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-138 | Reuse decoded values in generated code, and remove the cache when it stops paying | Remember which register already holds a value (a decoded column, an aliased result expression) and reuse it instead of emitting code to compute it again; and re-measure such caches as the rest of the system…
 - sqlite-139 | Compile lazy operators to jumps, and evaluate the cheap operand first | Compile COALESCE, AND, OR and similar operators into conditional jumps so later operands are evaluated only when needed, and order operands so the cheap one is evaluated first and can make the expensive one…
 - sqlite-140 | Use static knowledge to omit runtime checks and conversions | When the compiler can prove a value is never NULL, already has the right type, or will be checked by a later instruction anyway, emit no check or conversion for it.
-- sqlite-141 | Have producers write straight into the consumer's registers | Allocate registers so that a producer's output lands exactly where the next stage reads it, and hand callees a pointer to the final slot instead of a temporary that is copied back.
 - sqlite-142 | Let instructions take arrays of registers instead of serialized records | When an operation needs a multi-field key, pass it the already-decoded register array rather than building a serialized record for it to parse back.
 - sqlite-143 | Embed constants in the instruction in binary form | Convert literals to their binary value at compile time and store them directly in instruction operands, rather than as text to parse at run time or in a separately allocated operand.
 - sqlite-144 | Guard one-time initialization with a run-once instruction, and reset it with an epoch counter | Wrap setup that must happen once per statement (building a subquery table, an automatic index, a CTE materialization) in a run-once instruction, and implement "has it run?" by comparing against a per-run…

@@ -1,4 +1,4 @@
-# Lens: platform (130 techniques)
+# Lens: platform (126 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -13,8 +13,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - capnp-075 | Pack constant descriptors into one string so the loader has nothing to patch | A static record of pointers to strings must be patched at load time in position-independent programs.
 - clickhouse-121 | Avoid a memory mapping per small stack | With thousands of fibers, do not map each stack with its own guard page.
 - dolphin-095 | Let the real-time callback pull data directly | An extra thread that fills a buffer the audio callback then copies adds a hop, a copy and latency.
-- dolphin-130 | Back shared memory mappings with a RAM filesystem | Mapping a file from a disk-backed directory to get shared memory can cause the kernel to write the pages back to disk.
-- dolphin-132 | Keep JIT tables within reach of short addressing | On x86-64, code can reach data with a 32-bit absolute or RIP-relative displacement only if the data is within about 2 GB. (also: PCSX2)
+- dolphin-130 | Back shared memory mappings with a RAM filesystem | Mapping a file from a disk-backed directory to get shared memory can cause the kernel to write the pages back to disk. (also: PPSSPP)
+- dolphin-132 | Keep JIT tables within reach of short addressing | On x86-64, code can reach data with a 32-bit absolute or RIP-relative displacement only if the data is within about 2 GB. (also: PCSX2, melonDS)
 - dolphin-184 | Swap in a native primitive when the portable one is slow on a platform | Standard-library primitives vary widely in quality between implementations.
 - dolphin-190 | Retire hand-tuned routines once the platform library is better | Copy and compare routines tuned for one old CPU family end up slower than the toolchain's `memcpy`/`memcmp`, which modern compilers inline or dispatch per CPU. (also: Opus, Filament)
 - dolphin-201 | Pick the shortest encoding for constants and idioms | Code generators should choose the cheapest form for each operation: a 32-bit move when the upper half is zero, a sign-extended 32-bit immediate, `xor r,r` for zero, `lea` for add-and-move, and the negated… (also: PCSX2)
@@ -66,11 +66,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-074 | Narrow OS event subscriptions to your own source and throttle the handler | Subscribe only to events from the process or object you care about.
 - libuv-075 | Spawn processes without copying the parent's address space | Create child processes with `posix_spawn` (vfork or `CLONE_VM` underneath) instead of `fork`+`exec`, after a one-time runtime check that the fast mechanism behaves correctly in this environment.
 - libuv-077 | Pick the cheapest flush primitive that still gives the durability or ordering you promised | Platforms offer several flush strengths (full cache flush, barrier, plain fsync, data-only sync).
-- libuv-078 | Offer a memory-mapped read/write path where the OS makes buffered calls expensive | For workloads that benefit, read and write files through a file mapping, with views aligned to the OS allocation granularity and clipped to end-of-file, and with page-fault errors turned into ordinary I/O…
 - libuv-080 | Report I/O sizes that match the physical device | When your layer reports a preferred I/O size to callers, report one that matches the underlying hardware sector or page size, so their buffers are aligned with it.
 - libvips-089 | Count only the fast cores when choosing the default thread number | On processors with two kinds of cores, ask the system for the number of fast ones and use that as the default.
 - lmdb-062 | Let an operating system lock tell whether a process is still alive | Each process takes a one-byte file lock at an offset equal to its process number and holds it for life.
-- melonds-077 | Keep hot globals in the low 2 GB so generated code can address them directly | On x86-64, a memory operand carries only a signed 32-bit displacement.
 - melonds-089 | Use page protection as a write barrier for cached derived data | If you cache something derived from memory, such as compiled code or a parsed structure, you need to know when the source changes. (also: Flycast)
 - mesen2-102 | Use the OS's native text-conversion API instead of a generic locale facet | Standard library conversion facets such as `std::wstring_convert`/`codecvt` are general, deprecated, and often slow. (also: libuv)
 - mesen2-121 | Don't route rendering through an indirect or remoted graphics path | Indirect GL rendering, which serializes every GL call through the X server, avoids some driver bugs but costs far more CPU per frame.
@@ -81,7 +79,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-098 | Choose cheaper algorithm variants per platform at compile time | On the weakest target, trade fidelity you can't perceive for CPU time by swapping in a cheaper variant at build time. (also: Filament)
 - mgba-142 | Use bit intrinsics instead of bit loops | popcount, clz/ctz and bswap are single instructions on most CPUs, and have branch-free SWAR fallbacks elsewhere. (also: melonDS, DuckStation, Opus)
 - mgba-213 | Block on vsync only when you want pacing, and cache driver state | A swap interval of 1 limits frame rate to the display's refresh rate. (also: Flycast)
-- mgba-224 | Hide byte order behind macros that compile to the host's native swapping load | Accesses in a foreign byte order should compile to a single instruction on every host: a plain load when the orders match, otherwise a bswap intrinsic or a byte-reversed load instruction.
+- mgba-224 | Hide byte order behind macros that compile to the host's native swapping load | Accesses in a foreign byte order should compile to a single instruction on every host: a plain load when the orders match, otherwise a bswap intrinsic or a byte-reversed load instruction. (also: Snes9x)
 - mimalloc-064 | Ask for an aligned address first, repair only if refused | When the system may return any address but you need a strongly aligned one, propose addresses from your own counter in an unused range.
 - mimalloc-065 | Prefer memory of the local NUMA node, and make the single-node case free | Tag big areas with their node, search local ones first and others as fallback.
 - mold-101 | Finish the work in a child process and let the parent exit at once | A process that has mapped gigabytes needs a long time to die, because the kernel must tear down its mappings.
@@ -94,7 +92,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-130 | Attach finalizers and cleaners only when needed, and know what native release costs on your runtime | Finalizers and phantom-reference cleaners add GC work and often a shared lock.
 - netty-131 | Tell the kernel your threading model: io_uring single-issuer, deferred task-run and registered rings | When one thread owns a ring, declare it (`SINGLE_ISSUER`, `DEFER_TASKRUN`) so the kernel skips cross-CPU signalling and locking.
 - netty-132 | Let the kernel pick buffers: multishot requests with provided buffer rings | Arm one multishot request that keeps producing completions (accept, recv, poll) instead of re-arming per event. (also: uWebSockets)
-- netty-133 | Probe platform capabilities once, cheaply, and gate them by version | Decide platform features (native transports, unaligned access, Unsafe, io_uring opcodes, memory limits) once at startup with the cheapest reliable source: a system property, a runtime-internal field or a… (also: jemalloc)
 - netty-134 | Treat native glue as hot code: optimize the build and the calling conventions | Compile JNI and FFI glue with full optimization, mark small helpers `static inline`, pass structs by const pointer rather than by value, and keep frame pointers so profilers can walk native stacks.
 - onetbb-067 | Run a critical section as a hardware transaction, with bounded retries | Where the processor offers transactional memory, start a transaction, check that the lock is free, and run the critical section without writing the lock.
 - onetbb-068 | Resize large blocks in place or by moving page tables, not bytes | For a reallocation, first check whether the current block already has room.
@@ -118,7 +115,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-062 | Choose memory mapping or buffered reads from the shape of the workload | Mapping suits a few large files; reading into a reused buffer suits many small ones. (also: mold, BLAKE3)
 - ripgrep-063 | Delay-load libraries that only a rare path calls | A dynamic library imported for a fallback path is still loaded and initialised at each start. (also: LuaJIT, Polars)
 - simdjson-076 | Detect what the OS enables, not only what the CPU advertises | Before selecting wide-vector kernels, confirm the operating system saves the corresponding register state, gate dependent features on their prerequisites, and order probes so missing basics return early. (also: libjpeg-turbo)
-- simdjson-077 | Enable ISA extensions per code region, per compiler, where they help | Wrap each ISA's whole implementation in one target-attribute region so the compiler may use that ISA's instructions there (and inline helpers into each other) while the rest of the binary stays baseline; add…
+- simdjson-077 | Enable ISA extensions per code region, per compiler, where they help | Wrap each ISA's whole implementation in one target-attribute region so the compiler may use that ISA's instructions there (and inline helpers into each other) while the rest of the binary stays baseline; add… (also: liquid-dsp)
 - simdjson-080 | Prefer instructions that are cheap everywhere over ones that are slow on some cores | Some instructions are fast on one microarchitecture and microcoded or costly on another; a slightly longer sequence of simple ALU ops, or a register form instead of a memory form, often wins across the fleet. (also: libjpeg-turbo)
 - simdjson-081 | Do not assume the wider vector ISA is faster | When a kernel's bottleneck is moving masks from vector to scalar registers, a wider ISA with costlier cross-lane operations can lose; benchmark and default dispatch to the narrower kernel where it wins.
 - simdjson-082 | Make micro-choices per-ISA knobs instead of one global decision | Early-out branches, batch sizes and bit-iteration strategies that win on one core and lose on another should be per-target compile-time switches, adapted to whichever primitive is cheap on that ISA. (also: KFR)
@@ -126,7 +123,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-084 | Use native wide arithmetic where available, and emulate it so fast paths survive elsewhere | Feature-test for native 64x64-to-128 multiply, popcount and carry idioms; use them where present, and provide a compact emulation on 32-bit or limited targets so the same fast algorithm still runs instead of…
 - simdjson-085 | Work around per-compiler codegen weaknesses explicitly | Compilers differ in instruction selection, inlining and default tuning; use flags, explicit intrinsics and compiler-specific code paths where measurement shows a toolchain mis-compiles a hot loop, and measure…
 - snes9x-030 | Ask the compositor to step aside in fullscreen | A desktop compositor adds a copy and often a frame of latency to every presented image.
-- snes9x-042 | Tune for the exact target CPU when it is known | When a build targets one fixed device, flags such as `-mcpu`/`-mtune` and enabling its SIMD unit let the compiler schedule for that pipeline and auto-vectorize.
 - snes9x-053 | Let the compositor pace windowed output | In a composited window, driver vsync together with the compositor's own frame clock can add latency or judder because two clocks are involved.
 - snes9x-095 | Drop to a low-frequency timer while idle | A main loop that runs as an "always-idle" callback spins a core even when nothing is happening.
 - snes9x-165 | Optional hand-written assembly backends behind build flags | Keep a portable implementation as the reference, and let a build flag swap in hand-tuned assembly for the hottest subsystems on a specific CPU. (also: BLAKE3)

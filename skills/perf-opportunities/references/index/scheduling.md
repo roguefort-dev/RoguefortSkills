@@ -1,4 +1,4 @@
-# Lens: scheduling (187 techniques)
+# Lens: scheduling (186 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -134,7 +134,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-063 | Let threads that wait for a one-time initialisation join its work | When one thread runs an expensive one-time computation that is itself parallel, others that need the result should not just block.
 - onetbb-064 | Park items that arrive out of order instead of blocking a thread | An ordered stage may only process item number k after item k - 1.
 - onetbb-065 | Take several items at a time from a source only one task can read | An input iterator or generator can be advanced by one task only.
-- pcsx2-061 | Tune the time-slice and event granularity of cooperative units | When several simulated or cooperative components share one thread, the slice length sets the trade-off.
 - pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing.
 - polars-101 | Wake a worker close to the data first | On machines with several memory regions, record which region each worker belongs to.
 - polars-104 | Divide the last pieces of work among all threads | With one large task per thread, the final tasks leave most threads idle.

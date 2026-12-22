@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (61 cards)
+# Before/after examples for ares cards (65 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -117,6 +117,30 @@ function catch_up(b, time):
 // counted, a looks at b every 100 cycles: 1,366 instead of 95,610 switches, with the same result
 // needs a complete list of the places where one can see the other; interrupts that b raises must
 // end the run of a
+```
+
+## ares-011 — Defer independent work to a batch, then run it in parallel
+
+### Generic form
+Before:
+```text
+function frame(machine, out):
+    for y in 0..machine.lines:
+        machine.run_line(y)
+        out[y] = render(machine.registers, y)
+```
+After:
+```text
+function frame(pool, machine, out):
+    kept = []
+    for y in 0..machine.lines:
+        machine.run_line(y)
+        append(kept, copy_of(machine.registers))     // all that drawing the line needs
+    pool.each(pool.size, machine.lines, y => draw(out, kept, y))     // returns when all are done
+function draw(out, kept, y):
+    out[y] = render(kept[y], y)
+// timed for 12 independent units of 30 to 140 us: 2.9 to 3.3x faster with 4 threads, 5.0 to 6.3x with 12
+// memory that lines read and the program changes during the frame must be copied too
 ```
 
 ## ares-016 — Build each line's working set once before the per-pixel pass
@@ -327,6 +351,26 @@ function sync(p, hub):                   // the hub touches all others and syncs
         switch_to(hub)                   // whatever the others do reaches p through the hub
 // counted, 5 processors that sync in random order: 3.2x fewer switches
 // only if the others never talk to each other directly
+```
+
+## ares-043 — Fold lock-step tasks into one thread of control
+
+### Generic form
+Before:
+```text
+function run(scheduler, a, b, n):        // two coroutines that change after every step
+    for i in 0..n:
+        scheduler.resume(a)
+        scheduler.resume(b)
+```
+After:
+```text
+function run(scheduler, a, b, n):        // same order, no scheduler
+    for i in 0..n:
+        a.step()
+        b.step()
+// timed for tiny steps: 14 to 20x faster than two coroutines with a plain register swap
+// only for parts that always advance at the same rate and never wait in the middle of a step
 ```
 
 ## ares-046 — Drive subordinate components with catch-up loops instead of threads
@@ -652,6 +696,31 @@ function translate(m, address):
 // each window that is looked at
 ```
 
+## ares-074 — Schedule context-switch code for the pipeline
+
+### Generic form
+Before:
+```text
+function switch_to(cpu, from, to):       // both: areas for the saved registers
+    for r in SAVED:
+        from[r] = cpu[r]
+    for r in SAVED:
+        cpu[r] = to[r]
+    cpu.return_to(cpu["link"])           // known last
+SAVED = ["r19", "r20", "r21", "r22", "stack", "link"]
+```
+After:
+```text
+function switch_to(cpu, from, to):       // from and to are different areas
+    for r in SAVED:                      // stack and link first, each load next to its store
+        x = cpu[r]
+        cpu[r] = to[r]
+        from[r] = x
+    cpu.jump_to(cpu["link"])             // a jump: a return would not match the last call
+SAVED = ["stack", "link", "r19", "r20", "r21", "r22"]
+// timed on x86-64: 1.9 to 2.6x faster than stores, then loads, then a return
+```
+
 ## ares-075 — Skip an expensive init phase, but charge its time
 
 ### Generic form
@@ -794,6 +863,31 @@ function kernel(d, groups, m):
             d[base + m + j] = d[base + j] - t
             d[base + j] = d[base + j] + t
 kernel(d, groups, m)
+```
+
+## ares-087 — Tiered synchronization budgets between cooperating threads
+
+### Generic form
+Before:
+```text
+function run(a, b, ticks):
+    for t in 0..ticks:
+        a.step(t)
+        b.run_until(t + 1)               // a switch at every tick
+```
+After:
+```text
+function run(a, b, ticks):
+    for t in 0..ticks:
+        if a.touches(b, t):              // a is about to use something that b may have changed
+            b.run_until(t)
+        a.step(t)
+        if (t + 1) % LIMIT == 0:
+            b.run_until(t + 1)
+    b.run_until(ticks)
+LIMIT = 64                               // one for each pair, found by trying real programs
+// timed: 5.8 to 9.1x faster with 64 ticks, 3.7 to 5.3x with 8
+// the result is the same only if every access to shared state is noticed; otherwise b lags up to LIMIT ticks
 ```
 
 ## ares-089 — Cut a batch short when something needs attention

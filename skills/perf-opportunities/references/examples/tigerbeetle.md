@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (102 cards)
+# Before/after examples for tigerbeetle cards (104 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -1430,6 +1430,31 @@ function on_request(job, i):
 // the same total; the job needs an upper bound per period, or the quota grows without limit
 ```
 
+## tigerbeetle-092 — Partition concurrent jobs so they can never touch the same data
+
+### Generic form
+Before:
+```text
+function compact_all(pool, levels):      // job i reads level i and writes level i + 1
+    pool.each(pool.size, length(levels) - 1, i => locked_job(levels, i))
+function locked_job(levels, i):
+    lock(levels[i])
+    lock(levels[i + 1])
+    move_down(levels, i)
+    unlock(levels[i + 1])
+    unlock(levels[i])
+```
+After:
+```text
+function compact_all(pool, levels):      // jobs of one phase never share a level
+    jobs = length(levels) - 1
+    pool.each(pool.size, (jobs + 1) >> 1, k => move_down(levels, 2 * k))
+    pool.each(pool.size, jobs >> 1, k => move_down(levels, 2 * k + 1))
+// timed with 16 jobs of 5 us on 8 threads: 2.2 to 3.0x faster than one thread, with locks 1.8 to 2.3x
+// jobs of 0.1 us are faster on one thread (0.04 to 0.68x)
+// the order differs from one job after the other: even levels move first
+```
+
 ## tigerbeetle-093 — Keep enough I/O in flight, through a bounded slot pool with direct handoff
 
 ### Generic form
@@ -2588,6 +2613,27 @@ function drain(n):
         n.in_handler = false
 // counted: no turn of the loop for a message to itself instead of one each
 // order changes on purpose: it comes before whatever the network has already queued
+```
+
+## tigerbeetle-151 — Cap message size by the head-of-line latency it causes
+
+### Generic form
+Before:
+```text
+MESSAGE_MAX = 4194304                    // bytes; as large as throughput tests liked it
+function longest_wait_ms(link_bits):
+    return MESSAGE_MAX * 8 * 1000 / link_bits
+```
+After:
+```text
+function message_max(link_bits, wait_ms):        // how long may one message block the next one?
+    n = link_bits / 8 * wait_ms / 1000
+    size = 65536                         // below this the headers and calls cost too much
+    while size * 2 <= n:
+        size = size * 2
+    return size
+// computed for 1 Gbit/s: a message of 4 MiB blocks the link for 34 ms, 2 MiB for 17 ms
+// with a limit of 20 ms this gives 2 MiB; measure that throughput has levelled off there
 ```
 
 ## tigerbeetle-154 — Keep connection churn O(1); do reclamation work only when needed

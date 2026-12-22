@@ -1,4 +1,4 @@
-# Pebble — technique cards (97)
+# Pebble — technique cards (96)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pebble-NNN " pebble.md
 
@@ -769,11 +769,3 @@ Why it is faster: This does not speed anything up directly. It is what makes agg
 Applies elsewhere: Web / backend: randomly bypass caches or memoization in test builds and compare results. • Native / systems: fuzz flags that switch off SIMD or specialized kernels, and chaos toggles for connection reuse. • Data / databases: randomly disable plan shortcuts such as index-only scans or constant folding in test runs.
 Watch out: the randomization has to be compiled out of production builds, and seeded so failures can be reproduced.
 Seen in Pebble: d1b2f64e9e 2020-10-21 The seek-using-next optimization is switched off at random under invariants builds to keep tests honest. • 25e0afe2fe 2026-05-15 `SetOptions` randomly skips its no-rebuild fast path and iterator reuse under invariants. This followed e7ad94231f 2026-05-12, a bug that the fast path had masked.
-
-### pebble-174 — Benchmark the whole path, keep benchmarks quiet, and revert on evidence
-Lens: observability · Source: Pebble
-Principle: Measure end to end, including FFI and wrapper costs, not just the function you changed. Keep assertion helpers out of timed loops, and remove mechanisms whose benefit does not show up in workload-level numbers.
-Why it is faster: Micro-level reasoning misleads. A "cheaper" C call can go through a more expensive wrapper, and test helpers inside benchmark loops add noise larger than the effect being measured. Workload benchmarks catch regressions that unit benchmarks miss, and they justify removing complexity.
-Applies elsewhere: Web / backend: load-test the full request path before adopting a micro-optimized serializer, and keep assertions and logging out of timed regions. • Native / systems: benchmark across the FFI or JNI boundary, not just the native function. • Data / databases: back each tuning mechanism with a workload benchmark, and delete mechanisms that do not pay.
-Watch out: workload benchmarks are noisy too. Use repeated runs and statistical comparison (benchstat-style) before you accept or revert a change.
-Seen in Pebble: 279a34f795 2019-07-09 Added flush and compaction pacing. 9f6898a4b8 2019-12-16 disabled it after kv0 throughput rose 9.1% without it. • 85c0e52cdc 2020-10-28 Removed `require.NoError` from benchmark loops, because its `t.Helper` call added noise. • dd58b8432f 2025-09-04 Switched the cache from calloc to malloc with partial zeroing. 998a55aac5 2025-09-19 reverted it after a ycsb regression: 5.32% of CPU in calloc before, 12.10% in the cgo malloc wrapper after.

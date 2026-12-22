@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (67 cards)
+# Before/after examples for tokio cards (71 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -1074,6 +1074,32 @@ function release(waker):
 // it in a list; a count that is not atomic gains 2.2x where one thread owns everything
 ```
 
+## tokio-065 — Make every wake carry new information
+
+### Generic form
+Before:
+```text
+function fire(event, queue):             // event.waiting: tasks that asked for this event
+    event.count += 1
+    for t in event.waiting:
+        if not t.queued:
+            t.queued = true
+            queue.push(t)
+```
+After:
+```text
+function fire(event, queue):
+    event.count += 1
+    list = event.waiting
+    event.waiting = []                   // each entry is used once; who still waits enters itself again
+    for t in list:
+        if not t.queued:
+            t.queued = true
+            queue.push(t)
+// timed with 4 events: 1.0 to 1.2x faster, 14% fewer tasks were run for nothing (counted)
+// a task must enter itself before it looks at the event for the last time, or a wake is lost
+```
+
 ## tokio-066 — One static vtable per concrete type, with thin handles to a single block
 
 ### Generic form
@@ -1506,6 +1532,33 @@ function list_folder(pool, dir):
 // 320 entries: 33x (136 us -> 4 us)
 ```
 
+## tokio-097 — Submit blocking syscalls asynchronously to the kernel instead of to a thread pool
+
+### Generic form
+Before:
+```text
+function read_all(pool, file, requests, done):
+    for r in requests:
+        pool.push(() => done(r, file.read(r.at, r.size)))    // a blocked thread for each read under way
+```
+After:
+```text
+function read_all(port, file, requests, done):
+    next = 0
+    open = 0
+    while next < length(requests) or open > 0:
+        while next < length(requests) and open < 32:
+            port.start_read(file, requests[next])            // returns at once
+            next += 1
+            open += 1
+        for c in port.wait():            // one call can bring many results
+            done(c.request, c.data)
+            open -= 1
+// timed on Windows, 2,048 scattered reads of 16 KB: one thread is as fast as 32 blocked ones
+// (0.89 to 13x and 0.78 to 13x over one read at a time; no gain in runs with a busy disk)
+// the buffer belongs to the system until the result is there
+```
+
 ## tokio-098 — Size the event batch to what the consumer can absorb, and reuse the array
 
 ### Generic form
@@ -1682,6 +1735,38 @@ function next_tick(state, now, period):
 // the timer may be firing at this moment: change it under the lock or with an atomic state
 ```
 
+## tokio-108 — Give each worker its own timer structure; send cross-thread changes as messages
+
+### Generic form
+Before:
+```text
+function set_timer(shared, worker, t):
+    lock(shared)
+    shared.wheel.insert(t)
+    unlock(shared)
+function cancel(shared, worker, t):
+    lock(shared)
+    shared.wheel.remove(t)
+    unlock(shared)
+```
+After:
+```text
+function set_timer(shared, worker, t):   // runs on the worker's own thread
+    t.owner = worker
+    worker.wheel.insert(t)               // nobody else touches this wheel
+function cancel(shared, worker, t):
+    if t.owner == worker:
+        worker.wheel.remove(t)
+    else:
+        t.owner.inbox.push(t)            // a queue for several senders; its owner empties it
+        wake(t.owner)
+function before_sleep(worker):
+    for t in worker.inbox.take_all():
+        worker.wheel.remove(t)           // may have fired meanwhile: then nothing happens
+// timed with 8 threads: 84 to 124x faster than one lock; 8 wheels with locks chosen by timer only 2.4 to 4.4x
+// cancels from other threads were not timed
+```
+
 ## tokio-109 — Hold one global timer for a whole collection of deadlines
 
 ### Generic form
@@ -1739,6 +1824,37 @@ function expire(wheel, now, fire):
             fire(t)
 // 3.4-3.7x for 2,000 timers within 100 ms, and at most 100 wake-ups instead of nearly 2,000
 // differs: up to 1 ms late, and no order within one tick
+```
+
+## tokio-111 — Guard a rarely used time mode with a global "ever used" flag
+
+### Generic form
+Before:
+```text
+function now(clock):
+    t = thread_context().stopped_clock   // a test may have stopped the time
+    if t != none:
+        lock(t)
+        x = t.time
+        unlock(t)
+        if x != none:
+            return x
+    return system_now()
+```
+After:
+```text
+EVER_STOPPED = false                     // set by stop_time() and never cleared
+function now(clock):
+    if EVER_STOPPED:
+        t = thread_context().stopped_clock
+        if t != none:
+            lock(t)
+            x = t.time
+            unlock(t)
+            if x != none:
+                return x
+    return system_now()
+// timed: 1.1 to 1.4x faster, the clock itself takes most of the time
 ```
 
 ## tokio-112 — When firing everything, walk occupied slots directly instead of simulating time

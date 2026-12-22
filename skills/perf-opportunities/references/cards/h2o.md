@@ -1,4 +1,4 @@
-# H2O — technique cards (82)
+# H2O — technique cards (81)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### h2o-NNN " h2o.md
 
@@ -649,11 +649,3 @@ Why it is faster: It costs nothing on the wire and one timestamp per connection.
 Applies elsewhere: Web / backend: Time WebSocket pings that are sent anyway. Use the TCP handshake time as the initial RTT. • Data / databases: Drivers timing the auth round trip to choose a replica.
 Watch out: A single sample is noisy and includes peer processing delay, so use it for coarse decisions only.
 Seen in H2O: 66a01cc4fb 2016-05-16 Reads RTT, MSS and cwnd from `TCP_INFO` to size writes. • 505d1147e5 2021-08-09 HTTP/2 timestamps `settings_sent_at`/`acked_at` and exposes `h2o.get_rtt` to mruby. Merged via 3d567f02d3 2021-08-11.
-
-### h2o-158 — Tune by measurement, including A/B experiments in production
-Lens: observability · Source: H2O
-Principle: Choose thresholds and protocol parameters from benchmarks rather than intuition, and for transport tuning, assign connections to a primary or alternative parameter set and log which one each used, so real traffic decides.
-Why it is faster: Intuition misses hidden costs, such as the cost of creating a pipe or of copying from DRAM after non-temporal stores. Congestion-control and pacing behavior depends on real paths that a lab cannot reproduce. Per-connection A/B with logging gives comparable populations at low risk.
-Applies elsewhere: Web / backend: Canary TCP congestion algorithms per socket. Compare GC and allocator settings per pod. • Data / databases: Query-planner experiments by session bucket. • Native / systems: Commit benchmark numbers with the change so later regressions are visible.
-Watch out: Microbenchmarks can mislead (cache-warm, one CPU model). Re-run them on target hardware, and make sure experiment buckets are randomized and logged.
-Seen in H2O: 1ccff7871c 2014-09-24 Read toggling, measured at 10% faster for 4 KB responses. • 9ef1ad73c6 2015-09-30 A benchmark document measuring first paint on an 8 Mbps / 100 ms link to evaluate push and prioritization. • 34ad5c6a4a 2022-04-19 "intuition did not match the reality": the pipe threshold moved to 64 KB after measuring a 5% difference. 42ba163e76 2022-06-02 lowered the zero-copy threshold after a benchmark showed about 10%. • e118c0b02c 2026-09-29 "support alternatives for cc, iw, rapid-start, jumpstart, ecn, pacing, app-limited". 8bec55dcd2 2026-09-29 reads `egress[quicly_uses_alt_egress(qconn)]`.

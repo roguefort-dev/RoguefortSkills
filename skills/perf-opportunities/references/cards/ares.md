@@ -1,4 +1,4 @@
-# ares — technique cards (79)
+# ares — technique cards (76)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ares-NNN " ares.md
 
@@ -114,14 +114,6 @@ Applies elsewhere: struct-of-arrays for entity components, bytecode VMs with reg
 Watch out: —
 Seen in ares: The M68K `read<Size>(DataRegister/AddressRegister)` used a 16-case `switch` over `r.d0…r.a6, ssp/usp`. It became `return clip<Size>(r.da[reg.number]);`. The changelog says register access became "about eight times faster than the old system". 4b897ba79 2016-07 “Update to v100r10 release.”
 
-### ares-025 — Tune the toolchain: optimization level, target CPU, PGO
-Lens: compiler-build · Source: ares
-Principle: Compiler flags and versions can be worth double-digit percentages. Use aggressive levels, target the host ISA, omit frame pointers, and use profile-guided optimization so the compiler knows which branches are hot.
-Why it is faster: —
-Applies elsewhere: PGO builds of browsers and Python, `-march=native` for local HPC builds, release/debug/profile build matrices in CI.
-Watch out: —
-Seen in ares: The Makefile gained `make pgo=instrument` / `pgo=optimize`. An earlier note says unprofiled binaries were about 15% slower. Flags became `-march=native -O3 -fomit-frame-pointer` (97→99 fps). The changelog reports gcc-4.7 binaries "up to 20% faster" than gcc-4.6. Later, `build=release` became `-O2`, with `build=optimize` for `-O3`. b28c54770 2011-08 “Update to v081r03 release.” · 1a32ed7cf 2010-10 “Updated to 20100813 release.” · 7a96321e7 2012-02 “Update to v086r03 release.” · bb4db22a7 2012-04 “Update to v088r07 release.” · 1ff315838 2017-09 “Update to v104r13 release.”
-
 ### ares-031 — Use a recursive IIR instead of a long FIR where phase allows
 Lens: algorithms · Source: ares
 Principle: A windowed-sinc FIR filter needs many taps per output sample and often a decimation stage. A cascade of second-order IIR sections gets a comparable cutoff from a handful of multiply-adds and two state variables per section.
@@ -215,7 +207,7 @@ Lens: jit-interpreters · Source: ares
 Principle: Writing generated code for one ABI and adding register shuffles to adapt it to another costs extra moves on every call. Instead, alias the argument registers per ABI at compile time and emit directly into them. Also avoid registers that are callee-saved only on some platforms, so prologues don't have to save them.
 Why it is faster: —
 Applies elsewhere: FFI stubs generated per platform (libffi), cross-platform assembly with macro-defined argument registers, Wasm runtimes emitting native-ABI trampolines.
-Watch out: —
+Watch out: Measured on x86-64 with 4 arguments: code made for the convention at hand ran at 0.83 to 1.3x of code that first moves its arguments, so no clear gain; the moves cost almost nothing. Not tested: saving extra registers that only one platform preserves.
 Seen in ares: Recompilers assumed System V and, on Windows, emitted `mov r9,rcx; mov r8,rdx; …` plus a `push rsi/rdi`. They now use aliases `ra0…ra5` (for example `mov(ra1d, Rn)`) and no longer touch `rsi` or `rdi`. The commit reports roughly 10% smaller generated code on Windows. 3ca1f9ebb 2021-09 “recompiler: directly emit code for target ABI”
 
 ### ares-056 — Address state relative to a base register, biased so offsets fit in one byte
@@ -339,12 +331,12 @@ Watch out: Constants and mode tests can then be set up once for all groups.
 Seen in ares: `CPU::synchronize()` used to run `while(vi.clock < 0) vi.main();` for each of VI, AI, RSP, RDP and PIF. Each `main()` now contains its own `while(Thread::clock < 0)` loop and is called once. The per-frame loop also moved from `System::run` into `CPU::main`, which removed another call layer. e142c3be5 2023-06 “n64: slight performance boost by moving exit logic to components rather than system” • Also seen in speexdsp (speexdsp-023): b920131f07 2005-12-15 The radix-4 butterfly tests the direction once and has a separate loop for each, instead of testing it for every element. • 9e0938e8d4 2007-03-11 Each butterfly routine of the FFT received the number of groups and their stride, so a stage became one call instead of one per group.
 
 ### ares-087 — Tiered synchronization budgets between cooperating threads
-Lens: concurrency · Source: ares
+Lens: concurrency · Source: ares · Also: PCSX2
 Principle: Synchronizing every participant on every step is correct but slow. Give each pair of participants its own minimum interval: short for tightly coupled peers, longer for full-system sync. Then tune those intervals against real workloads. Too long breaks programs and too short gives up the speed, so expect to adjust them back and forth.
 Why it is faster: —
 Applies elsewhere: lock-step simulations with different tick rates per subsystem, distributed caches with per-tier consistency windows, game netcode that sends physics state more often than chat or inventory.
-Watch out: —
-Seen in ares: The 32X SH-2s had a single `minCyclesBetweenSyncs`. It was split into `recompilerStepCycles` (20), `minCyclesBetweenFullSyncs` (200 at first, then 100, then 50 to fix a Knuckles Chaotix hang) and `minCyclesBetweenSh2Syncs`, each with its own countdown in `M32X::SH7604::step`. For plain Mega Drive and Mega CD, the 68K was set back to sync every cycle (`minCyclesBetweenSyncs = 0`). An earlier change that skipped VDP-to-CPU sync on 32X was reverted because it broke games. 0661e9858 2023-10 “md: 32x performance tuning” · 8ff104393 2024-04 “md: lower full sync interval between MD and 32X” · fa9d350a6 2024-08 “md: sync more regularly when emulating 32X” · f0449e36f 2023-09 “md: sync every cycle when 32x is not in use” · b6350b3c0 2023-03 “md: (performance) reduce vdp sync when emulating 32x” · 462afe89f 2023-03 “md: undo reduce vdp sync when emulating 32x”
+Watch out: A slice that is too long runs on after the unit should have yielded; a very short one costs more in the scheduler than it saves.
+Seen in ares: The 32X SH-2s had a single `minCyclesBetweenSyncs`. It was split into `recompilerStepCycles` (20), `minCyclesBetweenFullSyncs` (200 at first, then 100, then 50 to fix a Knuckles Chaotix hang) and `minCyclesBetweenSh2Syncs`, each with its own countdown in `M32X::SH7604::step`. For plain Mega Drive and Mega CD, the 68K was set back to sync every cycle (`minCyclesBetweenSyncs = 0`). An earlier change that skipped VDP-to-CPU sync on 32X was reverted because it broke games. 0661e9858 2023-10 “md: 32x performance tuning” · 8ff104393 2024-04 “md: lower full sync interval between MD and 32X” · fa9d350a6 2024-08 “md: sync more regularly when emulating 32X” · f0449e36f 2023-09 “md: sync every cycle when 32x is not in use” · b6350b3c0 2023-03 “md: (performance) reduce vdp sync when emulating 32x” · 462afe89f 2023-03 “md: undo reduce vdp sync when emulating 32x” • Also seen in PCSX2 (pcsx2-061): In `ExecuteBlockJIT`, a VU kicked from recompiled EE code now runs 128 cycles per call instead of 1024 ("a big speedup in Ratchet and Clank"). In the other direction, several DMA and GIF interrupts that used to fire after 8 or 16 cycles were moved to 128 (`CPU_INT(channel, 128)`) "so they don't interrupt so often (when they don't really need to)". 05ce8afd6 2010-02 “Comment by ramapcsx2: In ExecuteBlockJIT(), set the running time lower for a big speedup in Ratchet and Clank…” · c59022cc6 2010-06 “- Optimized the ParseTag function a little… - Also adjusted some internal interrupt timers…”
 
 ### ares-089 — Cut a batch short when something needs attention
 Lens: concurrency · Source: ares
@@ -457,14 +449,6 @@ Why it is faster: —
 Applies elsewhere: SQLite's amalgamation, CMake `UNITY_BUILD` in game engines, bundling JS modules so the minifier can inline across them.
 Watch out: —
 Seen in ares: The `ARES_UNITY_CORES` option adds a `<core>.cpp` per core (for example `a26.cpp` including `cpu.cpp`, `tia.cpp` and the rest), and `#pragma once` deduplicates the headers. The commit reports CI builds going from 9m16s to 6m47s, and speed gains of Knuckles Chaotix 101→108 VPS and Snowboard Kids 66→69 VPS. 2ed2ed34b 2025-01 “build: Add option to build cores as single compilation units (#1746)” • Also seen in mimalloc (mimalloc-037): 26a874eb3f 2019-06-19 First import: src/static.c already exists as a single file that includes the other sources. • f650cab4f3 2026-10-09 "for better codegen, we prefer the static.c single source for release builds"; also marks two arena iteration functions as force-inline so that their callbacks can be inlined. • Also seen in LuaJIT (luajit-090): 55b1695971 2009-12-08 The makefile has an amalgamation target that builds the core from the single file ljamalg.c.
-
-### ares-111 — Keep frequently changing constants out of widely included headers
-Lens: compiler-build · Source: ares · Also: H2O
-Principle: A value that changes every release, if it is defined in a header everything includes, forces a full rebuild each time it changes. Declare it `extern` in the header and define it in one source file, so only that file recompiles.
-Why it is faster: —
-Applies elsewhere: build stamps and git hashes in generated `.c` files, feature-flag tables loaded at runtime, version strings injected at link time.
-Watch out: —
-Seen in ares: `ares::Version`, `Name`, `SerializerSignature` and similar were `static const` in `ares/ares.hpp`. They are now `extern const`, defined in `ares/ares.cpp`. b7be6612b 2023-10 “ares: prevent rebuilding the entire project if only version constants change” • Also seen in H2O (h2o-081): d39b40be9f 2022-05-09 `h2o/version.h` was removed from `include/h2o.h` and is now included only in lib/core/config.c and src/main.c.
 
 ### ares-112 — Don't emit duplicated output that the presenter can scale
 Lens: gpu-rendering · Source: ares
@@ -585,14 +569,6 @@ Why it is faster: —
 Applies elsewhere: jitter buffers in VoIP; double-buffered DMA with a deep software ring.
 Watch out: —
 Seen in ares: The SDL3 driver first quadrupled `bytesToWait`. It then switched to `desired_samples = _frequency / 100` (a 10 ms device buffer) with `_bufferSize = desired_samples * _bytesPerFrame * (_latency / 10)`. 8c41639a7 2026-06 “Increase bytes to wait in SDL audio to help performance” · 6dc3f3306 2026-06 “ruby: improve SDL3 audio performance”
-
-### ares-150 — Cooperative coroutines with a hand-written register swap
-Lens: concurrency · Source: ares
-Principle: Running each emulated chip as a coroutine on one OS thread turns a context switch into saving and restoring the callee-saved registers and jumping. There is no kernel transition and no locking, so components can interleave very finely.
-Why it is faster: —
-Applies elsewhere: green threads and fibers in game engines; Go-style user-mode schedulers.
-Watch out: —
-Seen in ares: `co_swap_function` is a byte array of machine code: `mov [rdx],rsp; mov rsp,[rcx]; pop rax`, followed by stores and loads of rbp/rbx/r12–r15 (plus xmm6–15 on Win64) and `jmp rax`. It is placed in `.text`, or in an mprotected page aligned to 4096 bytes. current code: libco/amd64.c
 
 ### ares-152 — Fixed-capacity binary heap with wraparound-safe compares
 Lens: algorithms · Source: ares

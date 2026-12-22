@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (197)
+# PCSX2 — technique cards (192)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -130,14 +130,6 @@ Applies elsewhere: SIMD code generators for shader compilers, SSA-based vector l
 Watch out: —
 Seen in PCSX2: microVU's regAlloc `clearNeeded` used to write back every partial write (`xyzw < 0xf`). Now, if a read-only copy of the same VF register is cached, it calls `mVUmergeRegs(i, reg, xyzw)` and drops the partial register. Loads of VF0 without the w lane emit `PXOR`. Finishing regAlloc removed the per-op `flushAll` “for Testing” calls, for a 0–2% gain. 98c185591 2009-07 “More regalloc work/fixes” · 37675b6c4 2009-07 “Finished implementing regAlloc”
 
-### pcsx2-028 — Turn on optimization flags for bundled third-party libraries
-Lens: compiler-build · Source: PCSX2
-Principle: Vendored libraries often build with default or debug-leaning settings even in release builds. Give them the same speed-oriented flags as the main code: inlining, favor speed, frame-pointer omission and no buffer-security checks.
-Why it is faster: —
-Applies elsewhere: CMake subprojects that inherit no `CMAKE_BUILD_TYPE`, Rust `[profile.release.package."*"]` overrides, npm native addons built without `-O2`.
-Watch out: —
-Seen in PCSX2: The zlib and bzip2 vcproj files gained `InlineFunctionExpansion="2"`, `FavorSizeOrSpeed="1"`, `OmitFramePointers`, `StringPooling` and `BufferSecurityCheck="false"` in their Release and Devel configurations. The same change made the emitter always use MOVAPS. 79cde4c09 2009-03 “Enabled optimization stuff for zlib and bzip2 projects (Release/Devel build targets)”
-
 ### pcsx2-029 — Replace heavy template instantiation with runtime dispatch where it isn't hot
 Lens: compiler-build · Source: PCSX2 · Also: Seastar, Tokio
 Principle: Templating whole class hierarchies or hundreds of functions on a parameter multiplies code size and link time. Where that parameter isn't on a per-item hot path, pass it as a function argument or use a virtual interface. The binary shrinks, the instruction cache benefits, and builds get faster.
@@ -242,14 +234,6 @@ Applies elsewhere: fast-math libraries (SLEEF, Cephes-style polynomials), audio 
 Watch out: —
 Seen in PCSX2: microVU's EFU ops (EATAN, EEXP, ESIN and others) use `PCSX2_ALIGNED16` coefficient vectors such as `mVU_S2..S5` and `mVU_E1..E6` with SSE multiply-add chains. The commit says they were written this way mainly to avoid x87 instructions, because MMX registers were in use for storage. Loads from VF0 emit `XORPS` instead of a memory load. 93b85af33 2009-03 “implemented all EFU opcodes … mainly did it to avoid using x87 FPU instructions”
 
-### pcsx2-047 — Put expensive accuracy work behind tiered settings
-Lens: other · Source: PCSX2 · Also: ares
-Principle: Some correctness work, such as extra clamping, exact cycle accounting or register caching that was assumed to be faster, costs a lot and matters only for a few workloads. Measure it, turn it off by default when it is slower, and offer graded levels so users can trade accuracy for speed.
-Why it is faster: —
-Applies elsewhere: video encoder presets, database isolation levels, floating-point strict versus fast modes, image-resampling quality settings.
-Watch out: —
-Seen in PCSX2: Clamping added to `iVUmicroUpper.cpp` runs only under `CHECK_VU_EXTRA_OVERFLOW` because it slowed games down. superVU's `SUPERVU_X86CACHING`, labeled “faster”, was turned off after measurement showed it was much slower (Persona 4, Tekken 5). A five-level VU cycle-stealing slider (`VUCycleHack`) speeds up 3D geometry at increasing risk. af89808f8 2009-02 “Disabled a superVU optimization that slowed down VU intense games lots” · 1f01b4583 2009-02 “calmping code added in r579 is enabled only in "extra" setting or above, because it slows down some games” · 4d2adcae9 2009-04 “New speed hack mainly targeting 3D geometry” • Also seen in ares (ares-009): bsnes v068 shipped accuracy, compatibility and performance cores. The performance core has a new range-tested S-CPU, a scanline PPU and blargg's DSP. The changelog lists 58 / 172 / 274 fps for asnes / bsnes / csnes. Later, cycle-exact SA-1 sync became an opt-in `ACCURATE_SA1` define, because enabling it cost 51% in SA-1 games. a59ecb3dd 2010-08 “Include all the code from the bsnes v068 tarball.” · 1a32ed7cf 2010-10 “Updated to 20100813 release.” · a3e0f6da2 2018-09 “Update to v106r60 release.” • Also seen in ares (ares-068): The SNES PPU stopped choosing `ppu-performance` with a `#if defined(PROFILE_PERFORMANCE)`. `PPUBase` now holds an `Implementation*` with virtual `load`/`power`/`serialize` methods, both PPUs are compiled, and a "pixel accurate" setting selects one. The performance renderers for MD, SFC and PCE were deleted and then restored by a revert. The PCE performance VDP sets `renderingCycle` to 128 or 32 instead of 512 for a handful of named games. The WonderSwan gained a "Pixel Accuracy" option that switches to per-scanline rendering. 3be1ced3e 2022-03 “sfc: runtime pixel accurate PPU setting” · dc5ff13b5 2022-02 “ares: remove performance renderers” · c78d931e2 2022-02 “Revert "ares: remove performance renderers"” · 7e48079a4 2022-08 “pce: performance vdp timing overrides” · 6b70091f6 2022-12 “ws: support pixel inaccuracy mode…”
-
 ### pcsx2-050 — Wake a blocked producer only after a useful amount of room frees up
 Lens: concurrency · Source: PCSX2
 Principle: If a producer outruns its consumer, it should sleep. But waking it for every freed slot means a context switch per item. Have the producer record how much room it needs. The consumer counts down and signals once, when that much is free. For very short waits, spinning is cheaper than a sleep/wake round trip.
@@ -322,14 +306,6 @@ Applies elsewhere: a query planner that drops `WHERE 1=1`; a shader compiler tha
 Watch out: —
 Seen in PCSX2: `recCACHE` flushed every register and called the interpreter's `CACHE`, which is an empty function. That code is now commented out ("Suikoden 3 uses it a lot"). The EE recompiler also checks `cpuRegs.code == 0x00000000` and only adds cycles, skipping `opcode.recompile()` for NOPs, which share an opcode table entry with `SLL`. 7bf9a0d99 2010-01 “Disable recCACHE, since it calls an empty interpreter function only. Small speedup in Suikoden 3.” · 2edc49552 2010-02 “Added a check for NOPs in the eerec…” • Also seen in ares (ares-116): The RSP JIT used to emit `mov32(mem(R0), imm(0))` after every op that defined a register. Now each ALU case starts with `if(!Rtn) return 0;`. Helpers that have side effects still run, and they guard the write themselves with `if(&rt != &ipu.r[0])`. a4ac042f2 2026-04 “n64: skip R0 writes in RSP JIT paths” • Also seen in DuckStation (duckstation-093): `CompileInstruction()` now checks `IsNopInstruction(cbi.instruction)` (`bits == 0`) and emits only the prologue and epilogue (cycle counting). Before this, every `sll $zero,$zero,0` also went through PGXP hooks. The commit reports a 35% speedup in PGXP CPU mode in Racing Lagoon. baad1a4b2 2021-05 “CPU/Recompiler: Optimize away nops completely”
 
-### pcsx2-061 — Tune the time-slice and event granularity of cooperative units
-Lens: scheduling · Source: PCSX2
-Principle: When several simulated or cooperative components share one thread, the slice length sets the trade-off. Long slices waste work, because a unit keeps running after it should have yielded or synced. Very short timers make the scheduler's own overhead dominate. Profile the real workload and set each quantum on its own.
-Why it is faster: —
-Applies elsewhere: coroutine schedulers choosing how many steps to run before yielding; game loops deciding physics substep sizes; an interrupt-coalescing delay in a NIC driver.
-Watch out: —
-Seen in PCSX2: In `ExecuteBlockJIT`, a VU kicked from recompiled EE code now runs 128 cycles per call instead of 1024 ("a big speedup in Ratchet and Clank"). In the other direction, several DMA and GIF interrupts that used to fire after 8 or 16 cycles were moved to 128 (`CPU_INT(channel, 128)`) "so they don't interrupt so often (when they don't really need to)". 05ce8afd6 2010-02 “Comment by ramapcsx2: In ExecuteBlockJIT(), set the running time lower for a big speedup in Ratchet and Clank…” · c59022cc6 2010-06 “- Optimized the ParseTag function a little… - Also adjusted some internal interrupt timers…”
-
 ### pcsx2-064 — Size a translation cache to the working set, and let it grow
 Lens: jit-interpreters · Source: PCSX2 · Also: Dolphin, Flycast
 Principle: If a code or result cache is smaller than the hot working set, it thrashes: entries are evicted and rebuilt over and over, and rebuilding costs far more than looking up. Make the default large enough for real workloads. Then grow on demand up to a cap, rather than flushing everything when it fills.
@@ -391,7 +367,7 @@ Lens: allocation · Source: PCSX2
 Principle: Many small, short-lived allocations, such as strings and list nodes, fragment a shared process heap, and the heap lock becomes a point of contention between threads. Sending each category to its own private heap or allocator keeps their churn apart and spreads the lock traffic.
 Why it is faster: —
 Applies elsewhere: Windows `HeapCreate` per subsystem; jemalloc arenas per thread; a std::allocator that routes a container type to a pooled allocator.
-Watch out: —
+Watch out: Measured on Windows 11 with blocks of 16 to 72 bytes: a private heap for each thread ran at 0.61 to 1.1x of the process heap with 1 thread and at 0.90 to 1.4x with 8 threads. Created without its lock it ran at 0.27 to 0.47x and 0.48 to 0.75x, because such a heap has no lists of small blocks. Not tested: older systems whose process heap has one lock, and fragmentation over a long time.
 Seen in PCSX2: wxWidgets string buffers (`wxCharBuffer`, `wxMemoryBuffer`), `std::vector`-backed arrays and `std::list`-backed lists were switched to `_allocHeap_wxString`/`_allocHeap_wxObject` and `wxStringAllocator<T>`/`wxObjectAllocator<T>`. PCSX2's event handler queues were then moved to the wxObject allocator too, citing reduced heap fragmentation and "multithread performance". 6ec36fa37 2010-05 “wxWidgets/MSW: Applied my custom string/object heap allocators to several more wxWidgets containers…” · 9e7394aff 2010-05 “* Set the PCSX2 event handler queues to use the wxObject allocator…” • Also seen in PCSX2 (pcsx2-040): wxWidgets on Win32 (`wxUSE_PRIVATE_HEAP`): `wxObject` gets `operator new/new[]/delete` that call `_allocHeap_wxObject`/`_freeHeap_wxObject`, and `wxString` has its own heap as well (`HeapAllocator.cpp`). 67957b13b 2009-10 “Added a private heap allocation feature … should reduce fragmentation and multithreaded contention”
 
 ### pcsx2-075 — Bulk-load records into preallocated blocks with a pre-sized index, off the startup path
@@ -793,14 +769,6 @@ Why it is faster: —
 Applies elsewhere: use `memcpy` instead of `memmove` when ranges are disjoint. Apply a batch of DB updates in parallel when their keys don't collide. Run lock-free when the transaction footprints don't intersect.
 Watch out: —
 Seen in PCSX2: `GSRendererOGL::PrimitiveOverlap()` checks whether sprites intersect. With no overlap, the shader can read the render target directly behind a texture barrier (SotC at 6× went from 30 to 40 fps), and accurate DATE later became one pass (`DATE_one`: clear stencil to 1, test in the shader). The overlap check is skipped for draws of more than 256 vertices, because the pairwise test got too slow in Virtua Fighter. c207632e4 2015-04 “gsdx-ogl: improve date performance for GL45” · e776118de 2016-05 “gsdx-ogl: implement previous DATE optimization in a single shader pass” · c6ff7531f 2015-08 “gsdx-ogl: performance boost on virtuafighter”
-
-### pcsx2-152 — Offer a cheaper approximation as the default tier
-Lens: other · Source: PCSX2
-Principle: An all-or-nothing accuracy switch makes users choose between wrong results and slow ones. Add a middle tier that covers the common cases at low cost, and make it the default. Keep the exact mode for the cases that need it.
-Why it is faster: —
-Applies elsewhere: approximate COUNT DISTINCT (HyperLogLog) by default with an exact mode on request. Image-resizing quality presets. Lossy and lossless toggles in codecs.
-Watch out: —
-Seen in PCSX2: The `accurate_date` checkbox became Off/Fast/Full, with Fast as the new default. In `GSRendererOGL`, `ACC_DATE_FAST` uses the single-pass `DATE_one` path. `ACC_DATE_FULL` keeps the image-load-store or full-barrier method. 584397a3f 2018-11 “GSdx-ogl: Implement a fast Accurate Date algorithm.”
 
 ### pcsx2-154 — Use value-range analysis to narrow the slow path
 Lens: algorithms · Source: PCSX2
@@ -1311,7 +1279,7 @@ Lens: jit-interpreters · Source: PCSX2
 Principle: If JIT code is entered once and always left with a long jump, its entry stub does not need to save callee-saved registers or build a frame. It only has to meet the stack-alignment and shadow-space rules of the ABI. Keep the dispatchers inside the JIT arena as well, so generated code reaches them with direct relative jumps.
 Why it is faster: —
 Applies elsewhere: trampolines and coroutine switches that leave through `longjmp`, and VM interpreters with a tail-calling dispatch loop.
-Watch out: —
+Watch out: Measured: leaving out the frame gained little next to the own long jump: 66 to 75x over the library with unwinding, against 58 to 70x with the frame kept (8.2 to 12 ns against 8.6 to 15 ns for one entry and exit). It pays only if code is entered very often.
 Seen in PCSX2: The EE recompiler's entry point used to wrap execution in `xScopedStackFrame` and keep an `ExitRecompiledCode` label to return to. It now just does `xSUB(rsp, 32 + 8)` on Win32 (8 elsewhere), because it "never return[s] through this function, instead we fastjmp() out". It ends with `xJMP(DispatcherReg)`. The dispatchers themselves were moved into recompiler code space. 8e2af39c0 2023-10 “x86/R5900: EE rec doesn't need a stack frame” · 377746f15 2023-10 “x86: Move dispatchers to recompiler code space”
 
 ### pcsx2-254 — Clamp floats with integer min/max on their bit patterns
@@ -1345,14 +1313,6 @@ Why it is faster: —
 Applies elsewhere: `_mm_blend_ps` against `_mm_setzero_ps()` in hand-written SIMD, and immediate-operand lane selects in NEON.
 Watch out: —
 Seen in PCSX2: The VIF unpacker removed its `SSEXYZWMask` table. Unpacks that need to clear W now emit `xBLEND.PS(destReg, zeroReg, 0x8)`, where `zeroReg` (xmm2) is zeroed once per block for V2_32/V3 formats. dd2d4edff 2023-05 “VIF-JIT: Get rid of mem read for mask”
-
-### pcsx2-261 — Address constants RIP-relative to free base registers
-Lens: jit-interpreters · Source: PCSX2
-Principle: On x86-64, generated code can reach constants near the code buffer with RIP-relative addressing. That releases the registers that were holding table base pointers, which cuts spills and the callee-saved push/pop pairs in the prologue.
-Why it is faster: —
-Applies elsewhere: position-independent code with RIP-relative globals, and literal pools in ARM JITs.
-Watch out: —
-Seen in PCSX2: The GS software scanline JIT dedicated `r10` to `&g_const` and also held r11, r13 and r14 as table bases. With `#define _rip_const(cptr) ptr[rip + ...]`, the prologue saves two fewer registers. Afterwards a comment notes "Free: r14, r15, rbp". 91c3e3b68 2023-01 “GS/SW: Use rip-relative addressing for constants”
 
 ### pcsx2-262 — Overlap constant tables and index them with unaligned loads
 Lens: simd · Source: PCSX2 · Also: Highway

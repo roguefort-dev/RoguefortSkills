@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (88 cards)
+# Before/after examples for pebble cards (89 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -2069,6 +2069,34 @@ for b in blocks_in_range(src):
 // 6-68x for run-length coded blocks; a stronger codec gives more
 // same format, codec and dictionary needed; a block at the edge of the range brings extra rows
 // along: record the bounds, or decode just the first and last block
+```
+
+## pebble-159 — Treat each remote request as expensive: open once, coalesce reads, never serialize them
+
+### Generic form
+Before:
+```text
+function open_table(store, name):
+    footer = store.read(name, store.size(name) - 48, 48)
+    index = store.read(name, footer.index_at, footer.index_size)
+    facts = store.read(name, footer.facts_at, footer.facts_size)
+    return {index: index, facts: facts}
+```
+After:
+```text
+function open_table(store, name):
+    size = store.size(name)              // once; kept with the open table
+    at = max(size - 32768, 0)            // the tail usually holds all three
+    tail = store.read(name, at, size - at)
+    footer = footer_of(tail)
+    index = piece(store, name, tail, at, footer.index_at, footer.index_size)
+    facts = piece(store, name, tail, at, footer.facts_at, footer.facts_size)
+    return {index: index, facts: facts}
+function piece(store, name, tail, at, from, n):
+    if from >= at:
+        return tail.part(from - at, n)
+    return store.read(name, from, n)     // larger than expected
+// counted: 1 read instead of 3; choose the size of the tail from real files
 ```
 
 ## pebble-162 — Count buffered, not-yet-written data when deciding where to cut output files

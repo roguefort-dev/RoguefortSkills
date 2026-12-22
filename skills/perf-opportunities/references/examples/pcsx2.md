@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (145 cards)
+# Before/after examples for pcsx2 cards (157 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -366,6 +366,37 @@ function reset(cache):
 // not for data that must not leak, such as keys
 ```
 
+## pcsx2-025 — Merge partial writes in a vector register cache instead of writing back
+
+### Generic form
+Before:
+```text
+function write_lanes(e, cache, v, reg, lanes):    // reg holds new values for some lanes of variable v
+    e.store_lanes(v, reg, lanes)
+    cache.where[v] = none
+function read(e, cache, v, reg):
+    if cache.where[v] == none:
+        e.load(reg, v)                   // waits until all the narrow stores have reached the cache
+        cache.where[v] = reg
+    return cache.where[v]
+```
+After:
+```text
+function write_lanes(e, cache, v, reg, lanes):
+    old = cache.where[v]
+    if old != none:
+        e.blend_lanes(old, reg, lanes)   // the whole variable stays in a register
+        e.store_lanes(v, reg, lanes)     // or later, when the register is given up
+    else:
+        e.store_lanes(v, reg, lanes)
+function read(e, cache, v, reg):
+    if cache.where[v] == none:
+        e.load(reg, v)
+        cache.where[v] = reg
+    return cache.where[v]
+// timed: 6.1 to 16x faster for a lane that is changed and then used, without the store
+```
+
 ## pcsx2-030 — Specialize the dominant format pair in a generic copy loop
 
 ### Generic form
@@ -668,6 +699,28 @@ else:                                  # dst aligned to the vector
     store_fence()                      # once, before hand-over
 ```
 
+## pcsx2-055 — Prefer inlinable intrinsics over opaque asm or generated routines
+
+### Generic form
+Before:
+```text
+function find(entries, key):
+    for i in 0..length(entries):
+        if compare_routine(entries[i], key):     // generated code behind a pointer
+            return i
+    return -1
+```
+After:
+```text
+function find(entries, key):             // keys of 4 words
+    for i in 0..length(entries):
+        k = entries[i]                   // one vector compare and one mask test, inlined here
+        if k[0] == key[0] and k[1] == key[1] and k[2] == key[2] and k[3] == key[3]:
+            return i
+    return -1
+// timed: 3.4 to 4.5x faster for keys of 16 bytes
+```
+
 ## pcsx2-057 — Search outward from the most likely position, and cache the answer
 
 ### Generic form
@@ -809,6 +862,37 @@ function same_key(a, b):
 // 1.14-1.37x with small fields that differ at an unpredictable place
 // 1.0x for a key of 8 bytes, where the compiler merged the field tests itself
 // not for fields with several encodings of one value (floating-point zero, padding)
+```
+
+## pcsx2-069 — Emit tighter instruction sequences in generated code
+
+### Generic form
+Before:
+```text
+function emit_add_saturate(e, d, a, b):  // 32-bit lanes, limits at both ends
+    e.add(d, a, b)
+    e.greater(1, 0, a)                   // register 1: a < 0; register 0 always holds zeros
+    e.greater(2, 0, b)
+    e.greater(3, 0, d)
+    e.equal(2, 2, 1)                     // same signs
+    e.equal(3, 3, 1)                     // sign kept
+    e.and_not(3, 3, 2)                   // same signs, but the sum has the other one
+    e.shift_right_logic(1, 1, 31)
+    e.add_constant(1, 1, 0x7fffffff)     // the limit on the side of a
+    e.blend(d, d, 1, 3)
+```
+After:
+```text
+function emit_add_saturate(e, d, a, b):  // d is not a or b
+    e.add(d, a, b)
+    e.xor(1, a, d)
+    e.xor(2, b, d)
+    e.bit_and(2, 2, 1)                       // sign bit set: the sum differs from both in sign
+    e.shift_right_signed(2, 2, 31)
+    e.shift_right_signed(1, a, 31)
+    e.xor_constant(1, 1, 0x7fffffff)     // the limit on the side of a
+    e.blend(d, d, 1, 2)
+// timed: 1.0 to 1.5x faster
 ```
 
 ## pcsx2-070 — Use newer ISA instructions when the CPU has them, with fallbacks
@@ -2071,6 +2155,53 @@ function new_alias(source):
 // 85 ns -> 2 ns per alias; an alias must never reach code that uses the buffers
 ```
 
+## pcsx2-184 — Pick instruction sets at code-generation time, not build time
+
+### Generic form
+Before:
+```text
+function emit_floor(e, d, s):            // chosen when the program was built, for the oldest processor
+    e.to_int(d, s)                       // cuts off towards zero
+    e.to_float(d, d)
+    e.greater(1, d, s)                   // too large for negative fractions: all bits set
+    e.and_constant(1, 1, 1.0)
+    e.sub(d, d, 1)
+```
+After:
+```text
+function emit_floor(e, d, s):
+    if e.has_round:                      // asked for once at start-up, SSE4.1 on x86
+        e.round_down(d, s)
+    else:
+        e.to_int(d, s)
+        e.to_float(d, d)
+        e.greater(1, d, s)
+        e.and_constant(1, 1, 1.0)
+        e.sub(d, d, 1)
+// timed: 1.8 to 3.0x faster on a processor with the instruction; the test runs once, when code is made
+// for values that fit in 32 bits; the short form also keeps -0
+```
+
+## pcsx2-185 — Specialize generated prologues and prefer 32-bit operations
+
+### Generic form
+Before:
+```text
+function emit_index(e, d, s):            // ((s & 0xff) << 2) + 16 of a 32-bit value
+    e.and64(d, s, 0xff)
+    e.shift_left64(d, 2)
+    e.add64(d, 16)
+```
+After:
+```text
+function emit_index(e, d, s):            // a 32-bit result clears the upper half of the register
+    e.and32(d, s, 0xff)
+    e.shift_left32(d, 2)
+    e.add32(d, 16)
+// timed: 1.0 to 1.5x faster, each instruction is a byte shorter unless it uses the registers 8 to 15
+// only for values that are not negative: a 32-bit result is never sign-extended
+```
+
 ## pcsx2-186 — Share one constant table across threads, allocated low in memory
 
 ### Generic form
@@ -2085,6 +2216,31 @@ static CODE_TABLES = build once (compile time or one-time init)
 function worker_init(ctx):
     ctx.code_tables = reference to CODE_TABLES
 # stream-dependent tables: build in a refcounted object, share the reference
+```
+
+## pcsx2-187 — Pass helper arguments in registers from generated code
+
+### Generic form
+Before:
+```text
+function emit_helper(e, helper, args):
+    for i in 0..length(args):
+        e.push(args[length(args) - 1 - i])
+    e.call_stack(helper, length(args))
+    e.drop(length(args))
+```
+After:
+```text
+function emit_helper(e, helper, args):   // the only place that knows the convention
+    for i in 0..length(args):
+        if i < length(ARGUMENTS):
+            e.move(ARGUMENTS[i], args[i])
+    for i in 0..length(args) - length(ARGUMENTS):
+        e.push(args[length(args) - 1 - i])
+    e.call_registers(helper, length(args))
+    e.drop(max(length(args) - length(ARGUMENTS), 0))
+ARGUMENTS = ["c", "d", "r8", "r9"]       // args are values in memory or constants, not these registers
+// timed with 3 arguments: 1.1 to 1.5x faster
 ```
 
 ## pcsx2-193 — Use a byte shuffle as a 16-entry lookup table
@@ -2295,6 +2451,52 @@ function sync_to(p, now, must):          // must: the caller looks at p's state
         run_until(p, now)
         leave(p)
 // counted, called every 3 cycles, SLICE is 16: 3.0x fewer entries, never more than 15 cycles behind
+```
+
+## pcsx2-205 — Key compiled-code caches by the entry the code was compiled from
+
+### Generic form
+Before:
+```text
+function find_program(cache, unit):
+    p = get(cache, unit.at)              // a program that was interrupted goes on at another address
+    if p == none:
+        p = compile(unit.memory, unit.at)
+        set(cache, unit.at, p)
+    return p
+```
+After:
+```text
+function start(unit, at):
+    unit.at = at
+    unit.started_at = at                 // stays the same when the program is interrupted
+function find_program(cache, unit):
+    p = get(cache, unit.started_at)
+    if p == none:
+        p = compile(unit.memory, unit.started_at)
+        set(cache, unit.started_at, p)
+    return p                             // the caller goes on at p.blocks[unit.at]
+// counted: one compilation for each start address, however often a program stops and goes on
+```
+
+## pcsx2-206 — A minimal setjmp/longjmp that saves only callee-saved registers
+
+### Generic form
+Before:
+```text
+function run(code, state):
+    where = {}
+    if save_context(where) == 0:         // the library also stores vector registers and more
+        code(state, where)               // leaves with unwind_to(where, 1): walks over every frame
+```
+After:
+```text
+function run(code, state):               // save and restore written in a few lines of machine code
+    where = {}
+    if save_registers(where) == 0:       // stack pointer, return address, registers the callee must keep
+        code(state, where)               // leaves with load_registers(where, 1)
+// timed on Windows: 58 to 70x faster than the library with unwinding, 1.8 to 2.5x faster than without it
+// nothing between the two points is cleaned up: only for generated code that owns no resources
 ```
 
 ## pcsx2-207 — Semaphores with a userspace fast path
@@ -2566,6 +2768,27 @@ function copy_rows(dst, dst_stride, src, src_stride, width, rows):
 // loses for spans of 2 MB and more on the Windows C library: 0.45-0.6x of 4 KB row copies
 ```
 
+## pcsx2-240 — Pass and return wide values in registers
+
+### Generic form
+Before:
+```text
+function read_wide(bus, at, out):        // the result goes through memory
+    out[0..4] = bus.page(at)
+function copy_wide(bus, to, from):
+    t = zeros(4)
+    read_wide(bus, from, t)
+    bus.write(to, t)
+```
+After:
+```text
+function read_wide(bus, at):             // returned in one vector register (__vectorcall, System V)
+    return bus.page(at)
+function copy_wide(bus, to, from):
+    bus.write(to, read_wide(bus, from))
+// timed: 1.9 to 2.1x faster for 16 bytes
+```
+
 ## pcsx2-241 — Reschedule a periodic event only while something consumes it
 
 ### Generic form
@@ -2658,6 +2881,27 @@ function preload(block, slots):
 // a block that is often left early loads values that it does not need
 ```
 
+## pcsx2-246 — Replace emitted store sequences with one shared wide-copy routine
+
+### Generic form
+Before:
+```text
+function emit_set_state(e, words):
+    for i in 0..length(words):
+        e.store_constant(i, words[i])    // 10 bytes of code for each word
+```
+After:
+```text
+function emit_set_state(e, words):       // number of words: a multiple of 4
+    at = e.data(words)                   // the values lie beside the code
+    e.call_with(copy_state, at)
+function copy_state(state, table, at):   // one routine for all blocks, 16 bytes at a time
+    for i in 0..length(state) step 4:
+        state[i..i + 4] = table[at + i..at + i + 4]
+// timed for 160 bytes: 0.99 to 1.1x with 8 blocks, 1.3 to 1.5x with 500, 1.4 to 1.8x with 8,000
+// a block has 192 instead of 319 bytes
+```
+
 ## pcsx2-247 — Specialize instructions whose source is a hardwired zero register
 
 ### Generic form
@@ -2686,6 +2930,39 @@ function emit_add(d, a, b):
         emit("store", d, T0)
 // counted, 1 in 3 operands is register 0: 2.2x fewer instructions
 // not for forms that can raise an overflow, or loads: a load to register 0 still touches the address
+```
+
+## pcsx2-248 — Forward a value straight into its consumer's register
+
+### Generic form
+Before:
+```text
+function emit_send(e, cache, slot, reg): // a value for the vector unit, which reads all lanes of it
+    e.store(slot, reg)
+    cache.vector[slot] = none
+function emit_use(e, cache, slot, v):
+    if cache.vector[slot] == none:
+        e.load_all_lanes(v, slot)
+        cache.vector[slot] = v
+    return cache.vector[slot]
+```
+After:
+```text
+function emit_send(e, cache, slot, reg):
+    v = cache.home[slot]                 // vector register kept for this slot
+    e.move_to_vector(v, reg)
+    cache.vector[slot] = v
+    cache.stale[slot] = true             // memory is written when somebody else needs it
+function emit_use(e, cache, slot, v):
+    if cache.vector[slot] == none:
+        e.load_all_lanes(v, slot)
+        cache.vector[slot] = v
+    return cache.vector[slot]
+function flush(e, cache, slot):
+    if cache.stale[slot]:
+        e.store_lane(slot, cache.vector[slot])
+        cache.stale[slot] = false
+// timed: 1.3 to 1.5x faster when the next step waits for the value, 0.79 to 1.1x when it does not
 ```
 
 ## pcsx2-249 — Skip a mode-register reload when the mode is unchanged
@@ -3193,6 +3470,30 @@ for each output sample:
     out = sum of the lanes of p
     pos += step
 // no table value may be -32768, so each product fits 16 bits after the shift
+```
+
+## pcsx2-279 — Sync coprocessors at their next event, not on a fixed time slice
+
+### Generic form
+Before:
+```text
+function run(main, other, end):
+    while main.time < end:
+        main.run_until(min(main.time + 32, end))
+        other.run_until(main.time)
+```
+After:
+```text
+function run(main, other, end):
+    while main.time < end:
+        stop = min(main.time + CAP, end)
+        if other.next_event > main.time:
+            stop = min(stop, other.next_event)   // nothing visible happens before it
+        main.run_until(stop)
+        other.run_until(main.time)
+CAP = 384
+// timed for switches at events only: 6.2 to 9.4x faster than at every tick; at most as many as with a slice of 64
+// events that start in between must lower next_event
 ```
 
 ## pcsx2-281 — Re-check flush conditions only when an input actually changed

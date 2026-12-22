@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (107 cards)
+# Before/after examples for kafka cards (109 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -1410,6 +1410,31 @@ function build(modules, processors):
 // parts are optimised on their own: the program grew by 5%, so release with fewer parts if speed counts
 ```
 
+## kafka-100 — Never spin: wake only on state changes and sleep exactly until the next real deadline
+
+### Generic form
+Before:
+```text
+function loop(w):
+    while w.running:
+        w.wait(10)                       // milliseconds, whether something is due or not
+        run_due(w)
+```
+After:
+```text
+function loop(w):
+    while w.running:
+        next = NEVER
+        for t in w.timers:
+            if t.active:                 // those of another role must not count
+                next = min(next, t.at)
+        if next > w.now():
+            w.wait(next - w.now())       // ends early when somebody calls wake()
+        run_due(w)                       // moves every timer that fired, or the loop spins
+NEVER = 10 ** 15
+// simulated for two timers of 100 and 250 ms over 10 s: 120 instead of 1,000 wake-ups, and nothing runs late
+```
+
 ## kafka-103 — Choose the concurrent structure by measured read/write ratio and contention, not by default
 
 ### Generic form
@@ -2650,6 +2675,36 @@ function serve(s, dest):                 // s.lists: destination -> items, in or
     return false                         // nobody had anything; the order stays
 // simulated, two destinations in turn: all 4 items get the same share; before, 2 got nothing
 // one list per destination: remove it together with the destination
+```
+
+## kafka-166 — Keep the per-partition replication loop free of lookups, clock reads and allocations
+
+### Generic form
+Before:
+```text
+function update(parts, tables, clock):
+    for p in parts:
+        t = get(tables.throttled, p.id)          // side table
+        now = clock.now()
+        if quota_exceeded(now) and t and not p.in_sync:
+            p.wait_until = now + 100
+        else:
+            p.wait_until = 0
+```
+After:
+```text
+function update(parts, tables, clock):   // p.throttled is kept up to date by whoever changes the table
+    exceeded = none                      // asked at most once in a pass
+    now = none
+    for p in parts:
+        p.wait_until = 0                 // 0: no delay
+        if not p.in_sync and p.throttled:        // cheap tests first; most followers are in sync
+            if exceeded == none:
+                now = clock.now()
+                exceeded = quota_exceeded(now)
+            if exceeded:
+                p.wait_until = now + 100
+// counted for 1,000 parts of which 1% lag: 1 clock reading and no look-up instead of 1,000 of each
 ```
 
 ## kafka-167 — Replicas validate authoritative metadata from the leader instead of recomputing it

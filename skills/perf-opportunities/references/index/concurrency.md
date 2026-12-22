@@ -1,4 +1,4 @@
-# Lens: concurrency (488 techniques)
+# Lens: concurrency (485 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -15,7 +15,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-090 | Publish a record by writing its length word last with a release store | Write the payload and the rest of the header with plain stores, then store the length (or the first header word) with release semantics.
 - aeron-091 | Claim space with one fetch-and-add on a packed word; let the overflowing claimer handle rotation | Multiple producers reserve buffer space with a single atomic add on the tail (no CAS retry loop). (also: Jolt Physics)
 - aeron-092 | Make readers wait-free: stop at the first unpublished record, never spin on a writer | A consumer reads until it meets a record that is not yet committed and then returns, instead of spinning until an in-flight writer finishes.
-- aeron-096 | Move work to the thread that owns the data and keep liveness work off stall-prone threads | If one thread writes data another mostly reads, move the logic to the owning thread so shared state shrinks to a few published values.
 - aeron-098 | Run work as duty-cycle agents that report honest work counts to a pluggable idle strategy | Each agent's `doWork()` returns how much useful work it did; a runner passes that count to an idle strategy that can busy-spin, spin-then-yield-then-park with exponential backoff, or sleep.
 - aeron-099 | Order each cycle by priority and rotate the starting point for fairness | Within a duty cycle, run control commands and timers before bulk data so the data path uses current state and time-critical work gets first access to shared output; when iterating many equal sources, start at… (also: Tokio)
 - aeron-101 | Do expensive work before claiming shared space | Between claiming a region of a shared log and committing it, readers are blocked at that point.
@@ -27,11 +26,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-043 | Fold lock-step tasks into one thread of control | Running two components as separate coroutines that always advance at the same rate only buys context switches.
 - ares-046 | Drive subordinate components with catch-up loops instead of threads | When the main component owns the timeline, the others can be plain objects with a time debt.
 - ares-074 | Schedule context-switch code for the pipeline | A context switch saves one register set and loads another.
-- ares-087 | Tiered synchronization budgets between cooperating threads | Synchronizing every participant on every step is correct but slow.
+- ares-087 | Tiered synchronization budgets between cooperating threads | Synchronizing every participant on every step is correct but slow. (also: PCSX2)
 - ares-089 | Cut a batch short when something needs attention | If a worker runs a batch of N units between checkpoints, give it a way to zero its remaining budget when an event comes up that the batch boundary would otherwise delay, such as a deferred interrupt or a…
 - ares-138 | Overlap work and wait only when its result is consumed | Hand the expensive operation to a worker thread and keep going. (also: TigerBeetle, Filament, mold, esbuild, Box2D)
 - ares-139 | Prefetch the predicted next item on a background thread | If the next input can usually be predicted, decode it on a worker thread while the current one is used.
-- ares-150 | Cooperative coroutines with a hand-written register swap | Running each emulated chip as a coroutine on one OS thread turns a context switch into saving and restoring the callee-saved registers and jumping.
 - blake3-036 | Let workers compute partitions at their own offset and merge the small results | If the position in the input is an explicit parameter and the merge rule is fixed, separate machines or processes can each compute a complete subtree.
 - blake3-037 | Write the recursion once and pass in how two halves are joined | Divide-and-conquer code differs between serial and parallel forms in one place only: how the two halves are run.
 - box2d-063 | Expand a search breadth-first into enough seeds, then run them in parallel | A traversal starts from one root, which offers no parallelism.
@@ -146,7 +144,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-033 | Split the output into bands, one per thread, with all mutable state per thread | Divide the frame into horizontal bands and let each thread rasterize every primitive clipped to its own band.
 - flycast-042 | Raise the priority of the thread that matters | When an optional subsystem such as audio is turned off, give the main work thread maximum priority so the scheduler doesn't share time with threads that have nothing useful to do.
 - flycast-077 | Split data-parallel image work statically across cores | Per-pixel filters on large images parallelize trivially by rows.
-- flycast-079 | Load assets on a background thread and remember misses | Disk reads and PNG decoding on the render thread cause stalls.
+- flycast-079 | Load assets on a background thread and remember misses | Disk reads and PNG decoding on the render thread cause stalls. (also: Dolphin)
 - flycast-082 | Pass absolute deadlines to timed waits | POSIX `pthread_cond_timedwait` takes an absolute time.
 - flycast-171 | Gate data-parallel code on the compiler's own feature macro | Enable OpenMP whenever the toolchain supports it, and guard the parallel code with the standard `_OPENMP` macro instead of a hand-maintained “no OpenMP” define.
 - flycast-198 | Bound the producer–consumer queue and drop stale frames | An unbounded queue between the emulation and render threads lets the producer run arbitrarily far ahead, which builds latency and drift.
@@ -201,7 +199,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-133 | Read a thread-local or coarsened copy of a hot global | If every thread reads a value that others keep updating (a clock, a date), use a thread-local copy on the fast path and consult the global only near a boundary.
 - haproxy-134 | Allow lossy updates for estimates | For moving averages and similar estimators, try the CAS once and give up if it fails, because another thread has just fed the estimator.
 - haproxy-135 | Don't maintain shared counters or references nobody needs | Remove shared accounting that duplicates another value, maintain counters only when the feature that reads them is enabled, and restructure lifetimes so children need not refcount a hot shared parent. (also: Flycast, zlib-ng)
-- haproxy-136 | Bind work and resources to an owner thread instead of sharing them | Pin periodic tasks, maintenance jobs, sockets and timers to one owner thread (rotating the assignment across instances), let other threads message the owner instead of touching its data, and stay local when…
+- haproxy-136 | Bind work and resources to an owner thread instead of sharing them | Pin periodic tasks, maintenance jobs, sockets and timers to one owner thread (rotating the assignment across instances), let other threads message the owner instead of touching its data, and stay local when… (also: Aeron)
 - haproxy-137 | Handle rare global synchronisation with a quiescent-state rendezvous, briefly | For rare maintenance, let threads advertise when they are harmless (sleeping in the poller, in a syscall) and have the isolating thread wait only for the others. (also: memcached)
 - haproxy-138 | Partition threads into groups that match the cache topology, and shard per group | Split threads into groups aligned with shared-cache domains (CCX, socket, NUMA node).
 - haproxy-139 | Partition kernel-side shared resources along the same lines | When a kernel object shared by all threads becomes the bottleneck (here the process-wide file-descriptor table and its lock), give each thread group its own copy, and partition every resource that carries…
@@ -438,7 +436,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-164 | Data-parallel post-processing by horizontal bands | Split an image filter into horizontal bands and run them on a persistent thread pool. (also: ares)
 - soundtouch-018 | Recompute carried state when that makes iterations independent | A running value saves arithmetic but forces iterations into order.
 - sqlite-173 | Skip synchronization entirely when the configuration rules out sharing | Decide once, at open or configure time, whether an object can be reached by more than one thread or connection. (also: Aeron, PPSSPP, PCSX2, memcached)
-- sqlite-175 | Keep hot paths off process-wide locks | Route frequent operations to per-connection or per-object resources instead of a global shared one, and skip calls that take a global lock whenever their result is provably unnecessary.
 - sqlite-176 | One lock per independent object, not one global lock | When a global lock protects many objects that are independent of each other, give each object its own lock so threads working on different objects stop serializing.
 - sqlite-178 | Keep per-slot holder counts instead of scanning all lock holders | Decide lock compatibility from a counter on the shared object (number of shared holders, or -1 for exclusive) rather than by walking every participant.
 - sqlite-179 | Let readers ignore entries past their snapshot instead of locking an append-only index | For an append-only shared structure, give each reader a high-water mark captured at start, and have it ignore entries beyond that mark.
@@ -456,7 +453,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-099 | Lock-free multi-producer submission with coalesced wakeups | Application threads push requests onto an atomic stack.
 - tigerbeetle-100 | Do not pay for locks you do not need: skip unused mutexes, test before swapping | Bypass library locks that guard features you do not use. (also: Filament)
 - tokio-070 | Put a single-atomic fast path in front of every lock | Encode the common state of a primitive (permits, "notified", queue length) in one atomic word so the uncontended operation is one load or CAS. (also: FFmpeg, Abseil, Folly, crossbeam)
-- tokio-071 | Shard a hot lock, then give each owner its own instance | Replace one lock-protected structure with N independently locked shards selected by a stable key (thread, worker, id), with cheap atomic summaries for global questions. (also: jemalloc, oneTBB, Netty, Cap'n Proto)
+- tokio-071 | Shard a hot lock, then give each owner its own instance | Replace one lock-protected structure with N independently locked shards selected by a stable key (thread, worker, id), with cheap atomic summaries for global questions. (also: jemalloc, oneTBB, Netty, Cap'n Proto, SQLite)
 - tokio-077 | The sole writer reads its own atomic with a plain load | If exactly one thread ever writes a variable, that thread may read it without atomic semantics.
 - tokio-078 | When a load is not enough, use a no-op RMW | Where correctness needs "I observe the latest modification", a read-modify-write that changes nothing (`fetch_add(0)`) gives that guarantee, whereas even a SeqCst load may read a stale value relative to…
 - tokio-081 | Plain locks on cold paths; lock-free only where hot; never hand-rolled yield-spins | Design so shared structures are touched rarely, then protect them with an ordinary mutex.

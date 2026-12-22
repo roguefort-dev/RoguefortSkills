@@ -1,4 +1,4 @@
-# Snes9x — technique cards (111)
+# Snes9x — technique cards (108)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -154,14 +154,6 @@ Applies elsewhere: fullscreen-exclusive or flip-model presentation on Windows, W
 Watch out: —
 Seen in Snes9x: On entering fullscreen, GTK's `enter_fullscreen_mode` sets `_NET_WM_BYPASS_COMPOSITOR` to 1 via `XChangeProperty`, and `leave_fullscreen_mode` clears it. A follow-up passes a 32-bit value instead of a `char` and sets the hint on the top-level window. 363fdc98 2018-04 “Try to turn off compositor in full-screen.” · a1f8cf38 2018-05 “Bypass compositor properly.”
 
-### snes9x-031 — Opt into known-endianness fast paths and drop redundant checks
-Lens: compiler-build · Source: Snes9x
-Principle: Portable code often assembles multi-byte values a byte at a time. When the target's byte order is known, a single native load or store is faster. Also remove bounds checks that the surrounding code's invariants already guarantee.
-Why it is faster: —
-Applies elsewhere: `memcpy`-based unaligned loads in parsers, `__builtin_bswap` in network code, removing defensive checks in a validated inner loop.
-Watch out: —
-Seen in Snes9x: `blargg_config.h` now defines `BLARGG_NONPORTABLE 1`, so `GET_LE16`/`SET_LE16` in `blargg_endian.h` become direct `uint16_t` accesses on little-endian hosts. The same commit removed the `out >= m.out_end` overflow-to-`extra` branch from `SPC_DSP`'s sample-write macro and the null-buffer fallback in `set_output`. 287fab5f 2018-04 “Small optimizations to DSP.”
-
 ### snes9x-032 — Fold a clamp into a small lookup table
 Lens: lookup-tables · Source: Snes9x
 Principle: If a value is added and then clamped to a ceiling that changes rarely, build a table indexed by the unclamped sum that already holds the clamped result. Each channel then costs one indexed load and no compare-and-branch. The table only needs rebuilding when the ceiling changes.
@@ -201,22 +193,6 @@ Why it is faster: —
 Applies elsewhere: release builds of browsers and databases, firmware images where code size and speed both matter, Rust `lto = "fat"`.
 Watch out: ThinLTO does it in parallel from summaries and caches each module, so links after a small change stay short. Let the link step use all cores (partitions); it runs on one thread by default and the code is nearly the same. The archiver must understand link-time objects, and some code may miscompile. Use -Og for debug builds that stay fast enough to run. Add profile-guided optimisation from a typical run for interpreters and other branch-heavy code.
 Seen in Snes9x: The libretro `Makefile` added `-flto` to CFLAGS/CXXFLAGS/LDFLAGS for Unix, macOS, iOS, Vita, Wii/WiiU and others. It was later removed for toolchains without LTO (PS3), and an override was added. The win32 project turned on `<WholeProgramOptimization>true`. 8064f7f2 2018-08 “Makefile Changes: Use Link-time optimization on GCC, and define __WIN32__ in all MSVC targets” · df9e37d7 2019-02 “win32: Fix poor performance with OpenGL/snes_ntsc.” • Also seen in ares (ares-066): `nall/GNUmakefile` set `lto = true` for every non-debug build type. Tuning dropped `-fwhole-program` and switched to `-flto=auto -fno-fat-lto-objects` for GCC and `-flto=thin` for clang, which gave the Game Boy core about +10 fps on average. LTO was turned off in desktop-ui for a while and then made the default again: "the difference between barely scraping 50-55fps on 32x core to getting constant 60-70fps". cb9f94ae3 2021-07 “nall: enable lto by default on non-debug builds” · 9c5ecf52c 2022-07 “nall: tweak LTO settings for better performance in compiled builds” · 9aa05bcbe 2022-07 “nall: more LTO tuning” · 4da6316d1 2022-12 “desktop-ui: make LTO default again” • Also seen in mGBA (mgba-050): Release builds got `-flto`, later limited to GCC and Apple and made optional. The Wii build switched to `gcc-ar`/`gcc-ranlib`. `isa-arm.c` and `isa-thumb.c` got `-fno-lto` to dodge a GCC bug. `BUILD_LTO` remains in HEAD. 07feb10f6 2015-02 “All: Enable link-time optimization” · 486a0e401 2015-02 “All: Disable LTO in non-Darwin non-gcc (it seems to be broken in Clang on other OSes)” · 6a3e1f499 2015-08 “Wii: Enable building with LTO” · c7d48ab08 2015-09 “ARM7: Force disable LTO on two files to work around a GCC bug” • Also seen in ares (ares-110): The clang build switched from `-flto` to `-flto=thin`, with `--thinlto-cache-dir` or `-cache_path_lto` (`-lldltocache` under clang-cl), and lld became the default linker off macOS. The commit says incremental LTO links dropped "from tens of seconds to less than a second". libco's `co_swap_function` needed external linkage to work under ThinLTO. 65a3d38a2 2023-03 “build: enable clang ThinLTO” · 4b2b00a83 2023-03 “nall: use llvm's lld linker with clang” • Also seen in Mesen2 (mesen2-142): The release makefile flags changed from `-O3 -flto` to `-O3 -flto=auto -DHAVE_LTO`. a71ae7fd 2024-08 “Linux: Enable parallel LTO in Makefile (#65)” • Also seen in melonDS (melonds-056): LTO was added to the Codeblocks Release target, then to CMake (`add_compile_options(-O3 -flto)` with `gcc-ar`, plus `add_link_options(-flto)`). It was removed again during the Qt port. Debug builds got `add_compile_options(-Og)`. 3e760a2e 2019-05 “add LTO to Release build under Codeblocks” · 5c5d280d 2020-05 “Add -flto as link flag…” · b341514a 2020-05 “Use -Og for debug builds” · d5f16330 2020-05 “remove LTO” • Also seen in mGBA (mgba-236): `BUILD_LTO` defaults to ON and adds `-flto` to Release builds. `BUILD_PGO` with `PGO_STAGE_2` runs `-fprofile-generate -fprofile-arcs` first, then `-fprofile-use -fbranch-probabilities`. current code: CMakeLists.txt
-
-### snes9x-041 — Choose optimization levels per compiler, and keep the safe ones
-Lens: compiler-build · Source: Snes9x
-Principle: The same flag means different things on different compilers. `-O3` helps GCC/Clang, while `-Ofast` breaks IEEE semantics and can change program output. Set the level per toolchain, back out flags that alter results, and fix a single miscompiled function with a scoped pragma instead of lowering the global level. Build scripts should also leave the user's own optimization flags alone.
-Why it is faster: —
-Applies elsewhere: CMake per-compiler flag blocks, `#pragma GCC optimize` around one known-bad function, distro packaging that passes its own CFLAGS.
-Watch out: —
-Seen in Snes9x: The libretro build moved from `-O2` to `-O3` but kept `-O2` for MSVC. The Unix `configure` briefly defaulted to `-Ofast` and was reverted to `-O3` the next day. `configure` stopped stripping `-O2`/`-g` from the user's CFLAGS and now appends user flags last. `SetupOBJ` in `gfx.cpp` is wrapped in `#pragma GCC optimize ("no-tree-vrp")` to work around a GCC miscompilation. 1fcfcbb4 2018-12 “libretro: Use -O3 instead of -O2.” · a9a646eb 2019-01 “Don't use O3 for MSVC” · c1042e53 2019-05 “unix: Defaults -Ofast and adds --enable-sse41, --enable-avx and --enable-neon.” · 8452680d 2019-05 “unix: Revert -Ofast to -O3.” · 39601dd1 2018-05 “unix: Don't remove compiler flags for no reason…” · 91518800 2018-06 “Disable tree-vrp on GCC for this function. GCC miscompiles it.”
-
-### snes9x-042 — Tune for the exact target CPU when it is known
-Lens: platform · Source: Snes9x
-Principle: When a build targets one fixed device, flags such as `-mcpu`/`-mtune` and enabling its SIMD unit let the compiler schedule for that pipeline and auto-vectorize. For general desktop builds, offer the ISA extensions as opt-in configure switches so a portable default binary still exists.
-Why it is faster: —
-Applies elsewhere: console and phone builds, Raspberry Pi images built with `-mcpu=cortex-a72`, x86-64-v3 package variants.
-Watch out: —
-Seen in Snes9x: The Nintendo Switch (libnx) target gained `-mcpu=cortex-a57+crc+fp+simd -ffast-math` next to `-march=armv8-a -mtune=cortex-a57`. The Unix `configure` gained `--enable-sse41`, `--enable-avx2` and `--enable-neon`, all off by default. 62e5a201 2018-09 “Clean up libnx makefile and enable more optimizations” · c1042e53 2019-05 “unix: Defaults -Ofast and adds --enable-sse41, --enable-avx and --enable-neon.”
 
 ### snes9x-043 — Return early on writes that change nothing
 Lens: branching-fast-paths · Source: Snes9x · Also: FFmpeg

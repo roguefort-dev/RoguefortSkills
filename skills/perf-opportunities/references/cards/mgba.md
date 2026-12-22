@@ -1,4 +1,4 @@
-# mGBA — technique cards (160)
+# mGBA — technique cards (155)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mgba-NNN " mgba.md
 
@@ -210,22 +210,6 @@ Applies elsewhere: `if (log.isDebugEnabled())`, `NODE_ENV` dead-code elimination
 Watch out: Point the global enabled setting at a dummy true value, so that the check needs no null test.
 Seen in mGBA: The level filter now runs before the variadic log handler. Qt drops disabled levels in the emulator thread before emitting a cross-thread signal. Renderer invariant checks are wrapped in `if (VIDEO_CHECKS && UNLIKELY(...))`, which is false under NDEBUG. GPIO register checks are skipped when `gpioDevices == GPIO_NONE`. 24c826e5b 2014-10 “Don't log everything to the log handler when that log level is disabled”; 942ae92c4 2014-11 “GBA Video: Disable sentinel code in release builds”; 65d74a2e3 2014-11 “Qt: Discard log levels without cross-thread communication if we can”; 6bb61bc67 2014-12 “GBA Memory: Don't call into GPIO write calls if GPIO devices are absent” • Also seen in curl (curl-034): 3fef839f75 2007-05-15 Line-buffered memdebug logging guarded by `MEMDEBUG_LOG_SYNC`, "disabled by default for speed"; 31a1af5ebb 2011-08-17 malloc and free fill patterns only with explicit defines. • 3509aa8023 2017-02-05 darwinssl: server certificate parsing in connect step 3 runs only when verbose, under `#ifndef CURL_DISABLE_VERBOSE_STRINGS`. • aabc7ae5ec 2019-02-11 Per-expire "Expire in" messages removed from the multi hot path. • d70a5b5a0f 2020-11-02 The `set.verbose` check moved into `Curl_debug()`, removing duplicate checks at about 20 call sites. • Also seen in Seastar (seastar-029): 15ad5bc2f1 2018-07-19 `logger::is_enabled()` is predicted false: "logging is so slow anyway that we don't care" about mispredicting enabled levels. • 0d250d15ac 2022-01-28 `current_backtrace()` ("very expensive") on allocation failure runs only if debug logging is enabled, because some callers expect and suppress failures. • 63afb6fb0d 2021-12-06 A "silencer" log level below all others stops syslog→malloc→log recursion and "helps to avoid extra if's on hot paths". • 608a8dbc1a 2021-12-16 `scoped_critical_alloc_section` touches its TLS counter only when fault injection is compiled in. cfd31fdf0e 2023-05-29 Gate-holder tracking exists only under `SEASTAR_GATE_HOLDER_DEBUG`. • Also seen in PPSSPP (ppsspp-272): `GENERIC_LOG` became `if ((int)v <= MAX_LOGLEVEL && GenericLogEnabled(t, v)) GenericLog(...)`, where `GenericLogEnabled` is inline over `g_log[type].IsEnabled(level) && *g_bLogEnabledSetting`. An earlier commit made `g_bLogEnabledSetting` default to `&g_bDummySetting`. 8e3df92aff 2025-03 “Avoid formatting log messages in more cases.” · 0ecd72416b 2025-03 “Reduce overhead of logging further.” • Also seen in DuckStation (duckstation-149): The fmt logging template now wraps `WriteFmtArgs(..., fmt::make_format_args(args...))` in `if (level <= GetLogLevel())`. 03d650025 2024-01 “Log: Skip argument packing when below filter level”
 
-### mgba-031 — Default to optimized builds, feed profiles back, and benchmark headless
-Lens: compiler-build · Source: mGBA
-Principle: Make Release the default build, use profile-guided optimization so the compiler lays out code from real traces, add likely/unlikely hints, and keep a reproducible headless benchmark that can turn subsystems off to isolate costs and catch regressions.
-Why it is faster: —
-Applies elsewhere: PGO builds of Chrome and Firefox, a CI benchmark with a mocked network.
-Watch out: —
-Seen in mGBA: `PGO_STAGE=1/2` switches between `-fprofile-generate` and `-fprofile-use`. CMake defaults to `CMAKE_BUILD_TYPE=Release`, and `LIKELY`/`UNLIKELY` wrap `__builtin_expect`. perf-main is a headless benchmark: `-N` disables rendering, and perf.py collects batches of runs into CSV. 09888a885 2013-10 “Add performance-monitoring main thread”; a701a6d9d 2014-07 “Benchmark option to disable video rendering fully”; 888d037b3 2014-07 “PGO options for GCC”; dbd939022 2014-10 “Simple profiling script for outputing CSV batches”; 37554a40e 2014-10 “Add likely/unlikely macros”; 0b241710f 2014-12 “All: Set default build type to Release”
-
-### mgba-033 — Write shader math in the GPU's native vector float types
-Lens: gpu-rendering · Source: mGBA
-Principle: Older GPUs emulate integer operations. Express the math in floats and pack paired scalar work into vec2 and dot operations so it maps onto the GPU's vector lanes.
-Why it is faster: —
-Applies elsewhere: WebGL shaders computing UV offsets as `vec2`, using `dot` for address math.
-Watch out: —
-Seen in mGBA: The experimental GLSL renderer replaced int uniforms and `IMOD(int)` emulation with float math, handling x and y together as `vec2`, e.g. `base += IMOD(local/256.0, 2.0) * vec2(8192.0, 512.0)`. 5c3175791 2013-05 “Remove int operations and vectorize shader calculation”
-
 ### mgba-034 — Prove a busy-wait is side-effect-free, then sleep to the next event
 Lens: laziness · Source: mGBA
 Principle: A polling loop that touches no external state can only exit when an external event fires. Detect such loops cheaply, give up after a budget of failures, and replace their execution with a jump straight to the next scheduled event.
@@ -314,14 +298,6 @@ Applies elsewhere: check an in-memory flag before a regex or DB lookup in a requ
 Watch out: Measured: clamping after the loop ran at 0.84-1.02x; a predicted limit test costs nothing.
 Seen in mGBA: `GBAMemoryStall` now tests `activeRegion < REGION_CART0` before `!prefetch`. The `loads + previousLoads < 8` test left the while-condition and became a post-loop clamp. 0772fc496 2015-06 “GBA Memory: Optimize stall code”
 
-### mgba-049 — Branch hints, and verify they actually expand
-Lens: compiler-build · Source: mGBA · Also: zstd
-Principle: `__builtin_expect` lets the compiler lay out the hot path as fall-through and move cold code out of line. A portability-guard typo can silently turn the hint into a no-op on every compiler.
-Why it is faster: —
-Applies elsewhere: `[[unlikely]]` on C++20 error paths; `if (__builtin_expect(err, 0))` in networking loops.
-Watch out: —
-Seen in mGBA: The guard read `#ifdef _MSC_VER` and should have been `#ifndef`. Until the fix, GCC and Clang builds got the no-op versions of `LIKELY`/`UNLIKELY`. c0909c871 2015-06 “All: Fix typo, disabling __builtin_expect on MSVS” • Also seen in zstd (zstd-094): 0338635e93 2015-12-01 A `zstd-pgo` make target: `-fprofile-generate`, train with `./zstd -b`, then `-fprofile-use`. • 718f00ff6f 2019-11-25 Introduces `LIKELY`/`UNLIKELY`, with the rule that a hint stays only if removing it changes speed on gcc and clang. They are used on the 64-bit reload condition, the end of the loop (`UNLIKELY(!--nbSeq)`) and the error path. 6004c1117f uses `LIKELY` on the in-bounds read in `FSE_readNCount`. • b558190ac7 2023-03-28 Removes clang-only `LIKELY` hints in `ZSTD_decodeSequence` after measuring the `ofBits>1` branch at about 75% taken, one of several clang PGO tweaks.
-
 ### mgba-051 — Fast-math on weak FPUs; clean PGO instrumentation
 Lens: compiler-build · Source: mGBA
 Principle: Where bit-exact IEEE results don't matter (audio, graphics), `-Ofast`/`-ffast-math` buys speed on slow FPUs. In a profile-guided build, the training run should carry only profile-generation instrumentation, without gprof's `-pg`.
@@ -409,14 +385,6 @@ Why it is faster: —
 Applies elsewhere: WebGL `texSubImage2D` into a preallocated texture, with `UNPACK_ROW_LENGTH` for strided video frames.
 Watch out: —
 Seen in mGBA: SDL GL allocates the texture once with `glTexImage2D(…, NULL)` and uploads 240×160 per frame with `glTexSubImage2D`. The GL2 path uses an NPOT 240×160 texture with `GL_UNPACK_ROW_LENGTH = 256`. Qt uses `Format_RGBX8888` instead of an `rgbSwapped()` copy. 71e5aacd5 2015-01 “SDL: Faster texture uploads for GL using glTexSubImage2D” · b48ecd41d 2015-10 “OpenGL: Use NPOT textures for GL2” · 192904789 2015-08 “Qt: Use Format_RGBX8888 to avoid having to swap channels” • Also seen in Flycast (flycast-174): GL texture uploads split into `UploadToGPUGl2` (`glTexImage2D`) and `UploadToGPUGl4` (`glTexStorage2D` on the first update, `glTexSubImage2D` afterwards). The choice is made once in `setUploadToGPUFlavor()` and stored in a static member-function pointer: `static void (TextureCacheData::*uploadToGpu)(int, int, const u8 *, bool, bool);`. Single-channel textures moved from `GL_ALPHA` to `GL_RED`/`GL_R8`, because immutable storage only accepts red. 8715e5a5e 2024-01 “gl: use glTexStorage/glTexSubImage to update textures when available” · 3469b7fca 2024-02 “gl: use red for single channel textures instead of alpha on GLES3” · 130675aae 2025-03 “gles3: use GL_R8 internal format for fog texture”
-
-### mgba-069 — Compile out unused subsystems for embedded and plugin builds
-Lens: compiler-build · Source: mGBA
-Principle: Make features optional at compile time, so constrained builds carry no code and no startup cost for things they don't use. Also remove per-frame indirections the host doesn't need.
-Why it is faster: —
-Applies elsewhere: Cargo feature flags; tree-shaking i18n or logging out of a widget bundle.
-Watch out: —
-Seen in mGBA: `MINIMAL_CORE=2` strips config files, directories and override loading from the libretro core. Libretro now hands `outputBuffer` to the frontend once per `retro_run` instead of through a `postVideoFrame` callback. 29556f45a 2016-01 “GBA: Add "super-minimal" core configuration, useful for cores-as-plugins, e.g. for libretro” · d07b4a4a7 2015-09 “Libretro: Stop using videoFrame callbacks”
 
 ### mgba-070 — Cache "this will never succeed" and stop retrying
 Lens: laziness · Source: mGBA · Also: libuv, NATS
@@ -571,12 +539,12 @@ Watch out: —
 Seen in mGBA: On New 3DS, threads are created on core 2 (`svcCreateThread(..., 0x18, 2)`), with a fallback to the default core. The CIA's `cia.rsf.in` gains `EnableL2Cache: true`. 3e9a1a399 2016-08 “3dS: Attempt to use Core 2 for threads”; 1fce32719 2016-01 “3DS: Enable L2 cache on n3DS”
 
 ### mgba-097 — Benchmark optimization flags per target; they can make things slower
-Lens: compiler-build · Source: mGBA
+Lens: compiler-build · Source: mGBA · Also: Snes9x
 Principle: LTO and aggressive inlining grow hot code. On cores with a small instruction cache or an in-order pipeline, that can cost more than it saves. Choose defaults per platform from measurements.
 Why it is faster: —
 Applies elsewhere: `-Os` beating `-O3` on MCUs with flash wait states; turning off inlining for cold paths.
-Watch out: —
-Seen in mGBA: `BUILD_LTO` stays on by default elsewhere but defaults to off on 3DS, with the comment "LTO appears to make 3DS binary slower". c9dbbee24 2017-01 “3DS: Turn off LTO by default”
+Watch out: Measure old decisions again after a compiler update: link-time optimisation that once lost can win later. The same level means different things to different compilers; -Ofast also changes floating-point results.
+Seen in mGBA: `BUILD_LTO` stays on by default elsewhere but defaults to off on 3DS, with the comment "LTO appears to make 3DS binary slower". c9dbbee24 2017-01 “3DS: Turn off LTO by default” • Also seen in mGBA (mgba-137): 3DS LTO was turned back on in 2019, after being disabled in 2017 for making things slower. 3DS gained `-ffunction-sections` and `--gc-sections`. Switch moved to `armv8-a+crc+crypto` and `-fPIE`. e18f275aa 2019-03 “3DS: Re-enable LTO” · 4a3c94233 2018-01 · d839098ca 2019-05 • Also seen in Snes9x (snes9x-041): The libretro build moved from `-O2` to `-O3` but kept `-O2` for MSVC. The Unix `configure` briefly defaulted to `-Ofast` and was reverted to `-O3` the next day. `configure` stopped stripping `-O2`/`-g` from the user's CFLAGS and now appends user flags last. `SetupOBJ` in `gfx.cpp` is wrapped in `#pragma GCC optimize ("no-tree-vrp")` to work around a GCC miscompilation. 1fcfcbb4 2018-12 “libretro: Use -O3 instead of -O2.” · a9a646eb 2019-01 “Don't use O3 for MSVC” · c1042e53 2019-05 “unix: Defaults -Ofast and adds --enable-sse41, --enable-avx and --enable-neon.” · 8452680d 2019-05 “unix: Revert -Ofast to -O3.” · 39601dd1 2018-05 “unix: Don't remove compiler flags for no reason…” · 91518800 2018-06 “Disable tree-vrp on GCC for this function. GCC miscompiles it.”
 
 ### mgba-098 — Choose cheaper algorithm variants per platform at compile time
 Lens: platform · Source: mGBA · Also: Filament
@@ -769,14 +737,6 @@ Why it is faster: —
 Applies elsewhere: a UI state store that coalesces several updates into one render per animation frame.
 Watch out: —
 Seen in mGBA: `dequeue` now only keeps a reference to the newest buffer. The texture upload happens in `performDraw` right before drawing, and the free pool was raised to 3. b4cd441ef 2020-02 “Qt: Defer texture updates until frame is drawn”
-
-### mgba-137 — Re-benchmark old flag decisions and tell the compiler the exact target
-Lens: compiler-build · Source: mGBA
-Principle: Toolchains change, so "LTO is slower here" can stop being true. Enable section garbage collection for size-sensitive targets, prefer PIE over PIC, and name the ISA extensions you actually ship on.
-Why it is faster: —
-Applies elsewhere: `-flto -ffunction-sections -Wl,--gc-sections -march=…` for an edge binary.
-Watch out: —
-Seen in mGBA: 3DS LTO was turned back on in 2019, after being disabled in 2017 for making things slower. 3DS gained `-ffunction-sections` and `--gc-sections`. Switch moved to `armv8-a+crc+crypto` and `-fPIE`. e18f275aa 2019-03 “3DS: Re-enable LTO” · 4a3c94233 2018-01 · d839098ca 2019-05
 
 ### mgba-138 — Truth-table bitmask instead of a switch
 Lens: lookup-tables · Source: mGBA · Also: melonDS
@@ -1219,12 +1179,12 @@ Watch out: —
 Seen in mGBA: `_mCALL_N`, `_mEVEN_N` and `_mODD_N` in `macros.h` were rewritten from self-recursive forms to flat ones, for example `_mCALL_4(FN,A,B,C,D) FN(A), FN(B), FN(C), FN(D)`, to help MSVC. 45762c8f9 2023-04 “Util: Partially evaluate preprocessor utility macros to help MSVC chew”
 
 ### mgba-224 — Hide byte order behind macros that compile to the host's native swapping load
-Lens: platform · Source: mGBA
+Lens: platform · Source: mGBA · Also: Snes9x
 Principle: Accesses in a foreign byte order should compile to a single instruction on every host: a plain load when the orders match, otherwise a bswap intrinsic or a byte-reversed load instruction.
 Why it is faster: —
 Applies elsewhere: `le32toh` compiling to `movbe`, and FlatBuffers field access.
-Watch out: —
-Seen in mGBA: `LOAD_32`/`STORE_32` are a direct dereference on little-endian hosts and `__builtin_bswap32` on big-endian GCC. PowerPC uses inline `lwbrx`/`stwbrx` and MSVC uses `_byteswap_ulong`. current code: include/mgba-util/common.h
+Watch out: Drop bounds checks that the surrounding code already guarantees.
+Seen in mGBA: `LOAD_32`/`STORE_32` are a direct dereference on little-endian hosts and `__builtin_bswap32` on big-endian GCC. PowerPC uses inline `lwbrx`/`stwbrx` and MSVC uses `_byteswap_ulong`. current code: include/mgba-util/common.h • Also seen in Snes9x (snes9x-031): `blargg_config.h` now defines `BLARGG_NONPORTABLE 1`, so `GET_LE16`/`SET_LE16` in `blargg_endian.h` become direct `uint16_t` accesses on little-endian hosts. The same commit removed the `out >= m.out_end` overflow-to-`extra` branch from `SPC_DSP`'s sample-write macro and the null-buffer fallback in `set_output`. 287fab5f 2018-04 “Small optimizations to DSP.”
 
 ### mgba-226 — Force shared helpers out of line when they would be inlined into many specializations
 Lens: compiler-build · Source: mGBA

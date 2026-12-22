@@ -1,4 +1,4 @@
-# Flycast — technique cards (115)
+# Flycast — technique cards (113)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -363,12 +363,12 @@ Watch out: —
 Seen in Flycast: `deposterizeV` in `TexCache.cpp` loops `for xb in blocks of BLOCK_SIZE (32)`, then `for y`, then `for x` within the block, so the three rows it touches stay cache-resident. `deposterizeH` walks rows naturally. 31d8c1f09 2018-08 “Backport texture upscaling with xBRZ”
 
 ### flycast-079 — Load assets on a background thread and remember misses
-Lens: concurrency · Source: Flycast
+Lens: concurrency · Source: Flycast · Also: Dolphin
 Principle: Disk reads and PNG decoding on the render thread cause stalls. Push requests to a worker thread through a mutex-protected queue and let the renderer use the result when it is ready. Also record every key that had no file, so later requests skip the filesystem probe.
 Why it is faster: —
 Applies elsewhere: image lazy-loading in apps, a negative DNS cache, and 404 caching in CDNs and module resolvers.
-Watch out: —
-Seen in Flycast: `CustomTexture::LoadCustomTextureAsync` (`core/rend/gles/CustomTexture.cpp`) enqueues a `TextureCacheData*` and signals `wakeup_thread`. `LoaderThread` computes the hash and decodes the PNG. `LoadCustomTexture` returns immediately for hashes in `unknown_hashes`. A follow-up keeps a texture from being deleted while `custom_load_in_progress` is set. dd280ee24 2018-12 “Custom textures loading and dumping” · 3f98c2ba3 2018-12 “Don't delete a texture when async load is pending”
+Watch out: If memory allows, load everything at start-up; fall back to a synchronous load for an item that is not there yet, and stop early when memory runs low.
+Seen in Flycast: `CustomTexture::LoadCustomTextureAsync` (`core/rend/gles/CustomTexture.cpp`) enqueues a `TextureCacheData*` and signals `wakeup_thread`. `LoaderThread` computes the hash and decodes the PNG. `LoadCustomTexture` returns immediately for hashes in `unknown_hashes`. A follow-up keeps a texture from being deleted while `custom_load_in_progress` is set. dd280ee24 2018-12 “Custom textures loading and dumping” · 3f98c2ba3 2018-12 “Don't delete a texture when async load is pending” • Also seen in Dolphin (dolphin-181): `HiresTexture::Update` starts `s_prefetcher`, which fills `s_textureCache` (an `unordered_map<string, shared_ptr<HiresTexture>>`) under `s_textureCacheMutex`. `s_textureCacheAquireMutex` gives the render thread priority, and `s_textureCacheAbortLoading` stops the prefetch on shutdown. It is controlled by the new “Prefetch Custom Textures” option. A follow-up aborts prefetching on low RAM. 242f7d964d 2015-03 “CustomTexture: prefetch all available textures”
 
 ### flycast-082 — Pass absolute deadlines to timed waits
 Lens: concurrency · Source: Flycast
@@ -554,14 +554,6 @@ Applies elsewhere: adaptive bitrate in video players; game loops with fixed upda
 Watch out: —
 Seen in Flycast: `spg.cpp` keeps 4-entry ring buffers of `sh4_sched_now64()` and wall time per vblank and sets `SH4FastEnough = cpu_speed >= 85.0`. Auto frame skip uses this flag. The audio stream only waits on push when emulation is at full speed (`do_wait = full_rps < 50 ? false : wait`). a00aad5fa 2020-12 “pvr: auto frame skip to replace current and previous synchronous rendering” · d6f682a32 2019-05 “audiostream only wait if at speed” · 0fd51fb52 2020-06 “...skip less frames in synchronous mode”
 
-### flycast-134 — Tune build flags for the hot targets
-Lens: compiler-build · Source: Flycast
-Principle: Code generation flags can matter as much as code changes. Build at a high optimization level even for debug builds that are used to play, enable relaxed FP math consistently on every platform, and link a non-PIE executable when absolute addressing helps generated code.
-Why it is faster: —
-Applies elsewhere: `-O2` for game debug builds; `-ffast-math` in audio DSP code; `-fno-pie` for firmware.
-Watch out: —
-Seen in Flycast: Android debug builds now use the release flags plus `-O3` and `-fno-stack-protector`. The macOS Xcode project turned on `GCC_FAST_MATH` to match the other platforms. The Linux x64 Makefile added `LDFLAGS := -no-pie`. 493a833f5 2020-08 “android: compile with -O3 in debug...” · 2bb5a5de9 2020-11 “Enable -ffast-math flag in macOS build also...” · fd7cf9a0f 2019-06 “linux-x64: make a non position independent exec”
-
 ### flycast-137 — Pool large per-frame objects and recycle idle ones
 Lens: allocation · Source: Flycast · Also: dav1d, x264
 Principle: If a big object is created and destroyed every frame, keep the released ones in a small free list and hand them back on the next request. When a lookup misses, reuse an entry nobody has touched for a while before allocating a new one. Allocation, page faults and zeroing then happen once instead of every cycle.
@@ -663,7 +655,7 @@ Lens: jit-interpreters · Source: Flycast
 Principle: Checks that every compiled block repeats inline make the code cache bigger, and a bigger cache means more i-cache misses. Move them into one shared helper and emit a call. For a countdown, load and test the counter first, take the slow path only when it has run out, and then subtract. The fast path becomes a load, a compare, a subtract and a store.
 Why it is faster: —
 Applies elsewhere: shared slow-path stubs in V8 and LuaJIT, and moving cold error handling into `[[unlikely]]` non-inlined functions.
-Watch out: —
+Watch out: Measured on x86-64 with 3 rare checks at each block entry: one shared routine made blocks smaller (80 instead of 112 bytes) but ran at 0.87 to 0.89x with 8 blocks, 0.98 to 1.1x with 500 and 0.85 to 1.1x with 8,000. Not tested: larger checks, or testing the counter before it is changed.
 Seen in Flycast: In the ARM and ARM64 JITs, each block's MMU prologue (vaddr compare plus the FPU-disabled test) was inlined. It is now `call(checkBlockFpu)` or `call(checkBlockNoFpu)`. The cycle counter no longer has a dedicated `r9`, which frees r9 for register allocation (`alloc_regs = {5,6,7,9,10,11}`). Each block runs `Ldr r1,[cycle_counter]; Cmp r1,0; B pl, cyclesRemaining; ... call(intc_sched)` and then subtracts its own cycles. 0b1f69bfd 2023-03 “dynarec: more accurate cycle counting. limit code duplication”
 
 ### flycast-160 — Reserve patch space at link sites
@@ -834,14 +826,6 @@ Applies elsewhere: `open_memstream` for building logs, `io.BytesIO` in Python te
 Watch out: —
 Seen in Flycast: A special slot index `-2` makes `dc_savestate`/`dc_loadstate` call `fmemopen(quicksave_buf, QUICKSAVE_DEFAULT_SIZE, "wb")` on a static 32 MB buffer instead of opening a file. New hotkeys `EMU_BTN_SAVESTATE_RAM` and `EMU_BTN_LOADSTATE_RAM` trigger it. 3eef0196c 2026-02 “added in-ram savestates (#2252)”
 
-### flycast-196 — Load previews asynchronously and cap their resolution
-Lens: io · Source: Flycast
-Principle: Thumbnails only need to be thumbnail-sized. Capture them at a bounded width so encoding and decoding stay cheap, and decode them off the UI thread so menus never wait on disk.
-Why it is faster: —
-Applies elsewhere: image galleries with progressive thumbnails, file managers generating previews in the background.
-Watch out: —
-Seen in Flycast: `GetLastFrame` in every renderer now takes a maximum width or height, and savestate screenshots are limited to 640 pixels wide. The pause menu loads the savestate thumbnail in an async task. 35acb7e62 2024-05 “ui: load savestate thumbnails asynchronously. limit thumbnail size”
-
 ### flycast-197 — Unprotect only the bytes you patch
 Lens: jit-interpreters · Source: Flycast
 Principle: Toggling write permission on the whole free code region for one patch costs a large page-table change and TLB flushes. Flip permissions on just the few bytes around the patch site.
@@ -859,12 +843,12 @@ Watch out: —
 Seen in Flycast: `PvrMessageQueue::enqueue` already deduplicated Render, RenderFramebuffer and Stop messages. It now also caps the queue at `MAX_QUEUE_DEPTH = 4` by erasing the oldest `Present`. `rend_term_renderer` drains the queue before teardown. f6f5927e1 2026-05 “pvr: bound render-message queue and drain it on renderer term to fix libretro audio drift (#2322)”
 
 ### flycast-203 — Move heavy implementations out of widely included headers
-Lens: compiler-build · Source: Flycast · Also: fmt
+Lens: compiler-build · Source: Flycast · Also: fmt, ares, H2O
 Principle: Code defined in a header is re-parsed and re-instantiated by every file that includes it. Moving a large class body into a single `.cpp` cuts compile time and rebuild fan-out without changing behaviour.
 Why it is faster: —
 Applies elsewhere: pimpl idiom, precompiled headers, forward declarations in public APIs.
-Watch out: —
-Seen in Flycast: About 620 lines of the SH4 SSA optimizer (`SSAOptimizer::Optimize`, its passes and helpers) moved from `ssa.h` to a new `ssa.cpp`. Driver helpers became `static` and `ngen.h` lost four declarations. 30b42a8a7 2026-02 “sh4 dyna: lighter headers” • Also seen in fmt (fmt-071): 94edb1a71c 2017-12-06 Added a light header for the core interface. • e01d26e1a4 2020-11-09 Moved dynamic argument lists into their own header. • 79f1506fe3 2024-01-09 Introduced a smaller base header beneath the core one. • 4331abed26 2024-01-10 Moved the function that returns a string out of it. For 11.0 the changelog compares 100 files: 19.0 s before, 4.8 s after.
+Watch out: For constants that change with each release, such as a version string: declare them extern and define them in one file, so a new version rebuilds only that file.
+Seen in Flycast: About 620 lines of the SH4 SSA optimizer (`SSAOptimizer::Optimize`, its passes and helpers) moved from `ssa.h` to a new `ssa.cpp`. Driver helpers became `static` and `ngen.h` lost four declarations. 30b42a8a7 2026-02 “sh4 dyna: lighter headers” • Also seen in fmt (fmt-071): 94edb1a71c 2017-12-06 Added a light header for the core interface. • e01d26e1a4 2020-11-09 Moved dynamic argument lists into their own header. • 79f1506fe3 2024-01-09 Introduced a smaller base header beneath the core one. • 4331abed26 2024-01-10 Moved the function that returns a string out of it. For 11.0 the changelog compares 100 files: 19.0 s before, 4.8 s after. • Also seen in ares (ares-111): `ares::Version`, `Name`, `SerializerSignature` and similar were `static const` in `ares/ares.hpp`. They are now `extern const`, defined in `ares/ares.cpp`. b7be6612b 2023-10 “ares: prevent rebuilding the entire project if only version constants change” • Also seen in H2O (h2o-081): d39b40be9f 2022-05-09 `h2o/version.h` was removed from `include/h2o.h` and is now included only in lib/core/config.c and src/main.c.
 
 ### flycast-208 — Tag the page table's pointer bits with a handler id or mirror shift
 Lens: memory-layout · Source: Flycast

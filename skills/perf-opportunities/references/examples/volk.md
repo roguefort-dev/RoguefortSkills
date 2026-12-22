@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (37 cards)
+# Before/after examples for volk cards (39 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -241,6 +241,28 @@ function count_loud(samples, gain, limit):
     return n
 // 2.6x, 12x with wide vectors
 // keep volatile for device registers; for other threads it is wrong anyway: use an atomic
+```
+
+## volk-016 — Compile with limited-range complex arithmetic to skip Annex G checks
+
+### Generic form
+Before:
+```text
+function multiply(a, b):                 // complex numbers, as the C standard wants it
+    x = a.re * b.re - a.im * b.im
+    y = a.re * b.im + a.im * b.re
+    if x != x and y != y:                // both not a number: an infinity may have been lost
+        return repair(a, b)
+    return {re: x, im: y}
+```
+After:
+```text
+function multiply(a, b):                 // -fcx-limited-range, or written out by hand
+    x = a.re * b.re - a.im * b.im
+    y = a.re * b.im + a.im * b.re
+    return {re: x, im: y}
+// timed: 1.2 to 1.5x faster, because the loop has no test and vectorises well
+// different on purpose: infinite factors can give two NaN
 ```
 
 ## volk-017 — Reach new architectures through a portable SIMD layer, then go native for hot kernels
@@ -1177,4 +1199,29 @@ function allocateAligned(size, A):     # A is a power of two, at most 128
 function freeAligned(p):
     if p is null: return
     free(p - memory[p - 1])
+```
+
+## volk-058 — Build fallback routines from a pipeline of already-dispatched vector primitives
+
+### Generic form
+Before:
+```text
+function power_spectrum(out, a, scale):  // library logarithm for each number
+    for i in 0..length(out):
+        p = a[2 * i] * a[2 * i] + a[2 * i + 1] * a[2 * i + 1]
+        out[i] = 10 * log2(p * scale) * LOG10_2
+LOG10_2 = 0.30102999566398120
+```
+After:
+```text
+function power_spectrum(out, a, scale):  // passes of kernels that exist for each vector unit
+    for at in 0..length(out) step 4096:  // blocks stay in the cache
+        n = min(4096, length(out) - at)
+        square_magnitude(out, at, a, 2 * at, n)
+        multiply_all(out, at, scale, n)
+        log2_all(out, at, n)
+        multiply_all(out, at, 10 * LOG10_2, n)
+LOG10_2 = 0.30102999566398120
+// timed: 4.9 to 12x faster than the loop with the library's logarithm
+// the gain comes from the vector logarithm: one loop with the same formula was as fast or faster (0.66 to 1.2 times the time)
 ```

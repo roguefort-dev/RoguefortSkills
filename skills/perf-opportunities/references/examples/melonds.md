@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (92 cards)
+# Before/after examples for melonds cards (93 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -1377,6 +1377,40 @@ function find(T, addr):
 // one test covers both ends if off is an unsigned value that wraps
 ```
 
+## melonds-093 — Widen the register pool by also using caller-saved registers
+
+### Generic form
+Before:
+```text
+KEPT = ["b", "r12", "r13", "r14"]        // registers that a called function must preserve
+function home(value):                    // values sorted by use, most used first
+    if value < length(KEPT):
+        return KEPT[value]
+    return none                          // lives in memory
+function emit_call(e, helper, live):
+    e.call(helper)
+```
+After:
+```text
+KEPT = ["b", "r12", "r13", "r14"]
+LOST = ["r9", "r10", "r11"]              // a call may overwrite these
+function home(value):
+    if value < length(KEPT):
+        return KEPT[value]
+    if value < length(KEPT) + length(LOST):
+        return LOST[value - length(KEPT)]
+    return none
+function emit_call(e, helper, live):     // live: registers whose value is needed after the call
+    for r in LOST:
+        if r in live:
+            e.save(r)
+    e.call(helper)
+    for r in LOST:
+        if r in live:
+            e.restore(r)
+// timed with 7 values and one call per 14 operations: 2.0 to 2.3x faster
+```
+
 ## melonds-094 — Shrink the slow-path fallback set
 
 ### Generic form
@@ -1585,6 +1619,32 @@ function show(p):                        // on the other thread
 // a second fence, or a third target
 ```
 
+## melonds-113 — Pace frames with a high-resolution clock and carried-over error
+
+### Generic form
+Before:
+```text
+function limit(clock, s):                // s.last starts as now in whole milliseconds
+    used = clock.ms() - s.last
+    if used < 4:                         // 240 frames per second would be 4.167
+        clock.sleep(4 - used)
+    s.last = clock.ms()
+```
+After:
+```text
+function limit(clock, s):                // s.last starts as clock.now(), s.debt as 0; fractions of ms
+    t = clock.now()
+    s.debt = clamp(s.debt - (t - s.last), -STEP, STEP) + STEP    // the error is at most one frame
+    s.last = t
+    ms = round(s.debt)
+    if ms > 0:
+        clock.sleep(ms)
+        s.last = clock.now()
+        s.debt -= s.last - t             // what the sleep really took
+STEP = 1000 / 240
+// timed over 100 frames: 4.166 to 4.180 ms per frame, before 4.67 to 4.85 ms (4.167 wanted)
+```
+
 ## melonds-114 — Let a time slice stretch slightly to absorb a nearby event
 
 ### Generic form
@@ -1602,32 +1662,6 @@ function next_slice(now, event):         // event: time of the next one; MARGIN:
     return MAX_SLICE
 // counted, events 1 to 200 apart, MAX_SLICE 64: 1.1x fewer slices
 // what relies on a slice of at most MAX_SLICE must allow for the margin
-```
-
-## melonds-116 — Declare constant tables constexpr
-
-### Opus 79a6f4d2 2012-08-29 · `silk/fixed/apply_sine_window_FIX.c`
-Signal: a file-scope or function-static table initialised with constants and never modified, but declared without `const`.
-Source: https://github.com/xiph/opus/commit/79a6f4d2 (BSD-3-Clause)
-Before:
-```c
-static opus_int16 freq_table_Q16[ 27 ] = {
-   12111,    9804,    8235,    7100,    6239, /* ... */
-};
-
-static const char *error_strings[8] = {
-   "success", "invalid argument", /* ... */
-};
-```
-After:
-```c
-static const opus_int16 freq_table_Q16[ 27 ] = {
-   12111,    9804,    8235,    7100,    6239, /* ... */
-};
-
-static const char * const error_strings[8] = {
-   "success", "invalid argument", /* ... */
-};
 ```
 
 ## melonds-118 — Acquire costly resources only while they are in use
@@ -1788,6 +1822,30 @@ fprintf(file, "allocCache%d_%d_%d,\t/* bits */\n", mode->Fs, mode->mdctSize, mod
    compute_alloc_cache(mode);
 #endif
 mdct_init(&mode->mdct, 2*mode->mdctSize);
+```
+
+### Opus 79a6f4d2 2012-08-29 · `silk/fixed/apply_sine_window_FIX.c`
+Signal: a file-scope or function-static table initialised with constants and never modified, but declared without `const`.
+Source: https://github.com/xiph/opus/commit/79a6f4d2 (BSD-3-Clause)
+Before:
+```c
+static opus_int16 freq_table_Q16[ 27 ] = {
+   12111,    9804,    8235,    7100,    6239, /* ... */
+};
+
+static const char *error_strings[8] = {
+   "success", "invalid argument", /* ... */
+};
+```
+After:
+```c
+static const opus_int16 freq_table_Q16[ 27 ] = {
+   12111,    9804,    8235,    7100,    6239, /* ... */
+};
+
+static const char * const error_strings[8] = {
+   "success", "invalid argument", /* ... */
+};
 ```
 
 ## melonds-129 — Serialise into a memory buffer, then write once

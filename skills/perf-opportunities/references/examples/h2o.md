@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (58 cards)
+# Before/after examples for h2o cards (62 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -1324,6 +1324,107 @@ function on_window_update(active, s, n):
 // 21x per round with 20 of 1,000 streams able to send
 // every path that opens a window must do this, or the stream hangs forever
 // differs: the order follows the unblocking, not the stream number
+```
+
+## h2o-108 — Refill the top-priority producer synchronously inside the scheduler
+
+### Generic form
+Before:
+```text
+function fill_packet(streams, room):     // most important first
+    out = []
+    for s in streams:
+        while length(out) < room and length(s.buffer) > 0:
+            append(out, take_first(s.buffer))
+        if length(s.buffer) == 0 and s.has_more():
+            s.ask_for_more()             // arrives in a later turn, the packet goes to others
+    return out
+```
+After:
+```text
+function fill_packet(streams, room):
+    out = []
+    for s in streams:
+        repeat:
+            while length(out) < room and length(s.buffer) > 0:
+                append(out, take_first(s.buffer))
+            if length(out) == room or not s.has_more():
+                break
+            s.produce(room - length(out))        // now; adds at least one item, does not wait or send
+    return out
+// counted for buffers of 4 items and packets of 10: the first stream fills whole packets,
+// before 6 of 10 places went to less important ones
+```
+
+## h2o-110 — Round-robin long-lived bulk flows instead of running them to completion
+
+### Generic form
+Before:
+```text
+function next_stream(level):             // streams of equal importance, one after the other
+    return level[0]                      // a tunnel that never ends keeps this place for ever
+```
+After:
+```text
+function next_stream(level):             // called when level is not empty
+    s = level[0]
+    if s.never_ends:                     // tunnels, long downloads: useful piece by piece
+        take_first(level)
+        append(level, s)                 // behind the others
+    return s
+// simulated: a response behind a tunnel gets every second turn; before it never got one
+// responses that are useful only when complete keep the plain order: sharing would delay all of them
+```
+
+## h2o-112 — Admit only as much work as can be processed; let the kernel queue the rest
+
+### Generic form
+Before:
+```text
+function on_readable(conn):
+    for r in parse_all(conn.read()):
+        append(conn.waiting, r)          // grows without limit
+    start_some(conn)
+function on_done(conn):
+    conn.running -= 1
+    start_some(conn)
+```
+After:
+```text
+function on_readable(conn):              // called only while reading is on
+    for r in parse_all(conn.read()):
+        append(conn.waiting, r)
+    start_some(conn)
+    if length(conn.waiting) > 0 and conn.reading:
+        conn.reading = false
+        conn.stop_reading()              // the rest waits in the socket and slows the sender down
+function on_done(conn):
+    conn.running -= 1
+    start_some(conn)
+    if length(conn.waiting) == 0 and not conn.reading:
+        conn.reading = true              // on every path that finishes a request
+        conn.start_reading()
+// counted for a client that sends 1,000 requests at once: at most one read's worth waits, before all of them
+```
+
+## h2o-114 — Start transfers from a remembered or configured window instead of re-discovering bandwidth
+
+### Generic form
+Before:
+```text
+function first_window(token):
+    return 10                            // packets, for everybody
+```
+After:
+```text
+function first_window(token):            // token: made by the server at the last visit, signed
+    if token == none or not token.is_valid or token.age_s > 3600:
+        return 10
+    seen = floor(token.bytes_per_s * token.round_trip_s / PACKET)
+    return clamp(seen >> 1, 10, 200)     // half of it: the path may have changed
+PACKET = 1200
+// computed for doubling windows and a path that carried 400 packets: 200 packets arrive in 1 round trip
+// instead of 5; go back to 10 at the first sign of loss
 ```
 
 ## h2o-115 — Pace transmissions at cwnd/RTT, but allow small bursts

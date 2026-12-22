@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (70 cards)
+# Before/after examples for seastar cards (78 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -1167,6 +1167,42 @@ function clear_stack(stack):
 // not measured with an address checker, where each store costs a check as well
 ```
 
+## seastar-089 — Keep the async result in one canonical slot; allocate only when something must wait
+
+### Generic form
+Before:
+```text
+function begin(io, x):
+    s = {value: none, ready: false, then: none}      // shared block on the heap, for every result
+    if io.has(x):
+        s.value = io.take(x)
+        s.ready = true
+    else:
+        io.wait(x, s)                    // sets the value and calls s.then later
+    return s
+function use(s, f):
+    if s.ready:
+        f(s.value)
+    else:
+        s.then = f
+```
+After:
+```text
+function begin(io, x):
+    if io.has(x):
+        return {value: io.take(x), wait: none}       // returned by value, no heap
+    s = {then: none}
+    io.wait(x, s)
+    return {value: none, wait: s}
+function use(r, f):
+    if r.wait == none:
+        f(r.value)
+    else:
+        r.wait.then = f
+// timed: 18 to 23x faster when every result is there at once, 3.1 to 3.6x when 10% come later,
+// 0.98 to 1.1x when all of them do
+```
+
 ## seastar-090 — Run continuations of ready values inline; yield only at loop and await boundaries
 
 ### Generic form
@@ -1217,6 +1253,30 @@ function when_all(list):
 // both ways must give errors in the same order: test them against each other
 ```
 
+## seastar-092 — Remove async hops: fuse continuations, drop wrappers, de-futurize synchronous code
+
+### Generic form
+Before:
+```text
+function handle(queue, x, out):
+    queue.later(() => parse_step(queue, x, out))
+function parse_step(queue, x, out):
+    y = parse(x)
+    queue.later(() => check_step(queue, y, out))
+function check_step(queue, y, out):
+    z = check(y)
+    queue.later(() => append(out, z))
+```
+After:
+```text
+function handle(queue, x, out):          // no step waits for anything: one task does all of them
+    queue.later(() => all_steps(x, out))
+function all_steps(x, out):
+    append(out, check(parse(x)))
+// timed with 4 short steps: 3.1 to 4.3x faster
+// other tasks run in between less often: keep a split where the steps are long
+```
+
 ## seastar-093 — Embed the wake-up record in memory that already exists
 
 ### Generic form
@@ -1243,6 +1303,35 @@ function start_wait(object, kind):
     register(address_of(object.records[kind]))
 function on_wake(record):
     handle(record.object, record.kind)
+```
+
+## seastar-094 — One reusable task per async loop, not one continuation per iteration
+
+### Generic form
+Before:
+```text
+function loop(queue, s):
+    if s.i == s.n:
+        s.finished = true
+        return
+    ready = step(s, s.i)
+    s.i += 1
+    if ready:
+        run_now(() => loop(queue, s))    // a new continuation for every step
+    else:
+        queue.later(() => loop(queue, s))
+```
+After:
+```text
+function loop(queue, s):                 // s.task: one object, made once: () => loop(queue, s)
+    while s.i < s.n:
+        ready = step(s, s.i)
+        s.i += 1
+        if not ready or (s.i % 256 == 0 and s.i < s.n):  // let others run now and then
+            queue.later(s.task)
+            return
+    s.finished = true
+// timed for loops of 200 steps: 15 to 21x faster when each step waits, 16 to 20x when one in ten does
 ```
 
 ## seastar-095 — Wait for N operations with one continuation, starting from the last
@@ -1276,6 +1365,25 @@ function on_wake(w):                     // from the last to the first
 // for one thread: with several, ready and waiter have to be tested and set in one step
 ```
 
+## seastar-096 — Carry errors as values through async chains; never throw to convert
+
+### Generic form
+Before:
+```text
+function outer(x):
+    try_call(() => inner(x), e => throw_error(wrap(e)))   // caught and thrown again at every level
+    return LAST.value
+```
+After:
+```text
+function outer(x):                       // inner returns {ok, value, error} and never throws
+    r = inner(x)
+    if not r.ok:
+        return {ok: false, value: none, error: wrap(r.error)}
+    return r                             // the caller must look at ok: let the compiler warn if it does not
+// timed over 4 levels: 0.96 to 1.4x without errors, 14 to 22x faster with 1% errors, 326 to 405x with 100%
+```
+
 ## seastar-097 — Hand results along a chain by relinking, and run the successor next
 
 ### Generic form
@@ -1292,6 +1400,96 @@ onStepDone(inner, outer):
     else:
         outer.forwardTo = inner       # later callbacks go to inner
 # the state change must be atomic
+```
+
+## seastar-099 — Let nested coroutine frames live inside the caller (heap allocation elision)
+
+### Generic form
+Before:
+```text
+function outer(heap, x):                 // each asynchronous call puts its frame on the heap
+    f = heap.new_frame()
+    f.x = x
+    f.a = inner(heap, x + 1)
+    r = f.a ^ f.x
+    heap.free(f)
+    return r
+function inner(heap, x):
+    f = heap.new_frame()
+    f.x = x * 3
+    r = f.x + 1
+    heap.free(f)
+    return r
+```
+After:
+```text
+function outer(heap, x):                 // awaited at once and finished before the caller goes on:
+    f = heap.new_frame()                 // the inner frame is a field of the outer one
+    f.x = x
+    f.a = inner_in(f, x + 1)
+    r = f.a ^ f.x
+    heap.free(f)
+    return r
+function inner_in(f, x):
+    f.inner_x = x * 3
+    return f.inner_x + 1
+// timed for 5 nested calls whose frames all lie in the caller: 104 to 187x faster (115 to 201 ns before)
+// Rust does this by itself unless a call is boxed; in C++ it depends on the compiler, so count allocations in a test
+```
+
+## seastar-100 — Amortize producer/consumer switches: buffered generators and direct transfer
+
+### Generic form
+Before:
+```text
+function next(g):                        // one switch to the producer for each item
+    if g.done:
+        return none
+    x = g.resume()
+    if x == none:
+        g.done = true
+    return x
+```
+After:
+```text
+function next(g):                        // g.buffer = [], g.at = 0 at the start
+    if g.at == length(g.buffer):
+        if g.done:
+            return none
+        g.buffer = []
+        g.at = 0
+        while length(g.buffer) < 16 and not g.done:      // runs inside the producer, without switches
+            x = g.produce()
+            if x == none:
+                g.done = true
+            else:
+                append(g.buffer, x)
+        if length(g.buffer) == 0:
+            return none
+    g.at += 1
+    return g.buffer[g.at - 1]
+// timed with 16 numbers: 8.1 to 15x faster than a switch for each
+// up to 15 items are made too early: hand over a part of the buffer when the producer has to wait
+```
+
+## seastar-101 — Count the moves in generic plumbing
+
+### Generic form
+Before:
+```text
+function pass(layers, x):                // x: a large value
+    for f in layers:
+        x = f(copy_of(x))                // each layer takes the value and gives it back
+    return x
+```
+After:
+```text
+function pass(layers, x):                // changed in place; the caller gives x away
+    for f in layers:
+        f(x)
+    return x
+// timed through 4 layers that are not inlined: 5.5 to 14x faster for 32 and 128 bytes, 12 to 19x for 512
+// nobody may keep a reference to x while it is changed
 ```
 
 ## seastar-103 — Pay for generic code only where it is used: compile-time and instantiation diet
@@ -1657,6 +1855,32 @@ function run(q):                         // the consumer
             wait_for_kick(q)             // a kick that came earlier is remembered
 // simulated at 90% load: 11x fewer kicks; an idle consumer still gets one for each item
 // the stores and loads of tail and wake_at must be sequentially consistent, or one gets lost
+```
+
+## seastar-151 — Build each protocol element once, and skip bodies that cannot exist
+
+### Generic form
+Before:
+```text
+function reply(conn, request, r):
+    conn.log(r.version + " " + r.status + " " + r.reason)
+    conn.write(r.version + " " + r.status + " " + r.reason)
+    conn.write("\r\n")
+    conn.write(r.body)
+```
+After:
+```text
+function reply(conn, request, r):
+    line = r.version + " " + r.status + " " + r.reason
+    conn.log(line)
+    out = line + "\r\n"
+    if has_body(request, r):
+        out = out + r.body
+    conn.write(out)
+function has_body(request, r):
+    return request.method != "HEAD" and r.status >= 200 and r.status != 204 and r.status != 304
+// counted: 1 instead of 3 writes, the line is built once
+// different on purpose: no body where the protocol allows none; the reader needs the same rule
 ```
 
 ## seastar-154 — Sample allocations instead of tracking each one

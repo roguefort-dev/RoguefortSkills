@@ -1,4 +1,4 @@
-# Before/after examples for liquiddsp cards (53 cards)
+# Before/after examples for liquiddsp cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## liquiddsp-NNN /{p=1;print;next} /^## /{p=0} p' liquiddsp.md
@@ -3176,35 +3176,6 @@ AC_CHECK_HEADERS(mmintrin.h xmmintrin.h emmintrin.h pmmintrin.h tmmintrin.h smmi
 #else
     float total = sum.w[0] + sum.w[1] + sum.w[2] + sum.w[3];
 #endif
-```
-
-## liquiddsp-055 — Enable instruction sets per source file when dispatching at runtime
-
-### liquid-dsp 05be016a7 2026-07-13 · `CMakeLists.txt`
-Signal: build configuration that adds every SIMD architecture flag to a whole library target even though the code is meant to choose between instruction-set kernels at runtime.
-Source: https://github.com/jgaeddert/liquid-dsp/commit/05be016a7 (MIT)
-Before:
-```cmake
-# CMakeLists.txt
-if (C_AVX_FOUND AND ENABLE_SIMD)
-    target_compile_options(dotprod PUBLIC ${C_AVX_FLAGS})
-endif()
-if (C_AVX512_FOUND AND ENABLE_SIMD)
-    target_compile_options(dotprod PUBLIC ${C_AVX512_FLAGS})
-endif()
-/* ... same for SSE4.2, NEON, AVX2, AltiVec ... */
-```
-After:
-```cmake
-# CMakeLists.txt
-# SIMD instruction sets are now controlled via #pragma GCC target in each SIMD source file
-
-/* dotprod_rrrf.avx.c */
-#pragma GCC target("avx")
-/* dotprod_rrrf.avx512f.c */
-#pragma GCC target("avx512f,avx512dq,avx512vl,avx512bw,fma")
-/* dotprod_rrrf.sse.c */
-#pragma GCC target("sse")
 ```
 
 ## liquiddsp-056 — Keep coefficient copies for every input alignment to allow aligned vector loads

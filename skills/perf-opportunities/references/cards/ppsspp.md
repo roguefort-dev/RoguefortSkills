@@ -1,4 +1,4 @@
-# PPSSPP — technique cards (203)
+# PPSSPP — technique cards (199)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ppsspp-NNN " ppsspp.md
 
@@ -130,14 +130,6 @@ Applies elsewhere: OS run queues (O(1) Linux scheduler, FreeRTOS ready lists), m
 Watch out: Measured: no gain with 4 tasks (0.86-1.01x of scanning them).
 Seen in PPSSPP: `__KernelNextThread()` replaced its round-robin scan over `threadqueue` with `threadReadyQueue[prio]` lists holding only ready threads, kept in sync by `__KernelChangeReadyState`. `ThreadList` keeps `START_PAD` free slots at the front so `push_front` rarely moves memory. `pop_first_better(priority)` lets a running thread stay put unless a higher-priority thread is ready. ce2e62317b 2013-02 “Make the new queue only have ready threads.” · 996eb7a648 2013-02 “Use the new ready queue for thread switching.” · 543dfcd4d8 2013-03 “Optimize thread ready queue pop_front().” · c7020d4872 2013-04 “Optimize resched with a running thread.”
 
-### ppsspp-024 — Skip checked lookups for handles you already trust
-Lens: other · Source: PPSSPP
-Principle: Generic handle lookups validate the ID and do a type check (`dynamic_cast`/RTTI) every time. On hot paths where the handle is known to be valid, use an unchecked `static_cast` accessor. Better still, pass the already-resolved object pointer down to callees, or cache it in a local. The same goes for a second search right after a first one: keep the iterator or pointer it returned.
-Why it is faster: —
-Applies elsewhere: passing a resolved entity instead of re-fetching by ID in ORMs, unchecked indexing after an explicit bounds check, caching `document.getElementById` results.
-Watch out: —
-Seen in PPSSPP: `KernelObjectPool::GetFast<T>` does a range and occupancy check, then `static_cast`; `__GetCurrentThread()` uses it in place of `Get<Thread>` with its `dynamic_cast`. The commit notes these "eat a few percentage points". `__KernelExecutePendingMipsCalls(Thread *thread, …)` now takes the current thread from its caller; the old lookup cost "~3% in many games with fast forward". `__KernelNextThread` stores `__GetCurrentThread()` in a local rather than calling it twice. `TransformDrawEngine::Flush()` computed `iter = vai_.find(id)` but then tested `vai_.find(id) != vai_.end()` again; it now tests `iter`. `BlockAllocator::FreeExact` already has the block from `GetBlockFromAddress` and now frees it in place with `MergeFreeBlocks(b)`, where it used to call `Free(position)` and search again. 14e065cbb2 2013-03 “Avoid dynamic_cast() for threads where possible.” · 6b7ff47617 2013-03 “Improve perf of __KernelExecutePendingMipsCalls().” · 537fbe4d7d 2013-02 “Minor perf gain in __KernelNextThread.” · 6e403be006 2013-01 “Skip a double map lookup.” · 90715c2ec2 2013-05 “Avoid a double lookup in FreeExact().”
-
 ### ppsspp-026 — Gate diagnostics behind a cheap check
 Lens: other · Source: PPSSPP · Also: Tantivy
 Principle: Timers, name lookups and log formatting in hot paths cost real time even when their output is discarded. Wrap them in a compile-time log-level test or a single runtime flag, so release builds skip the work entirely, not just its output. Output that must happen can go to an in-memory buffer drained by a separate writer thread.
@@ -163,12 +155,12 @@ Watch out: —
 Seen in PPSSPP: `TextureCache::Decimate()` and the vertex-array decimation return early until `decimationCounter_` reaches zero (`TEXCACHE_DECIMATION_INTERVAL 13`, "prime to other decimation intervals"). `FramebufferManager::DecimateFBOs(bool force)` keeps FBOs for `FBO_OLD_AGE = 10` frames normally, but is forced right after a new FBO is created and stays aggressive for `FBO_OLD_FORCE_RETAIN_FRAMES`. `TextureCache::Invalidate` with `force` used to `glDeleteTextures` and erase the entry; it now sets `STATUS_UNRELIABLE` so the next `SetTexture` rehashes it. `sceKernelDcacheWritebackAll` no longer calls `gpu->InvalidateCache(0, -1)`, since "Some games seem to use this a lot". 61d419b2ec 2013-08 “Don't scan for something to decimate every frame. Actually costs perf.” · 79e3c66514 2013-04 “Adjust FBO decimation to optimize for creation.” · 6ab6045baf 2013-01 “Throw away unused FBOs.” · ca943f070c 2013-02 “Don't delete cache invalidated textures.” · d657fc9fa2 2013-01 “Disable clearing all the GPU's cache on sceKernelCacheWritebackAll, the performance penalty was too big.”
 
 ### ppsspp-031 — Tell tiled GPUs the old contents are garbage
-Lens: gpu-rendering · Source: PPSSPP · Also: DuckStation
+Lens: gpu-rendering · Source: PPSSPP · Also: DuckStation, Dolphin
 Principle: Mobile tile-based GPUs must load the previous framebuffer contents into tile memory unless told they are irrelevant. Clearing (or discarding) right after binding a render target lets the driver skip that full read of the old contents.
 Why it is faster: —
 Applies elsewhere: `loadOp: 'clear'` in WebGPU/Vulkan render passes, `glInvalidateFramebuffer` on Android, Metal's `MTLLoadActionDontCare`.
-Watch out: —
-Seen in PPSSPP: `GLES_GPU::SetRenderFrameBuffer` issues a clear right after `fbo_bind_as_render_target(vfb->fbo)` because "Tiled renderers are much faster if we clear FBOs before rendering". d9c9a9102a 2013-01 “Tiled renderers are much faster if we clear FBOs before rendering.” • Also seen in DuckStation (duckstation-110): When the display framebuffer will be fully overwritten (non-interlaced output), the GL renderer now calls `glInvalidateFramebuffer(GL_DRAW_FRAMEBUFFER, 1, {GL_COLOR_ATTACHMENT0})` if GL 4.3 or GLES 3.0 is available. 51fb23c85 2021-06 “GPU/OpenGL: Invalidate display framebuffer where possible”
+Watch out: Clear colour, depth and stencil together, or one of them is still loaded. On some drivers flush in small regular batches.
+Seen in PPSSPP: `GLES_GPU::SetRenderFrameBuffer` issues a clear right after `fbo_bind_as_render_target(vfb->fbo)` because "Tiled renderers are much faster if we clear FBOs before rendering". d9c9a9102a 2013-01 “Tiled renderers are much faster if we clear FBOs before rendering.” • Also seen in DuckStation (duckstation-110): When the display framebuffer will be fully overwritten (non-interlaced output), the GL renderer now calls `glInvalidateFramebuffer(GL_DRAW_FRAMEBUFFER, 1, {GL_COLOR_ATTACHMENT0})` if GL 4.3 or GLES 3.0 is available. 51fb23c85 2021-06 “GPU/OpenGL: Invalidate display framebuffer where possible” • Also seen in Dolphin (dolphin-138): A `glClear(GL_COLOR_BUFFER_BIT)` in the OpenGL `Render.cpp` now also clears depth and stencil, which the commit says improved performance on Mali. A `BUG_MALIBROKENBUFFERS` entry in `DriverDetails` makes `VertexManager` call `glFlush()` after every flush on Mali-T6xx, which was found to be quicker than flushing every n times. 7d187dc597 2013-08 “Change a glClear in the OpenGL renderer to improve performance on Mali chips” · 672871b3be 2013-07 “Add in the Mali driver bug so we can call glFlush every flush”
 
 ### ppsspp-033 — Coalesce many small uploads into one call
 Lens: gpu-rendering · Source: PPSSPP · Also: Dolphin
@@ -287,7 +279,7 @@ Lens: jit-interpreters · Source: PPSSPP
 Principle: Many operations can be rewritten by swapping operands and flipping the condition (a<b is b>a), or replaced by an equivalent instruction with more flexible operands. Choose the form that uses values already in registers. That avoids loads, flushes and copies.
 Why it is faster: —
 Applies elsewhere: instruction selection in compilers, hand-written SIMD that avoids a `mov` by putting the destructive operand in the right place, peephole optimizers.
-Watch out: —
+Watch out: Measured in generated x86-64 code: one lea instead of a copy and an add ran at 0.98 to 1.1x, because the processor removes the copy by itself; it only makes the code shorter. Not tested: swapping operands to avoid loads and flushes.
 Seen in PPSSPP: For `slt`/`sltu`, the x86 JIT now swaps `lhs`/`rhs` and uses `SwapCCFlag(cc)` when the left operand is an immediate, or when `MIPSAnalyst::IsRegisterUsed` shows the other register is the better one to load. `addu rd, rs, rt`, with all three distinct and in registers, becomes `LEA rd, [rs+rt]`, which saves a `MOV`. d0a2ced2f9 2014-11 “x86jit: Flip cc in stl* to avoid reg loads.” · 28ca8d4818 2014-11 “x86 jit: Use LEA to emulate addu but only when it can save a few bytes”
 
 ### ppsspp-057 — Keep short vectors in SIMD registers and move them whole
@@ -482,14 +474,6 @@ Applies elsewhere: OS page-cache read-ahead, video players buffering ahead, HTTP
 Watch out: —
 Seen in PPSSPP: `CachingFileLoader` wraps the HTTP loader with an LRU block cache (`ReadFromCache`/`SaveIntoCache`/`MakeCacheSpaceFor`). A follow-up adds `StartReadAhead(pos)`, which fetches `BLOCK_READAHEAD` blocks on a worker thread, with separate block and backend mutexes. `RAMBlockDevice` optionally reads the entire ISO into memory (`bCacheFullIsoInRam`) to avoid I/O stutter. 4e11f7c182 2014-11 “Implement a simple recently used cache for HTTP.” · 824e8cf17c 2014-11 “Add a readahead cache for HTTP.” · 291e5e53c0 2014-10 “Add feature to cache ISOs in RAM to avoid I/O stutters.” • Also seen in PPSSPP (ppsspp-124): `DiskCachingFileLoader` stores fixed-size blocks of remote or HTTP files in a cache directory, with an index and garbage collection when space runs low. `RamCachingFileLoader` replaced the blocking whole-ISO RAM load with an `aheadThread_` that fills blocks in the background. It caches the compressed CSO data, which uses less memory. 88b23460f1 2015-06 “Add a file loader to perform disk caching.” · dd5c91108c 2015-12 “Use a background thread to load ISO into RAM.”
 
-### ppsspp-091 — Don't let anonymous shared memory write through to its file
-Lens: io · Source: PPSSPP
-Principle: A shared memory mapping backed by a file can make the OS flush dirty pages to disk, which wastes I/O when the file is only a vehicle for the mapping. Use the platform's no-sync mmap flag so the pages stay in RAM.
-Why it is faster: —
-Applies elsewhere: `MAP_NOSYNC` on FreeBSD for shared-memory IPC, tmpfs-backed shm, `memfd_create` on Linux.
-Watch out: —
-Seen in PPSSPP: `MemArena` adds `MAP_NOSYNCFILE` on BlackBerry and `MAP_NOSYNC` on FreeBSD to its `mmap` of emulated RAM. The commit calls the default “terrible on I/O performance” and notes that Linux already behaves this way. 6b8d4cfe7b 2013-12 “Blackberry/BSDs: Don't sync memory back to the underlying file.”
-
 ### ppsspp-092 — Run latency-sensitive output on its own thread
 Lens: concurrency · Source: PPSSPP
 Principle: If a periodic real-time task, such as feeding audio, runs on the same thread as variable-length work like rendering, it starves whenever a frame runs long. Move it to its own thread and it keeps its deadline regardless of frame time.
@@ -521,14 +505,6 @@ Why it is faster: —
 Applies elsewhere: a bytecode VM that handles consecutive PUSH ops in one handler, a log parser that appends consecutive lines of the same type in one tight loop, a DB writer that coalesces consecutive INSERTs.
 Watch out: It also suits scanning variable-length items: give each item length its own small loop. Measured: runs of 32 cheap commands 0.87-0.98x, no runs 0.97-1.01x.
 Seen in PPSSPP: `GPUCommon::Execute_Prim` now scans forward from `currentList->pc + 4` to the stall address. It submits further `GE_CMD_PRIM` commands of the same primitive type directly and handles a few harmless commands inline. Anything else hits `goto bail`. The commit reports a 1–4% gain in PRIM-heavy games. 292f116821 2018-02 “Execute_Prim: Add a smaller "inner interpreter" to avoid going back to the runloop during long sequences of PRIM commands.” · 4130bcd416 2018-03 “inner interpreter: support skipping regular nops” • Also seen in yyjson (yyjson-020): e6a8caae2b 2020-10-08 Non-ASCII text is read by one loop per sequence length; the comment says this "is more friendly to branch prediction". • ba1de898e9 2020-11-15 After the 3-byte loop an ASCII test returns to the ASCII scanner early, and the comment refers to common data sets where sequences of equal length follow each other.
-
-### ppsspp-098 — Specialize generated code for common constant values
-Lens: compiler-build · Source: PPSSPP
-Principle: When generating code (shaders, queries, JIT output) from runtime parameters, detect common special values and emit a cheaper variant for them. The check runs once at generation time, and every execution of the generated code saves the work.
-Why it is faster: —
-Applies elsewhere: a SQL planner that emits an index lookup for `col = const`, a template engine that inlines static fragments, a regex compiler that turns a literal pattern into `memchr`.
-Watch out: —
-Seen in PPSSPP: The fragment shader generators add an `IsColorTestAgainstZero()` bit to the shader ID. When it is set, they emit `if (v.r < 0.002 && v.g < 0.002 && v.b < 0.002) clip(-1);` instead of rounding and scaling the color to 0–255 and comparing it with a uniform. The vertex shader ID drops texture projection when `MatrixNeedsProjection(gstate.tgenMatrix)` shows that z will always be 1. f0676b0c85 2015-03 “Optimize color tests against zero.” · 0e4fb11a2d 2017-01 “If we can predict that the texcoord.z will always be 1.0 after the matrix, skip texture projection.”
 
 ### ppsspp-100 — Hoist inner-loop invariants into a precomputed row
 Lens: algorithms · Source: PPSSPP · Also: libvips
@@ -857,14 +833,6 @@ Why it is faster: —
 Applies elsewhere: precompute a row's base offset in image kernels; rotate 2D UI with a `mat2` instead of a full `mat4`.
 Watch out: —
 Seen in PPSSPP: The tessellation vertex shaders computed `weights_u[u] * weights_v[v] * points[idx]` inside the inner loop. They now compute `vec4 w = weights_u * weights_v[v]` per row, which takes the multiplications from 16 to 4. Display rotation in `VertexShaderGenerator` now uses a `mat2` on `pos.xy` instead of a 4×4 matrix of conditionals, and only on the backends that need it. de5975f13e 2018-07 “[spline/bezier]Reduce multiplications in the shaders from 16 to 4.” · 3245f54dc1 2021-10 “Optimize the rotation a bit (limit to VK/D3D11, mat2 instead of mat4)”
-
-### ppsspp-158 — Grow-only reuse of device resources; upload constants once
-Lens: allocation · Source: PPSSPP
-Principle: Creating and destroying driver objects such as textures and buffers is expensive. Keep one object, reallocate it only when the required size grows, and update its contents in place. Upload data that never changes once, at creation, instead of on every frame.
-Why it is faster: —
-Applies elsewhere: keep a `std::vector` across iterations instead of reconstructing it; reuse a WebGL buffer with `bufferSubData`; pool DB connections.
-Watch out: —
-Seen in PPSSPP: GLES hardware tessellation created and deleted three float textures for every draw, about 1000 per frame in Pursuit Force. It now keeps `prevSize/prevSizeWU/prevSizeWV` and calls `TextureImage` only when a texture needs to grow, then `TextureSubImage` for the data. `PresentationCommon` now uploads its constant quad indices when the buffer is created, not every frame. 03b9492f08 2018-07 “[spline/bezier]Sharing textures to avoid heavily textures creation/deletion in one frame.” · a63706925f 2020-05 “Very minor optimization in PresentationCommon (don't upload the indices every frame).”
 
 ### ppsspp-159 — Check an atomic flag before taking a lock
 Lens: concurrency · Source: PPSSPP · Also: Embree

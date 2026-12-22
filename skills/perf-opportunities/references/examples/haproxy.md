@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (139 cards)
+# Before/after examples for haproxy cards (141 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -3218,6 +3218,30 @@ function set_variable(usage, limit, size):
 // a limit set at run time needs a recount first; free the same way: only when a limit is set
 ```
 
+## haproxy-136 — Bind work and resources to an owner thread instead of sharing them
+
+### Generic form
+Before:
+```text
+function schedule(shared, task):         // whoever is free runs it
+    lock(shared)
+    append(shared.ready, task)
+    unlock(shared)
+    wake_any(shared)
+```
+After:
+```text
+function schedule(shared, task):         // task.owner: chosen when the task was made, in turn
+    w = shared.workers[task.owner]
+    if w == current_worker():
+        append(w.ready, task)            // its own list, no lock
+    else:
+        w.inbox.push(task)
+        wake(w)
+// timed for lists that 8 threads fill: 84 to 124x faster than one list with a lock
+// an owner can get too much: compare the loads now and then and give tasks away
+```
+
 ## haproxy-137 — Handle rare global synchronisation with a quiescent-state rendezvous, briefly
 
 ### Generic form
@@ -3576,6 +3600,39 @@ function send_chunks(c, chunks):
         send(c, chunks[i], flags)        // the last one pushes everything out
 // simulated, 10 chunks of 200-3,000 bytes: 1.4x fewer packets and no extra calls
 // only if the next chunk is ready now; every layer in between has to pass the flag on
+```
+
+## haproxy-158 — Send optimistically instead of waiting for the peer, and piggyback setup on real traffic
+
+### Generic form
+Before:
+```text
+function connect(peer, requests):
+    peer.send(["preface", "settings"])
+    peer.receive()                       // a round trip, only to learn the limits of the peer
+    peer.send(requests)
+    return peer.receive()
+```
+After:
+```text
+function connect(peer, requests):        // the protocol gives defaults that hold until the settings arrive
+    first = []
+    for r in requests:
+        if not r.needs_settings and length(first) < DEFAULT_STREAMS:
+            append(first, r)
+    peer.send(["preface", "settings"])
+    peer.send(first)                     // in the same flight
+    answers = peer.receive()
+    rest = []
+    for r in requests:
+        if not (r in first):
+            append(rest, r)
+    if length(rest) > 0:
+        peer.send(rest)
+        append_all(answers, peer.receive())
+    return answers
+DEFAULT_STREAMS = 100
+// counted: 1 instead of 2 round trips until the first answer
 ```
 
 ## haproxy-160 — Keep about one bandwidth-delay product in flight on the send side

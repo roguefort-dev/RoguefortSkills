@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (178 cards)
+# Before/after examples for dolphin cards (188 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -1455,6 +1455,30 @@ function emit_mul(out, d, a, k):
 // other positions in the code cost more; one multiplication takes only 3 cycles
 ```
 
+## dolphin-114 — Use wider operations: to absorb edge cases, and to merge narrow stores
+
+### Generic form
+Before:
+```text
+function emit_shift_right(e, d, s, count):    // the guest's count has 6 bits: 32 and more give 0
+    done = e.new_label()
+    zero = e.new_label()
+    e.test(count, 32)
+    e.jump_if_not_zero(zero)
+    e.shift_right32(d, s, count)         // the host uses only the low 5 bits of the count
+    e.jump(done)
+    e.place(zero)
+    e.set(d, 0)
+    e.place(done)
+```
+After:
+```text
+function emit_shift_right(e, d, s, count):
+    e.zero_extend(d, s)                  // upper half 0; d must not be the register of the count
+    e.shift_right64(d, d, count)         // the host uses 6 bits here, so 32..63 give 0 by themselves
+// timed: 1.1 to 1.9x faster with random counts 0..63, 0.92 to 1.1x when all are below 32
+```
+
 ## dolphin-115 — Invalidate the smallest region, and only for writes that can matter
 
 ### Generic form
@@ -1723,6 +1747,65 @@ function fill(g, data):                  // g.buffers: 3 of them; g.next starts 
 // one frame more memory for each buffer; many small pieces: one ring (duckstation-007)
 ```
 
+## dolphin-132 — Keep JIT tables within reach of short addressing
+
+### Generic form
+Before:
+```text
+function make_tables(memory, code, size):
+    return memory.allocate(size)         // anywhere: each use loads a 64-bit address first
+function emit_load(e, d, table, index):
+    e.set64(SCRATCH, table)
+    e.load(d, SCRATCH, index, 0)
+SCRATCH = 15
+```
+After:
+```text
+function make_tables(memory, code, size):
+    return memory.allocate_near(code, size)      // or below 2 GB, or inside the code area
+function emit_load(e, d, table, index):
+    if table >= -(2 ** 31) and table < 2 ** 31:
+        e.load(d, none, index, table)    // the address is part of the instruction
+    else:
+        e.set64(SCRATCH, table)
+        e.load(d, SCRATCH, index, 0)
+SCRATCH = 15
+// timed: 0.99 to 1.1x with up to 500 blocks, 0.96 to 1.4x with 8,000 (mostly 1.1 to 1.2x),
+// where the shorter code fits the caches better
+// an address relative to the code gave 0.81 to 1.1x, but frees the register as well
+```
+
+## dolphin-133 — Move a self-contained job onto its own thread
+
+### Generic form
+Before:
+```text
+function on_command_list(audio, list):
+    mix(audio, list)                     // the processor thread waits for the whole mix
+    audio.interrupts += 1
+```
+After:
+```text
+function on_command_list(audio, list):
+    lock(audio)
+    append(audio.todo, copy_of(list))
+    unlock(audio)
+    signal(audio)
+function worker(audio):                  // one thread: lists keep their order
+    repeat:
+        lock(audio)
+        while length(audio.todo) == 0 and not audio.stop:
+            wait(audio)                  // gives the lock back while it waits
+        if length(audio.todo) == 0:
+            unlock(audio)
+            return
+        list = take_first(audio.todo)
+        unlock(audio)
+        mix(audio, list)
+        audio.interrupts += 1            // reported when the work is really done
+// timed for jobs of 20 us in frames of 2.5 us: the frame of the caller is 9.8 to 11x shorter
+```
+
 ## dolphin-134 — Switch a pipeline to float so library SIMD paths turn on
 
 ### Generic form
@@ -1925,6 +2008,32 @@ for i in 0..n:
     r = work(r)
 // chain of 4 multiplies: 1.8x in one run, 1.0x in another. Integer-to-float conversion plus square root: 1.0x
 // a CPU or compiler can break the dependency already (some compilers zero the register first): measure it
+```
+
+## dolphin-156 — Track value properties so you can skip normalization
+
+### Generic form
+Before:
+```text
+function emit_multiply(e, d, a, b):
+    e.round_to_25_bits(1, b)             // what the real unit does with the second factor
+    e.multiply(d, a, 1)
+function emit_load_single(e, d, at):
+    e.load_single(d, at)
+```
+After:
+```text
+function emit_multiply(e, facts, d, a, b):       // facts.single: registers known to hold a rounded value
+    if facts.single[b]:
+        e.multiply(d, a, b)              // 24 bits already: rounding to 25 changes nothing
+    else:
+        e.round_to_25_bits(1, b)
+        e.multiply(d, a, 1)
+    facts.single[d] = false
+function emit_load_single(e, facts, d, at):
+    e.load_single(d, at)
+    facts.single[d] = true               // all facts are false at the start of a block
+// counted: one instead of two instructions if the factor was loaded as a single
 ```
 
 ## dolphin-157 — Speculate on observed state, guard it, recompile on failure
@@ -2585,6 +2694,24 @@ After:
 #define MAX16(a,b) _max(a,b)
 ```
 
+## dolphin-193 — Fall through to adjacent code instead of jumping to it
+
+### Generic form
+Before:
+```text
+function link(code, at, target):         // at: a jump of 5 bytes at the end of a block
+    write_jump(code, at, target)
+```
+After:
+```text
+function link(code, at, target):
+    if target == at + 5:                 // the next block starts right behind
+        write_nop5(code, at)             // one operation of 5 bytes; can become a jump again later
+    else:
+        write_jump(code, at, target)
+// timed with 8 small blocks in a row: 2.7 to 5.0x faster; leaving the jump out gives the same (2.7 to 4.9x)
+```
+
 ## dolphin-195 — Keep a frequently re-read flag in a host flag register
 
 ### Generic form
@@ -2676,6 +2803,33 @@ function emit_constant(r, v):
         emit("move 64", r, v, 10)
 // counted, constants as they occur in code (half are small, some addresses): 6.4 instead of 10.0 bytes;
 // from a register that already has a value close by (ppsspp-054): 6.5; both together: 5.1
+```
+
+## dolphin-202 — Use bitfield and combined-logic instructions
+
+### Generic form
+Before:
+```text
+function emit_and_not(e, d, a, b):       // a & ~b
+    e.copy(SCRATCH, b)
+    e.invert(SCRATCH)
+    e.copy(d, a)
+    e.bit_and(d, SCRATCH)
+SCRATCH = 15
+```
+After:
+```text
+function emit_and_not(e, d, a, b):
+    if e.has_and_not:                    // asked once at start-up, BMI1 on x86
+        e.and_not(d, a, b)
+    else:
+        e.copy(SCRATCH, b)
+        e.invert(SCRATCH)
+        e.copy(d, a)
+        e.bit_and(d, SCRATCH)
+SCRATCH = 15
+// timed: 1.3 to 1.6x faster with andn; spreading 4 fields with pdep 2.1 to 2.3x over shifts and masks
+// pdep is very slow on AMD processors before Zen 3 (known, not measured here)
 ```
 
 ## dolphin-203 — Hardware CRC32 as a fast hash, with independent lanes
@@ -3250,6 +3404,33 @@ draw<Op>(dst, src, n, op: Op):               // the callable's own type is the p
     for i in 0..n: dst[i] = op(src[i])       // direct and inlinable
 ```
 
+## dolphin-251 — Use non-destructive three-operand SIMD forms to drop register copies
+
+### Generic form
+Before:
+```text
+function emit_mul(e, d, a, b):           // a and b stay in use; the two-operand form overwrites its first
+    if d == b:
+        e.mul(d, a)
+    else:
+        if d != a:
+            e.copy(d, a)
+        e.mul(d, b)
+```
+After:
+```text
+function emit_mul(e, d, a, b):
+    if e.has_three_operands:             // AVX
+        e.mul3(d, a, b)
+    else if d == b:
+        e.mul(d, a)
+    else:
+        if d != a:
+            e.copy(d, a)
+        e.mul(d, b)
+// timed: 1.0 to 1.4x faster where every operation needed a copy before
+```
+
 ## dolphin-253 — Read settings once when they change, not on every hot-path call
 
 ### Generic form
@@ -3325,6 +3506,23 @@ for i in 0..len(ops):
     reg[d] = r
 // 1.8-1.9x with one reader in 25 operations
 // an operation that sets only some flags needs one wanted bit per flag; so does an exit in mid-block
+```
+
+## dolphin-258 — Use the target's fused operand forms and break false dependencies
+
+### Generic form
+Before:
+```text
+function emit_to_double(e, d, s):
+    e.convert_low(d, s)                  // writes only the low half: waits for the old value of d
+```
+After:
+```text
+function emit_to_double(e, d, s):
+    e.clear(d)                           // known to the processor as independent of the old value
+    e.convert_low(d, s)
+// timed: 3.7 to 3.8x faster when d was written by a full vector operation before
+// 0.96 to 1.1x otherwise; the upper half is 0 now, keep the first form if it must survive
 ```
 
 ## dolphin-260 — Write straight into the output buffer, and skip buffers for data you'll reuse
@@ -3828,6 +4026,40 @@ function settle(ops):
 // should_swap must depend only on the two neighbours and must never undo a swap
 ```
 
+## dolphin-290 — Put only genuinely rare paths in the cold section
+
+### Generic form
+Before:
+```text
+function emit_check(e, reg, slow):       // slow: {size, often, emit}
+    far = e.far.new_label()
+    back = e.new_label()
+    e.jump_if_set(reg, far)
+    e.place(back)
+    e.far.place(far)
+    slow.emit(e.far)
+    e.far.jump(back)
+```
+After:
+```text
+function emit_check(e, reg, slow):
+    if slow.size > 3 and not slow.often:
+        far = e.far.new_label()
+        back = e.new_label()
+        e.jump_if_set(reg, far)
+        e.place(back)
+        e.far.place(far)
+        slow.emit(e.far)
+        e.far.jump(back)
+    else:                                // short or common: stay here and jump over it
+        over = e.new_label()
+        e.jump_if_clear(reg, over)
+        slow.emit(e)
+        e.place(over)
+// timed for 3 instructions: 0.99 to 1.7x if never needed, 1.1 to 3.9x at 10%, 1.5 to 8.2x at 50%,
+// 2.3 to 18x at 90%; long and rare paths were not timed
+```
+
 ## dolphin-294 — Encode small constants in the instruction instead of materialising them
 
 ### Generic form
@@ -4186,6 +4418,32 @@ while remaining >= 64:
     process(input[pos .. pos + 64])     # in place, no copy
     pos += 64
 copy the tail into block; fill = tail length
+```
+
+## dolphin-316 — Reuse values already in registers instead of rematerialising or allocating temporaries
+
+### Generic form
+Before:
+```text
+function emit_reverse_subtract(e, d, a, constant):       // d = constant - a
+    t = e.temp()
+    e.set(t, constant)
+    e.subtract(t, t, a)
+    e.copy(d, t)
+    e.free(t)
+```
+After:
+```text
+function emit_reverse_subtract(e, d, a, constant):
+    if d != a:
+        e.set(d, constant)               // the target itself is the scratch register
+        e.subtract(d, d, a)
+        return
+    t = e.temp()
+    e.set(t, constant)
+    e.subtract(d, t, a)
+    e.free(t)
+// counted: 2 instead of 3 instructions, and a temporary register only if d is a
 ```
 
 ## dolphin-318 — Build off-lock, then swap under the lock

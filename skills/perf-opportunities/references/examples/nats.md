@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (100 cards)
+# Before/after examples for nats cards (105 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -472,6 +472,30 @@ function read_all(asks):
     return sum
 // 1,000 reads in 64 blocks, a load unpacks 4 KB: 4.0-6.4x
 // when a visit costs only an uncontended lock, the sort is dearer: 0.53-0.55x
+```
+
+## nats-042 — Multiplex many tiny entities into one container to amortize fixed overhead
+
+### Generic form
+Before:
+```text
+function put(disk, id, value):
+    disk.write_file("session-" + id, value)
+function find(disk, id):
+    return disk.read_file("session-" + id)
+```
+After:
+```text
+function put(disk, id, value):           // disk.index: map, empty at the start; rebuilt from the log at start-up
+    set(disk.index, id, disk.log_size())
+    disk.append_record(id, value)
+function find(disk, id):
+    at = get(disk.index, id)
+    if at == none:
+        return none
+    return disk.read_record(at)
+// timed for 300 records of 100 bytes, written, read and removed: 56 to 156x faster than a file for each
+// old values stay in the log until it is rewritten
 ```
 
 ## nats-046 — Encode monotonic integers as varint deltas from a base, at the precision needed
@@ -1481,6 +1505,37 @@ function worker(server):
 // WORKERS: number of cores, more if the requests block; lock the queue as usual
 ```
 
+## nats-109 — Funnel contended work into one worker; split only genuinely independent stages
+
+### Generic form
+Before:
+```text
+function source_loop(source, log):       // one thread for each source
+    repeat:
+        x = source.next()                // waits
+        if x == none:
+            return
+        lock(log)                        // all of them meet here
+        log.append(x)
+        unlock(log)
+```
+After:
+```text
+function log_loop(sources, log, signal): // one thread; the sources only fill their lists
+    repeat:
+        open = 0
+        for s in sources:
+            for x in s.take_all():
+                log.append(x)
+            if not s.closed or s.has_items():
+                open += 1
+        if open == 0:
+            return
+        wait_for(signal)                 // set by a source after it added items or closed
+// timed with 8 sources: 5.5 to 8.4x faster; through a channel, item by item, 3.4 to 4.7x
+// one slow append delays all sources: only right if they share the log anyway
+```
+
 ## nats-110 — Run small work inline; hand off past a size, count or time budget
 
 ### Generic form
@@ -1656,6 +1711,28 @@ function unsubscribe(key):                   // only after a matching subscribe
     else: users.set(key, n)
 // 20,000 changes on 50 keys: 1,489 messages instead of 20,000; 9-11x less time to format them
 // count and send under the same lock, or "+" and "-" can overtake each other. Send all keys on a new link
+```
+
+## nats-123 — Scope interest propagation to the peers that can actually use it
+
+### Generic form
+Before:
+```text
+function on_subscribe(hub, from, subject):
+    for c in hub.clients:                // everybody, to find the few leaves
+        if c.is_leaf and c != from:
+            c.send(subject)
+```
+After:
+```text
+function on_subscribe(hub, from, subject):
+    if subject.is_local:                 // internal wiring: nobody else can use it
+        return
+    for c in hub.leaves:                 // a list of its own, kept when leaves come and go
+        if c != from and not (from.is_isolated and c.is_isolated):
+            c.send(subject)
+// counted for 1,000 clients and 20 isolated leaves: 20 instead of 1,000 entries visited, no message instead of 19
+// isolated leaves no longer reach each other: the operator must choose that
 ```
 
 ## nats-124 — Bound in-flight bytes for catch-up and snapshot transfer, per stream and server-wide
@@ -2139,6 +2216,31 @@ function on_link_up(f):                  // the event says that a try is worth i
 // a link that comes and goes all the time: do not reset f.wait more than once a minute
 ```
 
+## nats-146 — Converge state to break catch-up livelocks
+
+### Generic form
+Before:
+```text
+function on_append(node, m):             // from the leader: index and term of the entry before
+    if m.index == node.index and m.term == node.term:
+        accept(node, m)
+    else:
+        node.ask_for_catch_up()          // the log is complete, only the terms differ: asks for ever
+```
+After:
+```text
+function on_append(node, m):
+    if m.index == node.index and m.term != node.term:
+        if node.log_term(m.index) == m.term:     // the log agrees with the leader, our field was stale
+            node.term = m.term
+    if m.index == node.index and m.term == node.term:
+        accept(node, m)
+    else:
+        node.ask_for_catch_up()
+// simulated: accepted at once instead of a request for every message
+// never take over a term that the log does not confirm
+```
+
 ## nats-149 — Per-segment locks and no lock held across disk I/O
 
 ### Generic form
@@ -2401,6 +2503,33 @@ function writer(c):                      // one thread per connection
     unlock(c.mutex)
 // simulated with 3 busy senders: 2.8x fewer system calls, and none of them under the lock
 // limit the bytes in c.out, or a slow reader fills the memory
+```
+
+## nats-172 — Inline flushing of other connections: budgeted, then abandoned
+
+### Generic form
+Before:
+```text
+function deliver(sender, receivers, message):
+    for r in receivers:
+        r.queue(message)
+        r.flush()                        // blocks while the receiver's socket is full
+```
+After:
+```text
+function deliver(sender, receivers, message):
+    budget = 500                         // microseconds, for all receivers together
+    for r in receivers:
+        r.queue(message)
+        if budget > 0 and not r.is_slow:
+            budget -= r.flush_within(budget)     // returns the time used; what is left stays queued
+            if r.has_queued():
+                r.is_slow = true         // cleared by its own writer when the queue is empty
+                r.wake_writer()
+        else:
+            r.wake_writer()
+// simulated with one of 10 receivers blocked for 10 ms: the sender loses 0.5 ms once instead of 10 ms each time
+// NATS gave up flushing for others in the end: waking the writer always is simpler
 ```
 
 ## nats-173 — Bound per-connection pending bytes and write time

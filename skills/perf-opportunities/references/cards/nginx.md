@@ -1,4 +1,4 @@
-# nginx — technique cards (127)
+# nginx — technique cards (125)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### nginx-NNN " nginx.md
 
@@ -977,22 +977,6 @@ Why it is faster: A lock-free atomic increment gives unique numbers across worke
 Applies elsewhere: Native / systems: ID generation across forked workers, and ring-buffer slot claiming with `fetch_add`. • Data / databases: shard-local sequences plus random jitter for object-store key prefixes, avoiding hot partitions. • Web / backend: upload staging names in shared directories across processes.
 Watch out: predictable temp names in world-writable directories are a security risk. Always use `O_EXCL` and private directories.
 Seen in nginx: 3a5893593 2009-08-21 `ngx_next_temp_number()` became `ngx_atomic_fetch_add(ngx_temp_number, add)` with `add = collision ? ngx_random_number : 1`. The counter sits in its own cache line of the shared segment, and `ngx_random_number = (msec << 16) + pid`.
-
-### nginx-146 — Profile production-like workloads, and record the measurement next to the code
-Lens: observability · Source: nginx
-Principle: Make profiling a built-in, routine capability. Optimize what the profile shows, report the measured gain in the change, and leave the numbers (packet traces, clock counts, struct sizes) in comments next to hand-tuned code so later maintainers can re-validate them.
-Why it is faster: A built-in profiler hook removes the friction of profiling real workers. Cited numbers turn a micro-optimization from folklore into a testable claim. When hardware changes (cache sizes, page sizes), the recorded assumption shows exactly what needs re-checking.
-Applies elsewhere: Web / backend: pprof endpoints in Go services, continuous profiling (Parca, Pyroscope), and DevTools profiles before JS micro-optimizations. • Data / databases: require `perf` output or EXPLAIN ANALYZE in performance PRs. • Embedded: cycle counts (DWT CYCCNT) recorded in comments and decision records for hand-tuned ISRs.
-Watch out: profilers have overhead and sampling bias. Numbers in comments go stale, so date them and name the hardware.
-Seen in nginx: f107910a9 2003-10-23 The gzip preallocation comment records measured zlib allocation sizes (deflate_state is 5816 bytes on i386, 5920 on amd64), which justify the single-block allocator. • 5569faa5e 2006-10-19 The CRC32 split records that "ngx_crc32_short() of 16 byte message takes half as much CPU clocks than ngx_crc32_long()". The FreeBSD sendfile comment records the packet trace (11 full 1460-byte packets plus a 324-byte one) behind TCP_NOPUSH. • 430db103f 2008-03-16 charset recode 25% faster: "google-perftools reported that CPU usage of charset body filter has decreased from 7.5% to 5.5%". • 85dd8fc5b 2008-03-18 `ngx_google_perftools_module`: a compile-time-optional module that starts the sampling profiler in every worker.
-
-### nginx-147 — Derive defaults from production data and arithmetic, not guesses
-Lens: observability · Source: nginx · Also: curl
-Principle: Defaults are what most deployments run. Set them from real traffic percentiles, from bandwidth-delay arithmetic, from observed allocation counts and from actual hardware needs, and write the reasoning into the change.
-Why it is faster: A default of 100 keepalive requests forced reconnects (handshakes and client failures) on pages with more resources than that. A pool size that is slightly too small causes two allocations per connection. An oversized kernel reservation multiplied across workers hits system limits. Getting the default right fixes every deployment that never tunes it.
-Applies elsewhere: Web / backend: timeouts and pool sizes from p99 latency and request counts, not round numbers. • Data / databases: batch sizes and `work_mem`-style defaults computed from typical row sizes and memory budgets. • Embedded: buffer sizes from measured peak burst lengths plus margin.
-Watch out: traffic shifts (HTTP/2, larger pages, faster links), so re-derive defaults periodically.
-Seen in nginx: c8df23cb2 2011-09-20 `worker_aio_requests` defaults to 32 ("32 AIO requests are enough for modern disks") instead of 1024, which exhausted `aio-max-nr` at 64 workers. • a89548a4e 2015-11-30 `connection_pool_size` raised from 256 to 512 on 64-bit, because 256 "results in two allocations on each accepted connection". • eb52de831 2021-04-08 `keepalive_requests` default raised from 100 to 1000, citing HTTP Archive data (covers "99.98% of the pages") and browser GOAWAY behaviour. • 5636e7f7b 2021-10-29 `sendfile_max_chunk` default 2m, with the latency arithmetic for 100 Mbps, 1 Gbps and 10 Gbps in the message. • Also seen in curl (curl-162): 1d8f54823e 2026-08-17 Happy Eyeballs resolution delay cut from 50 ms to 25 ms based on Mozilla telemetry (P99 A/AAAA difference of 21 ms). • c8df3defd9 2026-08-20 Option-string set capacity chosen by measuring the test suite: 4 slots covered 91% of tests without allocating, 8 covered 99%. 2f1dda9691 (2026-08-21) raised it to 8 after 4 was exhausted on simple command lines. • d013a19fe2 2026-08-27 Multi transfer table: initial size 512→128 and 50% growth within [128, 2048], so 100 transfers run without regrowth. • db8866fad9 2020-05-11 Protocol handler table reordered by survey popularity (HTTPS, HTTP, FTP, …). The author notes the gain isn't measurable, but the least likely matches now come last.
 
 ### nginx-148 — Expose the right per-request and per-resource metrics as cheap, loggable values
 Lens: observability · Source: nginx

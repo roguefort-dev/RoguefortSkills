@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (73 cards)
+# Before/after examples for flycast cards (80 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -561,6 +561,26 @@ function install(name, version):
     write_program(data)
 ```
 
+## flycast-040 — Pass settings through a direct call, not a file round-trip
+
+### Generic form
+Before:
+```text
+function apply(ui, engine):
+    text = ""
+    for name, value in ui.settings:
+        text = text + name + "=" + value + "\n"
+    write_file("settings", text)
+    engine.reload()                      // reads and parses it
+```
+After:
+```text
+function apply(ui, engine):
+    for name, value in ui.settings:
+        engine.set(name, value)          // write the file once, when the program ends
+// timed for 20 settings on Windows: under 0.1 us instead of 0.5 to 2.6 ms
+```
+
 ## flycast-041 — Send input across the boundary when it changes, not every frame
 
 ### Generic form
@@ -662,6 +682,58 @@ function block_code(m, b):               // at the start of each block; blocks j
     jump_to(b.next)
 // counted, 1 event in 40 blocks: 0 returns to the outer loop instead of 4,000
 // the event is served before the block that crosses the line, not after it: differs by design
+```
+
+## flycast-059 — Don't discard derived caches on unrelated invalidation signals
+
+### Generic form
+Before:
+```text
+function on_control_write(cpu, value):
+    if (value & CLEAR_CACHE) != 0:
+        cpu.code_cache.clear()           // some programs send this all the time
+CLEAR_CACHE = 2048
+function on_code_write(cpu, page):
+    cpu.memory_changed[page] = true
+```
+After:
+```text
+function on_control_write(cpu, value):
+    return                               // says nothing about the code itself
+function on_code_write(cpu, page):       // the pages with translated code are protected or checked
+    cpu.memory_changed[page] = true
+    cpu.code_cache.drop_page(page)
+// counted: with a clear in every frame and no changed code nothing is translated again
+// only right if every way to change code is noticed, DMA too
+```
+
+## flycast-061 — Use immediate operands and set up a stack frame only when needed
+
+### Generic form
+Before:
+```text
+function emit_add(e, d, a, b):           // b: a register or a constant
+    if b.is_constant:
+        e.set(SCRATCH, b.value)
+        e.add(d, a, SCRATCH)
+    else:
+        e.add(d, a, b.reg)
+SCRATCH = 15
+```
+After:
+```text
+function emit_add(e, d, a, b):
+    if not b.is_constant:
+        e.add(d, a, b.reg)
+    else if b.value >= MIN and b.value <= MAX:
+        e.add_constant(d, a, b.value)    // the constant is part of the instruction
+    else:
+        e.set(SCRATCH, b.value)
+        e.add(d, a, SCRATCH)
+SCRATCH = 15
+MIN = -2048                              // what the target can encode
+MAX = 2047
+// timed on x86-64 with 4 constants in a row: 1.2 to 1.4x faster, and SCRATCH stays free
 ```
 
 ## flycast-063 — Compile small fixed programs into straight-line native code
@@ -1656,6 +1728,28 @@ function read(f, addr):                      // the size is a multiple of the 16
 // loses when all of it is touched (0.5-0.56x with 2,000 reads); then load eagerly or in the background
 ```
 
+## flycast-189 — Keep block-entry checks out of the common mode
+
+### Generic form
+Before:
+```text
+function emit_entry(e, block):
+    e.check_unit_enabled()               // needed only if the block uses the floating-point unit
+    e.check_address(block)
+    e.check_code(block)
+```
+After:
+```text
+function emit_entry(e, mode, block):
+    e.check_code(block)
+    if mode.has_mmu:                     // without it addresses are what they seem
+        e.check_address(block)           // the usual reason to leave comes first
+        if block.uses_floats:
+            e.check_unit_enabled()
+// counted: 1 instead of 3 checks at each entry without address translation
+// without translation the program is trusted to have the unit enabled
+```
+
 ## flycast-190 — Turn on the expensive mode only when the guest actually needs it
 
 ### Generic form
@@ -1709,6 +1803,49 @@ function history():
     return out
 // 3.7x per message and no malloc, so it also works while a crash in malloc is logged
 // differs: longer lines are cut at 128 bytes
+```
+
+## flycast-194 — Point existing file code at a memory stream
+
+### Generic form
+Before:
+```text
+function quick_save(machine):
+    f = open_file("quick.state")
+    write_state(machine, f)
+    f.close()
+```
+After:
+```text
+function quick_save(machine, slot):      // slot: a buffer that stays allocated
+    f = memory_file(slot)                // fmemopen or a stream class: write_state does not notice
+    write_state(machine, f)
+    f.close()
+// timed for 8 MB: 27 to 113x faster than a file that is not even flushed
+// gone when the program ends
+```
+
+## flycast-197 — Unprotect only the bytes you patch
+
+### Generic form
+Before:
+```text
+function patch(memory, area, at, bytes):
+    memory.allow_write(area.start, area.size)
+    memory.write(at, bytes)
+    memory.forbid_write(area.start, area.size)
+```
+After:
+```text
+function patch(memory, area, at, bytes):
+    first = at - at % PAGE               // the bytes may reach into the next page
+    size = at + length(bytes) - first    // the system rounds up to whole pages
+    memory.allow_write(first, size)
+    memory.write(at, bytes)
+    memory.forbid_write(first, size)
+PAGE = 4096
+// timed on Windows: 4.5 to 5.4x faster with 1 MB of code, 45 to 64x with 16 MB, 425 to 501x with 128 MB
+// other threads must not run the page meanwhile, unless it stays executable
 ```
 
 ## flycast-198 — Bound the producer–consumer queue and drop stale frames
@@ -1802,6 +1939,31 @@ parse<UV, COLOR, POS>(src, vertices):    // one copy per format
         read POS ...
 // once per batch
 PARSERS[format.uv][format.color][format.pos](src, vertices)
+```
+
+## flycast-221 — Recompile a small program only when it changes, and skip it when empty
+
+### Generic form
+Before:
+```text
+function step(dsp):
+    code = compile(dsp.program)
+    code(dsp)
+```
+After:
+```text
+function step(dsp):                      // dirty starts true
+    if dsp.dirty:
+        dsp.dirty = false
+        dsp.stopped = is_all_zero(dsp.program)
+        if not dsp.stopped:
+            dsp.code = compile(dsp.program)
+    if not dsp.stopped:                  // an empty program changes nothing
+        dsp.code(dsp)
+function write_program(dsp, at, x):
+    dsp.program[at] = x
+    dsp.dirty = true
+// counted: one compilation for each change instead of one for each step
 ```
 
 ## flycast-222 — Size the entry table to the maximum guest RAM and mask once

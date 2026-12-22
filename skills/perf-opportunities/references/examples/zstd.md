@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (107 cards)
+# Before/after examples for zstd cards (108 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -2571,6 +2571,40 @@ function cuts(data):                         // MASK: 2^k - 1, for a mean distan
     return out
 // counted after inserting 1 byte in 200,000: 99.7% of the jobs unchanged instead of 0.3%
 // costs 1.1-1.3 ns per byte, and jobs of unequal size balance worse
+```
+
+## zstd-142 — Run independent parameter trials on a pool, and prune the grid to the ranges that win
+
+### Generic form
+Before:
+```text
+function best_setting(data):
+    best = none
+    for k in 16..2048 step 16:
+        for d in [6, 8, 10, 12, 14, 16]:
+            r = trial(data, k, d)
+            if best == none or r.size < best.size:
+                best = r
+    return best
+```
+After:
+```text
+function best_setting(pool, data):
+    trials = []
+    for k in 48..2048 step 16:           // ranges that never won on real data are left out
+        for d in [6, 8]:
+            append(trials, [k, d])
+    best = {r: none, at: 0}
+    pool.each(pool.size, length(trials), i => attempt(data, trials[i], i, best))
+    return best.r
+function attempt(data, t, i, best):
+    r = trial(data, t[0], t[1])          // each trial needs memory of its own
+    lock(best)
+    if best.r == none or r.size < best.r.size or (r.size == best.r.size and i < best.at):
+        best.r, best.at = r, i           // equal sizes: the first one, whatever order the threads have
+    unlock(best)
+// timed: 4.3 to 6.6x faster on 8 threads, 8 to 14x if half of the trials are left out as well
+// a pruned range can hide the best setting for unusual data: keep a switch for the full search
 ```
 
 ## zstd-143 — Benchmark the exact scenario, phase by phase, with timing that fits its scale

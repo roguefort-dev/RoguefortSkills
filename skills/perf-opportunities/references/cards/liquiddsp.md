@@ -1,4 +1,4 @@
-# liquid-dsp — technique cards (53)
+# liquid-dsp — technique cards (52)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### liquiddsp-NNN " liquiddsp.md
 
@@ -345,14 +345,6 @@ Why it is faster: Off-by-default options and hard-coded macros mean most users n
 Applies elsewhere: Native / systems: CMake check_c_source_compiles for intrinsics • ML / numerics: build scripts enabling AVX2 or NEON kernels • Data / databases: optional SIMD acceleration in compression libraries
 Watch out: A compile test proves the compiler supports the ISA, not that the runtime CPU does; pair it with runtime detection for distributed binaries.
 Seen in liquid-dsp: 538d1d66f 2012-01-26 `configure.ac` adds `AC_CHECK_HEADERS(mmintrin.h xmmintrin.h emmintrin.h pmmintrin.h ...)`, and `src/dotprod/src/dotprod_rrrf.mmx.c` replaces `#define SSE3 0` / `#if SSE3` with `#if HAVE_PMMINTRIN_H`; commit notes "BUG: dotprod_cccf fails tests if SSE3 unavailable". No measurement given. • e0edc4a8a 2025-01-09 In `CMakeLists.txt` the NEON source selection changed from the manual `if (NEON)` option to `if (C_NEON_FOUND)`, the result of the compile check in the SIMD find module; no measurement given. • 9239ef7d8 2025-01-12 Added an `ALTIVEC_CODE` test using `vec_madd` and `CHECK_SIMD(C "ALTIVEC" " ;-fno-common -faltivec;/arch:altivec")` to `cmake/FindSIMD.cmake`, and `CMakeLists.txt` switched `elseif (ALTIVEC)` to `elseif (C_ALTIVEC_FOUND)` for the `dotprod_*.av.c` sources; the commit notes the test may not be correct; no measurement given. • 6adda17e5 2025-01-12 `cmake/FindSIMD.cmake` gained an `SSE4_CODE` test (`_mm_loadu_ps`, `_mm_mul_ps`) checked with `-msse4.2`; `CMakeLists.txt` changed `elseif (SSE)` to `elseif (C_SSE4_FOUND)` and added `target_compile_options(dotprod PUBLIC -msse4.2)`; the SSE source files now include `<immintrin.h>` unconditionally instead of `HAVE_SSE*` guarded headers; no measurement given. • Also seen in speexdsp (speexdsp-061): 156702b1a2 2008-04-26 Contributed test that links a small SSE function to "detect when SSE can be safely used with the selected arch". Until then SSE had to be enabled by hand. • 46b1545c71 2011-09-01 The same kind of test for ARM NEON; asking for it explicitly also adds the needed compiler flags.
-
-### liquiddsp-055 — Enable instruction sets per source file when dispatching at runtime
-Lens: compiler-build · Source: liquid-dsp
-Principle: When a binary contains kernels for several ISAs selected at runtime, enable each extension only in the file that implements it, using a target pragma or attribute, instead of adding every ISA flag to the whole library.
-Why it is faster: Library-wide flags let the compiler auto-vectorize ordinary code with the widest ISA, which crashes on CPUs lacking it and defeats runtime dispatch; in one case AVX code was built with AVX-512 enabled and crashed under valgrind.
-Applies elsewhere: Native / systems: __attribute__((target("avx2"))) on specific functions • ML / numerics: per-file ISA flags in multi-arch kernels • Data / databases: SIMD-accelerated hashing in portable builds
-Watch out: Inlined helpers from headers compile with the caller's target; mark them consistently or keep them in the per-ISA files.
-Seen in liquid-dsp: 05be016a7 2026-07-13 Removes the `target_compile_options(dotprod PUBLIC ${C_*_FLAGS})` blocks from `CMakeLists.txt` and adds `#pragma GCC target("sse")`, `("avx")` and `("avx512f,avx512dq,avx512vl,avx512bw,fma")` at the top of the respective `dotprod_*.c` SIMD files; the message notes AVX code had been compiled with AVX-512 extensions, crashing valgrind. No measurement given.
 
 ### liquiddsp-056 — Keep coefficient copies for every input alignment to allow aligned vector loads
 Lens: simd · Source: liquid-dsp

@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (88 cards)
+# Before/after examples for mesen2 cards (89 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -1579,6 +1579,31 @@ loop:
     parse(line)
     if e == end of text: stop
     p = e + 1
+```
+
+## mesen2-102 — Use the OS's native text-conversion API instead of a generic locale facet
+
+### Generic form
+Before:
+```text
+function to_wide(text, facet):
+    out = []
+    at = 0
+    while at < length(text):
+        c, at = facet.next(text, at)     // a call through a table for every letter
+        append_utf16(out, c)
+    return out
+```
+After:
+```text
+function to_wide(text, facet):
+    if length(text) == 0:
+        return []                        // the system's function reports an error for 0 bytes
+    n = system_to_wide(text, none)       // first call: only the length
+    out = zeros(n)
+    system_to_wide(text, out)
+    return out
+// timed on Windows: 5.4 to 6.0x faster for a path of 90 letters, 0.99 to 1.9x for 40 KB with many letters beyond ASCII
 ```
 
 ## mesen2-103 — Store snapshots as XOR deltas against periodic keyframes, then compress quickly

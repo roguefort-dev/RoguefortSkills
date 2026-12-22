@@ -1,4 +1,4 @@
-# Aeron — technique cards (94)
+# Aeron — technique cards (93)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### aeron-NNN " aeron.md
 
@@ -425,14 +425,6 @@ Why it is faster: With fetch-and-add reservations, the tail advances before data
 Applies elsewhere: Native / systems: MPSC tracing collectors and kernel completion rings polled from an event loop. • Embedded: Real-time audio threads must never block; read what is ready and leave the rest for the next callback. • Data / databases: Log tailers that stop at the first incomplete record and retry on the next poll.
 Watch out: A permanently dead producer leaves a claimed but uncommitted hole that blocks the reader forever; a separate timeout mechanism must detect and pad it.
 Seen in Aeron: b849fb1a6a 2014-09-27 "Changed LogScanner algorithm to be wait-free": the length spin and the volatile tail bound were replaced by `if (0 == frameLength) break;` bounded by capacity. • 0531eb73bc 2014-09-28 "Made the log reader and rebuilder interaction wait-free on the subscription side".
-
-### aeron-096 — Move work to the thread that owns the data and keep liveness work off stall-prone threads
-Lens: concurrency · Source: Aeron
-Principle: If one thread writes data another mostly reads, move the logic to the owning thread so shared state shrinks to a few published values. Put deadline-sensitive work (heartbeats, status messages, liveness clocks) on the I/O thread that has the data, not on a control thread that also does slow administration, and give each such thread its own cached clock.
-Why it is faster: Cache lines stop bouncing between cores, and cross-thread commands (queue writes and wake-ups) disappear. A cached clock or timer owned by a thread that can pause (GC, page fault, slow command) freezes time for everyone reading it, causing false timeouts; per-thread time sources decouple them. Acting inline on a state change also saves a message to another thread.
-Applies elsewhere: Web / backend: Send heartbeats from the network event loop, not from the business-logic thread pool; route socket writes through the owning loop (Netty `eventLoop().execute`). • Native / systems: Seastar-style shard-per-core, where each connection's state is touched by one core. • Embedded: Kick the watchdog from a high-priority task, not from the main loop that also does flash writes.
-Watch out: Moving work onto an I/O thread lengthens its loop; move only cheap, data-local work there and push slow operations (socket close, file I/O) the other way, as Aeron did.
-Seen in Aeron: 67a0499613 2014-10-29 "update the subscriber position on the conductor thread to minimise contention"; `37f30cb22e` (2014-10-29) publisher limit computed on the conductor; `ee36f500f5` (2014-08-05) retransmits run on the sender thread that owns the socket. • 25c48bd4e3 2015-04-06 "Move connection inactivity checking to the receiver so reduce cache traffic due to timeOfLastPacket". `2c26f15249`, `274621e869`, `072350dfca` and `8d3b60b221` (2015-04) moved SM generation, setup handling and NAK sending to the I/O threads; `01464d7088` (2015-04-03) moved completion tracking the other way, to the conductor. • 7517920103 2017-05-01 "Close NetworkPublication on state change to save messaging from the sender to the driver conductor". • eaba8ddbb9 2021-02-15 Status-message timeout tracking moved into the receiver "to help avoid liveness timeouts when the conductor stalls" (C `a5449091a2`). • 7305dd0a83 2021-02-19 Sender and receiver got their own cached nano clocks so heartbeats keep ticking while the conductor is paused (C `3e1bf5e913`; `ecf46846c2`, 2021-02-17; `66fc409c5c`, 2022-01-21, fixed call sites using the wrong thread's clock). • d9cbbac67d 2023-07-26 "Close MDS transports on the conductor not the receiver thread": the receiver only removes the socket from its poller. `fcece7a789` (2023-03-30) closes status indicators on the conductor.
 
 ### aeron-098 — Run work as duty-cycle agents that report honest work counts to a pluggable idle strategy
 Lens: concurrency · Source: Aeron

@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (81 cards)
+# Before/after examples for snes9x cards (82 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -779,6 +779,37 @@ function pace(clock):                        // clock.due starts at the first ti
     clock.due += PERIOD                      // from the plan, not from the clock
 // simulated, sleeps up to 0.2 ms late: 3,606 frames in 60 s where 3,605 are due, not 3,542
 // a source that has a clock of its own, such as a sound card, needs its own pace
+```
+
+## snes9x-081 — Bound frames in flight separately from swapchain size
+
+### Generic form
+Before:
+```text
+function make_frames(gpu, images):
+    out = []
+    for i in 0..images:                  // the driver may hand out 3 to 8 images
+        append(out, gpu.new_frame_data())
+    return out
+function begin_frame(gpu, frames, n):
+    f = frames[n % length(frames)]
+    gpu.wait_for(f.fence)
+    return f
+```
+After:
+```text
+function make_frames(gpu, images):
+    out = []
+    for i in 0..IN_FLIGHT:               // command buffers, fences and descriptors for each of them
+        append(out, gpu.new_frame_data())
+    return out
+function begin_frame(gpu, frames, n):
+    f = frames[n % IN_FLIGHT]
+    gpu.wait_for(f.fence)                // the program is never more than two frames ahead
+    return f
+IN_FLIGHT = 2
+// counted for 5 images: 2 instead of 5 sets of data, input is at most 2 instead of 5 frames old
+// what belongs to an image, such as its view, is still chosen by the image's own number
 ```
 
 ## snes9x-085 — Make pipeline barriers as narrow as possible

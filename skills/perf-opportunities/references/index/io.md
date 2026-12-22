@@ -1,4 +1,4 @@
-# Lens: io (304 techniques)
+# Lens: io (300 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -46,7 +46,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-109 | Turn many tiny readbacks into one block read plus a cache | Every synchronous read from a device (GPU, disk, remote service) pays a large fixed round-trip cost no matter how small it is.
 - dolphin-179 | Don't zero buffers you will overwrite, and reset reusable state objects | Filling a buffer with zeros right before a read overwrites it doubles the memory traffic.
 - dolphin-180 | Cache the last decoded block and decrypt in place | Sequential small reads from a block-encrypted source usually hit the same block repeatedly. (also: Flycast)
-- dolphin-181 | Prefetch assets on a background thread | Loading large assets from disk on first use stalls the frame that needs them.
 - dolphin-214 | Keep handles open and query results resident | Opening a file per read, re-parsing a header on every query, or asking a driver for a value that never changes adds syscalls, synchronization and allocation for nothing. (also: melonDS)
 - dolphin-225 | Batch small messages and send diagnostics less often | For tiny payloads, per-packet protocol overhead dominates.
 - dolphin-268 | Wait on all sources at once with one readiness call | Polling N sockets one after another, each with its own timeout, adds up their latencies, and a busy socket waits behind an idle one.
@@ -78,7 +77,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-262 | Persistent download cache with request coalescing | Put remote assets in a single local archive (index plus blob) instead of thousands of loose files.
 - duckstation-274 | Don't compress data that is already compressed | Running a general-purpose compressor over archives, images or media burns CPU for little or no size reduction.
 - envoy-130 | Ask the kernel only for events you can act on | Keep kernel read interest in step with your ability to consume. (also: libuv, curl, Cap'n Proto)
-- envoy-135 | Let the kernel spread and steer connections to workers | Give each worker its own `SO_REUSEPORT` socket so the kernel distributes accepts, and where possible steer each connection or packet in the kernel to the worker that should own it. (also: nginx, H2O)
+- envoy-135 | Let the kernel spread and steer connections to workers | Give each worker its own `SO_REUSEPORT` socket so the kernel distributes accepts, and where possible steer each connection or packet in the kernel to the worker that should own it. (also: nginx, H2O, Netty, Varnish, libuv)
 - envoy-136 | Don't make per-operation system queries whose answer nobody uses | Expensive environment queries (interface enumeration, thread ids, address lookups) should run only when a configured feature consumes the result, and stable answers should be computed once. (also: ripgrep)
 - envoy-137 | Peek once, share the bytes, and ask for only as many as needed | When several protocol sniffers inspect the start of a connection, do one non-consuming read into a shared buffer per readiness event, start with a small read size that grows only if needed, try reading…
 - envoy-138 | Use completion-based kernel interfaces to amortize submissions | With a submission/completion ring (io_uring), batch submissions made while processing completions into one submit, and use multishot operations with kernel-provided buffer rings so one request keeps… (also: uWebSockets)
@@ -100,7 +99,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-168 | Move loops to the far side of a chatty protocol | When a client drives a server one tiny command at a time (step, check, step), the round trips dominate.
 - flycast-185 | Stream in small chunks and decrypt only right before use | Filling a large buffer in one go creates a long stall on the emulated timeline and wastes work if the consumer only reads part of it.
 - flycast-194 | Point existing file code at a memory stream | When a serialiser already writes to a `FILE*`, the fastest way to keep a snapshot in RAM is to give it a memory-backed `FILE*`.
-- flycast-196 | Load previews asynchronously and cap their resolution | Thumbnails only need to be thumbnail-sized.
 - fmt-094 | Use an unsynchronised, larger buffer for output with one owner | Standard streams lock on every call and use small buffers.
 - fmt-097 | Give a stream interface your own buffer rather than a string stream | When a library insists on writing to its stream type, supply a minimal sink that appends to the buffer you already have.
 - folly-150 | Cache the writable range instead of walking to it | A writer that appends small values should hold the current position and end of the writable tail itself.
@@ -188,7 +186,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-140 | Bound queued output with water marks and stop reading when behind | Track bytes queued but not yet written; above a high water mark tell producers to pause (and stop reading input that would create more output), and resume below a lower mark. (also: H2O, libuv, HAProxy, Varnish)
 - netty-141 | Copy small payloads, pass large ones by reference | Zero-copy paths (gathering writes, zero-copy send) have fixed per-segment costs; below a size threshold, copy into one contiguous buffer and send that, and use the zero-copy path only for large payloads. (also: H2O, Varnish, Seastar, Envoy, Folly, Redis, memcached, uWebSockets)
 - netty-145 | Program the kernel timer only when the earliest deadline moves | Remember which deadline the kernel timer is armed for and re-arm it only when a new task is due sooner; prefer a wait call that takes a precise timeout so no separate timer syscall is needed. (also: Folly)
-- netty-149 | Keep the accept path lean and spread it across threads | Accept connections in a non-blocking loop, defer per-socket setup to the thread that will own the socket, and let the kernel balance new connections across several listening sockets. (also: Varnish, libuv)
 - netty-151 | Schedule submissions around completions | In a submit/complete queue model, submit immediately when a producer is blocked on queued work, and submit again right after processing completions, looping until both queues are quiet.
 - nginx-116 | Register interest once, and let batching and teardown absorb the rest | Each change of event interest is a syscall. (also: Netty, Tokio, Envoy)
 - nginx-117 | Let readiness hints decide how many reads to make | The poller often already knows how many bytes are pending, whether the peer has half-closed, or that EOF is waiting.
@@ -221,7 +218,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-192 | Size chunks to match how clients write | Choose storage chunk sizes so that common client writes cover whole chunks, with powers of two and room left for updates.
 - ppsspp-089 | Read contiguous blocks with one large request | Each read call has a fixed cost: syscall, seek, decompression setup. (also: Flycast, PostgreSQL, Dolphin)
 - ppsspp-090 | Hide slow storage behind a block cache with read-ahead | For high-latency sources (network, optical, slow flash), keep recently used fixed-size blocks in RAM and fetch the next few blocks on a background thread after each read.
-- ppsspp-091 | Don't let anonymous shared memory write through to its file | A shared memory mapping backed by a file can make the OS flush dirty pages to disk, which wastes I/O when the file is only a vehicle for the mapping.
 - ppsspp-115 | Track which copy is current to skip redundant transfers | When data lives in two places (GPU and CPU, cache and origin), keep a flag or timestamp saying which side holds the newest version.
 - ppsspp-142 | Back off polling of absent devices | Polling an empty slot every frame wastes CPU on calls that are slow precisely because nothing answers.
 - ppsspp-149 | Cache recipes, not outputs, and warm the cache in the background | When outputs are expensive to build and large to store, persist the small keys that describe how to build them.
@@ -255,7 +251,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-150 | Preallocate and reuse file space so syncs don't update metadata | Reserve a file's expected size up front (and trim the unused tail at close), or recycle already-written files. (also: Pebble, Kafka, PostgreSQL, Varnish, H2O, mold)
 - rocksdb-154 | Prove a read is unnecessary from metadata, and skip it | Before reading data, check whether an index, a content-addressed name or a stored checksum already answers the question.
 - rocksdb-155 | Shape I/O to the device's physical units: no straddling reads, full-stripe writes | Pad logical blocks so a random read never crosses a page or storage unit boundary, and fill write buffers completely before flushing so the storage receives aligned, full-size writes.
-- rocksdb-156 | Choose mmap or pread by concurrency and storage speed, by measuring | Memory-mapped reads avoid syscalls and copies for a single thread, but page faults and address-space lock contention can cap throughput under many threads on fast storage. (also: Polars)
+- rocksdb-156 | Choose mmap or pread by concurrency and storage speed, by measuring | Memory-mapped reads avoid syscalls and copies for a single thread, but page faults and address-space lock contention can cap throughput under many threads on fast storage. (also: Polars, libuv)
 - rocksdb-157 | Prepare the next file in the background so the switch is instant | When the foreground will predictably need a new resource (next log file), create and open it ahead of time on another thread, and keep a synchronous fallback.
 - seastar-117 | Batch I/O submissions and completion accounting per loop iteration, but bound the delay | Queue I/O requests and submit them together once per event-loop pass, and likewise account completions once per pass, so one syscall and one shared-state update cover many operations.
 - seastar-119 | Cap in-flight device requests at the knee, sized by Little's law | Keep only as many requests outstanding at a device as it needs to reach peak throughput (concurrency = throughput × latency); queue the rest in the application, where they can be prioritised. (also: Pebble)

@@ -1,4 +1,4 @@
-# Before/after examples for curl cards (82 cards)
+# Before/after examples for curl cards (81 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
@@ -6647,58 +6647,27 @@ int Curl_strcasecompare(const char *first, const char *second)
 }
 ```
 
-## curl-164 — Lock in footprint wins with size assertions
+## curl-165 — Measure with a high-resolution monotonic clock in integer units
 
-### curl 44312b4b11 2026-01-12 · `lib/urldata.h`
-Signal: a large, rarely used sub-structure embedded by value inside a frequently allocated handle struct, inflating every instance, with a size limit test that allows the bloat
-Source: https://github.com/curl/curl/commit/44312b4b11 (curl)
+### Generic form
 Before:
-```c
-struct UserDefined {
-  /* ... */
-  struct curl_httppost *httppost;  /* linked list of old POST data */
-  curl_mimepart mimepost;  /* MIME/POST data. (~440 bytes) */
-  /* ... */
-};
-
-/* init of every handle */
-Curl_mime_initpart(&set->mimepost);
-
-#define IS_MIME_POST(a) ((a)->set.mimepost.kind != MIMEKIND_NONE)
-
-/* unit test */
-#define MAX_CURL_EASY           5850
+```text
+function speed(t, bytes):                // system ticks: steps of 10 to 16 ms
+    ms = ticks_ms() - t
+    if ms == 0:
+        return 0
+    return floor(bytes * 1000 / ms)
 ```
 After:
-```c
-struct UserDefined {
-  /* ... */
-  struct curl_httppost *httppost;  /* linked list of old POST data */
-  curl_mimepart *mimepostp;  /* MIME/POST data. */
-  /* ... */
-};
-
-/* allocated only when the option is set */
-static CURLcode setopt_mimepost(struct Curl_easy *data, curl_mime *mimep)
-{
-  struct UserDefined *s = &data->set;
-  if(!s->mimepostp) {
-    s->mimepostp = curlx_malloc(sizeof(*s->mimepostp));
-    if(!s->mimepostp)
-      return CURLE_OUT_OF_MEMORY;
-    Curl_mime_initpart(s->mimepostp);
-  }
-  return Curl_mime_set_subparts(s->mimepostp, mimep, FALSE);
-}
-
-#define IS_MIME_POST(a) \
-  ((a)->set.mimepostp && ((a)->set.mimepostp->kind != MIMEKIND_NONE))
-
-/* unit test */
-#define MAX_CURL_EASY           5370
+```text
+function speed(t, bytes):                // whole microseconds of a clock that never goes back
+    us = monotonic_us() - t
+    if us == 0:
+        return 0
+    return floor(bytes * 1000000 / us)
+// measured for transfers of 5 ms: 40 or 41 of 60 took 0 ms by the coarse clock, its mean error was 6.8 to 6.9 ms
+// the fine clock costs 21 to 25 ns for each reading, the coarse one 1: read once and pass it on
 ```
-
-## curl-165 — Measure with a high-resolution monotonic clock in integer units
 
 ### curl a8ce5efba9 2018-01-01 · `lib/progress.c` · `Curl_pgrsUpdate`
 Signal: an average rate computed by dividing a byte count by elapsed time truncated to whole seconds, so short intervals are badly quantised (any sub-second run counts as one second)

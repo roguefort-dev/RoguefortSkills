@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (152 cards)
+# Before/after examples for sqlite cards (153 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -4098,6 +4098,40 @@ function find(log, page, mark):
     return r                                 // none: read the main file
 // 8 readers: 4-7x for searching 64 entries; one reader: about even
 // the space may be reused only when no reader holds an older mark
+```
+
+## sqlite-180 — Parallelize independent bulk work and stream the final merge
+
+### Generic form
+Before:
+```text
+function sorted_sum(items, use):
+    sort(items)                          // one thread
+    for x in items:
+        use(x)
+```
+After:
+```text
+function sorted_sum(pool, items, use):
+    n = length(items)
+    if n < 100000:                       // starting and merging would cost more than they save
+        sort(items)
+        for x in items:
+            use(x)
+        return
+    w = ceil(n / 8)
+    pool.each(8, i => sort_part(items, min(i * w, n), min(i * w + w, n)))
+    heap = new_heap()                    // the next item of each run
+    for i in 0..8:
+        if i * w < n:
+            heap.push({x: items[i * w], run: i, at: i * w})
+    while heap.size > 0:
+        h = heap.pop()
+        use(h.x)                         // while merging: no second array, and the first items come early
+        if h.at + 1 < min(h.run * w + w, n):
+            heap.push({x: items[h.at + 1], run: h.run, at: h.at + 1})
+// timed with 8 threads: 1.2 to 1.6x faster for 300,000 text keys (1.1 to 1.4x with an array in between)
+// slower for plain 64-bit numbers: 0.72 to 1.0x with a million, 0.28 to 0.36x with 2,000
 ```
 
 ## sqlite-181 — Order side effects so concurrent observers never see a state that forces a retry

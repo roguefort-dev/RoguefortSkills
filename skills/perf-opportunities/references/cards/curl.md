@@ -1,4 +1,4 @@
-# curl — technique cards (82)
+# curl — technique cards (81)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### curl-NNN " curl.md
 
@@ -633,14 +633,6 @@ Why it is faster: Bundled rewrites hide which part helped and which part hurt. P
 Applies elsewhere: Native / systems: One commit per micro-change with a benchmark line in the message. Test on ARM servers and low-end mobile, not just a dev laptop. • Web / backend: Benchmark JS hot paths in several engines (V8, JSC, SpiderMonkey). They optimize differently. • Embedded: Measure on the slowest supported MCU, where branch and memory costs differ most.
 Watch out: Gains of a few nanoseconds are close to noise. Use many iterations and report medians. Interactions mean the steps don't always add up, so re-measure the final combination.
 Seen in curl: ad700a0917 2025-02-17 The `str_num_base()` rewrite lists each step's cost: table for hex values −5 ns/num, `valid_digit` via the table −26 ns/num, combined max and overflow check −3 ns/num, one less indirection −3 ns/num. Total about 2.3× faster hex parsing. • 75e85f0e86 2026-08-24 The `mprintf` staging buffer is reported on x86-64, Cortex-A55 and e300c3: request line −73/−67/−68%, header line −81/−77/−71%. • bb8ec5eb65 2026-08-25 Inlining the case-folding helpers measured −49% on Cortex-A55 and −51% on e300c3 for `curl_strequal()`. • b12c2b91df 2022-05-18 The case-insensitive compare reports the table part (about 1.5×) and the early-exit part (about 15% more) separately, for a combined 1.6-1.7×.
-
-### curl-164 — Lock in footprint wins with size assertions
-Lens: observability · Source: curl
-Principle: Record the sizes of hot, frequently allocated structs in a unit test, and quote before/after sizes in commits that change them, so growth is a deliberate decision.
-Why it is faster: Struct growth happens silently as features are added. Each added field and padding hole multiplies across every connection or transfer object. A test that fails on growth forces a decision, and published sizes make the payoff of layout work visible.
-Applies elsewhere: Native / systems: `static_assert(sizeof(T) <= N)`. Check layouts with `pahole` in CI. • Web / backend: Snapshot bundle size and per-object heap size (V8 heap snapshots) in CI. • Embedded: Fail the build on RAM or flash budget overruns via linker map checks.
-Watch out: Sizes differ by architecture and build options. Assert per target, or assert upper bounds, so the test doesn't become noise.
-Seen in curl: 81693c77be 2025-07-05 A unit test checks struct sizes, to stop regressions after a long series of layout reductions. • 62a2534e4c 2019-02-25 Commits quote measured sizes: bool-to-bitfield shrank `Curl_easy` from 6312 to 6000 bytes (−4.9%, gcc 8, x86_64). 880cd5dd20 (2019-02-25) shrank `connectdata` from 2160 to 1904 bytes. • 44312b4b11 2026-01-12 The easy handle became 432 bytes smaller (5352 total) by allocating mimepost on demand.
 
 ### curl-165 — Measure with a high-resolution monotonic clock in integer units
 Lens: observability · Source: curl

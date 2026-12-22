@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (79 cards)
+# Before/after examples for aeron cards (81 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -1470,6 +1470,37 @@ function each_cycle(a):                  // one file per turn of the loop
 // the space comes back later: show the length of the list, and take more per turn when disk is short
 ```
 
+## aeron-114 — Use a memory-mapped shared log as the IPC channel
+
+### Generic form
+Before:
+```text
+function send(pipe, message):
+    pipe.write(message)                  // a system call and a copy; the reader does the same
+function receive(pipe):
+    return pipe.read(16)
+```
+After:
+```text
+function send(ring, message):            // ring: words of one file that both processes have mapped
+    at = (ring.sent % ring.slots) * 17   // 16 words and a length, 0 in an empty slot
+    while load_acquire(ring.words, at) != 0:
+        pause()                          // full; also look if the reader still lives
+    ring.words[at + 1..at + 17] = message
+    store_release(ring.words, at, 16)    // last: the message is complete
+    ring.sent += 1
+function receive(ring):
+    at = (ring.taken % ring.slots) * 17
+    while load_acquire(ring.words, at) == 0:
+        pause()
+    x = copy_of(ring.words[at + 1..at + 17])
+    store_release(ring.words, at, 0)
+    ring.taken += 1
+    return x
+// timed between two threads with a map each: 24 to 255x faster one way, 32 to 244x there and back
+// both sides keep a core busy; ring.sent belongs to the writer, ring.taken to the reader
+```
+
 ## aeron-117 — Skip the readiness-notification layer when there are only a few sockets
 
 ### Generic form
@@ -1587,6 +1618,35 @@ function create_segment(path, size, stream):
 // distant write to the sparse file
 // on Windows a file that is only set to its size writes zeros up to the first distant write: 50-65
 // ms
+```
+
+## aeron-122 — Map one contiguous, page-aligned file instead of many small mappings
+
+### Generic form
+Before:
+```text
+function open_buffers(files, name, sizes):
+    out = []
+    for i in 0..length(sizes):
+        append(out, files.map(name + "." + i, 0, sizes[i]))
+    return out
+```
+After:
+```text
+function open_buffers(files, name, sizes):
+    at = 0
+    starts = []
+    for s in sizes:
+        append(starts, at)
+        at += ceil(s / PAGE) * PAGE      // no page is shared by two buffers
+    all = files.map(name, 0, at)
+    out = []
+    for i in 0..length(sizes):
+        append(out, view(all, starts[i], sizes[i]))
+    return out
+PAGE = 4096
+// timed for 24 buffers of 64 KB, from open to close: 2.6 to 6.6x faster; reading them afterwards 0.84 to 1.3x
+// one buffer can no longer grow by itself
 ```
 
 ## aeron-123 — Share one reference-counted mapping per file across all users in a process

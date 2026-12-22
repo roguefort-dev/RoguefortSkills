@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (98 cards)
+# Before/after examples for envoy cards (100 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -1784,6 +1784,27 @@ loop:
 // items posted meanwhile wait for the next round
 ```
 
+## envoy-113 — Remove synchronization from state that is single-threaded or immutable after startup
+
+### Generic form
+Before:
+```text
+function option(server, name):
+    lock(server)
+    x = server.options.get(name)
+    unlock(server)
+    return x
+```
+After:
+```text
+function start(server, options):         // before the first worker starts
+    server.options = frozen(options)
+function option(server, name):
+    return server.options.get(name)      // never written again: no lock
+// timed with 8 threads: 30 to 42x faster than a lock, which readers can share only for 1.4 to 2.3x
+// check in test builds that nobody writes after the start
+```
+
 ## envoy-115 — Lock only on the final refcount release; CAS everything else
 
 ### Generic form
@@ -2778,4 +2799,55 @@ function on_timer(j):                    // j.busy starts as false
 function on_done(j):                     // also after an error, or it never runs again
     store(j.busy, false)
 // simulated, every 10 s, 1 run in 5 takes 35 s: at most 1 at a time instead of 4
+```
+
+## envoy-176 — Benchmarks and memory budgets enforced in CI
+
+### curl 44312b4b11 2026-01-12 · `lib/urldata.h`
+Signal: a large, rarely used sub-structure embedded by value inside a frequently allocated handle struct, inflating every instance, with a size limit test that allows the bloat
+Source: https://github.com/curl/curl/commit/44312b4b11 (curl)
+Before:
+```c
+struct UserDefined {
+  /* ... */
+  struct curl_httppost *httppost;  /* linked list of old POST data */
+  curl_mimepart mimepost;  /* MIME/POST data. (~440 bytes) */
+  /* ... */
+};
+
+/* init of every handle */
+Curl_mime_initpart(&set->mimepost);
+
+#define IS_MIME_POST(a) ((a)->set.mimepost.kind != MIMEKIND_NONE)
+
+/* unit test */
+#define MAX_CURL_EASY           5850
+```
+After:
+```c
+struct UserDefined {
+  /* ... */
+  struct curl_httppost *httppost;  /* linked list of old POST data */
+  curl_mimepart *mimepostp;  /* MIME/POST data. */
+  /* ... */
+};
+
+/* allocated only when the option is set */
+static CURLcode setopt_mimepost(struct Curl_easy *data, curl_mime *mimep)
+{
+  struct UserDefined *s = &data->set;
+  if(!s->mimepostp) {
+    s->mimepostp = curlx_malloc(sizeof(*s->mimepostp));
+    if(!s->mimepostp)
+      return CURLE_OUT_OF_MEMORY;
+    Curl_mime_initpart(s->mimepostp);
+  }
+  return Curl_mime_set_subparts(s->mimepostp, mimep, FALSE);
+}
+
+#define IS_MIME_POST(a) \
+  ((a)->set.mimepostp && ((a)->set.mimepostp->kind != MIMEKIND_NONE))
+
+/* unit test */
+#define MAX_CURL_EASY           5370
 ```

@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (172 cards)
+# Before/after examples for ppsspp cards (178 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -541,6 +541,30 @@ function end_block(c):                   // also before calls and side exits
 // counted, blocks of 20 additions, 3 of 8 registers set to constants before: 1.1x fewer instructions
 ```
 
+## ppsspp-037 — Choose richer target instructions and fuse instruction pairs
+
+### Generic form
+Before:
+```text
+function reverse_bits(x):                // 32 bits
+    r = 0
+    for i in 0..32:
+        r = u32((r << 1) | (x & 1))
+        x = x >>> 1
+    return r
+```
+After:
+```text
+function reverse_bits(x):                // swap neighbours, pairs, nibbles, bytes, halves
+    x = ((x >>> 1) & 0x55555555) | ((x & 0x55555555) << 1)
+    x = ((x >>> 2) & 0x33333333) | ((x & 0x33333333) << 2)
+    x = ((x >>> 4) & 0x0f0f0f0f) | ((x & 0x0f0f0f0f) << 4)
+    x = ((x >>> 8) & 0x00ff00ff) | ((x & 0x00ff00ff) << 8)
+    return u32((x >>> 16) | (x << 16))
+// timed: 9.5 to 12x faster
+// lea in place of a copy and an add is only shorter: 0.98 to 1.1x
+```
+
 ## ppsspp-038 — Inline the common case, branch out to the slow path
 
 ### Generic form
@@ -752,6 +776,30 @@ function emit_constant(r, v, regs):      // regs[x]: the constant that x holds n
 // every other write to a register must set its entry to none, and so must a jump target
 // counted, constants as they occur in code: 6.5 instead of 10.0 bytes, 5.1 with the
 // shortest encoding for the rest (dolphin-201), which alone gives 6.4
+```
+
+## ppsspp-055 — Use semantics to emit less code
+
+### Generic form
+Before:
+```text
+function emit_return(e, cache):
+    for r in cache.dirty:
+        e.store_home(r)
+    cache.dirty = []
+    e.jump_return()
+```
+After:
+```text
+function emit_return(e, cache):          // only for programs that keep to the calling convention
+    for r in cache.dirty:
+        if not (r in SCRATCH):           // dead after a return: nobody may read them
+            e.store_home(r)
+    cache.dirty = []
+    e.jump_return()
+SCRATCH = [8, 9, 10, 11, 12, 13, 14, 15, 24, 25]
+// counted: no store for the temporary registers that are still in use
+// different on purpose: their places in memory keep old values. Hand-written code may read them: make it an option
 ```
 
 ## ppsspp-057 — Keep short vectors in SIMD registers and move them whole
@@ -1992,6 +2040,25 @@ for each upload, size <= BLOCK:
   head = start + size
   copyMemory(block + start, data)
   recordCopy(block at start -> destination)
+```
+
+## ppsspp-140 — Pick the hash function per target from benchmarks
+
+### Generic form
+Before:
+```text
+function hash_of(data):
+    return hash32(data)                  // words of 32 bits on every machine
+```
+After:
+```text
+hash_of = choose_hash()
+function choose_hash():                  // decided when the program is built or at its start, from measurements
+    if WORD_BITS == 64:
+        return hash64
+    return hash32                        // on a 32-bit processor each 64-bit product costs several steps
+// timed for xxHash on x86-64: 1.7 to 2.2x faster from 1 KB on, no clear difference for 16 to 64 bytes (0.94 to 1.3x)
+// the values differ between the two: never store them in a file that another build reads
 ```
 
 ## ppsspp-142 — Back off polling of absent devices
@@ -3360,6 +3427,51 @@ function run(code):
 // 1.7x when all instructions form pairs. No jump may lead to the second half of a pair
 ```
 
+## ppsspp-222 — Keep vector values in vector form across operations
+
+### Generic form
+Before:
+```text
+function lower(ops):                     // ops on 4 lanes each: {op, d, a, b}
+    out = []
+    for o in ops:
+        for i in 0..4:
+            append(out, {op: o.op, d: o.d + i, a: o.a + i, b: o.b + i, lanes: 1})
+    return out
+```
+After:
+```text
+function lower(ops):                     // d, a and b are first lanes of whole vectors
+    out = []
+    for o in ops:
+        if o.d % 4 == 0 and o.a % 4 == 0 and o.b % 4 == 0:
+            append(out, {op: o.op, d: o.d, a: o.a, b: o.b, lanes: 4})
+        else:                            // registers that overlap: one lane after the other, as before
+            for i in 0..4:
+                append(out, {op: o.op, d: o.d + i, a: o.a + i, b: o.b + i, lanes: 1})
+    return out
+// timed for a product and a sum: 1.5 to 2.8x faster than lanes that are split and joined again
+```
+
+## ppsspp-224 — Low-level code generation habits for hot generated loops
+
+### Generic form
+Before:
+```text
+function emit_dot(e, d, a, b):           // 4 lanes
+    e.dot_product(d, a, b)               // one instruction, but many internal steps
+```
+After:
+```text
+function emit_dot(e, d, a, b):           // register 1 is free
+    e.mul(d, a, b)                       // x y z w
+    e.shuffle(1, d, 1, 0, 3, 2)          // y x w z
+    e.add(d, d, 1)                       // x+y . z+w .
+    e.shuffle(1, d, 2, 3, 0, 1)
+    e.add(d, d, 1)
+// timed: 1.4 to 1.7x faster on Zen 4; same order of additions as dpps
+```
+
 ## ppsspp-225 — Flat layouts for compiler bookkeeping: arenas and flag arrays
 
 ### Generic form
@@ -3813,6 +3925,31 @@ After:
 p = str.data();  n = str.size()     # both read before any store
 view.ptr = p
 view.len = n
+```
+
+## ppsspp-249 — Batch instruction-cache maintenance
+
+### Generic form
+Before:
+```text
+function patch_all(cpu, patches):
+    for p in patches:
+        cpu.write(p.at, p.bytes)
+        cpu.flush_code(p.at, p.at + length(p.bytes))     // cleaning and barriers each time
+```
+After:
+```text
+function patch_all(cpu, patches):        // none of this code may run before the end
+    if length(patches) == 0:
+        return
+    first, last = patches[0].at, 0
+    for p in patches:
+        cpu.write(p.at, p.bytes)
+        first = min(first, p.at)
+        last = max(last, p.at + length(p.bytes))
+    cpu.flush_code(first, last)
+// timed with the system call of Windows on x86-64: 1.5 to 1.7x faster for 2 places, 3.7 to 9.0x for 20 to 200
+// on ARM a flush works on each line of the range: clean the pieces one by one there and share only the barriers
 ```
 
 ## ppsspp-250 — Compact finished entries so a scan stays linear

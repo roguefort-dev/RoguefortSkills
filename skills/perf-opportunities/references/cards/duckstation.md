@@ -1,4 +1,4 @@
-# DuckStation — technique cards (232)
+# DuckStation — technique cards (229)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### duckstation-NNN " duckstation.md
 
@@ -169,14 +169,6 @@ Why it is faster: —
 Applies elsewhere: `NDEBUG`-gated `assert`, Rust `debug_assert!`, log macros that compile to nothing below a level, such as spdlog's `SPDLOG_ACTIVE_LEVEL`.
 Watch out: If nobody uses the instrumentation, delete it, since every user also compiles and ships its event types, formatting code and dependencies.
 Seen in DuckStation: The interpreter's trace and log hooks in `ExecuteInstruction()` had their `#ifdef _DEBUG` commented out, which “prevented ExecuteInstruction() from being inlined”. Restoring the guard fixed the regression. `FIFOQueue` bounds checks changed from `Assert` to `DebugAssert`. 201be8aa9 2019-11 “CPU: Fix interpreter speed regression from recompiler” · 5923129ec 2020-04 “Common/FIFOQueue: Make bounds checks debug only” • Also seen in Rayon (rayon-026): 191ade2 2023-09-18 Removed the "semi-secret" logging. It enlarged rayon-core by about 30%, with a similar effect on compile time, and required an extra dependency, even though it was disabled in release builds.
-
-### duckstation-030 — Choose build flags for throughput: LTO on, unneeded mitigations off
-Lens: compiler-build · Source: DuckStation
-Principle: Link-time optimisation lets the compiler inline and specialise across files. Spectre mitigations (retpolines, speculation barriers) slow down indirect branches and loads. They are worth paying for in sandboxes that run untrusted code, but not in a local application.
-Why it is faster: —
-Applies elsewhere: `-flto`/`/GL /LTCG`, Rust `lto = "fat"`, dropping `/Qspectre` or `-mretpoline` for trusted compute-heavy binaries, profile-guided optimisation.
-Watch out: —
-Seen in DuckStation: `<SpectreMitigation>false</SpectreMitigation>` was set on every project, which gave “a roughly 20-25% boost … even with the recompiler”. The CMake Windows Release build turned on `CMAKE_INTERPROCEDURAL_OPTIMIZATION`. 3daa6b469 2020-04 “Build: Explicitly disable spectre mitigations” · 0ad6adc90 2020-07 “build: Enable LTO/LTCG on Windows Release builds”
 
 ### duckstation-032 — Copy bulk transfers with a single memcpy
 Lens: memory-layout · Source: DuckStation
@@ -659,12 +651,12 @@ Watch out: Fields fixed at creation need no change tracking if the target object
 Seen in DuckStation: With runahead, writing 128 KB per memory card into every frame's memory state took up to 17% of CPU time. `Pad::DoState(sw, is_memory_state)` now stores `s_last_memory_card_transfer_frame`, includes card data only if `frames_since_transfer <= runahead_frames`, and calls `BackupMemoryCardState()` when a transfer begins outside that window. A reused `GetDummyMemcard()` replaced a `make_unique<MemoryCard>` per load, and the backup was then made conditional on `ShouldAvoidSavingToState()`. The 512 KB BIOS was also removed from save states and replaced by a hash check, which is skipped entirely for memory states. 367382736 2023-03 “PAD: Intelligently skip saving memcard state for runahead” · 3bbce19df 2023-03 “Pad: Don't backup card state unconditionally” · 33f5d9cb9 2023-03 “System: Remove BIOS from save state” • Also seen in Jolt Physics (jolt-078): 7ff50429 2023-08-05 Body snapshots no longer contain friction, restitution, collision group, motion type, damping, speed limits and gravity factor. Restoring no longer needs to count bodies with continuous collision.
 
 ### duckstation-126 — Size auxiliary output to what's displayed, not to the source resolution
-Lens: laziness · Source: DuckStation
+Lens: laziness · Source: DuckStation · Also: Flycast
 Principle: Thumbnails and previews only need a fixed small size. Rendering or reading them back at the source's full resolution makes their cost grow with quality settings for no visible gain. Render at the target size on the GPU, then read back only those pixels.
 Why it is faster: —
 Applies elsewhere: responsive `srcset` images, video-player seek thumbnails from low-res sprite sheets, GPU-side downscale before `readPixels`, database previews using `LIMIT`.
-Watch out: —
-Seen in DuckStation: Save-state screenshots were read back at the full internal resolution, which caused visible stalls at high upscaling. `System::SaveState` now calls `RenderScreenshot` at a fixed 256-pixel size. `FlipTextureDataRGBA8` and `ConvertTextureDataToRGBA8` became shared `HostDisplay` helpers. c2916e071 2021-04 “System: Render save state screenshots at fixed resolution”
+Watch out: Decode them away from the interface thread, so that menus never wait for the disk.
+Seen in DuckStation: Save-state screenshots were read back at the full internal resolution, which caused visible stalls at high upscaling. `System::SaveState` now calls `RenderScreenshot` at a fixed 256-pixel size. `FlipTextureDataRGBA8` and `ConvertTextureDataToRGBA8` became shared `HostDisplay` helpers. c2916e071 2021-04 “System: Render save state screenshots at fixed resolution” • Also seen in Flycast (flycast-196): `GetLastFrame` in every renderer now takes a maximum width or height, and savestate screenshots are limited to 640 pixels wide. The pause menu loads the savestate thumbnail in an async task. 35acb7e62 2024-05 “ui: load savestate thumbnails asynchronously. limit thumbnail size”
 
 ### duckstation-127 — Build asset tables only from what the code actually references
 Lens: memory-layout · Source: DuckStation
@@ -1130,14 +1122,6 @@ Applies elsewhere: compilers' if-conversion; branchless binary search; `Math.max
 Watch out: —
 Seen in DuckStation: Each recompiled block checks the emulated instruction-cache tag of every cache line it covers and adds fill cycles on a miss. The ARM32, ARM64 and x64 backends emitted `cmp; b.eq hit; add ticks, fill; hit:`. They now load `fill_ticks` once into a register and emit `cmp; add ne ticks, fill_reg` (ARM32), `csel` (ARM64) or `cmov` (x64), for about a 4% speedup. 9d52e27e1 2024-12 “CPU/Recompiler: Use condition select for ICache updates”
 
-### duckstation-214 — Keep tiny slow paths inline, and reload values instead of spilling them
-Lens: jit-interpreters · Source: DuckStation
-Principle: Moving cold code to a far section helps when it is large. For three instructions, the jump out and back costs more than it saves. Use a short forward branch over inline code. When a value is needed again after a call, reloading it from memory beats a push and pop that can misalign the stack.
-Why it is faster: —
-Applies elsewhere: compilers' `__builtin_expect` heuristics that don't outline tiny blocks; V8 deferred-code thresholds; hand-written assembly re-reading a field instead of saving it.
-Watch out: —
-Seen in DuckStation: In `Compile_mtc0`, the cache-isolation check used `SwitchToFarCodeIfBitSet(changed_bits, 16)`. It now uses `tbz changed_bits, #16, caches_unchanged` (or `BEQ`, or `jz`) around the few instructions, and reloads `RMEMBASE` only if fastmem is active. The surrounding `str`/`ldr` stack spill of the argument became `ldr RARG1, PTR(ptr)`, and the 224-byte stack reserve in the dispatcher went away. 10e2079ee 2024-12 “CPU/Recompiler: Don't use far code for mtc0 cache check” · fe1fa765f 2024-12 “CPU/Recompiler: Don't back up value to stack in mtc0”
-
 ### duckstation-215 — Use plain jumps, not calls, for tail transfers
 Lens: jit-interpreters · Source: DuckStation
 Principle: Branch-and-link pushes a return address onto the CPU's return-stack predictor. If the callee never returns there, that predictor entry is wrong and later returns can mispredict. An indirect jump that doesn't return should be a plain branch.
@@ -1385,14 +1369,6 @@ Why it is faster: —
 Applies elsewhere: Go's `singleflight`, CDN request collapsing, a browser HTTP cache, a service-worker cache-first strategy.
 Watch out: —
 Seen in DuckStation: `util/http_cache` provides `Lookup`, `LookupOrFetch` and `Prefetch` on top of the new `ObjectArchive` (index and blob files). Pending callbacks are grouped per URL so a request is never queued twice. Achievements, game-list covers and Qt downloads moved to it, replacing the `achievement_images` directory of loose files. 1690c6949 2026-04 “Util: Add HTTPCache module” · 331571b38 2026-04 “Util: Add ObjectArchive class” · 32ab1b70f 2026-04 “Achievements: Use HTTP cache instead of loose files”
-
-### duckstation-266 — Give the renderer data in its native format
-Lens: other · Source: DuckStation
-Principle: 2D rasterizers have fast paths for particular pixel formats, such as opaque `RGB32` instead of `ARGB32`. Convert images once when you load them so they don't go through a slow blend or convert step on every paint. Hand the library the source (a path) and let it decode lazily rather than eagerly converting between types.
-Why it is faster: —
-Applies elsewhere: premultiplied-alpha textures, `CGImage` formats matched to the display, calling `convert()` on Pygame surfaces once at load.
-Watch out: —
-Seen in DuckStation: Cover and background images are converted to `QImage::Format_RGB32` before padding and drawing, following Qt's QPainter performance notes. Game icons are created with `QIcon(path)` instead of loading a `QPixmap`, resizing it and caching it for every row. dfc650410 2025-09 “Qt: Use RGB32 format for covers/background” · e89590be4 2025-08 “Qt: Avoid QPixmap -> QIcon conversion in getIconForGame()”
 
 ### duckstation-267 — Invalidate only the parts that changed
 Lens: laziness · Source: DuckStation

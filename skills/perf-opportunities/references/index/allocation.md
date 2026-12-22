@@ -1,4 +1,4 @@
-# Lens: allocation (413 techniques)
+# Lens: allocation (411 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -164,7 +164,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-047 | Make allocation bookkeeping optional and leave it off by default | Headers, reference counts and statistics attached to each allocation cost every user, though few need them.
 - libdeflate-072 | Compute the exact worst-case size offline and allocate it once | When a structure has a provable maximum size, work it out ahead of time and embed a fixed array of that size.
 - libuv-030 | Borrow the caller's memory for synchronous calls; copy only when the operation outlives the call | When the same request type serves synchronous and asynchronous calls, keep pointers to the caller's arguments in the synchronous case and copy only for asynchronous execution.
-- libuv-032 | Read small system data into a stack buffer with raw calls instead of allocating library layers | For small, bounded inputs (pseudo-files, kernel records), read once into a stack buffer and parse in place, rather than going through stdio or heavyweight libraries that allocate and buffer.
 - libuv-036 | Release growable global storage when its last user leaves | When a process-wide registry drops to zero entries, free its storage entirely instead of keeping the high-water allocation.
 - libuv-037 | Route every internal allocation through a replaceable allocator hook | Wrap malloc/free/realloc/calloc/strdup behind library-internal functions that call user-replaceable pointers.
 - libuv-038 | Pass the user's entry point and argument straight through instead of boxing them | When a native API already takes a function pointer and a context argument, pass the user's directly rather than allocating a context struct for a trampoline.
@@ -297,7 +296,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-097 | Tune size classes to the real request mix | Power-of-two size classes can waste up to half of each request. (also: memcached)
 - postgresql-098 | Account for real memory use and cap sizes by the budget | Charge memory budgets with what allocations really cost, including headers, rounding and container overhead, and cap any upfront sizing at the budget rather than trusting an estimate. (also: RocksDB)
 - ppsspp-109 | Parse and split without temporary allocations | Stream abstractions and temporary copies allocate and copy for every token. (also: Aeron, curl)
-- ppsspp-158 | Grow-only reuse of device resources; upload constants once | Creating and destroying driver objects such as textures and buffers is expensive.
 - ppsspp-165 | Fixed-size and stack buffers instead of heap containers on hot paths | A `std::vector`, `std::string` or `vector<bool>` created per call costs a heap allocation, plus bit-proxy or bounds overhead.
 - ppsspp-196 | Append uninitialized slots and fill them in place | A `push_back(T{...})` zero-fills a temporary, constructs it, then copies it into the container.
 - ppsspp-236 | Use non-owning string views for parsing and lookups | Passing `const std::string&` forces callers with literals or substrings to allocate a temporary.

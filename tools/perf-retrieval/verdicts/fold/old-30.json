@@ -1,0 +1,326 @@
+[
+ {
+  "dup": "ares-111",
+  "canonical": "flycast-203",
+  "why": "both keep constants out of widely included headers",
+  "note": "For constants that change with each release, such as a version string: declare them extern and define them in one file, so a new version rebuilds only that file."
+ },
+ {
+  "dup": "ppsspp-098",
+  "canonical": "dolphin-024",
+  "why": "both emit simpler code for special parameter values",
+  "note": "A test against zero is such a case: it needs no rounding or scaling."
+ },
+ {
+  "dup": "dolphin-063",
+  "canonical": "dolphin-044",
+  "why": "both avoid calls that make the driver wait",
+  "note": "glGetError also forces a wait: compile the checks out of release builds."
+ },
+ {
+  "dup": "mgba-033",
+  "canonical": "dolphin-104",
+  "why": "both write shader arithmetic in floats",
+  "note": "Pack two scalars into one vec2 and use dot products, so that the work fits the vector lanes of older GPUs."
+ },
+ {
+  "dup": "dolphin-138",
+  "canonical": "ppsspp-031",
+  "why": "both tell tiled GPUs that old contents are not needed",
+  "note": "Clear colour, depth and stencil together, or one of them is still loaded. On some drivers flush in small regular batches."
+ },
+ {
+  "dup": "dolphin-181",
+  "canonical": "flycast-079",
+  "why": "both load resources ahead on other threads",
+  "note": "If memory allows, load everything at start-up; fall back to a synchronous load for an item that is not there yet, and stop early when memory runs low."
+ },
+ {
+  "dup": "duckstation-266",
+  "canonical": "mesen2-038",
+  "why": "both give the renderer its native pixel format",
+  "note": "Convert once when the image is loaded; opaque formats avoid blending. Let the library decode from the path when it needs the image."
+ },
+ {
+  "dup": "flycast-196",
+  "canonical": "duckstation-126",
+  "why": "both keep preview images small",
+  "note": "Decode them away from the interface thread, so that menus never wait for the disk."
+ },
+ {
+  "dup": "libuv-032",
+  "canonical": "libuv-071",
+  "why": "both read system facts with one narrow call",
+  "note": "Read once into a buffer on the stack and parse in place, without stdio."
+ },
+ {
+  "dup": "mesen2-078",
+  "canonical": "mesen2-037",
+  "why": "both limit how often the interface redraws",
+  "note": "Slow the timer when nothing is animated, and lower the rate of each tool window as more are open."
+ },
+ {
+  "dup": "mgba-049",
+  "canonical": "haproxy-085",
+  "why": "both give the compiler branch hints",
+  "note": "Check that the portability guard around the macro really lets the hint expand on the compilers in use."
+ },
+ {
+  "dup": "pcsx2-047",
+  "canonical": "dolphin-094",
+  "why": "both offer accuracy levels to the user",
+  "note": "Offer graded levels and make the middle one the default."
+ },
+ {
+  "dup": "pcsx2-152",
+  "canonical": "dolphin-094",
+  "why": "both offer accuracy levels to the user",
+  "note": "Offer graded levels and make the middle one the default."
+ },
+ {
+  "dup": "sqlite-141",
+  "canonical": "sqlite-072",
+  "why": "both write results straight to where they are needed",
+  "note": "Allocate registers so that the output lies where the next stage reads it."
+ },
+ {
+  "dup": "netty-133",
+  "canonical": "netty-033",
+  "why": "both decide about the platform from cheap facts",
+  "note": "Probe once, keep the result, and gate features by version before any expensive probe."
+ },
+ {
+  "dup": "simdjson-108",
+  "canonical": "rocksdb-184",
+  "why": "both catch slowdowns by routine comparison",
+  "note": "In CI fail a change only after repeated slowdowns, such as six in a row, so that noise does not stop it."
+ },
+ {
+  "dup": "sqlite-185",
+  "canonical": "rocksdb-184",
+  "why": "both catch slowdowns by routine comparison",
+  "note": "Hold each release to the speed of the one before, and add a test for each slowdown that was repaired."
+ },
+ {
+  "dup": "redis-191",
+  "canonical": "rocksdb-184",
+  "why": "both catch slowdowns by routine comparison",
+  "note": "Compare processor profiles of two versions to find the place, and remove noise such as effects of code layout."
+ },
+ {
+  "dup": "ppsspp-158",
+  "canonical": "dolphin-022",
+  "why": "both reuse GPU buffers",
+  "note": "Let the buffers only grow, and upload data that never changes once."
+ },
+ {
+  "dup": "melonds-116",
+  "canonical": "melonds-126",
+  "why": "both put constant tables into read-only data",
+  "note": "Tables written out by hand gain too: without const they lie in writable data and the compiler cannot fold loads from them."
+ },
+ {
+  "dup": "ppsspp-024",
+  "canonical": "melonds-151",
+  "why": "both replace dynamic_cast by a static cast",
+  "note": "For handles that are known to be valid, offer an unchecked lookup next to the checked one, and keep a direct pointer to the object used most."
+ },
+ {
+  "dup": "snes9x-031",
+  "canonical": "mgba-224",
+  "why": "both read multi-byte values with one native load",
+  "note": "Drop bounds checks that the surrounding code already guarantees."
+ },
+ {
+  "dup": "ppsspp-091",
+  "canonical": "dolphin-130",
+  "why": "both stop shared memory being written to disk",
+  "note": "Where no RAM file system exists, use the flag that keeps dirty pages from being synchronised (MAP_NOSYNC on FreeBSD)."
+ },
+ {
+  "dup": "h2o-158",
+  "canonical": "haproxy-178",
+  "why": "both choose constants by measurement",
+  "note": "What depends on real network paths can be tested in production: give connections at random one of two parameter sets and log which."
+ },
+ {
+  "dup": "nginx-147",
+  "canonical": "rocksdb-190",
+  "why": "both derive defaults from measurements",
+  "note": "Use percentiles of real traffic, bandwidth times delay, and observed allocation counts, and write the reasoning next to the value."
+ },
+ {
+  "dup": "curl-164",
+  "canonical": "envoy-176",
+  "why": "both assert object sizes in tests",
+  "note": "Record the size of each struct that exists in large numbers; assert an upper bound for each target, because sizes differ between them."
+ },
+ {
+  "dup": "netty-149",
+  "canonical": "envoy-135",
+  "why": "both spread accepts over listening sockets",
+  "note": "Accept in a non-blocking loop and leave the set-up of a socket to the thread that will own it."
+ },
+ {
+  "dup": "simdjson-109",
+  "canonical": "zstd-146",
+  "why": "both inspect generated code instead of guessing",
+  "note": "Instructions per block repeat from run to run, so they show small changes that timing hides."
+ },
+ {
+  "dup": "simdjson-104",
+  "canonical": "zstd-146",
+  "why": "both use hardware counters to find the cause",
+  "note": "Report cycles per byte, instructions, wrong branches and cache misses for each stage, with a wall clock as fallback."
+ },
+ {
+  "dup": "redis-190",
+  "canonical": "duckdb-150",
+  "why": "both profile before choosing a fix",
+  "note": "First classify the bottleneck: instruction fetch, wrong branches, memory or computation."
+ },
+ {
+  "dup": "nginx-146",
+  "canonical": "duckdb-150",
+  "why": "both profile before choosing a fix",
+  "note": "Build the profiler hook into the program, and write the numbers, date and hardware next to the code they justify."
+ },
+ {
+  "dup": "duckdb-151",
+  "canonical": "libuv-105",
+  "why": "both keep a benchmark for each optimisation",
+  "note": "Name the workload the change was made for, and run a broad suite as well."
+ },
+ {
+  "dup": "pebble-174",
+  "canonical": "redis-189",
+  "why": "both revert changes that do not pay",
+  "note": "Include wrapper costs in the measurement and keep assertion helpers out of timed loops."
+ },
+ {
+  "dup": "tigerbeetle-159",
+  "canonical": "redis-189",
+  "why": "both revert changes that do not pay",
+  "note": "A gain that is real but only a few percent may not justify more complex code; first look if the compiler already vectorises the plain loop."
+ },
+ {
+  "dup": "netty-171",
+  "canonical": "redis-189",
+  "why": "both revert changes that do not pay",
+  "note": "Confirm with requests per second and tail latency of the whole system, and check that the load generator is not the limit."
+ },
+ {
+  "dup": "postgresql-218",
+  "canonical": "redis-189",
+  "why": "both revert changes that do not pay",
+  "note": "Measure the cases that can lose as carefully: small inputs, other processors, constructed worst cases."
+ },
+ {
+  "dup": "ares-025",
+  "canonical": "duckdb-107",
+  "why": "both tune compiler flags",
+  "note": "Profile-guided optimisation belongs to the set, see zstd-147."
+ },
+ {
+  "dup": "snes9x-042",
+  "canonical": "duckdb-107",
+  "why": "both compile for the real processor",
+  "note": "For a device with one known processor use -mcpu or -mtune as well; for general builds offer the instruction sets as options."
+ },
+ {
+  "dup": "duckstation-030",
+  "canonical": "mesen2-059",
+  "why": "both switch off mitigations and enable link-time optimisation",
+  "note": "Spectre mitigations slow indirect branches too; leave them out only where no untrusted code or data shares the process."
+ },
+ {
+  "dup": "flycast-134",
+  "canonical": "melonds-036",
+  "why": "both make optimised builds the default",
+  "note": "Optimise debug builds that people play or test with as well, and use the same floating-point flags on every platform."
+ },
+ {
+  "dup": "mgba-031",
+  "canonical": "melonds-036",
+  "why": "both make optimised builds the default",
+  "note": "Keep a benchmark that runs without a window and can switch off parts of the program."
+ },
+ {
+  "dup": "mgba-137",
+  "canonical": "mgba-097",
+  "why": "both decide flags by measuring each target",
+  "note": "Measure old decisions again after a compiler update: link-time optimisation that once lost can win later."
+ },
+ {
+  "dup": "snes9x-041",
+  "canonical": "mgba-097",
+  "why": "both decide flags by measuring each target",
+  "note": "The same level means different things to different compilers; -Ofast also changes floating-point results."
+ },
+ {
+  "dup": "pcsx2-028",
+  "canonical": "mesen2-089",
+  "why": "both make optimisation flags reach all code",
+  "note": "Give bundled libraries the same speed flags as the main program, also in release builds."
+ },
+ {
+  "dup": "liquiddsp-055",
+  "canonical": "simdjson-077",
+  "why": "both enable an instruction set for one region only",
+  "note": "Flags for the whole library let the compiler use the widest set in ordinary code, which then crashes on older processors."
+ },
+ {
+  "dup": "mgba-069",
+  "canonical": "tokio-062",
+  "why": "both leave out unused subsystems at build time",
+  "note": "Hand a finished buffer to the host once per frame instead of through a callback."
+ },
+ {
+  "dup": "melonds-077",
+  "canonical": "dolphin-132",
+  "why": "both keep tables where short addresses reach",
+  "note": "Assert that the table lies below 2 GB, so that a change of layout fails at once instead of producing wrong addresses."
+ },
+ {
+  "dup": "pcsx2-261",
+  "canonical": "dolphin-132",
+  "why": "both reach tables without a full 64-bit address",
+  "note": "RIP-relative constants also free the registers that held the bases of the tables, and with them their save and restore."
+ },
+ {
+  "dup": "duckstation-214",
+  "canonical": "dolphin-290",
+  "why": "both keep short or common paths in place",
+  "note": "A slow path of about three instructions stays in place as well, behind a short forward branch; after a call reload a value from its memory slot instead of push and pop."
+ },
+ {
+  "dup": "pcsx2-061",
+  "canonical": "ares-087",
+  "why": "both tune how long a unit runs before it synchronises",
+  "note": "A slice that is too long runs on after the unit should have yielded; a very short one costs more in the scheduler than it saves."
+ },
+ {
+  "dup": "ares-150",
+  "canonical": "seastar-083",
+  "why": "both switch user-level contexts by a register swap",
+  "note": "A few lines of machine code that swap the saved registers are enough; the threads can then alternate at every step without locks."
+ },
+ {
+  "dup": "aeron-096",
+  "canonical": "haproxy-136",
+  "why": "both move work to the thread that owns the data",
+  "note": "Keep heartbeats and clocks off threads that can stall, give each such thread its own cached clock, and send slow operations such as closing files the other way."
+ },
+ {
+  "dup": "sqlite-175",
+  "canonical": "tokio-071",
+  "why": "both give each user its own instance of a shared resource",
+  "note": "Skip calls that take a global lock where the result cannot matter; give each connection its own page pool and each thread its own random numbers."
+ },
+ {
+  "dup": "libuv-078",
+  "canonical": "rocksdb-156",
+  "why": "both choose between a file mapping and read calls",
+  "note": "Align the view to the system's granularity, clip it at the end of the file, and turn faults into ordinary read errors."
+ }
+]
