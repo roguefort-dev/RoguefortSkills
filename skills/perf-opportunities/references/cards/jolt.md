@@ -19,12 +19,12 @@ Watch out: Check that the node really is read-only in this phase; anything that 
 Seen in Jolt Physics: 1dd6b2fa 2026-04-10 Kinematic bodies no longer join the island of the bodies they touch, because a constraint cannot change their velocity. The commit says the larger islands had hurt performance.
 
 ### jolt-004 — Visit the nearest subtree first and check it again when it comes off the stack
-Lens: algorithms · Source: Jolt Physics
+Lens: algorithms · Source: Jolt Physics · Also: Box2D
 Principle: In a closest-hit query, sort the children so that the nearest is processed next. Store the entry distance with each stacked node and compare it with the current best again when popping.
 Why it is faster: A good hit found early shrinks the search radius and rejects most of the remaining nodes. The second check catches nodes that were pushed before the best distance improved and costs one comparison.
 Applies elsewhere: Web / backend: Top-k and nearest neighbour search in tree indexes. • Native / systems: Branch and bound with a best-first child order. • Audio / DSP / graphics: Ray tracing and picking. • Embedded: Nearest waypoint lookup in a small spatial tree.
-Watch out: Sorting is wasted on queries that need all hits or any hit; use plain compaction there. Measured for this catalogue on a Ryzen 9 7900X: in sparse scenes it tied or lost at 500 items (0.84-1.01x) and gained 1.2-1.6x on larger trees; the recheck after popping added almost nothing over nearest-first order alone
-Seen in Jolt Physics: 686ab6ab 2021-08-12 The ray cast walk in QuadTree.cpp keeps a fraction stack beside the node stack and sorts four children in descending order with a small sorting network. • 7f45ffbe 2021-11-06 A sphere cast used 1 as its limit; it now uses the current early-out fraction of the collector and processes fewer hits.
+Watch out: Sorting is wasted on queries that need all hits or any hit; use plain compaction there. Measured for this catalogue on a Ryzen 9 7900X: in sparse scenes it tied or lost at 500 items (0.84-1.01x) and gained 1.2-1.6x on larger trees; the recheck after popping added almost nothing over nearest-first order alone. With a last-in, first-out stack, pushing the nearer child last is all the ordering needed, and distances need not be stored.
+Seen in Jolt Physics: 686ab6ab 2021-08-12 The ray cast walk in QuadTree.cpp keeps a fraction stack beside the node stack and sorts four children in descending order with a small sorting network. • 7f45ffbe 2021-11-06 A sphere cast used 1 as its limit; it now uses the current early-out fraction of the collector and processes fewer hits. • Also seen in Box2D (box2d-006): a7123be5f7 2024-10-06 Orders the two children by distance to the ray origin and tightens the segment box whenever the callback returns a shorter fraction, in the commit titled "optimized ray and shape cast : 2x faster". • 9082072976 2026-09-12 The rebuilt ray cast keeps both ideas: the nearer child is pushed last and the ray box shrinks on a hit. Ray casts are reported 30% faster in some tests.
 
 ### jolt-005 — Split a decoded leaf once more at query time
 Lens: algorithms · Source: Jolt Physics
@@ -75,12 +75,12 @@ Watch out: Objects with visible side effects on destruction (files, locks, refer
 Seen in Jolt Physics: 78f09c1c 2026-11-20 Moved the freeing of finished jobs from WaitForJobs, where it was paid on every simulation step, to AllocateJob, where it runs only if no job is free.
 
 ### jolt-015 — Stop processing a whole group once every member has settled
-Lens: laziness · Source: Jolt Physics
+Lens: laziness · Source: Jolt Physics · Also: Box2D
 Principle: Track whether each item stayed within a tolerance for some time, and take the group out of the active set when all its connected members have. Wake it when something active touches it.
 Why it is faster: Settled items cost nothing, so the work follows activity and not the total count. The decision is made per connected group because one moving member would disturb the others.
 Applies elsewhere: Web / backend: Stop polling groups of clients that show no change. • Native / systems: Iterative solvers: freeze converged blocks. • Audio / DSP / graphics: Skip silent buses or static layers. • Embedded: Let a sensor cluster sleep until one of them triggers.
-Watch out: Every way to modify an item has to wake its group; a missed one leaves it frozen.
-Seen in Jolt Physics: 686ab6ab 2021-08-12 Body.cpp tests three points of each body against small spheres, and PhysicsSystem.cpp puts an island to sleep when all its bodies can sleep. • 59d529fe 2023-02-21 Deactivation was batched per job afterwards.
+Watch out: Every way to modify an item has to wake its group; a missed one leaves it frozen. Log why each group wakes, because triggers that cannot change its state, such as an expired candidate pair, cost time unnoticed.
+Seen in Jolt Physics: 686ab6ab 2021-08-12 Body.cpp tests three points of each body against small spheres, and PhysicsSystem.cpp puts an island to sleep when all its bodies can sleep. • 59d529fe 2023-02-21 Deactivation was batched per job afterwards. • Also seen in Box2D (box2d-018): ec0e21c8a3 2024-08-11 Whole islands go to sleep once each body has been still long enough, and one restless body keeps its island awake. • 90973da6d4 2012-04-04 Moving sensors no longer wake the bodies they pass. • 913a40a271 2020-04-05 Removed the wake-up that happened when a new candidate pair was created, before any touch. • 6bb9415494 2020-07-16 Static bodies are never marked awake.
 
 ### jolt-016 — End an iterative solve when a pass changes nothing, and set the pass count per group
 Lens: laziness · Source: Jolt Physics
@@ -115,12 +115,12 @@ Watch out: Many small batches produce a deep, unbalanced top. The stack-full war
 Seen in Jolt Physics: 686ab6ab 2021-08-12 QuadTree.cpp splits adding bodies into AddBodiesPrepare, which builds the subtree, and AddBodiesFinalize, which puts it under the root or creates a new root. • 24ea3a5c 2022-02-13 Creating a whole scene now adds its bodies as a batch.
 
 ### jolt-024 — Reuse last step’s result for a pair, validate cheapest test first, and cache negatives too
-Lens: caching · Source: Jolt Physics
+Lens: caching · Source: Jolt Physics · Also: Box2D
 Principle: Store the result of an expensive pairwise computation with the relative inputs it was computed from. Next time compare the inputs within a tolerance, starting with the cheapest and most selective test, and reuse the result, including the result nothing found.
 Why it is faster: In slowly changing data most pairs keep their relation, so a lookup and a few multiplications replace the full computation. Entries for empty results matter because pairs that are near but not touching are common and just as costly to test.
 Applies elsewhere: Web / backend: Cache similarity or permission checks between two entities with version numbers. • Native / systems: Incremental layout, collision and visibility. • Audio / DSP / graphics: Reuse motion vectors or masking results when blocks barely changed. • Embedded: Skip recalculating a fused estimate while inputs are within noise.
-Watch out: Copy the original reference state forward and not the current one, or small changes add up unnoticed.
-Seen in Jolt Physics: 686ab6ab 2021-08-12 ContactConstraintManager.cpp keeps two caches keyed by body pair and swaps them each step. A body pair is stored before its collision test, so pairs without contacts are cached as well. • 377931cd 2022-01-07 Tests the position difference before computing the relative rotation. Together with cheaper free list indexing, ConvexVsMesh became 5% faster.
+Watch out: Copy the original reference state forward and not the current one, or small changes add up unnoticed. On a hit, keep the structure of the stored result and correct its linear part from the current inputs.
+Seen in Jolt Physics: 686ab6ab 2021-08-12 ContactConstraintManager.cpp keeps two caches keyed by body pair and swaps them each step. A body pair is stored before its collision test, so pairs without contacts are cached as well. • 377931cd 2022-01-07 Tests the position difference before computing the relative rotation. Together with cheaper free list indexing, ConvexVsMesh became 5% faster. • Also seen in Box2D (box2d-026): 04b0e92e9b 2026-03-22 Contact recycling: "performance lift is around 25% on benchmarks". Uses a 5 cm limit on translation plus rotation at the outer radius, with a tighter one for pairs that do not touch. • 241aa82e4c 2026-05-23 Added a cosine limit for the angle between the poses and an option per body to switch recycling off. • 617d32ab02 2026-08-20 Fast bodies no longer recycle, since errors matter more for them.
 
 ### jolt-026 — Find the lowest free slot with a bit scan and claim it with an atomic OR
 Lens: branching-fast-paths · Source: Jolt Physics
@@ -131,20 +131,20 @@ Watch out: Bit-scan instructions differ for a zero input; check whether yours re
 Seen in Jolt Physics: d8fae1a9 2024-11-30 Replaced the loop over job indices by a count of trailing zeros on the inverted mask with fetch_or, and removed a needless yield. About 1% in the Pyramid test.
 
 ### jolt-027 — Take the precise path only for items that exceed a safe limit
-Lens: branching-fast-paths · Source: Jolt Physics
+Lens: branching-fast-paths · Source: Jolt Physics · Also: Box2D
 Principle: Derive a bound under which the simple method cannot fail badly, and test each item against it. Collect the few that exceed the limit and process them in a separate pass.
 Why it is faster: One squared comparison per item decides, and nearly all items stay on the simple path. The separate list lets the costly pass run in parallel and be skipped entirely when empty.
 Applies elsewhere: Web / backend: Deep inspection only for requests that exceed a risk score. • Native / systems: Arbitrary precision only when the double result is near a boundary. • Audio / DSP / graphics: Oversample only where a signal nears clipping. • Embedded: Switch to a high sample rate only during fast motion.
-Watch out: The bound must hold for the worst item. The project states that a shape without inner radius cannot use this method.
-Seen in Jolt Physics: 686ab6ab 2021-08-12 PhysicsSystem.cpp makes a continuous collision body only when the movement in a step exceeds a fraction of the inner radius of the shape; other bodies move directly.
+Watch out: The bound must hold for the worst item. The project states that a shape without inner radius cannot use this method. The bound must include rotation: add angular speed times the outer radius to the linear speed.
+Seen in Jolt Physics: 686ab6ab 2021-08-12 PhysicsSystem.cpp makes a continuous collision body only when the movement in a step exceeds a fraction of the inner radius of the shape; other bodies move directly. • Also seen in Box2D (box2d-017): ec0e21c8a3 2024-08-11 Continuous collision runs only if the movement in the step exceeds a fraction of the body's minimum extent. • 2c939c287b 2024-12-02 Reorganised the handling of these fast bodies, "cutting the cost of continuous in half". • 617d32ab02 2026-08-20 Made the safety factor adjustable.
 
 ### jolt-033 — Subtract a local origin in double precision and continue in single precision
-Lens: cpu-microopt · Source: Jolt Physics
+Lens: cpu-microopt · Source: Jolt Physics · Also: Box2D
 Principle: Store positions with high precision, but compute with differences to a nearby reference point. The differences are small, so single precision keeps their relevant digits.
 Why it is faster: Single precision doubles the number of lanes per vector register and halves memory traffic. Only the subtraction at the start and the addition at the end use doubles.
 Applies elsewhere: Web / backend: Map servers: tile-relative coordinates. • Native / systems: Simulation and robotics far from the origin. • Audio / DSP / graphics: Camera-relative rendering. • Embedded: Fixed-point offsets from a local reference.
 Watch out: Subtract before converting. Converting both values first loses the digits you want to keep. Measured for this catalogue on a Ryzen 9 7900X: a simple loop over points gained only 1.04-1.24x over computing entirely in double precision
-Seen in Jolt Physics: a2c1c220 2022-12-04 Introduced double precision positions with a base offset for queries. The documentation says that an implementation entirely in doubles ran more than 2 times slower, while this one was 10-20% slower than floats; the current text gives 5-10%. • 1b19b330 2026-10-11 Contact handling converts to floats sooner, which gave about 2%.
+Seen in Jolt Physics: a2c1c220 2022-12-04 Introduced double precision positions with a base offset for queries. The documentation says that an implementation entirely in doubles ran more than 2 times slower, while this one was 10-20% slower than floats; the current text gives 5-10%. • 1b19b330 2026-10-11 Contact handling converts to floats sooner, which gave about 2%. • Also seen in Box2D (box2d-040): 95aaff8147 2026-06-15 Optional double-precision world positions with single-precision relative mathematics; the message gives an overhead of only around 3%. Box corners are rounded outwards. • ec0e21c8a3 2024-08-11 Substeps already accumulated movement as a difference to the position at the start of the step to reduce round-off error far from the origin.
 
 ### jolt-035 — Convert an operator to its fast form when applying it more than once
 Lens: cpu-microopt · Source: Jolt Physics
@@ -155,12 +155,12 @@ Watch out: For one or two uses the conversion may not pay; find the break-even p
 Seen in Jolt Physics: 7457d6b2 2022-01-08 The sleep test rotated two vectors by the same quaternion; it now converts the quaternion to a matrix once, which the commit calls cheaper. • 15e41af1 2023-09-27 Uses a 3x3 instead of a 4x4 multiplication where the translation is not needed. • 7038776e 2025-06-06 Replaced conjugating and then rotating by a direct inverse rotation.
 
 ### jolt-042 — Fill the last group with items that can never match
-Lens: simd · Source: Jolt Physics
+Lens: simd · Source: Jolt Physics · Also: Box2D
 Principle: Store items in groups of the vector width and complete the last group with neutral entries. The processing loop then needs no remainder code.
 Why it is faster: Every iteration runs the same full-width path. No scalar tail has to be written, and there is no branch on the number of valid lanes. A few bytes are wasted.
 Applies elsewhere: Web / backend: Pad batches with neutral rows for vectorised filters. • Native / systems: Tree nodes with a fixed number of children. • Audio / DSP / graphics: Filter taps padded with zeros. • Embedded: Fixed-size records with a dummy at the end.
-Watch out: Verify that the filler is neutral for every query type. The project notes that a very large query box could still touch padding nodes, and checks for it. Measured for this catalogue on a Ryzen 9 7900X: against a scalar tail it gained 1.1-1.2x on lists up to 32 items and mostly tied at 2000; masking the last group's result was about as fast
-Seen in Jolt Physics: 686ab6ab 2021-08-12 The triangle codec stores triangles in blocks of four and pads with degenerate triangles that repeat one vertex. The node codec marks unused children with an extreme box.
+Watch out: Verify that the filler is neutral for every query type. The project notes that a very large query box could still touch padding nodes, and checks for it. Measured for this catalogue on a Ryzen 9 7900X: against a scalar tail it gained 1.1-1.2x on lists up to 32 items and mostly tied at 2000; masking the last group's result was about as fast. Clear only the final block before filling, since every other block is overwritten completely.
+Seen in Jolt Physics: 686ab6ab 2021-08-12 The triangle codec stores triangles in blocks of four and pads with degenerate triangles that repeat one vertex. The node codec marks unused children with an extreme box. • Also seen in Box2D (box2d-048): ec0e21c8a3 2024-08-11 Contacts of a colour are packed into wide constraints of one SIMD width, stored contiguously and solved in blocks. • 8c65dcb91a 2026-04-30 Clears only the tail wide slot rather than the whole array, as part of a release reporting up to 20% gain in stacking scenes.
 
 ### jolt-043 — Replace high-latency convenience instructions by short sequences
 Lens: simd · Source: Jolt Physics
@@ -251,12 +251,12 @@ Watch out: Without union by rank, unlucky orders give long chains. The result is
 Seen in Jolt Physics: 686ab6ab 2021-08-12 IslandBuilder.cpp links bodies this way from parallel collision jobs, and shortens the paths of the two bodies that were passed in with AtomicMin.
 
 ### jolt-073 — Split conflicting updates into parallel groups with one bitmask per resource
-Lens: scheduling · Source: Jolt Physics
+Lens: scheduling · Source: Jolt Physics · Also: Box2D
 Principle: Give each update that writes two resources the lowest group not yet used by either of them. Updates in one group share no resource and can run in parallel without locks.
 Why it is faster: Assignment is one bit scan and two ORs per update, in linear time. Within a group there is no synchronisation; the cost is one barrier per group. An overflow group, run on one thread, bounds the number of barriers.
 Applies elsewhere: Web / backend: Schedule transfers between accounts without row locks. • Native / systems: Mesh processing, sparse solvers and graph updates. • Audio / DSP / graphics: Cloth and particle constraints. • Embedded: Plan bus transactions that share devices.
-Watch out: Valid only if the final result may depend on order, as in iterative solvers. Merge tiny groups into the sequential one, or the barriers cost more than they save. Measured for this catalogue on a Ryzen 9 7900X: on a grid of 1104 constraints eight threads were slower than four, and 20 solver rounds reduced the error far less than the sequential order did
-Seen in Jolt Physics: 71e7988e 2023-03-07 Added the large island splitter, which assigns contacts and constraints to at most 32 splits with a mask per body. Scenes with large piles of overlapping bodies became 2-4 times faster.
+Watch out: Valid only if the final result may depend on order, as in iterative solvers. Merge tiny groups into the sequential one, or the barriers cost more than they save. Measured for this catalogue on a Ryzen 9 7900X: on a grid of 1104 constraints eight threads were slower than four, and 20 solver rounds reduced the error far less than the sequential order did. Keep the groups between steps: assign an update when it is created, and clear its bits when it is removed.
+Seen in Jolt Physics: 71e7988e 2023-03-07 Added the large island splitter, which assigns contacts and constraints to at most 32 splits with a mask per body. Scenes with large piles of overlapping bodies became 2-4 times faster. • Also seen in Box2D (box2d-064): ec0e21c8a3 2024-08-11 Introduced the constraint graph: first-fit colouring with one body bitset per colour, an overflow set for what does not fit, and contacts of one colour solved in SIMD groups on several threads. • fb8b81f03f 2025-07-11 Limits constraints between two dynamic bodies to the lower colours and assigns static ones from the end, so constraints against static bodies get their preferred place in the solving order. • af12713103 2025-08-15 Kinematic bodies are read-only for the solver and no longer take part in colouring, which removes false conflicts on big moving platforms.
 
 ### jolt-074 — Cut a connected problem into dense clusters and leave only the border sequential
 Lens: scheduling · Source: Jolt Physics

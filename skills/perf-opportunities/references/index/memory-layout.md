@@ -1,4 +1,4 @@
-# Lens: memory-layout (537 techniques)
+# Lens: memory-layout (540 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -32,6 +32,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-147 | Align context-save buffers for the widest stores used | Context-switch code saves registers with aligned vector moves (`movaps`), and paired stores (`ldp/stp`), which can perform better on 16-byte-aligned memory.
 - ares-154 | Round memories up to a power of two and pre-fill the mirrors | Allocate a power-of-two buffer and copy the mirrored contents into its padding once, at load time.
 - blake3-034 | Write whole blocks directly into the destination and use a scratch block only at the ends | A fill of arbitrary position and length has a partial head, a run of full blocks and a partial tail.
+- box2d-049 | Allocate the two children of a tree node side by side in one cache line | A traversal nearly always tests both children of a node, so allocate them as a pair at an even index and let the pair fill exactly one aligned line.
+- box2d-050 | Keep filter bits and payload out of traversal nodes and test them at the leaves | Store in a node only what is needed to decide where to go next.
+- box2d-053 | Move inactive records out of the arrays the hot loop walks | Keep one set of dense arrays for active items and other sets for sleeping or disabled ones.
 - cmsisdsp-043 | Transpose the right-hand matrix into scratch so dot products read contiguous rows | Before a matrix multiply, copy the right-hand matrix transposed into a scratch buffer so every dot product walks two contiguous rows instead of one row and one strided column.
 - cmsisdsp-044 | Block and pack matrix multiply operands to fit cache levels | Split a large matrix multiply into blocks whose sizes are derived from the L1, L2 and L3 cache sizes, copy each block of both operands into contiguous packed buffers, and run a small register-tiled…
 - croaring-073 | Keep flat side arrays for whole-collection passes over a tree | If objects are found through a tree but some operations visit all of them in any order, keep a dense array of pointers plus a parallel array of small type tags.
@@ -185,7 +188,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-092 | Collect a full cache line of results locally and write it past the cache | If outputs are produced slowly, one scalar at a time, gather one line in a small aligned buffer.
 - highway-093 | Place all synchronisation state in one aligned block with a fixed maximum size | Set an upper bound for the number of workers and embed their state as an array in the pool object.
 - highway-094 | Pad every row of a multi-dimensional array to a multiple of the vector size | Store shape and stride separately. Round up the length of the innermost dimension so that each row begins at an aligned address and may be read to the end of the last vector. (also: libjpeg-turbo)
-- jemalloc-028 | Store the value the hot path needs where its first lookup lands | If a fast path follows a chain such as key → index entry → object → descriptor just to read one small attribute, copy that attribute into the first record it touches. (also: Folly)
+- jemalloc-028 | Store the value the hot path needs where its first lookup lands | If a fast path follows a chain such as key → index entry → object → descriptor just to read one small attribute, copy that attribute into the first record it touches. (also: Folly, Box2D)
 - jemalloc-030 | Pack small fields into one machine word and size structs to cache lines | Fold flags, small enums, counters and indices into the bitfields of a single word, then shrink the struct until it fits a whole number of cache lines, with all hot fields in the first one.
 - jemalloc-033 | Eliminate per-object headers: find metadata from the address | Do not prepend a header to every object. (also: mimalloc)
 - jemalloc-034 | Encode a rare property in an object's alignment | Force rare, special objects to a distinctive alignment, such as page-aligned.
@@ -276,7 +279,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-168 | Upscale by building one row, then copying it | For nearest-neighbour upscaling, each output row is repeated `scale` times. (also: libjpeg-turbo)
 - meshopt-077 | Keep only indices in the hash table and compare through the source array | For deduplication or lookup of items that already live in an array, store just the 32-bit index in an open-addressing table and hash and compare the item it refers to.
 - meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array. (also: libjpeg-turbo, mold)
-- meshopt-079 | Store the neighbour data the consumer reads, not a pointer back to it | Look at what the hot traversal does with each adjacency entry.
+- meshopt-079 | Store the neighbour data the consumer reads, not a pointer back to it | Look at what the hot traversal does with each adjacency entry. (also: Box2D)
 - meshopt-080 | Use 8-bit wrapping counters for values that only steer a heuristic | If a counter is nearly always small and influences only which candidate is tried first, store it in one byte and allow overflow.
 - meshopt-081 | Copy the current digit to a small array before a pass with random access | In an indirect radix sort each pass reads keys in the order of the previous pass, which is random.
 - meshopt-083 | Represent mergeable groups as linked lists inside a fixed array | If every item belongs to exactly one group and groups are only merged and walked, give each item a "next" index and each group a head.
@@ -433,9 +436,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-081 | Gate large structure growth on the memory budget | Before doubling a huge table, ask a policy hook whether the new allocation fits the memory budget; allow it only if it fits or if the load factor is dangerously high, and size it to the next power of two…
 - redis-082 | Approximate large counters with a few bits: probabilistic logarithmic counting with lazy decay | Increment a small counter with decreasing probability (Morris counting) so 8 bits can represent millions of events, store it next to a coarse timestamp in existing header bits, and decay it lazily when the…
 - ripgrep-040 | Reuse the parent node when a child contributes nothing | In an immutable chain of scopes, do not add a link for a scope with no content; return the parent itself. (also: esbuild, Jolt Physics)
-- rocksdb-054 | Pack the fields the hot path reads together, and move the rest away | Group the data a hot loop actually touches into as few cache lines as possible: hot fields first, statistics and init-only fields last. (also: jemalloc, PostgreSQL, zlib-ng, RE2)
+- rocksdb-054 | Pack the fields the hot path reads together, and move the rest away | Group the data a hot loop actually touches into as few cache lines as possible: hot fields first, statistics and init-only fields last. (also: jemalloc, PostgreSQL, zlib-ng, RE2, Box2D)
 - rocksdb-055 | Shrink hot objects: remove padding, drop derivable fields, share instead of copy | Order fields so the compiler inserts no padding, remove members that can be derived or held once elsewhere, and keep a pointer to shared configuration instead of a copy in every object. (also: Jolt Physics)
-- rocksdb-058 | Separate what you search from what you return (struct of arrays) | Lay out the search keys contiguously and the payloads in a separate region, and deduplicate repeated keys, so a search touches only key bytes. (also: jemalloc, TigerBeetle)
+- rocksdb-058 | Separate what you search from what you return (struct of arrays) | Lay out the search keys contiguously and the payloads in a separate region, and deduplicate repeated keys, so a search touches only key bytes. (also: jemalloc, TigerBeetle, Box2D)
 - rocksdb-059 | Prefix-compress sorted keys, with restart points only where you need to seek | In a sorted run, store each key as (shared length, suffix) relative to the previous key, keep a full key every K entries so binary search still works, and store a prefix shared by the whole block only once. (also: Pebble)
 - rocksdb-060 | Index with the shortest key that separates two blocks, and nothing more | An index entry only needs some key between block A's last key and block B's first key. (also: Pebble, SQLite, Tantivy)
 - rocksdb-061 | Don't store what the reader can predict | When a field follows from the previous entry (the offset of a block that starts where the last one ended), store only the unpredictable part (its size), with a full value at each restart point.

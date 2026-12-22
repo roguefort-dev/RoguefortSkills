@@ -1698,5 +1698,21 @@
  "nginx-098": {
   "before": "CACHE_PAD = 64                   // everywhere",
   "after": "if target in (x86_64, aarch64, powerpc64):\n    CACHE_PAD = 128              // x86_64: 64-byte lines are fetched in pairs\nelse if target in (arm32, mips, sparc, hexagon):\n    CACHE_PAD = 32\nelse if target == m68k:\n    CACHE_PAD = 16\nelse if target == s390x:\n    CACHE_PAD = 256\nelse:\n    CACHE_PAD = 64"
+ },
+ "dolphin-275": {
+  "before": "if type_a == CIRCLE and type_b == CIRCLE: circle_circle(a, b)\nelse if type_a == POLYGON and type_b == CIRCLE: polygon_circle(a, b)\nelse if type_a == CIRCLE and type_b == POLYGON: polygon_circle(b, a)\n...",
+  "after": "constant TABLE[TYPE_COUNT][TYPE_COUNT] = {\n    [CIRCLE][CIRCLE]   = (circle_circle, swap = false),\n    [POLYGON][CIRCLE]  = (polygon_circle, swap = false),\n    [CIRCLE][POLYGON]  = (polygon_circle, swap = true),\n    ...\n}\nentry = TABLE[type_a][type_b]\nif entry.swap: swap(a, b)\nentry.run(a, b)"
+ },
+ "nginx-005": {
+  "before": "node_a = allocate_list_node(edge)\nnode_b = allocate_list_node(edge)\nadjacency[edge.a].insert(node_a)\nadjacency[edge.b].insert(node_b)",
+  "after": "# key = (edge_id << 1) | side, NONE = -1\nfunction link(edge_id, side, vertex):\n    key = (edge_id << 1) | side\n    old = head[vertex]\n    edges[edge_id].link[side] = (previous = NONE, next = old)\n    if old != NONE: edges[old >> 1].link[old & 1].previous = key\n    head[vertex] = key\n# walk the neighbours of a vertex\nkey = head[vertex]\nwhile key != NONE:\n    visit(edges[key >> 1], side = key & 1)\n    key = edges[key >> 1].link[key & 1].next"
+ },
+ "duckstation-001": {
+  "before": "for line in lines:\n    set_colour(line.colour)\n    upload(line.vertices)\n    draw(2 vertices)",
+  "after": "count = 0\nfor line in lines:\n    if count + 2 > CAPACITY: flush()\n    vertices[count..count + 2] = line.vertices\n    colours[count..count + 2] = line.colour\n    count += 2\nflush()\nfunction flush():\n    if count == 0: return\n    upload(vertices[0..count], colours[0..count])\n    draw(count vertices)\n    count = 0"
+ },
+ "varnish-100": {
+  "before": "for i in 0..count:\n    assert(index_is_valid(item[i]))         # active in every build with assertions\n    process(item[i])\nassert(whole_structure_is_consistent())",
+  "after": "# build option VALIDATE: off by default, on in a test configuration\nfor i in 0..count:\n    validate(index_is_valid(item[i]))       # compiled only with VALIDATE\n    process(item[i])\nif VALIDATE: check_whole_structure()\nassert(count <= capacity)                   # cheap, stays in assertion builds"
  }
 }

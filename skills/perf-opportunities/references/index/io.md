@@ -1,4 +1,4 @@
-# Lens: io (319 techniques)
+# Lens: io (320 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -25,6 +25,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-148 | Keep the device buffer small and the queue deep | If the audio device buffer is sized for the full user latency, the API may not refill it in time when the producer is bursty.
 - blake3-040 | Shape one system call so that its result answers several questions | Before choosing a path, code often asks separately: what kind of file is it, how big is it, is it big enough?
 - blake3-041 | Size the I/O buffer for the widest batch the consumer can use | A copy loop's buffer sets the largest batch that the processing stage ever sees.
+- box2d-076 | Save and restore state as raw arrays guarded by a layout fingerprint | If state consists of arrays without pointers, write a count followed by the raw bytes of each array.
 - curl-123 | Trust readiness: read until EAGAIN instead of probing before each read | If an outer event loop already said a descriptor is ready, read from it until it reports would-block. (also: Netty, memcached)
 - curl-125 | Fill the caller's buffer instead of returning one record per call | A layer that decodes framed input should keep decoding until the caller's buffer is nearly full or the source would block.
 - curl-126 | Make every socket operation non-blocking | Never let a thread block on connect, read or write.

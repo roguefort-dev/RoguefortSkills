@@ -1,4 +1,4 @@
-# Lens: allocation (418 techniques)
+# Lens: allocation (419 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -14,6 +14,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-060 | In C and C++, never construct, copy or relocate what you may not need | Pass callables by reference or perfect-forward them, embed members by value, look up before emplacing, move rather than copy, and grow buffers with `realloc`.
 - ares-099 | Reserve only what was used, and zero on demand | If a producer asks for a worst-case buffer but writes less, give the unused tail back to the bump allocator so allocations stay dense.
 - blake3-035 | Size scratch arrays from the proven bound, not from a copied constant | Fixed scratch arrays tend to be copied along with the code around them.
+- box2d-058 | Rebuild a structure into a spare buffer with bump allocation, then swap | Keep two equally sized node arrays. The rebuild reads the current one and writes the new one front to back in the order readers will visit it, and the last step swaps the two.
 - croaring-083 | Make the iterator a plain value that caches its current block | Let the caller hold the iterator on its own stack and initialise it in place. (also: Tantivy)
 - crossbeam-036 | Let the slot bits decide which reader frees a shared block | Give each slot a "read done" bit and a "destroy" bit.
 - crossbeam-038 | Hand over a message through the waiting thread's own stack | When a sender and a receiver meet, one of them is asleep.
@@ -41,7 +42,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-079 | Bump-allocate same-lifetime objects from an arena and free them all at once | When many small objects die together (per query, per group, per metadata parse), carve them from large chunks with a pointer bump and release the whole arena in one call. (also: PostgreSQL, RocksDB, Envoy, nginx, H2O, Varnish, Redis, Filament, yyjson)
 - duckdb-080 | Use fixed-size slab allocators and block pools for uniform objects | For objects of a few fixed sizes (tree nodes, storage blocks), allocate from large buffers sliced into slots and track free slots with a bitmask or a lock-free index queue. (also: Netty)
 - duckdb-081 | Choose and tune the general-purpose allocator, and size requests to its classes | The system allocator can serialize threads and hold on to freed memory. (also: Varnish, mold)
-- duckdb-082 | Start small, grow geometrically, and pre-size when the size is known | Per-item buffers should start tiny and double up to a cap. (also: Envoy, simdjson, PostgreSQL, RocksDB, Kafka, NATS, Pebble, Netty, Seastar, PPSSPP, mold)
+- duckdb-082 | Start small, grow geometrically, and pre-size when the size is known | Per-item buffers should start tiny and double up to a cap. (also: Envoy, simdjson, PostgreSQL, RocksDB, Kafka, NATS, Pebble, Netty, Seastar, PPSSPP, mold, Box2D)
 - duckdb-083 | Allocate on first write; skip side structures nobody uses | Don't give every instance its full buffers up front.
 - duckdb-084 | Build outputs at their final size, in their final place | Compute each output's exact size first (count, then write), allocate once in the destination, and write or decode directly into it. (also: Envoy, Kafka, H2O, FFmpeg, meshoptimizer, Abseil, Folly, yyjson, fmt, mold, esbuild)
 - duckdb-085 | Eliminate hidden copies and per-row temporaries | Hunt down copies nobody asked for: by-value parameters and loop variables, owning strings made from slices, case-folded copies made just to hash, staging buffers between stages, and per-value `memcpy` where… (also: Envoy, TigerBeetle)
@@ -333,7 +334,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-042 | Append into the destination and copy only the slice you keep | Helpers that return small new strings, or clone a whole value to trim it, allocate for nothing.
 - ripgrep-043 | Make the empty instance free to build and free to query | If most instances of a structure turn out empty, give them a constant representation with no heap parts, and return early from every query.
 - ripgrep-044 | Swap the allocator only on platforms where the default is slow | The system allocator differs by C library.
-- rocksdb-073 | Keep the common small case on the stack or inline | Give objects that are usually small a fixed inline buffer (on the stack or inside the owner) and fall back to the heap only when they overflow it. (also: curl, SQLite, Pebble, PostgreSQL, Redis, Aeron, Envoy, H2O, libuv, NATS, simdjson, KFR, FFTW, Seastar, PPSSPP, RE2, Folly, fmt, Jolt Physics)
+- rocksdb-073 | Keep the common small case on the stack or inline | Give objects that are usually small a fixed inline buffer (on the stack or inside the owner) and fall back to the heap only when they overflow it. (also: curl, SQLite, Pebble, PostgreSQL, Redis, Aeron, Envoy, H2O, libuv, NATS, simdjson, KFR, FFTW, Seastar, PPSSPP, RE2, Folly, fmt, Jolt Physics, Box2D)
 - rocksdb-076 | Size arena blocks to the real workload: inline first block, capped blocks, per-core shards | Serve tiny arenas from an inline first block, cap block size so mostly empty instances don't reserve megabytes, and give concurrent writers small per-core shards that fall back to the main arena for large…
 - rocksdb-078 | Hand out pinned views of cached data instead of copies | Return a slice that points into the source buffer (cache block, mmap, blob) and keeps it alive with a reference, released when the caller is done, instead of copying the bytes into a caller-owned string. (also: memcached, Netty, DuckDB, FFmpeg, Mesen2)
 - rocksdb-079 | Let many views share one owner, and move cleanups instead of objects | When N results point into the same buffer, take one reference and wrap it in a small refcounted owner that all N share. (also: Seastar)
@@ -346,7 +347,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-087 | Don't free memory the OS is about to reclaim | At process exit, skip walking and freeing large caches; just release ownership and let the OS reclaim everything. (also: mold)
 - seastar-043 | Give each core a private heap and find a pointer's owner from its address | Partition memory per core so that allocation and free need no locks or atomics.
 - seastar-044 | Reduce the common allocation to a free-list pop, and let the rare cases fail into the slow path | Make the allocation and free fast paths do only the minimum (pop or push on a per-size-class free list), force-inline them, and shape the data so that every rare condition (uninitialized thread, foreign…
-- seastar-045 | Use segregated size classes that keep internal waste bounded | Serve small objects from per-size-class pools whose classes are spaced finely enough that rounding up wastes a bounded fraction, with a branch-free mapping from size to class. (also: jemalloc, memcached)
+- seastar-045 | Use segregated size classes that keep internal waste bounded | Serve small objects from per-size-class pools whose classes are spaced finely enough that rounding up wastes a bounded fraction, with a branch-free mapping from size to class. (also: jemalloc, memcached, Box2D)
 - seastar-046 | Size the slabs that feed each class from waste you can actually get | Choose each pool's backing span size by searching the span sizes the page allocator can really return, for the smallest one with low internal waste and a minimum number of objects. (also: jemalloc)
 - seastar-047 | Allocate large blocks from buddy spans, shrink in place, and fall back before failing | Use power-of-two buddy spans for large allocations to get O(log n) allocation, natural alignment and cheap coalescing.
 - seastar-049 | Tag the pool, not each object | Encode a property shared by many objects (sampled, pinned, a given lifetime) in the identity of the pool or page they come from, so classification is a lookup of the container's tag rather than a per-object…
@@ -362,7 +363,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-036 | Remove incidental allocations at API boundaries, in globals and on frequent miss paths | Take non-owning views as parameters, keep static tables and singletons as plain literals and trivially destructible objects, and never build heap strings on a path that runs in normal operation.
 - simdutf-059 | Tell the compiler that a scratch buffer needs no initial value | Hardening options and newer language modes fill local variables that have no initialiser. (also: CRoaring)
 - snes9x-068 | Grow buffers to the actual size, not a worst-case guess | Pre-allocating a huge "safe" buffer for input of unknown length wastes memory and page-faults in pages that are mostly unused.
-- speexdsp-052 | Give all layers one scratch stack | Put temporaries in one block reserved at start-up and used as a stack: a call advances the position and restores it on return. (also: meshoptimizer, Jolt Physics)
+- speexdsp-052 | Give all layers one scratch stack | Put temporaries in one block reserved at start-up and used as a stack: a call advances the position and restores it on return. (also: meshoptimizer, Jolt Physics, Box2D)
 - sqlite-065 | Serve small, short-lived objects from a per-owner slab with a free list | Give each owner (connection, request, thread) a fixed arena of equal-sized slots threaded on a singly linked free list.
 - sqlite-066 | Tune slab geometry to the request histogram and encode the size class in the address | For a fixed memory budget, choose slot sizes and counts from the measured size distribution, using a few size classes rather than one.
 - sqlite-067 | Keep a buffer when its contents change, and check capacity before resizing | When a value is replaced, keep its backing buffer and reuse it if it is big enough. (also: Abseil)

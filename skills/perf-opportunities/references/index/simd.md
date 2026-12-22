@@ -1,4 +1,4 @@
-# Lens: simd (301 techniques)
+# Lens: simd (305 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -20,6 +20,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-027 | Broadcast the shared inputs and vary only the counter lane | Many jobs run one function on the same large input with a single small parameter changing: a counter, seed or index.
 - blake3-028 | Do byte-aligned rotations as one byte shuffle | A rotation by 8, 16 or 24 bits only moves whole bytes, so a single byte rearrangement per vector does the work of two shifts and an OR.
 - blake3-029 | Emulate a missing lane select with AND, AND, OR and constant masks | When an instruction set has no blend, a select is (b AND mask) OR (a AND NOT mask).
+- box2d-044 | Turn a four-way box overlap into a single vector compare | Two boxes overlap when each lower corner lies below the other's upper corner.
+- box2d-045 | Choose encodings in which all-zero bytes are the neutral element | Represent state so that zero means nothing happens: store changes instead of absolute values, make index zero mean null, and use inverse mass so that zero means immovable.
+- box2d-046 | Load whole records and transpose them instead of gathering field by field | To build structure-of-arrays vectors from scattered records, load each record with one aligned vector load and transpose the block.
+- box2d-047 | Write back only the part of a record that the step modified | Arrange fields so that everything an operation changes sits together in one half of the record.
 - cmsisdsp-020 | Process several matrix rows per pass in a matrix-vector product | In a matrix-vector product, handle four (then two, then one) matrix rows in the same column loop with one vector accumulator per row, so each loaded chunk of the input vector feeds several fused multiply-adds.
 - cmsisdsp-021 | Vectorize FIR across output samples with broadcast scalar coefficients | Put consecutive output samples in the vector lanes and, for each tap, load a vector of input samples starting at that tap offset and fused-multiply-add it by the coefficient broadcast as a scalar. (also: KFR)
 - cmsisdsp-022 | Gather strided polyphase coefficients to vectorize interpolating filters | In a polyphase interpolating filter, the coefficients for one phase sit every L entries of the coefficient array.
@@ -143,7 +147,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-083 | Serve signed, reversed and other variants with one kernel by flipping bits before and after | XOR with the sign bit maps signed order to unsigned order.
 - highway-084 | Emulate a missing narrow operation with a wider one and a mask | If shifts exist only for 16-bit lanes, shift those and clear the bits that crossed from the neighbouring byte.
 - highway-085 | Compare multi-word keys by combining per-word results and moving the result, not the inputs | For two-word keys: less = lt_high or (eq_high and lt_low).
-- jolt-042 | Fill the last group with items that can never match | Store items in groups of the vector width and complete the last group with neutral entries.
+- jolt-042 | Fill the last group with items that can never match | Store items in groups of the vector width and complete the last group with neutral entries. (also: Box2D)
 - jolt-043 | Replace high-latency convenience instructions by short sequences | A single instruction for a dot product or horizontal add may take longer than a multiply, two shuffles and two adds.
 - jolt-045 | Move the selected lanes to the front with a few conditional shifts | To keep only lanes with a true flag, go from the last lane to the first and shift the later lanes down wherever a flag is false.
 - jpegturbo-052 | Count the useful elements first and choose between bulk and on-demand computation | If a cheap statistic, such as the number of non-zero elements, is already available, use it to choose the strategy per block.
@@ -241,7 +245,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-133 | Compute on quantized data with integer SIMD | Store vectors as int8 with one scale factor per vector, or as one bit per dimension, and compute distances with integer SIMD: widen to int16, multiply-add into int32 so nothing overflows, and apply the scale…
 - redis-134 | Feed fast kernels chunks big enough to use them | A vector or hardware-accelerated kernel only beats scalar code above a minimum input size.
 - ripgrep-038 | Count matching bytes in a whole word with exact zero-byte arithmetic | To count one byte value, XOR a machine word with that byte repeated, turn each zero byte into one flag bit and add the population count.
-- rocksdb-130 | Test many candidates per instruction instead of branching per candidate | When a query checks several independent positions (filter probe bits, hash-table slots), compute and test them all at once with vector instructions and combine the results, instead of a loop that exits early… (also: Jolt Physics)
+- rocksdb-130 | Test many candidates per instruction instead of branching per candidate | When a query checks several independent positions (filter probe bits, hash-table slots), compute and test them all at once with vector instructions and combine the results, instead of a loop that exits early… (also: Jolt Physics, Box2D)
 - rocksdb-131 | Work a machine word at a time (SWAR, popcount, parity) | Treat a 64-bit integer as eight bytes or 64 flags: compare, test and count many elements per ordinary integer instruction, with `ctz`, `popcount` and parity finishing the job. (also: simdutf)
 - simdjson-067 | Turn each block of bytes into 64-bit bitmasks with compare plus movemask | Compare a whole register of bytes against a splatted character and collapse the result to one bit per byte, so all later logic operates on 64-bit integers with a few ALU ops per block instead of a loop per…
 - simdjson-068 | Fold validation into the bulk vector pass, with a whole-block ASCII fast path | Run validation on bytes already loaded in vector registers during the main scan, and test a whole block for "all ASCII" once so the full check runs only on blocks that need it; move per-token checks from…

@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (238 techniques)
+# Lens: branching-fast-paths (240 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -15,6 +15,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
 - ares-085 | Test the steady-state case first and mark it likely | A state machine that spends almost all its time in one state should check that state first, with an early return and a `likely` hint.
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
+- box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read.
+- box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items.
 - cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape.
 - croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left.
 - croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors. (also: Rayon)
@@ -94,7 +96,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-031 | Let callers declare what they know about the input and drop the special cases | Offer compile-time flags for facts such as "no subnormals", "non-negative", "at least one vector" or "padded to a full vector".
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
 - jolt-026 | Find the lowest free slot with a bit scan and claim it with an atomic OR | Keep slot occupancy in one machine word.
-- jolt-027 | Take the precise path only for items that exceed a safe limit | Derive a bound under which the simple method cannot fail badly, and test each item against it.
+- jolt-027 | Take the precise path only for items that exceed a safe limit | Derive a bound under which the simple method cannot fail badly, and test each item against it. (also: Box2D)
 - jpegturbo-025 | Derive magnitude and one's-complement form from the sign mask | Shift a signed value right by its width minus one to get a mask that is all ones for negative numbers and zero otherwise.
 - jpegturbo-026 | Extend a variable-width signed field with a mask instead of a table and a branch | Some formats store a signed value of s bits so that patterns below half the range stand for negative numbers.
 - jpegturbo-028 | Perform the common action first and undo it in the rare branch | Do the work for the usual case unconditionally, then test for the exception and reverse the effect there.

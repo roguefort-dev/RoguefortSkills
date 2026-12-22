@@ -1,4 +1,4 @@
-# Lens: laziness (430 techniques)
+# Lens: laziness (431 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -26,6 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-162 | Render whole scanlines, and skip rendering frames that won't be shown | A scanline-granular renderer draws each layer in one tight loop per line, which is much cheaper than drawing per dot.
 - blake3-006 | Postpone only the merge that might turn out to be the last one | When the final step of a reduction must be done differently (a flag, a different rounding, an end marker), a streaming producer cannot know whether the present merge is final.
 - blake3-007 | Save the inputs of the last step and decide its variant later | When a computation ends in one step that has several variants, stop just before that step and keep its inputs in a small record.
+- box2d-016 | Merge groups at once, smaller into larger, and postpone splits until they matter | Joining two groups is cheap if members of the smaller one are moved.
 - cmsisdsp-001 | Represent a matrix-vector product as a lazy expression fused into its consumer | Model a matrix-vector product as a non-owning lazy expression that computes small blocks of output rows on demand, so it can be fused with surrounding elementwise operations such as accumulation without…
 - croaring-022 | Stop counting as soon as the decision is settled | When a count is only compared with a threshold, pass the threshold in and return once it is exceeded.
 - croaring-025 | Recognise the absorbing value and stop working on that part | Many operations have a value that ends the calculation: a full set in a union, an empty set in an intersection, zero in a product.
@@ -128,7 +129,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-034 | Test for "nothing to do" before calling the expensive routine | Before calling cleanup, send, GC, formatting or encoding code, test cheaply whether there is anything for it to do (empty list, nothing queued, nothing freed, no room for output) and return early. (also: Aeron, Varnish, libuv, PostgreSQL, Folly, mold, Jolt Physics)
 - haproxy-035 | Compute only what the consumer will use, when it uses it | Do not fetch, convert or decode data on the critical path that only some outputs, debug modes or rare fallbacks need; obtain it at the moment of first use.
 - haproxy-036 | Derive values when read instead of maintaining them on every write | If a value is written constantly but read rarely, or can be computed from state that exists anyway, store the raw inputs and compute the value on read. (also: memcached, PostgreSQL, jemalloc)
-- haproxy-037 | Order checks by cost: cheap rejection before expensive work | Run the inexpensive test that usually decides the outcome (length, a precomputed bound, a literal parse, a collision check) before the costly operation (string compare, copy, DNS, object construction). (also: Varnish, ripgrep, Folly, Jolt Physics)
+- haproxy-037 | Order checks by cost: cheap rejection before expensive work | Run the inexpensive test that usually decides the outcome (length, a precomputed bound, a literal parse, a collision check) before the costly operation (string compare, copy, DNS, object construction). (also: Varnish, ripgrep, Folly, Jolt Physics, Box2D)
 - haproxy-038 | Skip the search when state already proves the answer | If existing state guarantees the result of a search (all candidates saturated, a scan just failed and nothing changed), return that result directly or back off instead of searching again.
 - haproxy-039 | Give the common or trivial case its own minimal path | Detect inputs that need much less than the general algorithm (count only, full and contiguous, never-emitted variants) and run a tight specialized loop, falling back to the generic code for the rest.
 - haproxy-040 | Abandon doomed work early and skip preparation for objects about to die | Check for cancellation or errors before starting a costly operation, and when an object is taken over only to be destroyed, skip the steps that would make it reusable. (also: Varnish)
@@ -140,7 +141,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-017 | Create expensive state on first real need, but promote callers stuck on the slow path | Allocate heavy per-thread or per-feature state only when an event actually needs it, and gather costly data only for sampled items; if lazy setup leaves some callers permanently on a slow path, promote them…
 - jemalloc-018 | Remove items from an index lazily when they tend to come back | If an item often re-enters a set soon after leaving, leave it in place with a staleness flag and clean it up when the index is next consumed.
 - jolt-013 | Clean up finished entries only when an allocation finds the pool empty | If finished objects hold pool slots, postpone their cleanup until an allocation actually fails.
-- jolt-015 | Stop processing a whole group once every member has settled | Track whether each item stayed within a tolerance for some time, and take the group out of the active set when all its connected members have.
+- jolt-015 | Stop processing a whole group once every member has settled | Track whether each item stayed within a tolerance for some time, and take the group out of the active set when all its connected members have. (also: Box2D)
 - jolt-016 | End an iterative solve when a pass changes nothing, and set the pass count per group | Let every step report whether it applied a correction and leave the loop after a pass without any.
 - jolt-017 | Sample an expensive query every few steps and extrapolate in between | Keep the last full result as a simple local model, such as a plane, and evaluate that on the steps in between.
 - jpegturbo-010 | Serve a pending run from a counter before touching any decoder state | If a single code can announce that many following units are empty, remember the count.
@@ -342,7 +343,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-053 | Propagate the cheapest equivalent form; patch rather than rebuild | The primary already did the expensive work.
 - redis-054 | Move rare-case checks onto the failure path | If a check only matters when something is already unusual, run it in the branch where the unusual thing has been detected, not on every request.
 - redis-055 | Reject on length before parsing | A numeric string longer than the target type's maximum digits cannot parse, so one length compare avoids a digit loop that would fail on overflow anyway.
-- redis-056 | Compute serialized size with a dry-run serializer, not by writing it somewhere | To learn how big something will be once serialized, let the serializer accept a NULL sink and return byte counts, instead of writing to /dev/null and asking for the file position. (also: x264)
+- redis-056 | Compute serialized size with a dry-run serializer, not by writing it somewhere | To learn how big something will be once serialized, let the serializer accept a NULL sink and return byte counts, instead of writing to /dev/null and asking for the file position. (also: x264, Box2D)
 - redis-058 | Delete with tombstones; trim approximately at block granularity | Deleting from the middle of a packed block means a memmove plus re-encoding.
 - ripgrep-015 | Take the streaming path when the request provably does not need the whole input | A general mode may require all data in memory, yet most concrete requests in that mode do not use the generality.
 - ripgrep-016 | Defer position counters until a result needs them | If line or record numbers are shown only for hits, remember how far you have counted and count the skipped stretch when a hit is reported.

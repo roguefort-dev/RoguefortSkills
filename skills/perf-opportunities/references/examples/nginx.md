@@ -66,6 +66,30 @@ function goes_left(a, b):            // hash is computed once and stored in the 
 
 ## nginx-005 — Embed list links in the object so one node can sit in several structures
 
+### Generic form
+Before:
+```text
+node_a = allocate_list_node(edge)
+node_b = allocate_list_node(edge)
+adjacency[edge.a].insert(node_a)
+adjacency[edge.b].insert(node_b)
+```
+After:
+```text
+# key = (edge_id << 1) | side, NONE = -1
+function link(edge_id, side, vertex):
+    key = (edge_id << 1) | side
+    old = head[vertex]
+    edges[edge_id].link[side] = (previous = NONE, next = old)
+    if old != NONE: edges[old >> 1].link[old & 1].previous = key
+    head[vertex] = key
+# walk the neighbours of a vertex
+key = head[vertex]
+while key != NONE:
+    visit(edges[key >> 1], side = key & 1)
+    key = edges[key >> 1].link[key & 1].next
+```
+
 ### curl 09b9fc9009 2013-08-02 · `lib/multi.c` · `curl_multi_add_handle`
 Signal: a container allocates a separate tracking node for every object added to it, holding the list links and per-member state plus a pointer back to the object, although every object always gets exactly one such node.
 Source: https://github.com/curl/curl/commit/09b9fc9009 (curl)

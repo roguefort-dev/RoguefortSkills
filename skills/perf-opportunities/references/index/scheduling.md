@@ -1,9 +1,10 @@
-# Lens: scheduling (174 techniques)
+# Lens: scheduling (175 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- box2d-074 | Limit the number of refinement steps per item and carry on | Event-driven refinement can loop almost without end in jammed situations.
 - croaring-086 | Combine many inputs smallest first with a heap | When merging many sets with a pairwise operation, keep them in a min-heap by size, take the two smallest, combine them and push the result back.
 - crossbeam-071 | Report a lost race to the caller instead of retrying inside | Give a try-operation three results: got something, nothing there, or lost a race.
 - curl-020 | Drive many operations from one thread with resumable state machines | Write each protocol step as a state that returns "would block" instead of blocking, so a single thread can multiplex many operations over one readiness wait.
@@ -77,7 +78,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-030 | Admit expensive operations through a bounded, load-aware queue | Limit how many CPU-heavy operations run concurrently per thread, queue the rest in order, and shrink the concurrency you offer to new clients when a smoothed load metric exceeds a target.
 - haproxy-031 | Sleep until the moment work becomes possible, instead of polling or re-waking | Compute when a limit lifts, a pacing credit refills or a retry is likely to succeed, and arm a timer for that moment; drop periodic wakeups whose reason is gone. (also: H2O, curl)
 - highway-106 | Create one thread pool per group of cores that share a cache | Read the topology from the operating system: packages, clusters with a common last-level cache, cores, hyperthreads.
-- jolt-073 | Split conflicting updates into parallel groups with one bitmask per resource | Give each update that writes two resources the lowest group not yet used by either of them.
+- jolt-073 | Split conflicting updates into parallel groups with one bitmask per resource | Give each update that writes two resources the lowest group not yet used by either of them. (also: Box2D)
 - jolt-074 | Cut a connected problem into dense clusters and leave only the border sequential | Grow fixed-size clusters by adding the vertex with the most links into the current cluster.
 - kfr-050 | Split a long computation into steps the caller can spread over time | If a computation consists of stages with clear intermediate states, expose start and step functions besides the complete call.
 - libdeflate-074 | Give look-ahead work a fraction of the normal effort | When you already hold a good result and only check whether waiting would be better, reduce the search budget for that check.
@@ -155,7 +156,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more. (also: dav1d, Rayon)
 - tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament, Folly, Rayon, crossbeam)
 - tokio-017 | Make the event poller the thread parker, and let one idle worker at a time own it | Implement "sleep until there is work" as "block in the I/O poller with a timeout for the next timer".
-- tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup. (also: Rayon)
+- tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup. (also: Rayon, Box2D)
 - tokio-019 | When a task must block, hand off the worker's queues, not the task | If code on a scheduler thread is about to block, give that thread's scheduling state (run queue, driver role) to another thread and block in place.
 - tokio-020 | An elastic blocking pool: reuse idle threads, count notifications exactly, scan shards fairly | Run blocking jobs on a separate pool that keeps idle threads alive for a timeout and hands new jobs to an idle thread before spawning. (also: H2O)
 - tokio-021 | Cooperative preemption: a per-task operation budget in a thread-local counter | Without preemption, a task whose inputs are always ready never yields.

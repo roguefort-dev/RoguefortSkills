@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (126 cards)
+# Before/after examples for dolphin cards (127 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -2445,6 +2445,29 @@ function send_states(net, states):       // default for each field: 0; up to 8 f
     send_and_wait(net, out)              // one message: an idle state takes 2 bytes
 // one round trip instead of one per state
 // both sides have to agree on the order of the fields and on the defaults
+```
+
+## dolphin-275 — Build dispatch and size tables at compile time, and inline the lookups
+
+### Generic form
+Before:
+```text
+if type_a == CIRCLE and type_b == CIRCLE: circle_circle(a, b)
+else if type_a == POLYGON and type_b == CIRCLE: polygon_circle(a, b)
+else if type_a == CIRCLE and type_b == POLYGON: polygon_circle(b, a)
+...
+```
+After:
+```text
+constant TABLE[TYPE_COUNT][TYPE_COUNT] = {
+    [CIRCLE][CIRCLE]   = (circle_circle, swap = false),
+    [POLYGON][CIRCLE]  = (polygon_circle, swap = false),
+    [CIRCLE][POLYGON]  = (polygon_circle, swap = true),
+    ...
+}
+entry = TABLE[type_a][type_b]
+if entry.swap: swap(a, b)
+entry.run(a, b)
 ```
 
 ## dolphin-277 — Delegate checksums to a SIMD-tuned library

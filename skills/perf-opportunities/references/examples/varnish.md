@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (54 cards)
+# Before/after examples for varnish cards (55 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -859,6 +859,26 @@ function count_expired(deadlines, now):      // one 64-bit count of nanoseconds 
     return n
 // 2.5-3.6x for comparing 1,000 deadlines, and half the memory
 // use an integer: a double at today's epoch resolves only about 0.2 microseconds
+```
+
+## varnish-100 — Make expensive checking switchable; keep only cheap asserts always on
+
+### Generic form
+Before:
+```text
+for i in 0..count:
+    assert(index_is_valid(item[i]))         # active in every build with assertions
+    process(item[i])
+assert(whole_structure_is_consistent())
+```
+After:
+```text
+# build option VALIDATE: off by default, on in a test configuration
+for i in 0..count:
+    validate(index_is_valid(item[i]))       # compiled only with VALIDATE
+    process(item[i])
+if VALIDATE: check_whole_structure()
+assert(count <= capacity)                   # cheap, stays in assertion builds
 ```
 
 ## varnish-103 — Split one hot lock into many: stripes, shards and per-purpose locks

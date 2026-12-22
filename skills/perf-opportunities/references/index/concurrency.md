@@ -1,4 +1,4 @@
-# Lens: concurrency (495 techniques)
+# Lens: concurrency (499 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -32,11 +32,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-086 | Give low-importance components coarse time slices | In a cooperative scheduler, each context switch has a fixed cost.
 - ares-087 | Tiered synchronization budgets between cooperating threads | Synchronizing every participant on every step is correct but slow.
 - ares-089 | Cut a batch short when something needs attention | If a worker runs a batch of N units between checkpoints, give it a way to zero its remaining budget when an event comes up that the batch boundary would otherwise delay, such as a deferred interrupt or a…
-- ares-138 | Overlap work and wait only when its result is consumed | Hand the expensive operation to a worker thread and keep going. (also: TigerBeetle, Filament, mold, esbuild)
+- ares-138 | Overlap work and wait only when its result is consumed | Hand the expensive operation to a worker thread and keep going. (also: TigerBeetle, Filament, mold, esbuild, Box2D)
 - ares-139 | Prefetch the predicted next item on a background thread | If the next input can usually be predicted, decode it on a worker thread while the current one is used.
 - ares-150 | Cooperative coroutines with a hand-written register swap | Running each emulated chip as a coroutine on one OS thread turns a context switch into saving and restoring the callee-saved registers and jumping.
 - blake3-036 | Let workers compute partitions at their own offset and merge the small results | If the position in the input is an explicit parameter and the merge rule is fixed, separate machines or processes can each compute a complete subtree.
 - blake3-037 | Write the recursion once and pass in how two halves are joined | Divide-and-conquer code differs between serial and parallel forms in one place only: how the two halves are run.
+- box2d-063 | Expand a search breadth-first into enough seeds, then run them in parallel | A traversal starts from one root, which offers no parallelism.
+- box2d-066 | Let workers claim blocks by compare-and-swap, starting from staggered home positions | Split a stage into blocks with a counter each.
+- box2d-067 | Run one parallel loop over many lists with a table of prefix offsets | Instead of one parallel loop per list or a gathered array of pointers, number all items consecutively.
+- box2d-069 | Collect parallel results in a bitset per worker and merge them with OR | Each worker sets bits for the items it wants to report.
 - crossbeam-044 | Give every ring slot a turn number so producers and consumers claim slots without a lock | Store in each slot of a bounded ring the ticket it is waiting for.
 - crossbeam-045 | Read the other side's index only when the slot itself suggests full or empty | A ring push usually loads the consumer index to test for full, and a pop loads the producer index to test for empty.
 - crossbeam-048 | Choose the wait according to why the attempt failed | Separate two kinds of failure. If a compare-and-swap lost, another thread succeeded and the state is already good, so pause briefly and retry. If the state shows a peer halfway through an operation, nothing…
@@ -72,7 +76,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-318 | Build off-lock, then swap under the lock | If a shared structure is rebuilt from scratch, build it in a local variable without holding the lock, then take the lock only to swap it in.
 - dolphin-324 | Drain a shared queue into a private buffer in batches | When a consumer polls a lock-protected queue one item at a time, take the lock only when its private buffer runs dry, and swap the whole shared queue in at once. (also: libuv, memcached, Varnish)
 - dolphin-326 | Let other threads post to a single-threaded structure through a side queue | Keep a hot data structure owned by one thread with no locks. (also: Varnish)
-- duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep, mold, esbuild)
+- duckdb-133 | Morsel-driven parallelism: thread-local state, merge once | Split input into small independent work units handed to threads on demand. (also: FidelityFX, ripgrep, mold, esbuild, Box2D)
 - duckdb-134 | Partition by key hash so every shared piece has exactly one owner | Scatter data by a few bits of the key hash into partitions. (also: mold)
 - duckdb-136 | Skip locks the data model makes unnecessary | If data is immutable after a point (sealed, finalized, read-only), or a cheap atomic flag can show that nothing has changed, read it without the mutex. (also: jemalloc, NATS)
 - duckdb-137 | Keep hot writes core-local: per-thread accumulators, per-CPU counters, padded lines | Do not have every thread write to the same counter or cache line in an inner loop. (also: Kafka, Pebble, Netty, x264)
@@ -130,7 +134,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffx-033 | Update a global statistic from a subset of threads and rescale it | A global average for control purposes does not need every element.
 - filament-055 | Give parallel writers their output slots with a prefix sum | When each input produces a known number of outputs, a running sum of the counts gives the exact position of each input's results. (also: mold)
 - filament-058 | Spawn only one half when splitting a range and keep working on the other | Recursive range splitting usually creates two child jobs and leaves the parent idle. (also: Rayon)
-- filament-060 | Run other queued jobs while waiting for a job to finish | A thread that waits for a group of jobs should take and execute pending jobs, and go to sleep only when no work is left. (also: Jolt Physics, Rayon)
+- filament-060 | Run other queued jobs while waiting for a job to finish | A thread that waits for a group of jobs should take and execute pending jobs, and go to sleep only when no work is left. (also: Jolt Physics, Rayon, Box2D)
 - filament-063 | Run an urgently needed job on the waiting thread and cancel obsolete ones | If a thread needs a result whose job is still queued, waiting for a worker adds the whole queue delay.
 - filament-067 | Delay reuse of ids until every reader has passed the epoch | A freed slot may still be referenced by a subsystem that has not processed the removal.
 - flycast-010 | Decouple producer and renderer with a single-slot queue that drops when busy | Run rendering on its own thread and give it one pending-work slot.
@@ -169,7 +173,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-103 | Give each thread its own copy; combine only on the rare read | Keep counters, lists and queues that every thread updates as one instance per thread. (also: H2O, memcached, Envoy)
 - haproxy-105 | Skip locks and atomics when ownership proves nobody else can touch the data | Use the information you already have (a single-thread mode, an ownership mask, the scope of an object, a "maybe shared" flag) to decide cheaply that an object is thread-confined, and then access it with plain… (also: Netty, Seastar, crossbeam)
 - haproxy-107 | Separate write-hot fields from read-mostly fields | Keep configuration and other read-mostly data on cache lines that no thread writes, and move frequently written fields (counters, queue lengths, atomics) to their own aligned lines or to a dedicated "read… (also: Jolt Physics)
-- haproxy-108 | Read before writing shared memory; write only on a real change | Before a store, CAS or fetch-op on a shared line, load the current value and skip the write if it would not change anything, or if another thread already holds the flag you wanted to set. (also: PostgreSQL, Seastar, mimalloc, mold)
+- haproxy-108 | Read before writing shared memory; write only on a real change | Before a store, CAS or fetch-op on a shared line, load the current value and skip the write if it would not change anything, or if another thread already holds the flag you wanted to set. (also: PostgreSQL, Seastar, mimalloc, mold, Box2D)
 - haproxy-109 | Replace locks with atomic operations on independent fields | When a field only needs to be correct on its own (a counter, a refcount, a maximum, a state word whose new value depends only on its old value), update it with an atomic add, OR or CAS loop outside any lock,… (also: PostgreSQL, Dolphin, H2O, Pebble)
 - haproxy-110 | Pack related state into one word so one atomic op updates it | Store flags, small indices, a lock bit or a counter that must change together in the halves or bits of one 32- or 64-bit word, so one atomic load gives a consistent snapshot and one CAS or fetch-op changes… (also: libuv, RocksDB, PostgreSQL, Tokio, Rayon, crossbeam)
 - haproxy-111 | Make each CAS count: small window, good guess, use the returned value | Do all computation that does not depend on the outcome outside the CAS loop, seed the expected value with the most likely current value, and use the value returned by fetch-add or a failed CAS instead of… (also: Tantivy, crossbeam)
@@ -233,7 +237,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-110 | Never block a single-threaded loop on a slow API; probe with zero timeout and retry next iteration | A thread that multiplexes many duties must not call an API that can wait for a default timeout.
 - kafka-111 | Close completion races cheaply: check, register, check; tryLock plus a pending flag | For an operation that may become completable concurrently, try once, register on all keys, try once more.
 - kafka-112 | Split a coarse lock by actual conflict, and drop cross-process locks already guaranteed elsewhere | If a rare operation conflicts only with one specific hot operation, give that pair a dedicated lock instead of the coarse lock unrelated slow operations hold.
-- kfr-049 | Divide parallel work into aligned chunks with a minimum size | Element-wise work can be split by index range among workers. (also: Filament, hashbrown)
+- kfr-049 | Divide parallel work into aligned chunks with a minimum size | Element-wise work can be split by index range among workers. (also: Filament, hashbrown, Box2D)
 - libuv-052 | One wakeup channel per loop, built on the cheapest kernel doorbell available | Give each consumer one wakeup object shared by all its producers and handles, and implement it with the lightest primitive the OS offers: a counter fd, a user event filter or a completion post rather than a…
 - libuv-055 | A small fixed worker pool with intrusive work items, instead of a general-purpose or per-item OS facility | For blocking work, use a few long-lived threads, one mutex+condvar-protected queue whose nodes are embedded in the caller's request, and one coalesced notification back to the event loop.
 - libuv-056 | Size worker pools from the deployment: a clamped knob, and CPU counts from affinity and quota | Let operators set pool size at runtime within sane bounds. (also: Rayon)

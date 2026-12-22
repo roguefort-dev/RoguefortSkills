@@ -1,7 +1,33 @@
-# Before/after examples for duckstation cards (101 cards)
+# Before/after examples for duckstation cards (102 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
+
+## duckstation-001 — Batch draw calls and flush only when state really changes
+
+### Generic form
+Before:
+```text
+for line in lines:
+    set_colour(line.colour)
+    upload(line.vertices)
+    draw(2 vertices)
+```
+After:
+```text
+count = 0
+for line in lines:
+    if count + 2 > CAPACITY: flush()
+    vertices[count..count + 2] = line.vertices
+    colours[count..count + 2] = line.colour
+    count += 2
+flush()
+function flush():
+    if count == 0: return
+    upload(vertices[0..count], colours[0..count])
+    draw(count vertices)
+    count = 0
+```
 
 ## duckstation-006 — Track a dirty rectangle instead of invalidating everything
 
