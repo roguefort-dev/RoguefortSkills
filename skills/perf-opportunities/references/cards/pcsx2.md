@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (298)
+# PCSX2 — technique cards (297)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -25,14 +25,6 @@ Why it is faster: —
 Applies elsewhere: discrete-event simulators skipping to the next timestamp, test frameworks with fake timers that advance to the next pending timeout, tickless kernels sleeping until the next timer.
 Watch out: —
 Seen in PCSX2: The INTC_STAT hack sets `cpuRegs.cycle = g_nextBranchCycle` whenever the EE reads `INTC_STAT`, the register games poll while waiting for interrupts. Later the EE recompiler marked the block at `0x81fc0`, a kernel idle loop, as fast-forward. Its epilogue uses `xCMOVL` to set the cycle counter to `max(cycle+blockCycles, g_nextBranchCycle)` and returns, so the loop never spins. 4bd685485 2009-02 “New Speed Hack! And a good one!” · d7341d5b6 2009-04 “…fast-forward a block starting at 0x81FC0 which some games (FFX) run a lot”
-
-### pcsx2-004 — Test the hottest key before the general dispatch
-Lens: branching-fast-paths · Source: PCSX2
-Principle: When a single input dominates calls to a multi-way handler, check for it first and return directly. That one compare saves the switch, the nested page decoding and the logging hooks on most calls.
-Why it is faster: —
-Applies elsewhere: an HTTP router checking `/health` before its route table, a memory allocator with a fast path for its most common size class, a parser special-casing the most frequent token.
-Watch out: —
-Seen in PCSX2: `hwRead32` gained `if (mem == 0x1000f000) return *((u32*)&PS2MEM_HW[0xF000]);` ahead of its page switch, because games read INTC_STAT constantly. Days later the shortcut moved into the vtlb recompiler's constant-address path, which emits the read directly. 1e4f48437 2009-03 “Shortcut for intc_stat reads” · d60718e79 2009-04 “More vtlb optimizations: … added a shortcut for the INTC_STAT register”
 
 ### pcsx2-005 — Resolve address translation at compile time for constant addresses
 Lens: jit-interpreters · Source: PCSX2 · Also: Flycast
@@ -1539,12 +1531,12 @@ Watch out: —
 Seen in PCSX2: `common/src/Utilities/Perf.cpp` adds `Perf::Info{m_x86, m_size, m_symbol}` lists that write `/tmp/perf-<pid>.map`, mapping x86 ranges to EE, IOP or VU block PCs. The recompilers register their blocks with it. 92d763926 2015-12 “profiler: add functions to plug linux Perf Event on JIT”
 
 ### pcsx2-193 — Use a byte shuffle as a 16-entry lookup table
-Lens: simd · Source: PCSX2
+Lens: simd · Source: PCSX2 · Also: DuckStation
 Principle: When the table is small (16 entries or fewer) and the indices are 4 bits wide, keep the table in vector registers and use a byte shuffle (`pshufb`/`vpshufb`) as the lookup. One instruction does 16 or 32 lookups at once, where a gather or scalar loop needs a memory access per element.
 Why it is faster: —
 Applies elsewhere: hex encoding and decoding, popcount by nibble, base64 and UTF-8 validation, mapping 4-bit codes to colours in image decoders.
 Watch out: —
-Seen in PCSX2: `GSBlock::ReadAndExpandBlock4_32` used to expand 4-bit texels by gathering from a 64-bit palette (`gather64_8`). The new `LoadPalVecs` splits the 16 palette entries across four vectors, one byte plane each. `ReadClut4AndWrite` then does `p0.shuffle8(idx)` through `p3.shuffle8(idx)` and interleaves the results with `sw8`/`sw16`. 679cc7af3 2021-04 “GS: pshufb-based ReadAndExpandBlock4_32”
+Seen in PCSX2: `GSBlock::ReadAndExpandBlock4_32` used to expand 4-bit texels by gathering from a 64-bit palette (`gather64_8`). The new `LoadPalVecs` splits the 16 palette entries across four vectors, one byte plane each. `ReadClut4AndWrite` then does `p0.shuffle8(idx)` through `p3.shuffle8(idx)` and interleaves the results with `sw8`/`sw16`. 679cc7af3 2021-04 “GS: pshufb-based ReadAndExpandBlock4_32” • Also seen in DuckStation (duckstation-305): For 4-bit textures, `PixelVectors` now preloads `clut_lo`/`clut_hi` from `g_gpu_clut[0..15]`, and `LookupCLUT4Vector` uses `shuffle8` on both and interleaves the results. Without `srlv`, the index is moved to the top of the word by a multiply. 5–20% faster for 4-bit primitives. 5542670f4 2026-10 “GPU/SW: Use shuffle for 4-bit palette lookups”
 
 ### pcsx2-194 — Choose against hardware gather on CPUs where it is microcoded
 Lens: simd · Source: PCSX2

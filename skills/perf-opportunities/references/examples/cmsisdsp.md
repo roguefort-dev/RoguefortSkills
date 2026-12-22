@@ -1,6 +1,6 @@
 # Before/after examples for cmsisdsp cards (42 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## cmsisdsp-NNN /{p=1;print;next} /^## /{p=0} p' cmsisdsp.md
 
 ## cmsisdsp-001 — Represent a matrix-vector product as a lazy expression fused into its consumer
@@ -314,6 +314,22 @@ while (i > 0U) {               /* 4 rows of A at a time */
 
 ## cmsisdsp-006 — Specialize filter kernels per tap-count bucket with coefficients held in registers
 
+### Generic form
+Before:
+```text
+fir(x, c, taps, y)                    // taps known only at run time
+    for i in 0..n step 8:
+        for k in 0..taps: acc[0..8] += c[k] * x[i+k .. i+k+8]
+```
+After:
+```text
+fir_fixed<T>(x, c, y)                 // T is a compile-time constant
+    cc[0..T] = c[0..T]                  // coefficients kept in registers
+    for i in 0..n step 8:
+        for k in 0..T (fully unrolled): acc[0..8] += cc[k] * x[i+k .. i+k+8]
+dispatch: if taps <= 8 use fir_fixed<8> (zero-pad c) elif taps <= 32 use fir_fixed<32> else generic
+```
+
 ### CMSIS-DSP c4283d20 2020-11-06 · `Source/FilteringFunctions/arm_fir_q15.c` · `arm_fir_q15`
 Signal: a fixed-point FIR whose generic inner loop reloads each coefficient vector per output group for every tap count, plus a scalar fallback path for small block sizes.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/c4283d20 (Apache-2.0)
@@ -419,6 +435,25 @@ while (blkCnt > 0) {
 ```
 
 ## cmsisdsp-007 — Compute several adjacent outputs per pass so each coefficient load is shared
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    s = 0
+    for k in 0..taps: s += c[k] * x[i+k]
+    y[i] = s
+```
+After:
+```text
+for i in 0..n step 8:
+    acc[0..8] = 0
+    for k in 0..taps:
+        ck = c[k]                      // loaded once for 8 outputs
+        for j in 0..8: acc[j] += ck * x[i+k+j]
+    y[i..i+8] = acc
+handle leftover outputs one at a time
+```
 
 ### Opus e2374a8e 2013-05-25 · `celt/celt_lpc.c` · `celt_fir`
 Signal: an FIR filter that per output runs an inner loop against a state array and then moves every state element down by one.
@@ -594,6 +629,24 @@ acc3 = vecAddAcrossF32Mve(acc3Vec);
 ```
 
 ## cmsisdsp-008 — Interchange long filter loops so coefficient blocks stay in registers
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    s = 0
+    for k in 0..taps: s += c[k] * x[i+k]
+    y[i] = s
+```
+After:
+```text
+y[0..n] = 0
+for k0 in 0..taps step 4:
+    c0, c1, c2, c3 = c[k0..k0+4]      // held in registers for whole block
+    for i in 0..n:
+        y[i] += c0*x[i+k0] + c1*x[i+k0+1] + c2*x[i+k0+2] + c3*x[i+k0+3]
+handle leftover taps one at a time
+```
 
 ### CMSIS-DSP 6f229b4f 2020-11-04 · `Source/FilteringFunctions/arm_fir_f32.c` · `arm_fir_f32`
 Signal: an FIR loop over output vectors whose inner loop reloads all filter coefficients from memory for every output vector, with the tap count large enough that the coefficients cannot stay in registers.
@@ -884,6 +937,27 @@ while (blkCnt > 0U)
 ```
 
 ## cmsisdsp-012 — Unroll extreme-value searches with a base index plus constant offsets
+
+### Generic form
+Before:
+```text
+best = -1
+for i in 0..n:
+    a = abs(x[i])
+    if a > best: best = a; idx = i
+```
+After:
+```text
+best = abs(x[0]); idx = 0; i = 1
+while i + 4 <= n:
+    a0..a3 = abs(x[i]), abs(x[i+1]), abs(x[i+2]), abs(x[i+3])
+    if a0 > best: best = a0; idx = i
+    if a1 > best: best = a1; idx = i + 1
+    if a2 > best: best = a2; idx = i + 2
+    if a3 > best: best = a3; idx = i + 3
+    i += 4
+scalar tail
+```
 
 ### CMSIS-DSP b1c55603 2021-04-21 · `Source/StatisticsFunctions/arm_absmax_f32.c` · `arm_absmax_f32`
 Signal: a one-element-per-iteration loop that takes the absolute value of each sample via a library call and tracks the extreme value and its index computed from the remaining-count.

@@ -1,6 +1,6 @@
 # Lens: compression (38 techniques)
 
-Lightweight encodings, per-block codec choice, operating on encoded data.
+Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 

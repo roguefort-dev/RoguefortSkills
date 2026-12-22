@@ -1,7 +1,25 @@
-# Before/after examples for mgba cards (2 cards)
+# Before/after examples for mgba cards (5 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
+
+## mgba-021 — SWAR: one multiply blends several packed fields
+
+### Generic form
+Before:
+```text
+r = ((a>>11 & 31)*wa + (b>>11 & 31)*wb) >> 4
+g = ((a>>5 & 63)*wa + (b>>5 & 63)*wb) >> 4
+bl = ((a & 31)*wa + (b & 31)*wb) >> 4
+out = r<<11 | g<<5 | bl
+```
+After:
+```text
+sa = (a & 0xF81F) | ((a & 0x07E0) << 16)   // move green up, leaving guard bits
+sb = (b & 0xF81F) | ((b & 0x07E0) << 16)
+m  = ((sa*wa + sb*wb) >> 4) & 0x07E0F81F    // one multiply-add blends all channels
+out = low16(m | (m >> 16))
+```
 
 ## mgba-106 — Reset state without reallocating resources that are still valid
 
@@ -41,6 +59,22 @@ resamp2 resamp2_recreate(resamp2 _q, unsigned int _m, float _fc, float _As)
 }
 ```
 
+## mgba-138 — Truth-table bitmask instead of a switch
+
+### Generic form
+Before:
+```text
+switch cond:
+    case EQ: ok = Z
+    case NE: ok = not Z
+    ... 16 cases over N, Z, C, V
+```
+After:
+```text
+once: for c in 0..16, f in 0..16: if eval(c, f): T[c] |= 1 << f
+ok = (T[cond] >> flags) & 1      // flags = NZCV as 4-bit index
+```
+
 ## mgba-143 — Prefer compiler intrinsics to inline assembly
 
 ### Opus 1dc14e90 2025-08-17 · `celt/mips/kiss_fft_mipsr1.h` · `C_MUL_fun`
@@ -71,4 +105,20 @@ static inline kiss_fft_cpx C_MUL_fun(kiss_fft_cpx a, kiss_twiddle_cpx b) {
     m.i = __builtin_mips_extr_w(acc2, 15);
     return m;
 }
+```
+
+## mgba-157 — Divide by multiplying with a reciprocal, then shift
+
+### Generic form
+Before:
+```text
+for each query x:
+    r = x mod d                   // hardware divide
+```
+After:
+```text
+m = floor(2^32 / d) + 1           // once, when d changes
+for each query x:                 // exact while x*d < 2^32
+    q = (x * m) >> 32
+    r = x - q * d
 ```

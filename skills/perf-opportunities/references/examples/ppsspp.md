@@ -1,6 +1,6 @@
-# Before/after examples for ppsspp cards (8 cards)
+# Before/after examples for ppsspp cards (7 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
 
 ## ppsspp-046 — Make sure the optimizer and fast paths are actually on
@@ -276,50 +276,6 @@ case FFT_REDFT11:
     break;
 ```
 
-## ppsspp-122 — Dedicated fast path for the dominant special case
-
-### Opus f512c920 2023-10-20 · `dnn/nnet.c` · `conv2d_3x3_float`
-Signal: A generic convolution with runtime kernel width/height loops nested innermost, while nearly all call sites use one small fixed kernel size.
-Source: https://github.com/xiph/opus/commit/f512c920 (BSD-3-Clause)
-Before:
-```c
-/* generic conv2d_float: kernel loops are runtime-sized */
-for (i=0;i<out_channels;i++) {
-   OPUS_CLEAR(&out[i*hstride], height);
-   for (m=0;m<in_channels;m++)
-      for (t=0;t<ktime;t++)
-         for (h=0;h<kheight;h++)
-            for (j=0;j<height;j++)
-               out[i*hstride + j] += weights[i*in_channels*ktime*kheight + m*ktime*kheight + t*kheight + h]
-                                   * in[t*in_channels*in_stride + m*in_stride + j + h];
-}
-```
-After:
-```c
-void conv2d_3x3_float(float *out, const float *weights, int in_channels, int out_channels, const float *in, int height, int hstride)
-{
-   int kheight, ktime;
-   kheight = ktime = 3;
-   in_stride = height+kheight-1;
-   for (i=0;i<out_channels;i++) {
-      OPUS_CLEAR(&out[i*hstride], height);
-      for (m=0;m<in_channels;m++) {
-         for (j=0;j<height;j++) {
-            out[i*hstride + j] += weights[i*in_channels*ktime*kheight + m*ktime*kheight + 0*kheight + 0]*in[0*in_channels*in_stride + m*in_stride + j + 0]
-                                + weights[i*in_channels*ktime*kheight + m*ktime*kheight + 0*kheight + 1]*in[0*in_channels*in_stride + m*in_stride + j + 1]
-                                /* ... all 9 taps ... */
-                                + weights[i*in_channels*ktime*kheight + m*ktime*kheight + 2*kheight + 2]*in[2*in_channels*in_stride + m*in_stride + j + 2];
-         }
-      }
-   }
-}
-/* dispatch */
-if (conv->kheight == 3 && conv->ktime == 3)
-  conv2d_3x3_float(out, conv->float_weights, conv->in_channels, conv->out_channels, in_buf, height, hstride);
-else
-  conv2d_float(out, conv->float_weights, conv->in_channels, conv->out_channels, conv->ktime, conv->kheight, in_buf, height, hstride);
-```
-
 ## ppsspp-141 — Precompute a full lookup table for a pure function of a small key
 
 ### liquid-dsp a2f64ec33 2011-01-12 · `src/fec/src/fec_hamming74.c` · `fec_hamming74_decode`
@@ -420,134 +376,6 @@ static inline long ec_byte_bytes(ec_byte_buffer *_b){
 }
 ```
 
-## ppsspp-171 — Vector accumulate, then a cheap horizontal reduce
-
-### liquid-dsp 5e11c7b56 2012-01-17 · `src/dotprod/src/dotprod_rrrf.mmx.c` · `dotprod_rrrf_execute_mmx`
-Signal: a SIMD loop that extracts all lanes of each product vector and adds them to a scalar total on every iteration.
-Source: https://github.com/jgaeddert/liquid-dsp/commit/5e11c7b56 (MIT)
-Before:
-```c
-union { __m128 v; float w[4]; } s;
-float total = 0.0f;
-for (i=0; i<t; i+=4) {
-    v = _mm_loadu_ps(&_x[i]);
-    h = _mm_loadu_ps(&_q->h[i]);
-    s.v = _mm_mul_ps(v, h);
-    total += s.w[0] + s.w[1] + s.w[2] + s.w[3];
-}
-```
-After:
-```c
-__m128 s;
-union { __m128 v; float w[4]; } sum;
-sum.v = _mm_load_ps(zeros);
-for (i=0; i<t; i+=4) {
-    v = _mm_loadu_ps(&_x[i]);
-    h = _mm_loadu_ps(&_q->h[i]);
-    s = _mm_mul_ps(v, h);
-    sum.v = _mm_hadd_ps( sum.v, s );
-}
-__m128 z = _mm_load_ps(zeros);
-sum.v = _mm_hadd_ps(sum.v, z);
-sum.v = _mm_hadd_ps(sum.v, z);
-float total = sum.w[0];
-```
-
-### liquid-dsp 0c8aa65ca 2022-11-19 · `src/dotprod/src/dotprod_rrrf.avx.c` · `dotprod_rrrf_execute_avx`
-Signal: a vectorized reduction loop that calls a horizontal dot-product intrinsic (dpps/_mm_dp_ps/_mm256_dp_ps) on each iteration and adds the result to an accumulator.
-Source: https://github.com/jgaeddert/liquid-dsp/commit/0c8aa65ca (MIT)
-Before:
-```c
-__m256 sum = _mm256_setzero_ps();
-unsigned int t = (_q->n >> 3) << 3;
-for (i=0; i<t; i+=8) {
-    v = _mm256_loadu_ps(&_x[i]);
-    h = _mm256_load_ps(&_q->h[i]);
-    s = _mm256_dp_ps(v, h, 0xff);
-    sum = _mm256_add_ps(sum, s);
-}
-float w[8] __attribute__((aligned(32)));
-_mm256_store_ps(w, sum);
-float total = w[0] + w[4];
-```
-After:
-```c
-__m256 sum = _mm256_setzero_ps();
-unsigned int t = (_q->n >> 3) << 3;
-for (i=0; i<t; i+=8) {
-    v = _mm256_loadu_ps(&_x[i]);
-    h = _mm256_load_ps(&_q->h[i]);
-    s = _mm256_mul_ps(v, h);
-    sum = _mm256_add_ps(sum, s);
-}
-// fold down into single value
-__m256 z = _mm256_setzero_ps();
-sum = _mm256_hadd_ps(sum, z);
-sum = _mm256_hadd_ps(sum, z);
-float w[8] __attribute__((aligned(32)));
-_mm256_store_ps(w, sum);
-float total = w[0] + w[4];
-```
-
-### CMSIS-DSP 4b4d5322 2020-09-16 · `Source/SVMFunctions/arm_svm_linear_predict_f32.c` · `arm_svm_linear_predict_f32`
-Signal: several vector accumulators each reduced horizontally to a scalar, then each multiplied by a different scalar weight and added together.
-Source: https://github.com/ARM-software/CMSIS-DSP/commit/4b4d5322 (Apache-2.0)
-Before:
-```c
-sum += *pDualCoef++ * vecAddAcrossF32Mve(acc0);
-sum += *pDualCoef++ * vecAddAcrossF32Mve(acc1);
-sum += *pDualCoef++ * vecAddAcrossF32Mve(acc2);
-sum += *pDualCoef++ * vecAddAcrossF32Mve(acc3);
-pSrcA += numCols * 4;
-```
-After:
-```c
-acc0 = vmulq_n_f32(acc0, *pDualCoef++);
-acc0 = vfmaq_n_f32(acc0, acc1, *pDualCoef++);
-acc0 = vfmaq_n_f32(acc0, acc2, *pDualCoef++);
-acc0 = vfmaq_n_f32(acc0, acc3, *pDualCoef++);
-sum += vecAddAcrossF32Mve(acc0);
-pSrcA += numCols * 4;
-```
-
-### CMSIS-DSP 3d5fb837 2022-08-10 · `Source/BasicMathFunctions/arm_dot_prod_f64.c` · `arm_dot_prod_f64`
-Signal: a scalar loop accumulating products of two double arrays into a single sum, one element per iteration.
-Source: https://github.com/ARM-software/CMSIS-DSP/commit/3d5fb837 (Apache-2.0)
-Before:
-```c
-float64_t sum = 0.;
-blkCnt = blockSize;
-while (blkCnt > 0U)
-{
-    sum += (*pSrcA++) * (*pSrcB++);
-    blkCnt--;
-}
-*result = sum;
-```
-After:
-```c
-float64_t sum = 0.;
-float64x2_t sumV = vdupq_n_f64(0.0);
-blkCnt = blockSize >> 1U;
-while (blkCnt > 0U)
-{
-    float64x2_t a = vld1q_f64(pSrcA);
-    float64x2_t b = vld1q_f64(pSrcB);
-    sumV = vmlaq_f64(sumV, a, b);
-    pSrcA += 2;
-    pSrcB += 2;
-    blkCnt--;
-}
-sum = vaddvq_f64(sumV);
-blkCnt = blockSize & 1;
-while (blkCnt > 0U)
-{
-    sum += (*pSrcA++) * (*pSrcB++);
-    blkCnt--;
-}
-*result = sum;
-```
-
 ## ppsspp-240 — Vectorize across independent items, not within one
 
 ### Opus 735c4070 2023-11-17 · `silk/x86/NSQ_del_dec_avx2.c` · `silk_noise_shape_quantizer_del_dec_avx2`
@@ -615,4 +443,20 @@ t_s32x4          = vqdmulhq_s32( in_s32x4, B_Q28_s32x4 );
 /* main loop: two sample pairs per iteration, then */
 out_s16x4 = vqshrn_n_s32( vaddq_s32( out32_Q14_s32x4, offset_s32x4 ), 14 );
 vst1_s16( &out[ 2 * k ], out_s16x4 );
+```
+
+## ppsspp-293 — Pack color channels with multiply-add instead of shifts
+
+### Generic form
+Before:
+```text
+for each pixel c (A<<24 | B<<16 | G<<8 | R):
+    out = R>>3 | (G>>3)<<5 | (B>>3)<<10 | (A>>7)<<15
+```
+After:
+```text
+for each block of 8 pixels:
+    t1 = pairwise_multiply_add_16bit(c & 0x00F800F8, (1, 1024)) >> 3    // R and B placed
+    t2 = pairwise_multiply_add_16bit((c >> 1) & 0x40007C00, (1, -64)) >>arith 5  // G and A placed
+    out = saturating_narrow_32_to_16(t1 | t2)   // negative alpha term keeps the narrow exact
 ```

@@ -1,0 +1,70 @@
+{
+  "dolphin-100": {
+    "before": "h = seed\nfor each 64-bit word x in data:\n    k = x * M; k = k xor (k >> 47); k = k * M\n    h = (h xor k) * M\nreturn h",
+    "after": "h = 0\nfor each 64-bit word x in data:\n    h = crc32_instruction(h, x)   // one hardware op mixes 8 bytes\nreturn h\n// keep the software hash as fallback when the CPU lacks CRC32"
+  },
+  "dolphin-203": {
+    "before": "h = 0\nfor each 64-bit word x in data:\n    h = crc32_instruction(h, x)   // each step waits on the previous one",
+    "after": "h0 = h1 = h2 = h3 = 0\nfor i in 0..n step 4:\n    h0 = crc32_instruction(h0, data[i])\n    h1 = crc32_instruction(h1, data[i+1])\n    h2 = crc32_instruction(h2, data[i+2])\n    h3 = crc32_instruction(h3, data[i+3])\nr = h0 + h1 + h2 + h3\nfor each leftover word x: r = crc32_instruction(r, x)\nreturn r"
+  },
+  "dolphin-166": {
+    "before": "acc = 0\nfor i in 0..n:\n    acc = step(acc, data[i])      // latency-bound serial chain",
+    "after": "a0 = a1 = a2 = a3 = 0\nfor i in 0..n step 4:\n    a0 = step(a0, data[i]);   a1 = step(a1, data[i+1])\n    a2 = step(a2, data[i+2]); a3 = step(a3, data[i+3])\nacc = combine(a0, a1, a2, a3)\nfor each leftover element: acc = step(acc, element)"
+  },
+  "dolphin-097": {
+    "before": "for i in 0..n:\n    v = src[i]\n    dst[i] = v | v<<8 | v<<16 | v<<24",
+    "after": "for i in 0..n step 16:\n    v  = load 16 bytes from src[i]\n    lo = interleave_low_bytes(v, v);  hi = interleave_high_bytes(v, v)\n    store interleave_low_16bit(lo, lo)  to dst[i]\n    store interleave_high_16bit(lo, lo) to dst[i+4]\n    store interleave_low_16bit(hi, hi)  to dst[i+8]\n    store interleave_high_16bit(hi, hi) to dst[i+12]\nscalar loop for the tail"
+  },
+  "snes9x-159": {
+    "before": "r = ((a>>11 & 31)*wa + (b>>11 & 31)*wb) >> 4\ng = ((a>>5 & 63)*wa + (b>>5 & 63)*wb) >> 4\nbl = ((a & 31)*wa + (b & 31)*wb) >> 4\nout = r<<11 | g<<5 | bl",
+    "after": "rb = (((a & 0xF81F)*wa + (b & 0xF81F)*wb) >> 4) & 0xF81F   // red+blue in one multiply\ng  = (((a & 0x07E0)*wa + (b & 0x07E0)*wb) >> 4) & 0x07E0\nout = rb | g\n// valid while weights sum to <= 2^shift so blue cannot carry into red"
+  },
+  "snes9x-091": {
+    "before": "for each channel c in (r, g, b):\n    unpack c from a and b\n    out_c = (a_c*w1 + b_c*w2) >> s\nrepack r, g, b",
+    "after": "rb = ((a & 0xF81F)*w1 + (b & 0xF81F)*w2) >> s\ng  = ((a & 0x07E0)*w1 + (b & 0x07E0)*w2) >> s\nout = (rb & 0xF81F) | (g & 0x07E0)"
+  },
+  "mgba-021": {
+    "before": "r = ((a>>11 & 31)*wa + (b>>11 & 31)*wb) >> 4\ng = ((a>>5 & 63)*wa + (b>>5 & 63)*wb) >> 4\nbl = ((a & 31)*wa + (b & 31)*wb) >> 4\nout = r<<11 | g<<5 | bl",
+    "after": "sa = (a & 0xF81F) | ((a & 0x07E0) << 16)   // move green up, leaving guard bits\nsb = (b & 0xF81F) | ((b & 0x07E0) << 16)\nm  = ((sa*wa + sb*wb) >> 4) & 0x07E0F81F    // one multiply-add blends all channels\nout = low16(m | (m >> 16))"
+  },
+  "mgba-157": {
+    "before": "for each query x:\n    r = x mod d                   // hardware divide",
+    "after": "m = floor(2^32 / d) + 1           // once, when d changes\nfor each query x:                 // exact while x*d < 2^32\n    q = (x * m) >> 32\n    r = x - q * d"
+  },
+  "pcsx2-099": {
+    "before": "for each query s:\n    mine = ((s >> SH) mod threads) == id",
+    "after": "when threads or id change:\n    for k in 0..K: owner[k] = ((k mod threads) == id)\nfor each query s:\n    mine = owner[s >> SH]          // one byte load, no divide"
+  },
+  "dolphin-028": {
+    "before": "for each pixel (y, u, v):\n    r = clamp((298*(y-16) + 409*(v-128) + 128) >> 8, 0, 255)\n    g = clamp((298*(y-16) - 100*(u-128) - 208*(v-128) + 128) >> 8, 0, 255)\n    b = clamp((298*(y-16) + 516*(u-128) + 128) >> 8, 0, 255)",
+    "after": "once: for k in 0..256:\n    TY[k] = 4 lanes (298*(k-16)+128, same, same, 255<<8)\n    TU[k] = 4 lanes (0, -100*(k-128), 516*(k-128), 0)\n    TV[k] = 4 lanes (409*(k-128), -208*(k-128), 0, 0)\nfor each pixel pair (y0, u, y1, v):\n    uv = TU[u] + TV[v]\n    p0 = (TY[y0] + uv) >> 8;  p1 = (TY[y1] + uv) >> 8\n    store saturating_pack_to_bytes(p0, p1)   // clamp is free"
+  },
+  "duckstation-152": {
+    "before": "for each pixel (y, u, v):\n    r = clamp((298*(y-16) + 409*(v-128) + 128) >> 8, 0, 255)\n    g = clamp((298*(y-16) - 100*(u-128) - 208*(v-128) + 128) >> 8, 0, 255)\n    b = clamp((298*(y-16) + 516*(u-128) + 128) >> 8, 0, 255)",
+    "after": "for each block of 8 pixels (16 input bytes):\n    Y = even bytes widened to 16-bit lanes - 16\n    U, V = odd bytes widened, each duplicated to its 2 pixels, - 128\n    R = (pairwise_multiply_add((Y,V), (298,409)) + 128) >> 8   // 32-bit lanes\n    B = (pairwise_multiply_add((Y,U), (298,516)) + 128) >> 8\n    G = (pairwise_multiply_add((Y,U), (298,-100)) - 208*V + 128) >> 8\n    R, G, B = saturating narrow to bytes                       // branch-free clamp\n    interleave R, G, B, 255 into 8 RGBA pixels and store\nscalar loop for the tail"
+  },
+  "ppsspp-293": {
+    "before": "for each pixel c (A<<24 | B<<16 | G<<8 | R):\n    out = R>>3 | (G>>3)<<5 | (B>>3)<<10 | (A>>7)<<15",
+    "after": "for each block of 8 pixels:\n    t1 = pairwise_multiply_add_16bit(c & 0x00F800F8, (1, 1024)) >> 3    // R and B placed\n    t2 = pairwise_multiply_add_16bit((c >> 1) & 0x40007C00, (1, -64)) >>arith 5  // G and A placed\n    out = saturating_narrow_32_to_16(t1 | t2)   // negative alpha term keeps the narrow exact"
+  },
+  "pcsx2-045": {
+    "before": "for each pixel c:\n    out = (c>>3 & 0x1F) | (c>>6 & 0x3E0) | (c>>9 & 0x7C00) | (c>>16 & 0x8000)",
+    "after": "for each block of 4 pixels in one vector:\n    v = (v>>3 & 0x1F) | (v>>6 & 0x3E0) | (v>>9 & 0x7C00) | (v>>16 & 0x8000)   // all lanes at once\n    v = sign_extend_low16(v)\nnarrow two vectors to 16-bit and store 8 pixels\n// same shift/mask/or idea widens 5551 back to 8888"
+  },
+  "mgba-138": {
+    "before": "switch cond:\n    case EQ: ok = Z\n    case NE: ok = not Z\n    ... 16 cases over N, Z, C, V",
+    "after": "once: for c in 0..16, f in 0..16: if eval(c, f): T[c] |= 1 << f\nok = (T[cond] >> flags) & 1      // flags = NZCV as 4-bit index"
+  },
+  "mgba-220": {
+    "before": "switch cond:\n    case EQ: ok = Z\n    ... 16 cases over N, Z, C, V",
+    "after": "ok = (cond == ALWAYS) or ((T[cond] >> flags) & 1)\n// note: measured slower than the plain table lookup when ALWAYS dominates unpredictably"
+  },
+  "melonds-001": {
+    "before": "ok = compound boolean expression over N, Z, C, V chosen by cond",
+    "after": "if cond == ALWAYS: ok = true\nelse: ok = (T[cond] >> flags) & 1   // T[c] bit f = answer for flag state f"
+  },
+  "melonds-163": {
+    "before": "switch cond: 16 cases testing flag bits",
+    "after": "if cond == ALWAYS: ok = true\nelse: ok = (T[cond] & (1 << flags)) != 0"
+  }
+}

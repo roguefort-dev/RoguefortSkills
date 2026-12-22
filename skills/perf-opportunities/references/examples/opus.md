@@ -1,6 +1,6 @@
 # Before/after examples for opus cards (75 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## opus-NNN /{p=1;print;next} /^## /{p=0} p' opus.md
 
 ## opus-001 — Peel small problem sizes into closed-form special cases
@@ -1251,6 +1251,22 @@ exceeding1 |= max > 1.0f || min < -1.0f;
 
 ## opus-031 — Peel the first argmax iteration and mark the update branch unlikely
 
+### Generic form
+Before:
+```text
+best = SENTINEL
+for i in 0..n:
+    s = score(i)
+    if s > best: best = s; idx = i
+```
+After:
+```text
+best = score(0); idx = 0                  // peeled, no sentinel
+for i in 1..n:
+    s = score(i)
+    if unlikely(s > best): best = s; idx = i  // new best is rare on unsorted data
+```
+
 ### Opus c7bbc3e3 2016-08-06 · `celt/vq.c` · `alg_quant`
 Signal: an argmax loop that starts the best value at a sentinel such as -infinity, starts at index 0, and has an if-update that is rarely true after the first few iterations.
 Source: https://github.com/xiph/opus/commit/c7bbc3e3 (BSD-3-Clause)
@@ -2076,6 +2092,21 @@ for (i=0;i<N-4;i+=5)
 
 ## opus-057 — Compute peak magnitude from separate max and min reductions
 
+### Generic form
+Before:
+```text
+m = 0
+for i in 0..n: m = max(m, abs(x[i]))
+```
+After:
+```text
+hi = MIN_VALUE; lo = MAX_VALUE
+for i in 0..n:
+    hi = max(hi, x[i])                       // two independent reductions
+    lo = min(lo, x[i])
+m = max(hi, -lo)                             // saturate -lo for the most negative value
+```
+
 ### Opus 702458ac 2012-11-06 · `celt/mathops.h` · `celt_maxabs16`
 Signal: a reduction loop of the form max = MAX(max, ABS(x[i])).
 Source: https://github.com/xiph/opus/commit/702458ac (BSD-3-Clause)
@@ -2107,6 +2138,21 @@ static inline opus_val16 celt_maxabs16(const opus_val16 *x, int len)
 ```
 
 ## opus-058 — Shorten loop-carried dependency chains in recursive filters
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    y0 = b0*x0 - a1*y1 + b1*x1 - a2*y2 + b2*x2   // y1 enters early, long chain after it
+    shift x and y history
+```
+After:
+```text
+for i in 0..n:
+    t  = b0*x0 + b1*x1 + b2*x2 - a2*y2          // no dependence on newest output
+    y0 = t - a1*y1                              // newest state: one multiply and one add
+    shift x and y history
+```
 
 ### Opus 9f7e502e 2016-08-12 · `celt/celt_decoder.c` · `deemphasis`
 Signal: a first-order IIR loop where the state variable appears early in a chain of additions with other terms that do not depend on the previous iteration.
@@ -2429,6 +2475,24 @@ for (j=0;j<cols;j++)
 
 ## opus-064 — Push several samples through a recursive filter per pass
 
+### Generic form
+Before:
+```text
+for i in 0..n:
+    f = b0*x[i] + b1*x[i-1] + b2*x[i-2]
+    y[i] = f - a1*y[i-1] - a2*y[i-2]          // one output per chain latency
+```
+After:
+```text
+p = a1*a1 - a2;  q = a1*a2
+for i in 0..n step 2:
+    f0 = b0*x[i]   + b1*x[i-1] + b2*x[i-2]
+    f1 = b0*x[i+1] + b1*x[i]   + b2*x[i-1]
+    y[i]   = f0 - a1*y[i-1] - a2*y[i-2]
+    y[i+1] = (f1 - a1*f0) + p*y[i-1] + q*y[i-2]  // both from old state, in parallel
+handle an odd last sample with the plain update
+```
+
 ### Opus 531cf591 2013-05-25 · `celt/celt_lpc.c` · `celt_iir`
 Signal: an IIR filter loop that for every output sample does an inner loop over coefficients against a state array and then shifts the entire state array by one element.
 Source: https://github.com/xiph/opus/commit/531cf591 (BSD-3-Clause)
@@ -2595,6 +2659,20 @@ yp1[1] = yi;
 ```
 
 ## opus-068 — Use hardware saturating instructions instead of compare-and-clamp code
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[i] = clamp(x[i], -32768, 32767) as int16
+```
+After:
+```text
+for i in 0..n step 8:
+    a = load 4 int32 lanes from x[i];  b = load 4 int32 lanes from x[i+4]
+    store saturating_narrow_to_int16(a, b) to out[i]   // one instruction clamps and packs 8
+clamp leftovers with scalar code
+```
 
 ### Opus 05d3e794 2015-11-20 · `celt/arm/fixed_arm64.h` · `SIG2WORD16`
 Signal: a per-sample conversion that shifts a 32-bit value then clamps it with max/min to the 16-bit range before truncating.

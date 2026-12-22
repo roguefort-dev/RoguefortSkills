@@ -1,6 +1,6 @@
-# Before/after examples for duckstation cards (5 cards)
+# Before/after examples for duckstation cards (8 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
 
 ## duckstation-034 — Use bit-scan intrinsics instead of bit loops
@@ -103,6 +103,29 @@ for (i=0;i<cols;i+=8) {
    x_short = vcombine_s16(vmovn_s32(xi0), vmovn_s32(xi4));
    vst1_s8(&x[i], vmovn_s16(x_short));
 }
+```
+
+## duckstation-152 — Vectorize per-pixel color conversion with fixed-point lanes
+
+### Generic form
+Before:
+```text
+for each pixel (y, u, v):
+    r = clamp((298*(y-16) + 409*(v-128) + 128) >> 8, 0, 255)
+    g = clamp((298*(y-16) - 100*(u-128) - 208*(v-128) + 128) >> 8, 0, 255)
+    b = clamp((298*(y-16) + 516*(u-128) + 128) >> 8, 0, 255)
+```
+After:
+```text
+for each block of 8 pixels (16 input bytes):
+    Y = even bytes widened to 16-bit lanes - 16
+    U, V = odd bytes widened, each duplicated to its 2 pixels, - 128
+    R = (pairwise_multiply_add((Y,V), (298,409)) + 128) >> 8   // 32-bit lanes
+    B = (pairwise_multiply_add((Y,U), (298,516)) + 128) >> 8
+    G = (pairwise_multiply_add((Y,U), (298,-100)) - 208*V + 128) >> 8
+    R, G, B = saturating narrow to bytes                       // branch-free clamp
+    interleave R, G, B, 255 into 8 RGBA pixels and store
+scalar loop for the tail
 ```
 
 ## duckstation-156 — Compile hot kernels per ISA and pick one at startup
@@ -357,4 +380,148 @@ q->fft  = FFT_CREATE_PLAN(2*q->n, q->time_buf, q->freq_buf, FFT_DIR_FORWARD, FFT
 /* ... destroy ... */
 FFT_FREE(_q->time_buf);
 FFT_FREE(_q->freq_buf);
+```
+
+## duckstation-233 — Vectorize horizontal reductions, then finish with a scalar tail
+
+### liquid-dsp 5e11c7b56 2012-01-17 · `src/dotprod/src/dotprod_rrrf.mmx.c` · `dotprod_rrrf_execute_mmx`
+Signal: a SIMD loop that extracts all lanes of each product vector and adds them to a scalar total on every iteration.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/5e11c7b56 (MIT)
+Before:
+```c
+union { __m128 v; float w[4]; } s;
+float total = 0.0f;
+for (i=0; i<t; i+=4) {
+    v = _mm_loadu_ps(&_x[i]);
+    h = _mm_loadu_ps(&_q->h[i]);
+    s.v = _mm_mul_ps(v, h);
+    total += s.w[0] + s.w[1] + s.w[2] + s.w[3];
+}
+```
+After:
+```c
+__m128 s;
+union { __m128 v; float w[4]; } sum;
+sum.v = _mm_load_ps(zeros);
+for (i=0; i<t; i+=4) {
+    v = _mm_loadu_ps(&_x[i]);
+    h = _mm_loadu_ps(&_q->h[i]);
+    s = _mm_mul_ps(v, h);
+    sum.v = _mm_hadd_ps( sum.v, s );
+}
+__m128 z = _mm_load_ps(zeros);
+sum.v = _mm_hadd_ps(sum.v, z);
+sum.v = _mm_hadd_ps(sum.v, z);
+float total = sum.w[0];
+```
+
+### liquid-dsp 0c8aa65ca 2022-11-19 · `src/dotprod/src/dotprod_rrrf.avx.c` · `dotprod_rrrf_execute_avx`
+Signal: a vectorized reduction loop that calls a horizontal dot-product intrinsic (dpps/_mm_dp_ps/_mm256_dp_ps) on each iteration and adds the result to an accumulator.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/0c8aa65ca (MIT)
+Before:
+```c
+__m256 sum = _mm256_setzero_ps();
+unsigned int t = (_q->n >> 3) << 3;
+for (i=0; i<t; i+=8) {
+    v = _mm256_loadu_ps(&_x[i]);
+    h = _mm256_load_ps(&_q->h[i]);
+    s = _mm256_dp_ps(v, h, 0xff);
+    sum = _mm256_add_ps(sum, s);
+}
+float w[8] __attribute__((aligned(32)));
+_mm256_store_ps(w, sum);
+float total = w[0] + w[4];
+```
+After:
+```c
+__m256 sum = _mm256_setzero_ps();
+unsigned int t = (_q->n >> 3) << 3;
+for (i=0; i<t; i+=8) {
+    v = _mm256_loadu_ps(&_x[i]);
+    h = _mm256_load_ps(&_q->h[i]);
+    s = _mm256_mul_ps(v, h);
+    sum = _mm256_add_ps(sum, s);
+}
+// fold down into single value
+__m256 z = _mm256_setzero_ps();
+sum = _mm256_hadd_ps(sum, z);
+sum = _mm256_hadd_ps(sum, z);
+float w[8] __attribute__((aligned(32)));
+_mm256_store_ps(w, sum);
+float total = w[0] + w[4];
+```
+
+### CMSIS-DSP 4b4d5322 2020-09-16 · `Source/SVMFunctions/arm_svm_linear_predict_f32.c` · `arm_svm_linear_predict_f32`
+Signal: several vector accumulators each reduced horizontally to a scalar, then each multiplied by a different scalar weight and added together.
+Source: https://github.com/ARM-software/CMSIS-DSP/commit/4b4d5322 (Apache-2.0)
+Before:
+```c
+sum += *pDualCoef++ * vecAddAcrossF32Mve(acc0);
+sum += *pDualCoef++ * vecAddAcrossF32Mve(acc1);
+sum += *pDualCoef++ * vecAddAcrossF32Mve(acc2);
+sum += *pDualCoef++ * vecAddAcrossF32Mve(acc3);
+pSrcA += numCols * 4;
+```
+After:
+```c
+acc0 = vmulq_n_f32(acc0, *pDualCoef++);
+acc0 = vfmaq_n_f32(acc0, acc1, *pDualCoef++);
+acc0 = vfmaq_n_f32(acc0, acc2, *pDualCoef++);
+acc0 = vfmaq_n_f32(acc0, acc3, *pDualCoef++);
+sum += vecAddAcrossF32Mve(acc0);
+pSrcA += numCols * 4;
+```
+
+### CMSIS-DSP 3d5fb837 2022-08-10 · `Source/BasicMathFunctions/arm_dot_prod_f64.c` · `arm_dot_prod_f64`
+Signal: a scalar loop accumulating products of two double arrays into a single sum, one element per iteration.
+Source: https://github.com/ARM-software/CMSIS-DSP/commit/3d5fb837 (Apache-2.0)
+Before:
+```c
+float64_t sum = 0.;
+blkCnt = blockSize;
+while (blkCnt > 0U)
+{
+    sum += (*pSrcA++) * (*pSrcB++);
+    blkCnt--;
+}
+*result = sum;
+```
+After:
+```c
+float64_t sum = 0.;
+float64x2_t sumV = vdupq_n_f64(0.0);
+blkCnt = blockSize >> 1U;
+while (blkCnt > 0U)
+{
+    float64x2_t a = vld1q_f64(pSrcA);
+    float64x2_t b = vld1q_f64(pSrcB);
+    sumV = vmlaq_f64(sumV, a, b);
+    pSrcA += 2;
+    pSrcB += 2;
+    blkCnt--;
+}
+sum = vaddvq_f64(sumV);
+blkCnt = blockSize & 1;
+while (blkCnt > 0U)
+{
+    sum += (*pSrcA++) * (*pSrcB++);
+    blkCnt--;
+}
+*result = sum;
+```
+
+## duckstation-301 — Go branchless where the outcome is data-dependent and unpredictable
+
+### Generic form
+Before:
+```text
+if v > MAX: v = MAX; flag = 1
+elif v < MIN: v = MIN; flag = 1
+```
+After:
+```text
+c = min(max(v, MIN), MAX)                // conditional moves, no branch
+flag |= (c != v)
+v = c
+// keep the branchy form where saturation is rare and predictable
 ```

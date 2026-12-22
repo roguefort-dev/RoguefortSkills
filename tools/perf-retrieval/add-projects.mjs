@@ -111,9 +111,11 @@ function main() {
   for (const c of fresh) {
     const p = NEW_PROJECTS.find((x) => x.prefix === c.prefix);
     const canon = exampleHome.get(c.id);
+    // A card folded into an existing card leaves that card's examples file alone (it is not rewritten here).
+    if (existing.has(canon)) continue;
     for (const e of c.examples) {
       const fence = e.language === 'cpp' ? 'cpp' : e.language === 'asm' ? 'asm' : e.language === 'python' ? 'python' : e.language === 'cmake' ? 'cmake' : 'c';
-      const text = [
+      const text = e.generic ? ['### Generic form', 'Before:', '```text', e.before, '```', 'After:', '```text', e.after, '```'].join('\n') : [
         `### ${p.name} ${e.commit} ${e.date} · \`${e.file}\`${e.function && e.function !== '-' ? ` · \`${e.function}\`` : ''}`,
         `Signal: ${e.signal}`,
         `Source: ${p.url}/commit/${e.commit} (${p.license})`,
@@ -135,8 +137,8 @@ function main() {
     return byPrefix;
   };
   const header = (prefix, n) => `# Before/after examples for ${prefix} cards (${n} cards)\n\n` +
-    'Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. ' +
-    'They are distilled from the cited commits, not verbatim. Fetch one card\'s examples with:\n' +
+    'Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; ' +
+    'the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card\'s examples with:\n' +
     `awk '/^## ${prefix}-NNN /{p=1;print;next} /^## /{p=0} p' ${prefix}.md\n\n`;
   for (const [prefix, parts] of exampleFiles(blocks)) writes.set(join(REFS, 'examples', `${prefix}.md`), header(prefix, parts.length) + parts.join('\n\n') + '\n');
   const unshippedDir = join(ROOT, '.cache', 'work', 'examples-unshipped');

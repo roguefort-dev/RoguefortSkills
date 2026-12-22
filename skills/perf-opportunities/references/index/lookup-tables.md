@@ -1,4 +1,4 @@
-# Lens: lookup-tables (95 techniques)
+# Lens: lookup-tables (92 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -36,7 +36,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-028 | Precompute transform twiddle factors into a table at plan time | The complex exponentials used in a direct DFT or a small transform depend only on the size and the index product, so compute them once when the plan is created and index the table (for example by (i*k) mod N)… (also: Opus)
 - liquiddsp-031 | Store precomputed syndromes of candidate error patterns in a table | When a decoder tests each single-bit error position by building the error pattern and computing its syndrome, store all those syndromes in a constant table and compare the received syndrome against it,…
 - liquiddsp-032 | Map small alphabets through a precomputed output table behind the dispatcher | For an encoder or modulator with a small fixed alphabet, compute every output point once at construction and have the generic entry point return the table entry when a flag says a table exists, bypassing the…
-- melonds-001 | Truth-table bitmask for multi-bit predicates | When a yes/no answer depends on a small number of state bits, precompute one integer per predicate in which bit n holds the answer for state n.
 - melonds-002 | Decode once into a dense function table indexed by opcode bits | Pick the few instruction or message bits that determine behaviour, pack them into an index, and use it to look up a handler in a table.
 - melonds-034 | Tabulate small periodic waveforms | If a signal's value is a simple function of a small phase index and a small parameter, store every combination in a table.
 - melonds-070 | Put a small lossy cache in front of an authoritative map | A flat array indexed by every possible key is fast but huge.
@@ -44,7 +43,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-108 | Precompute fixed-point weight tables for interpolation | Interpolation kernels such as cosine and cubic evaluate transcendental or polynomial functions of the fractional position. (also: ares)
 - melonds-125 | Convert a small palette once, then index it per pixel | If every pixel looks up one of K colours and then converts it, do the conversion K times up front and keep the results in a table.
 - melonds-126 | Build lookup tables at compile time with constexpr | If a table is computed at runtime, you pay an init call and an "initialised yet?" flag check, and you can't make the table `const`. (also: Opus)
-- melonds-163 | Condition evaluation through a 16×16 truth-table bitmask | Testing a 4-bit condition code against 4 flag bits with a switch is a branch that mispredicts often.
 - mesen2-001 | Replace range-check cascades and switches with a precomputed table | When a function maps a small key to a result through a chain of comparisons or a big switch, compute every answer once at startup and store it in an array.
 - mesen2-049 | Coarse presence table in front of an expensive lookup | When only a few keys in a large space have a handler, keep a small boolean array indexed by a coarse part of the key, such as the high bits.
 - mesen2-053 | Flatten multi-step decode into tables indexed by a combined key | If a value comes from a nested table lookup followed by scaling or sign extension, pack the inputs into a single small index and precompute the final answers.
@@ -58,13 +56,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-016 | Transform at write time, not read time | If an input changes rarely but is read constantly, precompute its derived forms when it is written.
 - mgba-062 | Pre-render static drawables and cache them by input | Do text layout, shaping and multi-pass rendering once, and invalidate only when the inputs change.
 - mgba-084 | Invalidate many cache entries at once with version counters | Don't walk every dependent entry to clear a flag.
-- mgba-138 | Truth-table bitmask instead of a switch | When a yes/no answer depends on a few bits of state, precompute the full truth table as one integer and test it with `table[key] & (1 << state)`.
+- mgba-138 | Truth-table bitmask instead of a switch | When a yes/no answer depends on a few bits of state, precompute the full truth table as one integer and test it with `table[key] & (1 << state)`. (also: melonDS)
 - mgba-150 | Compute derived state when inputs change, and put the slowest-changing loop outermost | Values derived from configuration should be computed when the configuration is written, not each time they're used.
 - mgba-157 | Divide by multiplying with a reciprocal, then shift | Integer division is slow on CPUs and very slow on GPUs. (also: jemalloc)
 - mgba-181 | Encode rarely-changing state as a bitmask; answer hot queries with mask & table[phase] | When a costly predicate depends on state that changes rarely, decode that state into a bitmask once per change.
 - mgba-183 | Advance bit-serial recurrences k bits at a time with a 2^k table | An LFSR, a CRC or a bitstream decoder stepped one bit at a time forms a long dependency chain.
 - mgba-219 | Dispatch through a dense table of fully specialized handlers | For a dense opcode space, index a precomputed array of handler functions with the opcode bits. (also: ares)
-- mgba-220 | Evaluate small boolean functions with a truth-table bitmask, common case first | Represent a predicate over a few input bits as a bitmask indexed by the input.
 - mgba-229 | Transform the small lookup table, not every element that indexes it | Apply a colour or style transform to the palette when the palette or the transform parameter changes.
 - opus-020 | Precompute a bounded two-parameter recurrence into a constant table | When an algorithm repeatedly needs entries of a recurrence over two small bounded integers, compute the whole reachable triangle once, offline or at first use, and index it directly instead of regenerating…
 - opus-022 | Index a lookup cache on geometrically spaced levels instead of every integer | When callers can accept a coarser set of input values, restrict inputs to logarithmically spaced levels, cache only those, and map level index to value with a cheap formula.

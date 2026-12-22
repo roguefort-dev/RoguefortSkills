@@ -1,9 +1,26 @@
 # Before/after examples for tigerbeetle cards (1 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
 
 ## tigerbeetle-078 — Compare and zero-check whole words with OR/XOR reductions
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    if a[i] != b[i]: return false
+return true
+```
+After:
+```text
+acc = 0
+for i in 0..n step 8:
+    acc |= load8(a, i) xor load8(b, i)       // no branch, vectorises
+fold the remaining bytes into acc
+return acc == 0
+// best when inputs are usually equal; early-exit words win when they differ early
+```
 
 ### Opus c543ec1b 2014-01-23 · `celt/vq.c` · `extract_collapse_mask`
 Signal: an inner loop doing `mask |= (a[j] != 0) << i` for every element when only "any nonzero in this block" matters.

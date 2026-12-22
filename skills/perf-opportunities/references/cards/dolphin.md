@@ -1,4 +1,4 @@
-# Dolphin — technique cards (339)
+# Dolphin — technique cards (334)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dolphin-NNN " dolphin.md
 
@@ -451,12 +451,12 @@ Watch out: —
 Seen in Dolphin: `WII_IPC_HLE::UpdateDevices` called `g_DeviceMap.lower_bound(IPC_FIRST_FILEIO_ID)` on every iteration; that one routine was taking more than 4% of a thread. `GPFifo::CheckGatherPipe` went through `CPluginManager::GetInstance().GetVideo()->Video_GatherPipeBursted` on each burst and now calls a pointer cached in `m_GatherPipeBursted`. In the JitIL allocator, `regLocForInst()`/`fregLocForInst()` results are now held in locals. cff39f5382 2010-02 “Omitted extra lower_bound() calls” · c1ca3ae96c 2010-06 “Optimized FIFO gather a tiny bit.” · 9c98d0ab85 2010-08 “JitIL: Extracted local variables to prevent calling regLocForInst()/fregLocForInst() many times”
 
 ### dolphin-057 — Test for the dominant case first in a generic slow path
-Lens: branching-fast-paths · Source: Dolphin
+Lens: branching-fast-paths · Source: Dolphin · Also: PCSX2
 Principle: When one specific input reaches a general handler far more often than the others, check for it first with an exact compare and return. The common case then skips the whole chain of range tests and dispatch.
 Why it is faster: —
 Applies elsewhere: an HTTP router that checks `/health` before the regex table, or a parser that tests ASCII before full Unicode classification.
 Watch out: —
-Seen in Dolphin: `WriteToHardware<T>` in `MemmapFunctions.cpp` now starts with `if (em_address == 0xCC008000)` and dispatches to `GPFifo::Write8/16/32` before any of the MMIO region decoding. The FIFO write port is “probably the most common reason we end up in this function”. 470db5965e 2010-03 “Minor optimization that's been sitting on my harddrive for a while.”
+Seen in Dolphin: `WriteToHardware<T>` in `MemmapFunctions.cpp` now starts with `if (em_address == 0xCC008000)` and dispatches to `GPFifo::Write8/16/32` before any of the MMIO region decoding. The FIFO write port is “probably the most common reason we end up in this function”. 470db5965e 2010-03 “Minor optimization that's been sitting on my harddrive for a while.” • Also seen in PCSX2 (pcsx2-004): `hwRead32` gained `if (mem == 0x1000f000) return *((u32*)&PS2MEM_HW[0xF000]);` ahead of its page switch, because games read INTC_STAT constantly. Days later the shortcut moved into the vtlb recompiler's constant-address path, which emits the read directly. 1e4f48437 2009-03 “Shortcut for intc_stat reads” · d60718e79 2009-04 “More vtlb optimizations: … added a shortcut for the INTC_STAT register”
 
 ### dolphin-058 — Filter redundant state uploads with a shadow copy and one memcmp
 Lens: gpu-rendering · Source: Dolphin
@@ -690,22 +690,6 @@ Applies elsewhere: ORMs that drop `WHERE 1=1` clauses, template engines that rem
 Watch out: —
 Seen in Dolphin: `PixelShaderGen`'s `WriteStage` emits `tevCInputTable[a]` directly when `cc.a == cc.b` or `c` is ZERO, and `[b]` when `c` is ONE, instead of a `lerp`. `AlphaPreTest()` detects an alpha test that always fails and emits a shader that only discards, or one that only writes alpha when the test always passes. `RegisterStates[]` tracks which TEV registers can overflow, so the wrap-around math is generated only for those registers. b73b77014f 2010-05 “Rework the logic for avoiding lerp() in shader code” · d511b50612 2010-06 “Optimize pixelshadergen to avoid redundant register overflow math” · 7797b9d753 2010-10 “a little bugfix and a small optimization”
 
-### dolphin-087 — Byte-swap and widen in SIMD registers, dispatching on CPU features
-Lens: simd · Source: Dolphin
-Principle: Endian conversion of a buffer is a fixed byte permutation, so one `pshufb` swaps 16 bytes at once. Use 64-bit or 128-bit loads and stores instead of pairs of 32-bit ones. Use non-temporal stores for output that won't be read back soon. Pick the SIMD or scalar routine at startup from CPUID, through a function pointer or a flag, so one binary runs everywhere.
-Why it is faster: —
-Applies elsewhere: network stacks converting big-endian packet fields, image codecs (libjpeg-turbo, simdjson's runtime dispatch), and audio sample-format conversion.
-Watch out: —
-Seen in Dolphin: `TextureDecoder.cpp` added SSSE3 paths that use `_mm_shuffle_epi8(a, kMaskSwap16/32)` and `_mm_stream_si128`, plus SSE4.1 `_mm_stream_load_si128`. `VertexLoader_*` picks between SSSE3 and scalar readers through function pointers, after `cpu_info` detection. JitIL's `LoadDouble` became `MOVQ` + `PSHUFB` when `cpu_info.bSSSE3`, replacing two 32-bit loads and a `PUNPCKLDQ`. `StoreDouble` gained a 64-bit `PSHUFB`+`MOVQ` fast path, guarded by one address-mask test. 6136c94de5 2010-04 “VideoCommon: merged SSSE3/SSE4.1 codes.” · 956b8eb54d 2010-04 “Added automatic selection routines for SSSE3/SSE4.1 codes.” · 014e87157c 2010-08 “JitIL: Modified "LoadDouble" with SSSE3” · 402b1d83e2 2010-09 “JitIL: Implemented 64-bit access in StoreDouble for speed up.”
-
-### dolphin-088 — Expand bytes to wider pixels with SIMD broadcast-and-mask
-Lens: simd · Source: Dolphin
-Principle: Turning one intensity byte into a 4-byte RGBA pixel is a broadcast. Splat each source byte across a lane with `_mm_set1_epi8`, AND with a lane-selection mask, OR four of them together, and do an aligned store. That writes four pixels per instruction group instead of one store or `memset` per pixel.
-Why it is faster: —
-Applies elsewhere: converting grayscale to RGBA for canvas `ImageData`, palette expansion in image decoders, and LED-strip pixel packing on SIMD-capable MCUs.
-Watch out: —
-Seen in Dolphin: The `GX_TF_I8` case of `TexDecoder_Decode_RGBA` replaced its per-texel `memset` loop with SSE2: `_mm_or_si128(_mm_and_si128(_mm_set1_epi8(src[0]), lane0mask), …)` stored with `_mm_store_si128(quaddst, m0)`. The author reports 6–7 more FPS in Mario Kart Wii's intro movie. b038df64bf 2010-12 “TextureDecoder.cpp: new SSE2 optimized GX_TF_I8 decoder.”
-
 ### dolphin-089 — Template-unroll small variable-count loops behind a function table
 Lens: compiler-build · Source: Dolphin
 Principle: A loop whose count is small and varies at run time (1 to 16) pays for loop control and per-element calls. Instantiate a template for each count, so every version is a straight-line `memcpy` plus N fixed operations, and index a function-pointer table by count. Each call does one indirect jump and then branch-free code.
@@ -784,7 +768,7 @@ Principle: Channel swaps (RGBA to BGRA) and endianness conversion are fixed perm
 Why it is faster: —
 Applies elsewhere: byte-swapping network or file-format integers in bulk, converting pixel formats before a GPU upload, reordering struct-of-bytes data in parsers.
 Watch out: —
-Seen in Dolphin: D3D9 `CreateTexture2D`/`ReplaceTexture2D` (`D3DTexture.cpp`) swapped R and B one byte at a time. A first SSE2 version used mask and shift (45% faster). `ConvertRGBA_BGRA_SSSE3` then reduced the inner loop to `_mm_storeu_si128(dst, _mm_shuffle_epi8(_mm_loadu_si128(src), mask))`, which the commit puts at about 93% over C. The same trick was used for big-endian command-stream reads (`DataReadU32xN_SSSE3` in `DataReader.h`, with a fall-through `switch(N)` so each count is straight-line code) and for DSP DMA `swap16` plus copy in `DSPHWInterface.cpp`. b6a1e9376f 2011-01 “45% speed improvement in RGBA -> BGRA conversion” · c4477f68e1 2011-01 “~93% speed improvement … for processors that support SSSE3” · f9e4e73e42 2011-01 “Use SSSE3 shuffle for DataReader's DataReadU32xN” · 559fb7434e 2011-01 “Used SSSE3 instructions to swap16 and memcpy the DSP DMA transfers” • Also seen in VOLK (volk-039): 95d9138 2012-07-15 Added `volk_16u_byteswap_u_sse2` using `_mm_slli_epi16`, `_mm_srli_epi16`, `_mm_or_si128` with `_mm_loadu_si128`/`_mm_storeu_si128`; no measurement given. • 8fc1d54 2014-10-20 Added `volk_32u_byteswap_neon` in `kernels/volk/volk_32u_byteswap.h` using `vld4_u8`, `vtbl4_u8` with index vectors built by `vcreate_u8` from precomputed 64-bit constants, plus a puppet kernel for QA. No measurement given. • d1d6485 2014-10-22 Added `volk_16u_byteswap_neon_table` next to the existing `volk_16u_byteswap_neon` in `kernels/volk/volk_16u_byteswap.h`, using `vld4_u8`, `vtbl4_u8`, `vcreate_u8`. No measurement given. • 158a6b2 2014-10-22 Added `volk_64u_byteswap_neon` in `kernels/volk/volk_64u_byteswap.h` using `vld4_u8`, `vtbl4_u8` and `vcreate_u8` index vectors, plus puppet kernels for 64- and 16-bit byteswap profiling. No measurement given. • 15aafdc 2015-03-29 Added `volk_64u_byteswap_a_avx2`/`_u_avx2` using `_mm256_shuffle_epi8` and `volk_64u_byteswap_a_ssse3`/`_u_ssse3` using `_mm_shuffle_epi8`, alongside the existing shift-based `volk_64u_byteswap_u_sse2`. No measurement given. • 372ad7d 2015-05-20 Added `volk_32u_byteswap_u_avx2` and `volk_32u_byteswap_a_avx2` using `_mm256_shuffle_epi8`, alongside the shift/mask-based `volk_32u_byteswap_u_sse2`. No measurement given. • 5a257aa 2015-05-20 Added `volk_16u_byteswap_a_avx2` and `volk_16u_byteswap_u_avx2` using `_mm256_shuffle_epi8`, alongside the existing `volk_16u_byteswap_u_sse2` that used `_mm_slli_epi16`/`_mm_srli_epi16`/`_mm_or_si128`. No measurement given. • cb1bd22 2018-09-15 Added `volk_32u_byteswap_neonv8` using `vqtbl1q_u8` with index `{3,2,1,0, 7,6,5,4, ...}` and `__VOLK_PREFETCH`, replacing the `vld4_u8` + four `vtbl4_u8` approach of `volk_32u_byteswap_neon`. No measurement given. • 7990fda 2018-09-15 Added `volk_64u_byteswap_neonv8` using `vld2q_u8`, two `vqtbl1q_u8` with index `{7,6,5,4,3,2,1,0, 15,...,8}` and `vst2q_u8`, selected instead of `volk_64u_byteswap_neon` when `LV_HAVE_NEONV8`. No measurement given.
+Seen in Dolphin: D3D9 `CreateTexture2D`/`ReplaceTexture2D` (`D3DTexture.cpp`) swapped R and B one byte at a time. A first SSE2 version used mask and shift (45% faster). `ConvertRGBA_BGRA_SSSE3` then reduced the inner loop to `_mm_storeu_si128(dst, _mm_shuffle_epi8(_mm_loadu_si128(src), mask))`, which the commit puts at about 93% over C. The same trick was used for big-endian command-stream reads (`DataReadU32xN_SSSE3` in `DataReader.h`, with a fall-through `switch(N)` so each count is straight-line code) and for DSP DMA `swap16` plus copy in `DSPHWInterface.cpp`. b6a1e9376f 2011-01 “45% speed improvement in RGBA -> BGRA conversion” · c4477f68e1 2011-01 “~93% speed improvement … for processors that support SSSE3” · f9e4e73e42 2011-01 “Use SSSE3 shuffle for DataReader's DataReadU32xN” · 559fb7434e 2011-01 “Used SSSE3 instructions to swap16 and memcpy the DSP DMA transfers” • Also seen in VOLK (volk-039): 95d9138 2012-07-15 Added `volk_16u_byteswap_u_sse2` using `_mm_slli_epi16`, `_mm_srli_epi16`, `_mm_or_si128` with `_mm_loadu_si128`/`_mm_storeu_si128`; no measurement given. • 8fc1d54 2014-10-20 Added `volk_32u_byteswap_neon` in `kernels/volk/volk_32u_byteswap.h` using `vld4_u8`, `vtbl4_u8` with index vectors built by `vcreate_u8` from precomputed 64-bit constants, plus a puppet kernel for QA. No measurement given. • d1d6485 2014-10-22 Added `volk_16u_byteswap_neon_table` next to the existing `volk_16u_byteswap_neon` in `kernels/volk/volk_16u_byteswap.h`, using `vld4_u8`, `vtbl4_u8`, `vcreate_u8`. No measurement given. • 158a6b2 2014-10-22 Added `volk_64u_byteswap_neon` in `kernels/volk/volk_64u_byteswap.h` using `vld4_u8`, `vtbl4_u8` and `vcreate_u8` index vectors, plus puppet kernels for 64- and 16-bit byteswap profiling. No measurement given. • 15aafdc 2015-03-29 Added `volk_64u_byteswap_a_avx2`/`_u_avx2` using `_mm256_shuffle_epi8` and `volk_64u_byteswap_a_ssse3`/`_u_ssse3` using `_mm_shuffle_epi8`, alongside the existing shift-based `volk_64u_byteswap_u_sse2`. No measurement given. • 372ad7d 2015-05-20 Added `volk_32u_byteswap_u_avx2` and `volk_32u_byteswap_a_avx2` using `_mm256_shuffle_epi8`, alongside the shift/mask-based `volk_32u_byteswap_u_sse2`. No measurement given. • 5a257aa 2015-05-20 Added `volk_16u_byteswap_a_avx2` and `volk_16u_byteswap_u_avx2` using `_mm256_shuffle_epi8`, alongside the existing `volk_16u_byteswap_u_sse2` that used `_mm_slli_epi16`/`_mm_srli_epi16`/`_mm_or_si128`. No measurement given. • cb1bd22 2018-09-15 Added `volk_32u_byteswap_neonv8` using `vqtbl1q_u8` with index `{3,2,1,0, 7,6,5,4, ...}` and `__VOLK_PREFETCH`, replacing the `vld4_u8` + four `vtbl4_u8` approach of `volk_32u_byteswap_neon`. No measurement given. • 7990fda 2018-09-15 Added `volk_64u_byteswap_neonv8` using `vld2q_u8`, two `vqtbl1q_u8` with index `{7,6,5,4,3,2,1,0, 15,...,8}` and `vst2q_u8`, selected instead of `volk_64u_byteswap_neon` when `LV_HAVE_NEONV8`. No measurement given. • Also seen in Dolphin (dolphin-087): `TextureDecoder.cpp` added SSSE3 paths that use `_mm_shuffle_epi8(a, kMaskSwap16/32)` and `_mm_stream_si128`, plus SSE4.1 `_mm_stream_load_si128`. `VertexLoader_*` picks between SSSE3 and scalar readers through function pointers, after `cpu_info` detection. JitIL's `LoadDouble` became `MOVQ` + `PSHUFB` when `cpu_info.bSSSE3`, replacing two 32-bit loads and a `PUNPCKLDQ`. `StoreDouble` gained a 64-bit `PSHUFB`+`MOVQ` fast path, guarded by one address-mask test. 6136c94de5 2010-04 “VideoCommon: merged SSSE3/SSE4.1 codes.” · 956b8eb54d 2010-04 “Added automatic selection routines for SSSE3/SSE4.1 codes.” · 014e87157c 2010-08 “JitIL: Modified "LoadDouble" with SSSE3” · 402b1d83e2 2010-09 “JitIL: Implemented 64-bit access in StoreDouble for speed up.”
 
 ### dolphin-099 — Dispatch on CPU features once, outside the loop
 Lens: branching-fast-paths · Source: Dolphin
@@ -1234,14 +1218,6 @@ Applies elsewhere: zeroing a register before `cvtsi2sd` or `popcnt`, `vzeroupper
 Watch out: —
 Seen in Dolphin: In `Jit_FloatingPoint.cpp`, `MOVSD XMM0, fpr.R(b)` was replaced by `MOVAPD` (“Avoids false dependencies”). In `JitAsmCommon`, quantized load/store routines use float-domain instructions “where appropriate (it's a cycle faster on CPUs with arithmetic unit forwarding penalties)”, plus SSE4 instructions when available. Paired-single loads use `CVTSI2SS` in place of `MOVD`+`CVTDQ2PS`. 8d039a77af 2014-10 “JIT: minor cleanup, avoid MOVSD where MOVAPD will do” · 7ab820c6f8 2014-07 “JIT: Various JitAsmCommon optimizations” · 2ae6f13d22 2014-09 “JIT: use cvtsi2ss in paired singles”
 
-### dolphin-155 — Use non-destructive three-operand forms to drop copies
-Lens: simd · Source: Dolphin
-Principle: Two-operand SSE overwrites a source register, so keeping both inputs costs a `MOV` first. AVX's VEX encoding takes a separate destination. Emitting it when available removes those copies and the temporary registers they need.
-Why it is faster: —
-Applies elsewhere: compiling with `-mavx` so compilers emit VEX forms, and ARM/RISC-V three-operand ALU ops, which make register allocation easier.
-Watch out: —
-Seen in Dolphin: `fp_tri_op` and `tri_op` now take both an `avxOp` and an `sseOp`, routed through a new `avx_op` helper in `Jit_Util.cpp`, which picks `VADDSD d,a,b` etc. when the CPU has AVX. The commit reports a 10–20% smaller compiled block size for float-heavy blocks. An earlier change had already removed a dead branch that needed two scratch XMM registers. bf014636c8 2014-10 “JIT: add more AVX support, reduce redundant XMM moves” · c234dc97c0 2013-10 “Jit64: optimize floating-point/paired-single arith”
-
 ### dolphin-156 — Track value properties so you can skip normalization
 Lens: compiler-build · Source: Dolphin
 Principle: If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped. Track these facts per register through the block.
@@ -1547,12 +1523,12 @@ Watch out: —
 Seen in Dolphin: Blocks are compiled in execution order, so a block's exit link often points at the very next block. `JitBaseBlockCache` link writing now emits `NOP(offset)` when the distance is at most 8 bytes, instead of `JMP`. On ARM64 the linker emits `B(CC_LE, dest->normalEntry)`, folding the downcount check into the link so the target skips its own checked entry. 78aa01e06e 2015-08 “Jit64: Faster linking of continuous blocks” · b6f16352e4 2016-05 “JitArm64: Check downcount on block linking.”
 
 ### dolphin-194 — Range check with one unsigned compare
-Lens: branching-fast-paths · Source: Dolphin
+Lens: branching-fast-paths · Source: Dolphin · Also: DuckStation
 Principle: `lo <= x && x < hi` needs two compares and two branches. `(unsigned)(x - lo) < (hi - lo)` needs one, because values below `lo` wrap around to huge unsigned numbers. Fold several outlier classes into one test the same way and sort them out later on the slow path.
 Why it is faster: —
 Applies elsewhere: `isdigit` as `(unsigned)(c - '0') < 10`, array bounds checks for signed indices, HTTP status class tests.
 Watch out: —
-Seen in Dolphin: In `GenFres` and `ConvertDoubleToSingle` (Jit64), two compares on the exponent were replaced by `SUB` + one `CMP` + `J_CC(CC_AE)`. `frsqrte` now sends negatives, zeros, denormals, infinities and NaNs to the slow path with a single `LEA exp-1; CMP 0x7FE; JAE`, and the slow path classifies them. ce10525056 2015-07 “Eliminate branch in GenFres” · 78bc9690e2 2018-06 “Eliminate branch in ConvertDoubleToSingle” · 89a0b0de32 2018-09 “Jit64AsmCommon: Reduce branches in fast-path and inline most behavior”
+Seen in Dolphin: In `GenFres` and `ConvertDoubleToSingle` (Jit64), two compares on the exponent were replaced by `SUB` + one `CMP` + `J_CC(CC_AE)`. `frsqrte` now sends negatives, zeros, denormals, infinities and NaNs to the slow path with a single `LEA exp-1; CMP 0x7FE; JAE`, and the slow path classifies them. ce10525056 2015-07 “Eliminate branch in GenFres” · 78bc9690e2 2018-06 “Eliminate branch in ConvertDoubleToSingle” · 89a0b0de32 2018-09 “Jit64AsmCommon: Reduce branches in fast-path and inline most behavior” • Also seen in DuckStation (duckstation-298): `GTE::CheckMACOverflow` had separate `value < MIN` and `value > MAX` branches, each setting a flag through a constexpr if-chain. It became `IsMACOutOfRange`, which uses the biased unsigned compare and computes the flag bit position. `SignExtendN<44>` now runs only when out of range. 953285bf5 2026-10 “GTE: Only sign extend MAC results on overflow”
 
 ### dolphin-195 — Keep a frequently re-read flag in a host flag register
 Lens: jit-interpreters · Source: Dolphin
@@ -1641,14 +1617,6 @@ Why it is faster: —
 Applies elsewhere: overflow checking by testing the result's sign instead of pre-checking operands, and validating a decoded value only when the checksum fails.
 Watch out: —
 Seen in Dolphin: The interpreter's `NI_add/sub/mul/madd` used to test `a != a` and `b != b` before every operation. Those checks now run only inside `if (result != result)`, mirroring `Jit64::HandleNaNs()`. c7544719e2 2015-06 “Interpreter: optimize NaN checks”
-
-### dolphin-206 — Cheap inline check before an expensive call
-Lens: branching-fast-paths · Source: Dolphin
-Principle: If a function usually does nothing, for example "handle pending events" when there are none, test its trigger condition inline and call it only when the test passes. One load and branch replaces a full call with register saves.
-Why it is faster: —
-Applies elsewhere: `if (log_enabled) log(...)` guards, and checking an atomic "pending" flag before taking a lock.
-Watch out: —
-Seen in Dolphin: JitArm64 exception exits used to call `PowerPC::CheckExceptions` unconditionally. They now emit `LDR Exceptions; CBZ` and branch over the call when no exception bits are set. 56c8f65bc2 2016-02 “JitArm64: Precheck for exceptions before calling PowerPC::CheckExceptions.”
 
 ### dolphin-207 — Detect spin loops and jump time forward
 Lens: jit-interpreters · Source: Dolphin · Also: ares
@@ -2008,7 +1976,7 @@ Principle: Legacy two-operand SIMD instructions overwrite one input, so you need
 Why it is faster: —
 Applies elsewhere: compiling with `-mavx` so compilers emit `vaddps dst, a, b`; hand-written codecs and BLAS kernels; ARM NEON, which is already three-operand.
 Watch out: —
-Seen in Dolphin: `Jit64::fselx` has an AVX path that uses `VBLENDVPD(XMM1, src1, Rb, XMM0)` with the cached register as `src1`, and the packed variant writes directly to `Rd`. That removes a `MOVAPS` and a `MOVSD`. `GenConvertDoubleToSingle` uses `avx_op(VPAND, PAND, XMM1, R(XMM0), …)` instead of `MOVAPD` followed by `PAND`. a52774ca63 2020-07 “Jit64: fselx - Add AVX path” · afb86a12ab 2020-07 “fselx - Optimize AVX packed” · 08bdeefe05 2020-08 “Use AVX in ConvertDoubleToSingle”
+Seen in Dolphin: `Jit64::fselx` has an AVX path that uses `VBLENDVPD(XMM1, src1, Rb, XMM0)` with the cached register as `src1`, and the packed variant writes directly to `Rd`. That removes a `MOVAPS` and a `MOVSD`. `GenConvertDoubleToSingle` uses `avx_op(VPAND, PAND, XMM1, R(XMM0), …)` instead of `MOVAPD` followed by `PAND`. a52774ca63 2020-07 “Jit64: fselx - Add AVX path” · afb86a12ab 2020-07 “fselx - Optimize AVX packed” · 08bdeefe05 2020-08 “Use AVX in ConvertDoubleToSingle” • Also seen in Dolphin (dolphin-155): `fp_tri_op` and `tri_op` now take both an `avxOp` and an `sseOp`, routed through a new `avx_op` helper in `Jit_Util.cpp`, which picks `VADDSD d,a,b` etc. when the CPU has AVX. The commit reports a 10–20% smaller compiled block size for float-heavy blocks. An earlier change had already removed a dead branch that needed two scratch XMM registers. bf014636c8 2014-10 “JIT: add more AVX support, reduce redundant XMM moves” · c234dc97c0 2013-10 “Jit64: optimize floating-point/paired-single arith”
 
 ### dolphin-252 — Look a key up once instead of find-then-get, and never insert on a read
 Lens: algorithms · Source: Dolphin
@@ -2553,14 +2521,6 @@ Why it is faster: —
 Applies elsewhere: interpreter dispatch loops, hash-table probe sequences, and any hand-scheduled assembly on in-order cores.
 Watch out: —
 Seen in Dolphin: The JitArm64 fallback dispatcher reads `msrBits` and `effectiveAddress` with one `LDP`, guarded by a `static_assert` that they are adjacent. It loads `normalEntry` into a separate register before the compares. It indexes with `UBFX(pc, 2, n)` plus an LSL-3 scaled `LDR`, replacing ORR, AND and LSL. c9347a2a19 2023-06 “JitArm64: Use LDP in slow dispatcher” · 06c7862160 2023-08 “JitArm64: Rearrange dispatcher instructions to improve scheduling” · 9e970bcb30 2023-08 “JitArm64: Optiming shifting and masking PC in slow dispatcher”
-
-### dolphin-320 — Speculative devirtualisation of the dominant callee
-Lens: branching-fast-paths · Source: Dolphin
-Principle: When an indirect call almost always targets one or two functions, compare the pointer against them and call them directly in the fast path. The direct call can be inlined and predicted, and the generic indirect call remains as the fallback.
-Why it is faster: —
-Applies elsewhere: what JITs and PGO-driven C++ compilers do, and worth hand-applying in callback-driven hot loops such as virtual-DOM diffing or event dispatch.
-Watch out: —
-Seen in Dolphin: The Cached Interpreter's block runner now checks `if (callback == CallbackCast(Interpret<false>)) [[likely]]` and the `<true>` variant, calling `Interpret` directly with the inline operand payload. Other callbacks go through the pointer as before. 0cde7ae79b 2025-09 “Cached Interpreter: Speculative devirtualization”
 
 ### dolphin-321 — Give a frequently used rare-variant instruction the native path
 Lens: jit-interpreters · Source: Dolphin

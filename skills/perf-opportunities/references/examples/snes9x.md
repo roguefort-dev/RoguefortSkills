@@ -1,6 +1,6 @@
-# Before/after examples for snes9x cards (1 cards)
+# Before/after examples for snes9x cards (3 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
 
 ## snes9x-148 — Fixed-point trig from quantized angle tables
@@ -88,4 +88,38 @@ void freqmod_modulate(freqmod _q, float _m, float complex * _s)
     unsigned int index = ((_q->sincos_table_phase + 0x0020) >> 6) & 0x03ff;
     *_s = _q->sincos_table[index];
 }
+```
+
+## snes9x-151 — Branch-free clamp to a signed 16-bit range
+
+### Generic form
+Before:
+```text
+if v > 32767: v = 32767
+elif v < -32768: v = -32768
+out = v as int16
+```
+After:
+```text
+if (v as int16) as int32 != v:           // one compare in the common case
+    v = (v >> 31) xor 0x7FFF               // 0x7FFF or 0x8000 from the sign
+out = v as int16
+```
+
+## snes9x-159 — Blend packed colour channels with masked multiplies
+
+### Generic form
+Before:
+```text
+r = ((a>>11 & 31)*wa + (b>>11 & 31)*wb) >> 4
+g = ((a>>5 & 63)*wa + (b>>5 & 63)*wb) >> 4
+bl = ((a & 31)*wa + (b & 31)*wb) >> 4
+out = r<<11 | g<<5 | bl
+```
+After:
+```text
+rb = (((a & 0xF81F)*wa + (b & 0xF81F)*wb) >> 4) & 0xF81F   // red+blue in one multiply
+g  = (((a & 0x07E0)*wa + (b & 0x07E0)*wb) >> 4) & 0x07E0
+out = rb | g
+// valid while weights sum to <= 2^shift so blue cannot carry into red
 ```

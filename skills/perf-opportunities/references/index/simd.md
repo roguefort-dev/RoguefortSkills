@@ -1,4 +1,4 @@
-# Lens: simd (195 techniques)
+# Lens: simd (185 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -31,14 +31,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - cmsisdsp-042 | Replace per-element skip branches with predicated multi-reduction in one pass | When a loop skips elements that fail a range test and adds the rest into several reductions, compute the test as a vector lane predicate and use predicated multiply-accumulate and add instructions, fusing all…
 - dolphin-027 | Decode pixels 16 bytes at a time, with runtime CPU dispatch | Nibble expansion, byte shuffles and channel swizzles map directly onto SIMD AND/shift/OR and byte-shuffle instructions, so one instruction handles 16 pixels or channels.
 - dolphin-028 | Precompute each input byte's vector contribution | A linear transform such as a color-space conversion is a sum of per-input terms.
-- dolphin-087 | Byte-swap and widen in SIMD registers, dispatching on CPU features | Endian conversion of a buffer is a fixed byte permutation, so one `pshufb` swaps 16 bytes at once.
-- dolphin-088 | Expand bytes to wider pixels with SIMD broadcast-and-mask | Turning one intensity byte into a 4-byte RGBA pixel is a broadcast.
 - dolphin-097 | Widen packed data with unpack instructions, not per-element broadcasts | To expand narrow elements into wider ones (for example 8-bit intensity into 32-bit RGBA), load a whole run of source bytes into one vector register and interleave it with itself using unpack.
 - dolphin-098 | Use one byte-shuffle for any fixed byte permutation | Channel swaps (RGBA to BGRA) and endianness conversion are fixed permutations of bytes. (also: VOLK)
 - dolphin-100 | Hash with the hardware CRC instruction | If a hash is only needed to detect changes, not to resist attacks, the CPU's CRC32 instruction can mix 8 bytes per instruction.
 - dolphin-134 | Switch a pipeline to float so library SIMD paths turn on | Many DSP libraries vectorize only their float path.
 - dolphin-154 | Avoid false dependencies and domain-crossing penalties | Some instructions merge into the destination register, such as `MOVSD reg,reg`, which keeps the upper half.
-- dolphin-155 | Use non-destructive three-operand forms to drop copies | Two-operand SSE overwrites a source register, so keeping both inputs costs a `MOV` first.
 - dolphin-160 | Use combined load-and-transform instructions when the CPU has them | Detect optional ISA extensions at startup, and when present emit the single instruction that replaces a common pair: `MOVBE` for load+byteswap, `PDEP`/`ANDN` for bit scatter, `BLENDPD` for a lane merge.
 - dolphin-162 | Table-driven byte shuffles for byte-swap and widening in one step | A single `PSHUFB` with a precomputed control mask can byte-swap, reorder, and place narrow fields in the high bytes of 32-bit lanes all at once. (also: ares)
 - dolphin-166 | Break a serial dependency chain with independent accumulators | If each step of a loop depends on the previous one, as with a running CRC, throughput is limited by the instruction's latency, not its throughput. (also: Opus)
@@ -65,13 +62,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-193 | Vectorize pixel-format conversion loops | Bit-unpacking loops (5:5:5 to 8:8:8, 565 to RGBA) apply the same shifts and masks to every element, so they map directly onto SIMD.
 - duckstation-194 | Replace per-element conditionals with a computed bit-select mask | "Keep the old value if a flag bit is set, otherwise write the new one" is a per-element branch.
 - duckstation-196 | Pick the cheapest instruction for mask tests and blends on each ISA | The same operation can cost 1 or 5 instructions depending on how it is written.
-- duckstation-233 | Vectorize horizontal reductions, then finish with a scalar tail | To reduce a long array to a sum, min or max, keep a 4-wide vector accumulator in the main loop and collapse it once at the end with a horizontal add, min or max.
+- duckstation-233 | Vectorize horizontal reductions, then finish with a scalar tail | To reduce a long array to a sum, min or max, keep a 4-wide vector accumulator in the main loop and collapse it once at the end with a horizontal add, min or max. (also: PPSSPP, liquid-dsp, VOLK, CMSIS-DSP)
 - duckstation-235 | Load adjacent scalar fields as one vector | When two small fields sit next to each other in memory, read them with one load and widen them in registers.
-- duckstation-289 | Generate arithmetic sequences with vector adds instead of a dependent scalar chain | Filling memory with values where each depends on the previous one (`next = prev - 4`) forms a serial chain.
 - duckstation-292 | Use 16-bit multiply-add when value bounds prove it cannot overflow | A dot product of 16-bit samples and 16-bit coefficients maps onto `pmaddwd`/`vmlal`, which does two multiplies and an add per 32-bit lane.
 - duckstation-302 | Vectorize a separable 2D transform across rows and transpose between passes | Computing a matrix transform one output at a time, as a dot product per element, wastes lanes on horizontal reductions.
 - duckstation-304 | Index with the natural element width instead of gathering words and extracting fields | If each index is exactly one byte, read the bytes directly and use them as table indices.
-- duckstation-305 | Hold a 16-entry table in registers and look it up with a byte shuffle | A 16-entry table of 16-bit values fits in two registers once split into low and high bytes.
 - duckstation-306 | Replace a gather with one contiguous load when the access pattern is sequential | Gathers cost roughly one load per lane. If you can prove the addresses for a vector are consecutive, for example when coordinates step by one and no wrap or remap applies, issue a single vector load. Check…
 - duckstation-340 | A thin, header-only SIMD wrapper with one backend per ISA and feature macros | Write vector kernels once against a small value-type API (`add32`, `madd_s16`, `shuffle8`), and pick the SSE, NEON or scalar backend at compile time. (also: simdjson)
 - flycast-027 | Rasterize in blocks with trivial accept and reject | Walk a triangle's bounding box in small tiles, such as 4×4 pixels, using the incrementally updated edge functions.
@@ -85,9 +80,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-062 | Defer complex recombination shuffles until after the accumulation loop | In a vectorized complex dot product, accumulate the products against duplicated real parts and duplicated imaginary parts into two separate accumulators and do the lane swap and add-subtract once after the… (also: VOLK)
 - liquiddsp-064 | Provide kernels for wider vector registers when the CPU supports them | When the target supports wider registers (256 or 512 bits), provide dedicated kernels that process the full width per iteration and use the ISA's native reduction, instead of running the narrower…
 - liquiddsp-065 | Store vector results directly with unaligned stores, not via bounce buffers | When the destination may be unaligned, write each result register with an unaligned store instruction straight to the output instead of storing to an aligned temporary and copying it out.
-- melonds-029 | Do channel arithmetic on packed values in one register | If colour channels sit in disjoint bit fields of one word with enough headroom between them, you can mask the word and multiply it as a whole.
 - melonds-044 | SIMD within a register: process packed channels in one integer | When the fields are narrow and you leave guard bits between them, one 32- or 64-bit multiply or shift updates several fields at once.
-- melonds-170 | SWAR colour math: blend packed channels in one integer | If channels sit in separate bytes of a 32-bit word with spare headroom bits, one integer multiply-add can process several channels at once (SIMD within a register).
 - mesen2-052 | Gather bits from two lanes with one mask | If the bits you need sit at fixed distances inside a wider word, shift once and mask with a pattern that selects all of them together, then fold the upper lane down with one more shift.
 - mgba-021 | SWAR: one multiply blends several packed fields | Spread small fields across a wide integer with guard bits between them, so one multiply-add processes every field at once.
 - mgba-052 | De-interleaving SIMD loads for pixel-format narrowing | Structured load and store instructions can split interleaved data into lanes. (also: zstd, VOLK)
@@ -115,7 +108,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-097 | Compare floats as integers when the ordering matches | IEEE floats of the same sign order the same way as their bit patterns read as signed integers.
 - pcsx2-133 | Wider vectors and non-destructive SIMD encodings | Three-operand VEX encodings remove the register-copy moves that two-operand SSE needs.
 - pcsx2-161 | Replace per-lane branches with SIMD compare masks and blends | When you test several bytes or floats one by one with branches, the CPU mispredicts.
-- pcsx2-193 | Use a byte shuffle as a 16-entry lookup table | When the table is small (16 entries or fewer) and the indices are 4 bits wide, keep the table in vector registers and use a byte shuffle (`pshufb`/`vpshufb`) as the lookup.
+- pcsx2-193 | Use a byte shuffle as a 16-entry lookup table | When the table is small (16 entries or fewer) and the indices are 4 bits wide, keep the table in vector registers and use a byte shuffle (`pshufb`/`vpshufb`) as the lookup. (also: DuckStation)
 - pcsx2-194 | Choose against hardware gather on CPUs where it is microcoded | The same vector instruction can cost very different amounts on different microarchitectures.
 - pcsx2-195 | Match vector code to each instruction's real cost | Some vector operations cost nothing extra and others are expensive on particular cores.
 - pcsx2-196 | Vectorize short loops that decode fields one at a time | A loop that pulls 4-bit or 8-bit fields out of a word one by one, tests each one and stores it, can be done with a few vector instructions: mask, unpack nibbles, compare, movemask.
@@ -133,9 +126,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-103 | SIMD for bulk sample and pixel format conversion | Format conversion loops (integer↔float, bit-field unpacking, scaling) apply the same few operations to every element.
 - ppsspp-104 | Vector scan with OR-accumulators and per-row early exit | To answer "does any element satisfy X?" over a big buffer, OR the results of SIMD compares into an accumulator.
 - ppsspp-155 | Convert data into the SIMD layout once, outside the hot loop | If the inner loop needs SIMD-friendly values but the source is packed or in another format, convert everything once into aligned arrays of vector types.
-- ppsspp-169 | Generate repeating integer patterns with vector adds | If an output sequence is a fixed pattern plus a running base, as in strip-to-list index conversion, precompute the pattern in a few vector registers.
+- ppsspp-169 | Generate repeating integer patterns with vector adds | If an output sequence is a fixed pattern plus a running base, as in strip-to-list index conversion, precompute the pattern in a few vector registers. (also: DuckStation)
 - ppsspp-170 | Overshoot the end instead of writing a scalar tail | If the destination buffer has slack, for example because it is append-only and the next write will overwrite the extra, round the vector loop count up and let it write a few elements past the logical end.
-- ppsspp-171 | Vector accumulate, then a cheap horizontal reduce | When scanning a buffer for an aggregate (AND mask, sum), keep a vector accumulator through the loop and reduce it to a scalar once at the end. (also: liquid-dsp, VOLK, CMSIS-DSP)
 - ppsspp-173 | An unrolled vector copy when alignment is guaranteed | When base and size are known to be multiples of 64 bytes, a loop of four 16-byte loads followed by four stores avoids `memcpy`'s size and alignment dispatch, and keeps several loads in flight at once.
 - ppsspp-215 | Build packed pixels in a register and store one word | To convert colors, build the whole 32-bit RGBA value in a register and store it once, not four separate bytes.
 - ppsspp-216 | Vectorize the hottest inner kernel with narrow integer or float lanes | Once profiling shows a kernel such as a filter tap loop or bilinear blend at the top, rewrite it so one instruction processes four or eight elements.
@@ -164,9 +156,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-014 | Shape per-sample DSP code so the compiler can vectorize it | Use the narrowest float type that meets quality needs, fold constant parameters out of the formula, and hoist loop-invariant loads.
 - snes9x-033 | Saturating arithmetic on packed fields within one integer (SWAR) | Several small fields packed into one machine word can be added or subtracted together if each field has a guard bit above it.
 - snes9x-090 | Use a vectorised library for pixel-format conversion | Colour-space conversions such as RGB565 to planar YUV are simple per-pixel arithmetic over large buffers.
-- snes9x-091 | Blend packed colour channels with one multiply (SWAR) | In a packed pixel format, mask the channels apart so that each has headroom bits above it.
-- snes9x-130 | Saturating per-channel arithmetic in one integer (SWAR) | Pack colour channels with a spare bit above each, add or subtract them all in one integer operation, then turn each channel's overflow bit into a saturation mask with a shift and multiply.
-- snes9x-159 | Blend packed colour channels with masked multiplies | In 565 or 555 colour, the non-adjacent channels (R and B) can be weighted together in one multiply after masking out the middle channel, since the gap absorbs the carry.
+- snes9x-159 | Blend packed colour channels with masked multiplies | In 565 or 555 colour, the non-adjacent channels (R and B) can be weighted together in one multiply after masking out the middle channel, since the gap absorbs the carry. (also: melonDS)
 - volk-017 | Reach new architectures through a portable SIMD layer, then go native for hot kernels | Get vector code onto additional targets quickly by expressing kernels in a portable SIMD code generator or compiling existing intrinsics through a translation header.
 - volk-018 | Map elementwise array operations onto full-width vector instructions with a scalar tail | Loops that apply one simple operation per element (add, subtract, multiply, divide, sqrt, min, max, bitwise and/or, scale and convert) map one-to-one onto vector instructions. (also: liquid-dsp)
 - volk-020 | Accumulate sum and sum of squares in one vector pass | Compute mean and variance (or energy) in a single pass that keeps a vector sum accumulator and a vector sum-of-squares accumulator.

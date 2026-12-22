@@ -1,14 +1,6 @@
-# melonDS — technique cards (174)
+# melonDS — technique cards (168)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### melonds-NNN " melonds.md
-
-### melonds-001 — Truth-table bitmask for multi-bit predicates
-Lens: lookup-tables · Source: melonDS
-Principle: When a yes/no answer depends on a small number of state bits, precompute one integer per predicate in which bit n holds the answer for state n. Evaluating it is then a shift, an AND and a load, with no compound boolean expression and no branches to mispredict. Short-circuit the overwhelmingly common "always true" case before the lookup.
-Why it is faster: —
-Applies elsewhere: role × action permission matrices (`allowed[role] & (1<<action)`), character-class tests in lexers, state-machine guards in embedded firmware.
-Watch out: —
-Seen in melonDS: Every ARM instruction is conditional on the NZCV flags. Since the second commit with ALU code, `ARM::ConditionTable[16]` holds a 16-bit truth table per condition (EQ = `0xF0F0`, GE = `0xAA55`, …). `CheckCondition` returns early for `code == 0xE` (AL), and otherwise tests `ConditionTable[code] & (1 << (CPSR>>28))`. The same table and function are still in today's `ARM.h`. 97ec988d 2016-11 “more shit! some start of ALU emulation”
 
 ### melonds-002 — Decode once into a dense function table indexed by opcode bits
 Lens: lookup-tables · Source: melonDS
@@ -146,14 +138,6 @@ Applies elsewhere: clipping a blit rectangle against the destination before copy
 Watch out: —
 Seen in melonDS: Each of the three span loops began with `if (x < 0) continue; if (x > 255) break;`. These were replaced by a single `if (x < 0) x = 0;` before the left loop and `if (xend > 255) xend = 255;` before the right one. d1781c8b 2017-06 “remove more per-pixel checks” • Also seen in zstd (zstd-078): 4d1a0ef515 2015-10-19 A single `oLitEnd > oend_8` check lets the literal copy always use wildcopy. ed0a781246 precomputes `litLimit_8` and pads the literal buffer by 8, and 107c5755f4 drops `dumps<de` checks because "dumps is always followed by seq tables". • ddab2a94e8 2019-09-20 The real literal limit is passed into `ZSTD_storeSeq()`, so every match finder can use the wide copy. 44c65da97e falls back to `ZSTD_safecopyLiterals()` only when literals end past the safe point. • 46f2710562 2021-07-12 `HUF_tightCompressBound()` = `((srcSize*tableLog)>>3)+8`. When the destination is that large, an encoder loop with no `ptr > endPtr` clamp is selected. • a5f2c45528 2021-09-17 The x86-64 Huffman decoder computes a safe iteration count (output space / 5 symbols, input / 7 bytes, divisions done by multiply-high), so the inner loop tests a single pointer. • 7c05b9aec3 2022-06-06 An O(window) assert inside the `--rsyncable` loop made it 10x slower on builds with asserts enabled. It was moved to before and after the loop. • 8957fef554 2023-01-13 A portable C version of that Huffman fast loop. 4X1 decode went from 1029 to 1308 MB/s with asm and 1208 MB/s with the C loop on gcc, and from 1081 to 1235 MB/s on aarch64. • 5ab78c0418 2023-11-20 The limit is lowered to `src` and the fast loop runs until the safe count reaches 0. On the github dataset this went from 384 to 492 MB/s (C) and 385 to 501 MB/s (asm); 1 KB blocks got 11-12% faster. • 12c47d3262 2024-12-17 A pre-pass finds the block delimiter, then a fixed-count loop over `nbSequences-1` converts sequences with no per-item validation. a288751de7 tracks `posInSrc` only in the validating instance.
 
-### melonds-019 — Hoist loop-invariant work out of the inner loop
-Lens: branching-fast-paths · Source: melonDS · Also: Aeron, NATS, Varnish
-Principle: Anything that depends only on outer-loop variables should be computed outside the inner loop. Compilers can't always do this for you, particularly when the value goes through memory they can't prove is unaliased.
-Why it is faster: —
-Applies elsewhere: per-row pointer arithmetic in image code, per-request config lookups pulled out of per-item loops, `len(arr)` cached outside a Python loop.
-Watch out: —
-Seen in melonDS: In `RenderPolygon`, the per-pixel `if (y == ytop) edge |= 0x4; else if (y == ybot-1) edge |= 0x8;` became `int yedge`, computed once per scanline, with each pixel starting from `int edge = yedge;`. 9eb68c2e 2017-04 “misc optimizations” • Also seen in Aeron (aeron-020): 95dee78eba 2018-01-20 Manual MDC computes `bytesToSend` once in the caller instead of calling `buffer.remaining()` in each destination implementation. • 661db38d7b 2021-03-23 The membership-change encoder is wrapped and filled outside the `do { offer } while` loop, with only `logPosition` updated per attempt. 6dddff023c (same day) hoisted the length computation out of a retry loop. • 8fc3976390 2022-01-21 The receiver loop checks `endpoint != NULL && ACTIVE` once per image, guarding both status-message and loss sending, rather than each function checking. • 88d4a00ef4 2026-08-23 Packet validation computes `receive_timestamps_enabled` before the per-frame loop and reads the realtime clock at most once per packet, with `tv_sec == 0` as the "not yet read" sentinel. • Also seen in NATS (nats-018): c7ec32b2e0 2013-08-16 `authSet` snapshotted once per parse instead of a locked call on every `OP_START`; d09b6bdcf7 2016-03-07 one `time.Now()` per read for last-activity; b8e7b9b68e 2019-02-04 `MaxControlLine` cached in `c.mcl`. • 4402a9cca0 2020-10-15 `acc := c.acc` before the read loop, re-snapshotted each iteration "since it can change during reload". • 8d9c57ad44 2022-09-27 `prodIsMQTT` computed once per message and passed into the per-recipient loop. • 6c97733bb8 2022-09-14 "Optimize needAck": load the message subject once and pass it to every consumer, and only when filtered consumers exist; 569d34f492 2026-11-12 looks it up lazily once and shares it by pointer. • 056a413238 2025-02-04 Skip known-deleted sequences before `cacheLookup` and update the access timestamp once at the end; per-sequence clock calls were "noticeable in the CPU profile". Same in 549901766a 2025-02-04. • 77db464e7f 2024-11-01 Reuse the `now` already computed; ded2ae4db3 2026-08-25 clear the write deadline once after the write loop, not every pass. • Also seen in Varnish (varnish-028): 30dd8521af 2009-08-26 "Factor getdtablesize() out of close loop". • b6950530c 2016-01-06 "Save a tons of sysconf() syscalls": `sysconf(_SC_OPEN_MAX)` computed once before the close-all loop; 4d5dd87b0 2016-01-06 same in `mgt_main.c`. • f03948f484 2018-08-29 PRIV_TASK and PRIV_TOP arguments initialized once per subroutine, weighing against per-task initialization which "could impose significant overhead". • bef8b6cf0f 2019-02-08 varnishtest seeds RNGs once in `main` and staggers only the initial ramp of jobs.
-
 ### melonds-020 — Fold an enable flag into a threshold so one compare covers both cases
 Lens: branching-fast-paths · Source: melonDS
 Principle: "If feature X is on, test `v <= ref`; otherwise test `v == 0`" turns into a single comparison once the threshold is precomputed as `ref` when the feature is on and as the neutral value when it is off. Recompute the threshold whenever its inputs are written, which is rare, and keep the per-element path branch-free.
@@ -226,14 +210,6 @@ Applies elsewhere: render sort keys that pack layer, material and depth into a `
 Watch out: —
 Seen in melonDS: At submit time `poly->SortKey = (ybot << 8) | ytop`, with `|= 0x10000` added for translucent polygons. `YSort` is just `a->SortKey < b->SortKey`, used with `std::stable_sort` over the pointer array. d5376b41 2017-07 “3D: Y-sorting”
 
-### melonds-029 — Do channel arithmetic on packed values in one register
-Lens: simd · Source: melonDS
-Principle: If colour channels sit in disjoint bit fields of one word with enough headroom between them, you can mask the word and multiply it as a whole. That scales the channel by a small factor without unpacking and repacking each one. It's a simple form of SWAR (SIMD within a register).
-Why it is faster: —
-Applies elsewhere: RGB565 or RGBA8888 alpha blending in embedded graphics, `(c & 0xFF00FF) * a` tricks in software rasterizers, popcount and byte-compare SWAR tricks.
-Watch out: —
-Seen in melonDS: 2D colour effects store pixels as 6-bit channels spaced 8 bits apart. Blending computes `g = (((val1 & 0x003F00) * eva) + ((val2 & 0x003F00) * evb)) >> 4` directly on the masked word, and does the same for R and B, followed by per-field saturation. Brightness up/down uses the same in-place approach. e0fa57fb 2017-03 “* color special effects (fade, blending) * sprite blending”
-
 ### melonds-030 — Precompute a per-row mask and test bits in the inner loops
 Lens: memory-layout · Source: melonDS
 Principle: If several inner loops all need to know whether position x is enabled for them, compute a per-position bitmask once per row. Each loop then tests one bit instead of re-evaluating rectangle or region logic. When the feature is off, fill the mask with all ones so the loops stay the same.
@@ -243,12 +219,12 @@ Watch out: —
 Seen in melonDS: `CalculateWindowMask(line, mask)` fills 256 bytes from the outside, OBJ, window 1 and window 0 settings in priority order. If windows are disabled it does `memset(windowmask, 0xFF, 256)`. BG loops test `windowmask[i] & (1<<bgnum)`, sprites test `& 0x10`, and blending tests `& 0x20`. Today's `GPU2D_Soft` keeps `alignas(8) u8 WindowMask[256]` and the `memset(…, 0xFF, 256)` fallback. bc70f003 2017-04 “windows!”
 
 ### melonds-031 — Check several coordinates against power-of-two bounds with one OR and mask
-Lens: branching-fast-paths · Source: melonDS
+Lens: branching-fast-paths · Source: melonDS · Also: mGBA
 Principle: With a power-of-two size, a coordinate is out of range exactly when it has bits set above the size bits. Negative values in two's complement have those bits set as well. So `(x | y) & ~(size-1)` checks both axes and both directions in one test. A mask of 0 turns the check off when the coordinates should wrap instead.
 Why it is faster: —
 Applies elsewhere: tilemap and texture addressing, ring buffers with power-of-two capacity, spatial hashing grids.
 Watch out: —
-Seen in melonDS: For rotscale/extended BGs, `overflowmask = (bgcnt & 0x2000) ? 0 : ~(coordmask | 0x7FF)`, and each pixel does `if (!((rotX|rotY) & overflowmask))` followed by `(rotX & coordmask)` for indexing. Four comparisons become one AND, and wrapping needs no separate code path. 4b3f635c 2017-02 “fixes to tiled extended BGs. support for 256color/direct bitmap BGs.”
+Seen in melonDS: For rotscale/extended BGs, `overflowmask = (bgcnt & 0x2000) ? 0 : ~(coordmask | 0x7FF)`, and each pixel does `if (!((rotX|rotY) & overflowmask))` followed by `(rotX & coordmask)` for indexing. Four comparisons become one AND, and wrapping needs no separate code path. 4b3f635c 2017-02 “fixes to tiled extended BGs. support for 256color/direct bitmap BGs.” • Also seen in mGBA (mgba-012): `x<0||y<0||x>=size||y>=size` became `(x|y) & ~(size-1)`. The 16-bit rotate dropped its mask and became `(v>>r)|(v<<(16-r))`. 9253eeba2 2013-11 “Optimize range check in mode 2 rendering”; 72ef1643c 2013-10 “Rotate 16-bit without using AND”
 
 ### melonds-032 — Replace per-element modulo with a wrapping counter
 Lens: algorithms · Source: melonDS
@@ -778,14 +754,6 @@ Applies elsewhere: `std::array` versus `std::vector`, `boost::static_vector`/`Sm
 Watch out: —
 Seen in melonDS: `FIFO<T>* InputFIFO = new FIFO<u32>(16)` became `FIFO<u32, 16> InputFIFO`, with `T Entries[NumEntries]` inline, across AES, NWifi, SD, the GX command FIFO and IPC. The `new`/`delete` in `Init`/`DeInit` and the `->` indirections went away. The current `FIFO.h` keeps both the static `template<typename T, u32 NumEntries>` and a dynamic variant. fa4363ed 2020-12 “make FIFO size static whene possible”
 
-### melonds-098 — Give the common simple case its own path
-Lens: branching-fast-paths · Source: melonDS · Also: memcached
-Principle: General code handles the worst case, such as variable-length parameters, buffering and multi-step state. If most inputs are the trivial case, test for it first and handle it straight-line, skipping the buffering and bookkeeping. The general path is untouched and still covers everything else.
-Why it is faster: —
-Applies elsewhere: the small-string optimization, UTF-8 decoders with an ASCII fast loop, HTTP parsers special-casing `GET`, `memcpy` with small-size jump tables, and Redis encoding small hashes as ziplists.
-Watch out: —
-Seen in melonDS: `GPU3D::ExecuteCommand` collected every command's parameters into `ExecParams` and then ran a big switch. Now, when `CmdNumParams[entry.Command] <= 1`, it executes directly from `entry.Param`. That covers `MTX_MODE`, `COLOR`, `NORMAL`, `TEXCOORD`, `VTX_10` and most of the stream. Pipeline-stall rules were split into small inline helpers (`VertexPipelineCmdDelayed4/6/8`), and the table shrank to `u8`. d2c04c5c 2020-11 “GX: add fastpath for single parameter cmds” • Also seen in memcached (memcached-068): f2a4e5b491 2014-10-12 A copy-pasted `do_item_update_nolock` variant is kept "to avoid adding two extra branches for all common calls". • 312ae0d238 2017-01-09 "Reduce add_iov() work for TCP connections": UDP keeps its MTU-splitting loop, while TCP just appends the iovec and checks `IOV_MAX`. "Shortening this function has a large effect on performance (6%+)".
-
 ### melonds-099 — Keep a flat shadow copy coherent with fine-grained dirty bits
 Lens: laziness · Source: melonDS
 Principle: When readers access data through an indirection (bank mapping, paging, a scatter list) at a far higher rate than writers change it, keep a flattened linear copy for the readers. Writers set a dirty bit per small chunk. Before each read phase, recopy only the dirty chunks plus any remapped ranges, so the hot loop reads a plain array.
@@ -1203,12 +1171,12 @@ Watch out: —
 Seen in melonDS: Teakra kept its own flat DSP memory, which `DSi_DSP::OnMBKCfg` patched on every NWRAM bank write. Teakra now calls `DSPRead16`/`DSPWrite16`, which do `u8* ptr = DSi::NWRAMMap_B[2][(addr >> 15) & mask]; return ptr ? *(u16*)&ptr[addr & 0x7FFF] : 0;`. The MBK loop also caches the decoded `mVal` and uses shifts instead of `/4` and `%4`. cdd05c10 2022-10 “more DSP unfucking: make Teakra directly use melonDS's NWRAM banks ...”
 
 ### melonds-151 — Use a type tag and static_cast instead of dynamic_cast
-Lens: branching-fast-paths · Source: melonDS
+Lens: branching-fast-paths · Source: melonDS · Also: Mesen2
 Principle: `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. If the class hierarchy is closed and an enum already records the concrete type, compare the enum and `static_cast`, which is one integer compare.
 Why it is faster: —
 Applies elsewhere: LLVM's `isa<>`/`dyn_cast<>` using `classof` kinds, AST node kinds in compilers, tagged unions in game entity systems.
 Watch out: —
-Seen in melonDS: `ARMJIT_Memory::RemapNWRAM` did `auto* dsi = dynamic_cast<DSi*>(&NDS); assert(dsi);`. It now does `if (NDS.ConsoleType == 0) return; auto* dsi = static_cast<DSi*>(&NDS);`. 2a35af5b 2023-12 “Soften restrictions around `ARMJIT_Memory::RemapNWRAM`”
+Seen in melonDS: `ARMJIT_Memory::RemapNWRAM` did `auto* dsi = dynamic_cast<DSi*>(&NDS); assert(dsi);`. It now does `if (NDS.ConsoleType == 0) return; auto* dsi = static_cast<DSi*>(&NDS);`. 2a35af5b 2023-12 “Soften restrictions around `ARMJIT_Memory::RemapNWRAM`” • Also seen in Mesen2 (mesen2-101): `HdPackCondition` gained `virtual HdPackConditionType GetConditionType() = 0`, overridden by all eleven condition structs. `ProcessTileTag` and `ProcessConditionTag` replaced their `dynamic_cast<HdPackSpriteNearbyCondition*>` and `dynamic_cast<HdPackBaseTileCondition*>` chains with a `switch(condition->GetConditionType())` and C-style casts. e92685c5 2023-03 “NES: HD packs load optimizations”
 
 ### melonds-152 — Set optimisation defaults in the build system without clobbering user flags
 Lens: compiler-build · Source: melonDS
@@ -1298,14 +1266,6 @@ Applies elsewhere: superblocks and trace formation in Dynamo and LuaJIT, basic-b
 Watch out: —
 Seen in melonDS: With `BranchOptimizations`, `CompileBlock` calls `DecodeBranch()`. When it is static it sets `branch_StaticTarget`, and when the target is within the block budget it continues fetching there and tags the instruction `branch_FollowCondTaken`/`branch_FollowCondNotTaken`. The flag-liveness pass treats followed conditional branches as needing all flags. current code: src/ARMJIT.cpp
 
-### melonds-163 — Condition evaluation through a 16×16 truth-table bitmask
-Lens: lookup-tables · Source: melonDS
-Principle: Testing a 4-bit condition code against 4 flag bits with a switch is a branch that mispredicts often. Precompute `table[cond]` as a 16-bit mask over all flag combinations, and test it with one shift and an AND.
-Why it is faster: —
-Applies elsewhere: permission matrices (`allowed[role] & (1 << action)`), character-class tables in lexers, state-machine transition masks.
-Watch out: —
-Seen in melonDS: `ARM::CheckCondition(code)` is `if (code == 0xE) return true; if (ConditionTable[code] & (1 << (CPSR>>28))) return true;`, with `static const u32 ConditionTable[16]` in `ARM.cpp`. The interpreter loops call it for every ARM instruction. current code: src/ARM.h, src/ARM.cpp
-
 ### melonds-164 — Instruction dispatch through a table indexed by extracted opcode bits
 Lens: branching-fast-paths · Source: melonDS
 Principle: Decoding an instruction with nested ifs and switches costs several dependent branches. Take the bits that tell instructions apart, build a dense index from them, and call through a table of specialised handlers, one per addressing mode and flag variant. The result is one indirect call per instruction.
@@ -1353,14 +1313,6 @@ Why it is faster: —
 Applies elsewhere: Bresenham and DDA line drawing, scanline polygon fill in embedded UIs, audio envelope generators, font rasterisers.
 Watch out: —
 Seen in melonDS: `SoftRenderer3D::Slope` computes `Increment = (x1-x0) * yrecip` once, and `Step()` does `dx += Increment`. X-major handling and anti-aliasing coverage come from `dx` and `Increment` bits. `Interpolator<dir>` sets `linear = true` when the W values are equal (and low bits allow it), then interpolates with no division. Otherwise it computes one `yfactor` per x and blends all attributes with it. current code: src/GPU3D_Soft.h
-
-### melonds-170 — SWAR colour math: blend packed channels in one integer
-Lens: simd · Source: melonDS
-Principle: If channels sit in separate bytes of a 32-bit word with spare headroom bits, one integer multiply-add can process several channels at once (SIMD within a register). Mask the result to separate the fields and clamp per field. The blend costs a few ALU ops instead of unpacking and repacking each channel.
-Why it is faster: —
-Applies elsewhere: alpha blending in software compositors (`(rb*a) & 0xFF00FF`), pixman and Skia's scalar fallbacks, colour fades in LED firmware.
-Watch out: —
-Seen in melonDS: `GPU_ColorOp.h`: `ColorBrightnessUp` works on `rb = val & 0x3F003F` (red and blue together) and computes `rb += (((0x3F003F - rb) * factor + bias*0x010001) >> 4) & 0x3F003F`. Green is handled separately. `ColorBlend4`/`ColorBlend5` multiply masked fields in place without shifting them down. All of these are `static constexpr` and shared by the soft 2D renderer and `GPU_Soft.cpp`'s master brightness. current code: src/GPU_ColorOp.h, src/GPU2D_Soft.cpp, src/GPU_Soft.cpp
 
 ### melonds-171 — Template the per-pixel loops on rarely changing mode flags
 Lens: compiler-build · Source: melonDS

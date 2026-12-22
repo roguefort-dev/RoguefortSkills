@@ -1,4 +1,4 @@
-# DuckStation — technique cards (347)
+# DuckStation — technique cards (341)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### duckstation-NNN " duckstation.md
 
@@ -378,14 +378,6 @@ Applies elsewhere: threaded-code interpreters (computed goto), LuaJIT's hand-wri
 Watch out: —
 Seen in DuckStation: `CodeGenerator::CompileDispatcher()` emits the outer loop for x64 and AArch64. It loads `&g_state` into RBP once, tests `frame_done`, checks `sr & cause & 0xFF00` for interrupts, reloads `downcount` from the head timing event, then indexes the fast map with `pc` and calls it. A follow-up commit inlined the "is the head event due?" comparison into this generated loop so that servicing an interrupt no longer goes through `TimingEvents::UpdateCPUDowncount()`. a6f8dde79 2020-10 “CPU/Recompiler: Faster ASM dispatcher” · 11faf6ccf 2020-10 “CPU/Recompiler: Skip calling event update on interrupts” • Also seen in Flycast (flycast-056): `ngen_mainloop` on ARM64 and x64 was a C `while (sh4_int_bCpuRun) { do { bm_GetCode(pc)(); } while (cycle_counter > 0); ... }`. It is now inline assembly. On ARM64 it saves x19–x28 and s8–s15, sets `mov x28, ctx` and `mov w27, SH4_TIMESLICE`, and loops `bl bm_GetCodeInternal; blr x0; cmp w27,#0; b.gt`. The x64 version also gets SEH directives on Win32. a9a2aad8f 2019-01 “arm64: use register spans allocation...” · a2cd9d7af 2019-01 “x64 dynarec: use register alloc spans...” · cd4e4cbdc 2019-01 “x64 dynarec: ... fully naked main loop in win32 with proper seh directives”
 
-### duckstation-048 — Fold rare checks into an existing countdown
-Lens: branching-fast-paths · Source: DuckStation
-Principle: If a hot loop already compares a counter against a limit, signal a rare condition by forcing the limit to zero. You don't need a second check on every iteration. The rare condition then costs nothing until it happens, and is handled on the slow path at the loop exit.
-Why it is faster: —
-Applies elsewhere: a "budget exhausted" flag in a cooperative scheduler, cancellation tokens checked through a shared deadline, game loops that end a tick early by zeroing the remaining time.
-Watch out: —
-Seen in DuckStation: The inner execution loop used to call `HasPendingInterrupt()` before every block. Now anything that can raise an interrupt (mtc0, rfe, IRQ line changes) calls `CheckForPendingInterrupt()`, which does `if (HasPendingInterrupt()) g_state.downcount = 0;`. The block loop then exits on its usual `pending_ticks >= downcount` test, and the interrupt is dispatched once in the outer loop. cb351a7db 2020-10 “CPU: Move interrupt check out of inner-most exec loop”
-
 ### duckstation-049 — Map guest memory with the MMU and let faults handle the exceptions
 Lens: memory-layout · Source: DuckStation · Also: Flycast
 Principle: Reserve a large virtual range and map the backing memory, including its mirrors, at fixed offsets. A memory access then becomes `base + address` with no range checks. Accesses to anything that isn't plain memory fall into unmapped pages, and a fault handler deals with them. The common case runs at native load/store speed.
@@ -505,14 +497,6 @@ Why it is faster: —
 Applies elsewhere: adaptive polling (busy-poll under load, interrupts when idle), TCP Nagle and delayed-ACK trade-offs, physics engines substepping only for fast objects.
 Watch out: —
 Seen in DuckStation: `DMA::GetTransferSliceTicks()` returns `g_pad.IsTransmitting() ? 100 : m_max_slice_ticks`, and `GetTransferHaltTicks()` does the same for halt time. Linked-list DMAs run in big chunks, except while the controller port is mid-transfer, when they would otherwise break serial timing. This made a batch of per-game DMA overrides unnecessary. 845cd3783 2021-01 “DMA: Determine slice size based on whether pad is transmitting”
-
-### duckstation-064 — Detect no-op requests and skip them early
-Lens: branching-fast-paths · Source: DuckStation · Also: jemalloc
-Principle: Workloads often issue operations that change nothing: copying a region onto itself, zero-sized fills, zero opcodes. A cheap check at the entry point skips the work and the pipeline flushes or synchronization that come with it.
-Why it is faster: —
-Applies elsewhere: `memmove` returning when `src == dst`, React bailing out on equal state, `UPDATE` statements that skip rows whose values are unchanged, file-sync tools comparing mtimes.
-Watch out: —
-Seen in DuckStation: The interpreter returns at once for `inst.bits == 0` (nop). `GP0(02h)` fills with zero width or height are skipped. VRAM copies with `src == dst` and no mask bit are skipped, along with the `FlushRender()` they forced. Most games issue such a copy every frame. `GP1(05h)` now updates only the display parameters, not the whole CRTC configuration. daa72aba1 2020-08 “CPU: Skip executing nop instructions” · 61a496038 2020-10 “GPU: Skip zero-width or height fills” · c03c4cb95 2021-02 “GPU: Elide VRAM copies when they will have no effect” · a1453ee8a 2020-10 “GPU: Skip full CRTC update on GP1(05h)” • Also seen in jemalloc (jemalloc-016): 40cbd30d50 2015-07-24 Huge in-place realloc succeeds when the new usable size equals the old one (it "could cause unnecessary moves"). • 3394137ec7 2026-10-24 `do_rallocx` does the metadata lookup first; for a slab with `flags == 0` and unchanged usize it returns `ptr` after only updating event counters, deferring arena and tcache lookups to the slow path.
 
 ### duckstation-065 — Precompute derived masks when state is written, not when it is read
 Lens: lookup-tables · Source: DuckStation
@@ -1184,7 +1168,7 @@ Principle: Marking error and edge paths `[[unlikely]]` makes the compiler lay th
 Why it is faster: —
 Applies elsewhere: Linux's `likely()`/`unlikely()`, Rust's `#[cold]` and `unreachable_unchecked`, V8's `V8_UNLIKELY` on error paths.
 Watch out: —
-Seen in DuckStation: In release builds `UnreachableCode()` expands to `ASSUME(false)`, and `Y_OnPanicReached` became `[[noreturn]]`. DMA address wraparound and transfer-buffer fallbacks are `[[unlikely]]`, while `g_gpu->BeginDMAWrite()` is `[[likely]]`. Log macros mark `if (level <= GetLogLevel())` as unlikely to “Move it out of the hot path.” c0af478df 2023-09 “Common: Add ASSUME() and use for UnreachableCode()” · bbd021bd5 2023-12 “DMA: Memory wraparound is unlikely” · 890f3fcf5 2024-06 “Common/Log: Make actually writing unlikely” • Also seen in Seastar (seastar-072): 0eaf3e6015 2018-07-01 `need_preempt()` returns `__builtin_expect(g_need_preempt, false)`. • 15ad5bc2f1 2018-07-19 `logger::is_enabled()` predicted false: "info+ levels will be mispredicted, but logging is so slow anyway that we don't care." • 2f089f63e7 2019-08-24 `future_state_base::failed()` marked unlikely, spreading to every inline caller of `future::failed()`; 00855e4bdc the local-free ownership check marked likely.
+Seen in DuckStation: In release builds `UnreachableCode()` expands to `ASSUME(false)`, and `Y_OnPanicReached` became `[[noreturn]]`. DMA address wraparound and transfer-buffer fallbacks are `[[unlikely]]`, while `g_gpu->BeginDMAWrite()` is `[[likely]]`. Log macros mark `if (level <= GetLogLevel())` as unlikely to “Move it out of the hot path.” c0af478df 2023-09 “Common: Add ASSUME() and use for UnreachableCode()” · bbd021bd5 2023-12 “DMA: Memory wraparound is unlikely” · 890f3fcf5 2024-06 “Common/Log: Make actually writing unlikely” • Also seen in Seastar (seastar-072): 0eaf3e6015 2018-07-01 `need_preempt()` returns `__builtin_expect(g_need_preempt, false)`. • 15ad5bc2f1 2018-07-19 `logger::is_enabled()` predicted false: "info+ levels will be mispredicted, but logging is so slow anyway that we don't care." • 2f089f63e7 2019-08-24 `future_state_base::failed()` marked unlikely, spreading to every inline caller of `future::failed()`; 00855e4bdc the local-free ownership check marked likely. • Also seen in DuckStation (duckstation-236): Every interpreter load (`lb/lh/lw/lbu/lhu/lwl/lwr`) now has `if (!ReadMemoryWord(addr, &value)) [[unlikely]]`, because bus errors almost never happen. The log macros wrap their level check the same way. 0de2aafdb 2025-09 “CPU/Interpreter: Memory read failures are unlikely”
 
 ### duckstation-149 — Filter before you format
 Lens: laziness · Source: DuckStation
@@ -1859,12 +1843,12 @@ Watch out: —
 Seen in DuckStation: For EXE game-list entries, the file was opened for the header and then reopened by `GetGameHashFromFile`. Now it is read once with `ReadBinaryFile(fp)` and hashed from the buffer. Subchannel loaders take an already open `std::FILE*` instead of calling `FileExists()` and then opening. The game list stores invalid files as entries of type `EntryType::Count` (`MakeInvalidEntry`), so they aren't rescanned every time the application starts. 7d2216c28 2024-10 “GameList: Avoid double fopen/read of EXEs” · 160c34ef2 2025-02 “CDROM: Avoid additional stat() call loading subchannel” · dd885cfe2 2025-03 “GameList: Cache invalid entries”
 
 ### duckstation-233 — Vectorize horizontal reductions, then finish with a scalar tail
-Lens: simd · Source: DuckStation
+Lens: simd · Source: DuckStation · Also: PPSSPP, liquid-dsp, VOLK, CMSIS-DSP
 Principle: To reduce a long array to a sum, min or max, keep a 4-wide vector accumulator in the main loop and collapse it once at the end with a horizontal add, min or max. Elements left over after the last full vector go through a scalar loop. You do a quarter of the loop iterations and stop waiting on one serial dependency chain.
 Why it is faster: —
 Applies elsewhere: moving averages in telemetry, min/max of an audio peak meter, dot products in a search ranker, `Math.max(...arr)` replaced by WASM SIMD.
 Watch out: —
-Seen in DuckStation: The audio stream's averaging window (`AudioStream` buffer-fullness average) now sums with `GSVector4::load` plus `vsum.addv()`, with a scalar fallback at the ring-buffer wraparound and for the tail. To support this, new `addv()/minv()/maxv()` horizontal ops were added for SSE (`_mm_movehl_ps`/`_mm_shuffle_ps`) and NEON (`vaddvq_f32`, `vminvq_f32`), and the frame-time graph's min/max now uses them. d3f04dcda 2025-08 “AudioStream: SIMD averaging window calculation” · 6c9d33985 2025-08 “PerformanceCounters: Align to 4 elements”
+Seen in DuckStation: The audio stream's averaging window (`AudioStream` buffer-fullness average) now sums with `GSVector4::load` plus `vsum.addv()`, with a scalar fallback at the ring-buffer wraparound and for the tail. To support this, new `addv()/minv()/maxv()` horizontal ops were added for SSE (`_mm_movehl_ps`/`_mm_shuffle_ps`) and NEON (`vaddvq_f32`, `vminvq_f32`), and the frame-time graph's min/max now uses them. d3f04dcda 2025-08 “AudioStream: SIMD averaging window calculation” · 6c9d33985 2025-08 “PerformanceCounters: Align to 4 elements” • Also seen in PPSSPP (ppsspp-171): `CopyAndSumMask16` and `CheckMask16` now copy 8 pixels at a time while AND-ing them into `wideMask` (SSE and NEON), then reduce with `mask & (mask >> 16)`. The NEON quick texture hash loops on `while (p < pend)` and reduces with `vadd_u32(vget_high, vget_low)`, which is 1–4% faster. 185b93058e 2022-04 “SIMD-optimize CheckMask16 / CopyAndSumMask16” · 364aabe84f 2020-08 “TexCache: Improve quicktexhash by ~1-4% on NEON.” • Also seen in liquid-dsp (liquiddsp-059): 017445fcb 2012-01-17 `dotprod_rrrf_execute_mmx` and `dotprod_rrrf_execute_mmx4` in `src/dotprod/src/dotprod_rrrf.mmx.c` replace in-loop `_mm_hadd_ps` with `_mm_add_ps`, and combine the four accumulators with `_mm_add_ps` before two final `_mm_hadd_ps`. No measurement given. • 5e11c7b56 2012-01-17 `dotprod_rrrf_execute_mmx` in `src/dotprod/src/dotprod_rrrf.mmx.c` replaces `total += s.w[0] + s.w[1] + s.w[2] + s.w[3]` per iteration with a `sum` register and two `_mm_hadd_ps` after the loop (SSE3 `pmmintrin.h`). No measurement given. • 0c8aa65ca 2022-11-19 In `src/dotprod/src/dotprod_rrrf.avx.c`, `dotprod_rrrf_execute_avx` and `dotprod_rrrf_execute_avxu` replace `_mm256_dp_ps(v, h, 0xff)` with `_mm256_mul_ps` and add two `_mm256_hadd_ps` folds after the loop; the `_mm_dp_ps`-based `dotprod_rrrf.sse4.c` is removed. The commit message says SIMD dot product instructions "are way slower than mul and add"; no numbers given. • 583cf31ca 2022-11-19 In `src/dotprod/src/dotprod_rrrf.avx.c`, `dotprod_rrrf_execute_avx` and `dotprod_rrrf_execute_avxu` replace `_mm256_dp_ps(v, h, 0xff)` with `_mm256_mul_ps` and add two `_mm256_hadd_ps` folds after the loop; the `_mm_dp_ps`-based `dotprod_rrrf.sse4.c` is removed. The commit message says SIMD dot product instructions "are way slower than mul and add"; no numbers given. • Also seen in VOLK (volk-019): 99dfcaa 2012-06-13 In `volk_32f_x2_dot_prod_32f_a_sse3` the loop doing `dotProdVal = _mm_hadd_ps(dotProdVal, cVal)` became four loads/multiplies into `dotProdVal0..3` with `_mm_add_ps`, combined after the loop; commit: "This was done to make this have the same performance as float_dotprod from before." No numeric measurement given. • 2f0dc90 2017-05-04 Adds `volk_32f_accumulator_s32f_a_avx`, `_u_avx` and `_u_sse` in `volk_32f_accumulator_s32f.h`; no measurement given. • c554c95 2019-05-20 Rewrote `volk_32fc_x2_conjugate_dot_prod_32fc_u_sse3` (and added `_a_sse3`) to use `_mm_moveldup_ps`/`_mm_movehdup_ps` and keep `sum_a_mult_b_real` / `sum_a_mult_b_imag` accumulators, replacing four `_mm_hadd_ps` and two `_mm_store_ss` per iteration; message says "The SSE3 version of conjugate_dot_prod is now significantly faster." No measurement given. • baa9c71 2024-10-22 `volk_32fc_x2_dot_prod_32fc_rvv` and `_rvvseg` in `volk_32fc_x2_dot_prod_32fc.h` use `__riscv_vfnmsac`/`__riscv_vfmacc` with `__riscv_vfadd_tu` accumulators, then the new `RISCV_SHRINK2`/`RISCV_SHRINK4` macros in `include/volk/volk_rvv_intrinsics.h` and `__riscv_vfredusum`. No measurement given. • 20ef7a1 2025-11-23 Added `volk_32f_accumulator_s32f_a_avx512f` / `_u_avx512f` using `_mm512_add_ps` and `_mm512_reduce_add_ps`, and an AVX-512 `volk_32fc_accumulator_s32fc`. No measurement given. • Also seen in CMSIS-DSP (cmsisdsp-024): 4b4d5322 2020-09-16 In `arm_svm_linear_predict_f32` and `arm_svm_linear_predict_f16`, four `sum += *pDualCoef++ * vecAddAcrossF32Mve(accN)` lines became `vmulq_n_f32`/`vfmaq_n_f32` chaining `acc0..acc3` followed by one `vecAddAcrossF32Mve(acc0)` (same for the 2-row case); no measurement given. • 3d5fb837 2022-08-10 Added `ARM_MATH_NEON && __aarch64__` versions of `arm_dot_prod_f64` and `arm_fir_f64` using `vld1q_f64`, `vmlaq_f64` and `vaddvq_f64`; no measurement given.
 
 ### duckstation-234 — Guarantee alignment so vector loads can be aligned
 Lens: memory-layout · Source: DuckStation
@@ -1881,14 +1865,6 @@ Why it is faster: —
 Applies elsewhere: loading an (x, y) `u16` pair as a single `u32`, reading RGBA bytes with one 32-bit load, packed width/height in UI layout engines.
 Watch out: —
 Seen in DuckStation: `GPUTexture::GetSizeVec()` used to construct `GSVector2i(m_width, m_height)`. It is now `GSVector2i::load32(&m_width).u16to32()`, which compiles to `movd`+`pmovzxwd`. `GetRect()` is built from that result, and a `static_assert(OFFSETOF(m_height) == OFFSETOF(m_width) + 2)` guards the layout. 401a0ba4c 2026-03 “GPUTexture: Don't assemble vector in GetSizeVec()”
-
-### duckstation-236 — Mark error paths as unlikely
-Lens: branching-fast-paths · Source: DuckStation
-Principle: Branch-probability hints such as `[[unlikely]]` or `__builtin_expect` tell the compiler to lay the common path out as straight fall-through code and move the error handling out of line. The hot loop then uses fewer instruction-cache lines and takes fewer jumps.
-Why it is faster: —
-Applies elsewhere: checks for failed syscalls in a server's hot loop, bounds-check failure paths, Linux's `unlikely()` on error returns.
-Watch out: —
-Seen in DuckStation: Every interpreter load (`lb/lh/lw/lbu/lhu/lwl/lwr`) now has `if (!ReadMemoryWord(addr, &value)) [[unlikely]]`, because bus errors almost never happen. The log macros wrap their level check the same way. 0de2aafdb 2025-09 “CPU/Interpreter: Memory read failures are unlikely”
 
 ### duckstation-237 — Drop packed structs on hot data
 Lens: memory-layout · Source: DuckStation · Also: TigerBeetle
@@ -2306,14 +2282,6 @@ Applies elsewhere: `writev` instead of many `write`s, batched inserts into a dat
 Watch out: —
 Seen in DuckStation: For the GPU channel, DMA used to loop `GPU::DMAWrite(address, value)` once per word, with separate GPU-dump handling inline. Now the GPU channel shares the generic wrap-to-temp-buffer path, and the DMA code makes one call: `GPU::DMAWrite(src_pointer, address, increment, word_count)`. 4e0374ef8 2026-05 “GPU: Slightly faster path for DMA writes”
 
-### duckstation-289 — Generate arithmetic sequences with vector adds instead of a dependent scalar chain
-Lens: simd · Source: DuckStation
-Principle: Filling memory with values where each depends on the previous one (`next = prev - 4`) forms a serial chain. Compute the values from the index instead (`base + 4*i`). Each vector then holds several consecutive values, and the loop steps by a constant vector add, with no masking.
-Why it is faster: —
-Applies elsewhere: initializing a free-list or linked-list arena, building index buffers for a grid mesh, and `std::iota`-style fills.
-Watch out: —
-Seen in DuckStation: The ordering-table-clear DMA writes a reversed linked list into RAM. When it doesn't wrap, it now fills in ascending address order, storing `indices.sll32<2>().add32(base_address)` eight words per iteration, with `indices += 8`. The masked per-link loop is kept for the wrapping case. d7120b22a 2026-10 “DMA: Optimize contiguous ordering table clears”
-
 ### duckstation-290 — Guard expensive calls with the cheapest condition that makes them pointless
 Lens: branching-fast-paths · Source: DuckStation
 Principle: Before calling an eligibility check or bookkeeping hook, test the trivial condition under which its result can't matter. Examples: the request is being cleared, the destination is a write-ignored register, or the feature is off. One compare saves a call on the common path.
@@ -2378,14 +2346,6 @@ Applies elsewhere: audio graphs that bypass muted buses, renderers that skip pas
 Watch out: —
 Seen in DuckStation: `SPU::ProcessReverb` now returns 0 for a channel without running the 20-tap upsampling FIR when `vLOUT`/`vROUT` is zero. The feedback and resample history are still updated above that point. 16fa96940 2026-10 “SPU: Skip reverb output filtering at zero volume”
 
-### duckstation-298 — Check a two-sided range with one unsigned compare, and move rare fixups into that branch
-Lens: branching-fast-paths · Source: DuckStation
-Principle: `(u64)(v - MIN) > (u64)(MAX - MIN)` tests both bounds at once, because values below MIN wrap to huge unsigned numbers. If a normalization (for example, sign-extension) is a no-op for in-range values, do it only inside the out-of-range branch. This shortens the dependency chain on the common path.
-Why it is faster: —
-Applies elsewhere: array bounds checks in JITs (V8, HotSpot), `isdigit` as `(unsigned)(c - '0') < 10`, and saturating fixed-point DSP code.
-Watch out: —
-Seen in DuckStation: `GTE::CheckMACOverflow` had separate `value < MIN` and `value > MAX` branches, each setting a flag through a constexpr if-chain. It became `IsMACOutOfRange`, which uses the biased unsigned compare and computes the flag bit position. `SignExtendN<44>` now runs only when out of range. 953285bf5 2026-10 “GTE: Only sign extend MAC results on overflow”
-
 ### duckstation-299 — Factor algebra to cut multiplies
 Lens: algorithms · Source: DuckStation
 Principle: Expressions like the 2D cross product `x0*y1 + x1*y2 + x2*y0 - x0*y2 - x1*y0 - x2*y1` regroup into `x0*(y1-y2) + x1*(y2-y0) + x2*(y0-y1)`. That is half the multiplies. Check that the intermediates can't overflow and that any range checks only apply to the final sum.
@@ -2433,14 +2393,6 @@ Why it is faster: —
 Applies elsewhere: palette and LUT image formats, byte-coded dictionary decoding in columnar stores, and font glyph-index lookup.
 Watch out: —
 Seen in DuckStation: `GatherCLUT8Vector` computes byte offsets `y*2048 + x` and does `g_gpu_clut[vram[off]]` per lane. Before, the code gathered VRAM words, then did 12 extracts and 4 scalar shifts per 4 pixels on SSE4. The commit reports 13–25% faster small 8-bit textured triangles, and 40–65% for large triangles and sprites. 65c554c44 2026-10 “GPU/SW: Read 8-bit palette indices as bytes”
-
-### duckstation-305 — Hold a 16-entry table in registers and look it up with a byte shuffle
-Lens: simd · Source: DuckStation
-Principle: A 16-entry table of 16-bit values fits in two registers once split into low and high bytes. `pshufb`/`tbl` then looks up every lane in parallel in one instruction, with no trips through scalar registers or memory.
-Why it is faster: —
-Applies elsewhere: hex encoding and decoding, base64 SIMD codecs, popcount by nibble LUT, and 4-bit quantization dequantize kernels.
-Watch out: —
-Seen in DuckStation: For 4-bit textures, `PixelVectors` now preloads `clut_lo`/`clut_hi` from `g_gpu_clut[0..15]`, and `LookupCLUT4Vector` uses `shuffle8` on both and interleaves the results. Without `srlv`, the index is moved to the top of the word by a multiply. 5–20% faster for 4-bit primitives. 5542670f4 2026-10 “GPU/SW: Use shuffle for 4-bit palette lookups”
 
 ### duckstation-306 — Replace a gather with one contiguous load when the access pattern is sequential
 Lens: simd · Source: DuckStation

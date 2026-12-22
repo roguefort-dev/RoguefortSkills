@@ -1,6 +1,6 @@
-# Before/after examples for sqlite cards (6 cards)
+# Before/after examples for sqlite cards (7 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
 
 ## sqlite-069 — Make one allocation for an object and its variable-size parts
@@ -249,6 +249,29 @@ if (st->channels*(st->encoder_buffer-(frame_size+total_buffer)) > 0)
 }
 ```
 
+## sqlite-112 — Decode variable-length integers with an inline one-byte fast path, unrolling and branch-light tricks
+
+### Generic form
+Before:
+```text
+v = 0; shift = 0
+loop:
+    c = buf[p]; p += 1
+    v |= (c and 0x7F) << shift
+    if c < 0x80: break
+    shift += 7
+```
+After:
+```text
+c0 = buf[p]
+if c0 < 0x80: p += 1; return c0          // inline one-byte fast path
+c1 = buf[p+1]; v = (c0 and 0x7F) | (c1 and 0x7F) << 7
+if c1 < 0x80: p += 2; return v
+c2 = buf[p+2]; v |= (c2 and 0x7F) << 14
+if c2 < 0x80: p += 3; return v
+... unrolled to the maximum length
+```
+
 ## sqlite-115 — Unroll small fixed-work loops, and process full blocks with a separate tail
 
 ### liquid-dsp 1763681da 2012-07-23 · `src/dotprod/src/sumsq.c` · `liquid_sumsqf`
@@ -375,63 +398,21 @@ if (shift == 1) {
 }
 ```
 
-## sqlite-119 — Use hardware instructions through intrinsics: byte swap, count leading zeros, wide multiply
+## sqlite-124 — Format numbers without a general formatter: dedicated routines, two digits at a time, bulk fills
 
-### CMSIS-DSP 9e4b2a93 2020-06-25 · `Source/TransformFunctions/arm_cfft_radix4_q15.c` · `arm_radix4_butterfly_q15`
-Signal: an expression that merges two 32-bit values by masking one with 0xFFFF0000 and the other with 0x0000FFFF and OR-ing them together.
-Source: https://github.com/ARM-software/CMSIS-DSP/commit/9e4b2a93 (Apache-2.0)
+### Generic form
 Before:
-```c
-out1 = __SMUAD(C2, R) >> 16U;
-out2 = __SMUSDX(C2, R);
-write_q15x2_ia(&pSi1, (q31_t)((out2) & 0xFFFF0000) | (out1 & 0x0000FFFF));
-/* ... */
-write_q15x2_ia(&pSi2, ((out2) & 0xFFFF0000) | ((out1) & 0x0000FFFF));
+```text
+k = 0
+repeat: tmp[k] = '0' + v mod 10; v = v / 10; k += 1 until v == 0
+copy tmp reversed to out
 ```
 After:
-```c
-out1 = __SMUAD(C2, R) >> 16U;
-out2 = __SMUSDX(C2, R);
-write_q15x2_ia(&pSi1, (q31_t)__PKHBT(out1, out2, 0));
-/* ... */
-write_q15x2_ia(&pSi2, __PKHBT(out1, out2, 0));
-```
-
-### CMSIS-DSP 365d9108 2016-09-14 · `Source/MatrixFunctions/arm_mat_mult_fast_q31.c` · `arm_mat_mult_fast_q31`
-Signal: an inner loop that shifts a 32-bit accumulator into a 64-bit value, adds a 64-bit product, and shifts back down by 32 on every iteration.
-Source: https://github.com/ARM-software/CMSIS-DSP/commit/365d9108 (Apache-2.0)
-Before:
-```c
-while (colCnt > 0u) {
-  inB1 = *pIn2; pIn2 += numColsB;
-  inA1 = pIn1[0];
-  inA2 = pIn1[1];
-  inB2 = *pIn2; pIn2 += numColsB;
-  sum = (q31_t)((((q63_t)sum << 32) + ((q63_t)inA1 * inB1)) >> 32);
-  sum = (q31_t)((((q63_t)sum << 32) + ((q63_t)inA2 * inB2)) >> 32);
-  /* ... two more terms ... */
-  pIn1 += 4u;
-  colCnt--;
-}
-```
-After:
-```c
-/* fallback for cores without the instruction */
-static inline int32_t __SMMLA(int32_t x, int32_t y, int32_t sum)
-{
-  return (sum + (int32_t)(((int64_t)x * y) >> 32));
-}
-
-while (colCnt > 0u) {
-  inA1 = *pInA++;
-  inB1 = pInB[0];
-  inA2 = *pInA2++;
-  inB2 = pInB[1];
-  pInB += numColsB;
-  sum  = __SMMLA(inA1, inB1, sum);
-  sum2 = __SMMLA(inA1, inB2, sum2);
-  sum3 = __SMMLA(inA2, inB1, sum3);
-  sum4 = __SMMLA(inA2, inB2, sum4);
-  colCnt--;
-}
+```text
+p = end of tmp
+while v >= 100:
+    r = v mod 100; v = v / 100           // one division per two digits
+    p -= 2; tmp[p..p+2] = PAIRS[2r .. 2r+2]   // "00".."99" table
+write last one or two digits
+copy tmp[p..end] to out
 ```

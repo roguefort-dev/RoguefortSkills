@@ -1,7 +1,40 @@
-# Before/after examples for pcsx2 cards (1 cards)
+# Before/after examples for pcsx2 cards (3 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
+
+## pcsx2-045 — Pack and unpack bitfields with lane-parallel shifts
+
+### Generic form
+Before:
+```text
+for each pixel c:
+    out = (c>>3 & 0x1F) | (c>>6 & 0x3E0) | (c>>9 & 0x7C00) | (c>>16 & 0x8000)
+```
+After:
+```text
+for each block of 4 pixels in one vector:
+    v = (v>>3 & 0x1F) | (v>>6 & 0x3E0) | (v>>9 & 0x7C00) | (v>>16 & 0x8000)   // all lanes at once
+    v = sign_extend_low16(v)
+narrow two vectors to 16-bit and store 8 pixels
+// same shift/mask/or idea widens 5551 back to 8888
+```
+
+## pcsx2-099 — Precompute ownership instead of dividing per query
+
+### Generic form
+Before:
+```text
+for each query s:
+    mine = ((s >> SH) mod threads) == id
+```
+After:
+```text
+when threads or id change:
+    for k in 0..K: owner[k] = ((k mod threads) == id)
+for each query s:
+    mine = owner[s >> SH]          // one byte load, no divide
+```
 
 ## pcsx2-159 — Produce data directly in the destination buffer
 

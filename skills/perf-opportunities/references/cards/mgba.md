@@ -1,4 +1,4 @@
-# mGBA — technique cards (236)
+# mGBA — technique cards (230)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mgba-NNN " mgba.md
 
@@ -90,14 +90,6 @@ Applies elsewhere: Bloom filters, bitmap indexes, chess bitboards.
 Watch out: —
 Seen in mGBA: A 16-iteration bit loop was replaced by `__builtin_popcount`, and then by the SWAR formula `x-((x>>1)&0x55555555)…*0x1010101>>24`. It is still used today as `popcount32`. 9abe700d3 2014-10 “Use GCC popcount intrinsic for popcount”; 1619b760e 2014-10 “Use better popcount than the GCC one...”
 
-### mgba-012 — Branch-free range checks with power-of-two bounds
-Lens: branching-fast-paths · Source: mGBA
-Principle: When a bound is a power of two, OR the coordinates together and test them against the inverted mask. This checks for negative values and overflow on both axes in one test. Pick shift forms that map onto native rotates.
-Why it is faster: —
-Applies elsewhere: tile or texture-atlas bounds checks, ring-buffer index validation.
-Watch out: —
-Seen in mGBA: `x<0||y<0||x>=size||y>=size` became `(x|y) & ~(size-1)`. The 16-bit rotate dropped its mask and became `(v>>r)|(v<<(16-r))`. 9253eeba2 2013-11 “Optimize range check in mode 2 rendering”; 72ef1643c 2013-10 “Rotate 16-bit without using AND”
-
 ### mgba-013 — Put the sort key in a value's top bits so ordering is one compare
 Lens: memory-layout · Source: mGBA
 Principle: Pack metadata into the high bits of the data word, with priority in the most significant bits. Deciding order becomes a single integer comparison, and reading the metadata needs no second array or memset. Test the most common state first.
@@ -113,14 +105,6 @@ Why it is faster: —
 Applies elsewhere: testing 64-bit bitmap words for zero before scanning bits, word-at-a-time `memchr`, sparse-matrix block skipping.
 Watch out: —
 Seen in mGBA: The renderer used to compute the tile address and composite per output pixel. Now it loads `tileData = ((uint32_t*)vram)[charBase]` once per 8-pixel tile, then repeats `tileData >>= 4` in an 8× unrolled body. `if (tileData)` skips transparent tiles, and horizontally flipped tiles get their own unrolled path. 7bb4d9d5f 2013-04 “Throw out slow background renderer. Let me try again.”; 6cdfa43e9 2013-04 “hflip in fast path”; edecf6c1f 2013-07 “Minor optimization to backgroud mode 0”; 76266a4ee 2013-10 “Move mode 0 loops out of macros”
-
-### mgba-015 — Generate specialized loop bodies for invariant modes
-Lens: branching-fast-paths · Source: mGBA
-Principle: When a mode is fixed for a whole batch, choose a pre-instantiated loop variant once instead of branching per element. Where variants differ only in data, pass a pointer instead, so code doesn't bloat. Route identity configurations to the cheap path.
-Why it is faster: —
-Applies elsewhere: `blit_opaque` vs `blit_alpha`, C++ policy templates, a shader permutation per feature set.
-Watch out: —
-Seen in mGBA: One `_composite` was split into four inline variants (Blend/NoBlend × Objwin/NoObjwin), selected through `COMPOSITE_16_##BLEND` macros. Duplicated NORMAL/VARIANT macros were replaced by a palette pointer. The mosaic slow path runs only when `mosaic.bgH` is set, and blend flags are cleared when the blend weights are identity. cff77a3a8 2013-10 “Remove extraneous macros by adding a palette variable”; 408d39a29 2014-01 “Move mode 0 into macro-land so that much of the logic can be inlined”; b762ce41a 2014-07 “Only take slow mosaic path when mosiac is actually in play”; 4ecdcf25f 2014-10 “Disable blending in backgrounds when unnecessary”
 
 ### mgba-016 — Transform at write time, not read time
 Lens: lookup-tables · Source: mGBA
@@ -315,12 +299,12 @@ Watch out: —
 Seen in mGBA: `if (nextEvent <= 0)` became `while (nextEvent <= 0)` in `GBAMemoryRunDMAs`, `GBAAudioProcessEvents` and `GBATimersProcessEvents`. 013948f12 2015-08 “GBA Memory: Run multiple DMAs in a tight loop if they all occur before present” · ebfcc70b3 2015-08 “GBA Audio: Process multiple audio events at once, if necessary” · 4fd479897 2015-08 “GBA: Process multiple timer events at once, if necessary”
 
 ### mgba-040 — Fold all exit reasons into the hot loop's one bound
-Lens: branching-fast-paths · Source: mGBA
+Lens: branching-fast-paths · Source: mGBA · Also: DuckStation
 Principle: Keep a single comparison in the hot loop. Any reason to leave (interrupt, halt, debugger stop) is signalled by lowering that bound, so the loop never checks extra flags.
 Why it is faster: —
 Applies elsewhere: a parser loop `while (pos < limit)` where aborting just sets `limit = pos`.
 Watch out: —
-Seen in mGBA: The CPU loop checks only `cycles >= nextEvent`. `GBAThreadInterrupt`, `GBAHalt`, IRQ tests and the debugger exit the loop by setting `nextEvent = cycles` (formerly 0). a7357df85 2015-01 “GBA Thread: Interrupting should halt the emulation as soon as possible” · 3a15553c0 2015-10 “All: Reset next event to cycles instead of zero to interrupt”
+Seen in mGBA: The CPU loop checks only `cycles >= nextEvent`. `GBAThreadInterrupt`, `GBAHalt`, IRQ tests and the debugger exit the loop by setting `nextEvent = cycles` (formerly 0). a7357df85 2015-01 “GBA Thread: Interrupting should halt the emulation as soon as possible” · 3a15553c0 2015-10 “All: Reset next event to cycles instead of zero to interrupt” • Also seen in DuckStation (duckstation-048): The inner execution loop used to call `HasPendingInterrupt()` before every block. Now anything that can raise an interrupt (mtc0, rfe, IRQ line changes) calls `CheckForPendingInterrupt()`, which does `if (HasPendingInterrupt()) g_state.downcount = 0;`. The block loop then exits on its usual `pending_ticks >= downcount` test, and the interrupt is dispatched once in the outer loop. cb351a7db 2020-10 “CPU: Move interrupt check out of inner-most exec loop”
 
 ### mgba-041 — Take the instrumented path only when instrumentation is on, and use arrays, not lists
 Lens: memory-layout · Source: mGBA
@@ -329,14 +313,6 @@ Why it is faster: —
 Applies elsewhere: middleware that takes a no-tracing fast path unless a trace header is present.
 Watch out: —
 Seen in mGBA: `ARMDebuggerRun` uses the batched `ARMRunLoop` when there are no breakpoints or watchpoints, and per-instruction `ARMRun` otherwise. The breakpoint lists changed from malloc'd linked lists to `DEFINE_VECTOR` arrays. e30674d05 2016-01 “Debugger: Convert breakpoints and watchpoints from linked-lists to vectors”
-
-### mgba-042 — Hoist loop-invariant branches by specialising the loop
-Lens: branching-fast-paths · Source: mGBA · Also: ares
-Principle: If a condition is constant for the whole loop, test it once and run a specialised copy of the loop body (via macros or templates). This removes per-iteration branches and lets the compiler optimise each straight-line variant.
-Why it is faster: —
-Applies elsewhere: separate image-filter loops for opaque and alpha images; templated SQL operators per column type.
-Watch out: —
-Seen in mGBA: The Mode 2 background renderer used to test objwin, blend mode, overflow and mosaic on every pixel. `MODE_2_LOOP(MOSAIC, COORD, BLEND, OBJWIN)` now expands one loop per combination, and the choice is made once per scanline. This is unchanged in HEAD `software-bg.c`. 320033e72 2015-09 “GBA Video: Mode 2 optimizations” · 642ed65ee 2015-10 “GBA Video: Minor mode 2 optimization” • Also seen in ares (ares-062): In the Mega Drive VDP, `tick()`, `DAC::pixel()` and `output()` became `template<bool h40, bool draw>`. `mainH32` calls `dac.pixels ? blocks<false,true>() : blocks<false,false>()`, which moved 32X Doom to 80–90 fps on the author's machine. The RSP vector ops became `template<u8 e>`, and the recompiler's `callvu(name)` switches over `E` to call `name<0x0>…name<0xf>` instead of passing `e` in a register. b442ef462 2022-12 “md: use templating to reduce if statements in tight inner loops” · 5e2a8f08b 2021-12 “n64: templatize rsp vpu”
 
 ### mgba-043 — Detect parameters that make an operation a no-op
 Lens: laziness · Source: mGBA
@@ -850,14 +826,6 @@ Applies elsewhere: object pools calling `reset()`; reusing GPU buffers between l
 Watch out: —
 Seen in mGBA: The GB proxy renderer's `_reset` called `backend->deinit()` and then `init()` on every reset. Those calls were removed. 8358586cc 2017-04 “GB Video: Fix resetting proxy backend unnecessarily” • Also seen in liquid-dsp (liquiddsp-070): fa4b0e033 2011-10-06 `RESAMP2(_recreate)` in `src/filter/src/resamp2.c` now only destroys and re-creates when `_m != _q->m`; otherwise it redesigns the coefficients into `_q->h`/`_q->h1` and calls `DOTPROD(_recreate)`. No measurement given.
 
-### mgba-107 — Hoist loop-invariant work out of the dispatcher loop
-Lens: branching-fast-paths · Source: mGBA
-Principle: A dispatcher loop runs for every event, so any work that depends only on state that doesn't change inside the loop should run once before it. Return values directly rather than writing and re-reading them through pointers.
-Why it is faster: —
-Applies elsewhere: an event-loop tick that reads configuration once per tick instead of once per handler.
-Watch out: —
-Seen in mGBA: `GBAProcessEvents` used to recompute `gba`, `gba->bus` and the `springIRQ` check on every loop iteration. These moved before the loop. Later the loop became `while (cycles >= nextEvent)` with `nextEvent = mTimingTick(...)`. 564f58c7f 2016-02 “GBA: Slightly optimize GBAProcessEvents”; ed3a3b2fa 2016-10 “Core: A few micro-optimizations”
-
 ### mgba-108 — Cache a value at the coarse boundary it actually changes on
 Lens: laziness · Source: mGBA
 Principle: If an inner loop keeps recomputing something that only changes at a coarser boundary (every 8 rows, every page, every line), compute it once per boundary. Key the cache on that boundary and invalidate it on writes.
@@ -1099,12 +1067,12 @@ Watch out: —
 Seen in mGBA: 3DS LTO was turned back on in 2019, after being disabled in 2017 for making things slower. 3DS gained `-ffunction-sections` and `--gc-sections`. Switch moved to `armv8-a+crc+crypto` and `-fPIE`. e18f275aa 2019-03 “3DS: Re-enable LTO” · 4a3c94233 2018-01 · d839098ca 2019-05
 
 ### mgba-138 — Truth-table bitmask instead of a switch
-Lens: lookup-tables · Source: mGBA
+Lens: lookup-tables · Source: mGBA · Also: melonDS
 Principle: When a yes/no answer depends on a few bits of state, precompute the full truth table as one integer and test it with `table[key] & (1 << state)`. This turns a branchy switch into a load, a shift and an AND, with no branch to mispredict.
 Why it is faster: —
 Applies elsewhere: permission checks (`allowed[role] & (1<<action)`), character-class tests in a tokenizer, feature-flag matrices.
 Watch out: —
-Seen in mGBA: `ARMStep` evaluated every conditional instruction's condition with a 16-case `switch`. It now uses `conditionLut[16]` of `uint16_t`, where each entry is a truth table over all 16 NZCV flag combinations: `conditionLut[cond] & (1 << (cpsr.flags>>4))`. This runs on nearly every ARM instruction, and the code is unchanged today. 74fd2c3c0 2021-03 “ARM: Use mask lookup table for condition codes”
+Seen in mGBA: `ARMStep` evaluated every conditional instruction's condition with a 16-case `switch`. It now uses `conditionLut[16]` of `uint16_t`, where each entry is a truth table over all 16 NZCV flag combinations: `conditionLut[cond] & (1 << (cpsr.flags>>4))`. This runs on nearly every ARM instruction, and the code is unchanged today. 74fd2c3c0 2021-03 “ARM: Use mask lookup table for condition codes” • Also seen in melonDS (melonds-001): Every ARM instruction is conditional on the NZCV flags. Since the second commit with ALU code, `ARM::ConditionTable[16]` holds a 16-bit truth table per condition (EQ = `0xF0F0`, GE = `0xAA55`, …). `CheckCondition` returns early for `code == 0xE` (AL), and otherwise tests `ConditionTable[code] & (1 << (CPSR>>28))`. The same table and function are still in today's `ARM.h`. 97ec988d 2016-11 “more shit! some start of ALU emulation” • Also seen in melonDS (melonds-163): `ARM::CheckCondition(code)` is `if (code == 0xE) return true; if (ConditionTable[code] & (1 << (CPSR>>28))) return true;`, with `static const u32 ConditionTable[16]` in `ARM.cpp`. The interpreter loops call it for every ARM instruction. current code: src/ARM.h, src/ARM.cpp • Also seen in mGBA (mgba-220): `if (cond != 0xE) { if (!(conditionLut[cond] & (1 << (cpsr.flags>>4)))) skip; }` The `uint16_t[16]` table covers every condition against every flag combination. current code: src/arm/arm.c
 
 ### mgba-139 — Copy hot fields into locals around opaque calls
 Lens: memory-layout · Source: mGBA
@@ -1209,14 +1177,6 @@ Why it is faster: —
 Applies elsewhere: render queues that track non-empty material buckets; a scheduler with a bitmap of non-empty priority run-queues (Linux O(1) scheduler).
 Watch out: —
 Seen in mGBA: Sprite preprocessing returns a `spriteLayers` bitmask, and compositing for a priority runs only `if (spriteLayers & (1<<prio))`. Affine reference points are advanced only for enabled BGs. GB `DrawRange` returns immediately when `startX >= endX`. 0352125ca 2021-06 “Backport many rendering changes from medusa” · 2d4294e41 2021-09 · 1b81c08de 2021-03
-
-### mgba-152 — Test the cheapest disqualifying condition first
-Lens: branching-fast-paths · Source: mGBA
-Principle: Order checks so that the cheapest one that rejects the most work runs first, before any loads, lookups or setup.
-Why it is faster: —
-Applies elsewhere: AABB rejection before a polygon collision test; checking a length before comparing two strings.
-Watch out: —
-Seen in mGBA: `IS_WRITABLE(current)` used to be checked inside the composite helpers, after the palette lookup. It moved into the loop condition, `if (pixelData && IS_WRITABLE(current))`, so pixels that are already covered skip all the work. 98f2d14b8 2020-08 “GBA Video: Code cleanup”
 
 ### mgba-153 — Clear in bulk, then set the exceptions
 Lens: allocation · Source: mGBA
@@ -1411,12 +1371,12 @@ Watch out: —
 Seen in mGBA: `GBADMAService()` runs once per transferred unit. It recomputed the waitstate sum and `DMA_OFFSET[ctl]*width` every time. Those values now live in `struct GBADMA` as `cycles`, `sourceOffset` and `destOffset`. They are set when CNT_HI is written or the first unit runs, and recomputed only under `UNLIKELY(region changed)` or by `GBADMARecalculateCycles()` when WAITCNT changes or a savestate loads. An earlier commit removed the local copies that were written back to `info->` on every unit. 3385f02b5 2022-11 “GBA DMA: Minor optimization of warm function”; 4a5a25e90 2024-10 “GBA DMA: Cache cycle estimation on first DMA”; 2deb4aa6f 2025-11 “GBA DMA: Minor refactoring; cache offsets”; b92050b2f 2025-11 “GBA DMA: More cleanup/refactoring”
 
 ### mgba-177 — Test the cheapest, most-often-false condition first
-Lens: branching-fast-paths · Source: mGBA · Also: Aeron, Kafka
+Lens: branching-fast-paths · Source: mGBA · Also: Aeron, Kafka, Mesen2, Snes9x
 Principle: A `&&` chain stops at the first false term. Put the cheap, usually-false test first, and compute dependent values only inside the branch that needs them.
 Why it is faster: —
 Applies elsewhere: check `if (!flag.enabled)` before parsing request headers, or test that a list is non-empty before sorting it.
 Watch out: —
-Seen in mGBA: The loop that aligns the other DMA channels used `time = a-b; if (time < 0 && enabled && count)`. It now reads `if (enabled && count) { time = ...; if (time < 0) ... }`. Most channels are disabled, so the loop usually skips the subtraction and the compare. 1c739e39e 2024-10 “GBA DMA: Minor branch optimization” • Also seen in Aeron (aeron-016): 85bc974d54 2014-07-02 "Use the faster discriminator first": `channelId == channelId && destination.equals(...)`. c61c02b85b 2015-05-24 "Discriminate on int before string". • 1890134039 2015-11-01 "Fail on most common condition first". • 248ca76653 2017-03-14 `findPublication` tests stream id and endpoint before status and exclusivity. fa6fd904f4 2017-07-06 checks `registrationId()` before the `hasImage()` map lookup. • 64cfc94a6c 2018-01-17 `state() == ACTIVE` before the costlier `subscription.matches(publication)`. 65a24e9e4d 2018-11-30 orders the end-of-stream test to suit heartbeats, the common case. • 9fa3950c06 2019-08-28 Enum `sourceLocation == LOCAL` before a URI string compare. 52aea1d043 2019-12-07 compares the unique registration id before reading the type id when scanning counters. • 0fc9d33c2f 2020-04-14 `State.CLOSED == state` before a context method call. • 032c6b05a6 2021-02-13 "Discriminate first with cheaper check for leadershipTermId". 146a7f4cc8 2022-05-09 `!is_existing && matches_tag` in min flow control. • 31389450d6 2024-12-04 `isAcceptingSubscriptions` guards with `subscriberPositions.length > 0` before reading the volatile state, which it now reads once. • Also seen in Kafka (kafka-020): 4a688c5d6c 2011-08-20 The receive path throws on `size > maxSize` before allocating the buffer. 0bd4c87f9f 2014-04-25 ("oversized messages can slow down the brokers") moves the max-message-size check ahead of the CRC check instead of after offset assignment and recompression. • 33e005994d 2019-03-01 `!isReplicaInSync && quota.isThrottled && isQuotaExceeded` is reordered so in-sync replicas skip the quota checks. • 2ca30191d2 2019-08-13 `RecordAccumulator.ready` calls `leaderFor` only when a batch exists. • f3ded39a05 2019-09-18 `updateFollowerFetchState` skips `maybeExpandIsr` for followers already in the ISR and stops building sets: 1288.6 to 261.7 ns/op, 68.5 ns/op when the offset is unchanged. • 1a9697430a 2020-08-21 `fetchablePartitions` tests `isFetchable()` before the caller's predicate. • c034388a0a 2022-11-08 Lock-free `hasRemovedTasks()` / `hasExceptionsAndFailedTasks()` (`!queue.isEmpty()`) gate the drain handlers: about 15% more throughput. • d1a821226c 2025-09-29 Unauthorized topics are filtered out before sorting. • d3b8b1bd02 2026-08-25 `partitionReady()` defers leader and epoch lookups until after the empty-deque check and short-circuits remaining batch checks: 1000 topics, 5.647 to 3.389 µs/op.
+Seen in mGBA: The loop that aligns the other DMA channels used `time = a-b; if (time < 0 && enabled && count)`. It now reads `if (enabled && count) { time = ...; if (time < 0) ... }`. Most channels are disabled, so the loop usually skips the subtraction and the compare. 1c739e39e 2024-10 “GBA DMA: Minor branch optimization” • Also seen in Aeron (aeron-016): 85bc974d54 2014-07-02 "Use the faster discriminator first": `channelId == channelId && destination.equals(...)`. c61c02b85b 2015-05-24 "Discriminate on int before string". • 1890134039 2015-11-01 "Fail on most common condition first". • 248ca76653 2017-03-14 `findPublication` tests stream id and endpoint before status and exclusivity. fa6fd904f4 2017-07-06 checks `registrationId()` before the `hasImage()` map lookup. • 64cfc94a6c 2018-01-17 `state() == ACTIVE` before the costlier `subscription.matches(publication)`. 65a24e9e4d 2018-11-30 orders the end-of-stream test to suit heartbeats, the common case. • 9fa3950c06 2019-08-28 Enum `sourceLocation == LOCAL` before a URI string compare. 52aea1d043 2019-12-07 compares the unique registration id before reading the type id when scanning counters. • 0fc9d33c2f 2020-04-14 `State.CLOSED == state` before a context method call. • 032c6b05a6 2021-02-13 "Discriminate first with cheaper check for leadershipTermId". 146a7f4cc8 2022-05-09 `!is_existing && matches_tag` in min flow control. • 31389450d6 2024-12-04 `isAcceptingSubscriptions` guards with `subscriberPositions.length > 0` before reading the volatile state, which it now reads once. • Also seen in Kafka (kafka-020): 4a688c5d6c 2011-08-20 The receive path throws on `size > maxSize` before allocating the buffer. 0bd4c87f9f 2014-04-25 ("oversized messages can slow down the brokers") moves the max-message-size check ahead of the CRC check instead of after offset assignment and recompression. • 33e005994d 2019-03-01 `!isReplicaInSync && quota.isThrottled && isQuotaExceeded` is reordered so in-sync replicas skip the quota checks. • 2ca30191d2 2019-08-13 `RecordAccumulator.ready` calls `leaderFor` only when a batch exists. • f3ded39a05 2019-09-18 `updateFollowerFetchState` skips `maybeExpandIsr` for followers already in the ISR and stops building sets: 1288.6 to 261.7 ns/op, 68.5 ns/op when the offset is unchanged. • 1a9697430a 2020-08-21 `fetchablePartitions` tests `isFetchable()` before the caller's predicate. • c034388a0a 2022-11-08 Lock-free `hasRemovedTasks()` / `hasExceptionsAndFailedTasks()` (`!queue.isEmpty()`) gate the drain handlers: about 15% more throughput. • d1a821226c 2025-09-29 Unauthorized topics are filtered out before sorting. • d3b8b1bd02 2026-08-25 `partitionReady()` defers leader and epoch lookups until after the empty-deque check and short-circuits remaining batch checks: 1000 topics, 5.647 to 3.389 µs/op. • Also seen in mGBA (mgba-152): `IS_WRITABLE(current)` used to be checked inside the composite helpers, after the palette lookup. It moved into the loop condition, `if (pixelData && IS_WRITABLE(current))`, so pixels that are already covered skip all the work. 98f2d14b8 2020-08 “GBA Video: Code cleanup” • Also seen in Mesen2 (mesen2-117): `FrozenAddressManager::IsFrozenAddress`, which runs on every debugger memory write, returns `_frozenAddresses.size() > 0 && _frozenAddresses.find(addr) != end()`. `MemoryAccessCounter::ProcessMemoryRead` checks `_enableBreakOnUninitRead && counts.WriteStamp == 0` before calling `DebugUtilities::IsVolatileRam`. Before this change, each CPU debugger computed the uninit result first and tested its own flag afterwards. 1df7d9ae 2022-09 “Debugger: Added freeze address option in memory viewer” · 44233413 2023-04 “Debugger: Prevent load state/reset counters from triggering uninit ram read break on all reads” • Also seen in Snes9x (snes9x-010): `fx_plot_2bit`/`fx_plot_4bit` (Super FX) computed the dithered colour `c` and then returned early if it was transparent. The transparency test now runs first on `COLR`: `if (!(GSU.vPlotOptionReg & 0x01) && !(COLR & 0xf)) return;`. bd9db572 2018-05 “Test for transparency before dithering.”
 
 ### mgba-178 — Mark rare paths unlikely so the hot path is straight-line code
 Lens: compiler-build · Source: mGBA
@@ -1753,14 +1713,6 @@ Why it is faster: —
 Applies elsewhere: bytecode VMs with 256-entry handler tables or computed gotos, and protocol parsers dispatching on message type.
 Watch out: —
 Seen in mGBA: `ARMStep` calls `_armTable[((op>>16)&0xFF0)|((op>>4)&0xF)]`, a 4096-entry table, and Thumb uses `_thumbTable[op>>6]`. The handlers are generated by the macros in `emitter-arm.h` and `isa-arm.c`, with one per addressing mode and S-bit setting. current code: src/arm/arm.c, src/arm/isa-arm.c, include/mgba/internal/arm/emitter-arm.h • Also seen in ares (ares-027): The M68K constructor fills a 65,536-entry `instructionTable` using `bind(opcode, NAME, EffectiveAddress{mode, reg}, …)` lambdas over every register and mode combination. `instruction()` is just `instructionTable[readPC()]()`. The changelog explains this "extreme templating" as a way "to reduce instruction decoding overhead". Conversely, the TLCS900H changelog says routing register access through a switch rather than unrolled 3-bit indexes "is going to hurt the performance a good deal". 37b610da5 2019-01 “Update to v106r83 release.” · 41148b102 2019-01 “Update to v106r74 release.” • Also seen in ares (ares-164): `M68000::instruction()` is `return instructionTable[r.ird]();`. The constructor fills `std::function<void ()> instructionTable[65536]` with lambdas that capture the decoded register and size arguments, so a handler does not decode its operands. current code: ares/component/processor/m68000/instruction.cpp
-
-### mgba-220 — Evaluate small boolean functions with a truth-table bitmask, common case first
-Lens: lookup-tables · Source: mGBA
-Principle: Represent a predicate over a few input bits as a bitmask indexed by the input. Test the dominant case, here "always true", before doing even the lookup.
-Why it is faster: —
-Applies elsewhere: `isIdentChar[256]` tables in lexers, and permission matrices.
-Watch out: —
-Seen in mGBA: `if (cond != 0xE) { if (!(conditionLut[cond] & (1 << (cpsr.flags>>4)))) skip; }` The `uint16_t[16]` table covers every condition against every flag combination. current code: src/arm/arm.c
 
 ### mgba-221 — Cache the current segment's base pointer and mask; refresh only on boundary crossings
 Lens: memory-layout · Source: mGBA

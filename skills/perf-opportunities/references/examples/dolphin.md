@@ -1,7 +1,70 @@
-# Before/after examples for dolphin cards (3 cards)
+# Before/after examples for dolphin cards (7 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
+
+## dolphin-028 — Precompute each input byte's vector contribution
+
+### Generic form
+Before:
+```text
+for each pixel (y, u, v):
+    r = clamp((298*(y-16) + 409*(v-128) + 128) >> 8, 0, 255)
+    g = clamp((298*(y-16) - 100*(u-128) - 208*(v-128) + 128) >> 8, 0, 255)
+    b = clamp((298*(y-16) + 516*(u-128) + 128) >> 8, 0, 255)
+```
+After:
+```text
+once: for k in 0..256:
+    TY[k] = 4 lanes (298*(k-16)+128, same, same, 255<<8)
+    TU[k] = 4 lanes (0, -100*(k-128), 516*(k-128), 0)
+    TV[k] = 4 lanes (409*(k-128), -208*(k-128), 0, 0)
+for each pixel pair (y0, u, y1, v):
+    uv = TU[u] + TV[v]
+    p0 = (TY[y0] + uv) >> 8;  p1 = (TY[y1] + uv) >> 8
+    store saturating_pack_to_bytes(p0, p1)   // clamp is free
+```
+
+## dolphin-097 — Widen packed data with unpack instructions, not per-element broadcasts
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    v = src[i]
+    dst[i] = v | v<<8 | v<<16 | v<<24
+```
+After:
+```text
+for i in 0..n step 16:
+    v  = load 16 bytes from src[i]
+    lo = interleave_low_bytes(v, v);  hi = interleave_high_bytes(v, v)
+    store interleave_low_16bit(lo, lo)  to dst[i]
+    store interleave_high_16bit(lo, lo) to dst[i+4]
+    store interleave_low_16bit(hi, hi)  to dst[i+8]
+    store interleave_high_16bit(hi, hi) to dst[i+12]
+scalar loop for the tail
+```
+
+## dolphin-100 — Hash with the hardware CRC instruction
+
+### Generic form
+Before:
+```text
+h = seed
+for each 64-bit word x in data:
+    k = x * M; k = k xor (k >> 47); k = k * M
+    h = (h xor k) * M
+return h
+```
+After:
+```text
+h = 0
+for each 64-bit word x in data:
+    h = crc32_instruction(h, x)   // one hardware op mixes 8 bytes
+return h
+// keep the software hash as fallback when the CPU lacks CRC32
+```
 
 ## dolphin-129 — Order struct fields to remove padding
 
@@ -44,6 +107,23 @@ struct CELTMode {
 ```
 
 ## dolphin-166 — Break a serial dependency chain with independent accumulators
+
+### Generic form
+Before:
+```text
+acc = 0
+for i in 0..n:
+    acc = step(acc, data[i])      // latency-bound serial chain
+```
+After:
+```text
+a0 = a1 = a2 = a3 = 0
+for i in 0..n step 4:
+    a0 = step(a0, data[i]);   a1 = step(a1, data[i+1])
+    a2 = step(a2, data[i+2]); a3 = step(a3, data[i+3])
+acc = combine(a0, a1, a2, a3)
+for each leftover element: acc = step(acc, element)
+```
 
 ### Opus 88c8b307 2023-10-20 · `dnn/vec_neon.h` · `cgemv8x4`
 Signal: A SIMD dot-product loop where every iteration accumulates into the same one or two vector registers.
@@ -108,4 +188,26 @@ After:
 #include "dsplib.h"
 #undef MAX16
 #define MAX16(a,b) _max(a,b)
+```
+
+## dolphin-203 — Hardware CRC32 as a fast hash, with independent lanes
+
+### Generic form
+Before:
+```text
+h = 0
+for each 64-bit word x in data:
+    h = crc32_instruction(h, x)   // each step waits on the previous one
+```
+After:
+```text
+h0 = h1 = h2 = h3 = 0
+for i in 0..n step 4:
+    h0 = crc32_instruction(h0, data[i])
+    h1 = crc32_instruction(h1, data[i+1])
+    h2 = crc32_instruction(h2, data[i+2])
+    h3 = crc32_instruction(h3, data[i+3])
+r = h0 + h1 + h2 + h3
+for each leftover word x: r = crc32_instruction(r, x)
+return r
 ```

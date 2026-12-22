@@ -1,4 +1,4 @@
-# Snes9x — technique cards (165)
+# Snes9x — technique cards (159)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -73,14 +73,6 @@ Why it is faster: —
 Applies elsewhere: sparse histogram or bucket tables in image processing. Hash tables reset with generation counters. Per-scanline span buffers in software rasterizers.
 Watch out: —
 Seen in Snes9x: `SetupOBJ` in `gfx.cpp` did `memset(OBJOnLine, 0, sizeof(OBJOnLine))` on a `[SNES_HEIGHT_EXTENDED][128]` array each frame. It now clears only `bool8 AnyOBJOnLine[]`, zeroes `OBJOnLine[Y]` when a sprite first lands on line Y, and skips the per-line 128-sprite scan when `!AnyOBJOnLine[Y]`. c64bfbf6 2013-04 “gfx.cpp: memset less memory at once for FirstSprite+Y, accelerating sprite rendering if not all lines have sprites.”
-
-### snes9x-010 — Put the cheapest rejection test first
-Lens: branching-fast-paths · Source: Snes9x
-Principle: If an early-exit condition can be decided from raw inputs, test it before computing values that only the non-exit path needs. Rejected calls then do almost no work.
-Why it is faster: —
-Applies elsewhere: reject fully transparent pixels before blending. Check cache headers before parsing a body. Do an AABB check before a precise collision test.
-Watch out: —
-Seen in Snes9x: `fx_plot_2bit`/`fx_plot_4bit` (Super FX) computed the dithered colour `c` and then returned early if it was transparent. The transparency test now runs first on `COLR`: `if (!(GSU.vPlotOptionReg & 0x01) && !(COLR & 0xf)) return;`. bd9db572 2018-05 “Test for transparency before dithering.”
 
 ### snes9x-011 — Fix a runtime-selectable format at compile time
 Lens: compiler-build · Source: Snes9x · Also: ares
@@ -264,7 +256,7 @@ Principle: Several small fields packed into one machine word can be added or sub
 Why it is faster: —
 Applies elsewhere: RGB565 or RGBA5551 blending on embedded displays, adding packed 8-bit counters in a 64-bit word, software rasterizers on CPUs without SIMD.
 Watch out: —
-Seen in Snes9x: `COLOR_SUB` used three masked compares, one per channel. `COLOR_ADD` is now done on red and blue together plus green separately, with a carry mask: `int rgbsaturate = (((g & (0x20 << GREEN_SHIFT_BITS)) | rbcarry) >> 5) * 0x1f;`. Subtraction uses the same trick with borrow guards. A later commit turned these into `static fn()` members of `struct COLOR_ADD`/`COLOR_SUB` so they can be passed as template policies. 9721f78d 2019-03 “Select brightness function in tile renderer.” · 3aecd16e 2019-03 “Unmacro DRAW_PIXEL Normal1x1.”
+Seen in Snes9x: `COLOR_SUB` used three masked compares, one per channel. `COLOR_ADD` is now done on red and blue together plus green separately, with a carry mask: `int rgbsaturate = (((g & (0x20 << GREEN_SHIFT_BITS)) | rbcarry) >> 5) * 0x1f;`. Subtraction uses the same trick with borrow guards. A later commit turned these into `static fn()` members of `struct COLOR_ADD`/`COLOR_SUB` so they can be passed as template policies. 9721f78d 2019-03 “Select brightness function in tile renderer.” · 3aecd16e 2019-03 “Unmacro DRAW_PIXEL Normal1x1.” • Also seen in Snes9x (snes9x-130): `COLOR_ADD::fn`: `int rb = (C1 & (RED_MASK|BLUE_MASK)) + (C2 & ...); int rbcarry = rb & ((0x20 << RED_SHIFT_BITS) | 0x20); ... int rgbsaturate = (((g & (0x20 << GREEN_SHIFT_BITS)) | rbcarry) >> 5) * 0x1f;`. `COLOR_SUB::fn` pre-sets the guard bits and ANDs with the borrow mask. Before this, the 1.52 code went through the 64 K `GFX.X2` table for addition and had per-channel `if (mC1 > mC2)` for subtraction. current code: gfx.h (COLOR_ADD, COLOR_SUB) 9721f78d
 
 ### snes9x-034 — Pick the specialized routine once, outside the hot loop
 Lens: branching-fast-paths · Source: Snes9x
@@ -361,14 +353,6 @@ Why it is faster: —
 Applies elsewhere: audio synths writing directly into the device ring buffer, log appenders writing into a lock-free ring instead of a temporary string, network decoders filling the application buffer in place.
 Watch out: —
 Seen in Snes9x: The S-DSP wrote into `spc::dsp_buffer` and MSU-1 into `msu::mixing_buffer`. `S9xFinalizeSamples` then `push()`ed both into resamplers, with clear and retry logic. After a consolidated `Resampler` class and a single-sample `push(int16_t l, int16_t r)` were added, `SNES::dsp.spc_dsp.set_output(spc::resampler)` and `S9xMSU1SetOutput(msu::resampler)` send output straight into the resampler, and the extra buffers were deleted. 36406a66 2019-02 “Add a consolidated resampler.” · ac03faca 2019-02 “Add single sample push.” · e938225c 2019-02 “APU: Remove extra buffers.”
-
-### snes9x-046 — Wrap ring indices with a compare-and-subtract, not modulo
-Lens: branching-fast-paths · Source: Snes9x
-Principle: For a ring buffer whose size is not a power of two, `(start + size) % capacity` costs an integer division on every push. Both operands are already below the capacity, so one conditional subtract gives the same answer for a fraction of the cost.
-Why it is faster: —
-Applies elsewhere: UART receive buffers on microcontrollers without hardware divide, audio delay lines, circular log buffers.
-Watch out: —
-Seen in Snes9x: In `apu/resampler.h`, `int end = (start + size) % buffer_size;` became `int end = start + size; if (end > buffer_size) end -= buffer_size;`. The new per-sample `push(l, r)` uses the same form. ac03faca 2019-02 “Add single sample push.”
 
 ### snes9x-047 — Render the final pass directly to the output surface
 Lens: gpu-rendering · Source: Snes9x · Also: Flycast
@@ -722,14 +706,6 @@ Applies elsewhere: libyuv in WebRTC and camera pipelines, sharp/libvips for imag
 Watch out: —
 Seen in Snes9x: The X11 port added the Xvideo I420 format. If configure finds `libyuv.h` (`-DUSE_LIBYUV`), x11.cpp converts each frame with `libyuv::RGB565ToI420(...)`. Otherwise it uses `rgb565ToRgb24` plus `rgb24ToI420`, which use integer coefficients (`(66*r + 129*g + 25*b) >> 8`). bd996da4 2021-11 “Add I420 Xvideo image format support, with both libyuv hardware acceleration and software conversion support.”
 
-### snes9x-091 — Blend packed colour channels with one multiply (SWAR)
-Lens: simd · Source: Snes9x
-Principle: In a packed pixel format, mask the channels apart so that each has headroom bits above it. One integer multiply-add then weights several channels at once, and masking again repacks them. In RGB565, red and blue are interpolated together (`& 0xf81f`) and green separately.
-Why it is faster: —
-Applies elsewhere: alpha blending in software rasterisers on MCUs with RGB565 LCDs, fast cross-fades in 2D engines, SWAR byte arithmetic in parsers.
-Watch out: —
-Seen in Snes9x: The hqx filter (filter/hq2x.cpp) was replaced with an adaptation of FFmpeg's version, changed to RGB565. Its `interp_2px`/`interp_3px` compute `((c1 & 0xf81f) * w1 + (c2 & 0xf81f) * w2) >> s` for red and blue in a single operation. A precomputed 64K-entry `yuvtable` drives `yuv_diff`. 046f348d 2023-03 “Update hqxx filters to adapted version from FFmpeg.”
-
 ### snes9x-092 — Replace a huge unrolled switch with compact rules, then force inlining
 Lens: compiler-build · Source: Snes9x
 Principle: Thousands of lines of generated case code blow out the instruction cache. A short set of mask-and-compare rules is much smaller, and forcing the compiler to inline the small helpers into the main loop recovers specialisation (constants folded per call site) without code bloat.
@@ -994,14 +970,6 @@ Applies elsewhere: image libraries (Skia, pixman) that instantiate blitters per 
 Watch out: —
 Seen in Snes9x: `tileimpl.h` defines blend policies (`NOMATH`, `REGMATH<COLOR_ADD>`, `MATHF1_2`, `MATHS1_2`…), plotters (`Normal1x1`, `Normal2x1`, `Hires`, `Interlace`) and walkers (`DrawTile16`, `DrawClippedTile16`, `DrawMode7BG1`…). `Renderers<TILE, PIXEL>::Functions[9]` holds all blend variants. `S9xSelectTileRenderers()` sets `GFX.DrawTileMath = DT[i]` once. The 1.52 code produced the same matrix by re-including `tile.cpp` under different macros. Instantiations are now split across `tileimpl-*.cpp` files. current code: tileimpl.h, tile.cpp (S9xSelectTileRenderers), tileimpl-n1x1.cpp, tileimpl-n2x1.cpp, tileimpl-h2x1.cpp 867ee9c6 7603ed09
 
-### snes9x-125 — Hoist loop-invariant cases out of the inner loop
-Lens: branching-fast-paths · Source: Snes9x
-Principle: If a condition is fixed for a whole block (orientation, wrap mode), branch on it once and run a separate inner loop for each case. The inner loops become simple enough to unroll and vectorize.
-Why it is faster: —
-Applies elsewhere: image rotation with one loop per angle; a CSV writer with separate loops for quoted and unquoted columns; separate kernels for clamped vs. wrapped texture sampling.
-Watch out: —
-Seen in Snes9x: `DrawTile16::Draw` has four copies of the row loop, for no flip, H-flip, V-flip and both. Each indexes `bp[x]` or `bp[7 - x]` and steps `bp` up or down. `DrawTileNormal` (Mode 7) tests `PPU.Mode7Repeat` once per line and runs either a masked `& 0x3ff` loop or an out-of-bounds-aware loop. current code: tileimpl.h (DrawTile16, DrawClippedTile16, DrawTileNormal)
-
 ### snes9x-126 — Resolve layer priority with a depth buffer
 Lens: algorithms · Source: Snes9x
 Principle: Instead of sorting layers or testing priorities per pixel in a fixed order, give each draw a depth value and keep a per-pixel depth buffer. Layers can be drawn in any convenient order, and each write is one compare.
@@ -1033,14 +1001,6 @@ Why it is faster: —
 Applies elsewhere: a "disabled" UI theme implemented as an alternate palette; muting audio by swapping in a zero gain table; locale-specific collation tables.
 Watch out: —
 Seen in Snes9x: `CachedTile::SelectPalette()` ends with `GFX.ScreenColors = GFX.ClipColors ? BlackColourMap : GFX.RealScreenColors;`. The plotter always does `GFX.ScreenColors[Pix]`. Direct-colour mode likewise selects one of the precomputed `DirectColourMaps[8]`. current code: tileimpl.h (SelectPalette), gfx.cpp (S9xBuildDirectColourMaps)
-
-### snes9x-130 — Saturating per-channel arithmetic in one integer (SWAR)
-Lens: simd · Source: Snes9x
-Principle: Pack colour channels with a spare bit above each, add or subtract them all in one integer operation, then turn each channel's overflow bit into a saturation mask with a shift and multiply. Three branchy clamps become a few ALU ops.
-Why it is faster: —
-Applies elsewhere: RGB565 blending on microcontrollers; packed-byte saturating add without SIMD intrinsics; checksum folding.
-Watch out: —
-Seen in Snes9x: `COLOR_ADD::fn`: `int rb = (C1 & (RED_MASK|BLUE_MASK)) + (C2 & ...); int rbcarry = rb & ((0x20 << RED_SHIFT_BITS) | 0x20); ... int rgbsaturate = (((g & (0x20 << GREEN_SHIFT_BITS)) | rbcarry) >> 5) * 0x1f;`. `COLOR_SUB::fn` pre-sets the guard bits and ANDs with the borrow mask. Before this, the 1.52 code went through the 64 K `GFX.X2` table for addition and had per-channel `if (mC1 > mC2)` for subtraction. current code: gfx.h (COLOR_ADD, COLOR_SUB) 9721f78d
 
 ### snes9x-131 — Whole-value lookup tables for awkward per-channel ops
 Lens: lookup-tables · Source: Snes9x · Also: Flycast
@@ -1218,14 +1178,6 @@ Applies elsewhere: cron-like schedulers that test `tick % interval`; LFOs sharin
 Watch out: —
 Seen in Snes9x: `SPC_DSP::run_counters()` just decrements `m.counter` over `simple_counter_range` (30720). Envelope code calls `read_counter(rate)` = `((unsigned) m.counter + counter_offsets[rate]) % counter_rates[rate]`, with the 32-entry rate and offset tables. current code: apu/bapu/dsp/SPC_DSP.cpp
 
-### snes9x-153 — Order branches by measured frequency
-Lens: branching-fast-paths · Source: Snes9x · Also: H2O
-Principle: Arrange if/else chains so the most frequent case is tested first and falls through, and record the measured frequencies in the code. The common path stays short and well-predicted.
-Why it is faster: —
-Applies elsewhere: HTTP routers checking hot routes first; tokenizers testing letters before rare punctuation; `likely()` annotations in kernels.
-Watch out: —
-Seen in Snes9x: `SPC_DSP::run_envelope` is annotated with frequencies: `if ( v->env_mode == env_release ) // 60%`, `if ( m.t_adsr0 & 0x80 ) // 99% ADSR`, `if ( v->env_mode >= env_decay ) // 99%`, `if ( v->env_mode == env_decay ) // 1%`. current code: apu/bapu/dsp/SPC_DSP.cpp (run_envelope) • Also seen in H2O (h2o-019): ab5eefc377 2014-11-17 Header handling tests host, then content-length, transfer-encoding, expect and upgrade, ordered by how often each is seen. • 59a3998cb9 2018-01-18 `parse_hostport` first matches a dotted-quad IPv4 plus port with `sscanf` and builds `sockaddr_in` directly. It falls back to `getaddrinfo` only if that fails. • 047451fc38 2020-12-01 `quicly_send` tries the 1-RTT epoch before 0-RTT, "as the availability of the two epochs are mutually exclusive". • 4faf073191 2022-10-05 When there is a single cookie header, the proxy adds it directly by reference, with no join and no copy.
-
 ### snes9x-154 — Wraparound ring buffer with split block copies
 Lens: io · Source: Snes9x
 Principle: For a producer/consumer FIFO, copy at most two contiguous runs per operation (up to the end of the array, then from the start) with `memcpy`, instead of moving elements one at a time with a modulo per element.
@@ -1267,12 +1219,12 @@ Watch out: —
 Seen in Snes9x: `S9xBlitPixSmooth2x2` saves `savePixel = *(uint16 *)(srcPtr + lineBytes)`, overwrites it with the last real pixel, and mirrors it into the delta buffer so the look-ahead `nextPixel = *bP++` is always valid. `S9xGraphicsInit` allocates `MAX_SNES_HEIGHT + 64` lines and sets `GFX.Screen = &GFX.ScreenBuffer[GFX.RealPPL * 32]`. The gtk xBRZ path feeds two extra rows above and below. current code: filter/blit.cpp (S9xBlitPixSmooth2x2), gfx.cpp (S9xGraphicsInit), gtk/src/filter_xbrz.cpp
 
 ### snes9x-159 — Blend packed colour channels with masked multiplies
-Lens: simd · Source: Snes9x
+Lens: simd · Source: Snes9x · Also: melonDS
 Principle: In 565 or 555 colour, the non-adjacent channels (R and B) can be weighted together in one multiply after masking out the middle channel, since the gap absorbs the carry. Two multiplies blend all three channels.
 Why it is faster: —
 Applies elsewhere: alpha blending on 16-bit LCD controllers; packed-byte lerp (`(a & 0xff00ff) * w`) in software rasterizers.
 Watch out: —
-Seen in Snes9x: `hq2x.cpp` `interp_2px`: `((((c1 & 0x07e0) >> 5) * w1 + ((c2 & 0x07e0) >> 5) * w2) << (5 - s)) & 0x07e0) | (((c1 & 0xf81f) * w1 + (c2 & 0xf81f) * w2) >> s) & 0xf81f)`. Halving uses `(((C1 & RGB_REMOVE_LOW_BITS_MASK) + (C2 & ...)) >> 1) + (C1 & C2 & RGB_LOW_BITS_MASK)` (`COLOR_ADD::fn1_2`). current code: filter/hq2x.cpp, gfx.h (fn1_2), filter/blit.cpp
+Seen in Snes9x: `hq2x.cpp` `interp_2px`: `((((c1 & 0x07e0) >> 5) * w1 + ((c2 & 0x07e0) >> 5) * w2) << (5 - s)) & 0x07e0) | (((c1 & 0xf81f) * w1 + (c2 & 0xf81f) * w2) >> s) & 0xf81f)`. Halving uses `(((C1 & RGB_REMOVE_LOW_BITS_MASK) + (C2 & ...)) >> 1) + (C1 & C2 & RGB_LOW_BITS_MASK)` (`COLOR_ADD::fn1_2`). current code: filter/hq2x.cpp, gfx.h (fn1_2), filter/blit.cpp • Also seen in Snes9x (snes9x-091): The hqx filter (filter/hq2x.cpp) was replaced with an adaptation of FFmpeg's version, changed to RGB565. Its `interp_2px`/`interp_3px` compute `((c1 & 0xf81f) * w1 + (c2 & 0xf81f) * w2) >> s` for red and blue in a single operation. A precomputed 64K-entry `yuvtable` drives `yuv_diff`. 046f348d 2023-03 “Update hqxx filters to adapted version from FFmpeg.” • Also seen in melonDS (melonds-170): `GPU_ColorOp.h`: `ColorBrightnessUp` works on `rb = val & 0x3F003F` (red and blue together) and computes `rb += (((0x3F003F - rb) * factor + bias*0x010001) >> 4) & 0x3F003F`. Green is handled separately. `ColorBlend4`/`ColorBlend5` multiply masked fields in place without shifting them down. All of these are `static constexpr` and shared by the soft 2D renderer and `GPU_Soft.cpp`'s master brightness. current code: src/GPU_ColorOp.h, src/GPU2D_Soft.cpp, src/GPU_Soft.cpp
 
 ### snes9x-160 — Pack derived values into one word and compare lanes
 Lens: lookup-tables · Source: Snes9x

@@ -1,6 +1,6 @@
-# Before/after examples for netty cards (2 cards)
+# Before/after examples for netty cards (4 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
 
 ## netty-059 — Share immutable instances for markers, empty results and defaults
@@ -42,6 +42,44 @@ for (i=0;i<TOTAL_MODES;i++)
 if (error)
    *error = CELT_BAD_ARG;
 return NULL;
+```
+
+## netty-088 — Compare and hash byte strings a word at a time
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    if a[i] != b[i]: return false
+return true
+```
+After:
+```text
+i = 0
+while i + 8 <= n:
+    if load8(a, i) != load8(b, i): return false   // 8 bytes per compare, early exit
+    i += 8
+compare the remaining bytes
+return true
+```
+
+## netty-103 — Decode variable-length integers branch-free, a word at a time
+
+### Generic form
+Before:
+```text
+loop over bytes: accumulate 7 bits, branch on the continuation bit of each byte
+```
+After:
+```text
+w = load 4 bytes little-endian at p       // needs 4 readable bytes (pad or bytewise tail)
+stop = (not w) and 0x80808080
+if stop == 0: handle 5-byte case
+len = (count_trailing_zeros(stop) + 1) / 8
+w = w and low_bytes_mask(len)
+v = (w and 0x7F) | ((w >> 1) and 0x3F80) | ((w >> 2) and 0x1FC000) | ((w >> 3) and 0xFE00000)
+p += len
+// wins when lengths are unpredictable; branchy unrolled decode wins when one length dominates
 ```
 
 ## netty-104 — Shape loops by hand: fuse passes the compiler will not merge, split loops that defeat it

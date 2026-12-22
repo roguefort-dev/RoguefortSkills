@@ -1,0 +1,78 @@
+{
+  "cmsisdsp-007": {
+    "before": "for i in 0..n:\n    s = 0\n    for k in 0..taps: s += c[k] * x[i+k]\n    y[i] = s",
+    "after": "for i in 0..n step 8:\n    acc[0..8] = 0\n    for k in 0..taps:\n        ck = c[k]                      // loaded once for 8 outputs\n        for j in 0..8: acc[j] += ck * x[i+k+j]\n    y[i..i+8] = acc\nhandle leftover outputs one at a time"
+  },
+  "cmsisdsp-008": {
+    "before": "for i in 0..n:\n    s = 0\n    for k in 0..taps: s += c[k] * x[i+k]\n    y[i] = s",
+    "after": "y[0..n] = 0\nfor k0 in 0..taps step 4:\n    c0, c1, c2, c3 = c[k0..k0+4]      // held in registers for whole block\n    for i in 0..n:\n        y[i] += c0*x[i+k0] + c1*x[i+k0+1] + c2*x[i+k0+2] + c3*x[i+k0+3]\nhandle leftover taps one at a time"
+  },
+  "cmsisdsp-006": {
+    "before": "fir(x, c, taps, y)                    // taps known only at run time\n    for i in 0..n step 8:\n        for k in 0..taps: acc[0..8] += c[k] * x[i+k .. i+k+8]",
+    "after": "fir_fixed<T>(x, c, y)                 // T is a compile-time constant\n    cc[0..T] = c[0..T]                  // coefficients kept in registers\n    for i in 0..n step 8:\n        for k in 0..T (fully unrolled): acc[0..8] += cc[k] * x[i+k .. i+k+8]\ndispatch: if taps <= 8 use fir_fixed<8> (zero-pad c) elif taps <= 32 use fir_fixed<32> else generic"
+  },
+  "opus-058": {
+    "before": "for i in 0..n:\n    y0 = b0*x0 - a1*y1 + b1*x1 - a2*y2 + b2*x2   // y1 enters early, long chain after it\n    shift x and y history",
+    "after": "for i in 0..n:\n    t  = b0*x0 + b1*x1 + b2*x2 - a2*y2          // no dependence on newest output\n    y0 = t - a1*y1                              // newest state: one multiply and one add\n    shift x and y history"
+  },
+  "opus-064": {
+    "before": "for i in 0..n:\n    f = b0*x[i] + b1*x[i-1] + b2*x[i-2]\n    y[i] = f - a1*y[i-1] - a2*y[i-2]          // one output per chain latency",
+    "after": "p = a1*a1 - a2;  q = a1*a2\nfor i in 0..n step 2:\n    f0 = b0*x[i]   + b1*x[i-1] + b2*x[i-2]\n    f1 = b0*x[i+1] + b1*x[i]   + b2*x[i-1]\n    y[i]   = f0 - a1*y[i-1] - a2*y[i-2]\n    y[i+1] = (f1 - a1*f0) + p*y[i-1] + q*y[i-2]  // both from old state, in parallel\nhandle an odd last sample with the plain update"
+  },
+  "snes9x-151": {
+    "before": "if v > 32767: v = 32767\nelif v < -32768: v = -32768\nout = v as int16",
+    "after": "if (v as int16) as int32 != v:           // one compare in the common case\n    v = (v >> 31) xor 0x7FFF               // 0x7FFF or 0x8000 from the sign\nout = v as int16"
+  },
+  "duckstation-301": {
+    "before": "if v > MAX: v = MAX; flag = 1\nelif v < MIN: v = MIN; flag = 1",
+    "after": "c = min(max(v, MIN), MAX)                // conditional moves, no branch\nflag |= (c != v)\nv = c\n// keep the branchy form where saturation is rare and predictable"
+  },
+  "opus-068": {
+    "before": "for i in 0..n:\n    out[i] = clamp(x[i], -32768, 32767) as int16",
+    "after": "for i in 0..n step 8:\n    a = load 4 int32 lanes from x[i];  b = load 4 int32 lanes from x[i+4]\n    store saturating_narrow_to_int16(a, b) to out[i]   // one instruction clamps and packs 8\nclamp leftovers with scalar code"
+  },
+  "cmsisdsp-012": {
+    "before": "best = -1\nfor i in 0..n:\n    a = abs(x[i])\n    if a > best: best = a; idx = i",
+    "after": "best = abs(x[0]); idx = 0; i = 1\nwhile i + 4 <= n:\n    a0..a3 = abs(x[i]), abs(x[i+1]), abs(x[i+2]), abs(x[i+3])\n    if a0 > best: best = a0; idx = i\n    if a1 > best: best = a1; idx = i + 1\n    if a2 > best: best = a2; idx = i + 2\n    if a3 > best: best = a3; idx = i + 3\n    i += 4\nscalar tail"
+  },
+  "opus-031": {
+    "before": "best = SENTINEL\nfor i in 0..n:\n    s = score(i)\n    if s > best: best = s; idx = i",
+    "after": "best = score(0); idx = 0                  // peeled, no sentinel\nfor i in 1..n:\n    s = score(i)\n    if unlikely(s > best): best = s; idx = i  // new best is rare on unsorted data"
+  },
+  "opus-057": {
+    "before": "m = 0\nfor i in 0..n: m = max(m, abs(x[i]))",
+    "after": "hi = MIN_VALUE; lo = MAX_VALUE\nfor i in 0..n:\n    hi = max(hi, x[i])                       // two independent reductions\n    lo = min(lo, x[i])\nm = max(hi, -lo)                             // saturate -lo for the most negative value"
+  },
+  "sqlite-112": {
+    "before": "v = 0; shift = 0\nloop:\n    c = buf[p]; p += 1\n    v |= (c and 0x7F) << shift\n    if c < 0x80: break\n    shift += 7",
+    "after": "c0 = buf[p]\nif c0 < 0x80: p += 1; return c0          // inline one-byte fast path\nc1 = buf[p+1]; v = (c0 and 0x7F) | (c1 and 0x7F) << 7\nif c1 < 0x80: p += 2; return v\nc2 = buf[p+2]; v |= (c2 and 0x7F) << 14\nif c2 < 0x80: p += 3; return v\n... unrolled to the maximum length"
+  },
+  "netty-103": {
+    "before": "loop over bytes: accumulate 7 bits, branch on the continuation bit of each byte",
+    "after": "w = load 4 bytes little-endian at p       // needs 4 readable bytes (pad or bytewise tail)\nstop = (not w) and 0x80808080\nif stop == 0: handle 5-byte case\nlen = (count_trailing_zeros(stop) + 1) / 8\nw = w and low_bytes_mask(len)\nv = (w and 0x7F) | ((w >> 1) and 0x3F80) | ((w >> 2) and 0x1FC000) | ((w >> 3) and 0xFE00000)\np += len\n// wins when lengths are unpredictable; branchy unrolled decode wins when one length dominates"
+  },
+  "sqlite-124": {
+    "before": "k = 0\nrepeat: tmp[k] = '0' + v mod 10; v = v / 10; k += 1 until v == 0\ncopy tmp reversed to out",
+    "after": "p = end of tmp\nwhile v >= 100:\n    r = v mod 100; v = v / 100           // one division per two digits\n    p -= 2; tmp[p..p+2] = PAIRS[2r .. 2r+2]   // \"00\"..\"99\" table\nwrite last one or two digits\ncopy tmp[p..end] to out"
+  },
+  "duckdb-104": {
+    "before": "format digits into a temporary, then copy to the output",
+    "after": "k = digit_count(v)                       // leading-zero count * 1233 >> 12, fix with powers-of-ten table\np = k\nwhile v >= 100:\n    r = v mod 100; v = v / 100\n    p -= 2; out[p..p+2] = PAIRS[2r .. 2r+2]  // written straight into final buffer\nwrite last one or two digits at out[0]\nreturn k"
+  },
+  "netty-088": {
+    "before": "for i in 0..n:\n    if a[i] != b[i]: return false\nreturn true",
+    "after": "i = 0\nwhile i + 8 <= n:\n    if load8(a, i) != load8(b, i): return false   // 8 bytes per compare, early exit\n    i += 8\ncompare the remaining bytes\nreturn true"
+  },
+  "tigerbeetle-078": {
+    "before": "for i in 0..n:\n    if a[i] != b[i]: return false\nreturn true",
+    "after": "acc = 0\nfor i in 0..n step 8:\n    acc |= load8(a, i) xor load8(b, i)       // no branch, vectorises\nfold the remaining bytes into acc\nreturn acc == 0\n// best when inputs are usually equal; early-exit words win when they differ early"
+  },
+  "rocksdb-133": {
+    "before": "for key in queries:\n    sum += table.probe(key)                 // misses served one after another",
+    "after": "for batch in queries, 16 at a time:\n    for key in batch: prefetch(table.slot_address(key))\n    for key in batch: sum += table.probe(key)"
+  },
+  "seastar-082": {
+    "before": "for i in 0..n:\n    sum += table.probe(q[i])",
+    "after": "for i in 0..n:\n    if i + D < n: prefetch(table.slot_address(q[i + D]))   // D tuned, here 8\n    sum += table.probe(q[i])"
+  }
+}

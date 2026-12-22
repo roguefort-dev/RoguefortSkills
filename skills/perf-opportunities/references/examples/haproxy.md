@@ -1,6 +1,6 @@
-# Before/after examples for haproxy cards (5 cards)
+# Before/after examples for haproxy cards (7 cards)
 
-Each `## <card id>` section holds one or more real changes, cut down to the lines that show the technique. They are distilled from the cited commits, not verbatim. Fetch one card's examples with:
+Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
 
 ## haproxy-042 — Pay once at ingest: index, canonicalize and parse a single time
@@ -89,6 +89,111 @@ int *quant_prob_alloc(const CELTMode *m)
 /* per frame, per band */
 for (i=0;i<m->nbEBands;i++)
    ec_laplace_encode_start(enc, qi, prob[2*i], prob[2*i+1]);
+```
+
+## haproxy-088 — Specialise the hot loop for the common input shape
+
+### Opus f512c920 2023-10-20 · `dnn/nnet.c` · `conv2d_3x3_float`
+Signal: A generic convolution with runtime kernel width/height loops nested innermost, while nearly all call sites use one small fixed kernel size.
+Source: https://github.com/xiph/opus/commit/f512c920 (BSD-3-Clause)
+Before:
+```c
+/* generic conv2d_float: kernel loops are runtime-sized */
+for (i=0;i<out_channels;i++) {
+   OPUS_CLEAR(&out[i*hstride], height);
+   for (m=0;m<in_channels;m++)
+      for (t=0;t<ktime;t++)
+         for (h=0;h<kheight;h++)
+            for (j=0;j<height;j++)
+               out[i*hstride + j] += weights[i*in_channels*ktime*kheight + m*ktime*kheight + t*kheight + h]
+                                   * in[t*in_channels*in_stride + m*in_stride + j + h];
+}
+```
+After:
+```c
+void conv2d_3x3_float(float *out, const float *weights, int in_channels, int out_channels, const float *in, int height, int hstride)
+{
+   int kheight, ktime;
+   kheight = ktime = 3;
+   in_stride = height+kheight-1;
+   for (i=0;i<out_channels;i++) {
+      OPUS_CLEAR(&out[i*hstride], height);
+      for (m=0;m<in_channels;m++) {
+         for (j=0;j<height;j++) {
+            out[i*hstride + j] += weights[i*in_channels*ktime*kheight + m*ktime*kheight + 0*kheight + 0]*in[0*in_channels*in_stride + m*in_stride + j + 0]
+                                + weights[i*in_channels*ktime*kheight + m*ktime*kheight + 0*kheight + 1]*in[0*in_channels*in_stride + m*in_stride + j + 1]
+                                /* ... all 9 taps ... */
+                                + weights[i*in_channels*ktime*kheight + m*ktime*kheight + 2*kheight + 2]*in[2*in_channels*in_stride + m*in_stride + j + 2];
+         }
+      }
+   }
+}
+/* dispatch */
+if (conv->kheight == 3 && conv->ktime == 3)
+  conv2d_3x3_float(out, conv->float_weights, conv->in_channels, conv->out_channels, in_buf, height, hstride);
+else
+  conv2d_float(out, conv->float_weights, conv->in_channels, conv->out_channels, conv->ktime, conv->kheight, in_buf, height, hstride);
+```
+
+## haproxy-090 — Use the hardware's single instructions for bit and checksum work
+
+### CMSIS-DSP 9e4b2a93 2020-06-25 · `Source/TransformFunctions/arm_cfft_radix4_q15.c` · `arm_radix4_butterfly_q15`
+Signal: an expression that merges two 32-bit values by masking one with 0xFFFF0000 and the other with 0x0000FFFF and OR-ing them together.
+Source: https://github.com/ARM-software/CMSIS-DSP/commit/9e4b2a93 (Apache-2.0)
+Before:
+```c
+out1 = __SMUAD(C2, R) >> 16U;
+out2 = __SMUSDX(C2, R);
+write_q15x2_ia(&pSi1, (q31_t)((out2) & 0xFFFF0000) | (out1 & 0x0000FFFF));
+/* ... */
+write_q15x2_ia(&pSi2, ((out2) & 0xFFFF0000) | ((out1) & 0x0000FFFF));
+```
+After:
+```c
+out1 = __SMUAD(C2, R) >> 16U;
+out2 = __SMUSDX(C2, R);
+write_q15x2_ia(&pSi1, (q31_t)__PKHBT(out1, out2, 0));
+/* ... */
+write_q15x2_ia(&pSi2, __PKHBT(out1, out2, 0));
+```
+
+### CMSIS-DSP 365d9108 2016-09-14 · `Source/MatrixFunctions/arm_mat_mult_fast_q31.c` · `arm_mat_mult_fast_q31`
+Signal: an inner loop that shifts a 32-bit accumulator into a 64-bit value, adds a 64-bit product, and shifts back down by 32 on every iteration.
+Source: https://github.com/ARM-software/CMSIS-DSP/commit/365d9108 (Apache-2.0)
+Before:
+```c
+while (colCnt > 0u) {
+  inB1 = *pIn2; pIn2 += numColsB;
+  inA1 = pIn1[0];
+  inA2 = pIn1[1];
+  inB2 = *pIn2; pIn2 += numColsB;
+  sum = (q31_t)((((q63_t)sum << 32) + ((q63_t)inA1 * inB1)) >> 32);
+  sum = (q31_t)((((q63_t)sum << 32) + ((q63_t)inA2 * inB2)) >> 32);
+  /* ... two more terms ... */
+  pIn1 += 4u;
+  colCnt--;
+}
+```
+After:
+```c
+/* fallback for cores without the instruction */
+static inline int32_t __SMMLA(int32_t x, int32_t y, int32_t sum)
+{
+  return (sum + (int32_t)(((int64_t)x * y) >> 32));
+}
+
+while (colCnt > 0u) {
+  inA1 = *pInA++;
+  inB1 = pInB[0];
+  inA2 = *pInA2++;
+  inB2 = pInB[1];
+  pInB += numColsB;
+  sum  = __SMMLA(inA1, inB1, sum);
+  sum2 = __SMMLA(inA1, inB2, sum2);
+  sum3 = __SMMLA(inA2, inB1, sum3);
+  sum4 = __SMMLA(inA2, inB2, sum4);
+  colCnt--;
+}
 ```
 
 ## haproxy-093 — Keep values in locals so the compiler can keep them in registers

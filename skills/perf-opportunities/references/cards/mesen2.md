@@ -1,4 +1,4 @@
-# Mesen2 — technique cards (168)
+# Mesen2 — technique cards (159)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
 
@@ -75,12 +75,12 @@ Watch out: —
 Seen in Mesen2: Each SNES BG mode was rendered twice, as `RenderMode1<true>()` and then `RenderMode1<false>()`, once for the main screen and once for the sub screen. Now `RenderTilemap`/`RenderSprites` decode each pixel once and write to both `_mainScreenBuffer` and `_subScreenBuffer`, each with its own window mask (`mainWindowCount`/`subWindowCount`). 667aed6f 2019-07 “PPU: Refactoring and optimizations”
 
 ### mesen2-010 — Unswitch loops: move invariant branches outside
-Lens: branching-fast-paths · Source: Mesen2 · Also: Pebble, Flycast, Opus
+Lens: branching-fast-paths · Source: Mesen2 · Also: Pebble, Flycast, Opus, mGBA, ares, Snes9x
 Principle: If a condition is fixed for the whole loop, write two loops and test the condition once. Each loop body gets smaller and branch-free, and the simple case no longer pays for the complex one's bookkeeping.
 Why it is faster: —
 Applies elsewhere: separate fast paths for contiguous vs strided arrays, distinct loops for grayscale vs RGB images, a separate loop when no filter is active in a query engine.
 Watch out: —
-Seen in Mesen2: `Ppu::ApplyColorMath` tested `if(hiResMode)` per pixel and carried `prevMainPixel`/`prevX` through every iteration. It is now split into a hi-res loop and a plain loop. The plain loop only calls `ApplyColorMathToPixel(_mainScreenBuffer[x], _subScreenBuffer[x], …)`. a15b22a0 2020-07 “PPU: Fixed color math logic for high res mode … + Minor refactoring for performance” • Also seen in Pebble (pebble-101): 4419cc6fcc 2021-02-01 The compaction loop skips `pacer.maybeThrottle` (dynamic dispatch) when the pacer is `nilPacer`. • 91c52f6052 2021-06-04 The `pacer != nilPacer` interface comparison itself took 7.4% of CPU on a busy node, so it was hoisted into an `isNilPacer` boolean computed before the loop. • Also seen in Flycast (flycast-069): In `ReadRTTBuffer` (`core/rend/gles/gltex.cpp`), the per-pixel `switch(fb_packmode)` inside `for (c < w)` became a switch outside four separate inner loops, one each for 0555 KRGB, 565, 4444 and 1555. 846d02d9d 2018-06 “Optimize RTT to VRAM.” • Also seen in Opus (opus-028): 44c63350 2008-03-25 In `alg_quant` in `libcelt/vq.c` the `if (pulsesLeft>1)` test moved outside the `for (j...)` loop, scores go to a `scores[]` array, and the best is picked with new `find_max32` in `libcelt/mathops.h`; commit says "remove unnecessary copying and some conditional branches", no measurement given. • 4be7fe79 2012-10-23 In `deemphasis` in `celt/celt.c`, the `count==downsample` branch moved to a separate down-sampling loop over `scratch`, and a `coef[1] == 0` shortcut loop does only one multiply per sample. Commit message: "should speed up deemphasis() quite a bit"; no measurement given.
+Seen in Mesen2: `Ppu::ApplyColorMath` tested `if(hiResMode)` per pixel and carried `prevMainPixel`/`prevX` through every iteration. It is now split into a hi-res loop and a plain loop. The plain loop only calls `ApplyColorMathToPixel(_mainScreenBuffer[x], _subScreenBuffer[x], …)`. a15b22a0 2020-07 “PPU: Fixed color math logic for high res mode … + Minor refactoring for performance” • Also seen in Pebble (pebble-101): 4419cc6fcc 2021-02-01 The compaction loop skips `pacer.maybeThrottle` (dynamic dispatch) when the pacer is `nilPacer`. • 91c52f6052 2021-06-04 The `pacer != nilPacer` interface comparison itself took 7.4% of CPU on a busy node, so it was hoisted into an `isNilPacer` boolean computed before the loop. • Also seen in Flycast (flycast-069): In `ReadRTTBuffer` (`core/rend/gles/gltex.cpp`), the per-pixel `switch(fb_packmode)` inside `for (c < w)` became a switch outside four separate inner loops, one each for 0555 KRGB, 565, 4444 and 1555. 846d02d9d 2018-06 “Optimize RTT to VRAM.” • Also seen in Opus (opus-028): 44c63350 2008-03-25 In `alg_quant` in `libcelt/vq.c` the `if (pulsesLeft>1)` test moved outside the `for (j...)` loop, scores go to a `scores[]` array, and the best is picked with new `find_max32` in `libcelt/mathops.h`; commit says "remove unnecessary copying and some conditional branches", no measurement given. • 4be7fe79 2012-10-23 In `deemphasis` in `celt/celt.c`, the `count==downsample` branch moved to a separate down-sampling loop over `scratch`, and a `coef[1] == 0` shortcut loop does only one multiply per sample. Commit message: "should speed up deemphasis() quite a bit"; no measurement given. • Also seen in mGBA (mgba-042): The Mode 2 background renderer used to test objwin, blend mode, overflow and mosaic on every pixel. `MODE_2_LOOP(MOSAIC, COORD, BLEND, OBJWIN)` now expands one loop per combination, and the choice is made once per scanline. This is unchanged in HEAD `software-bg.c`. 320033e72 2015-09 “GBA Video: Mode 2 optimizations” · 642ed65ee 2015-10 “GBA Video: Minor mode 2 optimization” • Also seen in ares (ares-062): In the Mega Drive VDP, `tick()`, `DAC::pixel()` and `output()` became `template<bool h40, bool draw>`. `mainH32` calls `dac.pixels ? blocks<false,true>() : blocks<false,false>()`, which moved 32X Doom to 80–90 fps on the author's machine. The RSP vector ops became `template<u8 e>`, and the recompiler's `callvu(name)` switches over `E` to call `name<0x0>…name<0xf>` instead of passing `e` in a register. b442ef462 2022-12 “md: use templating to reduce if statements in tight inner loops” · 5e2a8f08b 2021-12 “n64: templatize rsp vpu” • Also seen in Snes9x (snes9x-125): `DrawTile16::Draw` has four copies of the row loop, for no flip, H-flip, V-flip and both. Each indexes `bp[x]` or `bp[7 - x]` and steps `bp` up or down. `DrawTileNormal` (Mode 7) tests `PPU.Mode7Repeat` once per line and runs either a masked `& 0x3ff` loop or an out-of-bounds-aware loop. current code: tileimpl.h (DrawTile16, DrawClippedTile16, DrawTileNormal) • Also seen in mGBA (mgba-015): One `_composite` was split into four inline variants (Blend/NoBlend × Objwin/NoObjwin), selected through `COMPOSITE_16_##BLEND` macros. Duplicated NORMAL/VARIANT macros were replaced by a palette pointer. The mosaic slow path runs only when `mosaic.bgH` is set, and blend flags are cleared when the blend weights are identity. cff77a3a8 2013-10 “Remove extraneous macros by adding a palette variable”; 408d39a29 2014-01 “Move mode 0 into macro-land so that much of the logic can be inlined”; b762ce41a 2014-07 “Only take slow mosaic path when mosiac is actually in play”; 4ecdcf25f 2014-10 “Disable blending in backgrounds when unnecessary”
 
 ### mesen2-011 — Strength-reduce affine math to running accumulators
 Lens: algorithms · Source: Mesen2
@@ -169,14 +169,6 @@ Why it is faster: —
 Applies elsewhere: `assert()`/`debug_assert!`, bounds checks enabled only in debug STL builds, `#ifdef DEBUG` parameter validation in embedded drivers.
 Watch out: —
 Seen in Mesen2: `Disassembler::GetSource` threw `runtime_error` when `_sources[type].Data == nullptr`. The check is now inside `#if _DEBUG`, so the per-instruction trace and disassembly path just returns `_sources[(int)type]`. 32bf942a 2021-04 “Trace logging work / optimization”
-
-### mesen2-022 — Guard expensive hooks with an inline flag check
-Lens: branching-fast-paths · Source: Mesen2
-Principle: Split an instrumentation hook into a tiny inline wrapper that tests one boolean, and an out-of-line body that does the real work. When the feature is unused, as it is most of the time, each call costs one predictable branch.
-Why it is faster: —
-Applies elsewhere: `if (log.isDebugEnabled())` guards, static-key tracepoints in Linux, feature-flag checks before building expensive telemetry payloads.
-Watch out: —
-Seen in Mesen2: `BreakpointManager` became per-CPU, with `__forceinline CheckBreakpoint()` returning `-1` when `!_hasBreakpoint` and only otherwise calling `InternalCheckBreakpoint()`. Cheat lookups use a similar guard, `_hasCheats && _bankHasCheats[addr >> 16]`, before anything else. 7ae6605e 2019-10 “Debugger: Performance improvements + refactoring …” · 6e70ab88 2019-12 “Cheats: Fixed performance issue with WRAM cheats”
 
 ### mesen2-023 — Compute derived data only when someone consumes it
 Lens: laziness · Source: Mesen2
@@ -353,14 +345,6 @@ Why it is faster: —
 Applies elsewhere: image codecs with one decode loop per pixel format, database scan kernels specialized for "has nulls / no nulls", a shader permutation per material feature set.
 Watch out: —
 Seen in Mesen2: `PceVdc::DrawScanline` checked sprite state on every pixel. It now dispatches once to `InternalDrawScanline<hasSprites, hasSprite0>`, and lines with no sprites run a loop that has no sprite code at all. The PPU viewers' `GetTileView` used to call `GetTilePixelColor(..., format)` and `GetRgbPixelColor(format, ...)` per pixel, each containing a `switch(format)`. It now switches once into `InternalGetTileView<TileFormat>`, and the commit reports 30–75% faster viewer code in the core. Frame skipping added a third parameter, `skipRender`, to the same scanline template. 6d254cd4 2022-08 “PCE: Optimize DrawScanline using template” · a61e559c 2022-08 “Debugger: Performance improvements for ppu viewers (30-75% faster in core)” · 45287639 2022-09 “PCE: Added support for frame skipping...”
-
-### mesen2-045 — Rebind a function pointer when configuration changes
-Lens: branching-fast-paths · Source: Mesen2 · Also: Flycast
-Principle: When a per-tick function branches on configuration that rarely changes (hardware variant, speed mode, attached peripherals), compile one specialized version per combination. Store a pointer to the right one and update it only when the configuration changes. The hot path then makes one indirect call and evaluates none of the configuration branches.
-Why it is faster: —
-Applies elsewhere: picking a SIMD kernel once at startup from CPUID, swapping a logger's write function when the log level changes, a storage engine that installs a different page handler after compression is turned on.
-Watch out: —
-Seen in Mesen2: `PceMemoryManager::Exec` used to test `FastCpuSpeed`, `_cdrom` and SuperGrafx on every master-clock step. `UpdateExecCallback()` now chooses one of four `ExecTemplate<hasCdRom, isSuperGrafx>` instances and stores it in `_exec`. In slow-CPU mode it stores `ExecSlow` instead, which calls the chosen fast variant three times. The callback is rebuilt on power-on and whenever the speed register changes. f05260ad 2022-08 “PCE: Optimize Exec() logic with templates/logic to avoid calls when not needed, etc.” • Also seen in Flycast (flycast-110): `ReadMem8/16/32/64` and `WriteMem*` became function pointers. Writing `MMUCR.AT` calls `mmu_set_state()`, which points them at either the translating or the direct implementations. 73d50486d 2019-03 “mmu: dynamic switching with read/write mem function pointers” • Also seen in Flycast (flycast-188): Store-queue writes used to test `CCN_MMUCR.AT` on every `pref` to choose `do_sqw_mmu` or `do_sqw_nommu`. Now `Sh4Context` holds `SQWriteFunc *doSqWrite`, and the canonical op becomes `if ((r1 >> 26) == 0x38) ctx->doSqWrite(r1, ctx);`. A new `CPT_sh4ctx` parameter type lets canonical implementations receive the context. 7c1c5817d 2024-11 “sh4: move sqWrite func into sh4 context. Simplify usage” • Also seen in Flycast (flycast-220): `ChannelEx` has `STREAM_STEP_LUT[5][2][2]`, `AEG_STEP_LUT[4]` and `FEG_STEP_LUT[4]`. Register writes set `StepStream = STREAM_STEP_LUT[fmt][ccd->LPCTL][ccd->LPSLNK];` and envelope transitions set `StepAEG = AEG_STEP_LUT[newstate];`. Entries are filled with instantiations such as `&ChannelEx::StreamStep<ADPCM, false, true>`. Volume and attenuation use fixed-point `volume_lut[16]` and `tl_lut[]` with `FPMul`. The step tables are inherited from the 2013 import (1c16baeb0). current code: core/hw/aica/sgc_if.cpp
 
 ### mesen2-046 — Skip idle subsystems with a "needs work" flag
 Lens: laziness · Source: Mesen2
@@ -690,14 +674,6 @@ Applies elsewhere: bounded breadcrumb buffers in crash reporters, depth limits i
 Watch out: —
 Seen in Mesen2: When code jumps into functions without matching JSR/RTS, `Profiler` now calls `pop_front()` on `_functionStack`, `_cycleCountStack` and `_stackFlags` once they exceed 100 entries. 80ec8ce6 2022-04 “Fixed draw order in sprite viewer, reduced perf issue in debug builds”
 
-### mesen2-087 — Move rare states out of the hot dispatch into a non-inlined function
-Lens: branching-fast-paths · Source: Mesen2
-Principle: When a function runs millions of times a second and almost always takes one path, put that path first in a single `if` and move every rare case into a separate function marked never-inline. The hot function stays small enough to inline and keeps its registers. The cold code no longer fills the instruction cache or confuses the inliner's size budget.
-Why it is faster: —
-Applies elsewhere: request handlers that split error and retry handling into `[[gnu::cold]]` helpers; parsers that keep the fast ASCII path inline and push escape handling out of line; game loops that move pause and menu logic out of the per-frame update.
-Watch out: —
-Seen in Mesen2: `SnesCpu::Exec` used a three-way `switch(_state.StopState)` with the STP and WAI handling inline. It became `if(StopState == Running) { ProcessInstruction(); RunOp(); } else { ProcessHaltedState(); }`, with `__noinline void ProcessHaltedState()`. The SA-1 CPU got the same split, plus a `__forceinline CheckForInterrupts()`. In the debugger, `Debugger::ProcessInstruction` now tests `IsStepBack()` inline and calls a `__noinline ProcessStepBack()` only when step-back is active. The PCE VDC's rare vertical-mode transition also went into a `__noinline SetVertMode`. 00133c46 2022-09 “SNES: Minor performance improvement” · 2a930149 2022-09 “Minor tweaks to debugger code for performance…” · 203f1112 2023-02 “SNES: Fixed CPU bug where calling WAI just before NMI…” · 5f89c254 2023-09 “PCE: Improved start timing for the SATB DMA transfer…”
-
 ### mesen2-088 — Check that your inlining macros mean what you think on every compiler
 Lens: compiler-build · Source: Mesen2
 Principle: Portability shims that `#define` a compiler keyword can silently replace a strong hint with a weak one on a compiler that already understood the original. When `__forceinline` was redefined as plain `inline` on MSVC, every hot helper became optional to inline, and the release build slowed down with no error or warning. Guard each such shim with the compiler it is meant for.
@@ -801,14 +777,6 @@ Why it is faster: —
 Applies elsewhere: log parsers that use `string_view` over an mmapped file; CSV readers that reuse a row buffer; config loaders that put the common keys first in a tag switch.
 Watch out: —
 Seen in Mesen2: `HdPackLoader::LoadPack` did `for(string lineContent : StringUtilities::Split(string(data...), '\n'))`. It now runs a manual `while(pos < len)` loop that looks for `'\n'` and fills a reused `lineContent`. The `if/else` chain was reordered so `<tile>`, by far the most common tag, is tested first, followed by `<background>`, `<condition>` and `<img>`. e92685c5 2023-03 “NES: HD packs load optimizations”
-
-### mesen2-101 — Use a virtual type tag and a switch instead of a dynamic_cast chain
-Lens: branching-fast-paths · Source: Mesen2
-Principle: `dynamic_cast` walks RTTI and may compare type-name strings, and a chain of them runs that walk once per candidate type. Give the base class a virtual `GetType()` that returns an enum, `switch` on it, and use `static_cast` inside each case.
-Why it is faster: —
-Applies elsewhere: AST visitors keyed on a node-kind enum (as in LLVM's `isa<>`/`dyn_cast<>`); UI event handling that switches on an event-type field; message buses that switch on a discriminator.
-Watch out: —
-Seen in Mesen2: `HdPackCondition` gained `virtual HdPackConditionType GetConditionType() = 0`, overridden by all eleven condition structs. `ProcessTileTag` and `ProcessConditionTag` replaced their `dynamic_cast<HdPackSpriteNearbyCondition*>` and `dynamic_cast<HdPackBaseTileCondition*>` chains with a `switch(condition->GetConditionType())` and C-style casts. e92685c5 2023-03 “NES: HD packs load optimizations”
 
 ### mesen2-102 — Use the OS's native text-conversion API instead of a generic locale facet
 Lens: platform · Source: Mesen2 · Also: libuv
@@ -930,14 +898,6 @@ Applies elsewhere: building SQLite with `SQLITE_OMIT_*`; trimming codec builds t
 Watch out: —
 Seen in Mesen2: emu2413 emulates the YM2413's 9 FM channels plus rhythm. The VRC7 has 6 channels. `#define VRC7AUDIO` in `emu2413.cpp` skips `update_short_noise`, the CH7–9 rhythm block and `update_noise`, cuts `mix_output` to `for(i = 0; i < 6; i++)`, and drops register cases `0x16–0x18`/`0x26–0x28`/`0x36–0x38`. Save states serialize 12 slots instead of 18. 5a37dd42 2022-10 “NES: VRC7 audio - Disable processing/output of extra channels that only exist in the YM2413”
 
-### mesen2-117 — Test the cheapest, most selective condition first
-Lens: branching-fast-paths · Source: Mesen2
-Principle: In a per-access hook, check an inexpensive flag or an emptiness test before a hash lookup or classification function. When the feature is off or the set is empty, the hook costs a single predictable branch.
-Why it is faster: —
-Applies elsewhere: `if (listeners.length)` before building an event object; `if (logger.isDebugEnabled())` before formatting; `if (!cache.empty())` before a lookup.
-Watch out: —
-Seen in Mesen2: `FrozenAddressManager::IsFrozenAddress`, which runs on every debugger memory write, returns `_frozenAddresses.size() > 0 && _frozenAddresses.find(addr) != end()`. `MemoryAccessCounter::ProcessMemoryRead` checks `_enableBreakOnUninitRead && counts.WriteStamp == 0` before calling `DebugUtilities::IsVolatileRam`. Before this change, each CPU debugger computed the uninit result first and tested its own flag afterwards. 1df7d9ae 2022-09 “Debugger: Added freeze address option in memory viewer” · 44233413 2023-04 “Debugger: Prevent load state/reset counters from triggering uninit ram read break on all reads”
-
 ### mesen2-118 — Filter rules when they are installed, not when they are checked
 Lens: laziness · Source: Mesen2
 Principle: If a rule property decides which events it applies to, use that property when building the per-event lookup lists. The hot path then iterates only rules that can match and never re-tests the property.
@@ -994,14 +954,6 @@ Applies elsewhere: getters and bounds checks in a C++ container library, small m
 Watch out: —
 Seen in Mesen2: The NES `BaseMapper::InternalReadVram` moved from BaseMapper.cpp into BaseMapper.h as `__forceinline`. The GBA `GbaCpu::CheckConditions`, a 16-case switch on ARM condition codes that runs for every ARM instruction, moved from GbaCpu.Arm.cpp into GbaCpu.h as `__forceinline` as well. 4c1579d8 2024-09 “NES: Small performance improvements”; 87ee4da5 2025-05 “GBA: Minor performance optimizations”
 
-### mesen2-125 — Check a pending flag before calling a per-tick subsystem
-Lens: branching-fast-paths · Source: Mesen2
-Principle: When a subsystem is idle almost all the time, don't call into it every tick only for it to return immediately. Expose an inline "has work" flag and test it at the call site. The common case becomes one load and a well-predicted branch.
-Why it is faster: —
-Applies elsewhere: a game loop that checks `queue.empty()` before calling the event dispatcher, a network poller that skips TLS processing when no bytes are buffered.
-Watch out: —
-Seen in Mesen2: `SnesCpu::ProcessCpuCycle` used to call `_dmaController->ProcessPendingTransfers()` unconditionally. It now checks `HasPendingTransfer()` first, which just returns `_needToProcess`. The NES got the same treatment for controller writes: `if(_controlManager->HasPendingWrites()) _controlManager->ProcessWrites();`. 30d28c83 2024-12 “SNES: Performance improvements”; 6a16f729 2024-09 “NES: Improve CPU OUT pins emulation”
-
 ### mesen2-126 — Reselect a specialized function pointer when the mode changes
 Lens: compiler-build · Source: Mesen2
 Principle: If a hot operation takes a parameter that changes rarely, such as a speed setting, generate one unrolled version per value. Store a pointer to the right version, and repoint it only when the setting changes. Each call then does a fixed amount of work with no loop counter and no arithmetic on the parameter.
@@ -1018,22 +970,6 @@ Applies elsewhere: keep a bytecode interpreter's dispatch loop in the same file 
 Watch out: —
 Seen in Mesen2: `Spc::Run()` and `Spc::ProcessCycle()` moved from Spc.cpp into Spc.Instructions.cpp, which defines `Exec()`. `ProcessCycle`, `Exec` and `IncCycleCount` are now declared `__forceinline`, so `while(_state.Cycle < targetCycle) ProcessCycle();` inlines down to the opcode step. 30d28c83 2024-12 “SNES: Performance improvements”
 
-### mesen2-128 — Move the early-exit test out of the callee and into an inline predicate
-Lens: branching-fast-paths · Source: Mesen2
-Principle: A function that starts with "if there is nothing to do, return" still costs a call every time. Split that test into a force-inline predicate and check it at the call site. In the common no-op case the call disappears entirely.
-Why it is faster: —
-Applies elsewhere: `if(log.enabled(level)) log.write(...)`, and `if(dirty) flush()` in caches and render-state managers.
-Watch out: —
-Seen in Mesen2: `GbaRomPrefetch::Exec` began with `if(_state.ReadAddr == 0 || IsFull() || ...) return;`. That test became `__forceinline bool NeedExec(bool prefetchEnabled)`, and every caller in the memory manager now writes `if(_prefetch->NeedExec(...)) _prefetch->Exec(...)`. A later commit wrapped this in a `RunPrefetch()` helper. 87ee4da5 2025-05 “GBA: Minor performance optimizations”; aec12b17 2025-06 “GBA: Performance fixes”
-
-### mesen2-129 — Skip a transform when it would leave the input unchanged
-Lens: branching-fast-paths · Source: Mesen2
-Principle: If a correction step does nothing in the common case, test for that case first with a cheap check, such as an alignment mask, and skip the call.
-Why it is faster: —
-Applies elsewhere: skip the byte swap when the data is already in host order, skip re-encoding when a string is already ASCII, and skip the unaligned-load path when a pointer is already aligned.
-Watch out: —
-Seen in Mesen2: GBA 16- and 32-bit reads always called `RotateValue`. The rotation only matters for misaligned addresses, so the check became `if(!(mode & GbaAccessMode::NoRotate) && (addr & 0x03))`, and `addr & 0x01` for halfwords. 87ee4da5 2025-05 “GBA: Minor performance optimizations”
-
 ### mesen2-130 — Embed a small lookup table by value in an inline-able helper
 Lens: memory-layout · Source: Mesen2
 Principle: If a lookup table sits behind a heap pointer and its getter is out of line, every lookup costs a call plus a pointer chase. Put the table in a small struct held by value, define the getter in a header, and the lookup becomes one indexed load from a known offset.
@@ -1041,14 +977,6 @@ Why it is faster: —
 Applies elsewhere: a CRC table as a `static const` array next to an inline update function, and a fixed-size routing table stored inside the router object instead of allocated separately.
 Watch out: —
 Seen in Mesen2: `_waitStatesLut = new uint8_t[0x400]` and the out-of-line `GetWaitStates`/`GetPrefetchWaitStates` moved into a new header-only `GbaWaitStates` class, which the memory manager holds by value. The ROM prefetcher now holds a `GbaWaitStates*` rather than a pointer to the whole memory manager, which also untangled the header dependencies so the lookup can inline. aec12b17 2025-06 “GBA: Performance fixes”
-
-### mesen2-131 — Split hot code into an inlined fast path and an out-of-line slow path
-Lens: branching-fast-paths · Source: Mesen2
-Principle: Force-inline the short, common path. Move the rare, bulky path into a separate function marked noinline. Callers stay small and keep their code in the instruction cache, and the rare case still costs only one call.
-Why it is faster: —
-Applies elsewhere: a small-string-optimized append that calls a `grow()` function out of line, an allocator fast path that falls back to `refill()`, and the `[[unlikely]]` error-handling block in a parser.
-Watch out: —
-Seen in Mesen2: `GbaMemoryManager::ProcessIdleCycle` became a `__forceinline` function in the header. The rare branch, where idle cycles run in parallel with DMA, was moved out into `ProcessParallelIdleCycle()`. NES controller writes follow the same pattern: `__forceinline bool HasPendingWrites()` is paired with `__noinline void ProcessWrites()`. aec12b17 2025-06 “GBA: Performance fixes”; 6a16f729 2024-09 “NES: Improve CPU OUT pins emulation”
 
 ### mesen2-132 — Build immutable dispatch tables once per process
 Lens: allocation · Source: Mesen2
@@ -1200,7 +1128,7 @@ Principle: Put tracing and debug hooks in force-inline wrappers that test a sing
 Why it is faster: —
 Applies elsewhere: `if(unlikely(tracepoint_enabled))` in kernels, OpenTelemetry no-op tracers, and compile-time-typed profiler macros.
 Watch out: —
-Seen in Mesen2: `Emulator` wraps every hook as `template<CpuType type, ...> __forceinline void ProcessMemoryRead(...) { if(_debugger) _debugger->ProcessMemoryRead<type, accessWidth, flags>(...); }`. Inside the debugger, a `switch(type)` on the template parameter resolves at compile time to the right console debugger. `_debugger` is a `safe_ptr`, which keeps a raw `_ptr` for the check and a locked `shared_ptr` for lifetime. Cheats use the same pattern with `HasCheats<CpuType>()`. current code: Core/Shared/Emulator.h, Core/Debugger/Debugger.cpp, Utilities/safe_ptr.h
+Seen in Mesen2: `Emulator` wraps every hook as `template<CpuType type, ...> __forceinline void ProcessMemoryRead(...) { if(_debugger) _debugger->ProcessMemoryRead<type, accessWidth, flags>(...); }`. Inside the debugger, a `switch(type)` on the template parameter resolves at compile time to the right console debugger. `_debugger` is a `safe_ptr`, which keeps a raw `_ptr` for the check and a locked `shared_ptr` for lifetime. Cheats use the same pattern with `HasCheats<CpuType>()`. current code: Core/Shared/Emulator.h, Core/Debugger/Debugger.cpp, Utilities/safe_ptr.h • Also seen in Mesen2 (mesen2-022): `BreakpointManager` became per-CPU, with `__forceinline CheckBreakpoint()` returning `-1` when `!_hasBreakpoint` and only otherwise calling `InternalCheckBreakpoint()`. Cheat lookups use a similar guard, `_hasCheats && _bankHasCheats[addr >> 16]`, before anything else. 7ae6605e 2019-10 “Debugger: Performance improvements + refactoring …” · 6e70ab88 2019-12 “Cheats: Fixed performance issue with WRAM cheats”
 
 ### mesen2-151 — Index a table of template specializations by state bits
 Lens: compiler-build · Source: Mesen2

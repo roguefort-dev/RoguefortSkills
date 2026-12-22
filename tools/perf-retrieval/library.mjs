@@ -38,7 +38,8 @@ export const LENSES = [
   ['jit-interpreters', 'Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches.'],
   ['gpu-rendering', 'Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.'],
   ['query-planning', 'Cost-based choice of execution strategy, predicate handling, plan rewrites.'],
-  ['compression', 'Lightweight encodings, per-block codec choice, operating on encoded data.'],
+  ['compression', 'Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.'],
+  ['signal-processing', 'Transforms, filters, resampling and other numeric kernels over samples and pixels.'],
   ['batch-processing', 'Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values.'],
   ['platform', 'OS- and hardware-specific features, per-platform paths, power and mobile constraints.'],
   ['observability', 'Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.'],
@@ -124,6 +125,7 @@ function render(projects) {
 
   for (const [lens, covers] of LENSES) {
     const cards = all.filter((c) => c.lens === lens);
+    if (!cards.length) continue; // a lens with no cards yet gets no index file
     const lines = cards.map((c) => `- ${c.id} | ${c.title} | ${indexPrinciple(c.principle)}${c.also.length ? ` (also: ${c.also.join(', ')})` : ''}`);
     out.set(join('index', `${lens}.md`),
       `# Lens: ${lens} (${cards.length} techniques)\n\n${covers}\n\nFormat: \`id | title | principle (first sentence)\`. The id prefix names the cards file: \`../cards/<prefix>.md\`.\n\n${lines.join('\n')}\n`);
@@ -135,7 +137,7 @@ function render(projects) {
     `${all.length} distinct optimization techniques mined from the commit histories of ${projects.length} performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (${folded} cross-project duplicates folded).`, '',
     '## Lenses (index/<lens>.md)', '',
     '| Lens | Techniques | Covers |', '|---|---|---|',
-    ...LENSES.map(([lens, covers]) => `| ${lens} | ${all.filter((c) => c.lens === lens).length} | ${covers} |`), '',
+    ...LENSES.filter(([lens]) => all.some((c) => c.lens === lens)).map(([lens, covers]) => `| ${lens} | ${all.filter((c) => c.lens === lens).length} | ${covers} |`), '',
     '## Sources (cards/<prefix>.md)', '',
     '| Project | Id prefix | Techniques |', '|---|---|---|',
     ...byName.map((p) => `| ${p.project} | ${p.prefix} | ${p.cards.length} |`), '',
