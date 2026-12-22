@@ -1,15 +1,15 @@
-# Lens: caching (278 techniques)
+# Lens: caching (280 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-028 | Interpolate an expensive clock from a cheap counter | Sample the system clock every couple of seconds together with the cycle counter.
+- abseil-028 | Interpolate an expensive clock from a cheap counter | Sample the system clock every couple of seconds together with the cycle counter. (also: Valkey)
 - abseil-029 | Cache a configuration decision at each call site and push updates | For checks such as "is verbose logging on for this file", keep an atomic integer next to the check.
 - abseil-030 | Do not invalidate a cache for a key that cannot exist | A lookup that misses often refreshes its source in case it is stale.
 - aeron-064 | Copy invariant values and OS query results into the hot object | If a value never changes after setup (a configuration limit, an initial id, a socket option, an environment variable), read it once and store it in a final field of the object that uses it on the hot path. (also: PCSX2, NATS, Faiss)
 - aeron-065 | Let a single writer keep derived state locally and update it incrementally | When one thread is the only mutator of a structure, it can keep its own copies of derived values (current partition, term base position, offset) and update them by known deltas on rare events, instead of… (also: crossbeam)
-- aeron-066 | Check against a local snapshot of another thread's value, and refresh it only when exhausted | Instead of reading a counter another core writes on every check, keep a local copy (the last limit seen, the last status message sent) and validate against it. (also: Folly)
+- aeron-066 | Check against a local snapshot of another thread's value, and refresh it only when exhausted | Instead of reading a counter another core writes on every check, keep a local copy (the last limit seen, the last status message sent) and validate against it. (also: Folly, Valkey)
 - aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt, LuaJIT)
 - brotli-032 | Use the previous block's model for the next block instead of building one first | When neighbouring blocks have similar statistics, process a block with the model derived from the block before it while collecting counts for the next.
 - brotli-033 | Cache the result of accessors that return a fresh copy on each call | Some language features look like field reads but clone an array every time, such as listing the values of an enum.
@@ -141,7 +141,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-075 | Memoize per-type metadata and capabilities | Results that depend only on a class (reflection lookups, annotation checks, which callbacks a handler overrides, name-to-class resolution) should be computed once per class and cached, then consulted as cheap… (also: Mesen2, Pebble)
 - netty-077 | Keep one instance per thread of expensive, non-thread-safe objects | Objects that are costly to create and unsafe to share (MACs, message digests, encoders, date formats) should be created once per long-lived thread and reused, not created per call or guarded by a lock. (also: Aeron)
 - netty-078 | Cache results of expensive deterministic operations, including failures and in-flight work | When the same input always yields the same expensive result (a compressed certificate, a converted cipher name, a platform probe), cache it.
-- nginx-068 | Read the clock once per tick and keep preformatted time strings | Values that change slowly but are read constantly (the time, its formatted strings, the timezone offset) should be computed once per event-loop iteration or timer tick. (also: H2O, curl, uWebSockets)
+- nginx-068 | Read the clock once per tick and keep preformatted time strings | Values that change slowly but are read constantly (the time, its formatted strings, the timezone offset) should be computed once per event-loop iteration or timer tick. (also: H2O, curl, uWebSockets, Valkey)
 - nginx-069 | Compile configuration into flat executable arrays at startup | Turn declarative configuration (module pipelines, rewrite scripts, log formats, parameter templates) into flat arrays of function pointers with pre-resolved operands, once at load time.
 - nginx-070 | Memoize derived values on the request object, with an explicit opt-out for volatile ones | Resolve names to integer slots at config time. (also: Envoy, Kafka, curl)
 - nginx-071 | Share a cache index across worker processes in shared memory, and serialize outside the lock | Keep cache metadata (keys, validity, size, use counts) in a shared-memory slab zone so every worker sees every hit. (also: HAProxy, curl)
@@ -257,6 +257,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-074 | Design keys so indexes are small and queries are range scans | Cluster the main table on a monotonic key (append-friendly), with a compact id→key index for random lookups.
 - tigerbeetle-075 | Precompute at write time what reads would recompute, for the readers who opt in | Materialize derived results (balance snapshots, expiry deadlines) when the causing write happens, keyed so reads become a range scan.
 - tokio-052 | Resolve bindings once at construction, not on every use | If an object will always be created inside the context it depends on (a runtime, a driver, a connection), look up and store that dependency in the constructor. (also: EnTT)
+- valkey-036 | Ask the object you already hold before you ask a second index | When a fact is stored both in the object and in a side index, read it from the object.
+- valkey-038 | Keep the finished reply bytes and drop them when the source changes | For a request whose answer is long, expensive to build and rarely changes, store the encoded reply.
 - varnish-074 | Evict only when allocation fails, inside the allocator, under a per-operation budget | Try the allocation first. If it fails, evict one victim and retry, inside the storage allocator so each backend uses its own LRU. Count evictions against a total budget per logical operation, and only…
 - varnish-075 | Cache the decision not to cache | When a key turns out to be uncacheable, store a cheap marker for it.
 - varnish-076 | Briefly cache failures so a queue of waiters drains at once | When the single fetch for a coalesced key fails, cache the error for about a second, with grace, so every queued waiter gets it immediately.

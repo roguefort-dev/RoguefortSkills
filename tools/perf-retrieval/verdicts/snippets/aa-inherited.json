@@ -1830,5 +1830,17 @@
  "duckdb-088": {
   "before": "let img = open(name)\nrender(img)\n// caches and the file stay until the collector removes img",
   "after": "let img = open(name)\nrender(img)\nfor stage in img.stages {\n    stage.drop_caches()               // must be able to start again if asked\n}"
+ },
+ "ppsspp-136": {
+  "before": "fn trim(list, keep, free) {\n  let steps = 0\n  while list.items.length > keep {\n    free(list.items.shift())                   // repair after each removal\n    steps += 1\n  }\n  return steps\n}",
+  "after": "fn trim(list, keep, free) {\n  let n = list.items.length\n  if n <= keep { return 0 }                    // nothing to do\n  if keep == 0 {\n    let old = list.items\n    list.items = []                            // new empty structure\n    for x in old { free(x) }\n    return n\n  }\n  for i in 0..n - keep { free(list.items.shift()) }\n  return n - keep\n}"
+ },
+ "curl-101": {
+  "before": "fn swap32(bytes) {\n  // in memory, called through a pointer\n  let t = bytes[0]\n  bytes[0] = bytes[3]; bytes[3] = t\n  t = bytes[1]\n  bytes[1] = bytes[2]; bytes[2] = t\n}",
+  "after": "fn swap32(v) {\n  return ((v >>> 24) | ((v >>> 8) & 0xff00) | ((v << 8) & 0xff0000) | (v << 24)) >>> 0\n}"
+ },
+ "pcsx2-180": {
+  "before": "fn collect(items, keep, heap) {\n  let head = null, tail = null\n  for x in items {\n    if keep(x) {\n      let node = heap.alloc({ value: x, next: null })     // one per item\n      if tail == null { head = node } else { tail.next = node }\n      tail = node\n    }\n  }\n  return head\n}",
+  "after": "fn collect(items, keep, heap) {\n  let buf = { data: [], cap: 32, on_heap: false }         // first part on the stack\n  for x in items {\n    if keep(x) {\n      if buf.data.length == buf.cap {\n        buf.cap *= 2\n        buf = heap.alloc({ data: buf.data.slice(), cap: buf.cap, on_heap: true })\n      }\n      buf.data.push(x)\n    }\n  }\n  return buf\n}"
  }
 }

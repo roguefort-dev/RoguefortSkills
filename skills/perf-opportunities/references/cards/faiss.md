@@ -523,12 +523,12 @@ Watch out: With a stride that is too small, elements are processed several times
 Seen in Faiss: d8b64b5122 2021-01-19 Reworked the GPU transpose: corrected the thread stride to all threads of the grid, reordered dimensions, and added a specialised path for swapping outer axes.
 
 ### faiss-103 — Count bits with a 16-entry shuffle and reduce once
-Lens: compression · Source: Faiss
+Lens: compression · Source: Faiss · Also: Valkey
 Principle: Without a vector popcount instruction, split bytes into nibbles, look both up in a 16-entry table of bit counts, and add. Sum the byte counts into wide lanes and do the horizontal reduction only once, after the last block.
 Why it is faster: A shuffle counts a full vector of nibbles at a time, while scalar popcount handles eight bytes per instruction. Moving the reduction out of the loop matters as much as the count itself, because each reduction needs several dependent steps.
 Applies elsewhere: Web / backend: Count set bits in filter bitmaps and sketches. • Native / systems: Compute population counts for bitmap allocators or bitboards. • Audio / DSP / graphics: Count coverage mask bits in tiled rasterisers. • Embedded: Use a 16-entry byte table on cores without a popcount instruction.
 Watch out: For short inputs the set-up and the reduction cost more than a few scalar popcounts. Measure at your actual record size. Measured for this catalogue on a Ryzen 9 7900X: in a native build the compiler used the vector popcount instruction, and the shuffle ran at 0.51x to 0.95x of the plain loop.
-Seen in Faiss: 1ec0011679 2026-10-27 Replaced scalar popcounts with the nibble table at the AVX-512 level that has no vector popcount. At the level that has one, kept a single vector accumulator instead of reducing after every 64 bytes. • 3c7042f17a 2026-09-10 Let the binary index scans reach the kernels with a native vector popcount; the message reports 1.58 times at 256 bits and 1.41 times at 512 bits on Genoa.
+Seen in Faiss: 1ec0011679 2026-10-27 Replaced scalar popcounts with the nibble table at the AVX-512 level that has no vector popcount. At the level that has one, kept a single vector accumulator instead of reducing after every 64 bytes. • 3c7042f17a 2026-09-10 Let the binary index scans reach the kernels with a native vector popcount; the message reports 1.58 times at 256 bits and 1.41 times at 512 bits on Genoa. • Also seen in Valkey (valkey-067): 79d504742d 2025-02-26 BITCOUNT gets an AVX2 version that looks up 4-bit halves in a vector register. The message shows +116% throughput at 64 KB and +514% at 1 MB, and no gain at 256 bytes. • af25a5247a 2025-05-11 A NEON version uses the per-byte count instruction on blocks of 64 bytes. The message shows +706% at 1 MB.
 
 ### faiss-104 — Store small integers as bit planes and multiply with AND and popcount
 Lens: compression · Source: Faiss

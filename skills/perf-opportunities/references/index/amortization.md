@@ -1,4 +1,4 @@
-# Lens: amortization (180 techniques)
+# Lens: amortization (181 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -80,7 +80,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-031 | Concentrate items so batches fill, and keep batches whole | Instead of spreading items round-robin across destinations (many thin batches), stick to one destination until a byte budget fills, switch only at batch boundaries, and never split a stored batch to satisfy a…
 - kafka-033 | Adaptive batching: send immediately when idle, coalesce while busy | Instead of a fixed timer, send as soon as nothing is in flight, and let items that arrive meanwhile accumulate until the outstanding work completes (or until a flush event queued behind pending writes runs). (also: Dragonfly)
 - kafka-035 | One file or store write per batch, not per item; throttle checkpoints by change volume | When a batch operation touches many items that share a persisted file or record, apply all changes in memory and write once.
-- kafka-036 | Compress whole batches once, at the producer | Compress many small records together into one block and keep it compressed at rest and on the wire, so compression is paid once by the writer and not per hop or per reader.
+- kafka-036 | Compress whole batches once, at the producer | Compress many small records together into one block and keep it compressed at rest and on the wire, so compression is paid once by the writer and not per hop or per reader. (also: Valkey)
 - kafka-037 | Estimate a batch's final size with an EWMA of observed ratios | When a batch's compressed size is unknown until it is closed, estimate it from bytes written times a running average compression ratio (with a safety margin) so batches fill close to the target without…
 - kafka-039 | One lock acquisition and one wake-up per batch | Accept a collection and perform all inserts under a single lock acquisition with a single signal to the consumer, instead of locking and signalling per item. (also: Jolt Physics)
 - kafka-041 | Bulk-load state through one reader, in write batches, with load-tuned storage settings | When rebuilding state from a log, restore all stores together, write records in large batches, and put the storage engine into a bulk-load mode, compacting once at the end.
@@ -139,13 +139,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-027 | Resize hash tables incrementally, piggybacking on the buckets you already touch | Do not double a huge table in one stop-the-world O(N) pass. (also: memcached)
 - redis-028 | Advance a cursor; compact the buffer once per batch | After consuming the front of a buffer (a partial write, a forwarded chunk), do not memmove the remainder to offset 0 each time. (also: Dolphin, SoundTouch, uWebSockets)
 - redis-029 | Cap the work per incremental step, not just the useful work | Incremental algorithms (rehash, cursor scan, sampling) count useful items, but pathological data makes them visit huge numbers of useless slots.
-- redis-030 | Resize with hysteresis, and pause auto-resize during bulk mutations | Grow and shrink thresholds should be far apart (grow at 100% fill, shrink at 1/8) so a structure near a boundary does not thrash. (also: crossbeam)
+- redis-030 | Resize with hysteresis, and pause auto-resize during bulk mutations | Grow and shrink thresholds should be far apart (grow at 100% fill, shrink at 1/8) so a structure near a boundary does not thrash. (also: crossbeam, Valkey)
 - redis-031 | Chunk long operations and service the event loop between chunks | When one operation cannot be avoided (loading a giant key, emptying a huge table), split it into bounded chunks and process events, progress callbacks or keep-alives between them. (also: Dragonfly)
 - redis-032 | Amortize expensive checks: test every N iterations or after a threshold delta | If a check (read the clock, compute global memory, update a peak) costs more than the loop body, run it every N iterations, or only once a cheap local counter has moved past a threshold. (also: mold)
 - redis-033 | Process a rotating slice of a large population per tick | Do not touch every client or database on each timer tick (O(N) per tick). (also: mimalloc)
 - redis-034 | Expire lazily on access plus an adaptive background sweep | Check TTLs when a key is read, which costs nothing for keys nobody reads. (also: Dragonfly)
 - redis-035 | Spread large catch-up work across commands and a timer continuation | When a limit is suddenly far exceeded (memory over maxmemory after a big rehash allocation or a lowered limit), do not fix it all in the current request.
-- redis-036 | Tune the tick rate: more frequent, smaller slices vs idle CPU | The frequency of periodic housekeeping is a latency/CPU dial.
+- redis-036 | Tune the tick rate: more frequent, smaller slices vs idle CPU | The frequency of periodic housekeeping is a latency/CPU dial. (also: Valkey)
 - redis-037 | Stream accumulated deltas to the background worker continuously | While a background job builds a snapshot, the foreground keeps producing changes.
 - ripgrep-022 | Retain just the history that later output can still ask for | In a sliding-window stream, separate look-back needs from look-ahead needs.
 - ripgrep-023 | Build expensive immutable state once and clone handles to workers | Separate a compiled object into a shared immutable part and small mutable scratch. (also: Tantivy, Polars, Envoy)
@@ -155,7 +155,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-016 | Process input in fixed-size blocks and carry only a few bits between them | Turn per-byte decisions into per-block word operations: consume a fixed block (64 bytes here) per iteration, make whole-block decisions with one test, and pass the minimum state (a carry bit, the last vector)…
 - simdjson-017 | Process record streams in fixed batches, cut at the last complete record | For streams of many records, parse fixed-size batches; find each batch's safe cut point by walking the token index backwards from the batch end, never by rescanning bytes.
 - simdjson-018 | Build the expensive index once and rewind it for every further pass | When the same input is queried more than once, keep the derived index and reset only the cursors; do not re-run the indexing pass.
-- simdjson-020 | Coalesce many small appends into one checked write | Each append carries a fixed cost (capacity check, call, small copy).
+- simdjson-020 | Coalesce many small appends into one checked write | Each append carries a fixed cost (capacity check, call, small copy). (also: Valkey)
 - speexdsp-017 | Apply a costly correction to one part per step, in rotation | If each of M parts drifts slowly out of a constraint, you do not have to correct all of them on every step.
 - sqlite-048 | Write immutable batches and merge them, instead of updating large structures in place | Collect new entries into small sorted segments and merge segments into larger ones over time, rather than rewriting a big structure on every insert. (also: Tantivy)
 - sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later. (also: LuaJIT)
@@ -168,6 +168,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-036 | Apply bulk changes as one structural edit, and coalesce adjacent ranges | Provide bulk operations that rebalance or update metadata once for many elements: batch insert and remove, word-wide range set, and one system call per contiguous range instead of one per item. (also: EnTT)
 - uws-005 | Try a decoder that needs the whole input first, and fall back to the streaming one | If each message is complete and stands alone, a decoder for whole buffers can be used, which is simpler and faster inside.
 - uws-007 | Store each broadcast once and give the subscribers only its number | Publishing adds the message to one shared list and appends its number to each subscriber.
+- valkey-033 | Do maintenance in proportion to the work that the missing maintenance caused | If an operation has to walk over leftovers of an unfinished migration, let it move the migration forward by at least as many units as it walked over.
 - varnish-031 | Buffer records per thread or transaction, flush to the shared ring in one batch | Each worker or transaction appends records to a private buffer and copies the whole batch into the shared ring with one locked reservation, at the end of the transaction or when full.
 - varnish-034 | Move from item-at-a-time push to batched, non-blocking pull | Instead of a callback iterator that delivers one buffer per call and may block, let the consumer pull a batch: storage fills a caller-provided scatter array with many extents, returns "try again" plus a… (also: Seastar)
 - varnish-036 | Process large sets in bounded batches with a resumable bookmark | When collecting work into fixed scratch space, loop in rounds instead of failing when it fills; release the lock between rounds and resume from a referenced bookmark element rather than from per-element…

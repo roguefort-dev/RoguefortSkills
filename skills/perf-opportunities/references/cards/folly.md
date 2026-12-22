@@ -427,12 +427,12 @@ Watch out: The payload has to be copied with atomic word accesses. A frequent wr
 Seen in Folly: 087c7ab9c9 2026-12-09 Added `seq_count` with solo and twin slot policies; twin readers use the last published slot while a writer is busy.
 
 ### folly-130 — Assign queue slots by fetch-and-add tickets
-Lens: concurrency · Source: Folly
+Lens: concurrency · Source: Folly · Also: Valkey
 Principle: For a bounded multi-producer multi-consumer queue, take a ticket with one atomic addition. The ticket selects a slot and a turn number, and the rest of the work happens in that slot alone.
 Why it is faster: A fetch-and-add always succeeds, while a compare-and-swap on a shared head fails more often as threads are added. Copying elements then proceeds in parallel. A thread that takes a ticket must finish, because others may wait for its slot.
 Applies elsewhere: Web / backend: Work queues shared by many request threads. • Native / systems: Job dispatch, page-writer queues and logging. • Audio / DSP / graphics: Task systems for parallel rendering. • Embedded: Works on multi-core parts that have atomic addition.
-Watch out: Non-blocking variants need a compare-and-swap, because a ticket cannot be handed back. A descheduled ticket holder stalls its slot.
-Seen in Folly: 8b26063954 2013-06-28 Added `MPMCQueue`: fixed capacity allocated in advance, with most of the work of enqueue and dequeue done in parallel. • 0d13183a2c 2017-12-02 Allocated its wait table statically, so its operations do not allocate.
+Watch out: Non-blocking variants need a compare-and-swap, because a ticket cannot be handed back. A descheduled ticket holder stalls its slot. With one consumer and items that are never null, a filled slot is its own ready flag, and the head is stored once per batch.
+Seen in Folly: 8b26063954 2013-06-28 Added `MPMCQueue`: fixed capacity allocated in advance, with most of the work of enqueue and dequeue done in parallel. • 0d13183a2c 2017-12-02 Allocated its wait table statically, so its operations do not allocate. • Also seen in Valkey (valkey-100): a3a839972f 2026-04-13 I/O threads report finished jobs to the main thread through such a ring, in place of a walk over all pending clients. A ticket keeps the reservation when the ring is full.
 
 ### folly-131 — Drop erase and resize to get wait-free reads
 Lens: concurrency · Source: Folly · Also: mold

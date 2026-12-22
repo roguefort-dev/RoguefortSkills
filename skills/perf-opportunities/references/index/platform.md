@@ -1,4 +1,4 @@
-# Lens: platform (111 techniques)
+# Lens: platform (112 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -112,6 +112,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-095 | Drop to a low-frequency timer while idle | A main loop that runs as an "always-idle" callback spins a core even when nothing is happening.
 - snes9x-165 | Optional hand-written assembly backends behind build flags | Keep a portable implementation as the reference, and let a build flag swap in hand-tuned assembly for the hottest subsystems on a specific CPU. (also: BLAKE3)
 - soundtouch-023 | Use the integer build when floating point is emulated | Make the sample type a build setting and let the build choose integers when the target has no floating-point unit.
+- valkey-136 | Release each object in the snapshot child as soon as it has been written | In a forked child that writes a snapshot, free objects through the allocator after serializing them.
 - volk-058 | Build fallback routines from a pipeline of already-dispatched vector primitives | Instead of writing a portable fallback as one fused scalar loop, compose it as a few whole-buffer passes that each call an existing runtime-dispatched primitive.
 - xxhash-040 | Test alignment once per call and run a loop specialized for the answer | On CPUs where unaligned loads are slow or forbidden, check the start address once and branch to a copy of the loop that uses plain aligned loads. (also: libjpeg-turbo)
 - zlibng-062 | Hand the whole operation to a hardware unit when the request fits, and keep software for the rest | Some machines implement a complete algorithm in one instruction or device.

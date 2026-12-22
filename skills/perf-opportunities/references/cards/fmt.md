@@ -51,12 +51,12 @@ Watch out: Two passes double the formatting work; for short output a stack buffe
 Seen in fmt: 16410056bf 2020-09-22 Made copying a string into the counting iterator a constant-time addition. • f6b4a23b83 2024-07-22 Used a counting buffer to measure padded date output instead of building it separately. • 1aa98f8b93 2021-09-09 Kept counting after the destination of a length-limited call was full.
 
 ### fmt-008 — Copy runs between special characters as blocks
-Lens: algorithms · Source: fmt · Also: esbuild
+Lens: algorithms · Source: fmt · Also: esbuild, Valkey
 Principle: When most characters pass through unchanged, search for the next one that needs treatment and copy everything before it in one step. Then handle the special one and continue. Works for escaping, encoding and filtering.
 Why it is faster: The per-character path writes and checks the capacity for each byte. A run needs one check and one block copy, while the scan touches each byte once with a simple test.
 Applies elsewhere: Web / backend: HTML, JSON and URL escaping. • Native / systems: Shell quoting and byte stuffing in serial protocols. • Audio / DSP / graphics: Processing constant-parameter stretches as blocks between events. • Embedded: SLIP or HDLC framing with a block copy to the FIFO.
 Watch out: Input with many specials makes the runs short and the overhead visible. Multi-byte characters must not be cut in half. Measured for this catalogue on a Ryzen 9 7900X: on strings of about 8 bytes it ran at 0.76x to 0.93x of byte-wise pushes, and at 0.77x to 0.86x when every fourth byte was special.
-Seen in fmt: 6397095ca4 2021-08-21 Passed each code point together with its position in the text, so that callers can work on ranges. • a34a97cc1d 2022-01-30 Searched for the next code point that needs escaping and copied the stretch before it as a whole. • Also seen in esbuild (esbuild-030): a193324e8f 2022-12-04 CSS identifiers that need no escape are written with one append: 84ms to 66ms, about 25%. The release notes give 19ms to 11ms for a 4.8mb CSS file across this group of changes. • 0e8de10e7b 2020-08-08 JSON quoting copies runs of plain characters whole.
+Seen in fmt: 6397095ca4 2021-08-21 Passed each code point together with its position in the text, so that callers can work on ranges. • a34a97cc1d 2022-01-30 Searched for the next code point that needs escaping and copied the stretch before it as a whole. • Also seen in esbuild (esbuild-030): a193324e8f 2022-12-04 CSS identifiers that need no escape are written with one append: 84ms to 66ms, about 25%. The release notes give 19ms to 11ms for a 4.8mb CSS file across this group of changes. • 0e8de10e7b 2020-08-08 JSON quoting copies runs of plain characters whole. • Also seen in Valkey (valkey-012): cf1a1e0931 2024-11-25 The function that prints a quoted form of a string appends consecutive printable characters in one call.
 
 ### fmt-010 — Collect all needed results in a single pass
 Lens: algorithms · Source: fmt
@@ -195,12 +195,12 @@ Watch out: Every extra width duplicates code. Negating the most negative value n
 Seen in fmt: 3017fc6fb7 2014-02-17 Improved 32-bit integer formatting by parameterising the digit writer on the integer type. • e9b2191689 2014-02-19 Added a 32-bit digit counter next to the 64-bit one.
 
 ### fmt-041 — Insert a sentinel bit instead of testing for zero
-Lens: cpu-microopt · Source: fmt
+Lens: cpu-microopt · Source: fmt · Also: Valkey
 Principle: Bit-scan instructions are undefined or slow for zero. When the top bit is unused, shift the word left by one and set the lowest bit. The scan then always finds something, and the constant folds into the result.
 Why it is faster: The zero test and its branch or conditional move vanish. Folding the constant subtraction also lets the compiler cancel the correction it adds for reversed bit numbering.
 Applies elsewhere: Web / backend: Finding the end of a delimiter-terminated chunk in a word-wise scan. • Native / systems: Slot searches in occupancy bit masks with a guard bit at the end. • Audio / DSP / graphics: Headroom estimation that must also handle a silent block. • Embedded: Avoids a branch on cores whose scan returns a special value for zero.
-Watch out: The sentinel must not change valid results, so it needs a bit that real data never uses. The formula depends on which end holds the first byte. Measured for this catalogue on a Ryzen 9 7900X: in a native build it was within 0.97x to 1.07x of a leading-zero count that is defined for zero.
-Seen in fmt: 028a422eef 2026-11-16 Took over zmij with this scan for the last nonzero digit; its comment explains the avoided range check and the folded subtraction.
+Watch out: The sentinel must not change valid results, so it needs a bit that real data never uses. The formula depends on which end holds the first byte. Measured for this catalogue on a Ryzen 9 7900X: in a native build it was within 0.97x to 1.07x of a leading-zero count that is defined for zero. Set the bit at an upper limit, and the count of trailing zeros also never exceeds that limit.
+Seen in fmt: 028a422eef 2026-11-16 Took over zmij with this scan for the last nonzero digit; its comment explains the avoided range check and the folded subtraction. • Also seen in Valkey (valkey-054): 744b13e302 2024-08-28 The HyperLogLog pattern length uses the count instruction. The guard bit was present before, to end the loop. • e3a958b501 2026-12-03 Calls the compiler builtin directly and explains that the guard keeps its argument from being zero.
 
 ### fmt-045 — Copy the last partial block into a padded scratch buffer
 Lens: cpu-microopt · Source: fmt

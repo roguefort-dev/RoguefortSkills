@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (172 cards)
+# Before/after examples for pcsx2 cards (173 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -2276,6 +2276,40 @@ function get(t, key):                    // the search stands in the caller, or 
     return t.values[add(t, key)]         // add returns the place of the new entry
 // counted: 46,235 instead of 92,500 comparisons
 // a small helper that is inlined gives the same without writing the search twice
+```
+
+## pcsx2-180 — Store scanned collections contiguously, not as node lists
+
+### Generic form
+Before:
+```text
+fn collect(items, keep, heap) {
+  let head = null, tail = null
+  for x in items {
+    if keep(x) {
+      let node = heap.alloc({ value: x, next: null })     // one per item
+      if tail == null { head = node } else { tail.next = node }
+      tail = node
+    }
+  }
+  return head
+}
+```
+After:
+```text
+fn collect(items, keep, heap) {
+  let buf = { data: [], cap: 32, on_heap: false }         // first part on the stack
+  for x in items {
+    if keep(x) {
+      if buf.data.length == buf.cap {
+        buf.cap *= 2
+        buf = heap.alloc({ data: buf.data.slice(), cap: buf.cap, on_heap: true })
+      }
+      buf.data.push(x)
+    }
+  }
+  return buf
+}
 ```
 
 ## pcsx2-181 — Memoize expensive derived bitmaps by their input key

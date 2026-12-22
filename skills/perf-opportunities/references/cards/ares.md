@@ -259,12 +259,12 @@ Watch out: —
 Seen in ares: In the Mega Drive performance VDP, `VRAM::write()` stores the word and also expands it into `pixels[offset<<2 | 0..3] = data >> 12/8/4/0 & 15`. `Background::renderScreen` then walks `tileData = &vdp.vram.pixels[…]` with `tileData += incrementX`. Each layer renders a whole line into its own buffer, and `render()` composites the line in one pass. c78d931e2 2022-02 “Revert "ares: remove performance renderers"”
 
 ### ares-070 — Track state from events instead of polling a syscall
-Lens: io · Source: ares
+Lens: io · Source: ares · Also: Valkey
 Principle: Querying the OS for state that changes rarely costs a syscall each time, and hot code may ask thousands of times per frame. Subscribe to the change notifications, cache the value in a field, and answer queries from the field.
 Why it is faster: —
 Applies elsewhere: the `visibilitychange` event instead of polling `document.hidden`, inotify instead of `stat()` loops, caching network reachability from OS callbacks.
-Watch out: —
-Seen in ares: On Windows, `pWindow::focused()` returned `GetForegroundWindow() == hwnd` on every call, which caused noticeable slowdown when Game Boy games polled the joypad in a loop. `windowProc` now sets `focus` on `WM_SETFOCUS` and clears it on `WM_KILLFOCUS`, and `focused()` returns the field. a01ccb72f 2021-11 “hiro: track window focus via messages, not polling”
+Watch out: Without change notifications, ask right after the one operation that can change the answer, on the thread that ran it, and store the flag.
+Seen in ares: On Windows, `pWindow::focused()` returned `GetForegroundWindow() == hwnd` on every call, which caused noticeable slowdown when Game Boy games polled the joypad in a loop. `windowProc` now sets `focus` on `WM_SETFOCUS` and clears it on `WM_KILLFOCUS`, and `focused()` returns the field. a01ccb72f 2021-11 “hiro: track window focus via messages, not polling” • Also seen in Valkey (valkey-035): 94113fde7f 2024-11-18 Sets a pending flag after each TLS read and clears the error queue only right before TLS calls. The message lists 10.8% and 10.2% of main-thread time in these two functions before, and 10% more SET and 22% more GET throughput after.
 
 ### ares-071 — Make huge bitmaps sparse: hash table of 64-bit words
 Lens: memory-layout · Source: ares

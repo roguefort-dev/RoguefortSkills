@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (188 cards)
+# Before/after examples for ppsspp cards (189 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -2081,6 +2081,36 @@ function touching(bucket, a, end):
     return out
 // 64-byte ranges: 7-10x with 30 items, 70-220x with 2,000
 // loses for a 1 MB range: 0.05-0.07x with 30 items, 0.24-0.82x with more; scan all items there
+```
+
+## ppsspp-136 — Skip per-item teardown when the whole set is discarded
+
+### Generic form
+Before:
+```text
+fn trim(list, keep, free) {
+  let steps = 0
+  while list.items.length > keep {
+    free(list.items.shift())                   // repair after each removal
+    steps += 1
+  }
+  return steps
+}
+```
+After:
+```text
+fn trim(list, keep, free) {
+  let n = list.items.length
+  if n <= keep { return 0 }                    // nothing to do
+  if keep == 0 {
+    let old = list.items
+    list.items = []                            // new empty structure
+    for x in old { free(x) }
+    return n
+  }
+  for i in 0..n - keep { free(list.items.shift()) }
+  return n - keep
+}
 ```
 
 ## ppsspp-137 — Loop fission: count first, then fetch in one batch

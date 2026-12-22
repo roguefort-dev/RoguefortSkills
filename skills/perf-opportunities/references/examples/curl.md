@@ -4459,6 +4459,24 @@ if(result)
 
 ## curl-101 — Write byte assembly in a form the compiler turns into one instruction
 
+### Generic form
+Before:
+```text
+fn swap32(bytes) {
+  // in memory, called through a pointer
+  let t = bytes[0]
+  bytes[0] = bytes[3]; bytes[3] = t
+  t = bytes[1]
+  bytes[1] = bytes[2]; bytes[2] = t
+}
+```
+After:
+```text
+fn swap32(v) {
+  return ((v >>> 24) | ((v >>> 8) & 0xff00) | ((v << 8) & 0xff0000) | (v << 24)) >>> 0
+}
+```
+
 ### curl dda418266c 2019-09-13 · `lib/doh.c` · `get32bit`
 Signal: a big-endian 32-bit read written as shifts of base[index], base[index+1], base[index+2], base[index+3] on signed-promoted bytes, a form compilers do not recognise as a single byte-swapping load
 Source: https://github.com/curl/curl/commit/dda418266c (curl)

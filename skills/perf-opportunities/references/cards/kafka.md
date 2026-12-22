@@ -19,12 +19,12 @@ Watch out: The final check is mandatory; dropping it reintroduces lost wake-ups.
 Seen in Kafka: f5684366ef 2015-02-18 KAFKA-1952 "High CPU Usage in 0.8.2": `tryCompleteElseWatch` becomes `tryComplete()`, `watch` on all keys, `tryComplete()` again. The comment notes tryComplete's cost "is typically proportional to the number of keys".
 
 ### kafka-007 — Scan for expired items only when the earliest deadline could have passed
-Lens: algorithms · Source: Kafka
+Lens: algorithms · Source: Kafka · Also: Valkey
 Principle: Track the minimum expiry time (or keep items in expiry order) and look at candidates only once that minimum is due. An expiry check then costs O(1) per loop instead of a scan of everything.
 Why it is faster: Naive expiry inspects every item on every tick or every input. If items are kept in access or time order, only the oldest can be expired, and if the earliest possible expiry is in the future, nothing at all needs checking. Rate-limiting the sweep adds a further bound when each check opens expensive resources such as storage iterators.
 Applies elsewhere: Web / backend: Session or cache TTL sweeps that sleep until the soonest expiry instead of scanning every N ms. • Native / systems: Keep-alive timeouts in proxies with an LRU list; only the head can be stale. • Data / databases: Trigger tombstone compaction only when the oldest tombstone may be past the horizon.
-Watch out: The tracked minimum must be updated when the oldest item is touched or removed, or the gate either fires constantly or never.
-Seen in Kafka: 8eac7d789f 2014-09-20 Idle-connection reaping keeps an access-ordered `LinkedHashMap` plus `nextIdleCloseCheckTime`; `maybeCloseOldestConnection` examines only the first entry. • a095e1fd8c 2021-07-01 Stream-stream outer joins track `minTime` and `nextTimeToEmit` (1 s default interval) and open RocksDB iterators to emit non-joined records only when they may be old enough. Excessive iterator creation had made throughput very low.
+Watch out: The tracked minimum must be updated when the oldest item is touched or removed, or the gate either fires constantly or never. If the exact minimum is needed, clear it when that timer fires, is deleted or moves later, and search again at the next question.
+Seen in Kafka: 8eac7d789f 2014-09-20 Idle-connection reaping keeps an access-ordered `LinkedHashMap` plus `nextIdleCloseCheckTime`; `maybeCloseOldestConnection` examines only the first entry. • a095e1fd8c 2021-07-01 Stream-stream outer joins track `minTime` and `nextTimeToEmit` (1 s default interval) and open RocksDB iterators to emit non-joined records only when they may be old enough. Excessive iterator creation had made throughput very low. • Also seen in Valkey (valkey-040): bc5aae2479 2026-10-20 The event loop caches its earliest timer. The message names connections with one keepalive timer each as a case with thousands of timers.
 
 ### kafka-008 — Least-loaded selection: sort once for a single pass, use a heap for repeated picks
 Lens: algorithms · Source: Kafka
@@ -171,12 +171,12 @@ Watch out: Delaying a checkpoint lengthens recovery replay; size thresholds from
 Seen in Kafka: d99f4a0ffa 2018-05-29 The reassignment znode is written once for the whole set of completed partitions. • 43d43e6c7b 2020-07-14 StopReplica deletions update checkpoint files once for all partitions: 2000 deletions in about 2 s instead of about 40 s. • 7dbdc15c66 2024-03-04 The global state store checkpoints only when the flush interval elapsed and at least 10,000 records arrived since the last checkpoint. • Also seen in Kafka (kafka-134): 3eaf44ba8e 2018-11-13 `truncateTo` used to checkpoint every log and clean snapshots for all logs. It now collects `affectedLogs`, groups them by directory and checkpoints only those. • 783ab74793 2019-06-10 `LazyOffsetCheckpoints` reads the high-watermark checkpoint lazily once per LeaderAndIsr request instead of once per replica. • 43d43e6c7b 2020-07-14 StopReplica deletions update checkpoint files once for all deleted partitions: 2000 deletions take about 2 s instead of about 40 s. • 7dbdc15c66 2024-03-04 Global state store flush and checkpoint happen only if the flush interval has passed and at least 10,000 records arrived since the last checkpoint. • 95291432fa 2026-02-25 `StateDirectory.taskOffsetSums` keeps offsets in a concurrent map updated on checkpoint, replacing reads of `.checkpoint` files for tasks that are not open.
 
 ### kafka-036 — Compress whole batches once, at the producer
-Lens: amortization · Source: Kafka
+Lens: amortization · Source: Kafka · Also: Valkey
 Principle: Compress many small records together into one block and keep it compressed at rest and on the wire, so compression is paid once by the writer and not per hop or per reader.
 Why it is faster: Small records compress poorly alone because the codec has no context; a batch shares dictionary and repetition. Storing the compressed block as-is moves the CPU cost to the edge and amortizes it over every consumer and replica, which also saves disk and network.
 Applies elsewhere: Web / backend: Telemetry SDKs batching JSON events before gzip; serving precompressed blobs with `Content-Encoding`. • Data / databases: Columnar page compression; compressed WAL segments shipped to replicas as-is. • Embedded: IoT gateways packing sensor samples into compressed frames.
 Watch out: Readers that need one record must decompress the whole block; keep batches bounded, and per-batch compressor state multiplies by the number of open batches.
-Seen in Kafka: 642da2f28c 2011-08-01 `CompressionUtils.compress` GZIPs a whole message set into one wrapper message. • c51b940179 2011-11-15 Adds Snappy; 547ccedcfa 2014-05-26 adds LZ4. • 333966f50e 2012-02-23 Adds `shallowIterator` over wrappers so components can work at the batch level.
+Seen in Kafka: 642da2f28c 2011-08-01 `CompressionUtils.compress` GZIPs a whole message set into one wrapper message. • c51b940179 2011-11-15 Adds Snappy; 547ccedcfa 2014-05-26 adds LZ4. • 333966f50e 2012-02-23 Adds `shallowIterator` over wrappers so components can work at the batch level. • Also seen in Valkey (valkey-014): 5d3fd68586 2026-08-14 Snapshot files can be written as one compressed stream with LZ4, wrapped in an envelope that the loader recognises. • 66f9618f43 2026-09-15 Extends it to replication, off by default, with batches of up to 1 MB on the write path. The message shows 52% less bandwidth for less than 1% throughput on its data. • f2bcd083dc 2026-09-21 Adds Zstandard, for links where bandwidth costs more than CPU time.
 
 ### kafka-037 — Estimate a batch's final size with an EWMA of observed ratios
 Lens: amortization · Source: Kafka
@@ -875,12 +875,12 @@ Watch out: Soft limits let a poll exceed the configured record count by up to on
 Seen in Kafka: 33147d1089 2024-10-25 `ShareCompletedFetch` continues while `recordsInBatch < maxRecords || currentBatchHasMoreRecords`; the broker is "much more efficient at handling batches which have not been split". • 06400177bb 2025-01-15 Acquired batches align to the client's batch size at log-batch boundaries. • 43062a0eee 2025-12-03 Contiguous acquired ranges with the same delivery count are merged within an in-flight batch (3,4,5,6 across cached batches 0-4 and 5-9 yields [3-4],[5-6]).
 
 ### kafka-169 — Throttle with a token bucket that admits bursts and computes an exact wait
-Lens: networking · Source: Kafka
+Lens: networking · Source: Kafka · Also: Valkey
 Principle: Refill credits at the quota rate up to a burst size, let credits go negative on an over-quota request, and set the throttle time to deficit divided by rate.
 Why it is faster: Windowed rates penalize legitimate bursts and produce jumpy throttle times. A token bucket admits bursts up to a known size and tells the client exactly how long to back off, so clients neither hammer the server nor wait longer than necessary.
 Applies elsewhere: Web / backend: API gateway rate limits that return `Retry-After` computed from the deficit. • Native / systems: Traffic shaping; job admission control.
 Watch out: A large burst allowance lets many clients spike together; size it against server capacity, not per client alone.
-Seen in Kafka: b5f90daf13 2020-08-06 KIP-599 adds a `TokenBucket` stat for controller mutation quotas, with burst = samples x window x quota.
+Seen in Kafka: b5f90daf13 2020-08-06 KIP-599 adds a `TokenBucket` stat for controller mutation quotas, with burst = samples x window x quota. • Also seen in Valkey (valkey-120): 1cca6d619e 2026-09-01 Adds throttling of clients with such a bucket. Clients over the rate wait in a queue without a read handler, and a timer releases them. It slows writers down when a replica's buffer is about to exceed its limit.
 
 ### kafka-171 — Keep log calls out of per-item loops: demote, hoist, log on transitions only
 Lens: observability · Source: Kafka · Also: Envoy

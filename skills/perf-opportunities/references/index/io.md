@@ -1,4 +1,4 @@
-# Lens: io (282 techniques)
+# Lens: io (284 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -16,7 +16,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-129 | Do not dirty mapped pages you only need to read | Map files read-only in tools that only observe them, and never write into a mapped file as a convenience on a read path; copy into the outgoing buffer instead.
 - aeron-131 | Size kernel socket buffers against the window and MTU, and verify what the OS granted | Set socket send and receive buffers explicitly, read back the size the kernel actually granted, and refuse impossible configurations at startup. (also: H2O, curl, libuv)
 - aeron-132 | Grow memory-mapped index files geometrically | When a mapped file fills up, grow it by a constant factor (up to a cap) and remap, so remap cost is amortised to O(1) per insert.
-- ares-070 | Track state from events instead of polling a syscall | Querying the OS for state that changes rarely costs a syscall each time, and hot code may ask thousands of times per frame.
+- ares-070 | Track state from events instead of polling a syscall | Querying the OS for state that changes rarely costs a syscall each time, and hot code may ask thousands of times per frame. (also: Valkey)
 - ares-104 | Sleep for the computed drain time instead of spinning | When a producer must wait for a consumer to drain a buffer, work out how long the excess will take to drain and sleep that long.
 - ares-105 | Bound producer queues to the latency target | A ring buffer with no fill limit lets a fast producer run far ahead. (also: PCSX2)
 - ares-106 | Load in the background and block only on unloaded bytes | Start a large sequential load on a worker thread and return at once.
@@ -31,7 +31,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-111 | Encode what start-up needs in the file name | A cache directory is scanned at start to learn every file's size.
 - clickhouse-112 | Start the local disk write and the network send at the same time | A leader that must have an entry on its own disk and on a majority can do both in parallel.
 - clickhouse-113 | Decode across short gaps and drop the unwanted values afterwards | When the wanted rows form many short runs, join runs separated by a gap below a small number of bytes, decode them as one range, and remove the gap's values with a compacting copy.
-- curl-123 | Trust readiness: read until EAGAIN instead of probing before each read | If an outer event loop already said a descriptor is ready, read from it until it reports would-block. (also: Netty, memcached)
+- curl-123 | Trust readiness: read until EAGAIN instead of probing before each read | If an outer event loop already said a descriptor is ready, read from it until it reports would-block. (also: Netty, memcached, Valkey)
 - curl-125 | Fill the caller's buffer instead of returning one record per call | A layer that decodes framed input should keep decoding until the caller's buffer is nearly full or the source would block.
 - curl-130 | Rate-limit expensive tuning calls, per shared resource | Run syscalls that adjust or query OS state for tuning (buffer sizes, statistics) at most once per time interval. (also: ares)
 - curl-131 | Keep liveness probes cheap: zero timeout, only where needed, cached briefly | A "is the peer still there?" check should be a non-blocking zero-timeout probe, run only on paths that act on the answer.
@@ -47,7 +47,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-214 | Keep handles open and query results resident | Opening a file per read, re-parsing a header on every query, or asking a driver for a value that never changes adds syscalls, synchronization and allocation for nothing. (also: melonDS)
 - dolphin-268 | Wait on all sources at once with one readiness call | Polling N sockets one after another, each with its own timeout, adds up their latencies, and a busy socket waits behind an idle one.
 - dolphin-269 | Write persistent state once per batch, and only when it changed | Saving a cache or metadata file after every item in a bulk operation makes the operation's I/O grow with the number of items. (also: Flycast)
-- dolphin-270 | Batch per-item network exchanges, and make the common message tiny | When each item does its own request and wait, the round trips add up. (also: Flycast)
+- dolphin-270 | Batch per-item network exchanges, and make the common message tiny | When each item does its own request and wait, the round trips add up. (also: Flycast, Valkey)
 - dolphin-296 | Pick the codec for the direction that is latency-critical | When data is compressed rarely but decompressed while a user waits, choose an algorithm with very fast decompression, even if its ratio is slightly worse.
 - dragonfly-112 | Write one file for each data owner in parallel | If each thread owns a part of the data, let it write its part to its own file.
 - duckdb-119 | Cache remote bytes in fixed, aligned blocks | Cache remote file data in fixed-size, aligned blocks inside the engine's memory manager, and hand out handles into the cache instead of copies.
@@ -106,7 +106,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-144 | Keep readiness subscriptions stable: defer, coalesce and cancel interest changes | Changing what the kernel watches costs a syscall per change, so avoid toggling interest that will be needed again soon, and compute the net change late so opposite updates cancel. (also: memcached, libuv, Seastar)
 - haproxy-145 | Treat a short read as "drained" and stop before the call that would fail | When a non-blocking read returns less than requested, the kernel buffer is almost certainly empty; stop reading instead of issuing a call that will return EAGAIN. (also: H2O, memcached, Tokio, Cap'n Proto)
 - haproxy-146 | Use protocol state to skip I/O attempts and wakeups that cannot succeed | Before calling into the transport, check cheap state that already predicts the outcome: still connecting, nothing sent yet, a complete message just read, nothing queued, already subscribed. (also: Netty)
-- haproxy-147 | Use what the kernel already told you instead of asking again | Read the extra information carried by events and flag-combined calls (hang-up bits, byte counts, addresses from accept, atomic socket flags) and skip the follow-up calls that would only rediscover it. (also: libuv, uWebSockets)
+- haproxy-147 | Use what the kernel already told you instead of asking again | Read the extra information carried by events and flag-combined calls (hang-up bits, byte counts, addresses from accept, atomic socket flags) and skip the follow-up calls that would only rediscover it. (also: libuv, uWebSockets, Valkey)
 - haproxy-149 | Forward bulk payloads without copying them through intermediate buffers | For data that is only relayed, move it kernel-to-kernel (splice, tee, sendfile) or let the producer write straight into the consumer's output buffer, and keep the generic buffered path only for small or… (also: Cap'n Proto, nginx, H2O, Netty, Kafka)
 - haproxy-150 | Size each read to what the next layer will consume in one step | Ask the kernel for exactly the amount the consumer can take at once, so the buffer ends empty (swappable, releasable) instead of leaving a remainder that forces extra small reads and copies.
 - haproxy-152 | One event-notification instance per thread | Give each worker thread its own poller set containing only the descriptors it owns, instead of one shared set that reports every event to every thread.
@@ -163,14 +163,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-025 | Map files copy-on-write instead of reading and copying them | A private copy-on-write mapping loads pages on demand and copies only the pages that get modified, so a large file is never duplicated in full.
 - mgba-055 | Stream into a looping output buffer instead of one-shot submissions | Set up one long-lived circular hardware or OS buffer and write into it.
 - mgba-095 | Use futex-style locks: atomics on the fast path, kernel only on contention | Lock primitives that always make a system call charge kernel-entry cost on every uncontended lock and unlock. (also: Filament, oneTBB, Cap'n Proto)
-- mgba-194 | Use positional I/O instead of seek, write, seek back | Writing at an offset with `lseek`/`write`/`lseek` costs three or four syscalls and races on the shared file cursor. (also: Aeron)
+- mgba-194 | Use positional I/O instead of seek, write, seek back | Writing at an offset with `lseek`/`write`/`lseek` costs three or four syscalls and races on the shared file cursor. (also: Aeron, Valkey)
 - mold-090 | Overwrite the existing output file instead of creating a new one | If the previous output still exists, open it, set the new size and write into it.
 - mold-091 | Move the deletion of a large old file off the critical path | Unlinking a big file makes the file system free all its blocks and cached pages.
 - mold-094 | Compare one final parallel write with writing ranges in the background | Writing finished ranges while others are still being computed looks like free overlap, but it competes for memory bandwidth and kernel locks.
 - mold-096 | Recognise the same file by device and inode before parsing it | The same file is often reached through several paths and links.
 - netty-138 | Mirror kernel state in user space and skip syscalls that change nothing | Keep a cheap user-space copy of state the kernel also tracks (interest mask, connection state, pending submissions) and make the syscall only when the desired state actually differs. (also: H2O, Folly, Cap'n Proto, uWebSockets, Seastar)
 - netty-140 | Bound queued output with water marks and stop reading when behind | Track bytes queued but not yet written; above a high water mark tell producers to pause (and stop reading input that would create more output), and resume below a lower mark. (also: H2O, libuv, HAProxy, Varnish)
-- netty-141 | Copy small payloads, pass large ones by reference | Zero-copy paths (gathering writes, zero-copy send) have fixed per-segment costs; below a size threshold, copy into one contiguous buffer and send that, and use the zero-copy path only for large payloads. (also: H2O, Varnish, Seastar, Envoy, Folly, Redis, memcached, uWebSockets, Dragonfly)
+- netty-141 | Copy small payloads, pass large ones by reference | Zero-copy paths (gathering writes, zero-copy send) have fixed per-segment costs; below a size threshold, copy into one contiguous buffer and send that, and use the zero-copy path only for large payloads. (also: H2O, Varnish, Seastar, Envoy, Folly, Redis, memcached, uWebSockets, Dragonfly, Valkey)
 - netty-145 | Program the kernel timer only when the earliest deadline moves | Remember which deadline the kernel timer is armed for and re-arm it only when a new task is due sooner; prefer a wait call that takes a precise timeout so no separate timer syscall is needed. (also: Folly)
 - nginx-116 | Register interest once, and let batching and teardown absorb the rest | Each change of event interest is a syscall. (also: Netty, Tokio, Envoy)
 - nginx-117 | Let readiness hints decide how many reads to make | The poller often already knows how many bytes are pending, whether the peer has half-closed, or that EOF is waiting.
@@ -198,7 +198,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-183 | Cache kernel answers and remove redundant syscalls | Treat every syscall on a hot path as expensive. (also: curl, Seastar, Dolphin, PCSX2)
 - postgresql-187 | Keep the pin when the next access hits the same page | When consecutive accesses are likely to land on the same buffer, compare and keep the reference instead of releasing and re-acquiring it.
 - postgresql-188 | Invalidate by key instead of sweeping the whole pool | When only a few known entries must be dropped, probe the mapping table for each of them instead of scanning a cache of millions.
-- postgresql-190 | Move, truncate or reuse files instead of copying or rewriting them | When a whole file or directory changes owner, rename it into place. (also: PCSX2)
+- postgresql-190 | Move, truncate or reuse files instead of copying or rewriting them | When a whole file or directory changes owner, rename it into place. (also: PCSX2, Valkey)
 - postgresql-192 | Size chunks to match how clients write | Choose storage chunk sizes so that common client writes cover whole chunks, with powers of two and room left for updates.
 - ppsspp-089 | Read contiguous blocks with one large request | Each read call has a fixed cost: syscall, seek, decompression setup. (also: Flycast, PostgreSQL, Dolphin)
 - ppsspp-090 | Hide slow storage behind a block cache with read-ahead | For high-latency sources (network, optical, slow flash), keep recently used fixed-size blocks in RAM and fetch the next few blocks on a background thread after each read.
@@ -277,6 +277,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-100 | Keep the registration path thin: owner-held handles, pointer tokens, no syscalls under locks | The poller should only need a cheap token for each registered resource.
 - tokio-102 | Turn asynchronous OS notifications into one coalesced event-loop wakeup | Inside an async signal (or interrupt) handler, do only async-safe, constant-time work: set a per-source pending flag and poke a self-pipe or eventfd registered with the event loop. (also: libuv)
 - tokio-103 | Make child-process exit an event, not a scan | Avoid polling every child on every loop iteration. (also: libuv)
+- valkey-122 | Let a worker poll for new events while the main thread works on the current ones | When the main thread has events to handle, give a worker one job: a non-blocking poll.
+- valkey-129 | Run commands at once and hold back only the replies until the log is on disk | Execute writes in memory, append them to the log and let a background thread sync the log.
 - varnish-130 | Keep the readiness loop thin: it only watches fds, workers do the I/O | The event thread should only detect readiness and hand the connection off; reading, parsing and callbacks run elsewhere, and one loop per pool serves every kind of idle fd.
 - varnish-131 | Keep a connection on its worker while more input is likely | After finishing a message, process already-buffered input immediately, and briefly wait on the same thread for the next keep-alive request before parking the connection in the event loop.
 - varnish-132 | Use the native readiness mechanism directly, with one-shot arming | Replace a generic event library with a small loop on kqueue/epoll/ports/poll, and arm fds one-shot so handing an fd to a worker needs no synchronous delete.
@@ -285,4 +287,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-138 | Pace and shed at the front door under overload | When descriptors, sessions or threads run out, add a growing sleep to the accept loop and drop new connections past a cap, while keeping work that is already cheap to finish.
 - varnish-142 | Bound descriptor-closing loops by the real highest fd, or close them in one call | Before exec, close inherited descriptors with `close_range`/`closefrom` when available, otherwise loop only up to the highest fd actually in use, and never re-evaluate the limit inside the loop. (also: H2O)
 - yyjson-061 | Save parser state only at token boundaries and plant a stop byte at the end of the data | To parse input that arrives in pieces, record a resume point after each finished token.
-- zlibng-057 | Make an outer buffer a multiple of the inner layer's output unit | If a wrapper hands work to an engine with its own internal buffer, size the wrapper's buffer so that the engine can deliver whole units. (also: libvips)
+- zlibng-057 | Make an outer buffer a multiple of the inner layer's output unit | If a wrapper hands work to an engine with its own internal buffer, size the wrapper's buffer so that the engine can deliver whole units. (also: libvips, Valkey)

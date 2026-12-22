@@ -123,12 +123,12 @@ Watch out: The modulo has a small bias for large n. The high-water mark never sh
 Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. src/tbb/arena.cpp: the victim index skips the thief's own slot this way, my_limit records the high-water mark of occupied slots, and the victim's pool is tested before locking.
 
 ### onetbb-022 — Draw a geometric random level with one random number and a bit scan
-Lens: cpu-microopt · Source: oneTBB
+Lens: cpu-microopt · Source: oneTBB · Also: Valkey
 Principle: A skip list needs levels where each next level is half as likely. Rather than tossing a coin per level, take one uniform random integer and use the position of its highest set bit. This works wherever a geometric distribution with ratio one half is needed.
 Why it is faster: The loop needs on average two random numbers and ends with an unpredictable branch. The bit scan is one instruction with fixed latency and one draw. The random state can be kept per thread, so inserts share nothing here.
 Applies elsewhere: Web / backend: Exponential retry jitter or sampling traces at 1, 1/2, 1/4 rates. • Native / systems: Skip lists, treaps, probabilistic counters. • Audio / DSP / graphics: Voss-style pink noise, where the row to update has a geometric distribution. • Embedded: Sampling log levels without floating point.
-Watch out: Use the high-quality bits of the generator. The +1 keeps the bit scan away from zero, which has no highest bit.
-Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. include/tbb/detail/_concurrent_skip_list.h, concurrent_geometric_level_generator: max_level - log2(random + 1) - 1 with a per-thread engine. • f71cccc7 2026-02-24 Moved the engine into the same per-thread record as the size counter.
+Watch out: Use the high-quality bits of the generator. The +1 keeps the bit scan away from zero, which has no highest bit. If each further level has a chance of 1 in 4, halve the count of leading zeros and round down.
+Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. include/tbb/detail/_concurrent_skip_list.h, concurrent_geometric_level_generator: max_level - log2(random + 1) - 1 with a per-thread engine. • f71cccc7 2026-02-24 Moved the engine into the same per-thread record as the size counter. • Also seen in Valkey (valkey-057): d21d529851 2025-09-22 Skip list inserts take the level from one 64-bit random number with a count-leading-zeros instruction. The skip list was replaced by a tree in 2026.
 
 ### onetbb-025 — Keep wait queues in one global table, hashed by address
 Lens: memory-layout · Source: oneTBB

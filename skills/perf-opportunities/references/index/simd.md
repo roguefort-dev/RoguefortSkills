@@ -1,4 +1,4 @@
-# Lens: simd (324 techniques)
+# Lens: simd (325 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -126,7 +126,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-172 | Keep indices in float form and gather with a biased base address | When table indices are computed in floating point and are small non-negative integers, add 2^23 so the float's bit pattern becomes 0x4B000000 + n.
 - ffmpeg-173 | When every output has its own input offset, compute several outputs together and transpose | When each output needs many taps at its own input offset, building one output vector by inserting scalars is slow.
 - ffmpeg-174 | Vectorise recursive filters across channels using a packed state layout | A recursive (IIR) filter cannot be vectorised along time because each output depends on the previous one.
-- ffmpeg-175 | Unpack bit-packed fields with one shuffle to final position, then a per-lane multiply and shift | To extract fields that straddle byte boundaries, shuffle the needed byte pairs of every field into its final output lane once, then align each lane with a per-lane multiply (a variable left shift) followed by… (also: Redis)
+- ffmpeg-175 | Unpack bit-packed fields with one shuffle to final position, then a per-lane multiply and shift | To extract fields that straddle byte boundaries, shuffle the needed byte pairs of every field into its final output lane once, then align each lane with a per-lane multiply (a variable left shift) followed by… (also: Redis, Valkey)
 - ffmpeg-176 | Use pairwise multiply-add and widening multiplies instead of widen-then-multiply | When two products are summed, interleave the operands and use the instruction that multiplies adjacent pairs and adds them into a wider lane.
 - ffmpeg-177 | Fold several threshold tests into one comparison of a maximum | "a <= T and b <= T and c <= T" equals "max(a, b, c) <= T".
 - ffmpeg-178 | Use masks and known signs to merge code variants and drop corrective operations | Two code paths that differ by one term can be merged by masking that term to zero. (also: BLAKE3)
@@ -186,7 +186,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-046 | Expand a short repeating pattern once in a register, then only store | A copy whose source is a few bytes behind its destination just repeats a small pattern. (also: zlib-ng, ClickHouse)
 - lz4-047 | Raise stale entries in one vectorised pass so that the main loop needs no staleness test | If an index may hold entries that are too old to use, sweep it once and replace them by a harmless value: readable, yet still rejected by a test the loop performs anyway.
 - melonds-044 | SIMD within a register: process packed channels in one integer | When the fields are narrow and you leave guard bits between them, one 32- or 64-bit multiply or shift updates several fields at once.
-- memchr-021 | OR the comparison results of several vectors and branch once per block | When hits are rare, a scan loop only needs to know whether anything in a block matched. (also: Highway, CRoaring, Eigen)
+- memchr-021 | OR the comparison results of several vectors and branch once per block | When hits are rare, a scan loop only needs to know whether anything in a block matched. (also: Highway, CRoaring, Eigen, Valkey)
 - memchr-022 | Cover the unaligned head and the short tail with overlapping vector loads | If re-examining an element is harmless, process one unaligned block at the start, jump to the next aligned address, and finish with one unaligned block that ends exactly at the end of the data.
 - memchr-024 | Write the vector algorithm once over an abstract vector and mask type | Express the kernel through a tiny interface (lane count, load, compare, any, first, last, count) and instantiate it for each instruction set.
 - memchr-025 | Step down to narrower vectors before falling back to scalar code | When an input is too short for the widest vector, try the next narrower one, and use scalar code only below the narrowest.
@@ -286,6 +286,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-038 | Group sliding offsets by alignment and load each group once | A correlation over many lags reads the same data at every offset.
 - speexdsp-039 | Round a free length up to the vector width | If you choose the length of a kernel, such as a filter or a feature vector, round it up to a multiple of the vector width when you create it.
 - uws-016 | Write the output a little to the left so that whole words cannot hurt the next record | A loop over whole words writes up to one word past the end of a record.
+- valkey-065 | Route through a tree node by comparing a few distinguishing bytes of all keys at once | In each inner node store the prefix that all separator keys share, plus the next 4 bytes of each key, laid out in columns: first bytes together, second bytes together and so on.
 - volk-017 | Reach new architectures through a portable SIMD layer, then go native for hot kernels | Get vector code onto additional targets quickly by expressing kernels in a portable SIMD code generator or compiling existing intrinsics through a translation header. (also: ares)
 - volk-018 | Map elementwise array operations onto full-width vector instructions with a scalar tail | Loops that apply one simple operation per element (add, subtract, multiply, divide, sqrt, min, max, bitwise and/or, scale and convert) map one-to-one onto vector instructions. (also: liquid-dsp, libvips)
 - volk-020 | Accumulate sum and sum of squares in one vector pass | Compute mean and variance (or energy) in a single pass that keeps a vector sum accumulator and a vector sum-of-squares accumulator.

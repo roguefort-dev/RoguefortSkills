@@ -99,12 +99,12 @@ Watch out: Dictionary ordinals are only comparable inside one dictionary, so con
 Seen in Tantivy: 674cae8ee2 2020-09-30 Top documents by a date or signed integer are now compared as raw 64-bit keys, and converted only for the selected ones; the message calls the earlier approach most likely catastrophic for dates. • 63c66005db 2025-12-01 Generalised it: a sort key has a separate segment-level form, and strings are compared by their dictionary ordinal.
 
 ### tantivy-031 — Offer an iteration mode that does not build unused fields
-Lens: laziness · Source: Tantivy
+Lens: laziness · Source: Tantivy · Also: Valkey
 Principle: If many callers read only part of each record, provide an iterator that skips the rest, and make it a different type so that access to the missing field does not compile.
 Why it is faster: Rebuilding a key costs a copy for each entry, including those that a filter rejects. A type parameter whose buffer does nothing removes the copy with no runtime test, and the shared iteration code exists only once.
 Applies elsewhere: Web / backend: Let an ORM or a row iterator skip columns that are not selected. • Native / systems: Provide values-only iteration for tree maps with derived keys. • Audio / DSP / graphics: Skip side data such as names in an animation or event stream. • Embedded: Parse only the needed fields of a frame and step over the others.
 Watch out: Bounds and filters may still need parts of the skipped field. Here the upper-bound check had to be reformulated to work on prefix and suffix.
-Seen in Tantivy: e988ecb7a1 2026-10-07 Added keyless streaming to the dictionary. The message notes that keys had been rebuilt even for entries that the automaton rejects, while many callers only use values or ordinals. Range queries, automaton queries and warm-up paths were switched over.
+Seen in Tantivy: e988ecb7a1 2026-10-07 Added keyless streaming to the dictionary. The message notes that keys had been rebuilt even for entries that the automaton rejects, while many callers only use values or ordinals. Range queries, automaton queries and warm-up paths were switched over. • Also seen in Valkey (valkey-031): ba9dd7b23a 2024-05-07 ZSCAN gets an option to omit scores, and the score is then not converted to text. HSCAN had such an option already.
 
 ### tantivy-039 — Fetch adjacent offsets with one shared lookup
 Lens: caching · Source: Tantivy
