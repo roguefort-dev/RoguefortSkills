@@ -1,4 +1,4 @@
-# Lens: memory-layout (482 techniques)
+# Lens: memory-layout (483 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -418,6 +418,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-027 | Satisfy padding without copying: check for existing slack, map zero pages, or copy only the tail | Before copying input into a padded buffer, look for padding that already exists (spare capacity, trailing whitespace, a page), and if there is none, copy only the bytes near the end instead of the whole input.
 - simdjson-028 | Reserve a header slot and back-fill it once when the enclosed content is done | When writing a container or length-prefixed record, advance the cursor past a placeholder on open, and write the header once on close with the final size, count or end offset.
 - simdjson-029 | Make in-memory tag values directly usable as the public type and as comparison constants | Choose the internal tag encoding so that the public type enum is the tag itself, and test for an expected type by comparing the whole word against a precomputed constant.
+- simdutf-058 | Store too much, and let the next store cover the excess | A kernel that produces 12 or 48 useful bytes in a 16- or 64-byte register may store the full register if a later store is certain to overwrite the surplus.
 - snes9x-009 | Clear large tables row by row, on first use | Zeroing a big 2-D scratch table every pass touches memory that is mostly never used. (also: Filament)
 - snes9x-027 | Store snapshots as XOR deltas in a power-of-two ring buffer | Consecutive snapshots differ in only a few words.
 - snes9x-045 | Have the producer write straight into the consumer's ring buffer | A pipeline that renders into a staging buffer and then copies into a queue touches each sample twice and needs logic for partial copies and overflow.

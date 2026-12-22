@@ -1126,5 +1126,37 @@
  "simdjson-076": {
   "before": "if cpuid(7).ebx & WIDE_BIT:           // garbage if leaf 7 is absent\n    use_wide_kernels()",
   "after": "if max_cpuid_leaf() >= 7 and (cpuid(7).ebx & WIDE_BIT):\n    if os_uses_extended_save() and saved_state_includes(WIDE_REGISTERS):\n        use_wide_kernels()"
+ },
+ "sqlite-006": {
+  "before": "r = convert(in, i, n, out + o)\nif r.error:\n    // recompute how much the prefix produced\n    o += output_length(in, i, r.position)\n    i = r.position",
+  "after": "r = convert(in, i, n, out + o)\nif r.error:\n    o += r.written                    // pointer difference\n    i = r.position"
+ },
+ "redis-195": {
+  "before": "if n >= 2048: return long_path(in, n)   // chosen once, years ago\nreturn short_path(in, n)",
+  "after": "// measured per target over 16, 32, ... 4096 elements\nif n >= 256: return long_path(in, n)\nreturn short_path(in, n)"
+ },
+ "ppsspp-104": {
+  "before": "err = zero\nfor b in 0 .. blocks:\n    err |= check(block(in, b))\n    if any(err): return false        // tested every 64 bytes\nreturn true",
+  "after": "err = zero\nfor b in 0 .. blocks:\n    err |= check(block(in, b))\n    if b % 16 == 15 and any(err): return false\nreturn not any(err)"
+ },
+ "simdjson-047": {
+  "before": "i = 0\nwhile i + 64 <= n:\n    (H, L) = masks(in, i)\n    if H == 0 and L == 0: i += 64; continue\n    if ((H << 1) mod 2^64) != L: return false\n    if top bit of H set: i += 63       // re-read the opener\n    else: i += 64\nreturn check_rest(i)",
+  "after": "carry = 0; bad = 0; i = 0\nwhile i + 64 <= n:\n    (H, L) = masks(in, i)\n    bad |= (((H << 1) mod 2^64) | carry) ^ L\n    carry = H >> 63\n    i += 64\n// the rest starts one element back if an opener is pending\nreturn bad == 0 and check_rest(i - carry)"
+ },
+ "ares-020": {
+  "before": "for x in in:\n    inside = (x >= 0xD800) and (x <= 0xDFFF)",
+  "after": "// length 0x800 is a power of two and divides 0xD800\nfor x in in:\n    inside = (x & ~0x7FF) == 0xD800   // same width as x"
+ },
+ "sqlite-148": {
+  "before": "# one build, everything in it\ncc -O3 -c library.c\n# dispatch table refers to all kernels: nothing can be stripped",
+  "after": "# only the needed families; entries vanish from the dispatch table\ncc -O3 -DFEATURES=\"a,b\" -c library.c\n# or generate a single file with just those parts\nmake-single-file --with-a --with-b"
+ },
+ "simdjson-037": {
+  "before": "for i in 0..n:\n    c = in[i]\n    member[i] = false\n    for s in set:                 // e.g. blanks and punctuation\n        if c == s: member[i] = true",
+  "after": "// build: every distinct low-nibble pattern gets one flag bit\n//   HI[h] |= bit  if high nibble h uses that pattern\n//   LO[l] |= bit  if low nibble l is in the pattern\nfor i in 0..n:                    // one vector step per 16+ lanes\n    c = in[i]\n    member[i] = (HI[c >> 4] & LO[c & 15]) != 0"
+ },
+ "rocksdb-131": {
+  "before": "count = 0\nfor i in 0..n:\n    if in[i] >= 0x80: count += 1",
+  "after": "count = 0; i = 0\nwhile i + 8 <= n:\n    w = load_word64(in, i)\n    ones = (w >> 7) & 0x0101010101010101\n    count += (ones * 0x0101010101010101 mod 2^64) >> 56\n    i += 8\nwhile i < n:\n    count += in[i] >> 7\n    i += 1"
  }
 }

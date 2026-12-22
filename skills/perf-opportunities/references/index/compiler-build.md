@@ -1,4 +1,4 @@
-# Lens: compiler-build (225 techniques)
+# Lens: compiler-build (228 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -200,6 +200,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-101 | Count the moves in generic plumbing | In template glue that every async call expands, construct values in their final place, return references to internal state, move the user's callable exactly once, and keep function shapes simple enough for…
 - seastar-103 | Pay for generic code only where it is used: compile-time and instantiation diet | Instantiate only what is used (`if constexpr`, class templates instead of local classes), avoid recursive metaprogramming, instantiate common specializations once, collapse unused parameters, and convert to a…
 - seastar-104 | Shrink dependency fan-out: header diet and no static constructors | Keep widely included headers small: move heavy or rarely used inline code out of line, split monolithic utility headers, drop redundant includes and avoid static initializers in library code.
+- simdutf-041 | Generate the trusting variant from the checking kernel by a compile-time flag | If callers can promise valid input, instantiate the same kernel with the checks removed at compile time.
+- simdutf-042 | Drop run-time dispatch when the build already decides the answer | If the compile target guarantees a feature level, or only one implementation is compiled in, call it directly.
+- simdutf-044 | Pass and return cursors by value so that they stay in registers | When a helper advances input and output pointers, take them by value and return the new ones.
 - snes9x-011 | Fix a runtime-selectable format at compile time | Supporting several data formats through runtime dispatch puts an indirection or branch into every element operation. (also: ares)
 - snes9x-031 | Opt into known-endianness fast paths and drop redundant checks | Portable code often assembles multi-byte values a byte at a time.
 - snes9x-038 | A rolled loop can beat a manual unroll | Hand-unrolling a short fixed-count loop inside a macro that is expanded many times multiplies code size and puts pressure on the instruction cache. (also: SoundTouch, x264)

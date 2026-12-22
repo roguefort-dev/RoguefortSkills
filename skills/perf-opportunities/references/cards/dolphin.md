@@ -1019,12 +1019,12 @@ Watch out: —
 Seen in Dolphin: `LookupTLBPageAddress` in `MemmapFunctions.cpp` had two variants. The default looped up to 128 entries back from `itlb_last`/`dtlb_last`. The disabled `FAST_TLB_CACHE` indexed a 2-way set and flipped `TLB_FLAG_MOST_RECENT`. The fast variant is now the only one, and it updates LRU only for game accesses, not `FLAG_NO_EXCEPTION` debugger probes. 7b44e79356 2014-10 “Changed the FAST_TLB_CACHE to update its state only if the TLB cache is accessed by the game (not by Dolphin).”
 
 ### dolphin-172 — Transform the search key once, not every element
-Lens: algorithms · Source: Dolphin
+Lens: algorithms · Source: Dolphin · Also: simdutf
 Principle: If the data is stored in a foreign encoding (byte-swapped, shifted, packed), convert the search key into that encoding once and compare raw words, rather than decoding each element. Combining several field tests into one precomputed word turns multiple compares into one.
 Why it is faster: —
 Applies elsewhere: searching network-order buffers with an `htonl`'d constant, case-folding the needle once in a case-insensitive search, and comparing packed composite keys as one integer.
-Watch out: —
-Seen in Dolphin: `IsWiiElf` byte-swapped every code word before testing it against the HID4 pattern. Now it swaps `HID4_pattern`/`HID4_mask` once and tests raw words. The MMU's page-table walk does the same. It builds `pte1 = bswap((VSID<<7) | api | PTE1_V)`, ORs in `PTE1_H` for the secondary hash, and compares each PTEG slot with a single `pte1 == *(u32*)&base_mem[addr]`, instead of decoding the V, H, VSID and API fields separately. b7d4ff679a 2014-11 “IsWiiElf: Optimise inner loop.” · 1ee83e332e 2015-01 “MMU: optimize PTE lookup code”
+Watch out: Equality and bit tests survive a byte swap; ordering, addition and carries do not.
+Seen in Dolphin: `IsWiiElf` byte-swapped every code word before testing it against the HID4 pattern. Now it swaps `HID4_pattern`/`HID4_mask` once and tests raw words. The MMU's page-table walk does the same. It builds `pte1 = bswap((VSID<<7) | api | PTE1_V)`, ORs in `PTE1_H` for the secondary hash, and compares each PTEG slot with a single `pte1 == *(u32*)&base_mem[addr]`, instead of decoding the V, H, VSID and API fields separately. b7d4ff679a 2014-11 “IsWiiElf: Optimise inner loop.” · 1ee83e332e 2015-01 “MMU: optimize PTE lookup code” • Also seen in simdutf (simdutf-010): 79adbf48 2025-05-01 Validating big-endian UTF-16: the AVX-512 kernel replaces the full byte swap with a shift by 8, because only the top byte matters. • 7e560506 2025-05-01 The same idea in other kernels: only the top byte is needed, so no full swap. • fe5590f5 2026-12-19 RISC-V classifies units in big-endian form.
 
 ### dolphin-173 — Bitsets with popcount and count-trailing-zeros iteration
 Lens: algorithms · Source: Dolphin · Also: PostgreSQL, melonDS, dav1d, x264, RE2

@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (39 cards)
+# Before/after examples for rocksdb cards (40 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -552,6 +552,28 @@ state = load(thread_register + CONST_OFFSET)
 # where a slot is documented or reserved:
 state = load(thread_register + slot * WORD)
 if state == NULL: state = slow_init()        # outlined
+```
+
+## rocksdb-131 — Work a machine word at a time (SWAR, popcount, parity)
+
+### Generic form
+Before:
+```text
+count = 0
+for i in 0..n:
+    if in[i] >= 0x80: count += 1
+```
+After:
+```text
+count = 0; i = 0
+while i + 8 <= n:
+    w = load_word64(in, i)
+    ones = (w >> 7) & 0x0101010101010101
+    count += (ones * 0x0101010101010101 mod 2^64) >> 56
+    i += 8
+while i < n:
+    count += in[i] >> 7
+    i += 1
 ```
 
 ## rocksdb-133 — Software-pipeline batched probes: prefetch all, then probe

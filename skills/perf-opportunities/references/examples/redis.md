@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (48 cards)
+# Before/after examples for redis cards (49 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -1264,6 +1264,21 @@ After:
 save: for x in numbers: write the 8 bytes of x in little-endian order
 load: x[i] = the 8 bytes at i * 8
 // swap bytes only on big-endian hosts
+```
+
+## redis-195 — Choose thresholds with simulators and parameter sweeps, not guesses
+
+### Generic form
+Before:
+```text
+if n >= 2048: return long_path(in, n)   // chosen once, years ago
+return short_path(in, n)
+```
+After:
+```text
+// measured per target over 16, 32, ... 4096 elements
+if n >= 256: return long_path(in, n)
+return short_path(in, n)
 ```
 
 ## redis-197 — Compute all requested percentiles in one pass over the histogram

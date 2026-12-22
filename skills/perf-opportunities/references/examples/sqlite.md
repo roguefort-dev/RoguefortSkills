@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (60 cards)
+# Before/after examples for sqlite cards (62 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -50,6 +50,25 @@ function insert(t, x):               // t.blocks holds at least one block, empty
     if len(t.blocks[b]) == 4: split_half(t, b)
 // 8.7-13x for sorted input, 5-7x with 5% late arrivals
 // blocks end up full, so later inserts in the middle split at once
+```
+
+## sqlite-006 — Return what you already computed; never recompute it downstream
+
+### Generic form
+Before:
+```text
+r = convert(in, i, n, out + o)
+if r.error:
+    // recompute how much the prefix produced
+    o += output_length(in, i, r.position)
+    i = r.position
+```
+After:
+```text
+r = convert(in, i, n, out + o)
+if r.error:
+    o += r.written                    // pointer difference
+    i = r.position
 ```
 
 ## sqlite-007 — Sort with buffered runs and a k-way merge, not by inserting into a tree
@@ -1609,4 +1628,21 @@ while i is not none:
         return i
     i = next[i]                          // chains ordered by frequency
 return none
+```
+
+## sqlite-148 — Let builds remove whole features and debug machinery at compile time
+
+### Generic form
+Before:
+```text
+# one build, everything in it
+cc -O3 -c library.c
+# dispatch table refers to all kernels: nothing can be stripped
+```
+After:
+```text
+# only the needed families; entries vanish from the dispatch table
+cc -O3 -DFEATURES="a,b" -c library.c
+# or generate a single file with just those parts
+make-single-file --with-a --with-b
 ```

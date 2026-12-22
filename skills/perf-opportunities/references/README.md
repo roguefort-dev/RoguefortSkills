@@ -1,23 +1,23 @@
 # Technique library
 
-6039 distinct optimization techniques mined from the commit histories of 61 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2431 cross-project duplicates folded).
+6081 distinct optimization techniques mined from the commit histories of 62 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2456 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 672 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 680 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 419 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 138 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 237 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 119 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 189 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 554 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 225 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 275 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 482 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 392 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 462 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| caching | 239 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| lookup-tables | 124 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 195 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 562 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| compiler-build | 228 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| simd | 281 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 483 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 393 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| concurrency | 463 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 153 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 332 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 212 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
@@ -25,7 +25,7 @@
 | jit-interpreters | 220 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
 | gpu-rendering | 262 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 60 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
-| compression | 74 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
+| compression | 75 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 31 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 118 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
@@ -84,6 +84,7 @@
 | RocksDB | rocksdb | 166 |
 | Seastar | seastar | 110 |
 | simdjson | simdjson | 77 |
+| simdutf | simdutf | 42 |
 | Snes9x | snes9x | 122 |
 | SoundTouch | soundtouch | 10 |
 | speexdsp | speexdsp | 39 |

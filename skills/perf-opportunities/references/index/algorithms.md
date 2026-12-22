@@ -1,4 +1,4 @@
-# Lens: algorithms (672 techniques)
+# Lens: algorithms (680 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -59,7 +59,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-125 | Pack composite keys into one integer and use a hash map | A `std::map<std::pair<u32,u32>,V>` pays for tree pointer-chasing and two-field comparisons. (also: Aeron)
 - dolphin-167 | Use a fast non-cryptographic hash for content keys | To identify blobs for caching, use a hash designed for throughput, such as a 64-bit xxHash, rather than a homemade or cryptographic one. (also: ares, Flycast, PPSSPP)
 - dolphin-171 | Set-associative indexing instead of scanning a history | A lookup cache that scans the last N entries costs O(N) on a miss.
-- dolphin-172 | Transform the search key once, not every element | If the data is stored in a foreign encoding (byte-swapped, shifted, packed), convert the search key into that encoding once and compare raw words, rather than decoding each element.
+- dolphin-172 | Transform the search key once, not every element | If the data is stored in a foreign encoding (byte-swapped, shifted, packed), convert the search key into that encoding once and compare raw words, rather than decoding each element. (also: simdutf)
 - dolphin-173 | Bitsets with popcount and count-trailing-zeros iteration | Represent small sets as an integer bitmask. (also: PostgreSQL, melonDS, dav1d, x264, RE2)
 - dolphin-210 | Answer "which interval contains x" with an ordered map | Key a sorted map by interval end (or start) and use `upper_bound`/`lower_bound` to find the single candidate, then check one boundary.
 - dolphin-211 | Walk a hierarchy by path components instead of flattening it | Looking up "a/b/c" by building the full path of every node and comparing strings is O(n) string work.
@@ -567,6 +567,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-006 | Separate traversal from building with a compile-time visitor | Write the validated structural walk once, parameterised on a builder type, so each consumer gets an inlined, specialised walk without virtual calls.
 - simdjson-007 | Handle leaves inline in the loop; recurse only for containers | In a tree walk where most nodes are leaves, process leaves directly inside the container loop and make a call only when descending into a nested container.
 - simdjson-008 | Derive iterator state from the position instead of storing flags | Remove booleans and counters that can be computed from the cursor and depth you already have; a smaller iterator stays in registers and has fewer fields to keep consistent.
+- simdutf-001 | Rebuild carried state from the few elements before a new start point | A scan that carries state between blocks can still jump to any offset if that state depends only on a bounded number of previous elements.
+- simdutf-002 | Detect in bulk, then rescan a small region for the exact position | Let the fast loop answer only "is there an error in this chunk".
+- simdutf-003 | Build the tolerant version from the strict kernel and patch between runs | A variant that replaces bad elements does not need its own optimized loop.
+- simdutf-004 | Bound every backward search by the longest valid element | After an error or at a chunk border, code often walks back to the start of the current element.
+- simdutf-005 | Limit look-ahead to what the current call can use | A function that is called repeatedly with a bounded output should not scan the entire remaining input for a feature that matters only near the end, such as padding or trailing blanks.
+- simdutf-006 | Run the unchecked kernel on chunks that fit even in the worst case | With an output buffer that may be too small, do not check the room at every element and do not compute the exact size first.
+- simdutf-007 | Find rare markers inside the main pass rather than in a pass of their own | If the main loop already classifies every element, a rare special element shows up there as "not ordinary".
+- simdutf-009 | Test competing hypotheses in one pass, drop the losers, hand over the last one | When data may be in one of several formats, check all of them block by block in a single pass.
 - snes9x-002 | Account time per operation from a table, not per sub-step | If nothing outside can observe the intermediate steps of an operation, run the whole operation at once and charge its cost from a precomputed table.
 - snes9x-003 | Collapse a resumable per-step state machine into multi-step chunks | A state machine that returns after every tiny step pays a switch dispatch and a state save/restore each time.
 - snes9x-004 | Coarsen the interleave between cooperating workers | When two loops take turns, each switch costs loop setup, condition checks and lost cache locality.
@@ -602,7 +610,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-002 | Choose the container by size, density and key type | No single container is best at every size. (also: Aeron)
 - sqlite-003 | Make key lookups cheap: compare a hash or identity before the key, and order by frequency | Store a hash with each entry and compare it before the expensive key comparison. (also: Varnish)
 - sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery.
-- sqlite-006 | Return what you already computed; never recompute it downstream | If a callee already knows a value the caller needs next (a length, a size, a classification, a seek result, an end-of-data state), return it. (also: curl)
+- sqlite-006 | Return what you already computed; never recompute it downstream | If a callee already knows a value the caller needs next (a length, a size, a classification, a seek result, an end-of-data state), return it. (also: curl, simdutf)
 - sqlite-007 | Sort with buffered runs and a k-way merge, not by inserting into a tree | Buffer records in memory, sort them in bulk, spill sorted runs sequentially when memory fills, and merge the runs with a tournament tree. (also: PostgreSQL)
 - sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB)
 - sqlite-009 | Drive recursive and best-first evaluation from a work queue | Evaluate fixpoints breadth-first from one FIFO queue instead of copying "current" and "next" tables each round.

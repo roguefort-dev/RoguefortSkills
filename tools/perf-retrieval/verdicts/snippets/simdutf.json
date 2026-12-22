@@ -1,0 +1,10 @@
+{
+ "simdjson-069": {
+  "before": "// RULES: at most 8 forbidden pairs, each given as three nibble sets\nprev = 0\nfor i in 0..n:\n    for (HI, LO, CUR) in RULES:\n        if (prev >> 4) in HI and (prev & 15) in LO and (in[i] >> 4) in CUR:\n            return false\n    prev = in[i]\nreturn true",
+  "after": "// A, B, D: 16 zeroed bytes each, filled once\nfor (k, (HI, LO, CUR)) in enumerate(RULES):\n    for x in 0..16:\n        if x in HI:  A[x] |= 1 << k\n        if x in LO:  B[x] |= 1 << k\n        if x in CUR: D[x] |= 1 << k\nbad = 0; prev = 0\nfor i in 0..n:                  // 16+ lanes a step; prev = bytes one earlier\n    bad |= A[prev >> 4] & B[prev & 15] & D[in[i] >> 4]\n    prev = in[i]\nreturn bad == 0\n// covers rules on two neighbours only; longer units need one more check"
+ },
+ "simdjson-068": {
+  "before": "if not valid(in, n): return error    // a pass of its own\nfor each block v of in:\n    consume(v)",
+  "after": "// last block padded with ASCII; consume must tolerate invalid text\nstate = START; bad = 0\nfor each block v of in:\n    if no byte of v is >= 0x80:\n        bad |= unfinished(state)     // a unit cut off by plain text\n        state = START\n    else:\n        (e, state) = check(state, v)\n        bad |= e\n    consume(v)\nbad |= unfinished(state)\nif bad != 0: return error            // discard what consume produced"
+ }
+}

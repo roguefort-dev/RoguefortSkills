@@ -1,4 +1,4 @@
-# Lens: compression (74 techniques)
+# Lens: compression (75 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -53,8 +53,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-092 | Classify a number's type by scanning, and parse dynamically typed numbers once into a tagged value | If the caller only needs to know which numeric type a token is, answer from a digit scan without converting; if the type is unknown, convert once into a small tagged union rather than trying each type in turn.
 - simdjson-094 | Format floats with a shortest-round-trip algorithm and fixed-width digit emission | Use a modern shortest-representation algorithm that needs one or two wide multiplies, then convert the digit block as a fixed-width integer rather than digit by digit, skipping halves that are zero.
 - simdjson-095 | Unescape strings by copying whole blocks unconditionally and patching only at escapes | Copy a full vector of bytes to the destination on every step while computing where the terminator and the first escape are; if the terminator comes first you are done, otherwise handle one escape and continue.
-- simdjson-098 | Take the position from the same mask that answered "is there one?" | When a vector test detects that a block contains a special byte, derive its index directly from the compare mask instead of following up with a separate scalar search.
+- simdjson-098 | Take the position from the same mask that answered "is there one?" | When a vector test detects that a block contains a special byte, derive its index directly from the compare mask instead of following up with a separate scalar search. (also: simdutf)
 - simdjson-100 | Write short decoded strings straight into the destination's inline buffer | When the target string type has small-buffer optimisation, fill its inline storage directly for short, escape-free strings; otherwise decode into scratch space and roll the scratch pointer back afterwards.
+- simdutf-061 | Turn a per-element state machine into bit masks shifted against each other | Produce one bit per element for each class in a block of 64, then express "must be followed by" rules as shifts of those masks, with the bits that fall off the top carried into the next block.
 - x264-092 | Compress a sparse block to a bitmask and compute on the mask | When a decision depends only on which entries are non-zero and not on their values, one vector compare turns the block into a bitmask.
 - x264-094 | Accumulate coder output and flush whole bytes | An arithmetic coder shifts its interval by a variable number of bits after each symbol.
 - x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number.

@@ -251,12 +251,12 @@ Watch out: A slow partner delays the whole chain. For a number of processes that
 Seen in FFTW: e1b970b7 2006-09-19 Called the equal-block exchange where possible, in case the implementation optimises it. • b5399f68 2007-01-10 Named the solver after its pairwise scheme, which also works out of place.
 
 ### fftw-042 — Reset the upper register halves before leaving wide-vector code
-Lens: platform · Source: FFTW · Also: libjpeg-turbo
+Lens: platform · Source: FFTW · Also: libjpeg-turbo, simdutf
 Principle: On x86, end every function that used 256- or 512-bit registers with the instruction that clears their upper parts. Do this before returning to or calling code that may use older 128-bit instructions.
 Why it is faster: Some cores save or merge the upper halves when old-style instructions follow, which costs many cycles or creates false dependencies. The clearing instruction is almost free. A single missed exit can slow down unrelated code.
 Applies elsewhere: Web / backend: Relevant for native extensions called from a JIT or interpreter. • Native / systems: Hand-written assembly and intrinsics with mixed flags. • Audio / DSP / graphics: Plugins that share a thread with unknown host code. • Embedded: Not needed on ARM; the general rule is to restore shared unit state.
-Watch out: Compilers insert it for intrinsics but not for inline assembly. Check the disassembly at every exit. Do not place the clearing instruction inside a hot loop.
-Seen in FFTW: 1ed535ea 2011-06-20 Added the instruction at the end of AVX kernels, following the Intel manual. • eba07c46 2018-02-19 Added it to AVX-512 kernels, where it had been left empty, after a user pointed to the manual. • Also seen in libjpeg-turbo (jpegturbo-039): a7c2f97939 2016-07-08 Removed all transitions between AVX and SSE code that Intel's emulator tool could detect in the AVX2 routines.
+Watch out: Compilers insert it for intrinsics but not for inline assembly. Check the disassembly at every exit. Do not place the clearing instruction inside a hot loop. A compiler may omit the clearing before local helper calls, so check those as well as returns.
+Seen in FFTW: 1ed535ea 2011-06-20 Added the instruction at the end of AVX kernels, following the Intel manual. • eba07c46 2018-02-19 Added it to AVX-512 kernels, where it had been left empty, after a user pointed to the manual. • Also seen in libjpeg-turbo (jpegturbo-039): a7c2f97939 2016-07-08 Removed all transitions between AVX and SSE code that Intel's emulator tool could detect in the AVX2 routines. • Also seen in simdutf (simdutf-066): 5769e54a 2026-10-13 GCC with -fipa-ra omitted the clearing before scalar routines in the same file; each such call caused two assists on recent Intel cores. Converting 80 bytes of ASCII went from 113 to 15 ns on an i7-12700H. Clang was not affected.
 
 ### fftw-043 — Calibrate measurements with work like the work being measured
 Lens: observability · Source: FFTW

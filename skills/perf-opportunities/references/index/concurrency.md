@@ -1,4 +1,4 @@
-# Lens: concurrency (462 techniques)
+# Lens: concurrency (463 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -394,6 +394,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-115 | Place threads and memory by hardware topology, but only when placement is guaranteed | Pin each worker to a CPU and give it memory from its own NUMA node; pair cooperating threads by SMT sibling, then by node.
 - simdjson-101 | Pipeline the bulk pass of the next batch on a persistent worker while the current batch is consumed | In a multi-stage design whose stages are independent across batches, run stage 1 on batch N+1 in a background worker while the caller runs stage 2 on batch N, handing results over by swapping buffers.
 - simdjson-102 | Cut input into record-aligned slices for any number of threads, bounding each slice's search to its own block | Split a large delimiter-framed input into fixed-size blocks, let each block own the records that start in it, and let a block with no delimiter return empty immediately instead of scanning to the end of the…
+- simdutf-060 | Work in a private buffer and touch shared memory only with cheap relaxed copies | If a buffer may be accessed by other threads and every access has to be atomic, do not make the kernel atomic.
 - snes9x-016 | Pace a producer by nudging its rate, not by blocking | Blocking until a buffer drains ties throughput to the consumer's jitter.
 - snes9x-018 | Yield before a driver call that may busy-wait | Some blocking APIs spin internally. Yielding the timeslice and flushing pending work first shortens the spin and gives the CPU to other threads.
 - snes9x-052 | Poll a GPU fence instead of blocking on glFinish | `glFinish` blocks the thread until the GPU is idle, and the UI event loop stops with it.

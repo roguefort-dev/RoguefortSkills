@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (24 cards)
+# Before/after examples for simdjson cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -112,6 +112,27 @@ append(rope, string&& s):
         attach(rope, block)
 ```
 
+## simdjson-037 — Classify bytes with tiny in-register tables indexed by nibbles
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    c = in[i]
+    member[i] = false
+    for s in set:                 // e.g. blanks and punctuation
+        if c == s: member[i] = true
+```
+After:
+```text
+// build: every distinct low-nibble pattern gets one flag bit
+//   HI[h] |= bit  if high nibble h uses that pattern
+//   LO[l] |= bit  if low nibble l is in the pattern
+for i in 0..n:                    // one vector step per 16+ lanes
+    c = in[i]
+    member[i] = (HI[c >> 4] & LO[c & 15]) != 0
+```
+
 ## simdjson-044 — Write a fixed batch unconditionally and advance by the true count
 
 ### Generic form
@@ -189,6 +210,32 @@ function inside(words):              // unsigned 64-bit
 // 18-21x; one carry-less multiply by all ones replaces the six steps: 35-43x
 ```
 
+## simdjson-047 — Carry block-boundary state as a single bit or an all-ones word
+
+### Generic form
+Before:
+```text
+i = 0
+while i + 64 <= n:
+    (H, L) = masks(in, i)
+    if H == 0 and L == 0: i += 64; continue
+    if ((H << 1) mod 2^64) != L: return false
+    if top bit of H set: i += 63       // re-read the opener
+    else: i += 64
+return check_rest(i)
+```
+After:
+```text
+carry = 0; bad = 0; i = 0
+while i + 64 <= n:
+    (H, L) = masks(in, i)
+    bad |= (((H << 1) mod 2^64) | carry) ^ L
+    carry = H >> 63
+    i += 64
+// the rest starts one element back if an opener is pending
+return bad == 0 and check_rest(i - carry)
+```
+
 ## simdjson-050 — Make loads match the width of the stores that fed them
 
 ### Generic form
@@ -255,6 +302,61 @@ v = load_16_bytes(block)
 e = compare_equal_bytes(v, splat(c))  // 0xFF or 0x00 per byte
 mask = top_bit_of_each_byte(e)        // bit i belongs to byte i
 // needs 16 readable bytes; pad the tail of the input
+```
+
+## simdjson-068 — Fold validation into the bulk vector pass, with a whole-block ASCII fast path
+
+### Generic form
+Before:
+```text
+if not valid(in, n): return error    // a pass of its own
+for each block v of in:
+    consume(v)
+```
+After:
+```text
+// last block padded with ASCII; consume must tolerate invalid text
+state = START; bad = 0
+for each block v of in:
+    if no byte of v is >= 0x80:
+        bad |= unfinished(state)     // a unit cut off by plain text
+        state = START
+    else:
+        (e, state) = check(state, v)
+        bad |= e
+    consume(v)
+bad |= unfinished(state)
+if bad != 0: return error            // discard what consume produced
+```
+
+## simdjson-069 — Validate a multi-byte grammar with three nibble-table lookups ANDed together
+
+### Generic form
+Before:
+```text
+// RULES: at most 8 forbidden pairs, each given as three nibble sets
+prev = 0
+for i in 0..n:
+    for (HI, LO, CUR) in RULES:
+        if (prev >> 4) in HI and (prev & 15) in LO and (in[i] >> 4) in CUR:
+            return false
+    prev = in[i]
+return true
+```
+After:
+```text
+// A, B, D: 16 zeroed bytes each, filled once
+for (k, (HI, LO, CUR)) in enumerate(RULES):
+    for x in 0..16:
+        if x in HI:  A[x] |= 1 << k
+        if x in LO:  B[x] |= 1 << k
+        if x in CUR: D[x] |= 1 << k
+bad = 0; prev = 0
+for i in 0..n:                  // 16+ lanes a step; prev = bytes one earlier
+    bad |= A[prev >> 4] & B[prev & 15] & D[in[i] >> 4]
+    prev = in[i]
+return bad == 0
+// covers rules on two neighbours only; longer units need one more check
 ```
 
 ## simdjson-070 — Compact (left-pack) selected bytes with shuffle masks or a hardware compress instruction

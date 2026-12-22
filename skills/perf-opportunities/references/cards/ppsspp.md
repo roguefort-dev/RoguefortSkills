@@ -683,12 +683,12 @@ Watch out: —
 Seen in PPSSPP: `ConvertS16ToF32` sign-extends with `_mm_cmpgt_epi16` and `_mm_unpacklo/hi_epi16`, then runs `_mm_cvtepi32_ps` and a multiply, 16 samples per loop. High-volume audio channels use `_mm_mulhi_epi16` plus a shift. `ConvertRGBA5551ToRGBA8888` gained an SSE path that the commit says takes 85% less time. Bone matrix loads use NEON `vshlq_n_u32`. Uniform color conversion goes through shared `Uint8x3ToFloat4` helpers with SSE and NEON versions. 4705a2568e 2015-01 “Convert s16->float using SSE2.” · f5d5f7d3fa 2014-12 “Use SSE shifts for high-vol channels.” · 1cb2302f5c 2015-05 “Use SSE in ConvertRGBA5551ToRGBA8888().” · 2b8e81f01e 2017-08 “NEON-optimize bone matrix loads” · 91783a3281 2017-08 “SIMD-optimize some data conv routines used in uniform updates.” · c2bd739b49 2017-08 “Optimize uniform uploads for D3D9 and GL as well.”
 
 ### ppsspp-104 — Vector scan with OR-accumulators and per-row early exit
-Lens: simd · Source: PPSSPP
+Lens: simd · Source: PPSSPP · Also: simdutf
 Principle: To answer "does any element satisfy X?" over a big buffer, OR the results of SIMD compares into an accumulator. Do a horizontal reduction only once per row, and return as soon as the answer is known.
 Why it is faster: —
 Applies elsewhere: checking whether a buffer is all zero, whether a string has non-ASCII bytes, or whether an image has any transparent pixel before choosing JPEG or PNG.
-Watch out: —
-Seen in PPSSPP: `CheckAlphaRGBA8888SSE2` shifts alpha into place with `_mm_srli_epi32(…, 24)` and ORs `_mm_cmpeq_epi32(a, zero)` and `a & (a < 0xFF)` into cursors. After each row it calls `CombineSSEBits` and returns `CHECKALPHA_ANY` early. NEON versions followed. c75010931c 2015-05 “Use SSE in CheckAlpha scanning.” · 65e71f57c7 2017-11 “TexCache: Add NEON alpha checks for Vulkan.”
+Watch out: A final check after the loop must cover the blocks since the last test.
+Seen in PPSSPP: `CheckAlphaRGBA8888SSE2` shifts alpha into place with `_mm_srli_epi32(…, 24)` and ORs `_mm_cmpeq_epi32(a, zero)` and `a & (a < 0xFF)` into cursors. After each row it calls `CombineSSEBits` and returns `CHECKALPHA_ANY` early. NEON versions followed. c75010931c 2015-05 “Use SSE in CheckAlpha scanning.” · 65e71f57c7 2017-11 “TexCache: Add NEON alpha checks for Vulkan.” • Also seen in simdutf (simdutf-026): 82f457ff 2026-11-17 UTF-8 validation tests its sticky error every 1 KiB on non-ASCII blocks, in a branch marked unlikely. • 38c7b808 2026-11-23 Conversions do the same once per kilobyte; the message puts the cost of a check per block at 9-15%. On an M4, ASCII with an early error went from 46.4 to 4.3 microseconds and Latin-1 text from 480 to 58.5. • 1e9b375a 2026-08-19 One kernel checks every eighth block. • 9a1f59ec 2026-12-19 Adds an early exit to UTF-32 validation. • a13267e9 2026-12-18 RISC-V ASCII validation checks every 4 KiB. • f6f456ca 2026-12-19 UTF-32 validation with error reporting screens four vectors per branch, but tests the first vector alone so that an immediate error stays cheap.
 
 ### ppsspp-105 — Hash index beside an ordered list
 Lens: algorithms · Source: PPSSPP · Also: NATS

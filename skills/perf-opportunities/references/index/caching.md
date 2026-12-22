@@ -1,4 +1,4 @@
-# Lens: caching (237 techniques)
+# Lens: caching (239 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -191,9 +191,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-110 | Use fixed-size keys that are themselves well-mixed hashes | Derive a fixed-length (for example 16-byte) cache key from stable identifiers, and make it a reversible hash of the logical key, so the entry needs no separate hash field and no variable-length key compare.
 - seastar-065 | Let caches use all free memory and evict on allocator pressure | Instead of a fixed cache size, let caches grow into any free memory, and have the allocator call registered reclaimers when free memory falls below a threshold, telling them how much to free.
 - seastar-067 | Take one snapshot for many readers, and rebuild metadata only when dirty | When several derived values come from the same expensive source, read the source once per collection cycle and derive them all from that snapshot.
-- simdjson-037 | Classify bytes with tiny in-register tables indexed by nibbles | Answer "which class is this byte in?" for many bytes at once by using 4-bit slices of each byte as indexes into 16-entry tables held in vector registers, instead of comparing against each character.
+- simdjson-037 | Classify bytes with tiny in-register tables indexed by nibbles | Answer "which class is this byte in?" for many bytes at once by using 4-bit slices of each byte as indexes into 16-entry tables held in vector registers, instead of comparing against each character. (also: simdutf)
 - simdjson-039 | Keep lookup tables small: decompose them, compute instead, and keep one copy per program | Size tables for the cache, not for the index space: split one huge table into small ones combined at runtime, replace smooth functions with fixed-point arithmetic, and deduplicate tables across translation…
 - simdjson-041 | Move constant work to compile time: paths, keys and fixed output fragments | When part of the input to an operation is known at build time (a query path, a key, a fixed string to emit), parse, validate, escape and fuse it at compile time so runtime only touches the variable data.
+- simdutf-013 | Learn a repeating layout once, then verify instead of searching | If the input seems to follow a fixed period (lines of equal length, records of equal size), measure it on the first unit, precompute positions and masks for one full cycle, and process each block by the plan.
+- simdutf-014 | Precompute position masks for each small period | To insert a separator every L elements for small L, the positions in a block depend only on L and the current offset.
 - sqlite-080 | Cache the decoded form next to the raw data, and decode only as far as needed | When the same encoded record or page is read repeatedly, keep its parsed header and offsets with the cursor or cached page, decode lazily up to the furthest field requested, and compare or read in place when…
 - sqlite-082 | Compute an expensive per-item value on first use and cache it behind a sentinel | Mark a derived value "unknown" (0 or -1) when the object is created, compute it the first time someone asks, and store it. (also: Netty)
 - sqlite-083 | Maintain cheap summary flags so the common "nothing to do" case skips work | Keep a precomputed bit or count that answers "does any item of this kind exist?" (listeners, special cursors, NOT NULL columns, shared caches, hooks), updated where items are added or the configuration… (also: Mesen2)

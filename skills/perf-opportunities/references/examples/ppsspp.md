@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (51 cards)
+# Before/after examples for ppsspp cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -712,6 +712,26 @@ After:
 r = 1 / w
 x0 = a0 * r;  x1 = a1 * r;  x2 = a2 * r;  x3 = a3 * r
 // the last bit of a result can differ
+```
+
+## ppsspp-104 — Vector scan with OR-accumulators and per-row early exit
+
+### Generic form
+Before:
+```text
+err = zero
+for b in 0 .. blocks:
+    err |= check(block(in, b))
+    if any(err): return false        // tested every 64 bytes
+return true
+```
+After:
+```text
+err = zero
+for b in 0 .. blocks:
+    err |= check(block(in, b))
+    if b % 16 == 15 and any(err): return false
+return not any(err)
 ```
 
 ## ppsspp-106 — Open-addressing hash map with a separate state array

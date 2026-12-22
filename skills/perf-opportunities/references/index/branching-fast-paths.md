@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (189 techniques)
+# Lens: branching-fast-paths (195 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -10,7 +10,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-036 | Compare raw bytes first and normalize only when they differ | In a comparison under some normalization, equal raw values are equal after normalization too.
 - abseil-037 | Copy a constant four bytes, advance by the real length | When each input symbol expands to between one and four bytes, keep the expansions in a table of four-byte entries, always store four bytes, and move the output pointer by the true length.
 - ares-018 | Store comparison operands in the form the hot test needs | If a value is written rarely but compared often, apply the transform on write. (also: mimalloc)
-- ares-020 | Range checks as a compile-time mask compare | For power-of-two aligned ranges, "lo ≤ x ≤ hi" reduces to `(x & mask) == lo`, with the mask computed at compile time.
+- ares-020 | Range checks as a compile-time mask compare | For power-of-two aligned ranges, "lo ≤ x ≤ hi" reduces to `(x & mask) == lo`, with the mask computed at compile time. (also: simdutf)
 - ares-022 | Cumulative cases as a fall-through switch | When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison.
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
 - ares-085 | Test the steady-state case first and mark it likely | A state machine that spends almost all its time in one state should check that state first, with an early return and a `likely` hint.
@@ -70,7 +70,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-025 | Pick a specialised small-size kernel through a table indexed by the rounded-up log2 of the size | When small inputs have several fixed-size kernels, compute the size class as ceil(log2(n)) and call through a table.
 - highway-026 | Swap exceptional values for an ordinary sentinel, count them, and restore them at the end | If a few special values, such as NaN, would need extra checks in the hot loop, replace them in a pre-pass with a normal value that ends up in a known place, and remember only how many there were.
 - highway-027 | Issue two independent lookups unconditionally when skipping the second would create a dependency | If the second of two lookups can be computed without the result of the first, do both and OR the results.
-- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo)
+- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf)
 - highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng)
 - highway-031 | Let callers declare what they know about the input and drop the special cases | Offer compile-time flags for facts such as "no subnormals", "non-negative", "at least one vector" or "padded to a full vector".
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
@@ -162,6 +162,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-046 | Continue with the last child directly instead of pushing and popping it | In a walk with an explicit stack, the item pushed last is popped at once.
 - ripgrep-030 | Use the bulk search for distant hits and a plain loop inside a run | When targets cluster, call the vectorised search only to reach the next cluster, then step byte by byte while adjacent elements also match.
 - ripgrep-031 | Reject impossible lengths with a bitmask before hashing | Record the set of key lengths, modulo the word size, in one integer at build time.
+- simdutf-021 | Switch to a wider stride once a block turns out to be plain | Simple content comes in runs. When a normal-size block contains only the trivial class, try to skip several blocks at a time with one combined test, and fall back to the normal loop at the first failure.
+- simdutf-022 | After a screen fails, skip it for the next few blocks | A cheap test that lets a block bypass the expensive work is useful only while it usually succeeds.
+- simdutf-023 | Test for the few uniform block shapes before using the general table path | When a block is described by a mask, compare the mask with the constants of the shapes that dominate real data (all one kind, all another), and handle those with fixed code.
+- simdutf-024 | Compare only the bits a fast path consumes | If a window yields 16 or 64 mask bits but the fast path uses the first 12, mask the rest away before the comparison.
+- simdutf-025 | Special-case the removal of exactly one element | When a block contains a single unwanted element, delete it with two copies: the part before it, and the part after it shifted down by one.
+- simdutf-030 | Patch rare corrections one by one, dense ones with a whole-block select | After computing a mask of elements to correct, choose by its popcount: for a few set bits, store each correction on its own; above a threshold, blend the replacement over the entire block.
 - snes9x-006 | Use non-short-circuit boolean operators on cheap conditions | `&&` and `||` require a conditional jump per operand. (also: zstd)
 - snes9x-034 | Pick the specialized routine once, outside the hot loop | If a slower general case is needed only under some condition, keep the fast routine as the default and switch to the slower one when the condition holds, choosing once per batch (per frame or per scanline).
 - snes9x-043 | Return early on writes that change nothing | If writing a control register sets off expensive recomputation (rescheduling timers, rebuilding derived state), compare the new value with the stored one and return when they match. (also: FFmpeg)

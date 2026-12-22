@@ -1,4 +1,4 @@
-# Lens: lookup-tables (119 techniques)
+# Lens: lookup-tables (124 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -104,6 +104,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-214 | One-entry “last lookup” cache in front of a locked map | Lookups often repeat the previous key. Remember the last key and result, and compare against them before taking the lock and probing the map. Make the memo `thread_local` so it needs no atomics or locking. (also: Flycast)
 - re2-041 | Index tables by symbol class instead of raw symbol | If many input values are treated identically by every rule, map each value to a small class number first and size all tables by the number of classes.
 - re2-042 | Pack a small automaton so that a step is one load and one shift | If a machine has at most ten states, store for each input symbol a 64-bit word containing the next state for every current state, six bits each.
+- simdutf-015 | Look up what each element contributes from its top few bits | When an element's contribution to a total depends only on its leading bits, a 16- or 32-entry table held in a vector register turns several range comparisons into one lookup and one add.
+- simdutf-016 | Look up the whole rearrangement of a window by its boundary mask | For a small window of variable-length elements, the mask of element ends determines how all bytes must move and how much is consumed.
+- simdutf-017 | Halve the window and store the output length next to the pattern | Instead of one table for a full vector, use a table for half of it, apply it twice, and advance the output by the length stored in the same entry.
+- simdutf-018 | Widen the table index so that one lookup yields several outputs | If each output symbol comes from a table indexed by a few bits, a table indexed by twice the bits returns two symbols at once.
+- simdutf-019 | Compress an irregular mapping into a tiny table with a cheap hash | If a character map consists of a few ranges, each shifted by a constant, find a cheap function that gives every range its own small index, and look up the offset (and a validity bound) with that.
 - snes9x-026 | Precompute a function over the full input range of a quantized difference | When a costly function (sqrt of a weighted sum) depends only on a few small integer inputs, tabulate it for every input once at startup.
 - snes9x-032 | Fold a clamp into a small lookup table | If a value is added and then clamped to a ceiling that changes rarely, build a table indexed by the unclamped sum that already holds the clamped result.
 - snes9x-093 | Precompute filter weights per output phase in fixed point | For integer-ratio upscaling, each output pixel lands at one of only scale² fractional positions.

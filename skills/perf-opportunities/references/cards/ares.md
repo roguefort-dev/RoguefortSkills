@@ -83,12 +83,12 @@ Watch out: Measured: over 16 MB of addresses the full table was 2-7x slower than
 Seen in ares: `Bus::read` used to walk `rdpage[addr >> 13]` testing `addr - lo < hi` for each mapping. It became `return reader[lookup[addr]](target[addr]);`, with 16 MB of `lookup` and 64 MB of `target` filled at map time for the 24-bit bus. The changelog raised the minimum RAM to 128 MB. This followed a WIP that moved to bound function callbacks and measured them as slower than virtual calls (−4.5% to −15%). 2d7308656 2011-01 “Update to v074r03 release.” · 1a065bafb 2011-01 “Update to v074r06 release.”
 
 ### ares-020 — Range checks as a compile-time mask compare
-Lens: branching-fast-paths · Source: ares
+Lens: branching-fast-paths · Source: ares · Also: simdutf
 Principle: For power-of-two aligned ranges, "lo ≤ x ≤ hi" reduces to `(x & mask) == lo`, with the mask computed at compile time. That is one AND and one compare, and it inlines everywhere.
 Why it is faster: —
 Applies elsewhere: MMIO decoding in firmware, IP subnet membership tests, page-aligned pointer checks.
-Watch out: Measured: no gain (1.00x); the compiler already turns the two bounds tests into one compare.
-Seen in ares: An `alwaysinline` helper `template<unsigned lo, unsigned hi> bool within(addr) { static const unsigned mask = ~(hi ^ lo); return (addr & mask) == lo; }` replaced hand-written range tests, e.g. `if(within<0x4000, 0x7fff>(addr))` in cartridge mappers. 054bdd409 2011-01 “Update to v074r10 release.”
+Watch out: Measured: no gain (1.00x); the compiler already turns the two bounds tests into one compare. 0x20-0x5F has a power-of-two length but is not aligned, so it does not qualify.
+Seen in ares: An `alwaysinline` helper `template<unsigned lo, unsigned hi> bool within(addr) { static const unsigned mask = ~(hi ^ lo); return (addr & mask) == lo; }` replaced hand-written range tests, e.g. `if(within<0x4000, 0x7fff>(addr))` in cartridge mappers. 054bdd409 2011-01 “Update to v074r10 release.” • Also seen in simdutf (simdutf-037): 9c0df7cf 2026-10-29 The generic range test on 16-bit lanes now detects such ranges at compile time; the UTF-16 validator got 32-41% faster with GCC and 5-15% with Clang on 256-bit vectors. • d178ad90 2025-04-07 UTF-32 validation replaces an offset addition and comparison with the masked equality.
 
 ### ares-021 — Remove type-erased callbacks from hot paths
 Lens: compiler-build · Source: ares
