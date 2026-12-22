@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (11 cards)
+# Before/after examples for netty cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -254,6 +254,25 @@ void compute_gru_a_input(float *output, const float *input, int N, const Embeddi
                            + layer3->embedding_weights[val3*layer3->dim + i];
    }
 }
+```
+
+## netty-107 — Inline tiny bulk operations below a size threshold
+
+### Generic form
+Before:
+```text
+clear(p, n):
+  bulkFill(p, 0, n)                # fixed call overhead, any n
+```
+After:
+```text
+SMALL = 64                         # benchmark per runtime
+clear(p, n):
+  if n > SMALL: bulkFill(p, 0, n); return
+  i = 0
+  while i + 8 <= n: store8(p + i, 0);  i = i + 8
+  while i < n: store1(p + i, 0);  i = i + 1
+# check the output: some compilers turn the loops back into the call
 ```
 
 ## netty-152 — Parse wire formats with index scans, not regexes, splits or temporary strings

@@ -1,4 +1,4 @@
-# Lens: lookup-tables (101 techniques)
+# Lens: lookup-tables (105 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -18,7 +18,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-284 | Direct-mapped table over a sparse key space, backed by lazily committed memory | If keys are bounded integers, a table indexed by the whole key needs no tag compare, no masking and no collision handling: a hit is one load.
 - duckstation-050 | Use a software page table where you can't remap memory | If the platform can't reserve or remap address space (32-bit hosts, restricted OSes), a flat table of per-page host pointers is the next best thing.
 - duckstation-065 | Precompute derived masks when state is written, not when it is read | If a configuration value is written rarely but read for every pixel or element, do the arithmetic in the setter.
-- duckstation-099 | Two-level sparse table with pre-biased pointers | A flat table covering a huge, sparse key space wastes memory, and folding several regions into it needs compares and conditional moves.
+- duckstation-099 | Two-level sparse table with pre-biased pointers | A flat table covering a huge, sparse key space wastes memory, and folding several regions into it needs compares and conditional moves. (also: mimalloc)
 - duckstation-133 | Route address-decoded accesses through a per-page handler table | Replace a cascade of range comparisons (`if addr < X … else if …`) with an array of function pointers indexed by `addr >> PAGE_SHIFT`.
 - duckstation-219 | Size lookup tables to the reachable key space | A direct-indexed table that covers address ranges which can never hold valid keys wastes memory and page-table entries.
 - duckstation-278 | Replace a register-select switch with a table of (pointer, mask) pairs | When each case of a switch just reads or writes a different variable, and maybe applies a mask, put that variable's address and its mask in a constexpr table indexed by the selector.
@@ -32,8 +32,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-013 | Replace a big table by two square-root-sized ones | If f(a + b) can be derived from f(a) and f(b), split the index into high and low bits and store one table for each.
 - fftw-014 | Store a few coefficients and compute the rest by multiplication | When a kernel needs many powers of one base, load a logarithmic subset and form the others by products inside the kernel.
 - fftw-015 | Keep a small table of index multiples | When a kernel reads elements at many multiples of a run-time stride, precompute the products once per plan and index through the table.
+- ffx-015 | Bake per-frame random values once into a small tile | If each pixel draws its random numbers from a repeating tile, there are only as many distinct values per frame as texels in the tile.
+- filament-021 | Bake a chain of colour operations into one 3D table | When an output depends only on three input components, evaluate the full chain on a coarse lattice and look results up with trilinear filtering.
+- filament-022 | Precompute per-axis terms before filling a multi-dimensional table | In a grid over (r, g, b), each input coordinate takes only N values.
 - flycast-023 | Direct-mapped address-to-handler table | To find the compiled code for an address, index a flat array by the address itself (shifted by the instruction alignment and masked), rather than searching a map.
-- flycast-072 | Replace a fitted approximation with a texture lookup | If a curve is defined by a table, fitting an analytic function to it on the CPU and evaluating that function per pixel is both slow and inexact.
+- flycast-072 | Replace a fitted approximation with a texture lookup | If a curve is defined by a table, fitting an analytic function to it on the CPU and evaluating that function per pixel is both slow and inexact. (also: FidelityFX)
 - flycast-107 | Flat page table for translation, with partial flushes | A directly indexed array (vpn → physical page) turns translation into a shift and a load that generated code can inline.
 - flycast-115 | Collapse a family of lookup tables into one | If several tables differ only by a shift or a size parameter, keep one table and derive the variants with cheap arithmetic.
 - flycast-166 | Dispatch through per-entry function pointers instead of flag tests | Give every entry in a table (here, hardware registers) its own read and write function pointers, defaulting to a plain storage accessor or an “invalid” stub.
@@ -71,6 +74,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-183 | Advance bit-serial recurrences k bits at a time with a 2^k table | An LFSR, a CRC or a bitstream decoder stepped one bit at a time forms a long dependency chain.
 - mgba-219 | Dispatch through a dense table of fully specialized handlers | For a dense opcode space, index a precomputed array of handler functions with the opcode bits. (also: ares)
 - mgba-229 | Transform the small lookup table, not every element that indexes it | Apply a colour or style transform to the palette when the palette or the transform parameter changes.
+- mimalloc-020 | Index small keys directly to the object, not to the bucket | For the small range that makes up most requests, keep a table from key to the current target object.
 - opus-020 | Precompute a bounded two-parameter recurrence into a constant table | When an algorithm repeatedly needs entries of a recurrence over two small bounded integers, compute the whole reachable triangle once, offline or at first use, and index it directly instead of regenerating…
 - opus-022 | Index a lookup cache on geometrically spaced levels instead of every integer | When callers can accept a coarser set of input values, restrict inputs to logarithmically spaced levels, cache only those, and map level index to value with a cheap formula.
 - opus-023 | Exploit symmetry to halve trig and odd-function lookup tables | Store only a quarter-wave cosine table and read sines from mirrored indices, apply a small fixed phase offset as a cheap separate rotation, and for odd functions such as tanh store only the non-negative half… (also: KFR)

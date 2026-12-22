@@ -17,7 +17,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-034 | Late materialization: choose rows on narrow data, then fetch wide rows by id | For Top-N, LIMIT/OFFSET or SAMPLE, first compute which rows win using only the sort key plus a row id, then fetch the full payload for just those rows.
 - duckdb-035 | Propagate value statistics to select cheaper kernels | Carry min/max, null presence, maximum length and an ASCII-only flag through the plan.
 - duckdb-036 | Prove predicates and subtrees trivial, then delete them | Use statistics and plan structure to prove filters always true (remove them) or always false (replace the subtree with an empty result), and propagate emptiness upward.
-- duckdb-037 | Answer aggregates from metadata instead of data | If block metadata already holds exact counts, min or max, combine the metadata.
+- duckdb-037 | Answer aggregates from metadata instead of data | If block metadata already holds exact counts, min or max, combine the metadata. (also: Filament)
 - duckdb-038 | Compute shared subexpressions and subplans once | Detect repeated expressions, aggregates, filter predicates and whole plan subtrees.
 - duckdb-039 | Rewrite aggregates algebraically into cheaper or shared primitives | Decompose composite aggregates into shared base aggregates (`SUM(x+C) = SUM(x) + C*COUNT(x)`, `AVG = SUM/COUNT`).
 - duckdb-040 | Aggregate early: push partial aggregation below joins, and derive coarse groupings from fine ones | Pre-aggregate by (group keys plus join keys) below a join, then combine partial states above it.

@@ -1,0 +1,102 @@
+{
+ "mgba-085": {
+  "before": "for k in 0..n:\n    x = x0 + k*a            # a > 0\n    if x < 0 or x >= width: continue\n    use(k, x)",
+  "after": "# integers, a > 0; ceilDiv is applied to non-negative values only\nfirst = 0 if x0 >= 0 else ceilDiv(-x0, a)\nlast  = 0 if x0 >= width else min(n, ceilDiv(width - x0, a))\nfor k in first..last:       # empty when first >= last\n    use(k, x0 + k*a)        # no range test left"
+ },
+ "tokio-004": {
+  "before": "find():\n    for i in 0..n:\n        if queue[i] is not empty: return i\n    return NONE",
+  "after": "# bit i of mask is set exactly while queue[i] is not empty\nfind():\n    for w in 0..ceilDiv(n, WORD):\n        if mask[w] != 0:\n            return w*WORD + countTrailingZeros(mask[w])\n    return NONE\n# push into an empty queue sets the bit\n# the pop that empties a queue clears it"
+ },
+ "duckdb-021": {
+  "before": "for i in 0..n:\n    append(buffer[part[i]], i)      # one growing buffer per partition\nfor p in 0..P: emit(p, buffer[p])",
+  "after": "start[0..P+1] = 0\nfor i in 0..n: start[part[i] + 1] += 1\nfor p in 0..P: start[p + 1] += start[p]\nnext = copy of start[0..P]\nfor i in 0..n:\n    sel[next[part[i]]] = i\n    next[part[i]] += 1\nfor p in 0..P: emit(p, sel[start[p] .. start[p + 1]])"
+ },
+ "duckdb-005": {
+  "before": "# a: unsigned byte ascending, b: signed 32-bit descending\nless(x, y):\n    if x.a != y.a: return x.a < y.a\n    return x.b > y.b\nsort(rows, less)",
+  "after": "encode(r):\n    v = r.b xor 0x80000000          # signed order becomes unsigned order\n    v = not v                       # descending\n    return byte(r.a) ++ bigEndian32(v)\nkeys = [(encode(r), r) for r in rows]\nsort(keys by byte-wise comparison of the encoding)"
+ },
+ "haproxy-005": {
+  "before": "best = NONE\nfor i in 0..n:\n    if best == NONE or load[i] < load[best]: best = i\nreturn best",
+  "after": "if n == 0: return NONE\nif n == 1: return 0\na = random(0..n)\nb = random(0..n-1)\nif b >= a: b += 1               # two distinct draws\nreturn b if load[b] < load[a] else a\n# near-minimal load, not always the minimum"
+ },
+ "zstd-016": {
+  "before": "c = head[bucket(key)]\nwhile c != NONE:\n    if verify(c, key): use(c)\n    c = next[c]                 # dependent load per candidate",
+  "after": "# row: up to R positions plus one tag byte for each\nrow = rows[bucket(key)]\nmask = bits i in 0..row.count where row.tag[i] == tag(key)   # one vector compare\nwhile mask != 0:\n    i = countTrailingZeros(mask)\n    mask = mask and (mask - 1)\n    if verify(row.pos[i], key): use(row.pos[i])\n# the row keeps only the newest R candidates"
+ },
+ "memcached-045": {
+  "before": "addPage(page):\n    for i in 0..CAP: push(free, page + i*ITEM)    # touches every item\ntake():\n    return pop(free)                              # NONE when empty",
+  "after": "addPage(page):                  # called only when carved == CAP\n    current = page; carved = 0\ntake():\n    if free is not empty: return pop(free)\n    if carved == CAP: return NONE\n    item = current + carved*ITEM\n    carved += 1\n    return item\n# initially carved = CAP; an extra test per take, no page pre-touch"
+ },
+ "zstd-038": {
+  "before": "for k in 0..len:                  # byte by byte when period < 8\n  dst[o + k] = dst[o + k - period]",
+  "after": "ADD = [0, 1, 2, 1, 0, 4, 4, 4];  SUB = [0, 0, 0, -1, -4, 1, 2, 3]\ns = o - period;  end = o + len     # period >= 1, 8 spare bytes after end\nif period < 8:\n  for k in 0..4: dst[o + k] = dst[s + k]\n  s = s + ADD[period];  copy4(dst, o + 4, dst, s)\n  s = s - SUB[period]              # same phase, now >= 8 behind\nelse:\n  copy8(dst, o, dst, s);  s = s + 8\no = o + 8\nwhile o < end:\n  copy8(dst, o, dst, s);  o = o + 8;  s = s + 8\n# pays most for periods 1, 2, 4, 8; for long runs of\n# periods 3, 5, 6, 7 doubling the written span is faster"
+ },
+ "redis-127": {
+  "before": "for item in items:\n  copyExact(dst + o, src + i, item.len)\n  o = o + item.len;  i = i + item.len",
+  "after": "# src has 16 readable bytes after its end\nk = 0\nwhile k < count and o + len[k] + 16 <= dstEnd:   # inside the margin\n  for j in 0..len[k] step 16:\n    copy16(dst + o + j, src + i + j)             # may overshoot\n  o = o + len[k];  i = i + len[k];  k = k + 1\nwhile k < count:                                 # close to the end\n  copyExact(dst + o, src + i, len[k])\n  o = o + len[k];  i = i + len[k];  k = k + 1"
+ },
+ "simdjson-044": {
+  "before": "for n in lengths:                  # n is small but unpredictable\n  for k in 0..n: dst[o + k] = src[i + k]\n  o = o + n;  i = i + n",
+  "after": "# 16 spare bytes after both buffers\nfor n in lengths:\n  if n <= 16: copy16(dst + o, src + i)     # always 16 bytes\n  else: copyExact(dst + o, src + i, n)     # rare\n  o = o + n;  i = i + n                    # true count"
+ },
+ "netty-107": {
+  "before": "clear(p, n):\n  bulkFill(p, 0, n)                # fixed call overhead, any n",
+  "after": "SMALL = 64                         # benchmark per runtime\nclear(p, n):\n  if n > SMALL: bulkFill(p, 0, n); return\n  i = 0\n  while i + 8 <= n: store8(p + i, 0);  i = i + 8\n  while i < n: store1(p + i, 0);  i = i + 1\n# check the output: some compilers turn the loops back into the call"
+ },
+ "sqlite-117": {
+  "before": "load(p, n):                        # 0 <= n <= 8\n  w = 0\n  for i in 0..n: w = w | (p[i] << (8 * i))\n  return w",
+  "after": "# every buffer has 8 readable bytes after its end\nload(p, n):                        # 0 <= n <= 8, little-endian\n  if n == 0: return 0\n  return load64(p) & (ALL_ONES_64 >> (64 - 8 * n))"
+ },
+ "volk-045": {
+  "before": "for i in 0..n:\n  out[i] = 1 / sqrt(x[i])",
+  "after": "# x[i] > 0 and normal\nfor i in 0..n (vector lanes):\n  y = reciprocalSqrtEstimate(x[i])       # about 12 bits\n  out[i] = y * (1.5 - 0.5 * x[i] * y * y)  # one Newton step\n# skip the step when 12 bits are enough"
+ },
+ "volk-046": {
+  "before": "for i in 0..n:\n  out[i] = log2(x[i])",
+  "after": "# x[i] > 0 and normal; absolute error below 0.017\nfor i in 0..n (vector lanes):\n  b = floatBits(x[i])\n  e = toFloat((b >> 23) - 127)\n  m = bitsToFloat((b & 0x7FFFFF) | 0x3F800000)     # 1 <= m < 2\n  p = -0.0821343 * m + 0.649709\n  p = p * m - 2.1340706\n  p = p * m + 4.0700908\n  out[i] = e + (p * m - 2.5035949)"
+ },
+ "redis-136": {
+  "before": "node = head\nwhile node != NONE:\n  if matches(node, wanted): return node   # real work per node\n  node = node.next                        # miss starts only now\nreturn NONE",
+  "after": "node = head\nwhile node != NONE:\n  following = node.next\n  if following != NONE: prefetch(following)\n  if matches(node, wanted): return node   # overlaps the miss\n  node = following\nreturn NONE\n# a loss when the comparison is trivial or the list is in cache"
+ },
+ "melonds-017": {
+  "before": "for k in 0..n:                    # 0 <= D <= H\n  if k < D: out[k] = x[k] + history[H + k - D]\n  else:     out[k] = x[k] + x[k - D]",
+  "after": "cut = min(D, n)\nfor k in 0..cut:   out[k] = x[k] + history[H - D + k]\nfor k in cut..n:   out[k] = x[k] + x[k - D]   # no test, vectorises"
+ },
+ "dolphin-284": {
+  "before": "map = new HashMap\nlookup(key): return map.get(key) or NONE",
+  "after": "# 0 <= key < KEY_SPACE; untouched pages read as 0 = NONE\ntable = reserveZeroedLazily(KEY_SPACE * ENTRY_SIZE)\ninsert(key, value): table[key] = value    # commits one page\nlookup(key): return table[key]            # one load"
+ },
+ "duckstation-099": {
+  "before": "map = new HashMap\nlookup(key): return map.get(key) or NONE",
+  "after": "# start: every root entry points to one shared, read-only EMPTY leaf\nbias(leaf, high): return address(leaf) - high * LEAF_SIZE * ENTRY\nfor h in 0..ROOT_SIZE: root[h] = bias(EMPTY, h)\ninsert(key, value):\n  h = key >> LEAF_BITS\n  if root[h] == bias(EMPTY, h): root[h] = bias(newZeroedLeaf(), h)\n  store(root[h] + key * ENTRY, value)\nlookup(key):                       # shift, two loads, no mask\n  return load(root[key >> LEAF_BITS] + key * ENTRY)"
+ },
+ "rocksdb-169": {
+  "before": "parallel for w in 0..WORKERS:\n    for item in slice(input, w):\n        lock(shared)\n        shared.append(build(item))\n        unlock(shared)",
+  "after": "parallel for w in 0..WORKERS:\n    own[w] = empty list                  # private, no lock\n    for item in slice(input, w):\n        own[w].append(build(item))\n# once per batch, not once per item\nfor w in 0..WORKERS:\n    shared.append_all(own[w])\n# same items; readers see them only after the merge"
+ },
+ "rocksdb-162": {
+  "before": "counters = array of N integers           # several share one line\nbump(i):\n    counters[i] += 1                     # each i has one writer",
+  "after": "LINE = 64                                # 128 where pairs are prefetched\nstruct Slot aligned to LINE:\n    value: integer                       # rest of the line is padding\ncounters = array of N Slot\nbump(i):\n    counters[i].value += 1"
+ },
+ "sqlite-067": {
+  "before": "assign(v, src, n):\n    free(v.data)\n    v.data = alloc(n)\n    copy(v.data, src, n)\n    v.length = n",
+  "after": "assign(v, src, n):\n    if n > v.capacity:\n        free(v.data)                     # old contents are not needed\n        v.data = alloc(n)\n        v.capacity = usable_size(v.data)\n    copy(v.data, src, n)\n    v.length = n\n# on reset: v.length = 0; free only if v.capacity > KEEP_LIMIT"
+ },
+ "memcached-003": {
+  "before": "table = growable(initial_capacity)\nfor item in items:\n    if table.full(): table.grow_and_move()   # copies everything so far\n    table.insert(item)",
+  "after": "table = with_capacity(expected_count)\nfor item in items:\n    table.insert(item)                   # no growth on this path\n# export the fill level: a low estimate must be noticed"
+ },
+ "jemalloc-136": {
+  "before": "table = alloc(COUNT * ENTRY)\nfill(table, 0)                           # touches every page\nfor (i, v) in few_entries:\n    table[i] = v",
+  "after": "table = map_anonymous(COUNT * ENTRY)     # reads as zero, no memory yet\nfor (i, v) in few_entries:\n    table[i] = v                         # only these pages become resident"
+ },
+ "nats-110": {
+  "before": "process(items):\n    for item in items:\n        pool.submit(handle, item)\n    pool.wait_all()",
+  "after": "process(items):\n    if estimated_cost(items) <= HANDOFF_COST:\n        for item in items: handle(item)  # no queue, no wake-up\n        return\n    for item in items:\n        pool.submit(handle, item)\n    pool.wait_all()"
+ },
+ "seastar-043": {
+  "before": "release(p):\n    lock(heap)\n    push(heap.free, p)\n    unlock(heap)",
+  "after": "release(p):\n    owner = address(p) >> OWNER_SHIFT\n    if owner == my_core:\n        push(heap[owner].free, p)        # plain memory\n    else:\n        atomic_push(heap[owner].inbox, p)\ntake():\n    h = heap[my_core]\n    if empty(h.free): h.free = atomic_exchange(h.inbox, empty)\n    if empty(h.free): return NONE        # get a new chunk\n    return pop(h.free)"
+ }
+}

@@ -67,12 +67,12 @@ Watch out: If you control allocation, padding the stride removes the cause. The 
 Seen in PFFFT: c60bccb 2026-12-16 Eight output streams spaced by a multiple of the 4 KiB way lost 1.5-5% on an EPYC 9V74. Prefetching for write only at those strides brought it to between -1.5% and +0.4%, and the loss was seen to follow the stride, not the size.
 
 ### pffft-011 — Never reload with a different width what you just stored
-Lens: cpu-microopt · Source: PFFFT
+Lens: cpu-microopt · Source: PFFFT · Also: xxHash
 Principle: When a value was just written in one width, read it back in the same width or keep it in a register. Insert single lanes in registers rather than patching memory and reloading the vector.
 Why it is faster: A load can take data straight from the store buffer only if one pending store covers all its bytes. Otherwise it waits until the stores reach the cache, some 10-15 cycles. In short kernels that wait dominates.
 Applies elsewhere: Web / backend: Avoid writing fields one at a time and then hashing the struct as wide words in native code. • Native / systems: Building small keys, unions for type punning, memcpy of a just-written struct. • Audio / DSP / graphics: Setting one channel of a vector of samples or pixels. • Embedded: In-order cores with small store queues stall even longer.
 Watch out: The compiler can create this pattern on its own. Use a store-forward-blocked counter to find it.
-Seen in PFFFT: 9ee449b 2026-11-25 Replaced store, scalar patch and reload by a lane insert. Small real transforms had lost 5.8% on Neoverse N2 and 7.6% on an EPYC 9V45. • 6ebe1cf 2026-12-03 Turned off compiler auto-vectorisation of one function whose narrow stores and wide loads made it 14% slower than scalar on a Cortex-A7. • d487f94 2026-12-11 Used 256-bit loads only above 512 bytes; at 32 points, 8-11 loads were blocked on fresh 128-bit stores and the code ran 16% slower.
+Seen in PFFFT: 9ee449b 2026-11-25 Replaced store, scalar patch and reload by a lane insert. Small real transforms had lost 5.8% on Neoverse N2 and 7.6% on an EPYC 9V45. • 6ebe1cf 2026-12-03 Turned off compiler auto-vectorisation of one function whose narrow stores and wide loads made it 14% slower than scalar on a Cortex-A7. • d487f94 2026-12-11 Used 256-bit loads only above 512 bytes; at 32 points, 8-11 loads were blocked on fresh 128-bit stores and the code ran 16% slower. • Also seen in xxHash (xxhash-012): d660d67fac 2026-10-21 The compiler turned the final merge into one 16-byte load of accumulators just written by 4-byte stores; blocking that removed a slowdown of up to about 2x when streaming small inputs. • b508cff46c 2026-10-21 The condition that enables these barriers is factored into one shared definition so the merge and the round function stay in step.
 
 ### pffft-012 — Reduce the angle exactly in integers before calling sine and cosine
 Lens: cpu-microopt · Source: PFFFT

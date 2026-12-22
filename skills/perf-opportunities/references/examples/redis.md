@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (13 cards)
+# Before/after examples for redis cards (15 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -266,6 +266,28 @@ else: digits = slow_path(v)
 // only helps while inputs stay inside the table's domain
 ```
 
+## redis-127 — Over-copy in fixed-size chunks inside a safety margin, then finish exactly
+
+### Generic form
+Before:
+```text
+for item in items:
+  copyExact(dst + o, src + i, item.len)
+  o = o + item.len;  i = i + item.len
+```
+After:
+```text
+# src has 16 readable bytes after its end
+k = 0
+while k < count and o + len[k] + 16 <= dstEnd:   # inside the margin
+  for j in 0..len[k] step 16:
+    copy16(dst + o + j, src + i + j)             # may overshoot
+  o = o + len[k];  i = i + len[k];  k = k + 1
+while k < count:                                 # close to the end
+  copyExact(dst + o, src + i, len[k])
+  o = o + len[k];  i = i + len[k];  k = k + 1
+```
+
 ## redis-132 — Unpack bit-packed fields in parallel with byte shuffles, and port kernels to every ISA
 
 ### Generic form
@@ -285,6 +307,29 @@ for each vector of packed groups:
     c = (v << 4) & 0x3F0000
     d = (v << 6) & 0x3F000000
     store(out, a | b | c | d)                 # one field per byte
+```
+
+## redis-136 — Prefetch the next node while working on the current one
+
+### Generic form
+Before:
+```text
+node = head
+while node != NONE:
+  if matches(node, wanted): return node   # real work per node
+  node = node.next                        # miss starts only now
+return NONE
+```
+After:
+```text
+node = head
+while node != NONE:
+  following = node.next
+  if following != NONE: prefetch(following)
+  if matches(node, wanted): return node   # overlaps the miss
+  node = following
+return NONE
+# a loss when the comparison is trivial or the list is in cache
 ```
 
 ## redis-153 — Buffer in user space so you make one syscall per block, not per field

@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (3 cards)
+# Before/after examples for nats cards (4 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -70,6 +70,27 @@ if( psEnc->sCmn.LBRR_enabled && psEnc->sCmn.speech_activity_Q8 > SILK_FIX_CONST(
     /* ... */
 }
 RESTORE_STACK;
+```
+
+## nats-110 — Run small work inline; hand off past a size, count or time budget
+
+### Generic form
+Before:
+```text
+process(items):
+    for item in items:
+        pool.submit(handle, item)
+    pool.wait_all()
+```
+After:
+```text
+process(items):
+    if estimated_cost(items) <= HANDOFF_COST:
+        for item in items: handle(item)  # no queue, no wake-up
+        return
+    for item in items:
+        pool.submit(handle, item)
+    pool.wait_all()
 ```
 
 ## nats-153 — Per-segment key summaries to skip segments (zone maps)

@@ -4,7 +4,7 @@ Transforms, filters, resampling and other numeric kernels over samples and pixel
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init. (also: KFR, PFFFT)
+- ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init. (also: KFR, PFFFT, Filament)
 - ffmpeg-275 | Use transform structure: split-radix recursion and compute only the non-redundant half | Choose the factorisation with the lowest operation count (split-radix for power-of-two FFTs) and exploit output symmetry: an inverse MDCT of N outputs contains only N/2 independent values, so compute those…
 - ffmpeg-276 | Interpolate two filter outputs instead of interpolating every coefficient | A polyphase resampler with linear interpolation between adjacent phases can either blend the two coefficient sets per tap and then filter, or filter with each set and blend the two results.
 - ffmpeg-277 | Add a tiny kernel for the degenerate input, and a batched one for runs of it | When a transform's input very often has only its first (DC) coefficient set, or none, detect that from a count you already have and run a constant-fill kernel instead of the full transform.

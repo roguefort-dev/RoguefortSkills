@@ -1,4 +1,4 @@
-# Lens: platform (116 techniques)
+# Lens: platform (119 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -12,10 +12,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-130 | Back shared memory mappings with a RAM filesystem | Mapping a file from a disk-backed directory to get shared memory can cause the kernel to write the pages back to disk.
 - dolphin-132 | Keep JIT tables within reach of short addressing | On x86-64, code can reach data with a 32-bit absolute or RIP-relative displacement only if the data is within about 2 GB.
 - dolphin-184 | Swap in a native primitive when the portable one is slow on a platform | Standard-library primitives vary widely in quality between implementations.
-- dolphin-190 | Retire hand-tuned routines once the platform library is better | Copy and compare routines tuned for one old CPU family end up slower than the toolchain's `memcpy`/`memcmp`, which modern compilers inline or dispatch per CPU. (also: Opus)
+- dolphin-190 | Retire hand-tuned routines once the platform library is better | Copy and compare routines tuned for one old CPU family end up slower than the toolchain's `memcpy`/`memcmp`, which modern compilers inline or dispatch per CPU. (also: Opus, Filament)
 - dolphin-201 | Pick the shortest encoding for constants and idioms | Code generators should choose the cheapest form for each operation: a 32-bit move when the upper half is zero, a sign-extended 32-bit immediate, `xor r,r` for zero, `lea` for add-and-move, and the negated…
 - dolphin-202 | Use bitfield and combined-logic instructions | Modern ISAs have single instructions for patterns that otherwise take three or four: and-not, bitfield extract/insert, logical ops with encoded immediates, scaled LEA for shift-and-add.
-- dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast. (also: VOLK, FFmpeg)
+- dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast. (also: VOLK, FFmpeg, xxHash)
 - dolphin-300 | Coalesce adjacent OS mappings into one call | Each mmap or MapViewOfFile call has a fixed kernel cost, and that cost is large on some OSes.
 - duckstation-015 | Use the modern presentation model and allow tearing when unsynced | Legacy blit-model presentation adds a copy and extra compositor latency.
 - duckstation-016 | Keep debug layers and validation out of release runs | API debug callbacks, validation layers and debug devices check every call and can cut throughput several-fold.
@@ -27,7 +27,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-117 | Hit precise deadlines by sleeping first and spinning at the end | OS sleep timers routinely wake up late by anywhere from a fraction of a millisecond to several.
 - duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT)
 - duckstation-182 | Tell the scheduler your deadline, and throttle before presenting | On OSes that schedule by load heuristics, a periodic real-time workload gets inconsistent timeslices.
-- duckstation-191 | Compile the hot kernel once per ISA and dispatch at startup | Baseline builds can't assume AVX2. Compile the hot module several times into separate namespaces with different target flags, detect the CPU once, and install function pointers to the best variant. The cost…
+- duckstation-191 | Compile the hot kernel once per ISA and dispatch at startup | Baseline builds can't assume AVX2. Compile the hot module several times into separate namespaces with different target flags, detect the CPU once, and install function pointers to the best variant. The cost… (also: xxHash)
 - duckstation-254 | Choose the fastest equivalent API per driver | Two API calls that do the same thing can differ several times in speed on a particular vendor's driver.
 - duckstation-257 | Keep expensive system handles alive, and update them in place | Driver instances, audio contexts and similar handles are slow to create and sometimes leak when destroyed.
 - duckstation-268 | Poll inputs only when something consumes them | High-rate sources such as gyros, accelerometers and sensors cost CPU and bus bandwidth even when nothing reads them.
@@ -69,11 +69,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-071 | Raise performance states only during heavy work | Request higher CPU clocks or turbo modes only while the expensive workload runs, and drop back when idle to save power.
 - mgba-090 | Write overflow checks in a form the compiler maps to the carry flag | Compilers recognise idioms like `UINT_MAX - a < b` or `a + b < a` as the carry-out of an add and emit a single flag instruction.
 - mgba-096 | Claim opt-in hardware resources and pin latency-critical threads | On fixed hardware, extra cores, caches and clock modes are often off unless you request them.
-- mgba-098 | Choose cheaper algorithm variants per platform at compile time | On the weakest target, trade fidelity you can't perceive for CPU time by swapping in a cheaper variant at build time.
+- mgba-098 | Choose cheaper algorithm variants per platform at compile time | On the weakest target, trade fidelity you can't perceive for CPU time by swapping in a cheaper variant at build time. (also: Filament)
 - mgba-142 | Use bit intrinsics instead of bit loops | popcount, clz/ctz and bswap are single instructions on most CPUs, and have branch-free SWAR fallbacks elsewhere.
 - mgba-184 | Use hardware bit-scan intrinsics, with a compact table fallback | Count-trailing-zeros, popcount and byteswap are single instructions on modern CPUs.
 - mgba-213 | Block on vsync only when you want pacing, and cache driver state | A swap interval of 1 limits frame rate to the display's refresh rate. (also: Flycast)
 - mgba-224 | Hide byte order behind macros that compile to the host's native swapping load | Accesses in a foreign byte order should compile to a single instruction on every host: a plain load when the orders match, otherwise a bswap intrinsic or a byte-reversed load instruction.
+- mimalloc-064 | Ask for an aligned address first, repair only if refused | When the system may return any address but you need a strongly aligned one, propose addresses from your own counter in an unused range.
+- mimalloc-065 | Prefer memory of the local NUMA node, and make the single-node case free | Tag big areas with their node, search local ones first and others as fallback.
 - netty-124 | Bypass the portable abstraction with a thin native layer over the OS primitive | When a portable runtime API (the JDK selector, a generic event library) adds bookkeeping, synchronization or semantics you do not need, call the OS primitive (edge-triggered epoll, io_uring) directly through…
 - netty-125 | Cross the native boundary rarely: batch inside one call, cache results, skip calls whose answer is known | Every managed-to-native call costs far more than a normal call. (also: Kafka)
 - netty-126 | Pass plain numbers across the boundary: addresses, byte arrays, error codes, packed results | Native functions should take memory addresses and lengths (not managed buffer objects), return raw bytes (not formatted strings or managed objects built in C), report errors as numeric codes (format the…
@@ -120,3 +122,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-095 | Drop to a low-frequency timer while idle | A main loop that runs as an "always-idle" callback spins a core even when nothing is happening.
 - snes9x-165 | Optional hand-written assembly backends behind build flags | Keep a portable implementation as the reference, and let a build flag swap in hand-tuned assembly for the hottest subsystems on a specific CPU.
 - volk-058 | Build fallback routines from a pipeline of already-dispatched vector primitives | Instead of writing a portable fallback as one fused scalar loop, compose it as a few whole-buffer passes that each call an existing runtime-dispatched primitive.
+- xxhash-040 | Test alignment once per call and run a loop specialized for the answer | On CPUs where unaligned loads are slow or forbidden, check the start address once and branch to a copy of the loop that uses plain aligned loads.

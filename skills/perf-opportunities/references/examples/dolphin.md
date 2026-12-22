@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (15 cards)
+# Before/after examples for dolphin cards (16 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -252,6 +252,22 @@ After:
 m = ordered_map keyed by interval end
 v = first entry of m with end > x      // O(log n)
 return v if v.start <= x else none
+```
+
+## dolphin-284 — Direct-mapped table over a sparse key space, backed by lazily committed memory
+
+### Generic form
+Before:
+```text
+map = new HashMap
+lookup(key): return map.get(key) or NONE
+```
+After:
+```text
+# 0 <= key < KEY_SPACE; untouched pages read as 0 = NONE
+table = reserveZeroedLazily(KEY_SPACE * ENTRY_SIZE)
+insert(key, value): table[key] = value    # commits one page
+lookup(key): return table[key]            # one load
 ```
 
 ## dolphin-297 — Use a spinlock for tiny, almost never contended critical sections

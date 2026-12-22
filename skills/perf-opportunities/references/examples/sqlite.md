@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (15 cards)
+# Before/after examples for sqlite cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -55,6 +55,29 @@ a = array of a;  b = array of b
 for i in 0..n:
     sum += a[i]                // every loaded byte is used
 // keep the record form when the fields are always read together
+```
+
+## sqlite-067 — Keep a buffer when its contents change, and check capacity before resizing
+
+### Generic form
+Before:
+```text
+assign(v, src, n):
+    free(v.data)
+    v.data = alloc(n)
+    copy(v.data, src, n)
+    v.length = n
+```
+After:
+```text
+assign(v, src, n):
+    if n > v.capacity:
+        free(v.data)                     # old contents are not needed
+        v.data = alloc(n)
+        v.capacity = usable_size(v.data)
+    copy(v.data, src, n)
+    v.length = n
+# on reset: v.length = 0; free only if v.capacity > KEEP_LIMIT
 ```
 
 ## sqlite-069 — Make one allocation for an object and its variable-size parts
@@ -543,6 +566,24 @@ if (shift == 1) {
     }
     switch (N & 3) { /* 3, 2, 1 leftover elements */ }
 }
+```
+
+## sqlite-117 — Pad buffers and tables so hot code can over-read and skip bounds checks
+
+### Generic form
+Before:
+```text
+load(p, n):                        # 0 <= n <= 8
+  w = 0
+  for i in 0..n: w = w | (p[i] << (8 * i))
+  return w
+```
+After:
+```text
+# every buffer has 8 readable bytes after its end
+load(p, n):                        # 0 <= n <= 8, little-endian
+  if n == 0: return 0
+  return load64(p) & (ALL_ONES_64 >> (64 - 8 * n))
 ```
 
 ## sqlite-124 — Format numbers without a general formatter: dedicated routines, two digits at a time, bulk fills

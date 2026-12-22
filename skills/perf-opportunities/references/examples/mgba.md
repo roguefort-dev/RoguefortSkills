@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (12 cards)
+# Before/after examples for mgba cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -136,6 +136,25 @@ on read(i):
         rebuild(table, input); dirty = false
     return table[i]
 // N writes between reads cost one rebuild
+```
+
+## mgba-085 — Solve for the valid interval analytically instead of testing every point
+
+### Generic form
+Before:
+```text
+for k in 0..n:
+    x = x0 + k*a            # a > 0
+    if x < 0 or x >= width: continue
+    use(k, x)
+```
+After:
+```text
+# integers, a > 0; ceilDiv is applied to non-negative values only
+first = 0 if x0 >= 0 else ceilDiv(-x0, a)
+last  = 0 if x0 >= width else min(n, ceilDiv(width - x0, a))
+for k in first..last:       # empty when first >= last
+    use(k, x0 + k*a)        # no range test left
 ```
 
 ## mgba-106 — Reset state without reallocating resources that are still valid

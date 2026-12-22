@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (4 cards)
+# Before/after examples for jemalloc cards (5 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -123,4 +123,21 @@ drain():                             // the single consumer
     n = exchange_acquire(top, null)
     reverse the chain n              // restores arrival order
     process every node
+```
+
+## jemalloc-136 — Back large sparse structures with demand-zero virtual memory
+
+### Generic form
+Before:
+```text
+table = alloc(COUNT * ENTRY)
+fill(table, 0)                           # touches every page
+for (i, v) in few_entries:
+    table[i] = v
+```
+After:
+```text
+table = map_anonymous(COUNT * ENTRY)     # reads as zero, no memory yet
+for (i, v) in few_entries:
+    table[i] = v                         # only these pages become resident
 ```

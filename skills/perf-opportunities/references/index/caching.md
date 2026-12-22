@@ -1,4 +1,4 @@
-# Lens: caching (221 techniques)
+# Lens: caching (230 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -44,6 +44,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-010 | Save tuning results and tag them with the configuration | Expensive search or calibration results can be exported and loaded by later runs.
 - fftw-011 | Keep durable and temporary cache entries in separate tables | If a cache holds entries that must stay and entries that are dropped after each job, use two tables.
 - fftw-012 | Share constant tables through a reference-counted registry | Tables that depend only on a few integers should exist once.
+- ffx-013 | Read distant taps from coarser levels | When a kernel samples at varying distances, choose the source level from the logarithm of the distance plus an offset found by experiment. (also: Filament)
+- filament-014 | Hash and compare a compact key with no hidden bytes | Define a separate key struct for a state cache that contains only the fields that vary, packed to the smallest types, with no padding.
+- filament-015 | Cache driver objects and evict by age, with a size limit as backstop | Keep expensive objects after release and reuse them on an exact description match.
+- filament-018 | Recycle large resources and trim the pool a little at a time | Keep released textures and staging blocks for reuse, accept a somewhat larger one, and prefer the most recently released.
+- filament-020 | Store cached data relative to an origin so that moving the viewer does not invalidate it | If results are kept in camera space, every camera move changes everything.
 - h2o-061 | Cache open file descriptors, metadata and failures for one event-loop iteration | Keep a small LRU of refcounted open fds, with lazily formatted metadata (ETag, Last-Modified) and remembered open errors.
 - h2o-062 | Use one cache primitive for LRU, TTL, refcounted sharing and early refresh | A hash table whose entries sit on both an LRU list and an age list gives O(1) lookup, size-bounded eviction and expiry.
 - haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus)
@@ -67,6 +72,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-014 | Swap symmetric tiles through registers for large index permutations | Bit reversal and transposition pair element (i, j) with (j, i).
 - kfr-015 | Traverse subproblems depth-first so they shrink into cache | A divide-and-conquer algorithm can finish one subproblem completely before touching the next instead of sweeping level by level. (also: PFFFT)
 - libuv-040 | Resolve optional entry points and load heavyweight libraries once, then keep them | Look up dynamically loaded functions (`GetProcAddress`, `dlsym`, framework bundles) once, under a once-guard, store the pointers, and keep the libraries loaded for the process lifetime.
+- lz4-022 | Record resume points at a minimum spacing while reading, to make backward seeks cheap | A stream that can only be decoded forwards still has places where decoding can restart.
 - memcached-056 | Use a segmented LRU with lazy, flag-based promotion | Split the recency list into segments (hot, warm, cold).
 - memcached-058 | Keep one eviction list per size class | When memory is partitioned by size class, evicting the global LRU victim may free a chunk of the wrong size.
 - memcached-059 | Reuse already-dead entries before allocating or evicting live ones | Before allocating fresh memory or evicting a live entry, check whether the eviction-list tail holds an expired or invalidated entry.
@@ -77,6 +83,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-064 | Promote from a slower tier only for proven-hot entries, and only a sample of them | Bring an entry back from the slower tier (flash) into RAM only if it is linked, was hit at least twice and was touched recently.
 - memcached-065 | Keep the cache warm across restarts with a file-backed arena and one-pass pointer fixup | Place the item arena in a shared mmap of a memory-backed file.
 - mesen2-098 | Memoize per-key match results, and skip empty ranges in bulk | When each item has to be checked against a long rule list, and the same items come up again and again, cache the list of matching rules per item key, including "no matches".
+- mimalloc-017 | Let a saturating score decide how much to keep warm | Raise a small counter by several points when keeping an entry paid off and lower it by one when it did not.
+- mimalloc-018 | Recycle rare heavy objects through a few atomic slots | Keep a small fixed array of pointers. To release an object, put it in an empty slot with compare-and-swap; to acquire one, take it out of a full slot in the same way. If no slot fits, use the normal slow path.
 - nats-069 | Resolve invariants once per connection, object or batch, not per message | Values that rarely or never change (tenant binding, config limits, flags, listener address, core count) should be computed or read once at setup or once per batch, kept in a plain field or local, and…
 - nats-071 | Private per-thread caches invalidated by a global generation counter | Give each reader its own lock-free cache.
 - nats-072 | Know when a cache does not pay: skip negatives, opt out under churn, drop unbounded memos | Cache only results likely to be reused. Do not cache negative results for sprayed keys, let high-churn or low-hit structures disable caching, remove memoization keyed by unbounded input when recomputing is…
@@ -220,8 +228,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-086 | Use append-only, bump-allocated segments for persistent storage | Split persistent storage into segments filled by bumping a write pointer.
 - varnish-087 | Keep each object in one store, and spread objects across stores without a central lock | Allocate all of an object's segments from the backend that holds its header.
 - varnish-088 | Draw large transient buffers from the evictable cache store | Large per-connection or per-task buffers (protocol receive windows, compression buffers) should come from the cache's accounted storage allocator, not raw malloc.
-- zstd-065 | Prepare shared state once, then reference it or snapshot-copy it per job | Do expensive preparation (indexing reference data, building tables) once into an immutable object.
+- xxhash-004 | Let callers supply expanded key material and skip per-call derivation | If a small parameter expands into a table at every call, offer an entry point that takes the prepared table.
+- zstd-065 | Prepare shared state once, then reference it or snapshot-copy it per job | Do expensive preparation (indexing reference data, building tables) once into an immutable object. (also: LZ4)
 - zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg)
 - zstd-069 | Ship a pre-trained shared context for small messages | Train reference content and statistics from samples offline, and preload them on both sides so the first bytes of every small message already have history and good model parameters.
 - zstd-071 | Cache only the derived data, not the whole object that produced it | A reusable prepared object should hold only the tables and state its consumers read, not an embedded working context with buffers it never uses.
-- zstd-072 | Track validity per cached component, not with one global flag | When a cache holds several independent artifacts, keep a validity state for each, so invalidating one leaves the others reusable and a copy can skip the ones that are not live.
+- zstd-072 | Track validity per cached component, not with one global flag | When a cache holds several independent artifacts, keep a validity state for each, so invalidating one leaves the others reusable and a copy can skip the ones that are not live. (also: Filament)

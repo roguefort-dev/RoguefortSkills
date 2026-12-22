@@ -1,4 +1,4 @@
-# Lens: compiler-build (233 techniques)
+# Lens: compiler-build (244 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -9,8 +9,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-025 | Tune the toolchain: optimization level, target CPU, PGO | Compiler flags and versions can be worth double-digit percentages.
 - ares-067 | Cache compiler output across rebuilds | Rebuilding unchanged translation units is pure waste.
 - ares-094 | Batch ticks with compile-time counts and unswitch loops | If an inner routine runs N times in a row with the same enable flags, pass N and the per-instance constants as template arguments.
-- ares-108 | Raise the ISA baseline and check it before startup | Targeting a newer, widely available instruction-set level lets the compiler use better instructions everywhere. (also: TigerBeetle)
-- ares-109 | Unity builds for whole-module optimization | Compiling each module as a single translation unit, one file that includes all its sources, lets the compiler inline and optimize across file boundaries without depending on LTO.
+- ares-108 | Raise the ISA baseline and check it before startup | Targeting a newer, widely available instruction-set level lets the compiler use better instructions everywhere. (also: TigerBeetle, mimalloc)
+- ares-109 | Unity builds for whole-module optimization | Compiling each module as a single translation unit, one file that includes all its sources, lets the compiler inline and optimize across file boundaries without depending on LTO. (also: mimalloc)
 - ares-110 | ThinLTO with an incremental cache | Full LTO re-optimizes the whole program on every link.
 - ares-111 | Keep frequently changing constants out of widely included headers | A value that changes every release, if it is defined in a header everything includes, forces a full rebuild each time it changes. (also: H2O)
 - ares-134 | Resolve argument moves as a parallel copy | When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other.
@@ -26,7 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
 - dolphin-159 | Let liveness drive register-cache spills and loads | A register allocator that knows which values are still needed can write a dead value back once, at its last use, rather than at every branch.
 - dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg)
-- dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse.
+- dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse. (also: FidelityFX, xxHash, LZ4)
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant.
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly.
 - dolphin-250 | Make the callable or flag a template parameter instead of a runtime value | Type-erased callables (`std::function`) and runtime bool flags block inlining and add indirect calls or branches. (also: Flycast)
@@ -68,13 +68,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-137 | Pass the few scalars a kernel needs directly instead of a pointer to a parameter struct | A leaf kernel that receives a pointer to a large parameter block must load its fields from memory and cannot assume they stay constant.
 - ffmpeg-141 | In build scripts, replace per-item process spawns with built-in string operations and one batched tool call | Command substitution and external filters inside a loop fork a process per iteration.
 - ffmpeg-142 | Tell the compiler that buffers do not overlap, or copy a batch into locals when they may | A loop that reads one pointer and writes another must assume each store can change the next load unless told otherwise.
-- ffmpeg-144 | Mark internal symbols hidden and replace pointer tables with offsets | In a shared library, any exported symbol may be overridden at load time, so references go through an indirection table and calls cannot be inlined.
+- ffmpeg-144 | Mark internal symbols hidden and replace pointer tables with offsets | In a shared library, any exported symbol may be overridden at load time, so references go through an indirection table and calls cannot be inlined. (also: mimalloc)
 - ffmpeg-145 | Express a data conversion as a list of primitive operations and optimise the list before running it | Instead of hand-writing one routine per format pair, describe a conversion as a short program of primitive ops (read, convert type, linear transform, dither, clamp, swizzle, write) with per-component…
 - ffmpeg-146 | Enumerate every kernel variant the pipeline can request and generate exactly those | Rather than guessing which specialisations to hand-write, run the pipeline builder over all supported inputs, record the set of distinct kernel signatures, and generate one specialised kernel per signature…
 - ffmpeg-147 | Enable autovectorisation and feed the compiler the facts it needs | Turn the vectoriser on for the code base, then give it no-alias guarantees, alignment and value-range facts, and write reference kernels as simple loops over small fixed arrays.
 - fftw-020 | Generate straight-line kernels and simplify them symbolically | Write a small program that evaluates the algorithm on symbols, builds an expression graph, simplifies it and prints code.
 - fftw-021 | Order straight-line code by cutting its dependency graph in halves | For long blocks without branches, split the dependency graph into an input half and an output half, order each half recursively and emit one after the other.
 - fftw-022 | Stop a compiler rewrite that makes generated code slower | If the compiler turns a kernel into something slower, block that one rewrite.
+- filament-033 | Move rare paths out of line and stop unrolling loops that do not matter | Mark initialisation, error reporting and slow paths as separate non-inlined functions, and disable unrolling and vectorisation for loops with few iterations.
+- filament-034 | Forward typed functions to one implementation per size | Functions that only copy bytes behave the same for all types of equal size.
+- filament-035 | Put a hot loop in a function whose parameters promise no overlap | Compilers often honour no-alias promises only on function parameters.
 - flycast-007 | Use the ABI that passes floats in FP registers | On soft-float ABIs every float argument and return value moves between FPU and integer registers at each call.
 - flycast-008 | Ship with aggressive optimization flags and without debug info | For hot numeric code, compile at `-O3` with vectorization, the frame pointer freed for use as a general register, no exceptions and no RTTI.
 - flycast-020 | Fully unroll loops whose trip count is a compile-time constant | When the iteration count is a template parameter, expand the loop body with macros into a chain of guarded calls.
@@ -91,6 +94,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-211 | Spill the register whose next use is furthest away | When registers run out, evicting the value needed latest minimises reloads.
 - flycast-212 | Recognise a long idiom and replace it with one operation | Guest compilers emit fixed instruction sequences for operations the guest CPU lacks.
 - flycast-215 | Specialise the parser per record type and continue through a function pointer | Use template parameters for the record layout so each vertex format compiles to straight-line code.
+- fnl-014 | Mark tiny hot helpers for inlining and heavy bodies for full optimisation | In a runtime that compiles on the fly, hints tell the compiler to inline small leaf functions and to skip the quick low-quality tier for long numeric ones.
 - kfr-033 | Search for the shortest instruction sequence at build time | When a fixed transformation must be composed of a small set of cheap primitives, let a build-time search find the minimum chain.
 - liquiddsp-052 | Make the build select hand-vectorized kernel sources per target ISA | When a project ships hand-vectorized implementations of a kernel, the build system must choose the variant matching the target (including every target name that has the ISA, and the widest available) instead…
 - liquiddsp-053 | Detect SIMD support at configure time with header and compile tests | Probe the toolchain at configure time, by checking intrinsic headers or compiling a small intrinsic test program, and enable the vectorized code paths automatically when the test passes, rather than…
@@ -117,9 +121,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-017 | Force-inline small functions on the hottest path | Compilers decline to inline across translation units, or when their heuristics guess wrong.
 - mesen2-020 | Profile-guided optimization from representative workloads | Build an instrumented binary, run it on realistic inputs, and recompile with the recorded profile.
 - mesen2-021 | Compile validation checks out of release builds | Defensive checks on internal invariants cost a compare, a branch and exception-handling code on every call.
-- mesen2-044 | Lift loop-invariant mode flags into template parameters | If an inner loop tests flags that cannot change for the whole call, branch once outside the loop and call a version compiled for that exact combination.
+- mesen2-044 | Lift loop-invariant mode flags into template parameters | If an inner loop tests flags that cannot change for the whole call, branch once outside the loop and call a version compiled for that exact combination. (also: xxHash)
 - mesen2-050 | Force-inline tiny hot helpers and single-call-site functions | The compiler's inliner works from heuristics and often leaves small accessors and once-called stage functions out of line, especially across translation units.
-- mesen2-051 | Split cold paths out of a hot function | Move large, rarely taken blocks (end-of-line processing, DMA transfers, slow modes) into separate non-inlined functions. (also: PFFFT)
+- mesen2-051 | Split cold paths out of a hot function | Move large, rarely taken blocks (end-of-line processing, DMA transfers, slow modes) into separate non-inlined functions. (also: PFFFT, LZ4)
 - mesen2-059 | Turn off runtime hardening in the hot module and default to LTO | Stack-cookie checks and control-flow-guard instrumentation add work to every function call and indirect call.
 - mesen2-060 | Make the PGO training run look like real use | Profile-guided optimization only knows the code paths the training run exercised.
 - mesen2-061 | Compile out development-only checks in release builds | Invariant checks that insert into a set or hash a string on every call help during development but are pure overhead once the code is stable.
@@ -132,7 +136,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-124 | Put hot helper bodies in the header so they can inline | The compiler can only inline a function whose body it can see.
 - mesen2-126 | Reselect a specialized function pointer when the mode changes | If a hot operation takes a parameter that changes rarely, such as a speed setting, generate one unrolled version per value.
 - mesen2-127 | Put a hot loop and its callees in the same translation unit | If a driver loop lives in one source file and the per-step functions live in another, every step is an opaque call.
-- mesen2-137 | Dispatch once to loop variants specialized on invariant flags | If loop-invariant booleans are tested inside a tight nested loop, branch on them once outside the loop and call a version of the loop compiled for each combination.
+- mesen2-137 | Dispatch once to loop variants specialized on invariant flags | If loop-invariant booleans are tested inside a tight nested loop, branch on them once outside the loop and call a version of the loop compiled for each combination. (also: Filament)
 - mesen2-142 | Parallelize the link-time optimization step | Whole-program LTO gives the best code, but its link step runs on one thread by default and becomes the build bottleneck.
 - mesen2-143 | Compile the managed front end ahead of time | JIT-compiled runtimes spend startup time compiling methods and warming up.
 - mesen2-151 | Index a table of template specializations by state bits | If a routine has several independent boolean modes, instantiate every combination as a template and store pointers to them in an array indexed by the packed mode bits.
@@ -155,6 +159,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-225 | Generate inline shift-and-mask accessors for packed fields | Keep packed registers or protocol fields as plain integers, with macro-generated inline get, set and test functions.
 - mgba-226 | Force shared helpers out of line when they would be inlined into many specializations | When a helper would otherwise be inlined into hundreds of generated variants, marking it noinline keeps the code footprint small and the instruction cache warm.
 - mgba-236 | Ship release builds with LTO and offer profile-guided optimization | Link-time optimization allows inlining across translation units.
+- mimalloc-033 | Fuse a counter update with its zero test | Write the decrement and the comparison as one expression, so that the flags or the register of the update serve as the test.
+- mimalloc-038 | Give compile-time constants an inline entry that folds the dispatch | Offer a small inline function for arguments known at compile time.
 - opus-077 | Make configuration values compile-time constants in specialised builds | Access parameters like channel count through a macro that becomes a literal in specialised builds, and derive sizes from constants inside functions rather than passing them as arguments.
 - opus-080 | Let the compiler vectorise simple kernels with targeted flags | When simple numeric loops are meant to be compiler-vectorised, enable the vectorizer for that file or region with pragmas, and offer an opt-in fast-math option for builds that already accept approximate float…
 - opus-081 | Gate large constant tables behind a build-time maximum | When a library embeds large precomputed tables for many levels of a rarely used feature, expose a build-time maximum and compile only the tables up to it, returning an "unimplemented" error for higher levels.
@@ -237,3 +243,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-068 | Allocation-free combinators: state on the stack, a bitmask for bookkeeping | Multiplexing combinators (select, join, race) can keep their child futures inline and track per-branch state in a small bitmask, paying for fairness (randomness or rotation) only when the caller wants it.
 - volk-015 | Gate each kernel on exactly the instruction-set features it uses | Guard a vector kernel by the minimal set of feature flags whose instructions appear in its body, and give code that only works on one ISA revision (such as hand-written assembly) its own flag.
 - volk-016 | Compile with limited-range complex arithmetic to skip Annex G checks | Compile with a flag that lets the compiler implement complex multiply and divide with the textbook formulas, skipping the NaN and infinity recovery code required by strict C99 Annex G.
+- wgn-012 | Write derived constants as literals when the compiler may not fold them | Expressions such as -1 + 2*C or 1/41 inside a hot function are free only if the compiler folds them.
+- xxhash-024 | Set unrolling explicitly for the hot loop, per compiler | Compilers choose unroll factors by heuristics that may be too timid or too aggressive for a short, dense kernel.
+- xxhash-025 | Derive every address from one counter and bound it by the raw length | Write loops with a single index, compute each pointer from it, and compare it with a value already at hand.
+- xxhash-027 | Declare functions without side effects so repeated calls can be merged | If a function only reads its arguments and the memory they point to, state that in its declaration.
+- xxhash-029 | Sort plain keys with a sort that inlines the comparison | A sort routine that takes a comparison callback makes an indirect call for each comparison.

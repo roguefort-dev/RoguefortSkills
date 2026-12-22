@@ -1,4 +1,4 @@
-# Lens: amortization (124 techniques)
+# Lens: amortization (131 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -22,6 +22,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-051 | Split a search iteration into stages and recompute only the stage that depends on the search variable | A parameter search that reruns a whole analysis per trial usually repeats work that does not depend on the trial value.
 - ffmpeg-054 | Record what the first pass found so later passes iterate only the survivors, in processing order | When several passes run over the same block and only some elements are relevant, have the first pass write the indices of relevant elements to a compact list.
 - ffmpeg-055 | Precompute per-row and per-column stepping tables before entering the kernels | Derive everything the inner loops need to know about geometry once per setup: per-line pointer bumps, per-output input offsets, bytes per pixel, the number of lines a pass needs.
+- ffx-012 | Convert input formats before a multi-tap filter, not inside its loader | If a filter reads each pixel from several neighbours, a conversion in the loader runs taps x channels times per output.
+- filament-013 | Restore a good memory order in small steps | Hierarchies stay fast to walk if parents precede children in memory.
+- fnl-004 | Apply linear coordinate transforms once, before the loop that rescales the input | A skew or rotation is linear, so transforming and then scaling equals scaling and then transforming.
 - h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS)
 - h2o-023 | Accumulate control-plane changes and reconcile them once | Do not issue a kernel call for every interest change or submission.
 - h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL)
@@ -57,9 +60,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-023 | Keep sliding-window reads contiguous with an oversized buffer and rare memmove | Implement a sliding window over an array longer than the window, append at an advancing offset, and move the tail back with one memmove only when the end is reached, so every read is a contiguous pointer with… (also: FFmpeg)
 - liquiddsp-024 | Prepare filter coefficients once in a kernel-specific object | Instead of calling a dot-product routine with raw coefficient pointers for every output, create a kernel object at filter construction that copies the coefficients into the layout the vector kernel wants…
 - liquiddsp-025 | Build sub-plans, tables and scratch buffers at plan creation, not per execute | When a transform needs auxiliary data that depends only on its configuration (index permutations, the spectrum of a fixed kernel, sub-transform plans and their work buffers), create it once when the plan is…
+- lz4-018 | Choose between clearing and reusing a table from the job size | Reusing a dirty table is free up front and costs something per lookup; clearing has a fixed cost and makes each lookup cheaper.
+- lz4-020 | Pack several small results into one buffer before handing it to the next stage | If each item passed between threads or to the system costs the same whatever its size, let small results share a buffer up to a limit, with a short list that describes the slices inside.
 - memcached-014 | Collect work from all ready sources in one loop pass, then submit once per destination | Don't flush after each client or request.
 - memcached-018 | Record hot-path side effects in a lossy per-thread buffer and replay them in bulk | When a request must trigger a structural update that needs a contended lock but not right away, append a small record to a per-thread ring buffer.
 - memcached-020 | Batch deferred actions into a periodic sweep instead of a timer per item | When many items each need an action at some later time, push them onto one list and process the list in a batch on a coarse periodic timer.
+- mimalloc-014 | Let the fast list run dry so maintenance piggybacks on the slow path | Put recycled items on a second list instead of the one you allocate from.
+- mimalloc-015 | Take a shared list in one exchange and never walk it to append | To drain a concurrent stack, exchange its head with "empty" and own the whole chain.
 - nats-033 | Wait briefly while a batch is still growing, then flush | After a write kick, delay the flush a little so more data joins the same write.
 - nats-034 | Batch replicated proposals up to count and byte caps, and always flush the tail | Gather queued items into one replicated append until a byte limit or an entry-count limit is reached, send immediately when a cap is hit, and always send the leftover at the end.
 - nats-035 | Put a floor on how often event-driven background work runs | Work triggered by events or short deadlines (expiry timers, pending scans, broadcasts, pruning) can fire far more often than needed.
@@ -93,7 +100,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-030 | Resize with hysteresis, and pause auto-resize during bulk mutations | Grow and shrink thresholds should be far apart (grow at 100% fill, shrink at 1/8) so a structure near a boundary does not thrash.
 - redis-031 | Chunk long operations and service the event loop between chunks | When one operation cannot be avoided (loading a giant key, emptying a huge table), split it into bounded chunks and process events, progress callbacks or keep-alives between them.
 - redis-032 | Amortize expensive checks: test every N iterations or after a threshold delta | If a check (read the clock, compute global memory, update a peak) costs more than the loop body, run it every N iterations, or only once a cheap local counter has moved past a threshold.
-- redis-033 | Process a rotating slice of a large population per tick | Do not touch every client or database on each timer tick (O(N) per tick).
+- redis-033 | Process a rotating slice of a large population per tick | Do not touch every client or database on each timer tick (O(N) per tick). (also: mimalloc)
 - redis-034 | Expire lazily on access plus an adaptive background sweep | Check TTLs when a key is read, which costs nothing for keys nobody reads.
 - redis-035 | Spread large catch-up work across commands and a timer continuation | When a limit is suddenly far exceeded (memory over maxmemory after a big rehash allocation or a lowered limit), do not fix it all in the current request.
 - redis-036 | Tune the tick rate: more frequent, smaller slices vs idle CPU | The frequency of periodic housekeeping is a latency/CPU dial.
@@ -122,7 +129,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-037 | Drain the backlog before re-checking expensive status | While a consumer has work and no interruptions, keep dispatching; check an expensive health or status call once per drained backlog, not between every batch.
 - volk-004 | Compute sine and cosine together, sharing one argument reduction | When callers need both sin and cos of the same inputs, provide a combined kernel that reduces each argument once, evaluates both polynomials once, and derives both outputs from the same quadrant bits by…
 - zstd-037 | Copy in fixed-size chunks into guaranteed slack | For short, variable-length copies, skip exact-length logic.
-- zstd-038 | Turn short-period overlapping copies into wide copies with a fix-up table | A copy whose source is only a few bytes behind its destination replicates a short pattern and can't use plain wide copies.
+- zstd-038 | Turn short-period overlapping copies into wide copies with a fix-up table | A copy whose source is only a few bytes behind its destination replicates a short pattern and can't use plain wide copies. (also: LZ4)
 - zstd-039 | Spend heavily on one-time builds of structures reused many times | When a structure is built once and searched by many later operations, make the build expensive if that makes lookups cheaper: index more densely, sort fully, or lay data out for lookup alone.
 - zstd-040 | Reuse precomputed state only while the job is small relative to it | Precomputed state is tuned for a typical job.
 - zstd-041 | Refresh statistic-derived constants once per batch | If a cost function depends on expensive transforms of running totals (logs, normalizations), update the raw counts per item but recompute the derived constants once per batch.

@@ -219,12 +219,12 @@ Watch out: Persisted bytecode is tied to the library version that produced it. V
 Seen in Varnish: 52ef567657 2011-05-14 Bans were reimplemented as a byte string, with the timestamp as the first 8 bytes. This removed `obj->ban_t` ("saving 8 bytes per object"), and was possible because PCRE regexes compile to a saveable bytestream. • 9219b0dcd9 2021-07-05 With PCRE2, `ban_parse_http()` compiles, then `VRE_export()`s the packed regex into the ban spec, and `ban_evaluate()` matches on it directly. a635df720a 2021-07-05 packs the regex header and compiled code into one allocation.
 
 ### varnish-049 — Store the length with constant strings
-Lens: memory-layout · Source: Varnish
+Lens: memory-layout · Source: Varnish · Also: LZ4
 Principle: Give compile-time string constants (header names, keywords) a length-prefix byte, so lookups never call `strlen` and can reject candidates by length before comparing bytes.
 Why it is faster: Header lookup runs for every request and many headers. A stored length turns most mismatches into one byte compare and bounds the final `strncasecmp`. It is the Pascal-string idea applied to a static table.
 Applies elsewhere: Native / systems: Use `std::string_view` or (ptr,len) constants instead of C strings in keyword tables. • Web / backend: Keep name lengths in HPACK and QPACK static tables. • Embedded: Use length-prefixed command tables in shells and parsers.
 Watch out: A length byte caps names at 255 bytes, and hand-maintained lengths go stale. Generate them, or compute them once at init.
-Seen in Varnish: 0b50d6333d 2006-03-31 4d0dc3cbb1 2006-03-31 Defined headers once in `http_headers.h`. Each name is laid out as `"*" name ":"`, with byte 0 set to the length at init. `http_GetHdr` uses `l = hdr[0]` and checks `b[l] == ':'` before comparing. • 28a648f6c3 2015-09-07 The pseudo-headers `H__Status`/`H__Proto`/`H__Reason` got the same length-prefix byte for packed lookups.
+Seen in Varnish: 0b50d6333d 2006-03-31 4d0dc3cbb1 2006-03-31 Defined headers once in `http_headers.h`. Each name is laid out as `"*" name ":"`, with byte 0 set to the length at init. `http_GetHdr` uses `l = hdr[0]` and checks `b[l] == ':'` before comparing. • 28a648f6c3 2015-09-07 The pseudo-headers `H__Status`/`H__Proto`/`H__Reason` got the same length-prefix byte for packed lookups. • Also seen in LZ4 (lz4-024): 2a1de07855 2024-07-20 The text generator used by the tests measures its word list once and passes lengths along with strings: more than 80% faster. • 8ce9e94cd5 2024-07-20 Moves the words into one padded pool, so that each is written with a fixed-size copy: a further factor above 8.
 
 ### varnish-050 — Delete fields that are derivable, repeated, or debug-only
 Lens: memory-layout · Source: Varnish

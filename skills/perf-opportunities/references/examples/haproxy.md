@@ -1,7 +1,28 @@
-# Before/after examples for haproxy cards (23 cards)
+# Before/after examples for haproxy cards (24 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
+
+## haproxy-005 — Pick by sampling two candidates (power of two choices), not by scanning all of them
+
+### Generic form
+Before:
+```text
+best = NONE
+for i in 0..n:
+    if best == NONE or load[i] < load[best]: best = i
+return best
+```
+After:
+```text
+if n == 0: return NONE
+if n == 1: return 0
+a = random(0..n)
+b = random(0..n-1)
+if b >= a: b += 1               # two distinct draws
+return b if load[b] < load[a] else a
+# near-minimal load, not always the minimum
+```
 
 ## haproxy-009 — Look up fixed key sets with a perfect hash or a length-bucketed table
 

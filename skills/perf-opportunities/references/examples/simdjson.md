@@ -1,7 +1,25 @@
-# Before/after examples for simdjson cards (5 cards)
+# Before/after examples for simdjson cards (6 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
+
+## simdjson-044 — Write a fixed batch unconditionally and advance by the true count
+
+### Generic form
+Before:
+```text
+for n in lengths:                  # n is small but unpredictable
+  for k in 0..n: dst[o + k] = src[i + k]
+  o = o + n;  i = i + n
+```
+After:
+```text
+# 16 spare bytes after both buffers
+for n in lengths:
+  if n <= 16: copy16(dst + o, src + i)     # always 16 bytes
+  else: copyExact(dst + o, src + i, n)     # rare
+  o = o + n;  i = i + n                    # true count
+```
 
 ## simdjson-089 — Check and convert eight ASCII digits as one 64-bit word (SWAR)
 

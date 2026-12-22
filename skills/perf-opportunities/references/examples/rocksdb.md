@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (17 cards)
+# Before/after examples for rocksdb cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -291,6 +291,48 @@ while i < count:
     buffer = read_at(start, end - start)
     for k in i..j: use buffer[wanted[k].offset - start ..][.. wanted[k].length]
     i = j
+```
+
+## rocksdb-162 — Give each independently written hot variable its own cache line
+
+### Generic form
+Before:
+```text
+counters = array of N integers           # several share one line
+bump(i):
+    counters[i] += 1                     # each i has one writer
+```
+After:
+```text
+LINE = 64                                # 128 where pairs are prefetched
+struct Slot aligned to LINE:
+    value: integer                       # rest of the line is padding
+counters = array of N Slot
+bump(i):
+    counters[i].value += 1
+```
+
+## rocksdb-169 — Let writers insert into a shared structure in parallel, or buffer privately and merge once
+
+### Generic form
+Before:
+```text
+parallel for w in 0..WORKERS:
+    for item in slice(input, w):
+        lock(shared)
+        shared.append(build(item))
+        unlock(shared)
+```
+After:
+```text
+parallel for w in 0..WORKERS:
+    own[w] = empty list                  # private, no lock
+    for item in slice(input, w):
+        own[w].append(build(item))
+# once per batch, not once per item
+for w in 0..WORKERS:
+    shared.append_all(own[w])
+# same items; readers see them only after the merge
 ```
 
 ## rocksdb-172 — Accumulate shared updates privately and publish them in bulk

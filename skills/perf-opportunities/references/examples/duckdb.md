@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (17 cards)
+# Before/after examples for duckdb cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -16,6 +16,27 @@ After:
 t = array of size (max - min + 1), filled with EMPTY
 insert(k, v): t[k - min] = v
 lookup(k): return t[k - min]        // no hash, no key compare
+```
+
+## duckdb-005 — Encode composite keys into one byte-comparable string
+
+### Generic form
+Before:
+```text
+# a: unsigned byte ascending, b: signed 32-bit descending
+less(x, y):
+    if x.a != y.a: return x.a < y.a
+    return x.b > y.b
+sort(rows, less)
+```
+After:
+```text
+encode(r):
+    v = r.b xor 0x80000000          # signed order becomes unsigned order
+    v = not v                       # descending
+    return byte(r.a) ++ bigEndian32(v)
+keys = [(encode(r), r) for r in rows]
+sort(keys by byte-wise comparison of the encoding)
 ```
 
 ## duckdb-006 — Keep only the best K with a bounded heap and a shared cutoff
@@ -172,6 +193,27 @@ loop:
     if i is none or i > len(h)-len(p): return none
     if h[i .. i+len(p)] == p: return i
     i += 1
+```
+
+## duckdb-021 — Partition a batch with counting sort into one selection array
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    append(buffer[part[i]], i)      # one growing buffer per partition
+for p in 0..P: emit(p, buffer[p])
+```
+After:
+```text
+start[0..P+1] = 0
+for i in 0..n: start[part[i] + 1] += 1
+for p in 0..P: start[p + 1] += start[p]
+next = copy of start[0..P]
+for i in 0..n:
+    sel[next[part[i]]] = i
+    next[part[i]] += 1
+for p in 0..P: emit(p, sel[start[p] .. start[p + 1]])
 ```
 
 ## duckdb-049 — Evaluate each later step only on the rows still undecided

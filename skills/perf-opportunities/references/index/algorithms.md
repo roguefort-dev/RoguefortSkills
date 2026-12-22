@@ -1,4 +1,4 @@
-# Lens: algorithms (518 techniques)
+# Lens: algorithms (550 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -85,7 +85,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-201 | Cache derived resources by a hash of their source content | If an expensive derived object (decoded texture, compiled artifact) depends only on some input bytes, key it by a fast hash of those bytes. (also: PCSX2)
 - duckstation-229 | Validate once at the boundary, not again in every consumer | When a check is already enforced before data enters a pipeline, repeating it downstream adds branches and arithmetic per item for no benefit.
 - duckstation-230 | Encode hex by arithmetic into a presized buffer | Stream or format machinery (locale, width and fill state, virtual calls) costs orders of magnitude more than the actual work of converting a nibble.
-- duckstation-243 | Use a sorted flat array instead of a node-based hash map for read-mostly indexes | A node-based hash map allocates once per entry and scatters the entries across the heap.
+- duckstation-243 | Use a sorted flat array instead of a node-based hash map for read-mostly indexes | A node-based hash map allocates once per entry and scatters the entries across the heap. (also: Filament)
 - duckstation-273 | Format numbers with locale-free primitives, not streams | `std::ostringstream` with an imbued locale allocates, takes locale locks and dispatches through virtual facets.
 - duckstation-293 | Walk arrays by pointer and consume bitmasks by shifting | Indexing `array[i]` into large structs needs a multiply by the stride, and testing `(mask >> i) & 1` needs a variable shift every iteration.
 - duckstation-295 | Process packed sub-word items in pairs to halve loop overhead | When each input byte holds two 4-bit items, decode both per iteration.
@@ -135,6 +135,21 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-003 | Cut a search with cheap rules, then relax them only on failure | Mark options as "almost never best" and leave them out of the first attempt.
 - fftw-005 | Halve the longer side recursively until a tile is reached | To visit a two-dimensional range with good locality at every cache level, split the longer dimension in half and recurse, stopping at a tile size.
 - fftw-006 | Transpose non-square data in place using blocks from the common divisor | For an in-place transpose of n by m, use the greatest common divisor d to reduce it to small buffered transposes and one square block swap.
+- ffx-001 | Solve for the largest safe strength in closed form | When the output is a simple function of one strength parameter and must stay within bounds, invert that function at the bounds.
+- ffx-002 | Compute the adaptive weight once from the dominant channel | Adaptive filters often repeat the same analysis for each colour channel.
+- ffx-003 | Bound the size of a prefix-sum table by fixing the number of workers | A parallel sort needs a prefix sum over bins x groups counters.
+- ffx-004 | Compute one expensive result per 2x2 block and add more where variance is high | For a noisy signal that is filtered later, evaluate one of four neighbours and copy the result to the rest.
+- ffx-005 | March through a min pyramid and change level as you go | Store the nearest depth of each 2x2 block in successive levels.
+- ffx-006 | Take two samples from every stored offset by mirroring it | Kernels that are symmetric about the centre can use each offset twice, once as is and once negated.
+- ffx-007 | Spend a fixed sample budget where a cheap first pass finds variation | Run a small base set of samples everywhere, estimate importance from the local range of the result at low resolution, and smooth that map.
+- ffx-008 | Reproject by scattering with an atomic minimum | To move values to new positions and keep the nearest one per destination, write each source to its target with an atomic min or max.
+- filament-001 | Transform a bounding box by its centre and absolute matrix, not its corners | The axis-aligned box around a transformed box follows from interval arithmetic: transform the centre normally, and multiply the half extent by the matrix with absolute entries.
+- filament-002 | Partition by category when only the grouping matters | If items must merely form contiguous groups, such as visible, both and shadow-only, apply a linear partition once per boundary.
+- filament-003 | Encode the whole ordering in one 64-bit integer, including float bits | Pack priority, pass, distance and state identifiers into bit fields from most to least significant.
+- filament-004 | Keep a bitset of members per cell instead of a list of cells per member | When a many-to-many relation is built by one side and consumed by the other, store it in the consumer's orientation as a fixed-size bitset.
+- filament-005 | Reduce a shape test by one dimension per nested loop | To rasterise a sphere into a grid, intersect it with the current slice and row and carry the smaller circle inwards.
+- filament-006 | Fold a mirror or flip into the next stage's lookup | A pass that only rearranges data can be absorbed by the stage that reads it, by applying the same rearrangement to the read coordinates.
+- filament-007 | Add planes from the volume’s silhouette to reject more objects | An object matters for shadows if it can cast into the visible region.
 - flycast-016 | Run work in fixed time slices and do bookkeeping between slices | Execute compiled units back-to-back while subtracting their cost from a budget.
 - flycast-032 | Cull primitives that can't contribute before rasterizing them | The signed area you already compute for winding tells you whether a triangle faces away or is degenerate (near-zero area).
 - flycast-083 | Detect changes by content hash, not write counters | Bumping a revision counter on every write marks data dirty even when it is written back unchanged, or toggled away and back. (also: Envoy)
@@ -142,6 +157,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-121 | Use the expensive algorithm only when the input needs it | Exact per-element ordering is costly. When metadata says the order is already defined, fall back to the cheap path. A coarser, cheaper option can also be offered as a tradeoff against accuracy.
 - flycast-146 | Do shared work once in the producer, not in every consumer | If several back ends each sort or reorganize the same input, move that step into the common stage that builds the data and store the result there.
 - flycast-149 | Hoist per-state decoding out of per-item loops | If a value derived from state (an unpacked color, a decoded flag) changes only when the state changes, compute it at that moment and keep the result.
+- fnl-001 | Replace chained random-table reads by one multiply-and-mix hash | A seeded hash of integer coordinates can come from combining pre-multiplied coordinates and applying a multiplication, rather than from nested reads of a shuffled byte table.
 - h2o-002 | Intern well-known strings once, then compare by identity | At the input boundary, map each known name (header, keyword, symbol) to a unique static object.
 - h2o-004 | Recognize a small fixed key set with a generated decision tree | For a closed set of keywords, generate code that switches on length, then on one discriminating character, then does a single compare. (also: memcached)
 - h2o-005 | Replace expensive arithmetic with cheaper exact or approximate forms | Swap slow operations on hot paths for cheaper ones: a hardware bit-scan for log2, an integer threshold for a float probability, a value precomputed once per rare event for a per-event transcendental, a…
@@ -218,6 +234,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-016 | Use a denser polyphase bank instead of interpolating between branches | In a polyphase resampler, evaluate the single nearest branch from a sufficiently dense filter bank for each output instead of evaluating two adjacent branches and linearly interpolating between them.
 - liquiddsp-017 | Size prototype filters as exact multiples of the polyphase branch count | When splitting a prototype filter into M polyphase branches, choose a length that is an exact multiple of M so no branch is rounded up with a zero-padded tap.
 - liquiddsp-018 | Prefer closed-form coefficient design over iterative optimal design in constructors | When an object designs its coefficients at construction, default to a closed-form method (such as a windowed design) instead of an iterative optimal exchange algorithm, accepting a slightly less optimal…
+- lz4-001 | Copy a repeating pattern by doubling the already-written span | To repeat a pattern over a long range, copy everything written so far instead of one period at a time.
+- lz4-002 | Hash a little more than the minimum key length when wide registers make it free | An index keyed on the shortest acceptable match returns many poor candidates.
+- lz4-004 | Try the successor of the previous hit before a full lookup | Repeated content tends to continue. After a hit, the most likely location of the next one is right after it, so test that place directly, and only search when it fails.
+- lz4-005 | Reject candidates by first checking the position that would make them better | When looking for the longest match, a candidate only helps if it also agrees just beyond the current best length.
+- lz4-006 | Stop the search when the result can no longer improve, and test that only when it changes | If the quality of a result has a known maximum, reaching it ends the search.
+- lz4-007 | Treat a run of identical items as one candidate and jump over it | Long runs create one nearly identical candidate per position.
+- lz4-008 | Search through the rarest feature of the target, not its first one | A match must contain every feature of the target, so any one of them can drive the enumeration.
+- lz4-009 | Skip the expensive step at states that a cheaper neighbour already dominates | In a forward dynamic program, an expensive expansion is only worth it from states that can lead to a better solution.
 - melonds-004 | Fixed-slot event table with an occupancy bitmask | When the set of event kinds is small and known in advance, give each kind a fixed slot and track live slots in a bitmask.
 - melonds-012 | Special-case the dominant pattern with a tight fast path | Profile which shape of a general operation dominates.
 - melonds-015 | Compute the expensive interpolation weight once, reuse it for every attribute | Interpolating many attributes between the same two endpoints uses the same blend weight each time.
@@ -268,6 +292,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-216 | Add an index together with every new lookup key | A new query predicate without an index turns each lookup into a full table scan.
 - mgba-232 | Store history as reversible XOR deltas, diffed word-wide | Keeping a full snapshot for every history entry wastes memory.
 - mgba-235 | Store the full hash with each entry; grow geometrically with a fresh seed | Comparing the cached full hash before comparing keys skips most string compares.
+- mimalloc-002 | Look at a few candidates and take the best, instead of first fit or full search | When any candidate is acceptable but some are better, inspect at most N of them, remember the best and stop.
+- mimalloc-003 | Take exhausted entries out of the scan list | A search over "possibly usable" entries should not meet the same useless ones each time.
+- mimalloc-004 | Search a run of free bits by jumping past the blocker | To find n consecutive set bits, test the whole window with one mask.
+- mimalloc-007 | Scan the source once and match all keys, and remember failures | If you need K values from a linear list, walk the list once and test each entry against the known keys, rather than searching the list K times.
 - nats-002 | Route events through an index of interested parties instead of scanning all of them | When an event must reach the few interested listeners among many registered ones, register the listeners in an index keyed by what they want (exact key or pattern) and look the event up. (also: FFTW)
 - nats-006 | Keep per-segment key summaries and a global first/last-segment index to skip data | For each storage segment keep a small map from key to {count, first, last}.
 - nats-007 | Intersect two indexes by walking them together | To find stored keys that match any of a set of patterns, put the patterns in a trie and walk it together with the key index, descending only where both have branches.
@@ -354,7 +382,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-019 | Store large sorted ID sets compactly with deltas and adaptive nodes | Sorted integer sets (row pointers, dead tuples) compress well as variable-length deltas or in adaptive radix trees whose node size follows fan-out; choose an encoding where removing an item never grows the…
 - postgresql-021 | Use sublinear, byte-wise and backtrack-free text algorithms | Pick string algorithms that skip input (Boyer-Moore-Horspool), avoid decoding (byte-wise matching on UTF-8), never back up (DFA lexers without backtracking states), and prune before expensive recursion.
 - ppsspp-004 | Process unique elements once, then expand by index | When a list refers to shared items by index, transforming items while walking the index list repeats work for every reference.
-- ppsspp-005 | Hoist batch-invariant math out of the per-item loop | Terms that depend only on per-batch parameters (material colors, scale factors, a volume setting, a light direction) should be computed once per batch and reused by every item. (also: FFmpeg)
+- ppsspp-005 | Hoist batch-invariant math out of the per-item loop | Terms that depend only on per-batch parameters (material colors, scale factors, a volume setting, a light direction) should be computed once per batch and reused by every item. (also: FFmpeg, FidelityFX, Filament)
 - ppsspp-011 | Pick the fastest hash that is good enough, and vectorize it | When a hash only detects changes, throughput matters more than cryptographic strength.
 - ppsspp-018 | Put the range field in the high bits of an ordered key | In an ordered map, a composite key with the address in the most significant bits keeps entries sorted by address.
 - ppsspp-021 | For small collections, a linear vector beats a tree map | For a few dozen entries, a contiguous vector with a linear scan beats a node-based map: no pointer chasing, no allocation per node, and branch-predictable compares. (also: Netty)
@@ -504,17 +532,21 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-018 | Order linear lists so scans hit usable entries first | If a list must be scanned linearly, arrange it so likely matches are near the head: move active entries to the front, park in-progress entries at the tail, and keep it sorted so a search can stop early.
 - volk-001 | Reverse bits with log-step mask-and-shift swaps | Reverse the bits of a word in log2(width) steps that swap progressively smaller groups (halves, bytes, nibbles, pairs, single bits) with masks and shifts, or with a byte lookup table.
 - volk-002 | Replace library tanh with a clamped rational approximation evaluated in vectors | Replace a library hyperbolic tangent with a low-order rational (Pade-style) approximation accurate enough for the use, saturating to ±1 outside its valid range.
+- wgn-001 | Hash integer lattice points with a permutation polynomial instead of a lookup table | A quadratic (a*x + b)*x modulo a suitable m visits every residue once, so it acts as a shuffled table that needs no storage.
+- wgn-002 | Search fewer neighbour cells and limit the jitter so errors become rare | Nearest-point searches on a jittered grid normally visit a full 3x3 or 3x3x3 block.
+- wgn-003 | Return the analytic derivative with the value instead of sampling again | If a function is a sum of polynomial weights times linear terms, its gradient uses the same weights, offsets and directions.
+- xxhash-001 | Find duplicates by filtering first and storing only the suspects | When unique items vastly outnumber duplicates and the sequence can be generated again, run it twice.
 - zstd-001 | Replace search with a single-probe hash index | To find an earlier occurrence of the data at the cursor, hash a fixed-width prefix into a table that remembers only the last position per slot.
 - zstd-002 | Try the most recently successful answers before searching | Structured data repeats at the same distance or key again and again.
 - zstd-003 | Stop searching when the answer is good enough | Define a "sufficient" result and stop the search the moment a candidate reaches it.
 - zstd-005 | Delay commitment by one step and compare estimated gain | Don't take the first acceptable candidate.
 - zstd-006 | Forward dynamic programming over approximate prices, pruned hard | For the highest quality tier, treat parsing as a shortest path: relax `cost[pos+len] = min(cost[pos] + price(choice))` over every candidate at every position, then backtrack.
 - zstd-007 | Fix the cost model instead of compensating with heuristics | An optimizing search is only as good as its price function.
-- zstd-008 | Bias the producer toward output that is cheap to consume | When data is produced once and consumed many times, add the consumer's cost to the producer's objective.
+- zstd-008 | Bias the producer toward output that is cheap to consume | When data is produced once and consumed many times, add the consumer's cost to the producer's objective. (also: LZ4)
 - zstd-009 | Hoist invariant cost terms and price incrementally | In a scoring function called millions of times, factor out terms that don't change, compute them once per batch or outer iteration, and extend partial sums instead of recomputing them.
 - zstd-010 | Start adaptive statistics from good priors, or from a throwaway first pass | An adaptive model that starts flat makes poor early decisions, and on small inputs it never converges.
 - zstd-011 | Bound search effort with data-driven parameter tables | Cap worst-case work explicitly (candidates per position, table sizes, window) and keep the caps in tables indexed by effort level and input size class, so tuning is data rather than code.
-- zstd-012 | Use several indexes at different key lengths | A long-key index gives few, high-quality candidates; a short-key index catches what the long one misses.
+- zstd-012 | Use several indexes at different key lengths | A long-key index gives few, high-quality candidates; a short-key index catches what the long one misses. (also: LZ4)
 - zstd-013 | Estimate once, then partition proportionally | Re-running a cost estimator after every added element is quadratic.
 - zstd-015 | Hash chains in a window-sized ring, inserted lazily | Keep a head table (hash to latest position) plus a `next[pos & mask]` chain array the size of the window, so old entries are overwritten for free.
 - zstd-016 | Fixed-size bucket rows filtered by small fingerprints | Instead of following a pointer chain (one dependent miss per candidate), keep each bucket's candidates in a fixed-size row with a parallel array of 1-byte fingerprints.

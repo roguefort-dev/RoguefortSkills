@@ -39,6 +39,20 @@ for i in 0..n:
 
 ## melonds-017 — Split a loop by region so classification happens once per region
 
+### Generic form
+Before:
+```text
+for k in 0..n:                    # 0 <= D <= H
+  if k < D: out[k] = x[k] + history[H + k - D]
+  else:     out[k] = x[k] + x[k - D]
+```
+After:
+```text
+cut = min(D, n)
+for k in 0..cut:   out[k] = x[k] + history[H - D + k]
+for k in cut..n:   out[k] = x[k] + x[k - D]   # no test, vectorises
+```
+
 ### Opus bc469b8e 2013-06-15 · `celt/cwrs.c` · `cwrsi`
 Signal: a loop that reads a symmetric table as table[min(a,b)][max(a,b)] on every iteration while one index changes monotonically.
 Source: https://github.com/xiph/opus/commit/bc469b8e (BSD-3-Clause)

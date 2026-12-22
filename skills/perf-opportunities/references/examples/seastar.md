@@ -1,7 +1,32 @@
-# Before/after examples for seastar cards (2 cards)
+# Before/after examples for seastar cards (3 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
+
+## seastar-043 — Give each core a private heap and find a pointer's owner from its address
+
+### Generic form
+Before:
+```text
+release(p):
+    lock(heap)
+    push(heap.free, p)
+    unlock(heap)
+```
+After:
+```text
+release(p):
+    owner = address(p) >> OWNER_SHIFT
+    if owner == my_core:
+        push(heap[owner].free, p)        # plain memory
+    else:
+        atomic_push(heap[owner].inbox, p)
+take():
+    h = heap[my_core]
+    if empty(h.free): h.free = atomic_exchange(h.inbox, empty)
+    if empty(h.free): return NONE        # get a new chunk
+    return pop(h.free)
+```
 
 ## seastar-082 — Software-prefetch a batch of pointers ahead of processing
 

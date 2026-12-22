@@ -155,12 +155,12 @@ Watch out: Requires monotonicity over the data range; a decreasing function flip
 Seen in KFR: 743228e 2018-11-12 Added the inverse conversion from loudness to energy and located the gate in the raw energy values rather than converting each stored value to a logarithm.
 
 ### kfr-027 — Generate sines, exponentials and ramps by vector recurrence
-Lens: cpu-microopt · Source: KFR
+Lens: cpu-microopt · Source: KFR · Also: Filament
 Principle: Uniformly sampled exponentials and sinusoids satisfy a simple recurrence. Compute the first vector exactly, then step all lanes by the vector width with a constant multiplier or rotation.
 Why it is faster: The library function is replaced by a few multiply-adds per vector. Stepping by the full width keeps lanes independent, and the rotation constants 2 sin²(d/2) and sin(d) preserve precision for small steps better than cos(d) does.
 Applies elsewhere: Web / backend: Exponential back-off tables or decay weights over uniform time buckets. • Native / systems: Rotation matrices for evenly spaced angles, polynomial forward differences. • Audio / DSP / graphics: Oscillators, test tones, windows, frequency shifters. • Embedded: Avoids sine calls on cores without fast floating-point functions.
 Watch out: Errors accumulate with length. Resynchronise with exact values at block starts, and note that random access needs a fresh start.
-Seen in KFR: c9edbe9 2016-07-27 Reworked the generators for linear, exponential, sine and cosine-sine sequences, each with an exact sync and a cheap next step. • dfb5ea9 2020-02-20 Added a complex exponential generator with the same rotation.
+Seen in KFR: c9edbe9 2016-07-27 Reworked the generators for linear, exponential, sine and cosine-sine sequences, each with an exact sync and a cheap next step. • dfb5ea9 2020-02-20 Added a complex exponential generator with the same rotation. • Also seen in Filament (filament-095): 7ca508cb7 2020-06-29 Ambient occlusion computes one sine/cosine pair per fragment, then rotates it for each tap. • b57510cb3 2020-09-03 Refines the tap-location helper and the starting position. • d3f5164fc 2020-06-25 The depth-of-field ring gather steps around each ring with a 2x2 rotation. • 7ca508cb7 2020-06-29 Moved the ambient-occlusion spiral from sin/cos per sample to sin/cos per fragment, with the cosine and sine of the angle increment passed as a uniform. The author notes it is not necessarily faster everywhere, but sin/cos may cost more power or have longer latency. • b57510cb3 2020-09-03 When noise was added to the sample radius as well as the angle, the rotating direction was kept and only the radius term changed, so the per-fragment trigonometry stayed at one call pair.
 
 ### kfr-033 — Search for the shortest instruction sequence at build time
 Lens: compiler-build · Source: KFR
@@ -243,12 +243,12 @@ Watch out: Memory from one mode must never be released by the other; all linked 
 Seen in KFR: 1cbd692 2025-10-07 Moved per-block size, reference count and global statistics behind a build option that is off by default, using the platform’s aligned allocation instead.
 
 ### kfr-049 — Divide parallel work into aligned chunks with a minimum size
-Lens: concurrency · Source: KFR
+Lens: concurrency · Source: KFR · Also: Filament
 Principle: Element-wise work can be split by index range among workers. Round chunk size up to the vector width and enforce a lower limit, letting the number of tasks fall if the data is small.
 Why it is faster: Aligned borders keep all chunks but the last free of scalar tails. A minimum size prevents scheduling overhead from exceeding the work. Since the expression is evaluated by index, no intermediate copies are needed.
 Applies elsewhere: Web / backend: Batch parallel jobs by a minimum number of records. • Native / systems: Parallel-for loops, SIMD kernels across a thread pool. • Audio / DSP / graphics: Offline rendering of long buffers, tiled image filters. • Embedded: Distribute work to a second core only above a threshold.
 Watch out: Clip the last chunk to the data size. Stateful filters cannot be split like this, and chunk borders inside a shared cache line cause false sharing.
-Seen in KFR: f295399 2016-09-09 Added a partition function that divides evaluation of an output and input expression into indexed tasks, with a minimum of eight vectors and vector-aligned chunk size.
+Seen in KFR: f295399 2016-09-09 Added a partition function that divides evaluation of an output and input expression into indexed tasks, with a minimum of eight vectors and vector-aligned chunk size. • Also seen in Filament (filament-057): 4a269e37c 2021-06-04 Measured job overhead at 50 to 100 microseconds, raised the command-generation grain from 16 to 512 and runs inline up to that size. Culling became single-threaded, at about 100 microseconds for 4000 primitives on Pixel 4, since it needs about 10000 to benefit. • 921c2bcd6 2019-06-26 Prefilters small environment maps without threads below a work threshold, and does not wake workers for them. • bc0147592 2019-06-24 Requires 64 lines per job and never threads mirroring or mip generation; together with a special-case downsampler this doubled performance for small cube maps. • 111b3320c 2019-07-09 Changed the splitting loop so the last piece can never be smaller than the minimum.
 
 ### kfr-050 — Split a long computation into steps the caller can spread over time
 Lens: scheduling · Source: KFR

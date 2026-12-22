@@ -1,10 +1,10 @@
-# Lens: branching-fast-paths (139 techniques)
+# Lens: branching-fast-paths (158 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- ares-018 | Store comparison operands in the form the hot test needs | If a value is written rarely but compared often, apply the transform on write.
+- ares-018 | Store comparison operands in the form the hot test needs | If a value is written rarely but compared often, apply the transform on write. (also: mimalloc)
 - ares-020 | Range checks as a compile-time mask compare | For power-of-two aligned ranges, "lo ≤ x ≤ hi" reduces to `(x & mask) == lo`, with the mask computed at compile time.
 - ares-022 | Cumulative cases as a fall-through switch | When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison.
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
@@ -21,7 +21,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-145 | Pair calls with returns so the CPU's return predictor works | CPUs predict `RET` targets with a hardware return-stack buffer, but only when every `RET` matches a `CALL`.
 - dolphin-148 | Store the result itself, not the flags derived from it | If several flags are cheap to derive from a value (zero, positive, negative), store the value lazily in a form where each flag test is a single instruction, rather than computing and packing flags with…
 - dolphin-158 | Narrow the slow path to exactly the inputs that need it | If an expensive fallback is needed only for a small, easily identified input class, test for that class with a couple of integer ops and send everything else down the fast path.
-- dolphin-194 | Range check with one unsigned compare | `lo <= x && x < hi` needs two compares and two branches. (also: DuckStation)
+- dolphin-194 | Range check with one unsigned compare | `lo <= x && x < hi` needs two compares and two branches. (also: DuckStation, FidelityFX)
 - dolphin-205 | Test for rare inputs only when the result is rare | If an exceptional input always produces an exceptional output (NaN in gives NaN out), compute first and check the inputs only when the output is exceptional.
 - dolphin-267 | Replace per-field conditionals with bit arithmetic | "If bit i is set, add 1" over many flags is just a popcount of a mask.
 - dolphin-289 | Don't re-check on entry what the caller already checked | If every path into a routine has already tested a condition, a second test at the callee's entry is pure overhead.
@@ -48,17 +48,27 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-085 | Write unclamped results while OR-ing them together; redo with clamping only if a high bit appeared | When out-of-range values are rare, run the loop without saturation, accumulate the bitwise OR of all results, and test the accumulator once per row.
 - ffmpeg-086 | Clamp with min/max and saturating instructions instead of compares and widening | Express clipping as native min/max or saturating add/subtract, and place the clamp where it is cheapest: saturate the result once rather than limiting the input, and stay in the narrow element width rather…
 - fftw-016 | Remove index wrapping from the inner loop | If a loop steps through a table with a stride and wraps around, first make the wrap branch-free.
+- ffx-016 | Accumulate a cheap indicator while loading and skip the heavy loop if it is zero | When a loop's result is the neutral value unless some input is non-zero, load all inputs first and add them up.
+- ffx-017 | Mirror the sampling order so the needed subset is always at the same place | If the relevant part of a neighbourhood depends on which side of the centre the sample falls, flip the order of rows and columns when loading.
+- ffx-018 | Clamp only on the side a constant offset can cross | If the base coordinate is already valid and the offset is a compile-time constant, only one border can be violated per axis.
+- filament-023 | Write every candidate and cancel the unwanted ones through their sort key | In a loop that emits a variable number of items that will be sorted anyway, always write the item and force its key to the maximum when it should not exist.
 - flycast-002 | Chain predicated tests instead of repeated test-and-set | To answer "is any of these conditions true", run each later test only if the earlier ones failed, and write the result once at the end.
 - flycast-013 | Keep expensive debug checks behind a runtime flag marked unlikely | Calls like `glGetError` can force a driver to synchronize, so checking after every call is very slow.
 - flycast-018 | Duplicate dispatch code so each indirect call site has one target | The branch target buffer predicts an indirect call by its address.
 - flycast-034 | Compare and range-check floats as integers | IEEE-754 floats that are non-negative sort the same way as their bit patterns read as signed integers.
 - flycast-109 | Replace if-chains with a switch on dense keys | A long chain of equality tests runs in linear time.
 - flycast-178 | Stop the per-tick pipeline as soon as the unit goes idle | If an early stage of a per-sample pipeline can switch the unit off, skip the remaining stages for that tick.
+- fnl-005 | Branch once on the region and evaluate only the neighbours that region needs | When the region a sample falls in decides which neighbours matter, test the region first and write each case with its own constant offsets.
+- fnl-010 | Turn a sign test into a +1/-1 factor and a mask with integer conversion | For a fraction with a known small range, truncating a shifted value to an integer gives 0 or -1.
 - kfr-018 | Use index symmetry to give every iteration the same work | An involutive permutation usually needs a three-way test: swap, already swapped, or fixed point.
 - kfr-019 | Select coefficients per lane and run one polynomial for all cases | When a function uses a different formula per input region but all formulas have the same shape, choose the coefficients by mask and evaluate once.
 - kfr-021 | Sort small fixed sets with min/max networks | For a small constant number of elements, use a fixed sequence of compare-exchange steps made of min and max.
+- lz4-028 | Peel the first iteration out of a loop that usually runs once | When a loop most often ends at its first test, write that first step as straight code with its own branch, and keep the loop for the rest.
+- lz4-029 | Select between two memory regions with a conditional move | When an index falls unpredictably into one of two regions, compute the base address with a data selection and do one load, instead of branching to two copies of the code.
+- lz4-030 | Skip a validity check on the path whose own condition already implies it | A fast path often tests something stricter than the general validity rule.
+- lz4-032 | Order the tests so that the predictable, selective one comes first | When a candidate must pass several independent tests, start with the one that settles nearly every case the same way, even if it looks more expensive, and leave the coin-flip test for the few survivors.
 - melonds-006 | Keep an active-set bitmask to skip idle units | If a hot loop updates N units and most are usually disabled, maintain a bitmask of the active ones whenever their configuration changes.
-- melonds-017 | Split a loop by region so classification happens once per region | If a loop body begins with "which zone is this element in?" and the zones are contiguous (head, middle, tail), write one loop per zone with the zone's logic built in. (also: Opus, FFmpeg, FFTW)
+- melonds-017 | Split a loop by region so classification happens once per region | If a loop body begins with "which zone is this element in?" and the zones are contiguous (head, middle, tail), write one loop per zone with the zone's logic built in. (also: Opus, FFmpeg, FFTW, LZ4)
 - melonds-018 | Clamp loop bounds up front instead of bounds-checking each iteration | Clip the iteration range to the valid interval once, before the loop. (also: zstd, FFmpeg)
 - melonds-020 | Fold an enable flag into a threshold so one compare covers both cases | "If feature X is on, test `v <= ref`; otherwise test `v == 0`" turns into a single comparison once the threshold is precomputed as `ref` when the feature is on and as the neutral value when it is off.
 - melonds-031 | Check several coordinates against power-of-two bounds with one OR and mask | With a power-of-two size, a coordinate is out of range exactly when it has bits set above the size bits. (also: mGBA)
@@ -69,7 +79,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. (also: Mesen2)
 - melonds-164 | Instruction dispatch through a table indexed by extracted opcode bits | Decoding an instruction with nested ifs and switches costs several dependent branches.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.
-- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg)
+- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite)
 - mesen2-018 | Shape hot-loop control flow around the common case | Put the frequent case in the first branch, move rare code into a separate non-inlined function, and hoist calls that every branch makes.
 - mesen2-048 | Occupancy map to skip empty positions | If every output position has to search a small list of objects for one that covers it, mark the covered positions in a byte array once per row.
 - mesen2-054 | Answer "anything pending?" with a single mask test | If a status check loops over sources or calls a general query with a wildcard argument, store the state as bitmasks and test `active & ~disabled` directly.
@@ -99,6 +109,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-198 | Hoist invariant masks and unroll small fixed trip counts | Compute values that don't change inside the loop before it starts.
 - mgba-200 | Cancel a drain loop by swapping the queue head aside | To make an event-dispatch loop interruptible at almost no cost, move the head pointer of the ready list into a side slot.
 - mgba-231 | Load packed sub-word data a word at a time and unpack with constant shifts | Fetch a whole row of packed elements in one memory access and extract each element in a fully unrolled sequence with constant shift amounts. (also: zstd)
+- mimalloc-021 | Fold several rare conditions into the word you already compare | When the fast path compares an identifier for equality, store the flags of all rare cases in unused bits of the same word.
+- mimalloc-023 | Enlarge the table so the common range check becomes one shift | Size a lookup structure to cover the whole range that practically occurs, rounded to a power of two.
 - opus-027 | Keep values away from zero at the source instead of testing every use | Floor values with a tiny epsilon where they are produced, add an epsilon instead of clamping, or take one early return for tiny inputs, so consumers can drop per-element zero tests and divisor checks.
 - opus-030 | Replace per-element range checks with one block-level test | Instead of guarding every sample against NaN or out-of-range values, compute one cheap aggregate over the block (a sum of squares, a min/max during an existing pass) and run the corrective or stricter path…
 - opus-031 | Peel the first argmax iteration and mark the update branch unlikely | In an argmax search, compute element 0 before the loop and start the best value from it instead of a sentinel, then mark the rarely taken "new best" branch with a branch-expectation hint.
@@ -143,3 +155,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-151 | Branch-free clamp to a signed 16-bit range | Check for overflow by casting to the narrow type and comparing.
 - volk-005 | Turn sign-threshold slicing into compare masks narrowed to bytes | When a loop writes 1 or 0 depending on a comparison, store the comparison result directly instead of branching between two stores.
 - volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant.
+- wgn-004 | Rank a few values by counting pairwise comparisons instead of sorting them | For a handful of items, item k's rank is the number of others it exceeds. (also: FastNoiseLite)
+- wgn-005 | Get the opposite mask and the sign from values already computed | Two complementary conditions need one comparison: the other mask is one minus the first.
+- wgn-006 | Find the two smallest values with lane-wise min and max instead of a sort | To extract the smallest and second-smallest of several vectors, take lane-wise minima and maxima to discard values that cannot be either, then finish with a few swaps within the last vector.
+- xxhash-005 | Read short inputs with two overlapping loads instead of a byte loop | Any length between w and 2w bytes is covered by one w-byte load at the start and one at the end.
+- xxhash-006 | Cover a range of lengths by nesting thresholds and reading from both ends | For medium inputs, consume blocks in pairs, one from the front and one from the back, and let a few nested comparisons decide how many pairs run.
+- xxhash-007 | Finish the tail with small loops, not a fully unrolled jump table | A switch over every possible remainder replaces several loop branches by one indirect jump, but it replicates the tail code for each case.
+- xxhash-009 | Count full blocks from length minus one so the last block is never empty | Splitting a length into full blocks plus a remainder creates a special case when the remainder is zero.

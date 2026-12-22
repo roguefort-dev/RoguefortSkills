@@ -715,12 +715,12 @@ Watch out: —
 Seen in DuckStation: For LWL/LWR/SWL/SWR, the recompiler used to load guest memory first and then build shift masks while holding both the memory value and the guest register. Now it computes `shift`/`mask` first, then calls `EmitLoadGuestMemory`, then does `mask.ReleaseAndClear()`. This also fixed a crash from register exhaustion in Ape Escape on AArch32. The x64 `div` emitter similarly writes the quotient and remainder straight to their destination registers when neither is RAX or RDX. 9628f0d9d 2021-02 “CPU/Recompiler: Reduce register usage of LWL/LWR/SWL/SWR” · d2e90b051 2021-09 “CPU/Recompiler: Reduce register usage of SWL/SWR” · 663dc496b 2021-03 “CPU/Recompiler: Tiny optimization for div on x64”
 
 ### duckstation-099 — Two-level sparse table with pre-biased pointers
-Lens: lookup-tables · Source: DuckStation
+Lens: lookup-tables · Source: DuckStation · Also: mimalloc
 Principle: A flat table covering a huge, sparse key space wastes memory, and folding several regions into it needs compares and conditional moves. Split the key into a high part that picks a second-level table and a low part that indexes it. Store each second-level pointer pre-offset by minus its base key, so the full key indexes it directly with no subtraction. A lookup is then one shift, two loads and no branches.
 Why it is faster: —
 Applies elsewhere: CPU page tables, Unicode property tables (two-stage lookup), sparse arrays in V8 and ICU, radix-tree routing tables, the pointer-biasing trick in arena allocators.
 Watch out: —
-Seen in DuckStation: The JIT dispatcher computed both `(pc & RAM_MASK) >> 2` and a BIOS index, then chose one with `cmp`/`cmovge`. It now emits `rcx = s_fast_map[pc >> 16]; call [rcx + rax*2]`. The tables are allocated only for the RAM and BIOS ranges, and `EncodeFastMapPointer()` subtracts `slot << 17` so the full PC can be used as the index. Unmapped slots point to `InvalidCodeFunction`. The current code cache has the same structure, called `LUT_TABLE_*`. 033d85cd9 2021-07 “CPU/Recompiler: Simplify fast map addressing”
+Seen in DuckStation: The JIT dispatcher computed both `(pc & RAM_MASK) >> 2` and a BIOS index, then chose one with `cmp`/`cmovge`. It now emits `rcx = s_fast_map[pc >> 16]; call [rcx + rax*2]`. The tables are allocated only for the RAM and BIOS ranges, and `EncodeFastMapPointer()` subtracts `slot << 17` so the full PC can be used as the index. Unmapped slots point to `InvalidCodeFunction`. The current code cache has the same structure, called `LUT_TABLE_*`. 033d85cd9 2021-07 “CPU/Recompiler: Simplify fast map addressing” • Also seen in mimalloc (mimalloc-019): 3c7d7e1f11 2024-12-22 First two-level page map in v3. • a42a2a926b 2024-12-22 Continues the two-level map the same day. • 93fa8d895a 2024-12-22 Goes back to a flat map as default for the time being. • f69cd7bf66 2026-08-12 Commits the whole root on systems with overcommit, so no commit check is needed there. • cbd6dcec00 2026-10-26 Always uses the two-level map; the message states that the performance impact is minimal.
 
 ### duckstation-100 — Invalidate caches on rollback instead of discarding them
 Lens: laziness · Source: DuckStation
@@ -1259,12 +1259,12 @@ Watch out: —
 Seen in DuckStation: Raw-texture modes were folded into a bit, so batch shaders iterate over `active_texture_modes = 4` where there used to be 9. The pipeline count fell from `5*5*9*2*2*2` to `5*active_texture_modes*…`. Earlier, with fbfetch, multipass render modes were skipped, and without it, shader-blend variants were skipped. c1792108f 2024-06 “GPU/HW: Eliminate raw texture pipeline permutations” · ff1744407 2023-09 “GPU/HW: Add framebuffer fetch blending path”
 
 ### duckstation-172 — Track last use to pick the cheap upload path
-Lens: gpu-rendering · Source: DuckStation
+Lens: gpu-rendering · Source: DuckStation · Also: Filament
 Principle: Updating a resource that the GPU may still be reading needs a staged copy ordered in the command stream. If the resource hasn't been touched in the current command buffer, a direct, cheaper upload is safe. Stamp each resource with the fence counter of its last use and compare.
 Why it is faster: —
 Applies elsewhere: buffer orphaning (`MAP_DISCARD`) vs no-overwrite maps, generation counters in ECS handles, ETag-style “changed since” checks.
 Watch out: —
-Seen in DuckStation: `MetalTexture` got `m_use_fence_counter`, set on bind, copy and render-target use. `Update()` now computes `is_inline = (m_use_fence_counter == dev.GetCurrentFenceCounter())`, which replaced a hard-coded `const bool is_inline = true; // TODO: track this`. 8a0033dfb 2023-08 “MetalDevice: Avoid inline texture uploads when unnecessary”
+Seen in DuckStation: `MetalTexture` got `m_use_fence_counter`, set on bind, copy and render-target use. `Update()` now computes `is_inline = (m_use_fence_counter == dev.GetCurrentFenceCounter())`, which replaced a hard-coded `const bool is_inline = true; // TODO: track this`. 8a0033dfb 2023-08 “MetalDevice: Avoid inline texture uploads when unnecessary” • Also seen in Filament (filament-128): 82cfb6460 2026-12-02 Decides the bypass by tracking command-buffer ages and asks for host-coherent memory on unified-memory devices.
 
 ### duckstation-173 — Use integer texel fetches for exact lookups
 Lens: gpu-rendering · Source: DuckStation
@@ -1387,12 +1387,12 @@ Watch out: —
 Seen in DuckStation: A `GSVector8i` wrapper was added for AVX2. The software rasterizer uses `using GSVectorNi = GSVector8i` or `GSVector4i`, with `PIXELS_PER_VEC`, `SPAN_OFFSET_VEC = cxpr(0,1,…,7)`, and so on. Gathers from VRAM and the CLUT were rewritten to index `g_vram[y*1024+x]` directly instead of computing byte offsets and doing `memcpy`s. The SIMD path then became the default renderer. a7747c5be 2024-09 “Common: Add 256-bit integer vector wrapper” · 40670726b 2024-09 “GPU/SW: Fix SSE4 path and add 256-bit AVX2 path” · 54e5d9316 2024-09 “GPU/SW: Enable SIMD path and make default”
 
 ### duckstation-191 — Compile the hot kernel once per ISA and dispatch at startup
-Lens: platform · Source: DuckStation
+Lens: platform · Source: DuckStation · Also: xxHash
 Principle: Baseline builds can't assume AVX2. Compile the hot module several times into separate namespaces with different target flags, detect the CPU once, and install function pointers to the best variant. The cost is one indirect call per batch instead of per element.
 Why it is faster: —
 Applies elsewhere: glibc's IFUNC-resolved `memcpy`; xxHash's `xxh_x86dispatch`; OpenSSL's `OPENSSL_ia32cap`; simdjson's runtime implementation selection.
 Watch out: —
-Seen in DuckStation: `GPU_SW_Rasterizer::SelectImplementation()` runs once and, if `cpuinfo_has_x86_avx2()` is true (overridable with `SW_USE_ISA`), points `DrawTriangleFunctions`, `FillVRAM`, `WriteVRAM` and `CopyVRAM` at the `AVX2::` namespace. Otherwise it uses the baseline SSE or NEON namespace. The commit that enabled the SIMD path left the AVX2 variant switched off over ODR concerns. The current file enables it. 54e5d9316 2024-09 “GPU/SW: Enable SIMD path and make default”
+Seen in DuckStation: `GPU_SW_Rasterizer::SelectImplementation()` runs once and, if `cpuinfo_has_x86_avx2()` is true (overridable with `SW_USE_ISA`), points `DrawTriangleFunctions`, `FillVRAM`, `WriteVRAM` and `CopyVRAM` at the `AVX2::` namespace. Otherwise it uses the baseline SSE or NEON namespace. The commit that enabled the SIMD path left the AVX2 variant switched off over ODR concerns. The current file enables it. 54e5d9316 2024-09 “GPU/SW: Enable SIMD path and make default” • Also seen in xxHash (xxhash-041): 16f728f058 2020-06-08 The first dispatcher replaces only the long-input functions; short lengths go directly to the common code. • 0e87760b03 2020-06-09 The file is compiled for the baseline CPU, with extra instruction sets enabled per function. • 710661b6ea 2020-06-09 Separate function pointers and selection switches are replaced by a single table. • c1d70f5dd6 2020-06-12 Streaming performance is fixed by dispatching the whole update function instead of passing kernel pointers into a generic one. • 6090b0d18b 2020-06-12 The 128-bit streaming function receives the same fix. • b8c3176e19 2022-12-12 Selection moves to a constructor that runs at load time, which removes the null check on each call.
 
 ### duckstation-192 — Emulate missing SIMD instructions so one code path serves older CPUs
 Lens: simd · Source: DuckStation · Also: Opus
@@ -1499,12 +1499,12 @@ Watch out: —
 Seen in DuckStation: VRAM-write replacements were stored as CPU `TextureReplacementImage`s and copied into a reusable `m_vram_replacement_texture` through `Update()` on every use. A `GPUReplacementImageCache` of `(unique_ptr<GPUTexture>, last_used)` now hands `BlitVRAMReplacementTexture()` a ready texture. `CompactTextureReplacementGPUImages()` enforces a maximum. This “should sort out the upload spam”. 57595c47a 2024-11 “GPU/TextureCache: Move replacement cache onto the GPU”
 
 ### duckstation-205 — Prune shader permutations that can never be used
-Lens: gpu-rendering · Source: DuckStation
+Lens: gpu-rendering · Source: DuckStation · Also: Filament
 Principle: Pipeline caches are built from the cross product of feature switches, and many combinations are impossible under the current config. Skip combinations that are contradictory (dithering with true colour) or belong to disabled features. Cold-start compile time and cache size shrink in proportion.
 Why it is faster: —
 Applies elsewhere: Unity's shader variant stripping; Unreal's permutation reduction; trimming unused locales or polyfills from a JS bundle.
 Watch out: —
-Seen in DuckStation: `GPU_HW::CompilePipelines()` now has `if (dithering && true_color) continue;` and `if (interlacing && m_force_progressive_scan) continue;`, giving about 3x faster shader compilation on a cold cache. Page-texture modes and their vertex shaders are compiled only when the texture cache is enabled (`needs_page_texture`), which removes about a quarter of the default pipelines. 0538b95d9 2024-09 “GPU/HW: Reduce number of shaders/pipelines in default config” · e91ae5f1b 2024-12 “GPU/HW: Only compile page texture shaders if TC is enabled”
+Seen in DuckStation: `GPU_HW::CompilePipelines()` now has `if (dithering && true_color) continue;` and `if (interlacing && m_force_progressive_scan) continue;`, giving about 3x faster shader compilation on a cold cache. Page-texture modes and their vertex shaders are compiled only when the texture cache is enabled (`needs_page_texture`), which removes about a quarter of the default pipelines. 0538b95d9 2024-09 “GPU/HW: Reduce number of shaders/pipelines in default config” · e91ae5f1b 2024-12 “GPU/HW: Only compile page texture shaders if TC is enabled” • Also seen in Filament (filament-031): d14e29d4d 2020-08-13 Audited the variants: a depth variant is valid only with all other irrelevant bits clear, shadows require a light, and each stage has a mask of the bits that affect it. • a99d3b613 2019-05-24 Filters the shadow-receiver variant from the skybox and occlusion materials. • 44a8da6a8 2020-12-07 Removes the variance-shadow variant from the skybox material. • 756074d8b 2020-03-20 Stops generating fog code in post-processing materials.
 
 ### duckstation-206 — Turn baked-in constants into uniforms to collapse variants
 Lens: gpu-rendering · Source: DuckStation
@@ -1763,12 +1763,12 @@ Watch out: —
 Seen in DuckStation: `common/string_pool.h` introduced `BumpStringPool` (`AddString()` returns an `Offset` into a `std::vector<char>`, and `GetString(off)` returns a `string_view`). It was followed by `BumpUniqueStringPool`, which deduplicates through a heterogeneous lookup map. These are used for large, mostly-read string sets such as databases and caches. ac4634c28 2025-10 “Add StringPool and BumpStringPool classes” · 1f9122cca 2026-02 “Common: Add BumpUniqueStringPool” • Also seen in Pebble (pebble-063): 5993d315d8 2018-11-30 Imported byteAllocator (later `bytealloc`). `02825bbbb3` (2018-12-07) used it to buffer scanned rows and compaction tombstone keys. • fece1a6f76 2022-11-22 Iterator key buffering: -5% time. • 1941c9fb94 2023-01-05 sstable reader, writer and suffix rewriter: concurrent UpdateSSTTimestamps 64-78% faster. • Also seen in memcached (memcached-150): b1aefcdf8a 2024-06-19 `user_stats_namebuf` ("start one byte into the cname buffer so we can do faster checks"). `proxy_ctx_t` reordered with rarer fields last. `add_stats` called directly with `itoa_u64`. • Also seen in memcached (memcached-032): b1aefcdf8a 2024-06-19 `proxy_config_stats_prep` builds `user_stats_namebuf`, starting "one byte into the cname buffer so we can do faster checks". `proxy_ctx_t` was reordered with "less frequently used entries down here".
 
 ### duckstation-243 — Use a sorted flat array instead of a node-based hash map for read-mostly indexes
-Lens: algorithms · Source: DuckStation
+Lens: algorithms · Source: DuckStation · Also: Filament
 Principle: A node-based hash map allocates once per entry and scatters the entries across the heap. When an index is built once and then mostly read, a contiguous array that is sorted once and searched with `lower_bound` uses a single allocation and stays cache-friendly. It is also trivially serializable.
 Why it is faster: —
 Applies elsewhere: `boost::flat_map`, SSTable indexes, sorted symbol tables, and route tables loaded at startup in a web server.
 Watch out: —
-Seen in DuckStation: `GPUShaderCache` replaced `std::unordered_map<CacheIndexKey, CacheIndexData>` with a vector of trivially copyable entries. Because the file is append-only, the vector is `std::ranges::sort`ed after loading, and lookups use `std::lower_bound` with a `memcmp` over the key prefix. The commit says this “saves hundreds of heap allocations”. 525dba5c5 2026-01 “GPUDevice: Use sorted array for storing shader cache entries”
+Seen in DuckStation: `GPUShaderCache` replaced `std::unordered_map<CacheIndexKey, CacheIndexData>` with a vector of trivially copyable entries. Because the file is append-only, the vector is `std::ranges::sort`ed after loading, and lookups use `std::lower_bound` with a `memcmp` over the key prefix. The commit says this “saves hundreds of heap allocations”. 525dba5c5 2026-01 “GPUDevice: Use sorted array for storing shader cache entries” • Also seen in Filament (filament-046): a4a693706 2026-11-16 Animation samplers hold timestamps in a sorted vector in place of a red-black tree, and keep an index array only if the input was out of order.
 
 ### duckstation-244 — Look up string keys by view so no temporary string is built
 Lens: allocation · Source: DuckStation · Also: NATS
@@ -1947,12 +1947,12 @@ Watch out: —
 Seen in DuckStation: `InputManager` gained `HasAnyBindingsForSubclass()` and `UpdateInputSubclassPolling()`. The SDL source now enables sensor reports only for devices with bindings. The binding dialog's hook returns `StopProcessingEvent` for sensor events when sensor mapping is off, so they are never forwarded to the UI thread. 682c9c643 2026-02 “InputManager: Only enable sensor polling if there are bindings”
 
 ### duckstation-269 — Use a plain function pointer and inline payload for queued commands
-Lens: allocation · Source: DuckStation
+Lens: allocation · Source: DuckStation · Also: Filament
 Principle: A `std::function` holding a capturing lambda can allocate, needs a destructor call, and calls through two levels of indirection. For commands in a ring buffer, store a raw `void(*)(void*)` and place the argument bytes directly after the header. The command becomes trivially destructible and is consumed by a single call.
 Why it is faster: —
 Applies elsewhere: job systems in game engines, the Linux `work_struct`, message queues on embedded RTOSes, C callback-plus-context APIs.
 Watch out: —
-Seen in DuckStation: A new `VideoThreadAsyncBufferCallCommand { void (*func)(void*); }` was added, with `static_assert(std::is_trivially_destructible_v<...>)`. The consumer runs `acmd->func(acmd + 1)`. The old path wrapped the buffer pointer in a `std::function` lambda and then had to call `~VideoThreadAsyncCallCommand()`. 05d470be1 2026-04 “VideoThread: Add VideoThreadAsyncBufferCallCommand”
+Seen in DuckStation: A new `VideoThreadAsyncBufferCallCommand { void (*func)(void*); }` was added, with `static_assert(std::is_trivially_destructible_v<...>)`. The consumer runs `acmd->func(acmd + 1)`. The old path wrapped the buffer pointer in a `std::function` lambda and then had to call `~VideoThreadAsyncCallCommand()`. 05d470be1 2026-04 “VideoThread: Add VideoThreadAsyncBufferCallCommand” • Also seen in Filament (filament-056): b3d758f3b 2018-08-03 filament/src/driver/CommandStream.h in the initial import generates such records for the whole driver interface. The offset to the next record is an output parameter so the compiler can use a tail call.
 
 ### duckstation-270 — Evaluate log arguments only when the level is enabled
 Lens: compiler-build · Source: DuckStation

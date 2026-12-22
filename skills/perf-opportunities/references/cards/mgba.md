@@ -259,12 +259,12 @@ Watch out: —
 Seen in mGBA: `WriteVRAM` sets `1 << (address >> 12)` in `vramDirtyBitmap`. Before each scanline, the dirty 4 KB blocks are shipped through the FIFO. OAM uses `oamDirtyBitmap` the same way, and the scheme is reused today in `video-logger.c`. 43ec351d4 2015-07 “GBA Video: Threaded proxy renderer first draft” · 0cfff9965 2015-07 “GBA Video: Less blocking” · e1ffc6858 2015-08 “GBA Video: Better threaded renderer using a new RingFIFO”
 
 ### mgba-038 — Wake consumers per batch, not per item
-Lens: concurrency · Source: mGBA
+Lens: concurrency · Source: mGBA · Also: Filament
 Principle: Each condition-variable signal costs a syscall and possibly a context switch. Signal once per batch or watermark and let the consumer drain everything; use a try-lock where blocking just to signal is unnecessary.
 Why it is faster: —
 Applies elsewhere: a logger that wakes its flusher at 64 KB of buffered output rather than on every line.
 Watch out: —
-Seen in mGBA: The per-write `ConditionWake` calls were removed. The proxy now wakes the render thread only when `!(y & 15)`, once every 16 scanlines (HEAD: `(y & 15) == 15`). The supervisor uses `MutexTryLock` before signalling audio. f836a6786 2015-10 “GBA Video: Batch wakeups better” · 0a6e2b49a 2015-11 “GBA: Replace MutexLock with MutexTryLock in _waitUntilNotState” • Also seen in mGBA (mgba-131): VideoProxy emitted `dataAvailable` on every packet. It now emits once every 16 scanlines. 6b41d91e6 2019-05 “Qt: Fix excess wakeups in VideoProxy”
+Seen in mGBA: The per-write `ConditionWake` calls were removed. The proxy now wakes the render thread only when `!(y & 15)`, once every 16 scanlines (HEAD: `(y & 15) == 15`). The supervisor uses `MutexTryLock` before signalling audio. f836a6786 2015-10 “GBA Video: Batch wakeups better” · 0a6e2b49a 2015-11 “GBA: Replace MutexLock with MutexTryLock in _waitUntilNotState” • Also seen in mGBA (mgba-131): VideoProxy emitted `dataAvailable` on every packet. It now emits once every 16 scanlines. 6b41d91e6 2019-05 “Qt: Fix excess wakeups in VideoProxy” • Also seen in Filament (filament-069): 58187f5c2 2019-06-10 Flushed the command stream after each render pass. • 52573ecd9 2020-05-13 Reversed that: on low-end devices the driver thread went from about 40 ms to about 10 ms when it was no longer woken after every pass. • 240d8cd79 2020-04-08 Kept one flush where it matters, after the colour pass, reducing latency by about 2.5 ms on Pixel 4. • 9a24c4001 2021-05-26 Flushes every 128 object creations and before draw commands, so the buffer stays bounded in scenes with many objects.
 
 ### mgba-039 — Handlers should catch up on everything that is due
 Lens: branching-fast-paths · Source: mGBA
@@ -659,12 +659,12 @@ Watch out: —
 Seen in mGBA: The Qt `AudioProcessor` used to live on its own `QThread` and was called with `BlockingQueuedConnection`. It is now called directly, since the audio backends have their own callback threads. 03f96911b 2017-03 “Qt: Remove audio thread”
 
 ### mgba-095 — Use futex-style locks: atomics on the fast path, kernel only on contention
-Lens: io · Source: mGBA
+Lens: io · Source: mGBA · Also: Filament
 Principle: Lock primitives that always make a system call charge kernel-entry cost on every uncontended lock and unlock. User-space locks take an atomic fast path and block in the kernel only under contention.
 Why it is faster: —
 Applies elsewhere: Linux futex-based `pthread_mutex`; Win32 `SRWLOCK` instead of `CreateMutex` handles.
 Watch out: —
-Seen in mGBA: The 3DS threading layer switched `Mutex` from kernel handles (`svcCreateMutex`, `svcWaitSynchronization`) to libctru `LightLock`. 8a68de198 2016-08 “3DS: Convert mutexes to light locks”
+Seen in mGBA: The 3DS threading layer switched `Mutex` from kernel handles (`svcCreateMutex`, `svcWaitSynchronization`) to libctru `LightLock`. 8a68de198 2016-08 “3DS: Convert mutexes to light locks” • Also seen in Filament (filament-061): 42a3d5ea3 2018-11-28 Switched allocator locks to the library's own mutex: about 2x faster on Android and far fewer instructions, which relieves the instruction cache. • 9e39004b1 2018-11-16 Added timed waits to the matching condition variable, because the standard version performs clock conversions in extended precision and adds several KiB of code. • 0cbf6f8d7 2020-03-06 On 32-bit ARM the spin lock was replaced by this mutex after spurious illegal-instruction faults on the wait-for-event instruction; mutexes are efficient enough there.
 
 ### mgba-096 — Claim opt-in hardware resources and pin latency-critical threads
 Lens: platform · Source: mGBA
@@ -683,12 +683,12 @@ Watch out: —
 Seen in mGBA: `BUILD_LTO` stays on by default elsewhere but defaults to off on 3DS, with the comment "LTO appears to make 3DS binary slower". c9dbbee24 2017-01 “3DS: Turn off LTO by default”
 
 ### mgba-098 — Choose cheaper algorithm variants per platform at compile time
-Lens: platform · Source: mGBA
+Lens: platform · Source: mGBA · Also: Filament
 Principle: On the weakest target, trade fidelity you can't perceive for CPU time by swapping in a cheaper variant at build time. The other platforms keep the accurate one.
 Why it is faster: —
 Applies elsewhere: `mediump` shaders or cheaper resampling filters on mobile GPUs; lower-quality codec presets on embedded hardware.
 Watch out: —
-Seen in mGBA: On 3DS, `#define blip_add_delta blip_add_delta_fast` in both `gb/audio.c` and `gba/audio.c`. The fast variant skips sub-sample interpolation in band-limited synthesis. 3b24e9401 2016-02 “3DS: Use blip_add_delta_fast for a small speed improvement”
+Seen in mGBA: On 3DS, `#define blip_add_delta blip_add_delta_fast` in both `gb/audio.c` and `gba/audio.c`. The fast variant skips sub-sample interpolation in band-limited synthesis. 3b24e9401 2016-02 “3DS: Use blip_add_delta_fast for a small speed improvement” • Also seen in Filament (filament-085): a785bab26 2018-09-14 Switched to the fast visibility approximation on mobile and the exact form on desktop. • 8d7d10ae8 2019-05-16 Uses a 64x64 reflectance table on mobile and 128x128 on desktop, chosen at build time. • 036bfa9b2 2021-04-26 Added low, normal and high quality levels per material, for instance choosing between simple and more robust forms of the same maths. • dc56408d5 2021-04-27 Restricted accurate normal reconstruction from depth to the high quality level. • 6246f20e6 2019-11-19 Counter-example: three spherical-harmonics bands were restored on mobile because the degradation with two was too visible, at a cost of about 16 additions.
 
 ### mgba-099 — Flush and upload only the bytes you wrote; bind state only when it changes
 Lens: gpu-rendering · Source: mGBA
@@ -803,12 +803,12 @@ Watch out: —
 Seen in mGBA: Removed `if (!(row[x] & FLAG_UNWRITTEN)) continue;` from the mosaic and affine sprite loops, because compositing makes that decision later anyway. 2d303cdda 2019-01 “GBA Video: Remove redundant checks”
 
 ### mgba-121 — Record changes in a shadow copy plus dirty bits, then flush in batches
-Lens: gpu-rendering · Source: mGBA
+Lens: gpu-rendering · Source: mGBA · Also: Filament
 Principle: Collect work while the state stays the same and submit it as one batch when the state changes. Make writes cheap: store into a shadow copy and set a dirty bit, skipping writes that don't change the value. Apply the changes when you flush. Batching the calls removes most of the driver's per-call cost.
 Why it is faster: —
 Applies elsewhere: a 2D sprite batcher that merges draws sharing a texture and blend mode; a DOM write queue flushed once per frame.
 Watch out: —
-Seen in mGBA: Register writes in the GL renderer only update `shadowRegs` and a 64-bit `regsDirty` mask. When something becomes dirty, `DrawScanline` flushes all the lines since `firstY` as one scissored draw, then applies the changes. That takes the per-frame draw count from roughly 160 × layers down to a handful. Writes of an unchanged value are skipped. 572f4df7e 2019-05 “Begin work on batching GL draw calls” · 51a174e4c “Better batching/depth testing”
+Seen in mGBA: Register writes in the GL renderer only update `shadowRegs` and a 64-bit `regsDirty` mask. When something becomes dirty, `DrawScanline` flushes all the lines since `firstY` as one scissored draw, then applies the changes. That takes the per-frame draw count from roughly 160 × layers down to a handful. Writes of an unchanged value are skipped. 572f4df7e 2019-05 “Begin work on batching GL draw calls” · 51a174e4c “Better batching/depth testing” • Also seen in Filament (filament-129): 5a90ed983 2026-09-10 Moves raster state to Vulkan dynamic state, and records only what differs from the last draw. • 1e17afbef 2022-06-13 Skips binding a uniform buffer that is already bound. • 359dc5bb1 2026-12-09 Uses the dynamic state to merge pipelines that differ only in those fields. • 9b5060bb1 2019-02-19 Removed an unnecessary comparison with the generic binding from buffer-range tracking, which reduces the number of calls, especially when several draws use the same material instance. • e840e7275 2019-05-18 Disables the depth test completely when it always passes and does not write, instead of setting the function and mask. • 97515b0d7 2021-05-25 Skips redundant Vulkan scissor commands and resets the tracked value for each new command buffer.
 
 ### mgba-122 — Store per-line parameters as arrays the shader indexes
 Lens: gpu-rendering · Source: mGBA
@@ -1139,12 +1139,12 @@ Watch out: —
 Seen in mGBA: `struct Table` had a fixed number of buckets, and large symbol tables became slow (issue #1859). It now grows 4× when `size ≥ 4·buckets`, re-inserting with `HashTableInsertBinaryMoveKey` so keys aren't strdup'd again. Integer-keyed tables got the same treatment. 15fcc90db 2020-08 “Dynamically grow hash tables as needed” · c8978fd42 2022-05
 
 ### mgba-172 — Instanced drawing for many small items
-Lens: gpu-rendering · Source: mGBA
+Lens: gpu-rendering · Source: mGBA · Also: Filament
 Principle: Move per-item parameters from uniforms into per-instance attributes, accumulate items, and submit one instanced draw.
 Why it is faster: —
 Applies elsewhere: text, particle and UI-icon rendering; map markers in WebGL.
 Watch out: —
-Seen in mGBA: The Switch font renderer issued one draw per glyph with per-glyph uniforms. It now uses per-instance VBOs and a single instanced draw of up to 1024 glyphs. 9ac936625 2021-03 “Switch: Optimize font rendering”
+Seen in mGBA: The Switch font renderer issued one draw per glyph with per-glyph uniforms. It now uses per-instance VBOs and a single instanced draw of up to 1024 glyphs. 9ac936625 2021-03 “Switch: Optimize font rendering” • Also seen in Filament (filament-133): 254cf15f0 2024-04-24 Chooses the per-object buffer when the pass is built, not at execution; automatic instancing gets its own temporary buffer with shared ownership. • a2f2281cd 2026-11-06 Collects object indices, then allocates the upload at the exact size; it had been sized by the full command count.
 
 ### mgba-175 — Don't do speculative work up front; redo it on failure
 Lens: laziness · Source: mGBA
@@ -1155,12 +1155,12 @@ Watch out: —
 Seen in mGBA: The CInema test runner re-encoded a baseline video for every test "just in case". It now encodes only after the first mismatch, replaying earlier frames from the baseline. It also gained a `-j` thread pool. 0c0154610 2020-07 “Test: Avoid tentatively encoding videos” · 6bdae813b
 
 ### mgba-176 — Cache per-job derived values; invalidate only on explicit events
-Lens: laziness · Source: mGBA · Also: melonDS
+Lens: laziness · Source: mGBA · Also: melonDS, FastNoiseLite
 Principle: If a loop over N items keeps recomputing values that depend only on the job's setup, compute them once when the job starts and store them with it. Recompute only when the setup actually changes, such as a boundary crossing or a configuration write.
 Why it is faster: —
 Applies elsewhere: a decompressor caches each block's Huffman tables, and a GPU upload queue precomputes stride and pitch once per transfer instead of per row.
 Watch out: —
-Seen in mGBA: `GBADMAService()` runs once per transferred unit. It recomputed the waitstate sum and `DMA_OFFSET[ctl]*width` every time. Those values now live in `struct GBADMA` as `cycles`, `sourceOffset` and `destOffset`. They are set when CNT_HI is written or the first unit runs, and recomputed only under `UNLIKELY(region changed)` or by `GBADMARecalculateCycles()` when WAITCNT changes or a savestate loads. An earlier commit removed the local copies that were written back to `info->` on every unit. 3385f02b5 2022-11 “GBA DMA: Minor optimization of warm function”; 4a5a25e90 2024-10 “GBA DMA: Cache cycle estimation on first DMA”; 2deb4aa6f 2025-11 “GBA DMA: Minor refactoring; cache offsets”; b92050b2f 2025-11 “GBA DMA: More cleanup/refactoring” • Also seen in melonDS (melonds-013): The GXFIFO fast path first tested `CPU == 0 && (CurSrcAddr>>24) == 0x02 && CurDstAddr == 0x04000400 && DstAddrInc == 0` on every `Run`. The next commit computes `IsGXFIFODMA` in `DMA::Start()` and tests only that flag. The same line is in today's `DMA.cpp`. bdac2467 2017-04 “oh well”
+Seen in mGBA: `GBADMAService()` runs once per transferred unit. It recomputed the waitstate sum and `DMA_OFFSET[ctl]*width` every time. Those values now live in `struct GBADMA` as `cycles`, `sourceOffset` and `destOffset`. They are set when CNT_HI is written or the first unit runs, and recomputed only under `UNLIKELY(region changed)` or by `GBADMARecalculateCycles()` when WAITCNT changes or a savestate loads. An earlier commit removed the local copies that were written back to `info->` on every unit. 3385f02b5 2022-11 “GBA DMA: Minor optimization of warm function”; 4a5a25e90 2024-10 “GBA DMA: Cache cycle estimation on first DMA”; 2deb4aa6f 2025-11 “GBA DMA: Minor refactoring; cache offsets”; b92050b2f 2025-11 “GBA DMA: More cleanup/refactoring” • Also seen in melonDS (melonds-013): The GXFIFO fast path first tested `CPU == 0 && (CurSrcAddr>>24) == 0x02 && CurDstAddr == 0x04000400 && DstAddrInc == 0` on every `Run`. The next commit computes `IsGXFIFODMA` in `DMA::Start()` and tests only that flag. The same line is in today's `DMA.cpp`. bdac2467 2017-04 “oh well” • Also seen in FastNoiseLite (fnl-003): 3e1e8ae 2016-08-21 "Removed division from fractals": every fractal loop dropped its running maximum and multiplies by a stored bound.
 
 ### mgba-177 — Test the cheapest, most-often-false condition first
 Lens: branching-fast-paths · Source: mGBA · Also: Aeron, Kafka, Mesen2, Snes9x

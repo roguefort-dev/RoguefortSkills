@@ -1,7 +1,29 @@
-# Before/after examples for zstd cards (9 cards)
+# Before/after examples for zstd cards (11 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
+
+## zstd-016 — Fixed-size bucket rows filtered by small fingerprints
+
+### Generic form
+Before:
+```text
+c = head[bucket(key)]
+while c != NONE:
+    if verify(c, key): use(c)
+    c = next[c]                 # dependent load per candidate
+```
+After:
+```text
+# row: up to R positions plus one tag byte for each
+row = rows[bucket(key)]
+mask = bits i in 0..row.count where row.tag[i] == tag(key)   # one vector compare
+while mask != 0:
+    i = countTrailingZeros(mask)
+    mask = mask and (mask - 1)
+    if verify(row.pos[i], key): use(row.pos[i])
+# the row keeps only the newest R candidates
+```
 
 ## zstd-032 — Skip derived work that low-effort modes don't benefit from
 
@@ -63,6 +85,31 @@ if ( lpcnet != NULL && psDec->sPLC.fs_kHz == 16 ) {
     }
 }
 /* decoder: st->DecControl.enable_deep_plc = st->complexity >= 5; */
+```
+
+## zstd-038 — Turn short-period overlapping copies into wide copies with a fix-up table
+
+### Generic form
+Before:
+```text
+for k in 0..len:                  # byte by byte when period < 8
+  dst[o + k] = dst[o + k - period]
+```
+After:
+```text
+ADD = [0, 1, 2, 1, 0, 4, 4, 4];  SUB = [0, 0, 0, -1, -4, 1, 2, 3]
+s = o - period;  end = o + len     # period >= 1, 8 spare bytes after end
+if period < 8:
+  for k in 0..4: dst[o + k] = dst[s + k]
+  s = s + ADD[period];  copy4(dst, o + 4, dst, s)
+  s = s - SUB[period]              # same phase, now >= 8 behind
+else:
+  copy8(dst, o, dst, s);  s = s + 8
+o = o + 8
+while o < end:
+  copy8(dst, o, dst, s);  o = o + 8;  s = s + 8
+# pays most for periods 1, 2, 4, 8; for long runs of
+# periods 3, 5, 6, 7 doubling the written span is faster
 ```
 
 ## zstd-056 — Make reuse cheap: invalidate by moving markers, not by clearing memory

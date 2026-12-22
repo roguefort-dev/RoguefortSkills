@@ -355,20 +355,20 @@ Watch out: —
 Seen in Flycast: `ta_thd_data32_i` in `core/hw/pvr/ta.cpp` copied four `f64`s. It now copies one `simd256_t` (two `__m128` or `uint64x2_t`) with `*dst = *src`, replaces `% 32` with `& 31`, and does `if (likely(!must_handle)) return;`. The TA buffer is allocated with `OS_aligned_malloc(32, 2 MB)`. 8e3b9b434 2017-04 “Cleanup/optimize ta_thd_data32_i” · 6ae93b31d 2017-05 “ta: use 256-bit struct” · dec5c7bdd 2018-04 “Added helper functions for aligned memory (de)allocation” · fe30e5850 2018-04 “tactx: Actually use aligned alloc functions”
 
 ### flycast-071 — Use a minimal shader for depth-only passes
-Lens: gpu-rendering · Source: Flycast
+Lens: gpu-rendering · Source: Flycast · Also: Filament
 Principle: A pass that only writes depth doesn't need textures, lighting or blending. Bind the cheapest program available and disable blending, and the GPU spends no time on per-fragment work whose results are thrown away.
 Why it is faster: —
 Applies elsewhere: depth prepasses and shadow-map rendering in game engines, and occlusion-query passes.
 Watch out: —
-Seen in Flycast: The translucent-polygon depth pass in `DrawSorted(multipass)` called `SetGPState<ListType_Translucent,true>`, which set up the full pipeline shader. It now calls `glcache.Disable(GL_BLEND)`, `glcache.UseProgram(gl.modvol_shader.program)` and sets cull mode only, because “We use the modifier volumes shader because it's fast. We don't need textures”. bccfb5b70 2018-05 “Faster implementation for translucent polys depth pass.”
+Seen in Flycast: The translucent-polygon depth pass in `DrawSorted(multipass)` called `SetGPState<ListType_Translucent,true>`, which set up the full pipeline shader. It now calls `glcache.Disable(GL_BLEND)`, `glcache.UseProgram(gl.modvol_shader.program)` and sets cull mode only, because “We use the modifier volumes shader because it's fast. We don't need textures”. bccfb5b70 2018-05 “Faster implementation for translucent polys depth pass.” • Also seen in Filament (filament-104): 109c86aaf 2021-11-08 Generates a stripped vertex shader for depth-only variants. • 4e2df5e24 2026-10-26 Static analysis leaves out depth and motion-vector shaders when the vertex code does not change the position; the default material’s are used. • 7e7f5f5e4 2026-09-17 Skips the world-position computation when the material supplies clip-space position itself.
 
 ### flycast-072 — Replace a fitted approximation with a texture lookup
-Lens: lookup-tables · Source: Flycast
+Lens: lookup-tables · Source: Flycast · Also: FidelityFX
 Principle: If a curve is defined by a table, fitting an analytic function to it on the CPU and evaluating that function per pixel is both slow and inexact. Upload the table as a small texture and sample it in the shader. The fit disappears from the CPU, and per-pixel work becomes one fetch with hardware interpolation.
 Why it is faster: —
 Applies elsewhere: color-grading LUTs, tone-mapping curves, gradient ramps in UI rendering, and precomputed BRDF textures.
 Watch out: —
-Seen in Flycast: `tryfit()` in `gles.cpp` did a least-squares fit of the 128-entry fog table to `B*log2(x)+A` with up to 10000 repeated samples per point, and the shader evaluated `sp_LOG_FOG_COEFS`. `UpdateFogTexture()` now uploads the table to `GL_TEXTURE1` with `GL_LINEAR` filtering, and the fragment shader indexes it by exponent and mantissa of `w`. 828990b92 2018-06 “Texture based fog table”
+Seen in Flycast: `tryfit()` in `gles.cpp` did a least-squares fit of the 128-entry fog table to `B*log2(x)+A` with up to 10000 repeated samples per point, and the shader evaluated `sp_LOG_FOG_COEFS`. `UpdateFogTexture()` now uploads the table to `GL_TEXTURE1` with `GL_LINEAR` filtering, and the fragment shader indexes it by exponent and mantissa of `w`. 828990b92 2018-06 “Texture based fog table” • Also seen in FidelityFX (ffx-014): c8fc17d 2022-06-20 ffx_fsr2.cpp fills a 128-entry signed 16-bit table with Lanczos weights, selected by a build option, and a second table holds an upsampling bias limit.
 
 ### flycast-073 — Keep rendered results on the GPU instead of reading them back
 Lens: gpu-rendering · Source: Flycast

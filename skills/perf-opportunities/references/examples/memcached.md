@@ -1,7 +1,25 @@
-# Before/after examples for memcached cards (4 cards)
+# Before/after examples for memcached cards (6 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
+
+## memcached-003 — Pre-size structures when the final size is known, and switch growth off
+
+### Generic form
+Before:
+```text
+table = growable(initial_capacity)
+for item in items:
+    if table.full(): table.grow_and_move()   # copies everything so far
+    table.insert(item)
+```
+After:
+```text
+table = with_capacity(expected_count)
+for item in items:
+    table.insert(item)                   # no growth on this path
+# export the fill level: a low estimate must be noticed
+```
 
 ## memcached-009 — Invalidate everything in O(1) with a cutoff timestamp or generation number
 
@@ -22,6 +40,29 @@ on access(i):
         slot[i] = empty; slot[i].generation = generation
     use(slot[i])
 // a plain clear is faster when most slots are used each round
+```
+
+## memcached-045 — Choose when to carve a fresh page: lazy bump pointer or one-time pre-split
+
+### Generic form
+Before:
+```text
+addPage(page):
+    for i in 0..CAP: push(free, page + i*ITEM)    # touches every item
+take():
+    return pop(free)                              # NONE when empty
+```
+After:
+```text
+addPage(page):                  # called only when carved == CAP
+    current = page; carved = 0
+take():
+    if free is not empty: return pop(free)
+    if carved == CAP: return NONE
+    item = current + carved*ITEM
+    carved += 1
+    return item
+# initially carved = CAP; an extra test per take, no page pre-touch
 ```
 
 ## memcached-056 — Use a segmented LRU with lazy, flag-based promotion

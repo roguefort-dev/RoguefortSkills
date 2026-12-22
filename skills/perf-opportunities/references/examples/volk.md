@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (7 cards)
+# Before/after examples for volk cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -245,6 +245,44 @@ for block in blocks of 512 items:
         store_first(out, i, load_first(in, i, m) * P, m)
         P = P * R
     P = P / abs(P)                     # renormalise per block
+```
+
+## volk-045 — Replace divide and square root with hardware estimates where precision allows
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+  out[i] = 1 / sqrt(x[i])
+```
+After:
+```text
+# x[i] > 0 and normal
+for i in 0..n (vector lanes):
+  y = reciprocalSqrtEstimate(x[i])       # about 12 bits
+  out[i] = y * (1.5 - 0.5 * x[i] * y * y)  # one Newton step
+# skip the step when 12 bits are enough
+```
+
+## volk-046 — Compute logarithms from exponent bits plus a mantissa polynomial
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+  out[i] = log2(x[i])
+```
+After:
+```text
+# x[i] > 0 and normal; absolute error below 0.017
+for i in 0..n (vector lanes):
+  b = floatBits(x[i])
+  e = toFloat((b >> 23) - 127)
+  m = bitsToFloat((b & 0x7FFFFF) | 0x3F800000)     # 1 <= m < 2
+  p = -0.0821343 * m + 0.649709
+  p = p * m - 2.1340706
+  p = p * m + 4.0700908
+  out[i] = e + (p * m - 2.5035949)
 ```
 
 ## volk-047 — Approximate exp by scaling input straight into float exponent bits

@@ -19,9 +19,13 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'kfr', prefix: 'kfr', name: 'KFR', url: 'https://github.com/kfrlib/kfr', license: 'GPL-2.0-or-later' },
-  { repo: 'fftw', prefix: 'fftw', name: 'FFTW', url: 'https://github.com/FFTW/fftw3', license: 'GPL-2.0-or-later' },
-  { repo: 'pffft', prefix: 'pffft', name: 'PFFFT', url: 'https://github.com/marton78/pffft', license: 'BSD-style (FFTPACK)' },
+  { repo: 'fidelityfx', prefix: 'ffx', name: 'FidelityFX', url: 'https://github.com/GPUOpen-Effects', license: 'MIT' },
+  { repo: 'webglnoise', prefix: 'wgn', name: 'webgl-noise', url: 'https://github.com/ashima/webgl-noise', license: 'MIT' },
+  { repo: 'fastnoiselite', prefix: 'fnl', name: 'FastNoiseLite', url: 'https://github.com/Auburn/FastNoiseLite', license: 'MIT' },
+  { repo: 'filament', prefix: 'filament', name: 'Filament', url: 'https://github.com/google/filament', license: 'Apache-2.0' },
+  { repo: 'xxhash', prefix: 'xxhash', name: 'xxHash', url: 'https://github.com/Cyan4973/xxHash', license: 'BSD-2-Clause' },
+  { repo: 'mimalloc', prefix: 'mimalloc', name: 'mimalloc', url: 'https://github.com/microsoft/mimalloc', license: 'MIT' },
+  { repo: 'lz4', prefix: 'lz4', name: 'LZ4', url: 'https://github.com/lz4/lz4', license: 'BSD-2-Clause (library), GPL-2.0-or-later (programs)' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (232 techniques)
+# Lens: gpu-rendering (289 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -66,12 +66,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-167 | Copy within a resource instead of through a shadow copy | If the API allows copies within the same texture, do the copy directly when source and destination don't overlap.
 - duckstation-168 | Emit quads as indexed geometry | Drawing quads as raw triangle lists duplicates two of the four vertices.
 - duckstation-171 | Prune variant permutations that can never be used | Shader permutation counts multiply across dimensions.
-- duckstation-172 | Track last use to pick the cheap upload path | Updating a resource that the GPU may still be reading needs a staged copy ordered in the command stream.
+- duckstation-172 | Track last use to pick the cheap upload path | Updating a resource that the GPU may still be reading needs a staged copy ordered in the command stream. (also: Filament)
 - duckstation-173 | Use integer texel fetches for exact lookups | When a shader wants an exact texel (palette lookups, unfiltered VRAM reads), converting to normalized float coordinates and going through the sampler costs a multiply and filtering setup, and risks rounding…
 - duckstation-174 | Cull primitives on the CPU before they reach the batch | Clamp a primitive's bounds to the clip rectangle once.
 - duckstation-175 | Import host memory so the GPU reads into it directly | GPU-to-CPU readbacks normally land in a driver staging buffer and then get copied again into application memory.
 - duckstation-204 | Keep uploaded results resident on the device, not just on the host | Caching decoded data in RAM still costs a host-to-device copy every time it is used.
-- duckstation-205 | Prune shader permutations that can never be used | Pipeline caches are built from the cross product of feature switches, and many combinations are impossible under the current config.
+- duckstation-205 | Prune shader permutations that can never be used | Pipeline caches are built from the cross product of feature switches, and many combinations are impossible under the current config. (also: Filament)
 - duckstation-206 | Turn baked-in constants into uniforms to collapse variants | Each value baked into generated code as a literal multiplies the number of distinct programs.
 - duckstation-207 | Enable expensive optional features only in the programs that use them | Some driver paths get slower when a program merely declares a feature (framebuffer fetch, dual-source blending), even if it never uses it.
 - duckstation-208 | Choose the copy method that keeps the current render pass alive | On tile-based GPUs, ending a render pass flushes tile memory to DRAM, which costs a lot.
@@ -102,8 +102,65 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-253 | Put shader tables and per-slice state in the storage class the driver handles best | Where a shader reads its data from matters more than the arithmetic.
 - ffmpeg-254 | Run a serial coder across one SIMD group in lockstep instead of one lane plus barriers | When a workgroup implements a serial algorithm with one active invocation and shared memory guarded by barriers, restructure it so the whole subgroup executes the serial steps on uniform values and each lane…
 - ffmpeg-255 | Keep only the lines a predictor needs in a small cache instead of round-tripping through images | A predictor that needs the previous one or two lines does not need a full intermediate image.
+- ffx-035 | Build a whole reduction pyramid in one dispatch through group shared memory | Let each thread group own a tile large enough to produce many levels, and pass intermediate levels between its threads in shared memory.
+- ffx-037 | Exchange 2x2 neighbours through quad lanes instead of shared memory | If four consecutive lanes hold a 2x2 block, cross-lane reads within a quad supply the neighbours.
+- ffx-038 | Give each thread several outputs so the next level uses only its own values | When work shrinks fourfold per level, have each thread process four tiles of the current level.
+- ffx-039 | Spread shared-memory slots of later levels to avoid bank conflicts | On-chip shared memory is divided into banks by address.
+- ffx-042 | Process two distant tiles together, one in each half of packed 16-bit registers | If results tolerate 16-bit floats and the hardware does two 16-bit operations per instruction, let one thread handle two pixels.
+- ffx-043 | Let one thread group filter several tiles in a row | When a thread's setup is significant relative to a small filter, cover more pixels per thread by repeating the body for a few fixed tile offsets.
+- ffx-044 | Map linear lane numbers to positions in nested 2x2 order | Lane indices run linearly, but 2D algorithms need lanes 0 to 3 to form a 2x2 block, 0 to 15 a 4x4 block and so on.
+- ffx-045 | Append from a whole wave with one atomic operation | When some lanes want to append to a shared list, count them across the wave, let one lane reserve that many slots, and give each lane its own slot from a prefix count.
+- ffx-046 | Classify first, then dispatch work only for the items that need it | A cheap pass writes a list of the pixels or tiles that need an expensive one, and also the arguments for an indirect dispatch.
+- ffx-047 | End a loop early when only a few lanes are still working | A wave runs until its slowest lane finishes.
+- ffx-048 | Run several filter iterations in one group with a shrinking border | Load a tile plus a border as wide as the number of iterations into shared memory.
+- ffx-049 | Request the wave width a kernel runs best with | Hardware that supports more than one wave width picks one by heuristics.
+- filament-075 | Average a 2x2 pixel block with screen-space derivatives before writing it | Pixel shaders run in 2x2 blocks and the derivative instructions expose the difference to the neighbour in the block.
+- filament-077 | Let the fixed-function depth test skip pixels a full-screen pass does not need | When a full-screen effect is meaningless on background pixels, do not test for them in the shader.
+- filament-078 | Compute smooth effects at reduced resolution and rebuild edges when upsampling | Effects that vary slowly can be evaluated at half width and height, then expanded with weights that compare low-resolution depth against full-resolution depth.
+- filament-079 | Fetch two kernel taps with one bilinear read placed between the texels | A bilinear read returns a weighted mean of adjacent texels. (also: FidelityFX)
+- filament-080 | Use one small fixed kernel per pyramid level and map strength to level | To offer blur of any strength, do not grow the kernel.
+- filament-081 | Fold position-dependent cubic and shadow filters into few bilinear fetches | Filters whose weights depend on the sub-pixel position can also be merged: compute the weights analytically from the fractional coordinate, group adjacent texels with same-sign weights, and place one bilinear…
+- filament-082 | Downsample by picking one texel per block in a rotating pattern | If a consumer already averages many samples of a reduced image, the reduction does not need to average.
+- filament-084 | Pre-scale a transform so its results need no early normalisation | If a vector will be normalised at the last stage anyway, earlier stages only have to keep it in a safe range.
+- filament-086 | Compute the factor that can zero the result first, and skip the rest | When a result is a product, evaluate the cheapest factor that is often zero before the expensive ones.
+- filament-087 | Choose loop length per tile rather than per pixel | Compute in a cheap pre-pass the largest demand inside each screen tile, spread it to neighbouring tiles that it can affect, and let every pixel in the tile run the same number of iterations.
+- filament-088 | Peel the first loop iteration when it has nothing to merge with | Loops that combine each step with the accumulated result need an empty initial state and a merge that does nothing on the first pass.
+- filament-089 | Send a compact frame and derive the redundant vectors where they are used | An orthonormal frame has only three degrees of freedom.
+- filament-090 | Compute linear coordinates in the vertex stage and offsets in the sampler | Anything that is linear across a triangle, such as scaled or shifted coordinates, can be calculated at its corners and interpolated.
+- filament-091 | Compute in 16-bit floats and promote only coordinates and accumulators | Make low precision the default and list the quantities that truly need 32 bits: texture coordinates, positions, matrices, depth and sums of high-range values.
+- filament-092 | Rewrite 1 − cos² as a squared cross product so half precision suffices | One minus a squared dot product cancels catastrophically when the vectors are nearly parallel.
+- filament-093 | Replace a two-square-root expression with an interpolation between its exact endpoints | When a costly function has simple closed forms at both ends of a parameter, blending these forms with that parameter can be a close enough stand-in.
+- filament-094 | Fit a low-degree polynomial that keeps the exact roots and endpoints | Replace a transcendental function over a bounded domain with a short polynomial. (also: FidelityFX)
+- filament-096 | Split an early-exit shader into two passes when the compiler flattens the branch | Some shader compilers turn an early return into a select and run both sides for every pixel.
+- filament-097 | Test local contrast first and run the heavy filter only on edges | Edge-aware filters matter only where there is an edge.
+- filament-098 | Read a 2x2 block of one channel with a single gather | When a shader needs raw values of one channel from neighbouring texels, a gather instruction returns four of them at once. (also: FidelityFX)
+- filament-099 | Pack the guide signal next to the filtered value so later passes read one texture | Edge-aware blur and upsampling need a guide such as depth for every tap.
+- filament-100 | Compute the difference directly instead of converting two values and subtracting | If a filter compares two values after a non-linear conversion, derive the closed form of the converted difference.
+- filament-101 | Reduce a control map to tiles and choose the cheapest kernel per tile | Variable-radius effects have large regions where the radius is zero or constant.
+- filament-103 | Gate rare features with a specialization constant so they compile to nothing | Instead of a uniform branch or a precompiled variant per feature, use a constant that is set when the pipeline is created.
+- filament-105 | Fetch morph targets on the GPU by vertex index instead of rewriting vertex buffers | Store all deltas once in a texture array indexed by vertex and target.
+- filament-106 | Keep the common case in fixed-size attributes and flag overflow with a sign | Most items fit in a small fixed record. Store the rare longer ones in a side table and signal them through a value that the common case never takes, such as a negative weight.
+- filament-107 | Jitter sample positions per pixel and let a later filter remove the noise | Under-sampling along a ray or spectrum gives visible bands.
+- filament-108 | Round pyramid sizes so every level halves exactly | Choose the base size as a multiple of 2 to the number of levels.
+- filament-109 | Find the lights for a pixel with a direct 3D grid index | Divide the view volume into cells, screen tiles by logarithmic depth slices, and store for every cell an offset and counts into a shared index list.
+- filament-110 | Use a 1D table when the function acts on each channel alone | A 3D colour table is needed only if channels interact.
+- filament-111 | Accumulate angular coverage in a bitmask and count bits | Quantize the domain into 32 sectors. Each sample sets the sectors it covers with OR, so overlaps count once, and the covered fraction is a population count.
+- filament-112 | Filter the source once so that each consumer takes a few samples | When many pixels need a wide average of the same map, blur the map in a separate pass.
+- filament-113 | Replace a low-frequency lookup by a short polynomial in the direction | A signal that is smooth over the sphere is described well by a few spherical-harmonic coefficients.
+- filament-114 | Compute shared geometry and derivatives once for all layers | Multi-layer or multi-wavelength evaluation repeats most of its setup.
+- filament-115 | Convert relaxed-precision maths to real 16-bit types | Precision hints are ignored by some targets.
+- filament-116 | Take a large reduction with a hardware blit before running a wide filter | When a source is much larger than the first level a filter needs, first reduce it with the fixed-function copy that scales, then apply the quality filter to the small image.
+- filament-117 | Run a per-pixel post-process while the image is still in tile memory | On tile-based GPUs, a pass that reads only the pixel it writes can be a subpass that fetches the current framebuffer value.
+- filament-118 | Attach a single-sample target and let the GPU resolve multisampling on tile store | Rather than storing a multisampled image and running a separate resolve, declare a multisampled rendering mode for a single-sample texture.
+- filament-120 | Clear the whole target without a scissor so the fast clear applies | If the clear region equals the entire render target, disable the scissor test.
+- filament-121 | Build derived textures on the GPU instead of computing and uploading them | When a table is consumed by the GPU and its generator is a pure function of position, evaluate it in a shader that writes directly to the table.
+- filament-122 | Round transient image sizes up to a granule so cached allocations match | When image sizes wobble from frame to frame, exact-size caching never hits.
+- filament-126 | Turn blending off when the destination content is irrelevant | A pass that overwrites a freshly allocated target gains nothing from blending.
+- filament-127 | Swap in fresh storage when an update replaces everything that can be read | Writing to a buffer that the GPU still reads forces a wait.
+- filament-130 | Do uploads before render passes and unbind stale resources | Drivers infer dependencies from bindings and from command order.
+- filament-132 | Drop explicit flushes and postpone deletes that force the GPU to finish | Some API calls look cheap but act as a sync point.
 - flycast-043 | Offer cheaper framebuffer formats and hardware-accelerated surfaces | Fill rate and bandwidth grow with bits per pixel.
-- flycast-071 | Use a minimal shader for depth-only passes | A pass that only writes depth doesn't need textures, lighting or blending.
+- flycast-071 | Use a minimal shader for depth-only passes | A pass that only writes depth doesn't need textures, lighting or blending. (also: Filament)
 - flycast-073 | Keep rendered results on the GPU instead of reading them back | Reading pixels back from the GPU stalls the pipeline and then costs CPU conversion and a re-upload.
 - flycast-074 | Avoid pixel formats the driver emulates slowly | Some drivers silently convert packed 16-bit formats on every access.
 - flycast-119 | Drop empty work items before they reach the GPU | Zero-length draws and empty passes still cost state changes and command overhead.
@@ -152,7 +209,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-053 | Offload layout transforms, copies and fills to hardware engines; fence lazily | Give memory-bound swizzles, copies and clears to the DMA engine, blitter or GPU, and wait on its completion only when you consume the result.
 - mgba-065 | Allocate textures once, update in place, describe native layout | Re-specifying a texture every frame can force the driver to reallocate. (also: Flycast)
 - mgba-099 | Flush and upload only the bytes you wrote; bind state only when it changes | Cache maintenance and GPU upload costs scale with the bytes touched.
-- mgba-121 | Record changes in a shadow copy plus dirty bits, then flush in batches | Collect work while the state stays the same and submit it as one batch when the state changes.
+- mgba-121 | Record changes in a shadow copy plus dirty bits, then flush in batches | Collect work while the state stays the same and submit it as one batch when the state changes. (also: Filament)
 - mgba-122 | Store per-line parameters as arrays the shader indexes | If a parameter changes along one axis of a batch, move it from per-draw state into per-element data (a uniform array, vertex attribute or texture) that the shader indexes.
 - mgba-124 | Fuse passes whose output is consumed immediately | When each pass's output is only read by the next pass, merge them into one and keep the intermediate values in registers.
 - mgba-127 | Bake fixed pipeline state into objects once | Don't respecify state on every call. Build state objects once, look up handles at setup, and bind with a single call.
@@ -161,7 +218,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-156 | Upload packed integers as integer textures | Keep binary data in its native integer form on the GPU and decode it with shifts and masks.
 - mgba-158 | Replace a constant-output pass with a clear | When a pass would produce a uniform result, a hardware clear or fill is far cheaper than a shader pass: no program switch, no uniform upload, no fragment work, and often a compressed fast-clear.
 - mgba-159 | Don't pass large arrays by value in shaders; short-circuit on priority | Shader compilers may copy array parameters into registers or scratch memory.
-- mgba-172 | Instanced drawing for many small items | Move per-item parameters from uniforms into per-instance attributes, accumulate items, and submit one instanced draw.
+- mgba-172 | Instanced drawing for many small items | Move per-item parameters from uniforms into per-instance attributes, accumulate items, and submit one instanced draw. (also: Filament)
 - mgba-191 | Let the platform's audio hardware or OS mixer do rate conversion | On weak CPUs, give dedicated DSPs or the system mixer data at your native rate and let them resample it, instead of doing the math on the CPU.
 - mgba-212 | Submit rather than drain the GPU; queue commands to the API's owner thread | `glFinish` blocks the CPU until the GPU has finished all queued work.
 - pcsx2-032 | Write uploads straight into mapped destination memory | Decoding into a static staging buffer and then copying into a GPU resource touches every byte twice.
@@ -209,7 +266,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-093 | Shadow driver state and drop redundant state calls | Calls into a graphics driver or other stateful API cost far more than comparing two integers.
 - ppsspp-108 | Know metadata at generation time instead of querying the driver | If you generate code yourself, you already know which inputs it uses.
 - ppsspp-123 | Early-out in a shader when the effect would not be visible | A costly per-pixel filter is pointless when its output can't differ visibly from a plain sample.
-- ppsspp-138 | Stream GPU uploads through linear sub-allocated buffers | Creating a new image or memory allocation per upload is slow, and so is locking a resource the GPU may still be reading.
+- ppsspp-138 | Stream GPU uploads through linear sub-allocated buffers | Creating a new image or memory allocation per upload is slow, and so is locking a resource the GPU may still be reading. (also: Filament)
 - ppsspp-147 | Encode a per-item flag into the data to keep a batch together | When a small state change would split a batch, check whether that state can be expressed in the batched data instead.
 - ppsspp-152 | Make rejected pixels invisible instead of discarding them | A `discard` in a fragment shader stops the GPU from doing depth and stencil testing before shading, and it is costly on tile-based GPUs.
 - ppsspp-161 | Track the last value you set and skip repeated API calls | Driver calls cost much more than comparing two integers.
@@ -217,14 +274,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-163 | Tell the hardware what you won't need, and fold transitions into the pass | Mark attachments whose contents aren't needed after a pass as "don't care" for storing, so the GPU skips writing them back.
 - ppsspp-187 | Restructure compute shaders around the input, and drop needless square roots | For upscaling filters, run one invocation per input pixel and have it write the whole N×N output block.
 - ppsspp-188 | Shrink the work area and turn off unused features | A full-screen pass over a region whose touched area is known wastes fill rate.
-- ppsspp-198 | Don't allocate, load, store or transition attachments a pass doesn't use | On tiled GPUs, every attachment in a render pass costs memory bandwidth to load and store, and every layout transition costs a barrier.
+- ppsspp-198 | Don't allocate, load, store or transition attachments a pass doesn't use | On tiled GPUs, every attachment in a render pass costs memory bandwidth to load and store, and every layout transition costs a barrier. (also: Filament)
 - ppsspp-199 | Batch API calls into arrays, and narrow what each barrier waits for | Graphics APIs charge a fixed validation and dispatch cost on each call.
 - ppsspp-200 | Shadow driver state and skip redundant state-setting calls | Keep a CPU-side copy of the last value sent for each piece of state.
 - ppsspp-201 | Specialize away math the current state makes unnecessary | When code is generated or selected from state, check whether each operation can affect the output and emit it only if it can.
 - ppsspp-231 | Use a hardware feature to drop a software fallback path | If a device extension provides a behavior natively, such as last-vertex provoking for flat shading, enable it when available. (also: Flycast)
 - ppsspp-262 | Specialize generated shaders to drop unused features entirely | When you generate shader source at run time, gate every optional stage on a feature flag computed once from device and settings.
 - snes9x-025 | Offload scaling and colour conversion to a hardware or library path | Hand-written per-pixel scaling loops are slow.
-- snes9x-047 | Render the final pass directly to the output surface | In a multi-pass post-processing chain, the last pass doesn't need its own offscreen target that is then drawn again to the screen. (also: Flycast)
+- snes9x-047 | Render the final pass directly to the output surface | In a multi-pass post-processing chain, the last pass doesn't need its own offscreen target that is then drawn again to the screen. (also: Flycast, Filament)
 - snes9x-048 | Set GPU state once, not every frame | If the draw is always the same full-screen quad, bind vertex attribute pointers, enable arrays and upload vertex data once at setup or on resize. (also: Flycast)
 - snes9x-049 | Stream uploads through write-only, invalidated pixel buffers | Write each frame into a mapped pixel-unpack buffer and upload from it asynchronously instead of passing a CPU pointer to `glTexSubImage2D`.
 - snes9x-080 | Throttle right before present, inside the output driver | Frame pacing done far from the swap (in the main loop) gets jitter from all the work in between.
@@ -232,7 +289,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-082 | Wait on a specific fence instead of idling the whole device | A device-wide idle wait drains every queue and stalls the pipeline.
 - snes9x-083 | Choose the presentation mode for the latency goal | FIFO blocks the producer on vblank. Mailbox replaces the queued image without blocking. Immediate presents with tearing. Pick per mode: FIFO for vsync, immediate or else mailbox when vsync is off, and mailbox… (also: Flycast)
 - snes9x-084 | Wait for actual presentation to keep CPU and display in lockstep | Fences only report when the GPU has finished.
-- snes9x-085 | Make pipeline barriers as narrow as possible | A barrier that names `ALL_GRAPHICS` stages and broad access masks forces the GPU to drain more work than it needs to.
+- snes9x-085 | Make pipeline barriers as narrow as possible | A barrier that names `ALL_GRAPHICS` stages and broad access masks forces the GPU to drain more work than it needs to. (also: Filament)
 - snes9x-086 | Pick the GPU's native pixel layout | Surfaces and swapchains on most desktop GPUs are natively BGRA.
 - snes9x-087 | Size textures to the image, not to a padded power of two | Allocating a fixed 1024×1024 texture for a 256×224 image wastes memory and makes texture-coordinate maths depend on padding.
 - snes9x-088 | Declare the real row alignment of uploaded pixel data | OpenGL assumes 4-byte row alignment by default.

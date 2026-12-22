@@ -67,12 +67,12 @@ Watch out: —
 Seen in ares: The WonderSwan PPU added `renderSpriteDecode()`, which per scanline reads sprite attributes from IRAM into a `sprites` vector of at most 32 entries. The changelog calls it an "absolutely massive speed-up". Earlier, the SNES scanline PPU had used a global dirty flag and then sprite-list updates on OAM writes to avoid rebuilding sprite lists. c33065fbd 2016-03 “Update to v097r24 release.” · 70429285b 2010-08 “Updated to v067r23 release.”
 
 ### ares-018 — Store comparison operands in the form the hot test needs
-Lens: branching-fast-paths · Source: ares
+Lens: branching-fast-paths · Source: ares · Also: mimalloc
 Principle: If a value is written rarely but compared often, apply the transform on write. The frequent comparison then needs no arithmetic.
 Why it is faster: —
 Applies elsewhere: storing deadlines as absolute timestamps rather than durations, keeping lowercase keys for case-insensitive lookups.
 Watch out: —
-Seen in ares: The S-CPU stores `io.htime = (htime + 1) << 2` on register writes and un-transforms it only on partial updates. The IRQ test becomes `hcounter(10) == io.htime`. 35ff15f83 2018-07 “Update to v106r50 release.”
+Seen in ares: The S-CPU stores `io.htime = (htime + 1) << 2` on register writes and un-transforms it only on partial updates. The IRQ test becomes `hcounter(10) == io.htime`. 35ff15f83 2018-07 “Update to v106r50 release.” • Also seen in mimalloc (mimalloc-030): 3584d949e7 2026-10-31 "faster capacity check": keeps capacity_size, the byte size of the committed blocks, in the page and compares the pointer offset with it instead of capacity times block size.
 
 ### ares-019 — Flatten address decoding into direct-indexed tables
 Lens: lookup-tables · Source: ares
@@ -515,20 +515,20 @@ Watch out: —
 Seen in ares: The N64 `CPU::roundNearest/Ceil/Floor/Trunc/Current` use `_mm_round_ss/sd` with `_MM_FROUND_*` on x86 and `vrndns_f32` on ARM64. Their `#if` now also requires `ARCHITECTURE_SUPPORTS_SSE4_1`. 191393445 2023-01 “build: guard usage of sse4.1 round instructions”
 
 ### ares-108 — Raise the ISA baseline and check it before startup
-Lens: compiler-build · Source: ares · Also: TigerBeetle
+Lens: compiler-build · Source: ares · Also: TigerBeetle, mimalloc
 Principle: Targeting a newer, widely available instruction-set level lets the compiler use better instructions everywhere. To fail safely on older machines, run a CPUID check before any static initializer can execute a new instruction, and exit with a clear message.
 Why it is faster: —
 Applies elsewhere: distributions moving to x86-64-v2/v3, apps shipping AVX2 builds with a launcher check, `-mcpu` baselines for Android ABIs.
 Watch out: —
-Seen in ares: Official amd64 builds use `-march=x86-64-v2` (SSE4.2), and local builds keep `-march=native`. On Windows, `preCppInitializer` is placed in `.CRT$XCT` so it runs before C++ global constructors. It calls `__cpuid(…,1)` and calls `FatalAppExitA` if SSE4.2 is missing. A later `nall::instruction_set` adds general CPUID feature queries. 9b521dd87 2023-02 “desktop-ui: optimize for x86-64-v2 in non-local builds” · e4fee670a 2023-02 “desktop-ui: check for SSE4.2 support in non-local builds” · 10b747c30 2025-01 “nall: add instruction_set to query cpu features (#1751)” • Also seen in TigerBeetle (tigerbeetle-084): 8540d0ef8d 2023-04-26 "Bump baseline CPU features to x86_64_v3+aes on x86, and baseline+aes+neon on ARM" across install scripts, the Dockerfile and release targets, replacing `-Dcpu=baseline`. AEGIS needed this. • 1cd79f3935 2024-04-29 Added a `SigIllHandler` for POSIX and Windows that explains Illegal Instruction failures on older CPUs. • c97dd85deb 2024-07-21 A comptime assertion makes the hardware-AES requirement part of the build.
+Seen in ares: Official amd64 builds use `-march=x86-64-v2` (SSE4.2), and local builds keep `-march=native`. On Windows, `preCppInitializer` is placed in `.CRT$XCT` so it runs before C++ global constructors. It calls `__cpuid(…,1)` and calls `FatalAppExitA` if SSE4.2 is missing. A later `nall::instruction_set` adds general CPUID feature queries. 9b521dd87 2023-02 “desktop-ui: optimize for x86-64-v2 in non-local builds” · e4fee670a 2023-02 “desktop-ui: check for SSE4.2 support in non-local builds” · 10b747c30 2025-01 “nall: add instruction_set to query cpu features (#1751)” • Also seen in TigerBeetle (tigerbeetle-084): 8540d0ef8d 2023-04-26 "Bump baseline CPU features to x86_64_v3+aes on x86, and baseline+aes+neon on ARM" across install scripts, the Dockerfile and release targets, replacing `-Dcpu=baseline`. AEGIS needed this. • 1cd79f3935 2024-04-29 Added a `SigIllHandler` for POSIX and Windows that explains Illegal Instruction failures on older CPUs. • c97dd85deb 2024-07-21 A comptime assertion makes the hardware-AES requirement part of the build. • Also seen in mimalloc (mimalloc-036): 469ade882d 2024-12-07 Adds the option for architecture-specific optimisation. • 7c2b09fc3e 2024-12-08 Limits it to arm64 with ARMv8.1. • 5c6ab532d9 2025-03-05 Default off, except for arm64, "where we assume v8.1-a for fast atomics". • 2dc67efbdd 2026-08-14 Raises arm64 to ARMv8.3, which has the cheaper load-acquire, and the RISC-V flags likewise. According to the readme the default later became 8.3 on Apple and 8.1 elsewhere.
 
 ### ares-109 — Unity builds for whole-module optimization
-Lens: compiler-build · Source: ares
+Lens: compiler-build · Source: ares · Also: mimalloc
 Principle: Compiling each module as a single translation unit, one file that includes all its sources, lets the compiler inline and optimize across file boundaries without depending on LTO. It also parses shared headers once. Cold builds get faster and the binary gets slightly faster, at the cost of slower incremental rebuilds, so make it an option.
 Why it is faster: —
 Applies elsewhere: SQLite's amalgamation, CMake `UNITY_BUILD` in game engines, bundling JS modules so the minifier can inline across them.
 Watch out: —
-Seen in ares: The `ARES_UNITY_CORES` option adds a `<core>.cpp` per core (for example `a26.cpp` including `cpu.cpp`, `tia.cpp` and the rest), and `#pragma once` deduplicates the headers. The commit reports CI builds going from 9m16s to 6m47s, and speed gains of Knuckles Chaotix 101→108 VPS and Snowboard Kids 66→69 VPS. 2ed2ed34b 2025-01 “build: Add option to build cores as single compilation units (#1746)”
+Seen in ares: The `ARES_UNITY_CORES` option adds a `<core>.cpp` per core (for example `a26.cpp` including `cpu.cpp`, `tia.cpp` and the rest), and `#pragma once` deduplicates the headers. The commit reports CI builds going from 9m16s to 6m47s, and speed gains of Knuckles Chaotix 101→108 VPS and Snowboard Kids 66→69 VPS. 2ed2ed34b 2025-01 “build: Add option to build cores as single compilation units (#1746)” • Also seen in mimalloc (mimalloc-037): 26a874eb3f 2019-06-19 First import: src/static.c already exists as a single file that includes the other sources. • f650cab4f3 2026-10-09 "for better codegen, we prefer the static.c single source for release builds"; also marks two arena iteration functions as force-inline so that their callbacks can be inlined.
 
 ### ares-110 — ThinLTO with an incremental cache
 Lens: compiler-build · Source: ares
@@ -619,12 +619,12 @@ Watch out: —
 Seen in ares: 32X bus and I/O paths now call `internalStep(n)`. When the SH-2 recompiler is enabled this is `regs.CCR += clocks`; otherwise it calls `step(clocks)` as before. 048d0e331 2025-02 “md: add internalStep function for 32x recompiler”
 
 ### ares-138 — Overlap work and wait only when its result is consumed
-Lens: concurrency · Source: ares · Also: TigerBeetle
+Lens: concurrency · Source: ares · Also: TigerBeetle, Filament
 Principle: Hand the expensive operation to a worker thread and keep going. Block on its completion only at the point where the result is needed. A pair of monotonic sequence counters (submitted and completed) makes "wait until done" a simple spin on one comparison.
 Why it is faster: —
 Applies elsewhere: futures resolved lazily; GPU fences checked at present time; async I/O with completion counters.
 Watch out: —
-Seen in ares: Textured PS1 draws used to call `renderer.synchronize()` right after queueing so their texture-cache cost could be measured. Now the GPU records `textureCyclesAtQueue` and calls `finishPendingRender()` only when `io.pcounter` reaches 0. `synchronize()` spins on `completedSequence != workSequence`, which replaced a sentinel command pushed through the queue. 5d093ad9e 2026-10 “ps1: run textured draws in parallel to the cpu” • Also seen in TigerBeetle (tigerbeetle-102): ecb18d7e8b 2020-07-17 "Move notifications out of the critical path": the 202 ACK is sent right after the batch commits, not after the downstream POST. • 54e7cb156e 2023-09-06 "Start manifest log compaction on the first beat of each half bar. Don't block on manifest compaction until the last beat ... May as well batch them to maximize NVMe utilization." • 60b8677a1b 2026-03-10 "remove write & read stall from the end of beat": "there is no fundamental reason for us to stall on the completion of this IO at the end of the beat ... we can actually afford to let the write IO run up till the checkpoint". `ResourcePool` gains `iop_release_resume`.
+Seen in ares: Textured PS1 draws used to call `renderer.synchronize()` right after queueing so their texture-cache cost could be measured. Now the GPU records `textureCyclesAtQueue` and calls `finishPendingRender()` only when `io.pcounter` reaches 0. `synchronize()` spins on `completedSequence != workSequence`, which replaced a sentinel command pushed through the queue. 5d093ad9e 2026-10 “ps1: run textured draws in parallel to the cpu” • Also seen in TigerBeetle (tigerbeetle-102): ecb18d7e8b 2020-07-17 "Move notifications out of the critical path": the 202 ACK is sent right after the batch commits, not after the downstream POST. • 54e7cb156e 2023-09-06 "Start manifest log compaction on the first beat of each half bar. Don't block on manifest compaction until the last beat ... May as well batch them to maximize NVMe utilization." • 60b8677a1b 2026-03-10 "remove write & read stall from the end of beat": "there is no fundamental reason for us to stall on the completion of this IO at the end of the beat ... we can actually afford to let the write IO run up till the checkpoint". `ResourcePool` gains `iop_release_resume`. • Also seen in Filament (filament-071): 1dfc7fd5a 2018-12-10 Runs light culling as a job in parallel with object culling. • 418aebb2a 2018-12-10 Starts assigning lights to cells before the shadow pass instead of after it, so both overlap. • b3d758f3b 2018-08-03 filament/src/RenderPass.cpp in the initial import already starts the light assignment at the top of the colour pass, with the comment that it has no dependencies.
 
 ### ares-139 — Prefetch the predicted next item on a background thread
 Lens: concurrency · Source: ares

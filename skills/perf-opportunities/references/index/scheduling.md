@@ -1,4 +1,4 @@
-# Lens: scheduling (136 techniques)
+# Lens: scheduling (144 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -31,6 +31,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first.
 - ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.
 - fftw-036 | Pick a batch size that divides the total | If a batch that divides the item count exists near the ideal size, use it.
+- ffx-034 | Group items that use the same parameters into one dispatch slice | If pixel (x, y) uses one of k sample patterns chosen by position, threads in a group normally mix patterns.
+- filament-068 | Control quality from measured time with a median, headroom and a low-pass | To hold a deadline, scale the workload by target over measured time, but filter the measurement first.
+- filament-070 | Size the worker pool after subtracting the threads that are always busy | Count the long-lived threads of the application, such as main and driver threads, and create workers only for the remaining cores.
+- filament-072 | Provide enough in-flight slots that the producer never waits for the oldest | A ring of reusable command buffers stalls when all are still in use by the device.
+- filament-073 | Spend a fixed time budget per frame on background jobs | Without a worker thread, long queues must run on the main thread.
 - flycast-131 | Measure throughput and shed optional work when behind | Track real speed over a short sliding window.
 - h2o-101 | Give every event-loop turn a work budget per source | Cap how much one readiness event may consume (accepts, bytes read, datagrams, bytes written, packets sent) before yielding back to the loop, so one busy source cannot monopolize the thread. (also: libuv)
 - h2o-103 | Make timer bookkeeping O(1) and minimal per object | Exploit structure in timeouts. Timers sharing one duration form an append-only list sorted by expiry. An object waiting on one thing at a time needs one timer slot, not one per phase. Allocate backend timer…
@@ -52,7 +57,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-020 | Use a lightweight FIFO lane for callbacks that need no priority or timer | I/O completions and handoffs do not need ordering or timeouts, so push them on a plain per-thread list instead of the ordered, locked run queue; resumed work that was already ordered once can skip the queue…
 - haproxy-021 | Split runnable work into classes with CPU budgets; isolate heavy and self-requeuing work | Run urgent, normal, bulk and heavy work from separate queues with budgeted shares, demote work that keeps re-waking itself, allow at most one heavy item per loop, and let unused budget flow to the next class.
 - haproxy-022 | Bound the batch run per loop iteration, and re-derive the bound when the architecture changes | Cap how many tasks run between two polls so I/O and other queues are serviced regularly, run each task at most once per pass, and recompute the cap when the scheduler's structure changes.
-- haproxy-023 | Give long operations a per-call budget and make them yield | Any loop whose length depends on input or configuration (rule lists, purges, peer updates, frames in a buffer, interpreted code) must process a bounded quantum, save its position and requeue itself. (also: memcached)
+- haproxy-023 | Give long operations a per-call budget and make them yield | Any loop whose length depends on input or configuration (rule lists, purges, peer updates, frames in a buffer, interpreted code) must process a bounded quantum, save its position and requeue itself. (also: memcached, FastNoiseLite)
 - haproxy-024 | Run newly woken follow-up work in the same pass, right after its producer | When a task wakes another during this loop iteration, run it before polling again, and insert it right after the current task so it uses the data while it is still in cache. (also: H2O, Tokio)
 - haproxy-025 | Summarize "who has work" in per-thread or per-queue bits | Keep one bit per thread or per queue, set on enqueue and cleared when drained, so "any work for me?" and "which queue?" are a single load and test; drop the summary if it is more expensive to maintain than to…
 - haproxy-026 | Wake exactly the thread that has work, and let one waker do the broadcasting | When handing work to a sleeping thread, signal only that thread through its own wake channel, and when many producers would wake the same subscribers, let one thread at a time own the wake-up duty.
@@ -69,6 +74,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-102 | Recompute the remaining timeout from real elapsed time after an interrupted wait | When a timed wait returns early (signal, spurious wakeup, chunked timeout), subtract the time actually elapsed from the deadline rather than restarting or subtracting the requested amount.
 - libuv-103 | Stop early timed-wait returns from turning into spin loops | If the clock is coarser than the wait primitive, credit the requested timeout to loop time when the wait timed out; if an API keeps returning slightly early, grow the residual timeout instead of re-waiting…
 - libuv-104 | Collect expired timers before running any callback | Move every currently expired timer out of the timer structure into a ready list, then run the callbacks from that list.
+- lz4-064 | Hand work to others before doing your own share of the bookkeeping | When a thread has both something to delegate and something to do itself, delegate first.
+- lz4-065 | Process the complete items of an unfinished block as they arrive | Waiting for a full block delays the first result by the time it takes to receive it.
 - memcached-098 | Move housekeeping to background threads and keep a bounded inline fallback | Run maintenance such as rehashing, list balancing, reclaim and flushing on dedicated threads so request threads rarely do it.
 - memcached-099 | Pace background work adaptively: short sleeps while productive, exponential backoff when idle or stuck | Make a background thread's sleep depend on what its last pass achieved.
 - memcached-102 | Scan incrementally with a cursor that survives concurrent changes | Walk a shared structure in small steps with the lock released between steps.
@@ -79,6 +86,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-107 | Record finished sub-units so retry passes skip them | When a background sweep over a region must loop because some entries are busy, keep a per-entry "done" bitmap or byte vector.
 - memcached-108 | Spread periodic scans over time and sleep until the earliest deadline | Walk a large table in slices with sleeps between them, rather than in one burst.
 - memcached-109 | Give background retries a total time budget with a per-item cap | Bound how long a background phase waits overall, then cap the wait for each item, so it neither gives up too early (losing work) nor falls hopelessly behind.
+- mimalloc-060 | Reclaim shared work only when it fits the thread that found it | When a thread touches an orphaned resource it could adopt it.
 - netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached)
 - netty-014 | Submit effect-free tasks without waking the loop | Some tasks only need to run in order before the next task that has a visible effect.
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.
@@ -115,7 +123,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-013 | Check the shared queue first every N ticks, with N tuned from measured task cost | Prefer cheap local work, but every Nth scheduling tick look at the shared queue first.
 - tokio-014 | Poll the event source with a zero timeout while busy; never block-park with work pending | A busy executor must still look at I/O and timers periodically, without blocking. (also: libuv)
 - tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more.
-- tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty)
+- tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament)
 - tokio-017 | Make the event poller the thread parker, and let one idle worker at a time own it | Implement "sleep until there is work" as "block in the I/O poller with a timeout for the next timer".
 - tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup.
 - tokio-019 | When a task must block, hand off the worker's queues, not the task | If code on a scheduler thread is about to block, give that thread's scheduling state (run queue, driver role) to another thread and block in place.

@@ -251,12 +251,12 @@ Watch out: skipped work is lost (log lines dropped); make the skip window short 
 Seen in nginx: 8a2b2fb4f 2006-04-14 `disk_full_time`: after ENOSPC, access-log writes are skipped for the rest of that second (0.3.38). • d0863c106 2007-01-21 `ngx_http_log_write()` with `error_log_time`: write failures logged once per minute. • 4ea6baf7b 2022-10-12 SSL session cache allocation-failure logs limited to once per second (ticket #621).
 
 ### nginx-032 — Do not recompute what another layer already computes
-Lens: laziness · Source: nginx
+Lens: laziness · Source: nginx · Also: LZ4
 Principle: If a library or hardware offload already produces a value (a checksum, framing), use its result instead of computing it again in your wrapper.
 Why it is faster: Duplicate passes over the data double the cost for no benefit, and hand-rolled wrappers often block faster library or hardware paths from being used at all.
 Applies elsewhere: Native / systems: rely on NIC checksum offload instead of software checksums. • Data / databases: skip app-level checksums when the storage layer already verifies blocks. • Web / backend: avoid double JSON encoding or double compression across middleware layers.
 Watch out: confirm the lower layer's guarantee really covers your need (end-to-end integrity versus per-hop checks).
-Seen in nginx: cfa131636 2019-07-12 Gzip uses zlib to write the gzip header and trailer; with IBM Z hardware deflate nginx had been "computing CRC32 twice". 117 lines deleted.
+Seen in nginx: cfa131636 2019-07-12 Gzip uses zlib to write the gzip header and trailer; with IBM Z hardware deflate nginx had been "computing CRC32 twice". 117 lines deleted. • Also seen in LZ4 (lz4-016): e8f0baa3f9 2022-07-29 Adds an option to skip checksum computation while decoding frames. • 5797d57018 2022-07-29 Connects it to the command line, for users who turn checksums off. • 6d5ee52af8 2026-11-21 Uses it always: the tool hashes the decoded data once on its own thread. 200 files of 1 MB go from 202 to 186 ms, with 6% less CPU time.
 
 ### nginx-033 — Overwrite an existing entry instead of tombstoning it and appending a new one
 Lens: laziness · Source: nginx

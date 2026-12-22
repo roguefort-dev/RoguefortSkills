@@ -1,4 +1,4 @@
-# Lens: observability (169 techniques)
+# Lens: observability (171 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -12,7 +12,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-152 | Build the log writer as a garbage-free, batched pipeline | Pass one reusable builder down through formatters, encode into a preallocated buffer, and flush to the file once per drain rather than per line.
 - aeron-153 | Benchmark against a raw baseline of the underlying mechanism | Alongside the system benchmark, measure the bare primitive it is built on (raw UDP ping-pong) on the same machine, so the system's own overhead is visible as the difference.
 - aeron-154 | Keep frame pointers so hot spots stay measurable | Build native code with frame pointers, including leaf functions, so sampling profilers produce reliable stack traces in production builds.
-- cmsisdsp-047 | Subtract calibrated harness overhead and keep setup out of timed regions | When timing small kernels through a benchmark harness, time an empty call through the same dispatch path several times, average it, and subtract it from every measurement; move expensive setup such as checked…
+- cmsisdsp-047 | Subtract calibrated harness overhead and keep setup out of timed regions | When timing small kernels through a benchmark harness, time an empty call through the same dispatch path several times, average it, and subtract it from every measurement; move expensive setup such as checked… (also: webgl-noise)
 - curl-159 | Measure each micro-step separately, and on several architectures | When rewriting a hot routine, apply the changes one at a time and record the delta of each.
 - curl-164 | Lock in footprint wins with size assertions | Record the sizes of hot, frequently allocated structs in a unit test, and quote before/after sizes in commits that change them, so growth is a deliberate decision.
 - curl-165 | Measure with a high-resolution monotonic clock in integer units | Time intervals with a monotonic, high-resolution counter, and store them as integer microseconds (or as offsets from one base time) rather than floating-point seconds.
@@ -77,6 +77,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-148 | Maintain statistics incrementally instead of scanning on demand | Update a histogram on insert and remove while tracking is enabled, so queries cost O(buckets) rather than a full scan under locks.
 - memcached-149 | Make bulk introspection non-blocking, bounded and lean | Dumps of internal state must never hold fine-grained data locks across network I/O. (also: jemalloc)
 - memcached-151 | Shrink limits in debug builds so rare performance paths get exercised | Lower batching caps, pool-trim thresholds and wait times in debug builds so tests and benchmarks hit the overflow and recycle paths constantly.
+- mimalloc-066 | Pack two counters in one word and update both with one addition | When a hot path must update two small counters, place them in the halves of one word and add a constant with a one in each half.
 - nats-188 | Split monitoring data into static, sampled and live parts | Compute invariant fields once at creation, sample expensive probes (CPU, RSS) on a background timer into atomics, and read live counters with atomic loads, so a monitoring request does no expensive work.
 - nats-189 | Bounded diagnostic history in a ring with its own lock | Keep the last N diagnostic records (closed connections) in a fixed ring indexed by total modulo capacity, guarded by a lock separate from the main server lock, and hand over references instead of copies.
 - nats-190 | Make periodic telemetry cheap: gate on interest, ramp, cap rate, isolate | Do not build events nobody subscribes to; send status broadcasts often at startup and back off; cap their rate; serve static identity data under a read lock; and run heavy diagnostics on their own queue or…
@@ -115,7 +116,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-183 | Build workload-specific, low-noise benchmarks and add a workload whenever a new trade-off appears | Keep a configurable benchmark harness covering the workloads that matter (fill, random and sequential read, scan while writing). (also: curl)
 - rocksdb-184 | Treat performance regressions as bugs: detect, bisect and fix at the root | Compare every release and refactor against a baseline. (also: zstd)
 - rocksdb-185 | Make instrumentation cost nothing when nobody is listening | Check the enable flag or level before reading clocks, formatting messages or calling hooks. (also: curl)
-- rocksdb-186 | Accumulate statistics locally per operation and publish once | Count into plain fields of a long-lived object or a per-request context, and publish to the shared statistics object at the end, every N items, or on destruction. (also: jemalloc)
+- rocksdb-186 | Accumulate statistics locally per operation and publish once | Count into plain fields of a long-lived object or a per-request context, and publish to the shared statistics object at the end, every N items, or on destruction. (also: jemalloc, mimalloc)
 - rocksdb-187 | Keep counters per thread or per core and sum them on read | Writes go to an uncontended per-thread or per-core slot, and readers fold over all slots. (also: H2O)
 - rocksdb-188 | Collect expensive statistics in the background, tolerate staleness, and never under the main lock | Metrics that need a scan (cache contents, memory usage) should be computed periodically or on a budget and served stale.
 - rocksdb-189 | Keep test and debug instrumentation cheap enough that tests stay representative | Test hooks, sync points and debug assertions on hot paths must cost almost nothing when inactive.
@@ -165,7 +166,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-171 | Map log files for offline readers instead of reading them | When a consumer processes a stored log file, mmap it and walk records in place rather than reading into heap buffers.
 - varnish-172 | Keep the consumer's hot loop free of redundant work | In log consumers, test the cheap "nothing new" condition first, keep draining while there is backlog without re-polling status, borrow record data for lookups and copy only on insert, and parse each record's…
 - volk-059 | Warm the CPU to steady frequency once before timing candidates | Before timing competing implementations, run a workload for a fixed wall-clock period so the CPU reaches steady turbo frequency, do it once per session rather than per test, and reset buffers afterwards.
-- zstd-143 | Benchmark the exact scenario, phase by phase, with timing that fits its scale | Build a benchmark that reproduces the condition you are optimising (small inputs, cold caches, a specific phase), time batches large enough to swamp timer overhead, and measure the input distribution before…
+- xxhash-045 | Write to benchmark buffers before measuring reads | Operating systems may back freshly zeroed, never written memory with one shared physical page.
+- zstd-143 | Benchmark the exact scenario, phase by phase, with timing that fits its scale | Build a benchmark that reproduces the condition you are optimising (small inputs, cold caches, a specific phase), time batches large enough to swamp timer overhead, and measure the input distribution before… (also: xxHash)
 - zstd-144 | Treat code layout as a variable: align hot loops and compare across many layouts | Hot-loop speed can move several percent from alignment alone.
 - zstd-145 | Keep per-compiler, per-target measurement matrices, and select code forms from them | Equivalent source can differ by double-digit percentages between compilers.
 - zstd-146 | Read what the compiler and the CPU actually did: remarks, assembly and hardware counters | Before and after tuning, check the compiler's optimisation remarks, the generated assembly and front-end/back-end counters.

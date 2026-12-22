@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (13 cards)
+# Before/after examples for duckstation cards (14 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -81,6 +81,27 @@ loop:
     e.deadline = new_deadline
     walk from e's old position to its new one; relink
 // pays for few events that move only a place or two
+```
+
+## duckstation-099 — Two-level sparse table with pre-biased pointers
+
+### Generic form
+Before:
+```text
+map = new HashMap
+lookup(key): return map.get(key) or NONE
+```
+After:
+```text
+# start: every root entry points to one shared, read-only EMPTY leaf
+bias(leaf, high): return address(leaf) - high * LEAF_SIZE * ENTRY
+for h in 0..ROOT_SIZE: root[h] = bias(EMPTY, h)
+insert(key, value):
+  h = key >> LEAF_BITS
+  if root[h] == bias(EMPTY, h): root[h] = bias(newZeroedLeaf(), h)
+  store(root[h] + key * ENTRY, value)
+lookup(key):                       # shift, two loads, no mask
+  return load(root[key >> LEAF_BITS] + key * ENTRY)
 ```
 
 ## duckstation-128 — Convert sample formats in fixed-size SIMD chunks
