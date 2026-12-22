@@ -65,7 +65,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-024 | Replace a 256-entry table by two 16-entry tables if the function splits over nibbles | If f(x) equals g(low nibble) combined with h(high nibble) by XOR, OR or addition, two 16-entry tables are enough.
 - jpegturbo-021 | Clamp with a padded lookup table and mask the index so it can never leave the table | Precompute the clamped result for every value that valid input can produce, including the overshoot on both sides and any constant offset.
 - jpegturbo-022 | Turn a fixed linear combination of bytes into table lookups with the rounding folded in | If each input has at most a few hundred values and is multiplied by constant weights, tabulate the products in fixed point.
-- jpegturbo-023 | Store table entries already multiplied by their stride so that the index is a plain sum | When a combined index is formed as a * stride_a + b * stride_b + c, and a, b, c come from tables, store the products in the tables.
+- jpegturbo-023 | Store table entries already multiplied by their stride so that the index is a plain sum | When a combined index is formed as a * stride_a + b * stride_b + c, and a, b, c come from tables, store the products in the tables. (also: Embree)
 - libdeflate-021 | Resolve two short symbols with one table lookup | If two complete codes often fit inside the index bits, store both results in the entry.
 - libdeflate-022 | Build a replicated lookup table by doubling it | A prefix-indexed table repeats short codes at a regular stride.
 - libdeflate-025 | Fold a two-range lookup into one table with a computed shift | If a mapping repeats its pattern at a coarser scale, use one small table for both ranges.

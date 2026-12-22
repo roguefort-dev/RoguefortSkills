@@ -1163,12 +1163,12 @@ Watch out: —
 Seen in mGBA: The debugger callback info table used `mScriptStringCreateFromASCII("address")` and `mScriptValueCreateFromUInt(…)` on every hit. It now uses `static struct mScriptValue keyAddress = mSCRIPT_MAKE_CHARP("address")` for keys and stack `mSCRIPT_MAKE_U32` values. 23531e24b 2024-12 “Scripting: Remove needless heap allocations”
 
 ### mgba-209 — Send large buffers to the page allocator and small ones to malloc
-Lens: allocation · Source: mGBA
+Lens: allocation · Source: mGBA · Also: Embree
 Principle: Big long-lived buffers taken directly from the OS with mmap are page-aligned, zeroed lazily, and returned to the OS on free. They also don't fragment the general heap. A size map lets the free routine pick the right path.
 Why it is faster: —
 Applies elsewhere: glibc's mmap threshold, the large-object spans in Go and jemalloc, and Node's slow-path Buffer allocation.
-Watch out: —
-Seen in mGBA: The 7z `ISzAlloc` now routes requests of 64 KiB or more to `anonymousMemoryMap` and smaller ones to `malloc`, recording each size in a `Table` keyed by `ptr>>2`. This fixed running out of memory on large archives. d83b2f99c 2023-12 “VFS: Use anonymousMemoryMap for large 7z allocations (fixes #3013)” • Also seen in mGBA (mgba-068): The 2 MB RingFIFO, plus the libretro ROM copy and 128 KB savedata, now use `anonymousMemoryMap` instead of `malloc`. c14da05d8 2015-09 “Util: Use anonymousMemoryMap for RingFIFO memory” · 11dc9f516 2015-09 “Libretro: Use anonymous memory mappers for large blocks of memor”
+Watch out: Many small mappings can also exhaust the number of mappings that the system allows for one process.
+Seen in mGBA: The 7z `ISzAlloc` now routes requests of 64 KiB or more to `anonymousMemoryMap` and smaller ones to `malloc`, recording each size in a `Table` keyed by `ptr>>2`. This fixed running out of memory on large archives. d83b2f99c 2023-12 “VFS: Use anonymousMemoryMap for large 7z allocations (fixes #3013)” • Also seen in mGBA (mgba-068): The 2 MB RingFIFO, plus the libretro ROM copy and 128 KB savedata, now use `anonymousMemoryMap` instead of `malloc`. c14da05d8 2015-09 “Util: Use anonymousMemoryMap for RingFIFO memory” · 11dc9f516 2015-09 “Libretro: Use anonymous memory mappers for large blocks of memor” • Also seen in Embree (embree-091): 222ec04acd 2017-04-07 Takes blocks under 2 MB from the heap; the comment in the code names the default limit of about 65 thousand areas under Linux. • 25411cdb6b 2017-04-07 Stopped returning the unused end of blocks, because that breaks up the address space. • dcea33f6a6 2016-12-15 Made the kind of allocation selectable; dynamic scenes use the heap.
 
 ### mgba-211 — Move the pipeline sync point so stages overlap
 Lens: concurrency · Source: mGBA

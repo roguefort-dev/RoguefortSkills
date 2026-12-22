@@ -1,4 +1,4 @@
-# Lens: algorithms (860 techniques)
+# Lens: algorithms (876 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -162,6 +162,22 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-308 | Take the slow overlap-safe path only when the regions really overlap | Like `memmove` versus `memcpy`, the reverse-copy path is only needed when source and destination overlap in the direction of travel.
 - duckstation-310 | Don't reorder a priority queue for an update that ends where it started | Some "run now" operations move an event to the front of a sorted queue and then reschedule it back to roughly the same spot, which costs two linked-list walks for nothing.
 - duckstation-331 | Coalesce many small scattered writes into a few block writes at load time | If a script or patch list applies many individual writes to nearby addresses every frame, merge runs of them into masked block writes when it is parsed.
+- embree-003 | Test the bounding interval of a whole group before testing its members | When many similar queries go through the same tree, keep the smallest and largest value of the group for each axis.
+- embree-004 | Remove candidates that a new best result has already beaten | One test often yields several candidates, each with a cheap lower bound.
+- embree-005 | When comparing two trees, open the larger of the two nodes | To find all overlapping pairs between two trees, do not open both nodes at each step.
+- embree-006 | Keep the stack of a halving search in one integer | A search that halves an interval again and again visits its pieces from left to right.
+- embree-007 | Reject with a cheap enclosing shape before the exact solver | Before an expensive exact test, enclose the object in a simple shape that can be tested in a few operations.
+- embree-009 | When filling a wide node, always split the largest child next | A node with many children is built by repeated two-way splits.
+- embree-010 | Try the expensive method only when the cheap one leaves something to gain | Compute the cheap candidate first and judge it by a number you already have.
+- embree-012 | Move the items that cannot qualify aside before sorting | If only items above a cutoff will be used, partition them out first and sort only those.
+- embree-013 | Write the output as if nothing were filtered, and redo it only if something was | Compacting valid items in parallel normally needs a counting pass before the writing pass.
+- embree-014 | Split a sorted run of codes at the highest differing bit | In a sorted run of integer codes, the first and last code tell which bit changes first.
+- embree-015 | Recompute short codes inside a crowded cell | Short grid codes sort fast but give the same code to items that lie close together.
+- embree-016 | Let each child return its summary and merge at the parent | If every tree node needs a summary of its range, do not scan the range again on each level.
+- embree-017 | Put very small parts straight into the top level | In a two-level structure, a part with a handful of items does not deserve a structure of its own.
+- embree-018 | Break up only those entries that are large compared with the whole | Joining ready-made trees gives better results if large ones are opened and replaced by their children.
+- embree-019 | Find neighbours by a combined key of the two ends | Two items are neighbours if they share a pair of ids.
+- embree-020 | Make tree nodes as wide as the vector unit | Replace several levels of a two-way tree by one node with as many children as the vector has lanes.
 - entt-002 | Update a list and drop finished items in one backward pass | Walk from the end. When an item finishes, move the last kept item over it and shrink the kept length. The moved item has been visited already, so nothing is skipped, and one truncation at the end removes all…
 - entt-003 | Sort small keys, then move the payloads along the cycles of the permutation | Sort only the ids in place. The index still remembers where each id was, so it describes the permutation without extra memory. Follow each cycle and swap payloads into place, writing the new position into the…
 - entt-004 | Copy another list's order with swaps instead of a comparison sort | To make list A follow the order of list B, walk B and, for every member that A also contains, swap it to the next front position of A.
@@ -241,7 +257,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffx-004 | Compute one expensive result per 2x2 block and add more where variance is high | For a noisy signal that is filtered later, evaluate one of four neighbours and copy the result to the rest.
 - ffx-005 | March through a min pyramid and change level as you go | Store the nearest depth of each 2x2 block in successive levels.
 - ffx-006 | Take two samples from every stored offset by mirroring it | Kernels that are symmetric about the centre can use each offset twice, once as is and once negated.
-- ffx-007 | Spend a fixed sample budget where a cheap first pass finds variation | Run a small base set of samples everywhere, estimate importance from the local range of the result at low resolution, and smooth that map.
+- ffx-007 | Spend a fixed sample budget where a cheap first pass finds variation | Run a small base set of samples everywhere, estimate importance from the local range of the result at low resolution, and smooth that map. (also: Embree)
 - ffx-008 | Reproject by scattering with an atomic minimum | To move values to new positions and keep the nearest one per destination, write each source to its target with an atomic min or max.
 - filament-001 | Transform a bounding box by its centre and absolute matrix, not its corners | The axis-aligned box around a transformed box follows from interval arithmetic: transform the centre normally, and multiply the half extent by the matrix with absolute entries.
 - filament-002 | Partition by category when only the grouping matters | If items must merely form contiguous groups, such as visible, both and shadow-only, apply a linear partition once per boundary.
@@ -325,7 +341,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-012 | Order pointer writes so an existing field serves as the temporary | In linked-structure splices, reorder the writes so a field you are about to overwrite holds the intermediate value, removing temporaries and type parameters.
 - jolt-001 | Exploit that links point backwards to label and group everything in linear passes | If every element links to an element with a lower or equal index, one forward pass gives each its final group.
 - jolt-002 | Leave out links through nodes that cannot carry influence | When work is partitioned by connectivity, connect two items only if one can really affect the other.
-- jolt-004 | Visit the nearest subtree first and check it again when it comes off the stack | In a closest-hit query, sort the children so that the nearest is processed next. (also: Box2D)
+- jolt-004 | Visit the nearest subtree first and check it again when it comes off the stack | In a closest-hit query, sort the children so that the nearest is processed next. (also: Box2D, Embree)
 - jolt-005 | Split a decoded leaf once more at query time | When a leaf holds many items, compute bounds for a few sub-blocks of the decoded leaf and skip those outside the query.
 - jolt-006 | Apply an aggregate effect once at an average point instead of once per sample | If several samples describe one contact, zone or cluster, compute a secondary effect once for their centre.
 - jolt-008 | Fill the histograms for all candidate keys in one pass over the data | If the same elements are binned once per key, turn the loops around: go over the elements once and update the bins of every key.
@@ -459,7 +475,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-014 | Order by the exponent and top mantissa bits with one counting sort | For non-negative floats the bit pattern grows with the value.
 - meshopt-015 | Radix sort floats by flipping bits, and drop low bits to save a pass | Map a float to an unsigned integer that sorts the same way: flip the sign bit of positive numbers and all bits of negative ones. (also: Folly, Polars)
 - meshopt-016 | Sort once per axis and split the sorted lists by a side flag | A recursive split that needs sorted order on several axes does not have to sort at each level.
-- meshopt-017 | Sweep once from both ends to get every split cost | If the cost of cutting a sorted sequence depends on an aggregate of the left part and one of the right part, compute running aggregates from both ends in one loop and store them.
+- meshopt-017 | Sweep once from both ends to get every split cost | If the cost of cutting a sorted sequence depends on an aggregate of the left part and one of the right part, compute running aggregates from both ends in one loop and store them. (also: Embree)
 - meshopt-018 | Split by the mean and stop at small leaves instead of building a perfect tree | For a tree that is built once and queried a moderate number of times, choose the axis with the largest variance, partition around the mean, and stop at about eight items per leaf.
 - meshopt-019 | Cap recursion depth and separate the termination rule from the balance heuristic | Give divide-and-conquer code an explicit depth limit with a correct, slower fallback. (also: Highway, Rayon)
 - meshopt-020 | Guess by interpolation first and fall back to bisection | To find the parameter at which a monotone but expensive function crosses a target, use the values already measured at the bracket ends to interpolate the next probe.
@@ -637,7 +653,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-004 | Search in parallel blocks of doubling size | When a parallel search will probably stop early, process the input as a sequence of blocks.
 - rayon-005 | Walk trees with an explicit stack and give away its oldest half | Keep the nodes still to visit in one array used as a stack, instead of recursing with a list of children per node.
 - rayon-006 | Split delimited text near the middle and remember what was already searched | To divide text at a separator without a first pass, look forward from the midpoint and, if nothing is found, backward.
-- rayon-007 | Sort pairs of precomputed key and narrow index | If a sort key is costly to compute, compute it once per element in parallel.
+- rayon-007 | Sort pairs of precomputed key and narrow index | If a sort key is costly to compute, compute it once per element in parallel. (also: Embree)
 - rayon-008 | Apply a sort permutation in place by following already moved slots | Given, for each final position, the index its element came from, reorder the array with swaps only.
 - rayon-009 | Merge two sorted runs in parallel by cutting the longer one in half | Take the middle element of the longer run and find its place in the shorter run by binary search.
 - rayon-010 | Detect runs that are already in order and leave them alone | Before merging two neighbouring sorted runs, compare the last element of the left with the first of the right. (also: Tantivy)
@@ -705,7 +721,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-008 | Remove duplicate rules before building the matcher | If results do not reveal which rule matched, duplicates add only cost.
 - ripgrep-009 | Hand trivially simple input straight to the specialised structure | When input needs none of a general language's features, build the specialised structure directly instead of printing it as source text and parsing it back.
 - ripgrep-010 | Sort rules by shape and match each class with its cheapest structure | Large pattern sets are mostly simple: exact names, extensions, fixed prefixes or suffixes. (also: mold)
-- ripgrep-011 | Use the any-match form when identity of the match is irrelevant | Determining which rules match requires tracking all of them to the end; determining whether any matches can stop at the first.
+- ripgrep-011 | Use the any-match form when identity of the match is irrelevant | Determining which rules match requires tracking all of them to the end; determining whether any matches can stop at the first. (also: Embree)
 - ripgrep-012 | Match against the shortest field that decides the answer | Prove at build time that a rule depends only on one component of a key, for example the final path segment, then compile and run it against that component alone.
 - ripgrep-013 | Scan only the window that the longest key can reach | For anchored prefix or suffix rules, a match lies within the first or last L bytes, L being the longest key.
 - ripgrep-014 | Produce sorted output by ordering siblings during traversal | For a hierarchical key, visiting each node's children in order yields a globally ordered stream.

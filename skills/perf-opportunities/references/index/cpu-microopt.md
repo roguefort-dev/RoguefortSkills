@@ -1,4 +1,4 @@
-# Lens: cpu-microopt (658 techniques)
+# Lens: cpu-microopt (661 techniques)
 
 Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks.
 
@@ -103,6 +103,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-106 | Unroll stubborn search loops by hand, and make the unrolled body cover whole blocks | Some loops (finding the next set bit across words, delta decoding) compile poorly.
 - duckdb-107 | Let the compiler and linker work for you: ISA baseline, LTO, release flags, binary size | Treat build configuration as a performance lever. (also: Redis, jemalloc, RocksDB)
 - duckdb-116 | Overlap cache misses: touch or prefetch a batch of addresses before the dependent loop | When a loop does scattered loads with branches or loop-carried dependencies (hash probes, bitmap and Bloom probes, packed-group decoding), first run a cheap, branchless pass with independent iterations over… (also: jemalloc)
+- embree-034 | Prefetch a line for writing when you will change it | If a memory line will be read and then modified, request it in the exclusive state from the start.
+- embree-040 | Drop a normalisation whose factor cannot change the answer | Before normalising a vector, check what the result is used for.
+- embree-042 | Shrink the bin scale slightly so that the largest value needs no clamp | When mapping a value range to bin numbers, use a scale one percent below the exact one.
 - entt-033 | Apply a batch table by table, not item by item | When the same set of items is applied to several independent tables, exchange the loops so that each table handles the whole batch.
 - entt-038 | Read the driving column through the cursor and look up only the others | In a join driven by one packed table, the row of the driving element is the loop position.
 - entt-039 | Overwrite with a move when the old value is about to die | A swap keeps both values. If one of them is discarded right after, a single move into place is enough. The same holds for a move constructor that default-constructs an object and then swaps with it.
@@ -146,7 +149,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-114 | Add the rounding constant once, to a term that is already there | Rounding after a shift needs "+ half" on every output.
 - ffmpeg-115 | Negate or conditionally negate floats by XOR on the sign bit | Changing a float's sign is a single bit flip.
 - ffmpeg-116 | Replace a per-item modulo with a compare, and compute the remainder only when it is needed | Wrapping counters are usually checked with "expected = (last + 1) mod N" on every item.
-- ffmpeg-117 | Cross-multiply to test a ratio in integers | A tolerance test such as |a − b| / b ≤ 0.05 can be rewritten as |a − b| × 20 ≤ b. (also: libdeflate)
+- ffmpeg-117 | Cross-multiply to test a ratio in integers | A tolerance test such as |a − b| / b ≤ 0.05 can be rewritten as |a − b| × 20 ≤ b. (also: libdeflate, Embree)
 - ffmpeg-118 | Replace division-based integer algorithms with shift/subtract and bit scans | Greatest common divisor by repeated remainder can be done with subtract and shift (remove common factors of two using count-trailing-zeros).
 - ffmpeg-119 | Avoid generic pow: use cube root, exp2, repeated multiplication or a tiny table | Calls like pow(x, 1/3), pow(2, k/4), pow(v, 4/3) or pow(2, i) in a loop have structure.
 - ffmpeg-120 | Construct 2^n for integer n by writing the exponent field | When the exponent is an integer (or integer plus a half), the float 2^n is just a bit pattern: biased exponent shifted into place. (also: meshoptimizer)
@@ -161,7 +164,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffx-019 | Approximate reciprocal and roots through the float's bit pattern, by required precision | The bits of a positive float, read as an integer, are roughly its logarithm.
 - ffx-020 | Approximate fourth and eighth roots by shifting the exponent | Curves such as x^(1/4) or x^(1/8) divide the logarithm by a power of two, which on a float's bit pattern is a right shift plus a constant.
 - ffx-021 | Keep per-level values in variables and scale them when the level changes | If a loop moves one level up or down at a time and every level-dependent quantity doubles or halves, carry those quantities along and multiply by 2 or 0.5.
-- filament-024 | Collapse a chain of per-item formulas into one multiply-add | Write out the whole path from raw input to final quantity.
+- filament-024 | Collapse a chain of per-item formulas into one multiply-add | Write out the whole path from raw input to final quantity. (also: Embree)
 - filament-025 | Skip matrix terms that are known to be zero or one | Projection, affine and scale matrices have fixed zero and one entries.
 - filament-026 | Shorten a general formula to the inputs that can actually occur | Library-grade formulas handle signs, limits and parameters that a call site may never use.
 - filament-027 | Combine scalar factors before multiplying them into a vector | Multiplication order matters for cost when the operands have different widths.
@@ -251,7 +254,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-081 | Make multi-key comparators branchless | A lexicographic compare with an early return mispredicts when both outcomes are common.
 - jemalloc-087 | Use fixed-point arithmetic where floating point is unsafe or unwanted | In code that must not touch floating-point state (allocators, kernels, interrupt handlers), represent fractional parameters as a small fixed-point type with wide intermediates.
 - jolt-033 | Subtract a local origin in double precision and continue in single precision | Store positions with high precision, but compute with differences to a nearby reference point. (also: Box2D)
-- jolt-035 | Convert an operator to its fast form when applying it more than once | A compact representation, such as a quaternion, can cost more per application than an expanded one.
+- jolt-035 | Convert an operator to its fast form when applying it more than once | A compact representation, such as a quaternion, can cost more per application than an expanded one. (also: Embree)
 - jpegturbo-032 | Test a whole word for bytes that need escaping, then store it in one piece | If an output byte only needs special treatment when it has one particular value, check all bytes of a machine word at once with a carry-free bit trick.
 - jpegturbo-033 | Choose between a count-leading-zeros instruction and a table per processor family | The number of significant bits in an integer can come from a dedicated instruction or from a precomputed table.
 - jpegturbo-034 | Write each byte once instead of pre-filling a word and overwriting parts of it | When assembling a small record from bytes, do not first store a filler word and then replace most of it.
@@ -276,7 +279,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-094 | Pick the runtime collection that matches the key type and sharing pattern | Use array-backed maps for enum keys, unsynchronized lists when nothing is shared, primitives instead of boxed numbers, and a cheap type check instead of thread-local lookups.
 - kafka-096 | Parallelize the compiler backend up to the measured plateau | Run code generation on several threads, but cap the count at the empirically measured sweet spot.
 - kfr-022 | Keep recurrence state in locals and samples in plain arrays | A strictly serial recurrence gains nothing from inserting and extracting individual lanes of a wide vector.
-- kfr-023 | Flush denormal numbers to zero around decaying feedback code | Recursive filters and decays drift toward extremely small numbers.
+- kfr-023 | Flush denormal numbers to zero around decaying feedback code | Recursive filters and decays drift toward extremely small numbers. (also: Embree)
 - kfr-024 | Advance a derived index from its previous value instead of recomputing it | When a loop needs a function of the counter, such as its bit-reversed value, look for an update rule from one value to the next. (also: libdeflate)
 - kfr-026 | Transform the threshold once instead of every element | A comparison f(x) >= t with a monotonic f equals x >= inverse_f(t). (also: Tantivy, ClickHouse)
 - kfr-027 | Generate sines, exponentials and ramps by vector recurrence | Uniformly sampled exponentials and sinusoids satisfy a simple recurrence. (also: Filament)
@@ -410,7 +413,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-042 | Use shifts for power-of-two division on values known non-negative | Write halving and quartering of non-negative values as shifts, or use unsigned types so the compiler can do it. (also: VOLK, Abseil)
 - opus-043 | Unroll by two to remove a per-element parity branch | When packed data stores two values per word and the loop picks the high or low half by index parity, unroll by two so each half is extracted by straight-line code.
 - opus-044 | Run binary search over a fixed-size table for a constant iteration count | When searching a table of known power-of-two size, run exactly log2(size) bisection steps instead of looping until the bounds meet.
-- opus-045 | Rewrite a linear blend as base plus fraction times difference | Write (1-a)*x + a*m as x + a*(m-x), and in a search over many interpolations a*(1-t)+b*t, precompute the sum of a once and store b-a so each step only accumulates t*(b-a). (also: dav1d)
+- opus-045 | Rewrite a linear blend as base plus fraction times difference | Write (1-a)*x + a*m as x + a*(m-x), and in a search over many interpolations a*(1-t)+b*t, precompute the sum of a once and store b-a so each step only accumulates t*(b-a). (also: dav1d, Embree)
 - opus-047 | Pre-scale stored data so the inner loop skips a constant multiply or shift | When every inner-loop term applies the same constant scale or shift to stored data, fold it into the data once: scale the input before the search, store state already multiplied, or emit table offsets…
 - opus-048 | Write loops known to run at least once as do-while | When a precondition guarantees at least one iteration, write the loop as do-while, backed by an assertion, so the compiler drops the entry test.
 - opus-049 | Compare ratio scores by cross-multiplication instead of dividing | In an argmax over candidates scored as num/den with positive denominators, keep the best numerator and denominator and compare num*best_den > best_num*den, defining gains in a scaled form so no division… (also: speexdsp)
@@ -502,14 +505,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-133 | Software-pipeline batched probes: prefetch all, then probe | For a batch of independent memory-bound lookups, run two loops: the first computes every address and issues a prefetch, the second does the actual probes, so all cache misses are in flight together. (also: zstd, Redis, Box2D, Polars)
 - rocksdb-134 | Prefetch addresses you know before you need them | When the address of an upcoming access is computable early and the pattern is irregular, issue a software prefetch as soon as the address is known, then do other work before using it. (also: Abseil, libdeflate, Brotli)
 - rocksdb-135 | Bound each lookup to one cache line | Design probe sequences and records so a typical lookup touches a single cache line: all probes of a key in one 64-byte block, a whole handle within one line, short linear probing before jumping elsewhere. (also: xxHash)
-- rocksdb-137 | Raise TLB reach with huge pages for large random-access structures | Back large, randomly probed in-memory structures (filters, hash indexes, arenas) with 2 MB pages, and fall back to normal pages if they are unavailable. (also: PostgreSQL, mold, memcached, Seastar)
+- rocksdb-137 | Raise TLB reach with huge pages for large random-access structures | Back large, randomly probed in-memory structures (filters, hash indexes, arenas) with 2 MB pages, and fall back to normal pages if they are unavailable. (also: PostgreSQL, mold, memcached, Seastar, Embree)
 - seastar-074 | Keep dynamic dispatch off the hot path | When adding pluggable backends, make the hot-path datum a plain field with a shared layout and put virtual calls only on slow paths; store per-class constants as fields, and drop virtual destructors from…
 - seastar-075 | State the facts the compiler cannot prove: noexcept, noreturn, removed dead checks | Annotate functions that never throw or never return, and remove checks whose result is fixed in context, so generated glue loses landing pads, dead continuations and redundant branches. (also: ClickHouse)
 - seastar-076 | Reduce generic state handling to byte copies and constructions the compiler can see through | For trivially movable payloads, copy the bytes unconditionally instead of branching on which state is present; construct into known-empty slots instead of assigning; skip calls to out-of-line destructors that…
 - seastar-077 | Use cheap callable wrappers: inline storage, move-only, shared thunks, or no erasure | On hot paths, store small closures inline in the wrapper, avoid the copyability requirement of `std::function`, share identical move/destroy thunks across types, and skip type erasure entirely when the… (also: Folly, crossbeam)
 - seastar-078 | Batch calls to the same code for instruction-cache locality | Queue invocations of the same function and run them back to back, instead of interleaving many different code paths per request; bound the queue and flush promptly.
 - seastar-080 | Give hot callers a narrow, specialized entry point | When a call site already knows its context, call a variant that skips the general dispatch; when it needs one field, provide a getter instead of returning a whole snapshot; compute derived values once and…
-- seastar-082 | Software-prefetch a batch of pointers ahead of processing | When you hold a batch of pointers to work items, prefetch item i+k while processing item i, and start the first prefetch before doing other bookkeeping, so cache misses overlap with useful work. (also: mold, Jolt Physics, Faiss)
+- seastar-082 | Software-prefetch a batch of pointers ahead of processing | When you hold a batch of pointers to work items, prefetch item i+k while processing item i, and start the first prefetch before doing other bookkeeping, so cache misses overlap with useful work. (also: mold, Jolt Physics, Faiss, Embree)
 - seastar-083 | Switch user-level contexts with register-only primitives | Create a stack once with the heavyweight API, then switch between user-level threads with a primitive that saves only registers, not the signal mask. (also: Cap'n Proto)
 - seastar-084 | Replace data-dependent branches with indexing and single tests | Pick between parameter sets by indexing a small table with a 0/1 value, and restructure wrap-around logic so the common case takes one branch. (also: zstd)
 - seastar-085 | Accumulate in a wider type to take carry handling out of the inner loop | Sum into an accumulator wide enough that overflow cannot happen inside the loop, and fold or reduce once at the end. (also: Polars)
@@ -642,7 +645,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zlibng-024 | Break a serial state update into interleaved streams that are merged at the end | If a state transition is linear, the message can be split into N interleaved streams of words.
 - zlibng-025 | Process a few items first so that the main loop can use aligned access | Handle the first elements one by one until the read pointer is aligned, then run the vector loop with aligned loads. (also: Tantivy)
 - zlibng-027 | Write a small record with one wide store and unroll a replicated fill | If a record of a few bytes is copied to many slots, combine its fields once into an integer.
-- zlibng-029 | Enable a specialised routine only where it is faster, not wherever it runs | An instruction may exist on a CPU and still be slow, for example with one execution unit instead of several. (also: libdeflate, Faiss)
+- zlibng-029 | Enable a specialised routine only where it is faster, not wherever it runs | An instruction may exist on a CPU and still be slow, for example with one execution unit instead of several. (also: libdeflate, Faiss, Embree)
 - zlibng-031 | Hash a short key with one load, one multiply and one shift | Read the whole key as an integer, multiply by a large odd constant and take the top bits as the bucket.
 - zlibng-033 | Sum many small values inside one ordinary integer register | Split a word of packed bytes into even and odd positions, so each value gets a wider lane, and add whole words.
 - zlibng-034 | Eliminate leading words with a sparse multiple instead of a lookup table | Adding any multiple of the divisor leaves a remainder unchanged.

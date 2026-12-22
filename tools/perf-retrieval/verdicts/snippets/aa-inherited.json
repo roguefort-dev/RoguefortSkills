@@ -1818,5 +1818,9 @@
  "netty-132": {
   "before": "function give_back(ring, id):\n    submit(ring, {kind: PROVIDE, id: id})    // a request and a completion for each buffer",
   "after": "// free.slots: COUNT entries, a power of two, never more buffers than that; one writer\nfunction give_back(free, id):\n    free.slots[free.tail & (COUNT - 1)] = id\n    free.tail += 1                       // seen only by this side\nfunction publish(free):                  // once after each batch\n    store_release(free, free.tail)       // the other side takes entries up to here"
+ },
+ "mgba-209": {
+  "before": "fn new_block(bytes) {\n    return map_pages(bytes)           // one kernel area for each block\n}",
+  "after": "fn new_block(bytes) {\n    if bytes < 2097152 {\n        return heap_alloc(bytes)\n    }\n    return map_pages(bytes)\n}\nfn free_block(b) {\n    if b.size < 2097152 {\n        heap_free(b)\n    } else {\n        unmap_pages(b)\n    }\n}"
  }
 }

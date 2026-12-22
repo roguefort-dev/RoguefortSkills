@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (250 techniques)
+# Lens: gpu-rendering (252 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -70,6 +70,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-330 | Change presentation mode per present instead of recreating the swap chain | Recreating a swap chain to toggle vsync is expensive and causes hitches, so with blocking vsync people skip presents instead.
 - duckstation-343 | Accumulate draws into persistently mapped buffers and flush only on state change | Write vertices straight into a mapped stream buffer through a cursor pointer.
 - duckstation-344 | Page-indexed texture cache with content-hash reuse and intrusive lists | Index cached textures by the fixed-size pages of source memory they cover, so a write invalidates only the sources on the touched pages.
+- embree-086 | Give the most-used element its own variable | An array that is indexed with a run-time value must live in memory.
+- embree-087 | Keep a host copy of the few device results that the host reads | When the host needs a small value that a device build produced, store it on the host as soon as it is known.
 - faiss-101 | Tile a job so that data larger than device memory still fits | If neither input fits into device memory together with its results, cut both into tiles.
 - faiss-102 | Use contiguous access order for each hardware thread | On a GPU, threads of a group should read neighbouring addresses together, while each CPU thread should read a contiguous range.
 - ffmpeg-244 | Keep frames in device memory across stages; map or import them instead of downloading and re-uploading | Carry a frames-context handle along the pipeline so each stage can operate on the same surfaces, derive a compatible context when two APIs share a device, and when host access is unavoidable, map the memory…

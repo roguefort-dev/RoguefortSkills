@@ -51,12 +51,12 @@ Watch out: Mirrored samples are less varied than independent ones, so the noise 
 Seen in FidelityFX: 840f32d 2020-05-07 ffx_cacao.hlsl computes the sampling position and its mirror from every entry of the pattern table.
 
 ### ffx-007 — Spend a fixed sample budget where a cheap first pass finds variation
-Lens: algorithms · Source: FidelityFX
+Lens: algorithms · Source: FidelityFX · Also: Embree
 Principle: Run a small base set of samples everywhere, estimate importance from the local range of the result at low resolution, and smooth that map. Then add samples in proportion to importance, scaled so the total stays within a budget.
 Why it is faster: Flat regions stop after the base samples, while difficult ones get many. The global limiter keeps frame time stable when the entire image is difficult.
 Applies elsewhere: Web / backend: Prioritise re-rendering of tiles that changed the most. • Native / systems: Adaptive quadrature and adaptive mesh refinement. • Audio / DSP / graphics: Path tracing, ambient occlusion, variable-rate shading. • Embedded: Raise a sensor's oversampling only when its reading is unstable.
-Watch out: The base pass can miss small features and will then never refine them. Total cost includes the additional passes, so it only suits high sample counts.
-Seen in FidelityFX: 840f32d 2020-05-07 The highest quality level runs a 5-tap base pass, builds an importance map in three steps, and adds up to 27 taps under a load-based limiter.
+Watch out: The base pass can miss small features and will then never refine them. Total cost includes the additional passes, so it only suits high sample counts. If every share is rounded down, the total never exceeds the budget, so room for the output can be reserved beforehand.
+Seen in FidelityFX: 840f32d 2020-05-07 The highest quality level runs a 5-tap base pass, builds an importance map in three steps, and adds up to 27 taps under a load-based limiter. • Also seen in Embree (embree-011): 273a997aac 2019-10-01 Added a builder that splits large triangles beforehand within a fixed budget. • 04a91a32ba 2019-10-24 Improved the heuristic for the priority. • 16675f691a 2019-10-23 Tuned the largest number of splits for one triangle and named the priorities below which it is left alone.
 
 ### ffx-008 — Reproject by scattering with an atomic minimum
 Lens: algorithms · Source: FidelityFX

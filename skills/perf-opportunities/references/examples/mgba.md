@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (120 cards)
+# Before/after examples for mgba cards (121 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -2666,6 +2666,32 @@ KEYS = ["address", "value", "width"]         // static, made once
 function make_event(address, value, width):
     return {keys: KEYS, values: [address, value, width]}     // the record lives on the stack
 // 30x for a record of 4 fields; the receiver must copy what it keeps after the call
+```
+
+## mgba-209 — Send large buffers to the page allocator and small ones to malloc
+
+### Generic form
+Before:
+```text
+fn new_block(bytes) {
+    return map_pages(bytes)           // one kernel area for each block
+}
+```
+After:
+```text
+fn new_block(bytes) {
+    if bytes < 2097152 {
+        return heap_alloc(bytes)
+    }
+    return map_pages(bytes)
+}
+fn free_block(b) {
+    if b.size < 2097152 {
+        heap_free(b)
+    } else {
+        unmap_pages(b)
+    }
+}
 ```
 
 ## mgba-215 — Drop the backlog on a rate change and keep watermarks within capacity

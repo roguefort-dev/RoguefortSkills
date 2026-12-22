@@ -891,12 +891,12 @@ Watch out: —
 Seen in PPSSPP: GLES hardware tessellation created and deleted three float textures for every draw, about 1000 per frame in Pursuit Force. It now keeps `prevSize/prevSizeWU/prevSizeWV` and calls `TextureImage` only when a texture needs to grow, then `TextureSubImage` for the data. `PresentationCommon` now uploads its constant quad indices when the buffer is created, not every frame. 03b9492f08 2018-07 “[spline/bezier]Sharing textures to avoid heavily textures creation/deletion in one frame.” · a63706925f 2020-05 “Very minor optimization in PresentationCommon (don't upload the indices every frame).”
 
 ### ppsspp-159 — Check an atomic flag before taking a lock
-Lens: concurrency · Source: PPSSPP
+Lens: concurrency · Source: PPSSPP · Also: Embree
 Principle: If a mutex-guarded path almost always finds nothing to do, keep an atomic summary of whether there is any work, and test it before locking. In the common case the cost drops from a lock/unlock pair to one relaxed load. Apply the same idea to wait primitives: return straight away when the event has already fired.
 Why it is faster: —
 Applies elsewhere: a "has listeners" atomic in front of an event bus; double-checked lazy init; checking a fast `isEnabled` flag before formatting log messages.
-Watch out: —
-Seen in PPSSPP: Every memory-check call in `Breakpoints.cpp` took the breakpoint mutex. Now `std::atomic<bool> anyMemChecks_`, kept up to date on add and remove, returns `BREAK_ACTION_IGNORE` without locking. This helps games heavy on block copies. `Event::Wait` now returns before creating the lock if `triggered_` is already set. 641bb72b40 2019-08 “Memchecks: Avoid taking the mutex lock if no memchecks active.” · 8d8a553f5b 2022-04 “Fix typo and optimize locking pattern in Event”
+Watch out: A thread-local object can test in the same way whether it is already bound to the right owner, and lock only to rebind.
+Seen in PPSSPP: Every memory-check call in `Breakpoints.cpp` took the breakpoint mutex. Now `std::atomic<bool> anyMemChecks_`, kept up to date on add and remove, returns `BREAK_ACTION_IGNORE` without locking. This helps games heavy on block copies. `Event::Wait` now returns before creating the lock if `triggered_` is already set. 641bb72b40 2019-08 “Memchecks: Avoid taking the mutex lock if no memchecks active.” · 8d8a553f5b 2022-04 “Fix typo and optimize locking pattern in Event” • Also seen in Embree (embree-072): 0308a93175 2017-03-29 Returns early when the thread's allocator is already bound to the right owner, and removed the lock from the allocation itself. • dca61e1991 2017-03-29 Introduced the shared thread-local allocator that needs this binding.
 
 ### ppsspp-160 — Fast path for the aligned, full-size case
 Lens: branching-fast-paths · Source: PPSSPP

@@ -491,12 +491,12 @@ Watch out: —
 Seen in PCSX2: The IPU's colour conversion ran a separate loop `p[3] = p[7] = p[11] = p[15] = 0x80` after the SSE yuv2rgb. The SSE path now generates `0x80` in `xmm7` (`pcmpeqb; psllw 15; psrlw 8; packuswb`) and writes the alpha there. The scalar loop only sets the `0x40` threshold exceptions. a98072a3c 2010-05 “IPU: include default alpha in SSE code for maybe a small speed gain.”
 
 ### pcsx2-089 — Precompute derived values at decode time
-Lens: other · Source: PCSX2
+Lens: other · Source: PCSX2 · Also: Embree
 Principle: If a hot loop keeps re-deriving a value from a header field (with a test, a mask or a count), compute it once when the header is decoded and store it beside the header. The same applies to expensive constant resources: build them once.
 Why it is faster: —
 Applies elsewhere: storing parsed content-length beside a request header; caching the computed stride of an image row; creating placeholder bitmaps once at startup.
-Watch out: —
-Seen in PCSX2: GIFpath stored `numregs = ((tag.NREG-1)&0xf) + 1` once per tag and now uses that "precached value for numregs in place of a convoluted test against NREG". `SetTag` also counts `DetectE` (A+D register entries) once per tag, so the REGLIST/PACKED paths only take the slow path when it is non-zero. In GSDumpGUI, the "No Image" bitmap "is created once". 56d3982dc 2010-07 “* Minor optimization to GIFpath, by utilizing the precached value for numregs…” · c59022cc6 2010-06 “- Optimized the ParseTag function a little…” · b7f3b93ec 2010-03 “GSDXGSDumpGUI : Big optimization… Now the Bitmap of "No Image" is created once.”
+Watch out: If the original form is never needed, store the derived one in its place, such as edges for corner points; items then stay small.
+Seen in PCSX2: GIFpath stored `numregs = ((tag.NREG-1)&0xf) + 1` once per tag and now uses that "precached value for numregs in place of a convoluted test against NREG". `SetTag` also counts `DetectE` (A+D register entries) once per tag, so the REGLIST/PACKED paths only take the slow path when it is non-zero. In GSDumpGUI, the "No Image" bitmap "is created once". 56d3982dc 2010-07 “* Minor optimization to GIFpath, by utilizing the precached value for numregs…” · c59022cc6 2010-06 “- Optimized the ParseTag function a little…” · b7f3b93ec 2010-03 “GSDXGSDumpGUI : Big optimization… Now the Bitmap of "No Image" is created once.” • Also seen in Embree (embree-025): b5dcb1e424 2013-11-30 The first import (kernels/xeon/geometry/triangle4.h) stores one vertex, two edges and the normal for each triangle. • 05126f5f20 2015-04-15 Used one shared version of this test for the 4-wide and 8-wide triangle leaves. The changelog for 2.16.0 later removed the stored normal in the default mode, for up to 20% less memory.
 
 ### pcsx2-090 — Drop redundant masking when the address width already bounds it
 Lens: branching-fast-paths · Source: PCSX2

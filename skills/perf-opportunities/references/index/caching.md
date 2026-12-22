@@ -1,4 +1,4 @@
-# Lens: caching (269 techniques)
+# Lens: caching (272 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -32,6 +32,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-092 | Cache expensive-to-build handles, artifacts and learned state across calls | Reflection handles, module imports, database instances, grammar matchers, inverse lookup maps and adaptive tuning state are costly to derive and change rarely. (also: libuv)
 - duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy)
 - duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis, Polars)
+- embree-023 | Keep the structure and refresh only its values when just the values changed | If items moved but none was added or removed, keep the old tree and recompute the stored values from the leaves up.
+- embree-024 | Keep one structure per part and rebuild only the parts that changed | Give each independent part its own structure, and join them with a small top level.
+- embree-026 | Expire a shared cache segment by segment with a time stamp | Fill a shared cache like a ring that is divided into a few segments.
 - entt-020 | Copy the check value into the index so one load answers the membership test | When an index entry has spare bits, store in it the part of the target record that a lookup must compare.
 - entt-021 | Store the row positions with each cached match | A cached join that keeps only ids still has to find each id's row in every column table.
 - entt-023 | Do not resolve again when the context is the same | A cached lookup result is valid for the context it came from.
@@ -74,7 +77,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-082 | Cache expensive clock reads and time conversions, refreshed by a cheap key | Take one timestamp per scheduling step and share it, use a nearly free coarse clock as the "has time moved?" key for refreshing costly values, and memoise time conversions per thread, because the same second… (also: Envoy)
 - highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call.
 - highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index.
-- jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest.
+- jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest. (also: Embree)
 - jolt-024 | Reuse last step’s result for a pair, validate cheapest test first, and cache negatives too | Store the result of an expensive pairwise computation with the relative inputs it was computed from. (also: Box2D)
 - jpegturbo-017 | Cache processor detection per instance and give the unset state a safe meaning | Feature detection can be slow, so do it once and store the result. (also: BLAKE3)
 - jpegturbo-018 | Compute nearest matches on demand and store them in a coarse direct-mapped grid | When each input needs the nearest entry of a small set, quantise the input to a grid cell and remember the answer per cell.
@@ -127,7 +130,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-080 | Strong while hot, weak when idle: let the GC reclaim cold caches | Hold a cache with a strong reference while it has pending writes or active readers, then downgrade to a weak reference.
 - nats-081 | Cache policy decisions per session | Cache the outcome of checking a key against allow/deny pattern sets in a small per-session map, with separate bounded caches for allow and deny, so repeated checks are one lookup.
 - nats-082 | Prefetch the next block for sequential readers | When a reader gets close to the end of a cached block, start loading the next block in the background; check this only after the cache-hit fast path.
-- netty-072 | Cache derived forms (hash, string, address) on the object | If an object's hash code, string form or native address is derived from state that does not change, compute it once and keep it in a field, invalidating it on the rare change. (also: Kafka)
+- netty-072 | Cache derived forms (hash, string, address) on the object | If an object's hash code, string form or native address is derived from state that does not change, compute it once and keep it in a field, invalidating it on the rare change. (also: Kafka, Embree)
 - netty-075 | Memoize per-type metadata and capabilities | Results that depend only on a class (reflection lookups, annotation checks, which callbacks a handler overrides, name-to-class resolution) should be computed once per class and cached, then consulted as cheap… (also: Mesen2, Pebble)
 - netty-077 | Keep one instance per thread of expensive, non-thread-safe objects | Objects that are costly to create and unsafe to share (MACs, message digests, encoders, date formats) should be created once per long-lived thread and reused, not created per call or guarded by a lock. (also: Aeron)
 - netty-078 | Cache results of expensive deterministic operations, including failures and in-flight work | When the same input always yields the same expensive result (a compressed certificate, a converted cipher name, a platform probe), cache it.
@@ -212,7 +215,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-102 | Keep only evictable entries on the eviction list, and work outside the lock | Entries currently referenced cannot be freed, so keep them off the LRU list.
 - rocksdb-104 | Skip the cache layer for objects that are always resident | If a class of objects will be kept open anyway (unlimited open files), store direct pointers to them and skip the cache lookup, hash and lock on every access.
 - rocksdb-105 | Remember misses and recent results, not only hits | Cache the fact that something is absent, or the result of an expensive read, and keep a tiny victim cache of the most recent buffers, so repeated calls don't redo the same I/O. (also: PostgreSQL, FFmpeg, ClickHouse)
-- rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work. (also: Tantivy, oneTBB)
+- rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work. (also: Tantivy, oneTBB, Embree)
 - rocksdb-107 | Cache final results, and normalize keys so equivalent requests share an entry | For point lookups, cache the final key-to-value result above the block layer. (also: RE2)
 - rocksdb-108 | Add a compressed in-memory tier between RAM and storage | Keep a second cache tier of compressed blocks.
 - rocksdb-109 | Erase entries whose backing object is gone | When the source of cached data is deleted, actively remove its entries (in the background, with tunable effort) instead of waiting for them to age out.

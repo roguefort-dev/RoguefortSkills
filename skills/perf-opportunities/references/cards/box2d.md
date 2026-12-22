@@ -131,12 +131,12 @@ Watch out: The invariant must hold when marks are read: with threads, a mark bel
 Seen in Box2D: ec0e21c8a3 2024-08-11 Enlarging a proxy ascends the tree and exits early at an ancestor that is already marked as enlarged. • 9082072976 2026-09-12 Several workers mark moved nodes at once; the code reads first "to avoid the FetchOr if possible" and stops at a marked ancestor.
 
 ### box2d-029 — Replace an unpredictable branch by loading from a valid dummy index and storing through a mask
-Lens: branching-fast-paths · Source: Box2D
+Lens: branching-fast-paths · Source: Box2D · Also: Embree
 Principle: When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read. Then use the condition as a mask on the final store.
 Why it is faster: A mispredicted branch costs more than a few arithmetic instructions, and dirty flags are close to random. Selecting the index first keeps the load legal, so no guard is needed around it. The trade-off is that skipped elements still pay for the load and the arithmetic.
 Applies elsewhere: Web / backend: Columnar expression evaluation with null masks: compute all rows from safe defaults and blend. • Native / systems: Optional lookups in batch code: point missing entries at element zero of a table instead of testing for null. • Audio / DSP / graphics: Shaders and SIMD kernels, where all lanes run the same instructions and per-lane branches are not available. • Embedded: On cores with conditional moves or predication this also gives constant execution time.
-Watch out: It loses when the condition is nearly always false or the work is heavy: a well-predicted branch is almost free. The dummy must be truly readable, and combine must not trap on the dummy values. Measured for this catalogue on a Ryzen 9 7900X: with 1% to 10% of elements updated it ran at 0.08x to 0.57x of the branch, and at 90% at 0.70x to 1.28x; it won about 2x at 50%
-Seen in Box2D: 9082072976 2026-09-12 The refit loop picks the child index if a node needs updating and "a valid dummy index" otherwise, then does a masked store; the comment states that this avoids an unpredictable branch.
+Watch out: It loses when the condition is nearly always false or the work is heavy: a well-predicted branch is almost free. The dummy must be truly readable, and combine must not trap on the dummy values. Measured for this catalogue on a Ryzen 9 7900X: with 1% to 10% of elements updated it ran at 0.08x to 0.57x of the branch, and at 90% at 0.70x to 1.28x; it won about 2x at 50%. Entry zero can serve as the dummy in any table that is never empty.
+Seen in Box2D: 9082072976 2026-09-12 The refit loop picks the child index if a node needs updating and "a valid dummy index" otherwise, then does a masked store; the comment states that this avoids an unpredictable branch. • Also seen in Embree (embree-048): 4ab08b603e 2017-10-24 Replaced invalid ray numbers by zero and gathered every lane, "avoid the costly gather path"; the valid mask now comes from a comparison with the count.
 
 ### box2d-030 — Guard a rare vector path with one test for all lanes, and a rare stage with one flag
 Lens: branching-fast-paths · Source: Box2D
@@ -211,12 +211,12 @@ Watch out: It pays off when several fields are used; for a single one, individua
 Seen in Box2D: ec0e21c8a3 2024-08-11 The 32-byte body state is loaded and transposed for eight-wide solving; its layout was designed for this. • 02179697fd 2026-08-30 Contact preparation loads eight floats of each manifold point and transposes them. Together with other changes in the release this commit also notes a 10% gain on MSVC from force-inlining the gather and scatter functions. • Also seen in Faiss (faiss-064): d0ba4c04ca 2023-04-24 Replaced gathers and narrow loads with register transposition kernels in the distance routines for 2, 4 and 8 components.
 
 ### box2d-047 — Write back only the part of a record that the step modified
-Lens: simd · Source: Box2D
+Lens: simd · Source: Box2D · Also: Embree
 Principle: Arrange fields so that everything an operation changes sits together in one half of the record. Then the return path stores only that half and skips the shuffles for the rest.
 Why it is faster: A full scatter transposes and stores fields that kept their values. Storing half as much needs fewer shuffles and less store bandwidth. A step that reads only the changed half can also load only that.
 Applies elsewhere: Web / backend: Send partial updates with changed columns instead of rewriting whole rows. • Native / systems: Split a struct at a line border so that updates dirty only one line. • Audio / DSP / graphics: Update position streams in a vertex buffer without touching normals and texture coordinates. • Embedded: Shorter DMA transfers and fewer bus cycles per control step.
-Watch out: Fields in the stored half that were not meant to change must be loaded and stored unaltered, such as flags. If another thread writes the other half at the same time, both still share a cache line. Measured for this catalogue on a Ryzen 9 7900X: with 4 lanes it ran at 0.89x to 1.34x of storing whole records
-Seen in Box2D: 4f5245d96d 2026-12-03 The commit "More efficient scatter" stores only the 16-byte velocity half of each body state, and warm starting gathers only that half.
+Watch out: Fields in the stored half that were not meant to change must be loaded and stored unaltered, such as flags. If another thread writes the other half at the same time, both still share a cache line. Measured for this catalogue on a Ryzen 9 7900X: with 4 lanes it ran at 0.89x to 1.34x of storing whole records. Store only the lanes that found something, too, because scattered records are written one at a time.
+Seen in Box2D: 4f5245d96d 2026-12-03 The commit "More efficient scatter" stores only the 16-byte velocity half of each body state, and warm starting gathers only that half. • Also seen in Embree (embree-053): c9a4519d44 2016-04-07 Told the scatter routine which kind of query ran, so that it writes only the fields that query can change.
 
 ### box2d-049 — Allocate the two children of a tree node side by side in one cache line
 Lens: memory-layout · Source: Box2D
@@ -267,12 +267,12 @@ Watch out: A stage may begin only after all blocks of the previous one have comp
 Seen in Box2D: ec0e21c8a3 2024-08-11 Solver stages are arrays of blocks with a sync index each; workers start at staggered positions and claim with compare-and-swap, and completion is counted once per worker. • 8c65dcb91a 2026-04-30 Rewrote the claiming loop as one sweep over the ring with a plain read before the compare-and-swap, and passes the block description by value, away from the atomic field.
 
 ### box2d-067 — Run one parallel loop over many lists with a table of prefix offsets
-Lens: concurrency · Source: Box2D
+Lens: concurrency · Source: Box2D · Also: Embree
 Principle: Instead of one parallel loop per list or a gathered array of pointers, number all items consecutively. A small table of start offsets with a sentinel at the end maps any block back to its lists.
 Why it is faster: There is one fork and one join instead of one per list, and blocks can span short lists, so the load is balanced. Copying pointers into a temporary array would cost a serial pass plus an indirection per item.
 Applies elsewhere: Web / backend: Process all partitions of a topic or all shards in one pool with global offsets. • Native / systems: Parallel loops over chunked arrays, compressed sparse rows, adjacency lists. • Audio / DSP / graphics: Render many small meshes with one indirect draw that uses offsets. • Embedded: One DMA loop over a scatter list instead of a separate job per fragment.
 Watch out: With thousands of lists, find the starting list by binary search. The lists must not change while the loop runs.
-Seen in Box2D: 8c65dcb91a 2026-04-30 Contact preparation runs as a flat parallel loop over all colours with a span table that ends in a sentinel. • 85ac053840 2026-09-15 Replaced the gathered array of contact pointers for the narrow phase with such spans, in a commit reporting 4-12% gain across most benchmarks.
+Seen in Box2D: 8c65dcb91a 2026-04-30 Contact preparation runs as a flat parallel loop over all colours with a span table that ends in a sentinel. • 85ac053840 2026-09-15 Replaced the gathered array of contact pointers for the narrow phase with such spans, in a commit reporting 4-12% gain across most benchmarks. • Also seen in Embree (embree-083): 4f8ca8a86d 2015-01-14 Computes the Morton codes of all meshes with such a loop, in place of hand-written code that carried a start group and an offset. • 5ca01d9d31 2015-10-06 Uses the same splitting together with a prefix sum to create triangle pairs.
 
 ### box2d-069 — Collect parallel results in a bitset per worker and merge them with OR
 Lens: concurrency · Source: Box2D

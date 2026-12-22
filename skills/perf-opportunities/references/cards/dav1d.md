@@ -107,12 +107,12 @@ Watch out: The assertion is part of the optimisation. A future caller with anoth
 Seen in dav1d: 6f7e5cb38e 2020-12-02 Simplified the sub-exponential decoder this way, using the fact that n >> k is always 8.
 
 ### dav1d-022 — Hoist an optional feature test out of the loop and simplify the common path
-Lens: branching-fast-paths · Source: dav1d
+Lens: branching-fast-paths · Source: dav1d · Also: Embree
 Principle: If a per-element table or weight is usually absent, test this once and run a loop without it. Then check which clamps and checks are unnecessary in the reduced case and drop them too.
 Why it is faster: It removes a load and a multiply per element, and it narrows the value range, so the clip can go. Two simple loops also give the compiler better scheduling than one loop with conditions.
 Applies elsewhere: Web / backend: Skip localisation, masking or permissions per row if the request needs none. • Native / systems: Hoist optional predicates and null-bitmap checks out of scan loops. • Audio / DSP / graphics: Separate loops for unity gain, no mask or opaque alpha. • Embedded: Decide configuration once per frame and not per byte.
-Watch out: Two loops must be kept in step. Assert the range claim that justifies the missing clamp.
-Seen in dav1d: 989057fb39 2021-01-29 Represents "no quantisation matrix" as a null table and gives this common case its own loop without the multiply and the clip.
+Watch out: Two loops must be kept in step. Assert the range claim that justifies the missing clamp. A counter kept while items are added tells whether any of them uses the feature, so the choice needs no scan.
+Seen in dav1d: 989057fb39 2021-01-29 Represents "no quantisation matrix" as a null table and gives this common case its own loop without the multiply and the clip. • Also seen in Embree (embree-043): 0d5bac1fd4 2014-06-04 Built kernels with and without the filter callback, and 9e363a4080 added the template switch to more triangle tests. • 3dae79bacb 2019-11-22 Counts geometries with filter functions in the same reduction as the other counts, so that asking is one comparison. • 756ff3510f 2025-06-27 Added specialization constants for motion-blurred instances in the SYCL code: about 50% in embree_forest_sycl. 40466c7858 did the same for curves. • a33e6ee64d 2026-12-04 Made both instance checks depend on the feature mask so that the compiler can remove them. The message reports one Cycles kernel about 79% slower on a B580 when that failed.
 
 ### dav1d-024 — Split a filter by which parameters are zero and simplify each version
 Lens: branching-fast-paths · Source: dav1d

@@ -43,12 +43,12 @@ Watch out: Table size limits spectral purity. Interpolate or dither if the spurs
 Seen in PFFFT: 29eb847 2020-11-11 The decimating down-converter in pf_cic.cpp drives its mixer with a 64-bit fixed-point phase and a table of 5/4 period.
 
 ### pffft-006 — Give the "loop runs once" case its own code
-Lens: branching-fast-paths · Source: PFFFT
+Lens: branching-fast-paths · Source: PFFFT · Also: Embree
 Principle: Inner loops written for any count often run exactly once in one common configuration. Detect that at the outer level and call a version without the loop.
 Why it is faster: With one iteration, loop control, pointer updates and constant broadcasts cost as much as the work. Straight-line code drops them and lets the compiler keep values in registers across outer iterations.
 Applies elsewhere: Web / backend: Fast path for one-element batches in query or request handlers. • Native / systems: Matrix kernels with a single right-hand side. • Audio / DSP / graphics: Mono paths next to general multi-channel loops. • Embedded: Single-sample paths in block drivers.
-Watch out: Each special case is more code to test and to cache. Add it only for counts that profiles show often.
-Seen in PFFFT: 28614d1 2026-03-05 Added a branch for a single inner iteration in one radix pass, 1.5% less time at 9216 points in a local test. • df0c55e 2026-08-27 Gave the radix-4 passes the same fast path, with the coefficient loads moved out of the loop.
+Watch out: Each special case is more code to test and to cache. Add it only for counts that profiles show often. Such a path can keep all data in registers and so save the scratch buffer and the final combining loop as well.
+Seen in PFFFT: 28614d1 2026-03-05 Added a branch for a single inner iteration in one radix pass, 1.5% less time at 9216 points in a local test. • df0c55e 2026-08-27 Gave the radix-4 passes the same fast path, with the coefficient loads moved out of the loop. • Also seen in Embree (embree-032): 929b09030b 2014-11-14 Stores the grid resolution in the patch and handles grids of at most 16 points directly in registers. • 27dce5f825 2014-11-24 Vectorised the generation of coordinates for such grids: "nice total speedup". • 334834727d 2017-01-26 Added a direct path for bilinear patches, which makes the linear mode "a lot faster" by the message.
 
 ### pffft-009 — Prefetch the output lines when a loop is stalled on stores
 Lens: cpu-microopt · Source: PFFFT

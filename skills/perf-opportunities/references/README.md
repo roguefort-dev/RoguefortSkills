@@ -1,29 +1,29 @@
 # Technique library
 
-6684 distinct optimization techniques mined from the commit histories of 86 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3936 cross-project duplicates folded).
+6724 distinct optimization techniques mined from the commit histories of 87 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3986 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 860 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 876 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 427 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 175 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 269 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| caching | 272 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 145 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 242 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 658 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| branching-fast-paths | 244 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 661 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 272 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 313 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 554 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 410 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 485 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 182 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| simd | 318 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 557 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 412 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| concurrency | 488 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| scheduling | 183 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 303 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 203 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 166 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
 | jit-interpreters | 206 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
-| gpu-rendering | 250 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
+| gpu-rendering | 252 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
 | compression | 105 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 32 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
@@ -52,6 +52,7 @@
 | Dolphin | dolphin | 231 |
 | DuckDB | duckdb | 139 |
 | DuckStation | duckstation | 239 |
+| Embree | embree | 40 |
 | EnTT | entt | 32 |
 | Envoy | envoy | 111 |
 | esbuild | esbuild | 31 |

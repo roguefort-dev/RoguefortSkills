@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "embree-056",
+  "winner": "box2d-001",
+  "start": "the nodes of a finished search tree lie where the builder put them",
+  "result": "2K to 1M items, points anywhere or in a corner, both builds: depth-first order 1.0-2.0x over scattered nodes; busiest 4096 nodes first 1.0-1.2x, and with the rest depth first a tie with child pairs in depth-first order, or slower (0.85-1.03x)"
+ }
+]

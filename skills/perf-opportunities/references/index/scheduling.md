@@ -1,4 +1,4 @@
-# Lens: scheduling (182 techniques)
+# Lens: scheduling (183 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -28,6 +28,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-081 | Wait for the part of the input that is actually read | Record during an early pass what each unit of work will really touch: the lowest line of each reference, or a bitmask of references used.
 - dav1d-083 | Size pipeline depth with the square root of the thread count | If two forms of parallelism multiply (items in flight times workers per item), giving each about the square root of the thread count keeps all threads busy.
 - dav1d-084 | Enable look-ahead buffering only if the feature that needs it is active | Holding back an item until the next one arrives is sometimes necessary to decide which to output.
+- embree-081 | Collect queries in a few buckets by kind and run each bucket when it is full | Before running mixed queries in batches, sort them into a small number of buckets by the property that decides their path.
 - entt-070 | Derive a parallel schedule from declared reads and writes | Let each task state which resources it reads and which it writes.
 - envoy-123 | Eliminate superlinear work from config ingestion | Config load paths run once per resource, so any per-insert scan, per-insert erase or repeated expensive lookup turns into O(n²) at scale.
 - envoy-125 | Validate by constructing once, then commit the same object | Do not build a throwaway object just to validate config and then build it again to apply it.

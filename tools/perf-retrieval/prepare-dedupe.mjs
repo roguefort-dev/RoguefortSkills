@@ -19,7 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'uwebsockets', prefix: 'uws', name: 'uWebSockets', url: 'https://github.com/uNetworking/uWebSockets', license: 'Apache-2.0' },
+  { repo: 'embree', prefix: 'embree', name: 'Embree', url: 'https://github.com/RenderKit/embree', license: 'Apache-2.0' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

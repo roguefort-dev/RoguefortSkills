@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (242 techniques)
+# Lens: branching-fast-paths (244 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -14,7 +14,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-022 | Cumulative cases as a fall-through switch | When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison.
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
-- box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read.
+- box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read. (also: Embree)
 - box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items.
 - brotli-043 | Test once whether a ring copy wraps, and run a loop without masks when it does not | Before copying inside a ring buffer, compare both end positions with the ring size.
 - capnp-021 | Search a small sorted node with a fixed number of steps and no jumps | For a node with 2^k - 1 sorted keys, do exactly k compare-and-add steps.
@@ -26,7 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-038 | Compare whole blocks before merging element by element | Before single steps, test whether four values of one list all lie below the other list's next value, or whether the next four are equal on both sides.
 - croaring-042 | Duplicate a loop body so the branch history tells the cases apart | If a hard-to-predict branch depends on what happened in the last round, write one copy of the body for each previous outcome and jump between the copies.
 - dav1d-021 | Unroll a loop into straight decisions when the bound is always the same | If all callers satisfy a fixed relation between the parameters, a variable-length loop runs a small known number of steps.
-- dav1d-022 | Hoist an optional feature test out of the loop and simplify the common path | If a per-element table or weight is usually absent, test this once and run a loop without it.
+- dav1d-022 | Hoist an optional feature test out of the loop and simplify the common path | If a per-element table or weight is usually absent, test this once and run a loop without it. (also: Embree)
 - dav1d-024 | Split a filter by which parameters are zero and simplify each version | A kernel with several optional terms has common cases where one term is zero.
 - dav1d-025 | Split a loop into start, middle and end so the middle has no conditions | If border handling is needed only for the first and last few iterations, run those with the general code and the rest with a loop that has no edge tests.
 - dav1d-027 | Base a branch on the earliest value that decides it | If a condition can be computed from the input as well as from a derived result, use the input.
@@ -53,6 +53,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-195 | Skip the read in read-modify-write when nothing will be kept | If the new value fully overwrites the destination (no blending, no masking, no partial lanes), the load of the old value is wasted bandwidth.
 - duckstation-301 | Go branchless where the outcome is data-dependent and unpredictable | A saturation branch costs nothing when it's almost always taken one way, and about 15 cycles each time it mispredicts.
 - duckstation-312 | Early-out when an increment doesn't cross any threshold | The slow path in an accumulate-then-check routine is only needed when the new value crosses a boundary.
+- embree-028 | Walk a hit mask by its set bits, with short paths for one and two hits | A wide test gives one bit for each lane that passed.
+- embree-030 | Choose the near and far side once from the sign, not with a minimum in every test | When testing a direction against many ranges, its sign alone decides which end of a range comes first.
 - entt-028 | Split a mixed-source batch into one loop per source | If each item comes from a reuse list while it lasts and from fresh storage afterwards, the source changes only once.
 - entt-031 | Check one key against the smallest extent, then use unchecked lookups | When the same key is looked up in several tables, compare it with the smallest table size once.
 - faiss-038 | Split a loop whose branch depends only on the index | If a loop body asks whether the index is in the first or the second half, the answer is known in advance.
@@ -106,7 +108,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jpegturbo-031 | Let the special first step install the handler for all following steps | If the first element needs different treatment, begin with a special function that replaces the function pointer by the general one when it finishes.
 - kfr-018 | Use index symmetry to give every iteration the same work | An involutive permutation usually needs a three-way test: swap, already swapped, or fixed point.
 - kfr-019 | Select coefficients per lane and run one polynomial for all cases | When a function uses a different formula per input region but all formulas have the same shape, choose the coefficients by mask and evaluate once.
-- kfr-021 | Sort small fixed sets with min/max networks | For a small constant number of elements, use a fixed sequence of compare-exchange steps made of min and max.
+- kfr-021 | Sort small fixed sets with min/max networks | For a small constant number of elements, use a fixed sequence of compare-exchange steps made of min and max. (also: Embree)
 - libdeflate-028 | Test the common case first and guard all rare cases with one shared flag | Give every unusual entry a common "exceptional" bit, set when the table is built.
 - libdeflate-030 | Split the loop where a safety check becomes always true | Some checks can only fail near the start, for example "does this back-reference point before the buffer" when the distance has a maximum.
 - libdeflate-031 | Fill unused table slots with valid entries so the loop needs no error test | Map impossible or unused keys to some legitimate entry when the table is built.
@@ -174,7 +176,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-176 | Use scalar compares for short early-exit searches | A SIMD compare, movemask and test sequence has latency and blocks compare/branch fusion.
 - pcsx2-178 | Inline small helpers so duplicate checks merge | A helper that returns a sentinel, followed by a caller that tests the sentinel, does the same check twice.
 - pcsx2-252 | Inline a rare-case check as a branchless compare | Calling a helper only to test whether two inputs match a magic pair costs a call, argument setup and register saves on every execution.
-- pffft-006 | Give the "loop runs once" case its own code | Inner loops written for any count often run exactly once in one common configuration.
+- pffft-006 | Give the "loop runs once" case its own code | Inner loops written for any count often run exactly once in one common configuration. (also: Embree)
 - polars-049 | Move missing values aside before sorting | Separate the null entries first, sort only the valid part with a plain comparator, and attach the nulls at the requested end.
 - ppsspp-016 | Specialize the loop for the common configuration | A general loop that applies offset, mask and shift per element pays for flexibility it rarely uses.
 - ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up. (also: liquid-dsp)

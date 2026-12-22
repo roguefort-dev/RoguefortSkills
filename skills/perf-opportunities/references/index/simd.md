@@ -1,4 +1,4 @@
-# Lens: simd (313 techniques)
+# Lens: simd (318 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -22,7 +22,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-044 | Turn a four-way box overlap into a single vector compare | Two boxes overlap when each lower corner lies below the other's upper corner.
 - box2d-045 | Choose encodings in which all-zero bytes are the neutral element | Represent state so that zero means nothing happens: store changes instead of absolute values, make index zero mean null, and use inverse mass so that zero means immovable.
 - box2d-046 | Load whole records and transpose them instead of gathering field by field | To build structure-of-arrays vectors from scattered records, load each record with one aligned vector load and transpose the block. (also: Faiss)
-- box2d-047 | Write back only the part of a record that the step modified | Arrange fields so that everything an operation changes sits together in one half of the record.
+- box2d-047 | Write back only the part of a record that the step modified | Arrange fields so that everything an operation changes sits together in one half of the record. (also: Embree)
 - capnp-035 | Fold ASCII case four or eight letters at a time with carry-free additions | A range test on every byte of a word can be done with two additions, provided the top bit of each byte is cleared first so that no byte carries into its neighbour.
 - clickhouse-057 | Compare a block with itself shifted by one to find runs, then look up once per run | Compare the keys of a 64-row window with their right neighbours in vector lanes and pack the results into one word: each set bit ends a run.
 - clickhouse-058 | Assemble a compound key with one byte shuffle per column | Several narrow key columns form one 128-bit key.
@@ -93,6 +93,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-302 | Vectorize a separable 2D transform across rows and transpose between passes | Computing a matrix transform one output at a time, as a dot product per element, wastes lanes on horizontal reductions.
 - duckstation-304 | Index with the natural element width instead of gathering words and extracting fields | If each index is exactly one byte, read the bytes directly and use them as table indices.
 - duckstation-306 | Replace a gather with one contiguous load when the access pattern is sequential | Gathers cost roughly one load per lane. If you can prove the addresses for a vector are consecutive, for example when coordinates step by one and no wrap or remap applies, issue a single vector load. Check…
+- embree-044 | Hide the lane number in the lowest bits of the sort key | When sorting a handful of vector lanes by a number, overwrite the lowest bits of each key with its lane number and sort only the keys.
+- embree-045 | Switch from batch steps to single steps when few members are still active | Batched work over several queries pays off only while most lanes are busy.
+- embree-046 | Take answered queries out of the active mask before the next stage | A batch often passes through several independent structures.
+- embree-049 | Compute value and derivatives together in different lanes | Several results often use the same inputs with different weights, such as a curve's value and its slope.
+- embree-052 | Keep a count in the block and fill spare lanes with valid ids | Store how many lanes of a block are in use, and derive the lane mask from that number.
 - faiss-059 | Compare a block with the threshold, then visit only the set bits | In a top-k or range scan most candidates fail.
 - faiss-062 | Let packed bits act directly as a lane mask | To sum the floats whose bit is set, do not test bits one at a time through a helper function.
 - faiss-063 | Keep the running minimum in registers instead of storing all distances | When only the nearest item is needed, do not write all distances to a buffer and scan them afterwards.
@@ -139,8 +144,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-068 | Partition in place with vectors by parking the ends in registers and always reading the fuller side | To partition an array in place with whole-vector stores, first hold a few blocks from both ends in registers.
 - highway-069 | Split a vector into both output sides with one permute and two overlapping full-width stores | A partition usually packs the accepted lanes for one output and the rejected lanes for the other.
 - highway-070 | Sort small arrays as a matrix: sort the columns with a network, then merge the rows | Treat a short array as rows of vector width.
-- highway-072 | Let sloppy vector stores overrun into a small staging buffer, then bulk-copy to the exact destination | Fast variable-length output writes a full vector and advances by the number of valid lanes.
-- highway-073 | Count matches in narrow lanes and widen only just before they can overflow | A vector comparison produces all-ones, which is -1 as an integer. (also: simdutf, CRoaring)
+- highway-072 | Let sloppy vector stores overrun into a small staging buffer, then bulk-copy to the exact destination | Fast variable-length output writes a full vector and advances by the number of valid lanes. (also: Embree)
+- highway-073 | Count matches in narrow lanes and widen only just before they can overflow | A vector comparison produces all-ones, which is -1 as an integer. (also: simdutf, CRoaring, Embree)
 - highway-074 | Find the position of an extreme value by tracking a block number per lane | To find the index of the minimum, keep the best value and the number of the block that supplied it in each lane.
 - highway-075 | Build the offset-by-one vector from two registers instead of loading it again | Comparing each element with its neighbour needs the vector at i and the one at i+1. (also: simdutf)
 - highway-076 | Pack two results into one horizontal sum by giving each lane a combined weight | A horizontal sum is linear, so one sum can return several facts if they occupy separate bit ranges.
@@ -152,7 +157,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-083 | Serve signed, reversed and other variants with one kernel by flipping bits before and after | XOR with the sign bit maps signed order to unsigned order.
 - highway-084 | Emulate a missing narrow operation with a wider one and a mask | If shifts exist only for 16-bit lanes, shift those and clear the bits that crossed from the neighbouring byte.
 - highway-085 | Compare multi-word keys by combining per-word results and moving the result, not the inputs | For two-word keys: less = lt_high or (eq_high and lt_low).
-- jolt-042 | Fill the last group with items that can never match | Store items in groups of the vector width and complete the last group with neutral entries. (also: Box2D)
+- jolt-042 | Fill the last group with items that can never match | Store items in groups of the vector width and complete the last group with neutral entries. (also: Box2D, Embree)
 - jolt-043 | Replace high-latency convenience instructions by short sequences | A single instruction for a dot product or horizontal add may take longer than a multiply, two shuffles and two adds.
 - jolt-045 | Move the selected lanes to the front with a few conditional shifts | To keep only lanes with a true flag, go from the last lane to the first and shift the later lanes down wherever a flag is false.
 - jpegturbo-052 | Count the useful elements first and choose between bulk and on-demand computation | If a cheap statistic, such as the number of non-zero elements, is already available, use it to choose the strategy per block.
@@ -296,7 +301,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - volk-042 | Compute sign-times-min-of-magnitudes branch-free with sign-bit XOR and min | Evaluate sign(a)*sign(b)*min(abs(a),abs(b)) on vectors by masking off sign bits to get absolute values, XORing the two sign bits, taking a vector min, and ORing the combined sign back in.
 - volk-043 | Run trellis add-compare-select for all states at once with saturating bytes | In a Viterbi or similar trellis decoder, store path metrics as unsigned bytes and perform add-compare-select for 16 or 32 states per instruction with saturating adds, unsigned min and compare, extracting…
 - volk-044 | Count bits with a per-byte popcount instruction and widening pairwise adds | Count set bits in a word by applying a vector per-byte population-count instruction and then summing the byte counts with a chain of widening pairwise additions.
-- volk-045 | Replace divide and square root with hardware estimates where precision allows | When results tolerate reduced precision, compute 1/x or 1/sqrt(x) with the CPU's reciprocal or reciprocal-square-root estimate instruction, optionally refined by one or two Newton-Raphson steps, and multiply… (also: PFFFT, CMSIS-DSP, Opus, meshoptimizer, x264, Highway, Jolt Physics)
+- volk-045 | Replace divide and square root with hardware estimates where precision allows | When results tolerate reduced precision, compute 1/x or 1/sqrt(x) with the CPU's reciprocal or reciprocal-square-root estimate instruction, optionally refined by one or two Newton-Raphson steps, and multiply… (also: PFFFT, CMSIS-DSP, Opus, meshoptimizer, x264, Highway, Jolt Physics, Embree)
 - volk-046 | Compute logarithms from exponent bits plus a mantissa polynomial | Approximate log2(x) by reading the float's bits as an integer, extracting the unbiased exponent, forcing the mantissa into [1,2) with masks, and adding a low-order minimax polynomial of the mantissa.
 - volk-047 | Approximate exp by scaling input straight into float exponent bits | When a coarse exponential is acceptable, compute a*x + b with a = 2^23/ln2 and a bias constant, convert to integer, and reinterpret the integer bits as a float.
 - volk-049 | Vectorize sine, cosine and tangent with range reduction, polynomial and quadrant masks | Reduce the argument to [-pi/4, pi/4] by subtracting n*pi/2 with a two- or three-constant (Cody-Waite) split, evaluate short minimax polynomials for sin and cos with FMA, and choose and negate per lane from…

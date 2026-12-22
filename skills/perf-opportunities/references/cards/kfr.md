@@ -115,12 +115,12 @@ Watch out: If one region is very common and cheap, a test that all lanes fall th
 Seen in KFR: 7866df0 2016-06-29 First import (include/kfr/base/sin_cos.hpp) evaluates sine and cosine with a masked Horner scheme, which also yields both functions in alternating lanes of a single vector.
 
 ### kfr-021 — Sort small fixed sets with min/max networks
-Lens: branching-fast-paths · Source: KFR
+Lens: branching-fast-paths · Source: KFR · Also: Embree
 Principle: For a small constant number of elements, use a fixed sequence of compare-exchange steps made of min and max. The sequence is independent of the data.
 Why it is faster: Comparison sorts mispredict often on small random inputs. A network has no branches, performs several exchanges per instruction and stays in registers. It uses more comparisons than a good sort, which is fine at small sizes.
 Applies elsewhere: Web / backend: Median of a few replicas or measurements. • Native / systems: Base case of quicksort or merge sort. • Audio / DSP / graphics: Median filters for pixels, sorting a few lights or voices. • Embedded: Constant run time helps worst-case analysis.
-Watch out: The number of steps grows quickly with size, so use it only as a leaf. Payloads that move with the key need extra selects, and equal keys lose their order.
-Seen in KFR: 7866df0 2016-06-29 First import (include/kfr/misc/sort.hpp) sorts a vector with alternating min/max steps and lane rotations, without branches.
+Watch out: The number of steps grows quickly with size, so use it only as a leaf. Payloads that move with the key need extra selects, and equal keys lose their order. If key and payload share one register-sized item, each exchange moves both at once and needs no extra select.
+Seen in KFR: 7866df0 2016-06-29 First import (include/kfr/misc/sort.hpp) sorts a vector with alternating min/max steps and lane rotations, without branches. • Also seen in Embree (embree-029): dbcc322748 2018-02-02 Sorted the {pointer, distance} pairs of three or more hits in vector registers; the message gives about 2% and names store-forwarding trouble as the reason. • 1d95130e59 2015-09-11 Used a sorting network for four and more hits in 8-wide single-ray traversal: "slightly faster". • bd3ebca50b 2015-10-20 Went back to insertion sort for the 8-wide case, moving each item as one 16-byte register so that it also works on AVX1.
 
 ### kfr-022 — Keep recurrence state in locals and samples in plain arrays
 Lens: cpu-microopt · Source: KFR
@@ -131,12 +131,12 @@ Watch out: State written late is invisible to an exception or callback inside th
 Seen in KFR: a4a875d 2026-10-03 Added a dedicated path for a single IIR section that indexes block samples in memory and holds state and coefficients locally, avoiding vector lane updates.
 
 ### kfr-023 — Flush denormal numbers to zero around decaying feedback code
-Lens: cpu-microopt · Source: KFR
+Lens: cpu-microopt · Source: KFR · Also: Embree
 Principle: Recursive filters and decays drift toward extremely small numbers. Switch the CPU to treat them as zero for the duration of the computation and restore the previous mode afterwards.
 Why it is faster: Many CPUs handle denormal operands through slow microcode, so near-silent input can cost far more than normal input. Flushing keeps the time per operation constant and loses only values far below audibility or relevance.
 Applies elsewhere: Web / backend: Exponentially decaying scores in long-running services. • Native / systems: Physics solvers and iterative numerical methods. • Audio / DSP / graphics: Reverbs, IIR filters and envelopes in audio callbacks. • Embedded: Often the default mode in small floating-point units; check the startup code.
 Watch out: The mode is per thread, so worker threads need it too. Code relying on gradual underflow, for example comparing differences to zero, may misbehave.
-Seen in KFR: ec3a264 2025-10-10 Added a scope guard that sets the flush modes on x86 and 64-bit ARM and restores the prior register value at the end.
+Seen in KFR: ec3a264 2025-10-10 Added a scope guard that sets the flush modes on x86 and 64-bit ARM and restores the prior register value at the end. • Also seen in Embree (embree-088): e963425863 2015-04-15 Set both modes at library start; the message warns of a severe slowdown otherwise. The commit notes in the code that this affects the host application. The changelog for 2.5.1 mentions the matching change to scene commits.
 
 ### kfr-024 — Advance a derived index from its previous value instead of recomputing it
 Lens: cpu-microopt · Source: KFR · Also: libdeflate

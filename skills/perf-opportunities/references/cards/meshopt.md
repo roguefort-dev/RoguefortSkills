@@ -123,12 +123,12 @@ Watch out: Needs one index list per axis plus a temporary. With ties, both appro
 Seen in meshoptimizer: 1c71e00051 2025-04-12 Introduced the box-hierarchy cluster builder with this structure. • e702498d38 2025-06-04 Uses the same partition for spatial point clustering with aligned splits.
 
 ### meshopt-017 — Sweep once from both ends to get every split cost
-Lens: algorithms · Source: meshoptimizer
+Lens: algorithms · Source: meshoptimizer · Also: Embree
 Principle: If the cost of cutting a sorted sequence depends on an aggregate of the left part and one of the right part, compute running aggregates from both ends in one loop and store them. Each cut is then evaluated in constant time.
 Why it is faster: It replaces a quadratic recomputation by two running values. Processing one axis per loop keeps the accumulators in registers and halves or thirds the scratch memory.
 Applies elsewhere: Web / backend: Best breakpoint in a time series, line-breaking costs. • Native / systems: Histogram bucketing, page split decisions, decision-tree splits. • Audio / DSP / graphics: Segmenting a signal by energy, hierarchy building. • Embedded: Change-point detection over a buffer.
 Watch out: The aggregate must be mergeable, such as min, max, sum or union. The two arrays run in opposite directions, so check the index of the right part.
-Seen in meshoptimizer: 1c71e00051 2025-04-12 Computes box areas from both directions before choosing the split. • 5a5a6e08d6 2025-04-14 Swapped the loops so each axis is swept on its own; better generated code and room for smaller scratch memory.
+Seen in meshoptimizer: 1c71e00051 2025-04-12 Computes box areas from both directions before choosing the split. • 5a5a6e08d6 2025-04-14 Swapped the loops so each axis is swept on its own; better generated code and room for smaller scratch memory. • Also seen in Embree (embree-008): b5dcb1e424 2013-11-30 The first import (kernels/xeon/builders/heuristic_binning.cpp) finds the best split this way, for three axes at a time. • d8a2670c84 2015-09-29 Kept 16 bins inside vector registers and computed the running sums with vector prefix operations; c53d25f08e and cb4f32630b belong to the same work.
 
 ### meshopt-018 — Split by the mean and stop at small leaves instead of building a perfect tree
 Lens: algorithms · Source: meshoptimizer
