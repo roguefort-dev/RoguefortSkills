@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (16 cards)
+# Before/after examples for volk cards (18 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -23,6 +23,30 @@ function reverse32(x):                 # unsigned 32-bit
     x = ((x >> 4) & 0x0F0F0F0F) | ((x & 0x0F0F0F0F) << 4)
     return byte_swap(x)
 # only shifts and masks, so a loop over it vectorises
+```
+
+## volk-002 — Replace library tanh with a clamped rational approximation evaluated in vectors
+
+### Generic form
+Before:
+```text
+function activate(v):
+    out = []
+    for x in v: out.append(tanh(x))
+    return out
+```
+After:
+```text
+function activate(v):
+    out = []
+    for x in v:                              // no call and no branch: the loop vectorises
+        q = x * x
+        a = x * (135135 + q * (17325 + q * (378 + q)))
+        b = 135135 + q * (62370 + q * (3150 + 28 * q))
+        out.append(min(1, max(-1, a / b)))
+    return out
+// 3.5x for values spread over -8 to 8, 1.8x for tiny values; largest error 1e-4 for inputs below 1,000,000
+// a wrong choice where the last digits matter
 ```
 
 ## volk-003 — Resolve a dispatched function pointer on first call, then call directly
@@ -122,6 +146,27 @@ for i in 0..n step B:            // n is a multiple of B
     store(y + i, r)
 // rounding differs in the last bits; without a fused
 // instruction use multiply and add
+```
+
+## volk-012 — Call the cheapest math routine that meets precision, folding constants
+
+### Generic form
+Before:
+```text
+function to_db(power):
+    out = []
+    for p in power: out.append(10 * log10(p))
+    return out
+```
+After:
+```text
+DB_PER_OCTAVE = 3.0102999566398120           // 10 / log2(10), folded by hand
+function to_db(power):
+    out = []
+    for p in power: out.append(DB_PER_OCTAVE * log2_single(p))
+    return out
+// 1.86-1.88x; only calling the single-precision log10 already gives 1.64-1.77x
+// single-precision sine against double: 1.23-1.26x. The result has single precision only
 ```
 
 ## volk-018 — Map elementwise array operations onto full-width vector instructions with a scalar tail

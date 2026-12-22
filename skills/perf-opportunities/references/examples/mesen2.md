@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (32 cards)
+# Before/after examples for mesen2 cards (39 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -19,6 +19,34 @@ CLASS = constant table of 256 entries:
     CLASS[v] = 0 for v < 3, 1 for 3..=32, 2 above
 function class_of(v):
     return CLASS[v]
+```
+
+## mesen2-004 — Stop processing once the output is fully covered
+
+### Generic form
+Before:
+```text
+function compose(layers, w):                 // front to back, 0 is transparent
+    out = array(w, 0)
+    for l in layers:
+        for x in 0..w:
+            if out[x] == 0: out[x] = l[x]
+    return out
+```
+After:
+```text
+function compose(layers, w):
+    out = array(w, 0)
+    open = w                                 // pixels not covered yet
+    for l in layers:
+        if open == 0: break
+        for x in 0..w:
+            if out[x] == 0 and l[x] != 0:
+                out[x] = l[x]
+                open -= 1
+    return out
+// 1.34-1.5x when the front layers cover everything
+// 0.97x when only the last layer closes the picture
 ```
 
 ## mesen2-006 — Hoist loop-invariant computations out of per-element loops
@@ -326,6 +354,27 @@ function refresh(c, from):                   // entries after an invalid run are
 // correct only if a change cannot alter entries past the first valid one
 ```
 
+## mesen2-040 — Cache a failed prefix in incremental search
+
+### Generic form
+Before:
+```text
+function has_match(state, lines, typed):     // called after every letter
+    for l in lines:
+        if contains(l, typed): return true
+    return false
+```
+After:
+```text
+function has_match(state, lines, typed):     // state.failed: null at first and when lines change
+    if state.failed != null and starts_with(typed, state.failed): return false
+    for l in lines:
+        if contains(l, typed): return true
+    state.failed = typed
+    return false
+// 37-47x for typing 10 letters over 5,000 lines, when nothing matches from the third letter on
+```
+
 ## mesen2-046 — Skip idle subsystems with a "needs work" flag
 
 ### Generic form
@@ -499,6 +548,62 @@ save:
         last = data
 ```
 
+## mesen2-082 — Hand-written span tokenizer instead of backtracking regexes
+
+### Generic form
+Before:
+```text
+function parse(s):                           // "width=12,height=9,x=1,y=0"
+    out = {width: 0, height: 0, x: 0, y: 0}
+    for key in ["width", "height", "x", "y"]:
+        m = match("^(?:.*,)?" + key + "=([0-9]+)(?:,.*)?$", s)      // backtracks, once per key
+        if m != null: out[key] = to_int(m[1])
+    return out
+```
+After:
+```text
+function parse(s):
+    out = {width: 0, height: 0, x: 0, y: 0}
+    i = 0
+    while i < len(s):
+        start = i
+        while i < len(s) and s[i] != "=": i += 1
+        key = s[start..i]
+        i += 1
+        n = 0
+        while i < len(s) and s[i] != ",":
+            n = n * 10 + digit(s[i])
+            i += 1
+        i += 1
+        if key == "width" or key == "height" or key == "x" or key == "y": out[key] = n
+    return out
+// 16x for four fields, against one backtracking search per field
+// it expects well-formed input (digits after each "=", each key once): check that first if it can fail
+```
+
+## mesen2-084 — Move an optional effect from every producer into one post-pass
+
+### Generic form
+Before:
+```text
+function render(out, pixels, dim):
+    for i in 0..len(pixels):                 // the same test in every drawing path
+        c = palette(pixels[i])
+        if dim: c = (c >> 1) & 0x7f7f7f
+        out[i] = c
+    return out
+```
+After:
+```text
+function render(out, pixels, dim):
+    for i in 0..len(pixels): out[i] = palette(pixels[i])
+    if dim:                                  // one pass at the end, for all paths
+        for i in 0..len(pixels): out[i] = (out[i] >> 1) & 0x7f7f7f
+    return out
+// 1.7-4.7x with the effect off
+// 0.76-1.13x with it on: a second pass over the line
+```
+
 ## mesen2-091 — Turn a runtime constant into a template parameter and pick the instance once
 
 ### Generic form
@@ -624,6 +729,30 @@ function on_access(by_kind, kind, addr):
 // no reliable gain when all rules are of that kind (0.8-1.7x for 64 rules, 0.8-0.9x for 4)
 ```
 
+## mesen2-123 — Cache "is this hook overridden?" as a plain flag
+
+### Generic form
+Before:
+```text
+function run(accesses, chip):
+    s = 0
+    for a in accesses:
+        chip.on_access(a)                    // an indirect call, empty for most chips
+        s += a >> 3
+    return s
+```
+After:
+```text
+function run(accesses, chip):                // chip.has_hook: declared once at setup
+    s = 0
+    for a in accesses:
+        if chip.has_hook: chip.on_access(a)
+        s += a >> 3
+    return s
+// 2.5-3.0x when the hook is empty
+// no loss measured (1.0-1.8x) when the hook is used, since the flag never changes
+```
+
 ## mesen2-135 — Count with bit arithmetic instead of if/else
 
 ### Generic form
@@ -668,6 +797,30 @@ function zeroed(n):
     if n == 0: return []             // no allocation
     return allocate_zeroed(n)        // one block; the allocator may hand out pages that are already zero
 // 1.3x for 16 elements, 8x for 1,000, over 100x for 1 million
+```
+
+## mesen2-147 — Prune rules that can never match, once at load time
+
+### Generic form
+Before:
+```text
+function matches(rules, machine, event):
+    n = 0
+    for q in rules:                          // most are for other machines, tested every time
+        if q.machine == machine and q.event == event: n += 1
+    return n
+```
+After:
+```text
+function rules_for(rules, machine):          // once, when the set is loaded
+    return [q for q in rules if q.machine == machine]
+function matches(mine, event):
+    n = 0
+    for q in mine:
+        if q.event == event: n += 1
+    return n
+// 8.7-17x when 90% of the rules are for another machine
+// still 1.8-3.6x when none are: the test itself is gone
 ```
 
 ## mesen2-152 — Render in batches, catching up only when state changes
@@ -758,6 +911,23 @@ function append_hex(out, data):
         p += 2
 // 45-52x over formatting, about 2x over two lookups in "0123456789abcdef"
 // arithmetic (n + 48, plus 39 if n > 9) in a vectorisable loop was 2.5-9x faster still
+```
+
+## mesen2-167 — Precompute a full color-space conversion table
+
+### Generic form
+Before:
+```text
+function convert_all(pixels):
+    return [to_perceptual(p & 0xffffff) for p in pixels]      // powers and roots per pixel
+```
+After:
+```text
+function convert_all(pixels, table):         // table[c] = to_perceptual(c) for all 16,777,216 colours
+    return [table[p & 0xffffff] for p in pixels]
+// 26-37x for random colours and 180-190x for pictures of few colours, when the conversion needs powers
+// for a conversion of a few additions: 4.5-5.4x with few colours, 0.88-1.45x with random ones
+// the table takes 64 MB and has to be filled first
 ```
 
 ## mesen2-168 — Upscale by building one row, then copying it

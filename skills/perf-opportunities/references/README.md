@@ -1,18 +1,18 @@
 # Technique library
 
-6214 distinct optimization techniques mined from the commit histories of 65 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2636 cross-project duplicates folded).
+6199 distinct optimization techniques mined from the commit histories of 65 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2651 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 699 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 693 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 419 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 144 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 244 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 131 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 216 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 580 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| branching-fast-paths | 211 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 576 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 233 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 283 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 493 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
@@ -42,7 +42,7 @@
 | CMSIS-DSP | cmsisdsp | 41 |
 | curl | curl | 97 |
 | dav1d | dav1d | 50 |
-| Dolphin | dolphin | 256 |
+| Dolphin | dolphin | 254 |
 | DuckDB | duckdb | 146 |
 | DuckStation | duckstation | 267 |
 | Envoy | envoy | 118 |
@@ -57,7 +57,7 @@
 | HAProxy | haproxy | 167 |
 | Highway | highway | 89 |
 | jemalloc | jemalloc | 102 |
-| Kafka | kafka | 127 |
+| Kafka | kafka | 126 |
 | KFR | kfr | 40 |
 | libdeflate | libdeflate | 42 |
 | libjpeg-turbo | jpegturbo | 53 |
@@ -67,19 +67,19 @@
 | melonDS | melonds | 125 |
 | memcached | memcached | 91 |
 | memchr | memchr | 24 |
-| Mesen2 | mesen2 | 124 |
+| Mesen2 | mesen2 | 123 |
 | meshoptimizer | meshopt | 76 |
-| mGBA | mgba | 177 |
+| mGBA | mgba | 176 |
 | mimalloc | mimalloc | 39 |
-| NATS | nats | 124 |
+| NATS | nats | 123 |
 | Netty | netty | 112 |
 | nginx | nginx | 139 |
 | Opus | opus | 71 |
-| PCSX2 | pcsx2 | 234 |
+| PCSX2 | pcsx2 | 232 |
 | Pebble | pebble | 106 |
 | PFFFT | pffft | 19 |
-| PostgreSQL | postgresql | 136 |
-| PPSSPP | ppsspp | 235 |
+| PostgreSQL | postgresql | 134 |
+| PPSSPP | ppsspp | 231 |
 | RE2 | re2 | 58 |
 | Redis | redis | 174 |
 | ripgrep | ripgrep | 52 |
@@ -87,7 +87,7 @@
 | Seastar | seastar | 110 |
 | simdjson | simdjson | 77 |
 | simdutf | simdutf | 42 |
-| Snes9x | snes9x | 121 |
+| Snes9x | snes9x | 120 |
 | SoundTouch | soundtouch | 10 |
 | speexdsp | speexdsp | 39 |
 | SQLite | sqlite | 172 |

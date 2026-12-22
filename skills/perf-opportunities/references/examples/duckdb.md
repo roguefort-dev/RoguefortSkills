@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (69 cards)
+# Before/after examples for duckdb cards (77 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -16,6 +16,37 @@ After:
 t = array of size (max - min + 1), filled with EMPTY
 insert(k, v): t[k - min] = v
 lookup(k): return t[k - min]        // no hash, no key compare
+```
+
+## duckdb-003 — Hunt down hidden quadratic and exponential behavior
+
+### Generic form
+Before:
+```text
+function match(s, i, p, j):                  // "%" stands for any run of characters
+    if j == len(p): return i == len(s)
+    if p[j] == "%":
+        for k in i..=len(s):
+            if match(s, k, p, j + 1): return true     // each "%" multiplies the work
+        return false
+    return i < len(s) and s[i] == p[j] and match(s, i + 1, p, j + 1)
+```
+After:
+```text
+function match(s, i, p, j):
+    star, mark = -1, 0
+    while i < len(s):
+        if j < len(p) and p[j] == "%":
+            star, mark = j, i
+            j += 1
+        else if j < len(p) and p[j] == s[i]: i, j = i + 1, j + 1
+        else if star >= 0:                   // only the last "%" ever has to try again
+            mark += 1
+            i, j = mark, star + 1
+        else: return false
+    while j < len(p) and p[j] == "%": j += 1
+    return j == len(p)
+// 7,200-8,800x for %a%a%a%b on a run of a's without a b, 1.55-2.1x for an easy pattern
 ```
 
 ## duckdb-004 — Choose the sort algorithm by key shape, size and presortedness
@@ -157,6 +188,32 @@ function grow(t):                      // e.hash was stored when the row was ins
     return big
 // better still: collect the rows first and allocate the slots once the count is known
 // whole build 1.05-1.2x faster with 8-byte keys, 1.25-1.4x with 40-byte keys; costs 8 bytes a row
+```
+
+## duckdb-012 — Exploit key uniqueness and existence-only semantics in joins
+
+### Generic form
+Before:
+```text
+function count_matching(probe, build):       // is there a partner? which one does not matter
+    chains = new_chains()
+    for i in 0..len(build): chains.add(build[i], i)   // every row, repeated keys too
+    n = 0
+    for k in probe:
+        if chains.first(k) != null: n += 1
+    return n
+```
+After:
+```text
+function count_matching(probe, build):
+    seen = new_set()
+    for k in build: seen.add(k)              // each key once: a table as small as the number of keys
+    n = 0
+    for k in probe:
+        if seen.has(k): n += 1
+    return n
+// 1.0-3.0x, varying from run to run, for 40,000 rows with 400 distinct keys and 2,000 probes
+// no gain in the table when nearly all keys differ
 ```
 
 ## duckdb-013 — Join on inequalities by sorting and sweeping, not by nested loops
@@ -403,6 +460,25 @@ loop:
     i += 1
 ```
 
+## duckdb-019 — Build indexes bulk-wise from (approximately) sorted input
+
+### Generic form
+Before:
+```text
+function build(keys):
+    tree = new_tree()
+    for k in keys: tree.insert(k)            // a search from the root, and splits, per key
+    return tree
+```
+After:
+```text
+function build(keys):
+    s = sort(keys)
+    return tree_from_sorted(s)               // fills the leaves left to right, then the levels above
+// 3.7x for 20,000 random integers, 1.65-1.7x for 100
+// sorting first but still inserting one by one: 1.26x at 20,000, 0.73-0.76x at 100
+```
+
 ## duckdb-021 — Partition a batch with counting sort into one selection array
 
 ### Generic form
@@ -444,6 +520,42 @@ function skip(r, count):
     r.bit = at & 63
 // constant time: several hundred times for 1,000 values
 // only while every value has the same width; add up the block sizes when it changes per block
+```
+
+## duckdb-023 — Use known-better algorithms for big-number arithmetic and conversion
+
+### Generic form
+Before:
+```text
+function parse_big(digits):                  // decimal digits into 64-bit words, lowest first
+    words = []
+    for d in digits:
+        carry = d
+        for i in 0..len(words):
+            t = words[i] * 10 + carry
+            words[i] = wrap64(t)
+            carry = t >> 64
+        if carry > 0: words.append(carry)
+    return words
+```
+After:
+```text
+function parse_big(digits):
+    words = []
+    at = 0
+    while at < len(digits):
+        n = min(18, len(digits) - at)        // 18 digits fit in one word
+        carry = 0
+        for d in digits[at..at + n]: carry = carry * 10 + d
+        for i in 0..len(words):
+            t = words[i] * power10(n) + carry         // 128-bit product
+            words[i] = wrap64(t)
+            carry = t >> 64
+        if carry > 0: words.append(carry)
+        at += n
+    return words
+// 2.2x for 32 digits, 6.6-6.8x for 512
+// multiplying by 64-bit words in place of 8-bit ones: 5.6x at 128 bits, 33-35x at 2,048 bits
 ```
 
 ## duckdb-026 — Keep per-block min/max summaries and skip blocks that cannot match
@@ -875,6 +987,45 @@ length(t)  = is_tree(t) ? pointer_part(t).length : tag >> 1
 data(t)    = is_tree(t) ? ... : bytes 1..=15 of the handle
 ```
 
+## duckdb-067 — Keep data encoded through execution and work once per distinct value
+
+### Generic form
+Before:
+```text
+function upper_all(rows):                    // rows: decoded strings
+    return [to_upper(s) for s in rows]
+```
+After:
+```text
+function upper_all(codes, dictionary):       // the batch stays encoded
+    return codes, [to_upper(s) for s in dictionary]
+// 76-119x for 8,192 rows with 16 distinct strings (uppercase, then hash)
+// 0.97-1.04x when every row differs
+```
+
+## duckdb-069 — Narrow values before materializing them (frame of reference on intermediates)
+
+### Generic form
+Before:
+```text
+function sum_at(times, picks):               // 64-bit values that all lie close together
+    s = 0
+    for i in picks: s += times[i]
+    return s
+```
+After:
+```text
+function narrow(times):                      // before the data is buffered; not for an empty list
+    base = min_of(times)
+    return base, [t - base for t in times]   // stored in the smallest type that holds the range
+function sum_at(base, small, picks):
+    s = 0
+    for i in picks: s += small[i]
+    return s + base * len(picks)
+// 4,000,000 values in 32 bits: random reads 1.06-1.19x, sorting 1.03-1.12x
+// 100,000 values in 16 bits: sum 1.0-1.8x, sorting 1.0x. The sure gain is memory: a half to a quarter
+```
+
 ## duckdb-070 — Bitpack integers with frame-of-reference and delta modes
 
 ### Generic form
@@ -893,6 +1044,30 @@ decode group:
     unpack[width](packed, d)            // one fixed loop per width, no branches
     out[i] = d[i] + base                // delta mode: running sum from base
     copy only the values that exist in a short last group
+```
+
+## duckdb-071 — Dictionary-encode repetitive strings per block, with a purpose-built builder
+
+### Generic form
+Before:
+```text
+function count_equal(values, wanted):
+    n = 0
+    for s in values:
+        if s == wanted: n += 1               // a string comparison per row
+    return n
+```
+After:
+```text
+function count_equal(codes, dictionary, wanted):
+    k = index_of(dictionary, wanted)         // each distinct value is stored, and compared, once
+    if k < 0: return 0
+    n = 0
+    for c in codes:
+        if c == k: n += 1
+    return n
+// filter over 20,000 rows: 20-63x, for 50 as for 20,000 distinct values
+// building the dictionary was not timed; with nearly unique values it also saves no space
 ```
 
 ## duckdb-072 — Encode runs, constants and sparse bitmaps compactly
@@ -933,6 +1108,38 @@ run-length data:
 dictionary data:
     pass[c] = test(dictionary[c]) for each entry c
     for each row: if pass[code[row]]: emit row
+```
+
+## duckdb-074 — Write each decoder for its common case
+
+### Generic form
+Before:
+```text
+function decode(runs, n):                    // runs: [value, length]
+    out = []
+    k, left = 0, 0
+    for i in 0..n:
+        while left == 0:
+            left = runs[k][1]
+            k += 1
+        out.append(runs[k - 1][0])
+        left -= 1                            // tested for every value
+    return out
+```
+After:
+```text
+function decode(runs, n):
+    out = array(n + 8, 0)                    // 8 spare places
+    at = 0
+    for (v, length) in runs:
+        end = at + length
+        while at < end:
+            for i in 0..8: out[at + i] = v   // one or two vector stores, may write past the end
+            at += 8
+        at = end
+    return out[0..n]
+// 5.9-6.3x for runs of about 2 and 7.9-9.2x for runs of about 64
+// a library fill per run: 8.4-8.7x at 64 but only 0.92-0.94x at 2
 ```
 
 ## duckdb-078 — Allocate once, reset and reuse per batch

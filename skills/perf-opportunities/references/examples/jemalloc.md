@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (32 cards)
+# Before/after examples for jemalloc cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -119,6 +119,81 @@ function pop_min(h):                   // h not empty
         pairs.append(link(a, b))
     for x in reversed(pairs): x.next = none;  h.root = link(h.root, x)    // pass 2
     return m    // 5-10x over a tree for re-keying 64+ timers; for pop + insert an array heap was 1.5-3x faster
+```
+
+## jemalloc-005 — Map addresses to metadata with a shallow, fixed-depth radix tree shaped to the real key width
+
+### Generic form
+Before:
+```text
+function owner_of(tree, address):
+    n = tree.root                            // ordered by page number
+    page = address >> 12
+    while n != null:                         // a cache miss per level
+        if page == n.page: return n.owner
+        n = if page < n.page then n.left else n.right
+    return null
+```
+After:
+```text
+function owner_of(root, address):            // two fixed levels for 32 significant page bits
+    leaf = root[(address >> 28) & 0xffff]
+    if leaf == null: return null
+    return leaf[(address >> 12) & 0xffff]
+// 33x for random lookups among 50,000 pages, against a balanced tree
+// each leaf in use costs 65,536 slots: scattered addresses waste memory
+```
+
+## jemalloc-006 — Put a tiny per-thread lookup cache in front of a large index: direct-mapped L1 plus a small LRU victim cache
+
+### Generic form
+Before:
+```text
+function sum_all(index, keys):               // index: a large ordered tree
+    s = 0
+    for k in keys: s += index.get(k)
+    return s
+```
+After:
+```text
+function sum_all(index, keys):
+    last_key = array(256, -1)                // one per thread; -1 is never a key
+    last_value = array(256, 0)
+    s = 0
+    for k in keys:
+        i = hash(k) & 255
+        if last_key[i] != k:
+            last_key[i] = k
+            last_value[i] = index.get(k)
+        s += last_value[i]
+    return s
+// 2.7-2.8x with 90% of the lookups going to 64 keys, tree of 131,072 keys
+// a tie (0.98x) for keys picked at random; clear the entry when a mapping changes
+```
+
+## jemalloc-007 — Find mergeable neighbours by direct address lookup instead of an address-ordered tree
+
+### Generic form
+Before:
+```text
+function neighbours(tree, first, n):         // free regions, ordered by their first unit
+    before = tree.last_below(first)          // a search from the root
+    if before != null and before[0] + before[1] != first: before = null
+    after = tree.first_from(first)           // and another one
+    if after != null and after[0] != first + n: after = null
+    return before, after
+```
+After:
+```text
+function register(at_unit, f, count):        // when a region becomes free
+    at_unit[f] = [f, count]
+    at_unit[f + count - 1] = [f, count]      // its first and its last unit
+function neighbours(at_unit, first, n):
+    before = if first > 0 then at_unit[first - 1] else null
+    after = at_unit[first + n]               // one spare slot at the end
+    return before, after
+// 27-30x among 64 regions, 92-95x among 20,000, against an ordered tree
+// clear both slots when a region is taken; the map needs a slot per unit
 ```
 
 ## jemalloc-008 — Update a derived summary or ordering only when the change can affect it
@@ -505,6 +580,31 @@ if as_unsigned(x + t) > 2 * t: q = x * scale ...
 if (x & ~255) != 0:                    # rarely true
     x = (x < 0) ? 0 : 255
 y = x
+```
+
+## jemalloc-071 — Do not load what the fast path does not need
+
+### Generic form
+Before:
+```text
+function visit(items, details):
+    s = 0
+    for x in items:
+        d = details[x.at]                    // far away: a cache miss, often for nothing
+        if x.kind == 0: s += d.size
+        else: s += 1
+    return s
+```
+After:
+```text
+function visit(items, details):
+    s = 0
+    for x in items:
+        if x.kind == 0: s += details[x.at].size       // loaded only where it is used
+        else: s += 1
+    return s
+// 4.1-6.6x when 2% of the items need the far field
+// 1.05x when all of them do
 ```
 
 ## jemalloc-078 — Use hardware bit instructions and keep bit-loop dependency chains short

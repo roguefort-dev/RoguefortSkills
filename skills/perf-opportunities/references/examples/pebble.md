@@ -1,7 +1,28 @@
-# Before/after examples for pebble cards (25 cards)
+# Before/after examples for pebble cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
+
+## pebble-003 — Share unchanged structure between versions (copy-on-write, persistent trees)
+
+### Generic form
+Before:
+```text
+function with_change(items, i, v):           // a new version for every edit
+    out = copy(items)
+    out[i] = v
+    return out
+```
+After:
+```text
+function with_change(node, i, v, shift):     // a tree with 16 children per node, call with the top shift
+    n = copy(node)                           // only the nodes on the path; the rest is shared
+    k = (i >> shift) & 15
+    n[k] = if shift == 0 then v else with_change(node[k], i, v, shift - 4)
+    return n
+// 11.5-51x per version for 100,000 items
+// 0.64x for 1,000 items, and reading everything runs at 0.76-1.06x of the flat array
+```
 
 ## pebble-006 — Normalize overlapping intervals into a sorted, disjoint array
 
@@ -28,6 +49,31 @@ function build(rules):                 // once per rule set
 function f(frag, x):                   // binary search on position only
     return frag[upper_bound(frag, x, key=position) - 1][1]
 // up to 2n+1 fragments; rebuild when rules change; 2-4x at 4-16 rules, 8x at 100
+```
+
+## pebble-007 — Pack overlapping items into non-overlapping layers (interval layering), built by line sweep
+
+### Generic form
+Before:
+```text
+function lookup(files, key):                 // files: ranges that may overlap, newest first
+    for f in files:
+        if key >= f.low and key <= f.high:
+            v = f.get(key)
+            if v != null: return v
+    return null
+```
+After:
+```text
+function lookup(layers, key):                // within a layer no two ranges overlap; newest layer first
+    for l in layers:
+        i = first_with_high_from(l, key)     // binary search
+        if i < len(l) and key >= l[i].low:
+            v = l[i].get(key)
+            if v != null: return v
+    return null
+// 3.1-9.9x when the files fit in 2 layers
+// 0.1-0.3x with 185 layers: a binary search per layer costs more than a plain test per file
 ```
 
 ## pebble-008 — Binary-search sorted metadata and return sub-slices instead of scanning
@@ -519,6 +565,35 @@ for run in runs:                         // filter built once per immutable run
     if binary_search(run, key) found: return it
 return none
 // smaller than a bloom filter; a one-line blocked bloom usually probes faster
+```
+
+## pebble-099 — Replace callback-driven generic search with a specialized typed loop
+
+### Generic form
+Before:
+```text
+function lower_bound(n, is_before):
+    a = 0
+    b = n
+    while a < b:
+        m = (a + b) >> 1
+        if is_before(m): a = m + 1           // an indirect call per probe
+        else: b = m
+    return a
+```
+After:
+```text
+function lower_bound(v, key):
+    a = 0
+    n = len(v)
+    while n > 0:
+        half = n >> 1
+        less = v[a + half] < key
+        a = if less then a + half + 1 else a          // both chosen without a branch
+        n = if less then n - half - 1 else half
+    return a
+// 3.9-4.4x at 16 to 4,096 integers, 1.6x at 1,048,576; 1.2-2.0x with wide-vector code generation
+// a typed loop that the compiler builds with branches gained 1.2-1.6x, or lost (0.5-0.9x): check the code
 ```
 
 ## pebble-106 — Shape branches and arithmetic for the common case

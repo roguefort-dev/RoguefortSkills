@@ -1,4 +1,4 @@
-# Mesen2 — technique cards (124)
+# Mesen2 — technique cards (123)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
 
@@ -553,14 +553,6 @@ Why it is faster: —
 Applies elsewhere: allocators with a `template<bool zeroed>` path; logging macros that compile out disabled levels; serializers with a `template<bool isWriting>` instead of a runtime mode flag.
 Watch out: —
 Seen in Mesen2: `Debugger::ProcessMemoryRead/Write` gained `template<CpuType type, MemoryAccessFlags flags = MemoryAccessFlags::None, typename T>`. The SPC's DSP-side RAM accesses call the `MemoryAccessFlags::DspAccess` instance. `SpcDebugger::ProcessRead<flags>` uses `if constexpr(flags == MemoryAccessFlags::None)` to keep the CPU-access path, with trace logging and exec counters, separate from the light DSP path. 7ca3ae78 2023-01 “Debugger: SPC - Invalidate instruction cache on writes even when option to ignore read/writes is turned on”
-
-### mesen2-093 — Hoist loop-invariant mode checks out of pixel loops
-Lens: branching-fast-paths · Source: Mesen2
-Principle: A condition that cannot change during a loop, such as "brightness is at its default", should select between two copies of the loop instead of being tested per element. Inside the loop, replace byte extraction with whole-word comparisons when the data layout allows it. For ARGB pixels, `px >= 0xFF000000` means fully opaque.
-Why it is faster: —
-Applies elsewhere: blitters with separate loops for opaque and blended sprites; audio mixers with a unity-gain fast path; CSV writers with a separate loop when no field needs quoting.
-Watch out: —
-Seen in Mesen2: `HdNesPack::DrawCustomBackground` used to check `brightness == 255` and read `((uint8_t*)pngData)[3]` for every pixel. It now has two nested-loop variants, picked once by `bgInfo.Brightness == 255`. Each one tests `pixelColor >= 0xFF000000` to copy and `>= 0x01000000` to blend, and steps through rows with `outputBuffer += screenWidth`. 78acaee8 2023-03 “NES: HD Packs - Small performance improvements”
 
 ### mesen2-094 — Load raw bytes up front, decode on first use
 Lens: laziness · Source: Mesen2 · Also: Filament

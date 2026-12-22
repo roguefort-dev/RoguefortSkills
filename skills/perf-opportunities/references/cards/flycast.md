@@ -759,7 +759,7 @@ Lens: lookup-tables · Source: Flycast
 Principle: Give every entry in a table (here, hardware registers) its own read and write function pointers, defaulting to a plain storage accessor or an “invalid” stub. Each access is then one indirect call with no flag checks. Template parameters bake the address, mask and type into each handler.
 Why it is faster: —
 Applies elsewhere: syscall tables, opcode dispatch tables in interpreters, and route tables mapping paths to handler closures.
-Watch out: —
+Watch out: Measured: handlers of one operation run at 0.25-0.67x of the flag tests, for random and for plain registers.
 Seen in Flycast: Holly's `sb_ReadMem` tested `sb_regs[offset].flags & REG_RF`, then `REG_WO`, before choosing between stored data and a callback. The new `HwRegister` in `core/hw/hwreg.h` stores `read8/16/32` and `write8/16/32` pointers. `MMRegister<Module, Mask, Base>::setReadWrite<Addr, T, Mask, OrMask>()` installs `readModule<Addr,T>`/`writeModule<...>` instantiations, and plain data lives separately in `u32 sb_regs[0x540]`. 099a758c9 2023-02 “hw: new hardware register implementation”
 
 ### flycast-168 — Move loops to the far side of a chatty protocol
@@ -1047,7 +1047,7 @@ Lens: lookup-tables · Source: Flycast
 Principle: With 16-bit opcodes, a 65,536-entry table of handler pointers decodes any instruction with one load. Running a whole timeslice before checking interrupts, with exceptions thrown out of line, keeps the inner loop to fetch, index and call.
 Why it is faster: —
 Applies elsewhere: bytecode VMs with dispatch tables, Lua's opcode switch, packet classifiers keyed by header bytes.
-Watch out: —
+Watch out: Measured: random instructions 1.09-1.19x, a loop of 7 instructions 0.79-0.91x; a 256-entry table was faster on random ones.
 Seen in Flycast: `OpCallFP* OpPtr[0x10000]` is filled by expanding each opcode mask. `Sh4Interpreter::Run` loops `do { u32 op = ReadNexOp(); ExecuteOpcode(op); } while (ctx->cycle_counter > 0);`, then adds `SH4_TIMESLICE` and calls `UpdateSystem_INTC()`. Guest exceptions use C++ `throw` (`SH4ThrownException`), so the loop body has no error checks. current code: core/hw/sh4/interpr/sh4_interpreter.cpp, core/hw/sh4/sh4_opcode_list.cpp
 
 ### flycast-227 — Short-circuit hot guest system calls at a magic address

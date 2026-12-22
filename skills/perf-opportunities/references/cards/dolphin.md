@@ -1,4 +1,4 @@
-# Dolphin — technique cards (256)
+# Dolphin — technique cards (254)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dolphin-NNN " dolphin.md
 
@@ -473,14 +473,6 @@ Why it is faster: —
 Applies elsewhere: rsync's rolling checks, file-dedupe tools that hash the first, middle and last blocks before a full hash, and video encoders' sampled scene-change detectors.
 Watch out: Measured: no gain at 512 bytes with 128 samples (0.94-1.03x).
 Seen in Dolphin: The safe texture cache adopted a MurmurHash64A-style `TexDecoder_GetFullHash` and fully hashed TLUT palettes. A test commit then dropped some of the multiplies in the mix to make it cheaper. Configuration was reduced to `SafeTextureCacheColorSamples` (e.g. 37 samples, or 0 meaning all) plus a TLUT size cap. `GetHash64(src, len, samples)` in `Hash.cpp` sets `Step = (len/8)/samples` and skips words in between. e93e777ffb 2010-02 “implemented full hashing of tlut textures” · 6200c99dd4 2010-02 “please test if this improve the performance with the safe texture cache” · 02189ec5e0 2010-02 “Simplify the params for the safe texture cache” · 9b0357b5e2 2010-08 “use plain vertex arrays instead of VBOs” • Also seen in Dolphin (dolphin-032): `TexDecoder_GetSafeTextureHash`: below 2048 bytes it XOR-rotates every 13th word. Above that it uses `step = sz / 13 / 4`, so it reads a constant number of words. The "safe texture cache" compares this hash to decide whether a cached decoded texture is stale. A matching `TexDecoder_GetTlutHash` covers palettes. d0a48f654a 2008-11 “Improve safe texture cache - now using sparse CRC to identify textures.” · bc3a7bdce3 2008-12 “Better tlut hash for fixing MPs font. Didn't notice any slowdown for now.”
-
-### dolphin-082 — Skip regenerating output whose content hash is already cached
-Lens: algorithms · Source: Dolphin
-Principle: Before decoding or uploading something expensive, hash the source and check whether the cache already holds an entry with that hash at that key. Most frames reproduce the same data, and those frames become a hash and a lookup. Use bounded range queries (`lower_bound`/`upper_bound`) on an ordered index to invalidate only overlapping entries rather than scanning all of them.
-Why it is faster: —
-Applies elsewhere: HTTP ETags, build systems keyed by content hash (Bazel, Nix), and React's memoization by props identity.
-Watch out: —
-Seen in Dolphin: `EncodeToRamFromTexture` (D3D9/OGL) now computes `GetHash64(dest_ptr, …)` and returns early if `TextureCache::Find(address, hash)` matches. The commit reports a 35% speed-up in New Super Mario Bros. Wii. `TextureCache::InvalidateRange` now iterates from `lower_bound(start)` to `upper_bound(start+size)` instead of from `begin()` to `end()`. A follow-up moved the check so the destination texture isn't invalidated, and it was later put behind an option, `bEFBCopyCacheEnable`. 8775abacc6 2010-11 “Optimised EFB copy to RAM.” · 6666b400a3 2010-11 “Updated with a less aggressive optimisation to EFB copy to RAM.” · 60ed57b32a 2010-12 “Add an option to toggle caching EFB->RAM copies.”
 
 ### dolphin-083 — Record a command stream once, replay the compiled result
 Lens: caching · Source: Dolphin
@@ -1761,14 +1753,6 @@ Why it is faster: —
 Applies elsewhere: peephole optimisers, bubble-style reordering of scheduled jobs, and incremental re-layout in text editors.
 Watch out: —
 Seen in Dolphin: `PPCAnalyst::ReorderInstructionsCore` bubbles compares toward branches and carry ops toward each other. It used to repeat whole passes until nothing changed. Now, after each swap it sets `go_backwards` and retests only the previous pair. 061ec365a8 2023-06 “PPCAnalyst: Reduce number of iterations in ReorderInstructionsCore”
-
-### dolphin-289 — Don't re-check on entry what the caller already checked
-Lens: branching-fast-paths · Source: Dolphin
-Principle: If every path into a routine has already tested a condition, a second test at the callee's entry is pure overhead. Have the failing caller jump straight to the handler instead.
-Why it is faster: —
-Applies elsewhere: validation layers where both the API boundary and the internal function bounds-check, and coroutine schedulers that check a budget at both yield and resume.
-Watch out: —
-Seen in Dolphin: On JitArm64, a block exit checked the downcount, and when it was exhausted it jumped to the target's `checkedEntry`, which checked the downcount again before going to `do_timing`. Exits now branch straight to `do_timing`, every entry is `normalEntry`, and the per-block entry check was deleted. f78ba9ac55 2022-10 “JitArm64: Never check downcount on block entry”
 
 ### dolphin-290 — Put only genuinely rare paths in the cold section
 Lens: jit-interpreters · Source: Dolphin

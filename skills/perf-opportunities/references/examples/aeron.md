@@ -1,7 +1,45 @@
-# Before/after examples for aeron cards (13 cards)
+# Before/after examples for aeron cards (15 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
+
+## aeron-004 — Pad to the end of a buffer instead of splitting a record across the wrap
+
+### Generic form
+Before:
+```text
+function transfer(ring, records):            // ring size: a power of two
+    mask = len(ring) - 1
+    at = 0
+    out = []
+    for r in records:
+        ring[at & mask] = len(r)
+        for i in 0..len(r): ring[(at + 1 + i) & mask] = r[i]     // may wrap in the middle
+        n = ring[at & mask]
+        copy = array(n, 0)                                       // so the reader joins the parts
+        for i in 0..n: copy[i] = ring[(at + 1 + i) & mask]
+        out.append(copy)
+        at += 1 + n
+    return out
+```
+After:
+```text
+function transfer(ring, records):            // records are much smaller than the ring
+    at = 0
+    out = []
+    for r in records:
+        if at + 1 + len(r) > len(ring):
+            if at < len(ring): ring[at] = -1                     // padding: the reader restarts at 0
+            at = 0
+        ring[at] = len(r)
+        for i in 0..len(r): ring[at + 1 + i] = r[i]              // one block copy
+        n = ring[at]
+        out.append(copy_of(ring[at + 1..at + 1 + n]))            // the reader can use it in place
+        at += 1 + len(r)
+    return out
+// 3.6x for records of about 16 bytes, 2.8x for 64, 2.1-2.2x for 1,024, reader working in place
+// up to one record of space is lost per lap
+```
 
 ## aeron-006 — Remove from unordered arrays by swapping in the last element; compact after the pass
 
@@ -75,6 +113,32 @@ function receive(s, offset, data):   // s.buf is preallocated for the whole wind
         s.tail = min(s.tail + PACKET, s.high)  // buf[0..tail] is complete
 // 43-48x in order, 46x with 10% late, over 300x shuffled, against an ordered map
 // PACKET is the fixed packet size (only the last may be shorter); check offset + length against the window
+```
+
+## aeron-012 — Reassemble fragments per known source with a next-offset check
+
+### Generic form
+Before:
+```text
+function on_piece(buffers, session, p):      // p: {first, last, at, data}
+    b = buffers.get(session)                 // a hash lookup per piece
+    if b == null:
+        b = {data: [], next: 0}
+        buffers.set(session, b)
+    return collect(b, p)
+```
+After:
+```text
+function on_piece(b, p):                     // one buffer: this source only sends one stream
+    if p.first:
+        b.data = []
+        b.next = p.at
+    if p.at != b.next: return null           // a gap, or the start was missed: drop it
+    b.data.extend(p.data)
+    b.next = p.at + len(p.data)
+    return if p.last then b.data else null
+// 2.4-3.3x for messages of 4 pieces with 256 bytes each
+// several sources at once need a buffer each
 ```
 
 ## aeron-014 — Allocate free ids with one insert-and-test and a bitset, skipping reserved ranges arithmetically

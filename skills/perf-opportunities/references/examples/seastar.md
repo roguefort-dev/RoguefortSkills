@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (15 cards)
+# Before/after examples for seastar cards (16 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -201,6 +201,27 @@ function checksum(b):                // length a multiple of 4 (pad with zeros)
         s = (s & 0xFFFF) + (s >> 16)           // fold once at the end
     return s
 // 1.7-1.9x at 64 bytes, 8-26x from 4 KB
+```
+
+## seastar-086 — Avoid hidden temporaries in operators and idioms
+
+### Generic form
+Before:
+```text
+function sum_all(vectors):
+    t = vectors[0]
+    for k in 1..len(vectors): t = add(t, vectors[k])  // a new vector for every "+"
+    return t
+```
+After:
+```text
+function sum_all(vectors):
+    t = copy_of(vectors[0])                  // the only new vector
+    for k in 1..len(vectors):
+        for i in 0..len(t): t[i] += vectors[k][i]
+    return t
+// 2.8-2.9x for five vectors of 4 numbers, where the allocations dominate
+// 1.03-1.08x for vectors of 1,024
 ```
 
 ## seastar-087 — Delete checks and fast paths that cannot matter

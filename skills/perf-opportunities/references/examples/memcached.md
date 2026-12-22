@@ -1,7 +1,27 @@
-# Before/after examples for memcached cards (9 cards)
+# Before/after examples for memcached cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
+
+## memcached-001 — Replace a general-purpose map with a purpose-built hash table on your own memory
+
+### Generic form
+Before:
+```text
+function find(map, key):
+    return map.get(key)                      // a general library map with a strong hash
+```
+After:
+```text
+function find(heads, objects, key):          // heads: a power of two, at least one per object
+    i = heads[mix(key) & (len(heads) - 1)]   // index of the first object, -1 at the end
+    while i != -1:
+        if objects[i].key == key: return objects[i]
+        i = objects[i].next                  // the link is a field of the object
+    return null
+// 5.4x at 1,048,576 integer keys, 7.5-7.8x at 4,096, 10x at 64; all lookups hit
+// most of it is the cheap hash: a library map with a fast hash comes close; not for hostile keys
+```
 
 ## memcached-003 — Pre-size structures when the final size is known, and switch growth off
 
@@ -19,6 +39,32 @@ table = with_capacity(expected_count)
 for item in items:
     table.insert(item)                   # no growth on this path
 # export the fill level: a low estimate must be noticed
+```
+
+## memcached-005 — Represent small option sets as a bitmask built during the scan
+
+### Generic form
+Before:
+```text
+function wanted(flags, queries):             // flags: the option letters of one request
+    n = 0
+    for q in queries:
+        for c in flags:
+            if c == q:
+                n += 1
+                break
+    return n
+```
+After:
+```text
+function wanted(flags, queries):             // letters "A" (65) to "z" (122): under 64 values
+    mask = 0                                 // 64-bit; built while the request is split
+    for c in flags: mask |= 1 << (c - 65)
+    n = 0
+    for q in queries: n += (mask >> (q - 65)) & 1
+    return n
+// 3.8-6.1x with 8 queries for 1 to 6 flags
+// about a tie (0.93-1.2x) with a single query
 ```
 
 ## memcached-008 — Replace timers with on-access evaluation of time-based state
@@ -108,6 +154,32 @@ on evict():
     e = pop_back(cold)
     if e.active: e.active = 0; push_front(warm, e); retry
     return e
+```
+
+## memcached-073 — Put wide fields on their natural alignment
+
+### Generic form
+Before:
+```text
+function bump_all(memory, picks):            // record of 13 bytes: flag (1), counter (8), size (4)
+    for i in picks:
+        at = 13 * i + 1                      // the counter often crosses a cache line
+        store64(memory, at, load64(memory, at) + 1)
+    s = 0
+    for i in picks: s += load64(memory, 13 * i + 1)
+    return s
+```
+After:
+```text
+function bump_all(memory, picks):            // record of 16 bytes: counter (8), size (4), flag (1), 3 unused
+    for i in picks:
+        at = 16 * i
+        store64(memory, at, load64(memory, at) + 1)
+    s = 0
+    for i in picks: s += load64(memory, 16 * i)
+    return s
+// 1.1-1.2x for random reads and additions, up to 3.4x for a full scan with wide vectors
+// a tie (0.99x) for a full scan without them; the records grow by 23%
 ```
 
 ## memcached-081 — Use atomics to avoid a lock, but drop them once a lock already covers the field

@@ -1,4 +1,4 @@
-# PPSSPP — technique cards (235)
+# PPSSPP — technique cards (231)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ppsspp-NNN " ppsspp.md
 
@@ -43,12 +43,12 @@ Watch out: —
 Seen in PPSSPP: The vertex decoder was rewritten around tables of `StepFunction`s (`wtstep`, `tcstep`, `colstep`, `nrmstep`, `posstep` and their morph and through-mode variants) selected in `SetVertexType`. The engine first re-ran setup only when `gstate.vertType != lastVType`, then kept a map of ready decoders via `GetVertexDecoder(vertType)`. 1b5407f505 2012-12 “Rewrite the vertex decoder a bit. Turn on SSE2 compiler flag etc.” · 7c64f9c61e 2012-12 “Tiny optimization - only init the vertex decoder on vertex type change” · d96c588288 2013-03 “Cache vertex decoders.” • Also seen in memcached (memcached-075): 3ef3b768e6 2024-08-06 proxy_inspector.c uses compiled steps with arena offsets and precomputes flag bitmasks (`uint64_t bit`). • dbe1819920 2024-08-11 proxy_mutator.c: `struct mcp_mut_entry { c, i, n /*runtime length totaller*/, r /*runtime assembly*/ }`, a string `arena`, and a `steps[]` flexible array. • 5d4b309c1d 2024-10-28 and d44c8f0c27 2024-10-31 refine the length-totalling phase.
 
 ### ppsspp-009 — Key caches by content hash, not by location
-Lens: laziness · Source: PPSSPP
+Lens: laziness · Source: PPSSPP · Also: Dolphin
 Principle: When data is often rewritten in place with identical contents, or the same contents show up at several addresses, a location-keyed cache misses all the time. Put a hash of the contents in the key instead, so identical payloads share one entry wherever they live. A secondary cache keyed purely by full hash catches contents that flip back and forth.
 Why it is faster: —
 Applies elsewhere: content-addressed build caches (Bazel, ccache), deduplicating blob stores, HTTP ETags based on body hashes, asset pipelines that key on file digest instead of path.
-Watch out: —
-Seen in PPSSPP: `TextureCache::SetTexture` built its key from `clutaddr << 32`; it now uses `QuickClutHash(clutaddr)`, which the commit says makes Final Fantasy Tactics "immensely faster". A `secondCache` keyed by `fullhash | cluthash << 32` is consulted only for entries invalidated more than 2 and fewer than 128 times, so textures that keep alternating are found again without being decoded. 0cd65102af 2013-04 “Cache cluts by hash not address.” · 02c88b9517 2013-05 “Add a secondary texture cache again.”
+Watch out: Invalidate only overlapping entries with a bounded range query on an ordered index.
+Seen in PPSSPP: `TextureCache::SetTexture` built its key from `clutaddr << 32`; it now uses `QuickClutHash(clutaddr)`, which the commit says makes Final Fantasy Tactics "immensely faster". A `secondCache` keyed by `fullhash | cluthash << 32` is consulted only for entries invalidated more than 2 and fewer than 128 times, so textures that keep alternating are found again without being decoded. 0cd65102af 2013-04 “Cache cluts by hash not address.” · 02c88b9517 2013-05 “Add a secondary texture cache again.” • Also seen in Dolphin (dolphin-082): `EncodeToRamFromTexture` (D3D9/OGL) now computes `GetHash64(dest_ptr, …)` and returns early if `TextureCache::Find(address, hash)` matches. The commit reports a 35% speed-up in New Super Mario Bros. Wii. `TextureCache::InvalidateRange` now iterates from `lower_bound(start)` to `upper_bound(start+size)` instead of from `begin()` to `end()`. A follow-up moved the check so the destination texture isn't invalidated, and it was later put behind an option, `bEFBCopyCacheEnable`. 8775abacc6 2010-11 “Optimised EFB copy to RAM.” · 6666b400a3 2010-11 “Updated with a less aggressive optimisation to EFB copy to RAM.” · 60ed57b32a 2010-12 “Add an option to toggle caching EFB->RAM copies.”
 
 ### ppsspp-010 — Back off revalidation for items that keep proving stable
 Lens: laziness · Source: PPSSPP
@@ -57,14 +57,6 @@ Why it is faster: —
 Applies elsewhere: TCP retransmit backoff, conditional HTTP polling with growing intervals, adaptive health-check periods, file-watcher fallbacks that stat stable files less often.
 Watch out: —
 Seen in PPSSPP: The vertex cache (`VertexArrayInfo`) gained `drawsUntilNextFullHash`. After a matching hash it is set to `std::min(16, vai->numDraws)` (later 24 frames), so CityHash runs on only a fraction of draws. A mismatch marks the array `VAI_UNRELIABLE` and frees its VBO. A follow-up stops caching arrays of 100 vertices or fewer, which "seem much more likely to change". `TexCacheEntry` got a `numInvalidated` counter, incremented on parameter mismatch or hash failure. `LoadTextureLevel` calls `scaler.Scale()` (xBR upscaling) only when `entry.numInvalidated == 0`, so animated textures are not upscaled again on every change. 0ca279e81d 2013-02 “Don't hash vertex buffers every frame (TCP-style backoff up until every 16th)” · 1e1979b786 2013-02 “Simply don't cache < 100 verts for now.” · 1f7a3776b3 2013-05 “Only scale textures which were never invalidated”
-
-### ppsspp-011 — Pick the fastest hash that is good enough, and vectorize it
-Lens: algorithms · Source: PPSSPP
-Principle: When a hash only detects changes, throughput matters more than cryptographic strength. Measure the candidates (additive checksum, CityHash, xxHash, multiply-add) and keep the fastest one with acceptable collisions. A plain sum vectorizes easily: accumulate four lanes with 128-bit adds and fold them at the end.
-Why it is faster: —
-Applies elsewhere: xxHash/CityHash for dedup or cache keys instead of SHA, SIMD checksums in storage engines, rolling hashes for rsync-style diffs.
-Watch out: —
-Seen in PPSSPP: `QuickTexHash` went from a scalar `check += *checkp++` loop to CityHash32, and also gained an SSE2 path using `_mm_add_epi32` over aligned 16-byte chunks with a final `_mm_srli_si128` fold. `QuickClutHash` is an SSE multiply-add hash for CLUTs. Finally CityHash was replaced by `XXH32` for the CLUT and vertex hashes because "it's faster", at least on Windows. 6a7722283c 2013-04 “Hash textures using cityhash rather than adding.” · 5b970d76e3 2013-05 “Use SSE2 in the texture hashing function.” · d2a52f48e5 2013-05 “Switch to a weaker, but faster clut hash.” · 52f1de8f1d 2013-08 “Use xxHash instead of CityHash, it's faster.”
 
 ### ppsspp-012 — Compute derived values lazily, and only once
 Lens: laziness · Source: PPSSPP · Also: Aeron, H2O
@@ -145,14 +137,6 @@ Why it is faster: —
 Applies elsewhere: passing a resolved entity instead of re-fetching by ID in ORMs, unchecked indexing after an explicit bounds check, caching `document.getElementById` results.
 Watch out: —
 Seen in PPSSPP: `KernelObjectPool::GetFast<T>` does a range and occupancy check, then `static_cast`; `__GetCurrentThread()` uses it in place of `Get<Thread>` with its `dynamic_cast`. The commit notes these "eat a few percentage points". `__KernelExecutePendingMipsCalls(Thread *thread, …)` now takes the current thread from its caller; the old lookup cost "~3% in many games with fast forward". `__KernelNextThread` stores `__GetCurrentThread()` in a local rather than calling it twice. `TransformDrawEngine::Flush()` computed `iter = vai_.find(id)` but then tested `vai_.find(id) != vai_.end()` again; it now tests `iter`. `BlockAllocator::FreeExact` already has the block from `GetBlockFromAddress` and now frees it in place with `MergeFreeBlocks(b)`, where it used to call `Free(position)` and search again. 14e065cbb2 2013-03 “Avoid dynamic_cast() for threads where possible.” · 6b7ff47617 2013-03 “Improve perf of __KernelExecutePendingMipsCalls().” · 537fbe4d7d 2013-02 “Minor perf gain in __KernelNextThread.” · 6e403be006 2013-01 “Skip a double map lookup.” · 90715c2ec2 2013-05 “Avoid a double lookup in FreeExact().”
-
-### ppsspp-025 — Call the hottest handler directly, bypassing generic dispatch
-Lens: branching-fast-paths · Source: PPSSPP
-Principle: A generic dispatcher (decode the ID, look up a table, run common prologue logic) adds overhead to every call. When profiling shows one target dominates, resolve it at setup or compile time and call it directly. Do the same for event handlers that go through a generic "find all waiters of this type" path when the target is already known.
-Why it is faster: —
-Applies elsewhere: devirtualizing a hot interface call, special-casing the most common opcode in an interpreter, binding a direct function pointer for a hot RPC method.
-Watch out: —
-Seen in PPSSPP: In both JITs' `Comp_Syscall`, if `op == GetSyscallOp("FakeSysCalls", NID_IDLE)`, the emitted code calls `__KernelIdle`'s function directly, skipping `CallSyscall` ("~1.8% improvement" in one game). `hleScheduledWakeup` calls `__KernelResumeThreadFromWait` after a single `__KernelGetWaitID` check, where it used to go through `__KernelTriggerWait` (~1% in fast-forward). `__KernelIdle` calls `__KernelReSchedule` directly instead of the deferred `hleReSchedule`. 2758634a0f 2013-08 “Avoid overhead calling __KernelIdle().” · f552cb3370 2013-02 “Wake delayed threads directly, rather than looping.” · 955247b939 2012-12 “Minor opt: skip the deferred resched in idle.”
 
 ### ppsspp-026 — Gate diagnostics behind a cheap check
 Lens: other · Source: PPSSPP
@@ -631,7 +615,7 @@ Lens: branching-fast-paths · Source: PPSSPP · Also: yyjson
 Principle: If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself. It goes back to the general dispatcher only when something different appears. Per-command dispatch, state checks and bookkeeping are then paid once per run instead of once per item.
 Why it is faster: —
 Applies elsewhere: a bytecode VM that handles consecutive PUSH ops in one handler, a log parser that appends consecutive lines of the same type in one tight loop, a DB writer that coalesces consecutive INSERTs.
-Watch out: It also suits scanning variable-length items: give each item length its own small loop.
+Watch out: It also suits scanning variable-length items: give each item length its own small loop. Measured: runs of 32 cheap commands 0.87-0.98x, no runs 0.97-1.01x.
 Seen in PPSSPP: `GPUCommon::Execute_Prim` now scans forward from `currentList->pc + 4` to the stall address. It submits further `GE_CMD_PRIM` commands of the same primitive type directly and handles a few harmless commands inline. Anything else hits `goto bail`. The commit reports a 1–4% gain in PRIM-heavy games. 292f116821 2018-02 “Execute_Prim: Add a smaller "inner interpreter" to avoid going back to the runloop during long sequences of PRIM commands.” · 4130bcd416 2018-03 “inner interpreter: support skipping regular nops” • Also seen in yyjson (yyjson-020): e6a8caae2b 2020-10-08 Non-ASCII text is read by one loop per sequence length; the comment says this "is more friendly to branch prediction". • ba1de898e9 2020-11-15 After the 3-byte loop an ASCII test returns to the ASCII scanner early, and the comment refers to common data sets where sequences of equal length follow each other.
 
 ### ppsspp-098 — Specialize generated code for common constant values
@@ -655,8 +639,8 @@ Lens: compiler-build · Source: PPSSPP · Also: libuv
 Principle: Division is many times slower than multiplication. Compute a reciprocal once and multiply by it, or restructure an expression so the divisor is a compile-time constant (often a power of two), which the compiler lowers to a shift.
 Why it is faster: —
 Applies elsewhere: perspective divide in a software renderer (`inv = 1/w`, then `x*inv, y*inv`), normalizing a vector, and choosing a `bytesPerPixel` branch outside so `len / 4` becomes `len >> 2`.
-Watch out: —
-Seen in PPSSPP: `SoftwareTransformCommon` replaced four divisions by `tl.w`/`br.w` with two reciprocals and four multiplies. In `TextureCache`, `clutMaxBytes_ / (fmt == 32BIT ? sizeof(u32) : sizeof(u16))` became `fmt == 32BIT ? clutMaxBytes_ / sizeof(u32) : clutMaxBytes_ / sizeof(u16)`, so each branch divides by a constant. b782165b6a 2015-05 “Avoid some division.” · ea33f50a8a 2015-07 “Minor optimization: Help stupid compilers avoid a division (and a multiplication).” • Also seen in libuv (libuv-049): 44ecaa7c98 2013-11-29 Windows `uv_hrtime` moved to floating-point scaling to fix an overflow with large performance-counter frequencies. • 6ced8c2cc7 2014-09-09 `hrtime_interval_ = 1.0 / perf_frequency.QuadPart` is computed once, and every call returns `counter * hrtime_interval_ * scale`. The same commit made the loop clock use `QueryPerformanceCounter` too.
+Watch out: With a constant divisor use unsigned types, because signed ones need a sign fix-up.
+Seen in PPSSPP: `SoftwareTransformCommon` replaced four divisions by `tl.w`/`br.w` with two reciprocals and four multiplies. In `TextureCache`, `clutMaxBytes_ / (fmt == 32BIT ? sizeof(u32) : sizeof(u16))` became `fmt == 32BIT ? clutMaxBytes_ / sizeof(u32) : clutMaxBytes_ / sizeof(u16)`, so each branch divides by a constant. b782165b6a 2015-05 “Avoid some division.” · ea33f50a8a 2015-07 “Minor optimization: Help stupid compilers avoid a division (and a multiplication).” • Also seen in libuv (libuv-049): 44ecaa7c98 2013-11-29 Windows `uv_hrtime` moved to floating-point scaling to fix an overflow with large performance-counter frequencies. • 6ced8c2cc7 2014-09-09 `hrtime_interval_ = 1.0 / perf_frequency.QuadPart` is computed once, and every call returns `counter * hrtime_interval_ * scale`. The same commit made the loop clock use `QueryPerformanceCounter` too. • Also seen in PPSSPP (ppsspp-154): The DXT5 alpha lerp `alpha1 + (alpha2-alpha1) * (n / 7.0f)` became `(alpha1*w1 + alpha2*w2) >> 8`, where `w = (k<<8)/7`. That made the whole DXT5 decode about 8% faster. `time_now_d()` now multiplies by `(1.0 / 1000000.0)` instead of dividing, and callers read it once per frame. Bone-matrix index math switched to `u32` for `num / 12`. f65edc20a3 2018-09 “TexCache: Optimize DXT5 alpha lerp.” · e97baa503a 2020-10 “Avoid a division in time_now_d(). Minor optimizations.” · 536d881626 2020-09 “Very minor optimization (divisions by constants are faster unsigned)”
 
 ### ppsspp-103 — SIMD for bulk sample and pixel format conversion
 Lens: simd · Source: PPSSPP
@@ -673,14 +657,6 @@ Why it is faster: —
 Applies elsewhere: checking whether a buffer is all zero, whether a string has non-ASCII bytes, or whether an image has any transparent pixel before choosing JPEG or PNG.
 Watch out: A final check after the loop must cover the blocks since the last test.
 Seen in PPSSPP: `CheckAlphaRGBA8888SSE2` shifts alpha into place with `_mm_srli_epi32(…, 24)` and ORs `_mm_cmpeq_epi32(a, zero)` and `a & (a < 0xFF)` into cursors. After each row it calls `CombineSSEBits` and returns `CHECKALPHA_ANY` early. NEON versions followed. c75010931c 2015-05 “Use SSE in CheckAlpha scanning.” · 65e71f57c7 2017-11 “TexCache: Add NEON alpha checks for Vulkan.” • Also seen in simdutf (simdutf-026): 82f457ff 2026-11-17 UTF-8 validation tests its sticky error every 1 KiB on non-ASCII blocks, in a branch marked unlikely. • 38c7b808 2026-11-23 Conversions do the same once per kilobyte; the message puts the cost of a check per block at 9-15%. On an M4, ASCII with an early error went from 46.4 to 4.3 microseconds and Latin-1 text from 480 to 58.5. • 1e9b375a 2026-08-19 One kernel checks every eighth block. • 9a1f59ec 2026-12-19 Adds an early exit to UTF-32 validation. • a13267e9 2026-12-18 RISC-V ASCII validation checks every 4 KiB. • f6f456ca 2026-12-19 UTF-32 validation with error reporting screens four vectors per branch, but tests the first vector alone so that an immediate error stays cheap.
-
-### ppsspp-105 — Hash index beside an ordered list
-Lens: algorithms · Source: PPSSPP · Also: NATS
-Principle: If you need both a meaningful order (for enumeration) and fast lookup by key, keep the vector for order and add a hash map for lookup. A linear scan becomes O(1). Where ordering is never needed, swap a tree map or set for its unordered version.
-Why it is faster: —
-Applies elsewhere: a filesystem directory cache with entries in on-disk order plus a name→entry map, or an LRU built from a list plus a hash map.
-Watch out: —
-Seen in PPSSPP: `ISOFileSystem::TreeEntry` gained `std::unordered_map<std::string, TreeEntry *> fastChildren` next to the PSP-ordered `children` vector. `GetFromPath` now calls `fastChildren.find` instead of looping. `replacementNameLookup` and the MIPSAnalyst `hashMap` moved from `std::map`/`std::set` to unordered containers with a custom `std::hash<HashMapFunc>`, which cut savestate time. 3f36b476ad 2015-09 “Add an unordered_map to TreeEntry for faster lookup” · 3fe1a08cf5 2016-09 “Use unordered lookups for better speed.” • Also seen in NATS (nats-009): b74c2eb2c4 2020-07-08 Dedupe window: `ddmap` for lookup, `ddarr` in arrival order with head index `ddindex`; compact when `cap > 3*(len-ddindex)`, one timer for the next expiry (`minFire = 50ms`). • b7cf49949e 2021-03-03 Redelivery queue `rdq []uint64` plus `rdqi map`; "For large redeliver queues linear search was not good". • b7fa8cf1ec 2024-11-28 Tried a subject tree plus expiry-ordered intrusive list for dedupe "for consistent lookup times"; reverted in 89c33fa66b 2024-12-03. • 975fdff16b 2026-08-17 `respEntries{list, idx}` builds a key→position map above `rrIndexThreshold = 16` and removes by swap-with-last: draining 40,000 responses on one reply subject went from 103.2 ms to 3.35 ms.
 
 ### ppsspp-106 — Open-addressing hash map with a separate state array
 Lens: memory-layout · Source: PPSSPP · Also: Netty, Aeron
@@ -985,14 +961,6 @@ Why it is faster: —
 Applies elsewhere: fill a `glMapBuffer` or framebuffer region sequentially; avoid read-modify-write on MMIO or PCIe-mapped memory in drivers.
 Watch out: —
 Seen in PPSSPP: The DXT3/DXT5 decoder used to write the colours first and then patch the alpha into the same destination. A `DXTDecoder` class now decodes colours and alpha into `colors_[4]`/`alpha_[8]` first, and `WriteColorsDXT3/5` emits the final pixel in one store. The commit says this is "significantly faster on Vulkan" and when decoding directly into uncached memory. A later commit has the CPU texture scaler, which reads back its own output, write into an aligned buffer in cached RAM and copy it to the mapped memory afterwards. 8ae2b1e6fb 2018-09 “TexCache: Optimize DXT3/DXT5 decode to single pass.” · ac909d2192 2020-03 “Vulkan: Ensure scaling happens in cached RAM.”
-
-### ppsspp-154 — Turn divisions into multiplies and shifts
-Lens: algorithms · Source: PPSSPP
-Principle: Division is one of the slowest scalar operations. For a known divisor, multiply by its precomputed reciprocal. For small integer weights, use fixed-point weights that are pre-divided, then shift. When dividing by a constant, use unsigned types: the compiler's multiply-shift sequence for unsigned is shorter because it needs no sign fix-up.
-Why it is faster: —
-Applies elsewhere: audio gain and lerp in fixed point on microcontrollers; `x * (1.0/1e6)` in time conversions; hashing into buckets with unsigned modulo.
-Watch out: —
-Seen in PPSSPP: The DXT5 alpha lerp `alpha1 + (alpha2-alpha1) * (n / 7.0f)` became `(alpha1*w1 + alpha2*w2) >> 8`, where `w = (k<<8)/7`. That made the whole DXT5 decode about 8% faster. `time_now_d()` now multiplies by `(1.0 / 1000000.0)` instead of dividing, and callers read it once per frame. Bone-matrix index math switched to `u32` for `num / 12`. f65edc20a3 2018-09 “TexCache: Optimize DXT5 alpha lerp.” · e97baa503a 2020-10 “Avoid a division in time_now_d(). Minor optimizations.” · 536d881626 2020-09 “Very minor optimization (divisions by constants are faster unsigned)”
 
 ### ppsspp-155 — Convert data into the SIMD layout once, outside the hot loop
 Lens: simd · Source: PPSSPP

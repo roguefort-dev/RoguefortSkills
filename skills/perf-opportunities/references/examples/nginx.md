@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (28 cards)
+# Before/after examples for nginx cards (32 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -104,6 +104,52 @@ else {
 }
 
 /* in curl_multi_remove_handle(): no free */
+```
+
+## nginx-007 — Audit "startup only" code for quadratic algorithms: sort once, merge-sort lists
+
+### Generic form
+Before:
+```text
+function load(entries):
+    out = []
+    for e in entries: insert_after_equals(out, e)        // shifts everything behind it
+    return out
+```
+After:
+```text
+function load(entries):
+    out = []
+    for e in entries: out.append(e)
+    return stable_sort(out)                  // stable: equal entries keep their given order
+// 26-33x for 16,384 entries, 3.4x for 512, 1.4-1.5x for 16
+// also 3.3-5.1x for 512 entries that arrive in order
+```
+
+## nginx-008 — Compile prefix-matching rules into a search tree at configuration time
+
+### Generic form
+Before:
+```text
+function route(rules, path):                 // the longest prefix that fits
+    best = -1
+    for i in 0..len(rules):
+        if starts_with(path, rules[i]) and (best < 0 or len(rules[i]) > len(rules[best])): best = i
+    return best
+```
+After:
+```text
+function route(sorted, parent, path):        // sorted once; parent: the longest other rule that is its prefix
+    lo, hi = 0, len(sorted)
+    while lo < hi:                           // the last rule that is not after the path
+        m = (lo + hi) / 2
+        if sorted[m] <= path: lo = m + 1
+        else: hi = m
+    i = lo - 1
+    while i >= 0 and not starts_with(path, sorted[i]): i = parent[i]
+    return i
+// 30-32x for 872 prefixes; a tree with a node per path letter reached 82-86x
+// only 1.0-1.6x for 10 prefixes
 ```
 
 ## nginx-009 — Longest-prefix match: radix tree, or a direct-index first level plus short range lists
@@ -685,4 +731,51 @@ function crc32(SMALL, BIG, data, big_is_cold):
     return c xor 0xFFFFFFFF
 // 1.17x on 16 bytes with both tables evicted
 // from 64 bytes up it only tied or lost, and with warm tables ran at 0.53x
+```
+
+## nginx-100 — Use integer fixed-point instead of floating point in hot shared state
+
+### Generic form
+Before:
+```text
+function admitted(gaps_ms, rate, burst):     // rate in requests per second
+    excess = 0.0
+    n = 0
+    for gap in gaps_ms:
+        e = max(excess - rate * gap / 1000.0 + 1.0, 0.0)
+        if e <= burst:
+            excess = e
+            n += 1
+    return n
+```
+After:
+```text
+function admitted(gaps_ms, rate, burst):     // rate and burst are integers: thousandths of a request
+    excess = 0
+    n = 0
+    for gap in gaps_ms:
+        e = max(excess - floor(rate * gap / 1000) + 1000, 0)    // rate * gap must not overflow
+        if e <= burst:
+            excess = e
+            n += 1
+    return n
+// 1.9-3.3x in 64-bit integers
+// the fraction dropped by each division can change a decision that is exactly at the limit
+```
+
+## nginx-101 — Use a fast keyed hash, not a CSPRNG, for non-secret unique IDs
+
+### Generic form
+Before:
+```text
+function next_id(gen):
+    return random_bytes_secure(8)            // a cipher block, or a call to the system
+```
+After:
+```text
+function next_id(gen):
+    gen.counter += 1
+    return keyed_hash(gen.key, gen.counter)  // key: drawn once from the secure source
+// 10.9x, or 39x with wide vectors, against one cipher block per id
+// a secure generator that spends each block on 8 ids is 7.8-8.2x: enough where ids must stay secret
 ```

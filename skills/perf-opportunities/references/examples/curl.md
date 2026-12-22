@@ -5,6 +5,22 @@ awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
 
 ## curl-001 — Size hash tables to the population they will actually hold
 
+### Generic form
+Before:
+```text
+function make_table(expected):
+    return array(16, null)                   // one size for every use
+```
+After:
+```text
+function make_table(expected):               // expected: number of entries this use will hold
+    buckets = 16
+    while buckets < expected: buckets = buckets * 2
+    return array(buckets, null)
+// 55-68x for lookups with 1 entry per bucket in place of 64, 8x in place of 4
+// eight times more buckets than entries: 1.2x faster lookups in the cache, for eight times the memory
+```
+
 ### curl 7632c0d25a 2022-08-27 · `lib/multi.c` · `Curl_multi_handle`
 Signal: a hash table created with the same small fixed bucket count in every context, including containers that are expected to hold many more entries than the bucket count
 Source: https://github.com/curl/curl/commit/7632c0d25a (curl)
@@ -184,6 +200,26 @@ size_t Curl_str_key_compare(void *k1, size_t key1_len,
 ```
 
 ## curl-010 — Scan once, search with `memchr`, and anchor matches where they must be
+
+### Generic form
+Before:
+```text
+function find(s, wanted):
+    i = 0
+    while i < len(s) and s[i] != wanted: i += 1
+    return i
+```
+After:
+```text
+function find(s, wanted):
+    if len(s) < 16:                          // a call costs more than a short loop
+        i = 0
+        while i < len(s) and s[i] != wanted: i += 1
+        return i
+    return library_find_byte(s, wanted)      // vectorised; len(s) when the byte is absent
+// the library call: 19-25x from 1,024 bytes on, 7.8x at 64, 1.7x at 16
+// 0.5-0.6x at 4 bytes and 0.9-1.2x at 8, hence the loop for short strings
+```
 
 ### curl 64fa3b8d64 2016-02-04 · `lib/vtls/nss.c` · `dup_nickname`
 Signal: a search for the last occurrence of a character (reverse scan from the string end) when the code only needs to know whether the character occurs anywhere
@@ -637,6 +673,33 @@ After:
 ```
 
 ## curl-017 — Lean hash layouts: singly linked chains, then open addressing
+
+### Generic form
+Before:
+```text
+function find(buckets, key):                 // each node lives in its own allocation
+    node = buckets[hash(key) & (len(buckets) - 1)]
+    while node != null:
+        if node.key == key: return node.value
+        node = node.next
+    return null
+```
+After:
+```text
+function insert(keys, values, key, value):   // two flat arrays, a power of two, at most half full
+    i = hash(key) & (len(keys) - 1)
+    while keys[i] != -1 and keys[i] != key: i = (i + 1) & (len(keys) - 1)      // -1 marks a free slot
+    keys[i] = key
+    values[i] = value
+function find(keys, values, key):
+    i = hash(key) & (len(keys) - 1)
+    while keys[i] != -1:
+        if keys[i] == key: return values[i]
+        i = (i + 1) & (len(keys) - 1)
+    return null
+// 2.8x at 1,048,576 integer keys, 1.1-1.6x at 4,096, 0.8-1.1x at 64; all lookups hit
+// removal needs a marker or a shift back of the entries that follow
+```
 
 ### curl 069f9d066e 2025-02-16 · `lib/hash.c` · `Curl_hash_pick`
 Signal: a chained hash table whose buckets are full doubly linked list headers and whose entries embed doubly linked list nodes, although chains are only ever walked forward
@@ -3770,6 +3833,24 @@ else {
 
 ## curl-092 — Prefer integer and shift arithmetic over floating point and division
 
+### Generic form
+Before:
+```text
+function average(samples):
+    e = 0.0
+    for x in samples: e = e * 0.875 + x * 0.125       // floating point, 1/8 weight
+    return floor(e)
+```
+After:
+```text
+function average(samples):                   // samples below 2^28 with 32-bit integers
+    e = 0                                    // holds eight times the average
+    for x in samples: e = e - (e >> 3) + x
+    return e >> 3
+// 2.0x for the moving average, 6.6-8.2x for taking 3/4 of a value with a multiply and a shift
+// a rate (bytes * 1000000 / microseconds) lost to doubles with wide vectors: 0.6x, 1.3x without them
+```
+
 ### curl caf7854a3c 2004-05-05 · `lib/progress.c` · `Curl_pgrsUpdate`
 Signal: a periodic rate computation that converts a millisecond interval to floating point and divides a byte count by it on every update, even when the values fit comfortably in integer arithmetic
 Source: https://github.com/curl/curl/commit/caf7854a3c (curl)
@@ -3888,6 +3969,49 @@ size_t Curl_str_key_compare(void *k1, size_t key1_len,
 
 ## curl-097 — Parse a format once into segments, and stop as soon as the sink is full
 
+### Generic form
+Before:
+```text
+function format(f, args, room):              // f is a list of characters, "%" marks one number
+    out = []
+    full = false
+    k = 0
+    for c in f:
+        piece = [c]
+        if c == "%":
+            piece = digits(args[k])
+            k += 1
+        for d in piece:                      // the sink is asked for every character
+            if len(out) < room: out.append(d)
+            else: full = true
+    return [out, not full]
+```
+After:
+```text
+function format(f, args, room):
+    segments = []                            // literal text before each "%"
+    start = 0
+    for i in 0..len(f):
+        if f[i] == "%":
+            segments.append([start, i])
+            start = i + 1
+    segments.append([start, len(f)])
+    out = []
+    for k in 0..len(segments):
+        a, b = segments[k]
+        left = room - len(out)
+        out.extend(f[a..min(b, a + left)])   // one block copy
+        if b - a > left: return [out, false]
+        if k + 1 < len(segments):
+            d = digits(args[k])
+            left = room - len(out)
+            out.extend(d[0..min(len(d), left)])
+            if len(d) > left: return [out, false]
+    return [out, true]
+// 2.1-2.2x when the sink fills after 20 bytes of 110, 1.05-1.08x when all of it fits
+// 0.95x when the format is almost all numbers and has no literal text
+```
+
 ### curl 1d7ce36791 2004-05-12 · `lib/mprintf.c` · `dprintf_formatf`
 Signal: a formatting routine that emits output one character at a time through a callback and, when the callback reports the sink is full, merely stops counting but keeps formatting and calling it for the rest of the input
 Source: https://github.com/curl/curl/commit/1d7ce36791 (curl)
@@ -3923,6 +4047,30 @@ if (*f != '%') {
 ```
 
 ## curl-098 — Reset by count, and clear only bytes that will be read
+
+### Generic form
+Before:
+```text
+function reuse(slots, values):
+    for i in 0..len(slots): slots[i] = 0     // empty the container by rewriting it
+    for i in 0..len(values): slots[i] = values[i]
+    s = 0
+    for i in 0..len(values): s += slots[i]
+    return s
+```
+After:
+```text
+function reuse(slots, values):
+    count = 0                                // slots at and after count are never read
+    for v in values:
+        slots[count] = v
+        count += 1
+    s = 0
+    for i in 0..count: s += slots[i]
+    return s
+// 7.3-8.3x with 8 of 1,024 slots used, 1.6-2.1x with 4 of 64, 1.4x with all in use
+// old contents stay in memory: wipe the slots when they held secrets
+```
 
 ### curl 8bd7197a8f 2007-05-26 · `lib/select.c` · `Curl_select`
 Signal: a zero-initializing allocation for an array whose used entries are all assigned afterwards, followed by a fill loop that keeps scanning all candidates after the known number of entries has been filled

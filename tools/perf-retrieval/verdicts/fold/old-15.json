@@ -1,0 +1,89 @@
+[
+ {
+  "dup": "dolphin-082",
+  "canonical": "ppsspp-009",
+  "why": "Both key the cache by a hash of the source content.",
+  "note": "Invalidate only overlapping entries with a bounded range query on an ordered index."
+ },
+ {
+  "dup": "kafka-095",
+  "canonical": "haproxy-132",
+  "why": "Both replace a shared or secure generator by a fast one per thread."
+ },
+ {
+  "dup": "nats-093",
+  "canonical": "haproxy-132",
+  "why": "Both use a fast generator where no attacker must guess the value.",
+  "note": "Draw the widest native output per call, so that one call yields more bits."
+ },
+ {
+  "dup": "ppsspp-154",
+  "canonical": "ppsspp-101",
+  "why": "Both replace divisions by reciprocal multiplies, shifts and constant divisors.",
+  "note": "With a constant divisor use unsigned types, because signed ones need a sign fix-up."
+ },
+ {
+  "dup": "ppsspp-105",
+  "canonical": "redis-003",
+  "why": "Both replace a linear scan by a hash index.",
+  "note": "Keep the vector for the order and add the hash map beside it."
+ },
+ {
+  "dup": "mesen2-093",
+  "canonical": "duckstation-068",
+  "why": "Both move a mode test out of the inner loop.",
+  "note": "For ARGB pixels, px >= 0xFF000000 tests full opacity without extracting the alpha byte."
+ },
+ {
+  "dup": "snes9x-034",
+  "canonical": "duckstation-068",
+  "why": "Both choose the loop once per batch instead of testing inside it."
+ },
+ {
+  "dup": "pcsx2-191",
+  "canonical": "rocksdb-117",
+  "why": "Both reuse the result of one lookup instead of searching twice.",
+  "note": "Reserve the final size of a vector before filling it."
+ },
+ {
+  "dup": "ppsspp-011",
+  "canonical": "rocksdb-121",
+  "why": "Both pick the fastest hash that is good enough.",
+  "note": "If only changes must be detected, a plain vectorised sum may be enough."
+ },
+ {
+  "dup": "pcsx2-218",
+  "canonical": "rocksdb-121",
+  "why": "Both replace a hand-written hash by a modern vectorised one.",
+  "note": "Pass a constant length in each branch so that the length dispatch disappears."
+ },
+ {
+  "dup": "ppsspp-025",
+  "canonical": "haproxy-094",
+  "why": "Both call the dominant target directly, not through the dispatcher."
+ },
+ {
+  "dup": "postgresql-128",
+  "canonical": "haproxy-090",
+  "why": "Both use CPU instructions for bit counts and checksums, with a fallback.",
+  "note": "Detect support once at startup; for tiny inputs the indirect call can cost more than the work."
+ },
+ {
+  "dup": "mgba-126",
+  "canonical": "mgba-177",
+  "why": "Both put the cheap condition before the expensive load.",
+  "note": "Compute an expression that several tests share only once."
+ },
+ {
+  "dup": "postgresql-170",
+  "canonical": "mgba-177",
+  "why": "Both run the cheap test first in a chain of conditions.",
+  "note": "It only helps when the cheap test also rejects often."
+ },
+ {
+  "dup": "dolphin-289",
+  "canonical": "sqlite-104",
+  "why": "Both drop a check that the caller has already made.",
+  "note": "Let the failing caller jump straight to the handler."
+ }
+]

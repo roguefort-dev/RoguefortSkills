@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (234)
+# PCSX2 — technique cards (232)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -1138,14 +1138,6 @@ Applies elsewhere: cache `stat` results in build tools. Cache USB descriptors af
 Watch out: —
 Seen in PCSX2: `IOCtlSrc` (cdvdGigaherz) replaced its scattered `*Cached` flags with `RefreshDiscInfo`/`ReadDVDInfo`/`ReadCDInfo`, which read media type, sector count and layer break once per disc. Later, the `IOCTL_DVD_START_SESSION`/`END_SESSION` pair around the physical-descriptor read was removed as unnecessary. 1f60e3101 2016-10 “cdvdgigaherz: Reduce disc info ioctl calls” · 5c158b4df 2018-01 “cdvdgigaherz:windows: Avoid unneeded DVD ioctls”
 
-### pcsx2-191 — Look up once and use the iterator; reserve before filling
-Lens: algorithms · Source: PCSX2
-Principle: A `find` followed by `at` hashes and probes twice, so keep the iterator from `find`. When you know the final size of a vector, reserve it before pushing, which avoids repeated reallocation and copying.
-Why it is faster: —
-Applies elsewhere: `map.get` instead of `has` followed by `get` in JS. `HashMap::entry` in Rust. `ArrayList(capacity)` in Java.
-Watch out: —
-Seen in PCSX2: Accelerator lookups in `AppMain.cpp`, `FrameForGS.cpp` and `GlobalCommands.cpp` replaced `find(k) != end()` followed by `at(k)` with one `find` and `iter->second`. `GSLocalMemory::GetPage2TileMap` calls `p2t[page].reserve(m.size())` before filling. ba7b0612d 2014-07 “Use the iterator to get the value from maps to avoid two look ups.” · f8e89b694 2017-05 “GSdx GSLocalMemory: Reserve space required in the std::vector before adding elements to it.”
-
 ### pcsx2-193 — Use a byte shuffle as a 16-entry lookup table
 Lens: simd · Source: PCSX2 · Also: DuckStation, Highway
 Principle: When the table is small (16 entries or fewer) and the indices are 4 bits wide, keep the table in vector registers and use a byte shuffle (`pshufb`/`vpshufb`) as the lookup. One instruction does 16 or 32 lookups at once, where a gather or scalar loop needs a memory access per element.
@@ -1337,14 +1329,6 @@ Why it is faster: —
 Applies elsewhere: constant pools in JIT compilers, PC-relative literal pools on ARM, small lookup tables in embedded code kept in internal SRAM.
 Watch out: —
 Seen in PCSX2: In `iR5900-32.cpp`, `recConstBuf` was `_aligned_malloc`ed in `recAlloc`. It became `alignas(16) static u32 recConstBuf[RECCONSTBUF_SIZE]`. f3b17cf02 2021-06 “iR5900: Move recConstBuf memory near recompiler memory”
-
-### pcsx2-218 — Use a modern hash with a compile-time length
-Lens: algorithms · Source: PCSX2
-Principle: A hand-rolled hash that processes one 32-bit word per step is slow, and its distribution is unknown. A vectorised hash such as XXH3 is faster and better. Calling it with a constant length in each branch lets the inlined code drop its length dispatch.
-Why it is faster: —
-Applies elsewhere: hash-map keys over fixed-size structs, content-addressed caches, deduplicating fixed-size blocks.
-Watch out: —
-Seen in PCSX2: `GSTextureCache::PaletteKeyHash` was a 16-step unrolled add/xor loop per 16 entries. It became `XXH3_64bits(key.clut, 4 * key.pal)`, then `key.pal == 16 ? XXH3_64bits(clut, 64) : XXH3_64bits(clut, 1024)`. 42066ecab 2022-01 “GS: use xxHash to hash palettes.” · 8db0b5282 2022-01 “GS: optimize xxHash usage in palette hashing.”
 
 ### pcsx2-219 — Hash the compact source and cache the expensive result
 Lens: laziness · Source: PCSX2

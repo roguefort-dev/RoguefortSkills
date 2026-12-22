@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (28 cards)
+# Before/after examples for postgresql cards (35 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -21,6 +21,26 @@ function append(queue, item):
     else: queue.head = item
     queue.tail = item
 # sorted insert: check the tail first; start from that stream's last node
+```
+
+## postgresql-004 — Make recursive rewrites visit each node once
+
+### Generic form
+Before:
+```text
+function simplify(node):
+    if node.left == null: return node.value
+    if simplify(node.left) == 0: return 0
+    return simplify(node.left) * node.factor        // the subtree again: doubles per level
+```
+After:
+```text
+function simplify(node):
+    if node.left == null: return node.value
+    v = simplify(node.left)
+    if v == 0: return 0
+    return v * node.factor
+// 1.15x for a chain of 2, 7x for 6, about 700x for 14: twice the work per level
 ```
 
 ## postgresql-006 — Prefer contiguous arrays and direct indexing over linked structures and searches
@@ -75,6 +95,36 @@ SORT_TEMPLATE(array, count, ElementType, (a.key > b.key) - (a.key < b.key))
 # typed swaps, median-of-3 pivot, explicit small stack, small ranges finished directly
 ```
 
+## postgresql-016 — End and narrow ordered scans using page-level proofs
+
+### Generic form
+Before:
+```text
+function range_sum(pages, low, high):        // pages in key order; items: [key, value]
+    s = 0
+    for p in pages:
+        for (k, v) in p:
+            if k > high: return s
+            if k >= low: s += v
+    return s
+```
+After:
+```text
+function range_sum(pages, low, high):
+    s = 0
+    for p in pages:
+        if p[len(p) - 1][0] < low: continue
+        if p[0][0] > high: return s
+        if p[0][0] >= low and p[len(p) - 1][0] <= high:
+            for (k, v) in p: s += v          // proven for the whole page: no test per item
+        else:
+            for (k, v) in p:
+                if k >= low and k <= high: s += v
+    return s
+// 3.4-5.0x for a range over many pages
+// no gain (0.97-1.0x) for a range that covers half a page
+```
+
 ## postgresql-017 — Seek instead of scan: skip scan and skip-ahead intersection
 
 ### Generic form
@@ -90,6 +140,35 @@ for x in the sparse input a:
     while b[j + step - 1] < x: j += step; step *= 2     // bounds checked
     j = lower_bound(b[j .. j+step], x)
     if b[j] == x: emit x
+```
+
+## postgresql-018 — Rule work out with small lossy summaries
+
+### Generic form
+Before:
+```text
+function find(runs, key):
+    for run in runs:
+        i = binary_search(run, key)
+        if i >= 0: return run[i]
+    return null
+```
+After:
+```text
+function build_filter(runs, bits):           // bits: a power of two, about 10 per key; one filter for all runs
+    filter = 0                               // stored as an array of words
+    for run in runs:
+        for key in run: filter |= (1 << (hash1(key) & (bits - 1))) | (1 << (hash2(key) & (bits - 1)))
+    return filter
+function find(runs, filter, bits, key):
+    if ((filter >> (hash1(key) & (bits - 1))) & 1) == 0: return null     // certainly absent
+    if ((filter >> (hash2(key) & (bits - 1))) & 1) == 0: return null
+    for run in runs:
+        i = binary_search(run, key)
+        if i >= 0: return run[i]
+    return null
+// 20-22x when no key is present (8 runs of 25,000), 1.1x when 90% are present
+// lowest and highest value per 1,024 rows: 47-66x on clustered rows, 0.93x on random ones
 ```
 
 ## postgresql-019 — Store large sorted ID sets compactly with deltas and adaptive nodes
@@ -556,6 +635,24 @@ function find_wide(data, n, key):    // compiled for WIDE
   ... wide vector loop ...
 ```
 
+## postgresql-132 — Compute in the machine's native width and representation
+
+### Generic form
+Before:
+```text
+function sort_rows(rows):                    // [a, b, c]: 32, 16 and 16 bits
+    return sort_with(rows, compare_fields)   // up to three comparisons per step
+```
+After:
+```text
+function sort_rows(rows):
+    keys = [(q[0] << 32) | (q[1] << 16) | q[2] for q in rows]
+    keys = sort_integers(keys)
+    return [[k >> 32, (k >> 16) & 0xffff, k & 0xffff] for k in keys]
+// 2.7-2.9x for 50,000 rows of three fields
+// 8-byte strings turned into big-endian integers once: 5.6-5.8x against comparing bytes by a call
+```
+
 ## postgresql-133 — Avoid hardware division and checked arithmetic in hot loops
 
 ### Generic form
@@ -574,6 +671,28 @@ function f(xs, d):                   // test d once, outside the loop
     if d == 60: return [x mod 60 for x in xs]
     return [x mod d for x in xs]     // rare divisors keep the division
 // unsigned 32-bit: 2.8-14x for 1000, 8-34x for 1024; no gain for a divisor not listed
+```
+
+## postgresql-136 — Initialize only what is read, and make size checks fold at compile time
+
+### Generic form
+Before:
+```text
+function call(f, a, b):
+    s = {left: 0, right: 0, buffer: array(1024, 0)}   // clears a kilobyte per call
+    s.left = a
+    s.right = b
+    return f(s)
+```
+After:
+```text
+function call(f, a, b):
+    s = uninitialised_state()                // on the stack, not cleared
+    s.left = a
+    s.right = b                              // f writes the buffer before it reads it
+    return f(s)
+// 6.2-16.5x for 1 KB of state when the work itself is tiny
+// a field that is read without being set is now a real bug: check builds with a memory checker
 ```
 
 ## postgresql-138 — Shape thin wrappers so they compile to tail (sibling) calls
@@ -670,4 +789,49 @@ function f(ctx, xs, out):
         else: out[i] = 0
 // 2.6x in a baseline x86-64 build, 10x with AVX-512, because the loop now vectorises
 // in the same way, computing base + i * size beat a table of pointers 1.4-2x
+```
+
+## postgresql-171 — Walk memory forward and sequentially so hardware prefetchers help
+
+### Generic form
+Before:
+```text
+function total(grid, rows, cols):            // stored row after row
+    s = 0
+    for c in 0..cols:
+        for y in 0..rows: s += grid[y * cols + c]     // a new cache line on every step
+    return s
+```
+After:
+```text
+function total(grid, rows, cols):
+    s = 0
+    for y in 0..rows:
+        for c in 0..cols: s += grid[y * cols + c]     // neighbours in memory
+    return s
+// 57-68x for 64 MB in rows of 4 KB
+// only turning a backward loop forward: 1.0-1.13x; sorting 50,000 scattered reads first: 0.9x
+```
+
+## postgresql-173 — Keep hot working buffers and hot paths small enough to stay in cache
+
+### Generic form
+Before:
+```text
+function send(data):
+    whole = array(len(data), 0)
+    for i in 0..len(data): whole[i] = encode(data[i])
+    return checksum(0, whole)                // the start has left the cache by now
+```
+After:
+```text
+function send(data):
+    piece = array(16384, 0)                  // fits the first cache level
+    c = 0
+    for at in 0..len(data) step 16384:
+        n = min(16384, len(data) - at)
+        for i in 0..n: piece[i] = encode(data[at + i])
+        c = checksum(c, piece[0..n])
+    return c
+// 1.16-1.19x for 4 MB with two very fast passes; the buffer also shrinks from 4 MB to 16 KB
 ```

@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (57 cards)
+# Before/after examples for zstd cards (62 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -167,6 +167,33 @@ if matches(hit, p):
   better = longTable[hashLong(p + 1)]  # one cheap look ahead
   return longer(hit, better)
 return NONE
+```
+
+## zstd-013 — Estimate once, then partition proportionally
+
+### Generic form
+Before:
+```text
+function split(items, limit):                // ends of the groups; cost() looks at the whole list
+    ends = []
+    first = 0
+    for i in 1..len(items):
+        if cost(items[first..i + 1]) > limit:
+            ends.append(i)
+            first = i
+    return ends
+```
+After:
+```text
+function split(items, limit):
+    ends = []
+    if len(items) == 0: return ends
+    each = cost(items) / len(items)          // estimated once for the whole unit
+    n = max(1, floor(limit / each))
+    for i in n..len(items) step n: ends.append(i)
+    return ends
+// 315-350x for 2,000 symbols in groups of about 2,000 bits
+// a group can exceed the limit where items are unlike: only for a soft target
 ```
 
 ## zstd-015 — Hash chains in a window-sized ring, inserted lazily
@@ -994,6 +1021,40 @@ if target == affected and compiler == affected:
 # everything else keeps the highest level
 ```
 
+## zstd-105 — Keep several loop iterations in flight: hash ahead, probe two positions, pipeline the stages
+
+### Generic form
+Before:
+```text
+function count_repeats(d, table):            // table: large; hash, load, compare, then the next one
+    n, i = 0, 0
+    while i < len(d):
+        if table[hash(d[i])] == d[i]:
+            n += 1
+            i += 4
+        else: i += 1
+    return n
+```
+After:
+```text
+function count_repeats(d, table):            // table: one slot more than hash() can return
+    n, i = 0, 0
+    if len(d) == 0: return 0
+    found = table[hash(d[0])]
+    while i < len(d):
+        ahead = if i + 1 < len(d) then table[hash(d[i + 1])] else 0   // under way before the test
+        if found == d[i]:
+            n += 1
+            i += 4
+            if i < len(d): found = table[hash(d[i])]
+        else:
+            i += 1
+            found = ahead
+    return n
+// 8.0-8.5x with a table of 16 MB and hardly any hit
+// frequent hits waste the load made ahead; a table in the first cache level has nothing to hide
+```
+
 ## zstd-106 — Decode ahead into a small ring and prefetch each item's far memory before executing it
 
 ### Generic form
@@ -1171,6 +1232,75 @@ repeat n - 1 times:
 for node from root down: depth[node] = depth[parent[node]] + 1
 if any depth > LIMIT: cap it, then lengthen the
     cheapest codes until the Kraft sum fits
+```
+
+## zstd-123 — Build decode tables with fixed-length, branch-free fills
+
+### Generic form
+Before:
+```text
+function fill(counts, size):
+    table = array(size, 0)
+    at = 0
+    for s in 0..len(counts):
+        for i in 0..counts[s]:               // an inner loop of unpredictable length
+            table[at] = s
+            at += 1
+    return table
+```
+After:
+```text
+function fill(counts, size):
+    table = array(size + 8, 0)               // room for the last store to overrun
+    at = 0
+    for s in 0..len(counts):
+        for k in 0..counts[s] step 8:
+            for i in 0..8: table[at + k + i] = s     // one store of eight entries
+        at += counts[s]                      // the next symbol overwrites the excess
+    return table[0..size]
+// 1.19-1.28x for 2,048 entries of 2 bytes, for short and for long counts
+```
+
+## zstd-124 — Parse table headers with bit tricks and bulk operations, not bit-by-bit loops
+
+### Generic form
+Before:
+```text
+function skipped(bits):                      // 2-bit flags: 3 means "three more, and another flag"
+    n = 0
+    while (bits & 3) == 3:
+        n += 3
+        bits = bits >>> 2
+    return n + (bits & 3)
+```
+After:
+```text
+function skipped(bits):                      // bits: 32, unsigned
+    k = trailing_zeros(~bits | 0x80000000) >> 1       // whole flags of value 3, counted at once
+    return 3 * k + ((bits >>> (2 * k)) & 3)
+// 3.1x for 0 to 11 repeats, 21x where the compiler can vectorise it
+// 0.65x when there never is a repeat, unless vectorised (4.1x)
+```
+
+## zstd-125 — Pick between a small single-symbol and a large multi-symbol decode table with a calibrated cost model
+
+### Generic form
+Before:
+```text
+function decode(block, code):                // always one symbol per lookup
+    t = build_single(code)
+    return decode_single(block, t)
+```
+After:
+```text
+function decode(block, code):
+    // costs measured beforehand, per table built and per symbol decoded
+    single = BUILD_1 + block.count * STEP_1
+    double = BUILD_2 + block.count * STEP_2 * (1 - code.share_of_pairs / 2)
+    if double < single: return decode_double(block, build_double(code))
+    return decode_single(block, build_single(code))
+// two symbols per lookup, table included: 1.7x for 60,000 symbols of about 2 bits
+// 0.43x for 500 symbols, 0.95-0.97x for 60,000 symbols of 7 bits: that is why the choice must be made
 ```
 
 ## zstd-128 — Create more jobs than threads, with a size cap tied to how far each job looks back

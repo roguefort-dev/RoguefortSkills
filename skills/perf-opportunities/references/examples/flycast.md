@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (18 cards)
+# Before/after examples for flycast cards (21 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -22,6 +22,24 @@ for s in steps:
     s.fn(state, s)
 // drop the steps when the source words are overwritten
 // a block that runs only once or twice, or words that decode with a few shifts, gain nothing
+```
+
+## flycast-023 — Direct-mapped address-to-handler table
+
+### Generic form
+Before:
+```text
+function handler_at(map, address):
+    h = map.get(address >> 1)                // hashing for every jump
+    if h == null: return compile_stub
+    return h
+```
+After:
+```text
+function handler_at(table, address):         // one slot per 2-byte instruction, filled with the stub
+    return table[(address >> 1) & (len(table) - 1)]
+// 10-12x against a hash map with 20,000 entries; two table levels, which save memory: 6.6-7.3x
+// the flat table costs a pointer per possible address
 ```
 
 ## flycast-027 — Rasterize in blocks with trivial accept and reject
@@ -95,6 +113,31 @@ for y in 0..H: for x in 0..W:
 sample(u, v):
     return blend(quad[y][x], fraction(u), fraction(v))          // one load
 // 8 times the memory of a 16-bit texture: random access into a large one can lose the gain
+```
+
+## flycast-032 — Cull primitives that can't contribute before rasterizing them
+
+### Generic form
+Before:
+```text
+function draw(triangles):
+    n = 0
+    for t in triangles:
+        s = setup(t)                         // slopes and bounds, also for those that show nothing
+        if s.area > 0: n += fill(s)
+    return n
+```
+After:
+```text
+function draw(triangles):
+    n = 0
+    for t in triangles:
+        area = (t[2] - t[0]) * (t[5] - t[1]) - (t[4] - t[0]) * (t[3] - t[1])
+        if area <= 0: continue               // faces away, or has no surface
+        n += fill(setup(t))
+    return n
+// 2.0x when half of the triangles are culled
+// no gain or loss (0.98-1.0x) when none are
 ```
 
 ## flycast-034 — Compare and range-check floats as integers
@@ -206,6 +249,31 @@ for x0 in steps of BLOCK over 0..width:
         for x in x0 .. min(x0 + BLOCK, width):
             out[y][x] = f(in[y-1][x], in[y][x], in[y+1][x])
 // neighbouring rows of the block stay cached
+```
+
+## flycast-083 — Detect changes by content hash, not write counters
+
+### Generic form
+Before:
+```text
+function refresh(cached, bytes, write_count):
+    if cached.write_count != write_count:    // written: decode again, even if nothing changed
+        cached.picture = decode(bytes)
+        cached.write_count = write_count
+    return cached.picture
+```
+After:
+```text
+function refresh(cached, bytes, write_count):
+    if cached.write_count != write_count:
+        h = hash(bytes)
+        if h != cached.hash:
+            cached.picture = decode(bytes)
+            cached.hash = h
+        cached.write_count = write_count
+    return cached.picture
+// 1.7-1.85x when the same bytes are written again, with a cheap decoder; a dearer one gains more
+// 0.63x when the content really changes each time
 ```
 
 ## flycast-084 — Watch address ranges cheaply and act only when dirty

@@ -47,6 +47,34 @@ if (rxx_mag > threshold) {
 
 ## liquiddsp-002 — Use a minimal circular delay line when only one lagged sample is needed
 
+### Generic form
+Before:
+```text
+function comb(x, lag):                       // y[i] = x[i] + x[i - lag]
+    window = array(lag, 0)
+    out = []
+    for v in x:
+        out.append(v + window[0])
+        for i in 0..lag - 1: window[i] = window[i + 1]        // shifts everything
+        window[lag - 1] = v
+    return out
+```
+After:
+```text
+function comb(x, lag):
+    ring = array(lag, 0)
+    at = 0
+    out = []
+    for v in x:
+        out.append(v + ring[at])             // the oldest value, then its place is reused
+        ring[at] = v
+        at += 1
+        if at == lag: at = 0
+    return out
+// 8x for a lag of 16, 47x for 1,024, against a window that is shifted
+// a circular window with a general read pointer is just as fast: this one only saves memory there
+```
+
 ### liquid-dsp b44638628 2008-12-16 · `src/filter/src/firhilb.c` · `FIRHILB(_decim_execute)`
 Signal: code that pushes each sample into a sliding-window buffer and then reads back the whole window just to take one element at a fixed offset.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/b44638628 (MIT)
@@ -77,6 +105,27 @@ _f->wi_index = (_f->wi_index+1) % (_f->m + 1);
 ```
 
 ## liquiddsp-004 — Compute the nearest point on a regular grid directly instead of searching
+
+### Generic form
+Before:
+```text
+function nearest(angle, points):             // points[i] = i * 2 * pi / len(points)
+    best, bd = 0, infinity
+    for i in 0..len(points):
+        d = abs(angle - points[i])
+        d = min(d, 2 * pi - d)
+        if d < bd: best, bd = i, d
+    return best
+```
+After:
+```text
+function nearest(angle, points):             // 0 <= angle < 2 * pi
+    n = len(points)
+    i = floor(angle * n / (2 * pi) + 0.5)
+    return if i == n then 0 else i           // wraps round to the first point
+// 1.9-3.0x for 8 points, 15-24x for 64
+// an angle exactly half way between two points may go to the other neighbour
+```
 
 ### liquid-dsp 732050ed7 2009-12-16 · `src/modem/src/modem_demodulate.c` · `modem_demodulate_apsk`
 Signal: a loop that tests every point of a regularly spaced constellation or grid to find the nearest one to an input value.
@@ -190,6 +239,36 @@ liquid_kbd_window(2*q->num_channels,10.0f,q->w);
 ```
 
 ## liquiddsp-006 — Compute DCT and MDCT variants through an FFT instead of the defining sum
+
+### Generic form
+Before:
+```text
+function dct(x):                             // y[k] = sum of x[i] * cos(pi * k * (2 * i + 1) / (2 * n))
+    n = len(x)
+    out = []
+    for k in 0..n:
+        s = 0
+        for i in 0..n: s += x[i] * cos(pi * k * (2 * i + 1) / (2 * n))
+        out.append(s)
+    return out
+```
+After:
+```text
+function dct(x):                             // len(x): even, a size that fft() handles well
+    n = len(x)
+    v = array(n, 0)
+    for i in 0..n / 2:                       // even places forward, odd places backward
+        v[i] = x[2 * i]
+        v[n - 1 - i] = x[2 * i + 1]
+    f = fft(v)                               // [real, imaginary] per bin, same length
+    out = []
+    for k in 0..n:
+        a = pi * k / (2 * n)                 // take both factors from a table
+        out.append(f[k][0] * cos(a) + f[k][1] * sin(a))
+    return out
+// against the direct sum with its cosines from a table: 1.8-1.9x for 8 points
+// 11-12x for 64 points, 133-141x for 1,024
+```
 
 ### liquid-dsp 932aca29c 2010-04-23 · `src/fft/src/mdct.c` · `mdct`
 Signal: a transform evaluated straight from its definition as a nested loop over output and input indices with a cosine of the product of the indices in the inner loop, where the transform is a known variant of a smaller standard transform.
@@ -364,6 +443,40 @@ return s_hat;
 
 ## liquiddsp-009 — Minimize expensive 1-D objectives with parabolic interpolation and early exit
 
+### Generic form
+Before:
+```text
+function minimum(f, a, b):                   // golden section: about 1.5 digits per 7 evaluations
+    g = 0.6180339887498949
+    c, d = b - g * (b - a), a + g * (b - a)
+    fc, fd = f(c), f(d)
+    while b - a > 0.000001:
+        if fc < fd:
+            b, d, fd = d, c, fc
+            c = b - g * (b - a)
+            fc = f(c)
+        else:
+            a, c, fc = c, d, fd
+            d = a + g * (b - a)
+            fd = f(d)
+    return a
+```
+After:
+```text
+function minimum(f, x, h):                   // start point and first step
+    for i in 0..50:
+        l, m, u = f(x - h), f(x), f(x + h)
+        bend = l - 2 * m + u
+        s = if l < u then -h else h
+        if bend > 0: s = min(1, max(-1, h * 0.5 * (l - u) / bend))    // vertex of the parabola
+        x += s
+        if abs(s) < 0.000001: break
+        h = min(0.5, max(0.001, abs(s)))
+    return x
+// 5.4-5.5x for an expensive smooth function with one minimum
+// not for noisy functions or several minima; keep a limit on the number of rounds
+```
+
 ### liquid-dsp 4de6005c4 2011-08-17 · `src/filter/src/rkaiser.c` · `design_rkaiser_filter_quadratic`
 Signal: a fixed-iteration search loop that evaluates an expensive objective at two new midpoints per iteration to narrow a bracket around a minimum, with no convergence-based early exit.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/4de6005c4 (MIT)
@@ -406,6 +519,30 @@ for (p=0; p<pmax; p++) {
 ```
 
 ## liquiddsp-010 — Skip operations on coefficients known to be zero or one
+
+### Generic form
+Before:
+```text
+function mul(rows, x):                       // rows of zeros and ones
+    out = []
+    for q in rows:
+        s = 0
+        for i in 0..len(x): s += q[i] * x[i]
+        out.append(s)
+    return out
+```
+After:
+```text
+function mul(ones, x):                       // ones[k]: where row k has a 1, listed once
+    out = []
+    for q in ones:
+        s = 0
+        for i in q: s += x[i]                // neither the zeros nor any multiplication
+        out.append(s)
+    return out
+// 29-30x for 64 by 256 with one place in 16 set
+// a filter whose every other tap is zero, walked in steps of two: 2.1-2.4x
+```
 
 ### liquid-dsp b204880a5 2012-06-29 · `src/matrix/src/smatrixb.c` · `smatrixb_vmulf`
 Signal: a sparse multiply loop that multiplies each gathered input by a stored value that, by the matrix type, can only be 1.
@@ -612,6 +749,32 @@ if (num_factors_2 > 0) {
 ```
 
 ## liquiddsp-013 — Solve linear systems by elimination instead of explicit inversion
+
+### Generic form
+Before:
+```text
+function solve(a, b):
+    return mul_matrix_vector(inverse(a), b)  // the inverse solves for n right-hand sides
+```
+After:
+```text
+function solve(a, b):                        // a and b are overwritten
+    n = len(b)
+    for c in 0..n:
+        p = row_of_largest(a, c)             // row at or below c with the largest |a[row][c]|
+        a[c], a[p] = a[p], a[c]
+        b[c], b[p] = b[p], b[c]
+        for i in c + 1..n:
+            f = a[i][c] / a[c][c]
+            for j in c..n: a[i][j] -= f * a[c][j]
+            b[i] -= f * b[c]
+    for i in n - 1 down to 0:
+        for j in i + 1..n: b[i] -= a[i][j] * b[j]
+        b[i] = b[i] / a[i][i]
+    return b
+// 1.6x for 4 unknowns, 2.4x for 32
+// for many right-hand sides keep the elimination factors, still not the inverse
+```
 
 ### liquid-dsp 0af616de1 2012-07-10 · `src/matrix/src/matrix.linsolve.c` · `MATRIX(_linsolve)`
 Signal: code that solves a linear system by computing a full matrix inverse and then multiplying it by the right-hand-side vector.
@@ -1339,6 +1502,41 @@ return x;
 
 ## liquiddsp-028 — Precompute transform twiddle factors into a table at plan time
 
+### Generic form
+Before:
+```text
+function dft(x):
+    n = len(x)
+    out = []
+    for k in 0..n:
+        re, im = 0, 0
+        for i in 0..n:
+            a = -2 * pi * (k * i) / n
+            re += x[i] * cos(a)              // the same n values, computed n times each
+            im += x[i] * sin(a)
+        out.append([re, im])
+    return out
+```
+After:
+```text
+function make_plan(n):                       // once per size
+    return [[cos(-2 * pi * i / n), sin(-2 * pi * i / n)] for i in list_to(n)]
+function dft(x, turn):
+    n = len(x)
+    out = []
+    for k in 0..n:
+        re, im, p = 0, 0, 0                  // p is always (k * i) mod n
+        for i in 0..n:
+            re += x[i] * turn[p][0]
+            im += x[i] * turn[p][1]
+            p += k
+            if p >= n: p -= n
+        out.append([re, im])
+    return out
+// 16-23x for 16 points, 14-19x for 128
+// a direct transform suits small sizes only
+```
+
 ### liquid-dsp 66af7a986 2012-03-01 · `src/fft/src/fft_dft.c` · `FFT(_execute_dft)`
 Signal: a nested loop that calls sin/cos or a complex exponential with an argument proportional to the product of the two loop indices divided by a fixed length.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/66af7a986 (MIT)
@@ -1579,6 +1777,36 @@ for (i=0; i<_msg_len; i++) {
 
 ## liquiddsp-035 — Correlate binary sequences as packed bits with XOR and popcount
 
+### Generic form
+Before:
+```text
+function best_lag(signs, pattern):           // entries are 0 or 1
+    best = [-1, 0]
+    for lag in 0..=len(signs) - len(pattern):
+        c = 0
+        for i in 0..len(pattern):
+            if signs[lag + i] == pattern[i]: c += 1
+        if c > best[0]: best = [c, lag]
+    return best
+```
+After:
+```text
+function best_lag(signs, pattern):           // pattern length n = 64: one 64-bit word
+    p = 0
+    w = 0
+    for i in 0..64:
+        p |= pattern[i] << i
+        w |= signs[i] << i
+    best = [-1, 0]
+    for lag in 0..=len(signs) - 64:
+        c = 64 - popcount(w ^ p)
+        if c > best[0]: best = [c, lag]
+        if lag + 64 < len(signs): w = (w >> 1) | (signs[lag + 64] << 63)
+    return best
+// 3.0x for 64 symbols and 2.6x for 1,024 (12x and 3.5x with wide vectors)
+// 8-27x against correlating the unsliced samples in floating point, which detects better in noise
+```
+
 ### liquid-dsp aa3daa55b 2009-03-25 · `src/framing/src/bsync.c` · `BSYNC(_correlate)`
 Signal: a correlation loop that multiplies received samples by a +/-1 reference sequence in floating point, where a sign-only comparison would suffice.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/aa3daa55b (MIT)
@@ -1751,6 +1979,24 @@ After:
 ```
 
 ## liquiddsp-038 — Build unit phasors with sin and cos instead of a complex exponential
+
+### Generic form
+Before:
+```text
+function phasors(angles):
+    out = []
+    for a in angles: out.append(complex_exp(0.0, a))  // also evaluates exp of the real part
+    return out
+```
+After:
+```text
+function phasors(angles):
+    out = []
+    for a in angles: out.append([cos(a), sin(a)])     // or one combined call
+    return out
+// 1.25-1.32x for 2,048 random angles
+// a tie where the compiler already drops the exp of a zero real part
+```
 
 ### liquid-dsp 1481ad346 2009-09-15 · `src/nco/src/nco.c` · `nco_mix_up`
 Signal: a call to a complex exponential function whose argument is the imaginary unit times a real angle.
@@ -1976,6 +2222,29 @@ _demod->phase_error = cimagf(_x*conjf(x_hat));
 
 ## liquiddsp-043 — Compute soft decisions with min-distance differences instead of transcendental functions
 
+### Generic form
+Before:
+```text
+function soft_bit(x, points, bit):           // points[i] carries the bits of i
+    s = [0.0, 0.0]
+    for i in 0..len(points):
+        d = (x - points[i]) * (x - points[i])
+        s[(i >> bit) & 1] += exp(0 - 2 * d)
+    return log(s[1]) - log(s[0])
+```
+After:
+```text
+function soft_bit(x, points, bit):           // max-log approximation
+    near = [infinity, infinity]              // smallest squared distance for bit 0 and bit 1
+    for i in 0..len(points):
+        d = (x - points[i]) * (x - points[i])
+        b = (i >> bit) & 1
+        near[b] = min(near[b], d)
+    return 2 * (near[0] - near[1])
+// 2.4-2.5x for 16 points in the plane with 4 bits each
+// the four 8-bit soft values together were off by 0.8 on average and 6 at most
+```
+
 ### liquid-dsp 42f165c97 2011-07-22 · `src/modem/src/modem_demodulate_soft.c` · `modem_demodulate_soft_bpsk`
 Signal: a per-sample soft-output computation that calls tanh, exp or log on a received value to produce a confidence that is then quantized to a small integer.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/42f165c97 (MIT)
@@ -2011,6 +2280,37 @@ void modem_demodulate_soft_bpsk(modem _demod, float complex _x,
 ```
 
 ## liquiddsp-044 — Write fixed small-size cases as straight-line code with inline constants
+
+### Generic form
+Before:
+```text
+function filter(x, b, a):                    // any order
+    v = array(len(b), 0.0)
+    out = []
+    for s in x:
+        for i in len(b) - 1 down to 1: v[i] = v[i - 1]
+        t = s
+        for i in 1..len(b): t = t - a[i] * v[i]
+        v[0] = t
+        y = 0.0
+        for i in 0..len(b): y += b[i] * v[i]
+        out.append(y)
+    return out
+```
+After:
+```text
+function filter(x, b, a):                    // second order only
+    v1 = 0.0
+    v2 = 0.0
+    out = []
+    for s in x:
+        t = s - a[1] * v1 - a[2] * v2
+        out.append(b[0] * t + b[1] * v1 + b[2] * v2)
+        v2 = v1
+        v1 = t
+    return out
+// 2.7-3.0x per sample
+```
 
 ### liquid-dsp 6d1638322 2010-02-16 · `src/filter/src/iirfiltsos.c` · `IIRFILTSOS(_execute)`
 Signal: a cascade of biquad sections each executed through a generic variable-order filter routine with loops over coefficient arrays of length three.
@@ -2318,6 +2618,26 @@ free(s);
 
 ## liquiddsp-050 — Hoist repeated expensive subexpressions into a local
 
+### Generic form
+Before:
+```text
+function squash(xs):
+    out = []
+    for x in xs: out.append((f(x) - 1) / (f(x) + 1) * f(x))      // f is an expensive call
+    return out
+```
+After:
+```text
+function squash(xs):
+    out = []
+    for x in xs:
+        e = f(x)
+        out.append((e - 1) / (e + 1) * e)
+    return out
+// 2.4x for three uses of an exponential reached through a pointer
+// a tie (1.00x) when the compiler knows the function is pure: it merges the calls itself
+```
+
 ### liquid-dsp fbb8763c9 2013-05-08 · `src/filter/src/group_delay.c` · `iir_group_delay`
 Signal: a loop body where the same transcendental call with identical arguments appears in two or more expressions.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/fbb8763c9 (MIT)
@@ -2343,6 +2663,30 @@ for (i=0; i<nc; i++) {
 ```
 
 ## liquiddsp-051 — Swap buffer pointers instead of copying arrays between iterations
+
+### Generic form
+Before:
+```text
+function relax(start, rounds):
+    prev = copy_of(start)
+    cur = copy_of(start)
+    for k in 0..rounds:
+        for i in 1..len(prev) - 1: cur[i] = (prev[i - 1] + prev[i] + prev[i + 1]) / 3
+        for i in 0..len(prev): prev[i] = cur[i]
+    return prev
+```
+After:
+```text
+function relax(start, rounds):
+    prev = copy_of(start)
+    cur = copy_of(start)
+    for k in 0..rounds:
+        for i in 1..len(prev) - 1: cur[i] = (prev[i - 1] + prev[i] + prev[i + 1]) / 3
+        prev, cur = cur, prev                // exchange the references
+    return prev
+// 1.5-1.7x for 65,536 cells, 1.2-1.5x for 64
+// every cell must be written each round, or be equal in both buffers like the two ends here
+```
 
 ### liquid-dsp 225d884ca 2026-10-04 · `src/matrix/src/matrix.cgsolve.proto.c` · `matrix_cgsolve`
 Signal: a loop that ends each iteration by copying whole "new" arrays into "old" arrays that are then overwritten next iteration.

@@ -1,4 +1,4 @@
-# Snes9x — technique cards (121)
+# Snes9x — technique cards (120)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -201,14 +201,6 @@ Why it is faster: —
 Applies elsewhere: RGB565 or RGBA5551 blending on embedded displays, adding packed 8-bit counters in a 64-bit word, software rasterizers on CPUs without SIMD.
 Watch out: —
 Seen in Snes9x: `COLOR_SUB` used three masked compares, one per channel. `COLOR_ADD` is now done on red and blue together plus green separately, with a carry mask: `int rgbsaturate = (((g & (0x20 << GREEN_SHIFT_BITS)) | rbcarry) >> 5) * 0x1f;`. Subtraction uses the same trick with borrow guards. A later commit turned these into `static fn()` members of `struct COLOR_ADD`/`COLOR_SUB` so they can be passed as template policies. 9721f78d 2019-03 “Select brightness function in tile renderer.” · 3aecd16e 2019-03 “Unmacro DRAW_PIXEL Normal1x1.” • Also seen in Snes9x (snes9x-130): `COLOR_ADD::fn`: `int rb = (C1 & (RED_MASK|BLUE_MASK)) + (C2 & ...); int rbcarry = rb & ((0x20 << RED_SHIFT_BITS) | 0x20); ... int rgbsaturate = (((g & (0x20 << GREEN_SHIFT_BITS)) | rbcarry) >> 5) * 0x1f;`. `COLOR_SUB::fn` pre-sets the guard bits and ANDs with the borrow mask. Before this, the 1.52 code went through the 64 K `GFX.X2` table for addition and had per-channel `if (mC1 > mC2)` for subtraction. current code: gfx.h (COLOR_ADD, COLOR_SUB) 9721f78d
-
-### snes9x-034 — Pick the specialized routine once, outside the hot loop
-Lens: branching-fast-paths · Source: Snes9x
-Principle: If a slower general case is needed only under some condition, keep the fast routine as the default and switch to the slower one when the condition holds, choosing once per batch (per frame or per scanline). The inner loop then never tests the condition and carries no code for the rare case.
-Why it is faster: —
-Applies elsewhere: picking a premultiplied or straight-alpha blit routine once per draw call, a codec choosing its SIMD kernel once at startup, a query engine choosing a null-aware or null-free operator at plan time.
-Watch out: —
-Seen in Snes9x: Brightness-capped color addition is needed only when the screen is not at full brightness. In `S9xSelectTileRenderers`, when `IPPU.MaxBrightness != 0xf`, the renderer index is remapped to new `Add_Brightness_` variants. Otherwise the plain SWAR add runs with no brightness check per pixel. 9721f78d 2019-03 “Select brightness function in tile renderer.”
 
 ### snes9x-038 — A rolled loop can beat a manual unroll
 Lens: compiler-build · Source: Snes9x · Also: SoundTouch, x264
@@ -607,7 +599,7 @@ Lens: branching-fast-paths · Source: Snes9x
 Principle: If a few rarely-changing mode flags alter what many handlers do, build one specialized handler table per mode combination and switch a single table pointer when a flag changes. Each handler then runs straight-line code with no per-call test of the mode.
 Why it is faster: —
 Applies elsewhere: a parser that swaps its token-handler table when it enters a string or comment state; a codec with separate inner loops for 8- and 16-bit samples, picked once per stream.
-Watch out: —
+Watch out: Measured: 0.70-0.92x for handlers of one operation, with rare and with frequent mode changes.
 Seen in Snes9x: The 65c816 has emulation mode plus 8/16-bit accumulator (M) and index (X) widths. `cpuops.cpp` defines five 256-entry tables (`S9xOpcodesE1`, `M1X1`, `M1X0`, `M0X1`, `M0X0`), and `S9xFixCycles()` in `cpuexec.h` repoints `ICPU.S9xOpcodes` and `ICPU.S9xOpLengths` only when P changes. Handlers like `Op69M1` just call `ADC(Immediate8(READ))`, with no width check at run time. current code: cpuops.cpp, cpuexec.h (S9xFixCycles), globals.cpp (S9xOpLengths*)
 
 ### snes9x-101 — Pair every fast handler with a general fallback

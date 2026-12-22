@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (14 cards)
+# Before/after examples for nats cards (18 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -68,6 +68,55 @@ function walk(key, pats, path, out):   // key: node of a trie over the keys; pat
 // 100k keys: 50x with 10 patterns, 2x with 1000, slower (0.6x) with 50k patterns
 ```
 
+## nats-008 — Use a radix tree for pattern queries over many similar keys
+
+### Generic form
+Before:
+```text
+function count_prefix(map, prefix):
+    n = 0
+    for k in map.keys():                     // every key, whatever the prefix
+        if starts_with(k, prefix): n += 1
+    return n
+```
+After:
+```text
+function count_prefix(index, prefix):        // index: the keys in order (a radix tree, or any ordered map)
+    n = 0
+    it = index.seek(prefix)
+    while it.valid() and starts_with(it.key(), prefix):
+        n += 1
+        it.next()
+    return n
+// 22-24x when 1 key in 20 matches
+// a query that matches nearly every key gains nothing from the order
+```
+
+## nats-010 — Hash set for O(1) removal, plus a lazily built flat array for bulk reads
+
+### Generic form
+Before:
+```text
+function publish(group, message):            // group.members: a hash set
+    s = 0
+    for m in group.members: s += send(m, message)    // walks the sparse table
+    return s
+function leave(group, m): group.members.delete(m)
+```
+After:
+```text
+function publish(group, message):
+    if group.flat == null: group.flat = array_of(group.members)
+    s = 0
+    for m in group.flat: s += send(m, message)
+    return s
+function leave(group, m):
+    group.members.delete(m)
+    group.flat = null                        // built again by the next reader; joining does the same
+// 5.9-10.7x with 64 reads between two changes
+// 0.70x with one read per change
+```
+
 ## nats-011 — Represent sparse integer sets as balanced trees of bitmaps, and skip runs with word operations
 
 ### Generic form
@@ -90,6 +139,30 @@ function has(m, x):
 // 3.7x if half of the ids are present, 1.8x if 1 in 64; walks can skip whole zero or full words
 // 0.45x with about one id per window: 256 bytes each
 // without a need for order a hash set was 1.4-3.5x faster still
+```
+
+## nats-013 — Pick queue structures with O(1) ends and memory proportional to occupancy
+
+### Generic form
+Before:
+```text
+function relay(queue, items):                // queue: an array, oldest first
+    out = []
+    for x in items:
+        queue.append(x)
+        out.append(remove_first(queue))      // moves every other element down
+    return out
+```
+After:
+```text
+function relay(ring, head, count, items):    // ring: a power of two in size, larger than count
+    out = []
+    for x in items:
+        ring[(head + count) & (len(ring) - 1)] = x
+        out.append(ring[head & (len(ring) - 1)])
+        head += 1
+    return out
+// 41-47x with 4,096 items waiting, 3.4-3.5x with 4
 ```
 
 ## nats-014 — Pay for ordering only when the caller needs it, and sort with type-specialized code
@@ -302,6 +375,29 @@ function matching(patterns, key):
         if match(p.tokens, parts): out.append(p)
     return out
 // 19-20x with 64 patterns, 5-6x with one; half of the gain with one is the missing allocations
+```
+
+## nats-092 — Optimistic accounting: add first, check after, undo on the rare overflow
+
+### Generic form
+Before:
+```text
+function reserve(used, n, limit):            // used: an atomic counter
+    old = used.load()
+    repeat:
+        if old + n > limit: return false
+        ok, old = used.compare_exchange(old, old + n)
+        if ok: return true
+```
+After:
+```text
+function reserve(used, n, limit):
+    if used.fetch_add(n) + n > limit:        // rare: take it back
+        used.fetch_sub(n)
+        return false
+    return true
+// 1.21-1.25x for one thread; 1.0x for a counter that is not shared
+// 0.12x when the limit is always exceeded; another thread may be refused while the excess is counted
 ```
 
 ## nats-094 — Drop modulo and random draws from selection loops when they are not needed

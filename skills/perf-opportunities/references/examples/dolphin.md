@@ -1,7 +1,28 @@
-# Before/after examples for dolphin cards (57 cards)
+# Before/after examples for dolphin cards (66 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
+
+## dolphin-002 — Store the cache index in the source slot itself
+
+### Generic form
+Before:
+```text
+function find(map, memory, address):
+    i = map.get(address)                     // hash, probe, compare
+    return if i == null then -1 else i
+```
+After:
+```text
+function find(memory, address):              // 32-bit words; the word at the address was replaced
+    w = memory[address]
+    return if (w & 0x80000000) != 0 then w & 0x7fffffff else -1
+function register(memory, saved, address, i):
+    saved[i] = memory[address]               // needed to put the original back
+    memory[address] = 0x80000000 | i
+// 10.6-10.9x against a hash map, for 20,000 entries spread over 4 MB
+// real contents must never look like a tag, and other readers must see through it
+```
 
 ## dolphin-006 — Unpack bitfields into one byte per field
 
@@ -168,6 +189,29 @@ for each pixel pair (y0, u, y1, v):
     store saturating_pack_to_bytes(p0, p1)   // clamp is free
 ```
 
+## dolphin-029 — Fold constant offsets into the lookup table
+
+### Generic form
+Before:
+```text
+function luma(pixels, table):
+    out = []
+    for p in pixels:
+        out.append(table[p] - 16 * 1192 + 512)        // the same two constants every time
+    return out
+```
+After:
+```text
+function make_table(table):                  // once
+    return [v - 16 * 1192 + 512 for v in table]
+function luma(pixels, folded):
+    out = []
+    for p in pixels: out.append(folded[p])
+    return out
+// 1.23-1.39x for one lookup per output
+// 1.0-1.05x where three lookups are added up per output
+```
+
 ## dolphin-031 — Compute small conversions with shifts instead of tables
 
 ### Generic form
@@ -290,6 +334,30 @@ function pop(q):                     // not empty: head != tail
 // needs a known maximum depth; decide what a full ring does: refuse, wait or overwrite
 ```
 
+## dolphin-043 — Check rare conditions once per slice, not every step
+
+### Generic form
+Before:
+```text
+function run(m, steps):
+    for i in 0..steps:
+        if m.stop_requested: return i        // read again for every step
+        step(m)
+    return steps
+```
+After:
+```text
+function run(m, steps):
+    done = 0
+    while done < steps:
+        if m.stop_requested: return done     // up to 255 steps late
+        n = min(256, steps - done)
+        for i in 0..n: step(m)
+        done += n
+    return done
+// 2.0-6.6x for a step of one operation; the dearer the step, the smaller the gain
+```
+
 ## dolphin-044 — Compile out debug checks in release builds
 
 ### Generic form
@@ -306,6 +374,55 @@ function finish_picture(pic):
     if options.verify_checksums: verify_checksum(pic)
 function read_symbol():
     debug_assert(state_is_consistent())  # compiled out at default level
+```
+
+## dolphin-045 — Stop a scan at a sentinel instead of checking every slot
+
+### Generic form
+Before:
+```text
+function total(slots, key):                  // 64 slots, few in use
+    s = 0
+    for i in 0..64:
+        if slots[i].used: s += slots[i].value ^ key
+    return s
+```
+After:
+```text
+function total(slots, key):                  // used slots first, then one unused; 65 slots
+    s = 0
+    i = 0
+    while slots[i].used:
+        s += slots[i].value ^ key
+        i += 1
+    return s
+function remove(slots, i, count):            // move the last one into the gap
+    slots[i] = slots[count - 1]
+    slots[count - 1] = {used: false, value: 0}
+// 6.2-16.6x with 2 of 64 slots used
+// 0.22-0.94x with all used: a loop of known length vectorises, this one does not
+```
+
+## dolphin-047 — Test the common case first and let rare cases fall through
+
+### Generic form
+Before:
+```text
+function compare(a, b):
+    if a != a or b != b: return 1            // not a number: tested first, almost never true
+    if a < b: return 8
+    if a > b: return 4
+    return 2
+```
+After:
+```text
+function compare(a, b):
+    if a < b: return 8                       // each of these is false when a value is not a number
+    if a > b: return 4
+    if a == b: return 2
+    return 1
+// 1.0-1.33x when one outcome dominates, 0.94-1.2x for random values
+// no loss for input that is always not-a-number (1.0-1.2x)
 ```
 
 ## dolphin-048 — Replace a general math call with its special case
@@ -526,6 +643,22 @@ function f(entries, a, b):             // a, b: unsigned 32-bit
     return m.get(a << 32 | b)
 // 2-3.7x at 16 entries, 13x at 1000, 20x+ at 1M
 // gives up ordered iteration and range queries on the first field
+```
+
+## dolphin-158 — Narrow the slow path to exactly the inputs that need it
+
+### Generic form
+Before:
+```text
+function to_int(x): return exact_convert(x)  // slow, correct also for the extremes
+```
+After:
+```text
+function to_int(x):
+    if abs(x) < 2147483648: return truncate(x)        // the plain instruction is right here
+    return exact_convert(x)                  // very large values and not-a-number only
+// 1.9x when all values are in range
+// the test must be exact: compare once over the borders with the slow routine
 ```
 
 ## dolphin-162 — Table-driven byte shuffles for byte-swap and widening in one step
@@ -898,6 +1031,27 @@ v = first entry of m with end > x      // O(log n)
 return v if v.start <= x else none
 ```
 
+## dolphin-211 — Walk a hierarchy by path components instead of flattening it
+
+### Generic form
+Before:
+```text
+function find(nodes, path):                  // every node, whatever its depth
+    for n in nodes:
+        if full_path(n) == path: return n.id         // builds a string per node
+    return -1
+```
+After:
+```text
+function find(root, path):
+    n = root
+    for part in split(path, "/"):
+        n = n.children.get(part)             // one directory per path component
+        if n == null: return -1
+    return n.id
+// about 190x in a tree of 144 entries, when the full path is built for each node
+```
+
 ## dolphin-221 — Stay in integer arithmetic when the range allows it
 
 ### Generic form
@@ -994,6 +1148,26 @@ After:
 ```text
 for reference to (constant key, value) entry in map:   # no copy
     write(entry.key, entry.value)
+```
+
+## dolphin-248 — Replace division by a constant with multiply and shift
+
+### Generic form
+Before:
+```text
+function emit_divide(d):                     // a code generator; d is a constant of the compiled program
+    return [["divide", d]]
+```
+After:
+```text
+function emit_divide(d):                     // unsigned 32-bit
+    if d == 0: return [["divide", d]]        // keep the trap
+    if (d & (d - 1)) == 0: return [["shift_right", trailing_zeros(d)]]
+    k = bit_length(d)
+    m = ((1 << (32 + k)) + d - 1) / d        // rounded up: 33 bits
+    return [["multiply_shift", m, 32 + k]]   // x * m >> (32 + k), in 65-bit or carry-aware arithmetic
+// 6x per division by a constant, 18x with wide vectors, 32-bit; 4.5-7.4x for 64-bit
+// ahead-of-time compilers do this themselves: it is for generated code and for divisors known at setup
 ```
 
 ## dolphin-249 — Choose code paths by measured speed, not only by whether a feature exists
@@ -1326,6 +1500,33 @@ while remaining >= 64:
     process(input[pos .. pos + 64])     # in place, no copy
     pos += 64
 copy the tail into block; fill = tail length
+```
+
+## dolphin-323 — Classify by decoded fields, not by comparing names
+
+### Generic form
+Before:
+```text
+load_names = ["lwz", "lwzu", "lwzx", "lfs", "lfd", "psq_l"]
+function count_loads(ops, name_of):
+    n = 0
+    for op in ops:
+        for name in load_names:
+            if name_of[op] == name:          // a string compare per candidate
+                n += 1
+                break
+    return n
+```
+After:
+```text
+LOAD = 1
+function count_loads(ops, class_of):         // class_of[op] is a field of the decoded entry
+    n = 0
+    for op in ops:
+        if class_of[op] == LOAD: n += 1
+    return n
+// 13-14x for a class of six names
+// 1.6x at best without wide vectors when one compare against a name of another length decides it
 ```
 
 ## dolphin-324 — Drain a shared queue into a private buffer in batches

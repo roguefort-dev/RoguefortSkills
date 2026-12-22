@@ -1,7 +1,28 @@
-# Before/after examples for envoy cards (23 cards)
+# Before/after examples for envoy cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
+
+## envoy-004 — Give well-known keys fixed integer slots; keep a map only for the rest
+
+### Generic form
+Before:
+```text
+function read_all(map, names):
+    s = 0
+    for n in names: s += map.get(n)          // hashes the name every time
+    return s
+```
+After:
+```text
+slot_of = {host: 0, length: 1, type: 2}      // fixed at startup, before any table exists
+function read_all(slots, wanted):            // wanted holds slot numbers taken from slot_of once
+    s = 0
+    for k in wanted: s += slots[k]
+    return s
+// 39-41x for reads of 12 known names; 54x for creating a table, setting and reading 3 keys
+// still 9.6x when every new table clears 256 slots; other names stay in a map
+```
 
 ## envoy-005 — Recognize keys from a fixed vocabulary with a precompiled decision structure
 
@@ -106,6 +127,23 @@ function longest(t, s):                // t.node, t.edge, t.child: three flat ar
     return best
 // build once from the sorted keys; an insert would have to split nodes
 // 3-5x over a node per byte and about 200x smaller, with path-like keys
+```
+
+## envoy-016 — Answer point queries directly; don't materialize a collection to test or find one item
+
+### Generic form
+Before:
+```text
+function has(map, key):
+    for k in map.keys():                     // builds a list of all keys
+        if k == key: return true
+    return false
+```
+After:
+```text
+function has(map, key):
+    return map.has(key)                      // one probe
+// 26-32x for a map of 256 keys, 4x for 4 keys
 ```
 
 ## envoy-017 — Don't sort unless the consumer needs order; sort group keys, not every entry

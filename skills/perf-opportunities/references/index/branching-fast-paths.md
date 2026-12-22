@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (216 techniques)
+# Lens: branching-fast-paths (211 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -33,12 +33,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-158 | Narrow the slow path to exactly the inputs that need it | If an expensive fallback is needed only for a small, easily identified input class, test for that class with a couple of integer ops and send everything else down the fast path.
 - dolphin-205 | Test for rare inputs only when the result is rare | If an exceptional input always produces an exceptional output (NaN in gives NaN out), compute first and check the inputs only when the output is exceptional.
 - dolphin-267 | Replace per-field conditionals with bit arithmetic | "If bit i is set, add 1" over many flags is just a popcount of a mask.
-- dolphin-289 | Don't re-check on entry what the caller already checked | If every path into a routine has already tested a condition, a second test at the callee's entry is pure overhead.
 - dolphin-304 | Null object instead of null checks | If a pointer may be "nothing", install a do-nothing implementation instead of null.
 - duckstation-026 | Count up toward a deadline instead of updating two counters | Maintaining both "elapsed" and "remaining" counters doubles the stores on a very hot path.
 - duckstation-027 | Check rare conditions only where they can arise | A validity check on every iteration costs a compare and a branch each time.
 - duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. (also: speexdsp)
-- duckstation-068 | Hoist rarely true or invariant work out of the inner loop | If a check inside a per-sample or per-block loop is true only once, or depends on a mode that can't change mid-loop, move it outside. (also: PFFFT)
+- duckstation-068 | Hoist rarely true or invariant work out of the inner loop | If a check inside a per-sample or per-block loop is true only once, or depends on a mode that can't change mid-loop, move it outside. (also: PFFFT, Mesen2, Snes9x)
 - duckstation-069 | Merge duplicated branches into one data-dependent expression | If two branches run the same arithmetic with different constants, select the constant (which compiles to a cmov) and run the arithmetic once.
 - duckstation-094 | Fold branches whose outcome is decided by a constant | A conditional branch on a value that is fixed (for example, a hardwired zero register) always goes the same way.
 - duckstation-101 | Decode addresses with masks instead of a switch | When address regions are aligned powers of two, a lookup can be done with AND, compare and shift.
@@ -117,7 +116,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-048 | Occupancy map to skip empty positions | If every output position has to search a small list of objects for one that covers it, mark the covered positions in a byte array once per row.
 - mesen2-054 | Answer "anything pending?" with a single mask test | If a status check loops over sources or calls a general query with a wildcard argument, store the state as bitmasks and test `active & ~disabled` directly.
 - mesen2-084 | Move an optional effect from every producer into one post-pass | If every output path carries an "if effect enabled" branch inside its pixel loop, take the effect out into a single pass that runs after the main output and returns immediately when the effect is off.
-- mesen2-093 | Hoist loop-invariant mode checks out of pixel loops | A condition that cannot change during a loop, such as "brightness is at its default", should select between two copies of the loop instead of being tested per element.
 - mesen2-123 | Cache "is this hook overridden?" as a plain flag | A virtual hook that most subclasses leave empty still costs an indirect call on every invocation.
 - mesen2-135 | Count with bit arithmetic instead of if/else | When you count elements by category, extract each flag as a 0 or 1 value and add it.
 - mesen2-164 | Pre-filter conditional checks by category, and precompile the conditions | Keep one flag per operation type that says whether any rule could apply, and bail out right away when it is false.
@@ -136,9 +134,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-074 | Unroll to the natural group size; handle the ragged edges separately | When data comes in fixed-size groups, split the loop into an unaligned prefix, an aligned unrolled body and a suffix.
 - mgba-076 | Batch known no-op steps; fall back to fine stepping only near a deadline | A state machine that steps through idle sub-states wastes a dispatch on each one.
 - mgba-120 | Remove checks that a later stage repeats | Go through inner loops looking for tests that something downstream already performs, and delete them.
-- mgba-126 | Compute shared expressions once and test before fetching | Compute a common subexpression a single time.
 - mgba-140 | Make calls before computing values you need afterwards | Any value that is live across a function call has to sit in a callee-saved register or be spilled to the stack. (also: Abseil)
-- mgba-177 | Test the cheapest, most-often-false condition first | A `&&` chain stops at the first false term. (also: Aeron, Kafka, Mesen2, Snes9x)
+- mgba-177 | Test the cheapest, most-often-false condition first | A `&&` chain stops at the first false term. (also: Aeron, Kafka, Mesen2, Snes9x, PostgreSQL)
 - mgba-198 | Hoist invariant masks and unroll small fixed trip counts | Compute values that don't change inside the loop before it starts.
 - mgba-200 | Cancel a drain loop by swapping the queue head aside | To make an event-dispatch loop interruptible at almost no cost, move the head pointer of the ready list into a side slot.
 - mgba-231 | Load packed sub-word data a word at a time and unpack with constant shifts | Fetch a whole row of packed elements in one memory access and extract each element in a fully unrolled sequence with constant shift amounts. (also: zstd)
@@ -155,7 +152,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-252 | Inline a rare-case check as a branchless compare | Calling a helper only to test whether two inputs match a magic pair costs a call, argument setup and register saves on every execution.
 - pffft-006 | Give the "loop runs once" case its own code | Inner loops written for any count often run exactly once in one common configuration.
 - ppsspp-016 | Specialize the loop for the common configuration | A general loop that applies offset, mask and shift per element pays for flexibility it rarely uses.
-- ppsspp-025 | Call the hottest handler directly, bypassing generic dispatch | A generic dispatcher (decode the ID, look up a table, run common prologue logic) adds overhead to every call.
 - ppsspp-050 | Turn impossible-case checks on hot accessors into debug asserts | If an accessor is called constantly and its arguments are valid by construction, move the validation into a debug-only assert and inline the function. (also: Opus)
 - ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up. (also: liquid-dsp)
 - ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2)
@@ -183,7 +179,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-025 | Special-case the removal of exactly one element | When a block contains a single unwanted element, delete it with two copies: the part before it, and the part after it shifted down by one.
 - simdutf-030 | Patch rare corrections one by one, dense ones with a whole-block select | After computing a mask of elements to correct, choose by its popcount: for a few set bits, store each correction on its own; above a threshold, blend the replacement over the entire block.
 - snes9x-006 | Use non-short-circuit boolean operators on cheap conditions | `&&` and `||` require a conditional jump per operand. (also: zstd)
-- snes9x-034 | Pick the specialized routine once, outside the hot loop | If a slower general case is needed only under some condition, keep the fast routine as the default and switch to the slower one when the condition holds, choosing once per batch (per frame or per scanline).
 - snes9x-043 | Return early on writes that change nothing | If writing a control register sets off expensive recomputation (rescheduling timers, rebuilding derived state), compare the new value with the stored one and return when they match. (also: FFmpeg)
 - snes9x-059 | Give hot, narrow access paths their own accessor | If a generic read or write routine checks for special regions (I/O, overlays), every access pays for those checks even when the address can never land there.
 - snes9x-064 | Use count-leading-zeros instead of a shift loop to normalise | Normalising a fixed-point number (shifting left until the top bit is set and counting the shifts) is a data-dependent loop.

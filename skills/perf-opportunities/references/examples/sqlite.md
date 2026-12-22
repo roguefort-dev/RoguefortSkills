@@ -1,7 +1,33 @@
-# Before/after examples for sqlite cards (70 cards)
+# Before/after examples for sqlite cards (75 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
+
+## sqlite-002 — Choose the container by size, density and key type
+
+### Generic form
+Before:
+```text
+function count_members(members, queries):    // integers below 1,024
+    n = 0
+    for q in queries:
+        for m in members:
+            if m == q:
+                n += 1
+                break
+    return n
+```
+After:
+```text
+function count_members(members, queries):
+    bits = array(16, 0)                      // 1,024 bits, 128 bytes
+    for m in members: bits[m >> 6] |= 1 << (m & 63)
+    n = 0
+    for q in queries: n += (bits[q >> 6] >> (q & 63)) & 1
+    return n
+// 1.7-3.1x at 4 to 16 members, 6x at 64, 18-26x at 256
+// for keys without a small bound: the list won up to 64 members (hash set 0.1-0.35x, sorted array 0.4-1.4x)
+```
 
 ## sqlite-003 — Make key lookups cheap: compare a hash or identity before the key, and order by frequency
 
@@ -143,6 +169,34 @@ function replace(list, key, value):
     list[lower_bound(list, key)].value = value           // same size, same place
 // 10x with 32 records, 64-70x with 4,000
 // only when the new record has the same size and key; otherwise take the general path
+```
+
+## sqlite-012 — Shortcut trivial, degenerate and no-op inputs before the general algorithm
+
+### Generic form
+Before:
+```text
+function power(b, e):                        // e: a whole number, 0 or more
+    v = 1
+    while e > 0:
+        if (e & 1) == 1: v = v * b
+        b = b * b
+        e = e >> 1
+    return v
+```
+After:
+```text
+function power(b, e):
+    if e == 2: return b * b                  // by far the most frequent
+    if e < 2: return if e == 1 then b else 1
+    v = 1
+    while e > 0:
+        if (e & 1) == 1: v = v * b
+        b = b * b
+        e = e >> 1
+    return v
+// 1.5-2.3x for exponents from 0 to 2
+// 1.0-1.4x for exponents spread from 0 to 63: hardly a loss even there
 ```
 
 ## sqlite-013 — Prune tree walks that cannot find anything
@@ -1035,6 +1089,36 @@ inline write_block(b, coef, n)
         write_block_values(coef, n)    // not inlined; writes flag and values
 ```
 
+## sqlite-098 — Specialize general routines per case; unswitch loops
+
+### Generic form
+Before:
+```text
+function step(mode, acc, x, limit):          // called for every row
+    if mode == 0: return acc + x
+    if mode == 1: return max(acc, x)
+    return if x > limit then acc + x else acc
+function aggregate(values, mode, limit):
+    acc = 0
+    for x in values: acc = step(mode, acc, x, limit)
+    return acc
+```
+After:
+```text
+function aggregate(values, mode, limit):
+    acc = 0
+    if mode == 0:
+        for x in values: acc += x
+    else if mode == 1:
+        for x in values: acc = max(acc, x)
+    else:
+        for x in values:
+            if x > limit: acc += x
+    return acc
+// 1.5-1.6x when the test sat in a function called per row
+// 1.0x when the compiler sees test and loop together: it already splits the loop itself
+```
+
 ## sqlite-099 — Run a cheap test before an expensive comparison
 
 ### Generic form
@@ -1398,6 +1482,26 @@ if c2 < 0x80: p += 3; return v
 ... unrolled to the maximum length
 ```
 
+## sqlite-113 — Pick a type-specialized comparator once per search or sort
+
+### Generic form
+Before:
+```text
+function sort_values(values):                // each value is [type, content], type "int" or "real"
+    return sort(values, compare_any)         // looks at both types in every compare
+```
+After:
+```text
+function sort_values(values):
+    all_ints = true
+    for v in values:
+        if v[0] != "int": all_ints = false
+    if not all_ints: return sort(values, compare_any)
+    return sort(values, compare_ints)        // compares the contents only
+// 1.2x for 20,000 integers; 1.8-1.9x when the integers are also copied to a plain array for the sort
+// a tie (0.99-1.00x) when one value has another type and the general comparator is needed
+```
+
 ## sqlite-115 — Unroll small fixed-work loops, and process full blocks with a separate tail
 
 ### liquid-dsp 1763681da 2012-07-23 · `src/dotprod/src/sumsq.c` · `liquid_sumsqf`
@@ -1522,6 +1626,29 @@ if (shift == 1) {
     }
     switch (N & 3) { /* 3, 2, 1 leftover elements */ }
 }
+```
+
+## sqlite-116 — Turn recursion into loops, especially tail recursion on the common chain
+
+### Generic form
+Before:
+```text
+function count_matches(node, key):
+    if node == null: return 0
+    n = count_matches(node.next, key)        // a call per link of the chain
+    if node.key == key: n += 1
+    return n
+```
+After:
+```text
+function count_matches(node, key):
+    n = 0
+    while node != null:
+        if node.key == key: n += 1
+        node = node.next
+    return n
+// 2.5-3.2x for chains of 4, 1.6x for 1,000
+// no stack growth; a compiler already does this when the recursive call is the last action
 ```
 
 ## sqlite-117 — Pad buffers and tables so hot code can over-read and skip bounds checks

@@ -1,4 +1,4 @@
-# Lens: algorithms (699 techniques)
+# Lens: algorithms (693 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -54,7 +54,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-005 | Compute related statistics together and slide the window | If several window sums run over the same data, keep them in one loop.
 - dolphin-055 | Hash the key once and switch the ordered map to a hash map | If a lookup table never needs ordered iteration, a hash map answers in O(1) where a tree takes O(log n) multi-word comparisons.
 - dolphin-081 | Detect changes with a sampled, cheap hash | To decide whether a large buffer changed, you don't always need to hash every byte.
-- dolphin-082 | Skip regenerating output whose content hash is already cached | Before decoding or uploading something expensive, hash the source and check whether the cache already holds an entry with that hash at that key.
 - dolphin-116 | Put a bitset in front of an ordered-map range query | If most queries ask "is anything here?" and the answer is usually no, a dense bitset with one bit per fixed-size chunk answers in a single memory access.
 - dolphin-125 | Pack composite keys into one integer and use a hash map | A `std::map<std::pair<u32,u32>,V>` pays for tree pointer-chasing and two-field comparisons. (also: Aeron)
 - dolphin-167 | Use a fast non-cryptographic hash for content keys | To identify blobs for caching, use a hash designed for throughput, such as a 64-bit xxHash, rather than a homemade or cryptographic one. (also: ares, Flycast, PPSSPP)
@@ -430,12 +429,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-151 | Check a precondition that unlocks a single-pass path | Multi-pass algorithms often exist only to handle overlap or dependencies between items.
 - pcsx2-154 | Use value-range analysis to narrow the slow path | A slow exact path is often needed only when values can leave a safe range.
 - pcsx2-174 | End chains with a sentinel instead of storing their length | If lookups almost always hit, storing and checking a length on every probe is wasted work.
-- pcsx2-191 | Look up once and use the iterator; reserve before filling | A `find` followed by `at` hashes and probes twice, so keep the iterator from `find`.
 - pcsx2-198 | Pack several divisions into one vector divide | Division has long latency and low throughput.
 - pcsx2-199 | Compute addresses incrementally, not through cached offset tables | A cache of per-configuration lookup tables costs a hash lookup, pointer chasing and cache pollution on every use.
 - pcsx2-200 | Skip the zero taps in polyphase filters | Half-band and interpolation filters have coefficients that are zero at every other tap, and upsampling buffers are half zeros. (also: speexdsp)
 - pcsx2-201 | Use a FIFO ring, not a scan for enabled slots | If entries complete in the order they were issued, keep them in a ring buffer with read and write positions and a count.
-- pcsx2-218 | Use a modern hash with a compile-time length | A hand-rolled hash that processes one 32-bit word per step is slow, and its distribution is unknown.
 - pcsx2-255 | Let the hardware's saturation value handle half the edge cases | Before writing fix-up code, check what the instruction already returns for out-of-range input.
 - pcsx2-268 | Carry a computed result over to the next loop iteration | A scanning loop sometimes finds a candidate it can't use in the current iteration and drops it, only to compute the same thing again on the next pass.
 - pcsx2-288 | Look up compiled variants by a packed key, falling back to a move-to-front list | When most lookups match on a few key fields, pack those fields into one 64-bit word and scan a vector comparing single integers.
@@ -461,7 +458,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-021 | Use sublinear, byte-wise and backtrack-free text algorithms | Pick string algorithms that skip input (Boyer-Moore-Horspool), avoid decoding (byte-wise matching on UTF-8), never back up (DFA lexers without backtracking states), and prune before expensive recursion.
 - ppsspp-004 | Process unique elements once, then expand by index | When a list refers to shared items by index, transforming items while walking the index list repeats work for every reference.
 - ppsspp-005 | Hoist batch-invariant math out of the per-item loop | Terms that depend only on per-batch parameters (material colors, scale factors, a volume setting, a light direction) should be computed once per batch and reused by every item. (also: FFmpeg, FidelityFX, Filament)
-- ppsspp-011 | Pick the fastest hash that is good enough, and vectorize it | When a hash only detects changes, throughput matters more than cryptographic strength.
 - ppsspp-018 | Put the range field in the high bits of an ordered key | In an ordered map, a composite key with the address in the most significant bits keeps entries sorted by address.
 - ppsspp-021 | For small collections, a linear vector beats a tree map | For a few dozen entries, a contiguous vector with a linear scan beats a node-based map: no pointer chasing, no allocation per node, and branch-predictable compares. (also: Netty)
 - ppsspp-023 | Per-priority ready queues instead of scanning every task | A scheduler that loops over all tasks to find the best ready one costs O(tasks) per switch.
@@ -471,14 +467,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-084 | Extract bit fields a word at a time | Reading an N-bit field one bit per iteration costs N loop trips.
 - ppsspp-087 | Fold a summary into the append instead of a second pass | If you build a list and then compute a hash or summary over all of it, update the summary as each item is added.
 - ppsspp-100 | Hoist inner-loop invariants into a precomputed row | In a nested loop, any sub-expression that depends only on the outer or inner index can be computed once per index value and stored in a small array.
-- ppsspp-105 | Hash index beside an ordered list | If you need both a meaningful order (for enumeration) and fast lookup by key, keep the vector for order and add a hash map for lookup. (also: NATS)
 - ppsspp-112 | Amortize cache eviction: run it rarely and only under pressure | Scanning a whole cache for stale entries every frame is wasted work when little has aged out.
 - ppsspp-114 | Limit work to the region actually used | Hashing, copying or scanning a whole buffer when only part of it matters wastes bandwidth in proportion to the unused part.
 - ppsspp-117 | Analyze data before it is expanded | If a property survives a transformation, such as upscaling or decompression, compute it on the small input instead of the large output.
 - ppsspp-135 | Page-bucket index for range invalidation | Answering "which items overlap [addr, addr+len)?" by scanning all items is O(n) per query, which hurts when queries are frequent and small. (also: Dolphin)
 - ppsspp-137 | Loop fission: count first, then fetch in one batch | A loop that interleaves "decide how much" with "fetch one item" calls the fetch function per element and can't use its bulk path.
 - ppsspp-150 | Process only the delta, not the whole accumulated set | If each incremental step re-walks everything collected so far, total cost grows quadratically. (also: Envoy)
-- ppsspp-154 | Turn divisions into multiplies and shifts | Division is one of the slowest scalar operations.
 - ppsspp-178 | A coarse index into a sorted linked structure | Finding an address in a linked list of ranges is O(n).
 - ppsspp-189 | Sequence counters instead of a side tracking table | To find the most recent object for a key, stamp each object with a global, monotonically increasing sequence number when it is used, and pick the maximum among the candidates.
 - ppsspp-228 | Extend the current batch on a fast path instead of starting a new one | When a new request is compatible with the previous one, such as the same format and contiguous data, append it to the open batch with minimal bookkeeping.
@@ -522,7 +516,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-032 | Let a failed lookup report the next entry so that callers can jump ahead | A binary search that misses knows where the next larger entry starts.
 - redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil)
 - redis-002 | Keep a handle to your container node for O(1) removal | When an object belongs to a linked structure, store a pointer to its node in the object at insert time (or embed the links in the object itself). (also: curl, Envoy, PCSX2)
-- redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin)
+- redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin, NATS)
 - redis-004 | Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool | Exact LRU needs a linked list that every access updates.
 - redis-005 | Augment ordered indexes with counts for O(log N) rank, count and offset | Store at each link or inner node how many elements it skips (span or subtree count).
 - redis-006 | Pick the algorithm per call from cheap metadata (cost model, input ratio) | When competing algorithms win in different regions of the input space, estimate the cost of each from cardinalities you already know and dispatch per call. (also: NATS, RE2)

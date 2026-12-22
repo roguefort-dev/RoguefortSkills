@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (25 cards)
+# Before/after examples for tigerbeetle cards (27 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -143,6 +143,29 @@ function merge(a, b):                // two sorted arrays already in memory
 // 6-9x for runs of 100, 2.2-3.1x for runs of 100,000
 ```
 
+## tigerbeetle-009 — Set-associative cache with dense metadata arrays, SIMD tag match and CLOCK counters
+
+### Generic form
+Before:
+```text
+function find(set, key):                     // set.entries: 16 large records
+    for i in 0..16:
+        if set.entries[i].used and set.entries[i].key == key: return i      // a cache line per way
+    return -1
+```
+After:
+```text
+function find(set, key):                     // set.tags: 16 bytes side by side, 0 = empty
+    tag = (hash(key) & 0x7f) | 0x80
+    hits = compare_bytes(set.tags, tag)      // one bit per way, from one vector comparison
+    while hits != 0:
+        i = trailing_zeros(hits)
+        if set.entries[i].key == key: return i
+        hits = hits & (hits - 1)
+    return -1
+// 2.1x when every lookup hits, 8.7-8.9x when none do
+```
+
 ## tigerbeetle-011 — Eytzinger (BFS-order) search layouts, and deleting them when a simpler scan catches up
 
 ### Generic form
@@ -164,6 +187,34 @@ while k <= n:
 k = k >> (count_trailing_ones(k) + 1)
 return e[k]                           // k == 0 means no key >= x
 // pays once the array outgrows the fast caches; a separate rank array loses the gain
+```
+
+## tigerbeetle-014 — Resume iterators from a saved cursor, validated by a generation counter
+
+### Generic form
+Before:
+```text
+function next(it):                           // it.n: items returned so far
+    k = it.n
+    for part in it.parts:                    // finds its place again on every call
+        if k < len(part):
+            it.n += 1
+            return part[k]
+        k -= len(part)
+    return null
+```
+After:
+```text
+function next(it):                           // it.p, it.k: where the last call stopped
+    if it.seen != it.owner.version: restart(it)       // the parts have changed: find the place once
+    while it.p < len(it.parts):
+        if it.k < len(it.parts[it.p]):
+            it.k += 1
+            return it.parts[it.p][it.k - 1]
+        it.p += 1
+        it.k = 0
+    return null
+// 7.5x with 8 containers, 230-310x with 512
 ```
 
 ## tigerbeetle-016 — Count interval overlaps with a two-pointer sweep instead of per-item binary search

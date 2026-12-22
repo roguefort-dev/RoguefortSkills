@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (59 cards)
+# Before/after examples for ppsspp cards (70 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -112,6 +112,31 @@ function check(items, frame):                // e.next = 0, e.interval = 1 at fi
         e.next = frame + e.interval
 // 64 items over 64 frames: 8x when nothing changes, 2.5x when 30% of the items change on every frame
 // a stable item that changes is noticed up to 16 frames late: only for content where that is acceptable
+```
+
+## ppsspp-018 — Put the range field in the high bits of an ordered key
+
+### Generic form
+Before:
+```text
+function overlapping(map, low, high):        // key: (id << 32) | address
+    out = []
+    for (k, item) in map.items():            // addresses are scattered over the whole map
+        a = k & 0xffffffff
+        if a >= low and a < high: out.append(item)
+    return out
+```
+After:
+```text
+function overlapping(map, low, high):        // key: (address << 32) | id
+    out = []
+    it = map.seek(low << 32)
+    while it.valid() and it.key() < (high << 32):
+        out.append(it.value())
+        it.next()
+    return out
+// 262-274x for a narrow range of addresses, 1.0-1.3x when the range covers everything
+// items that start below the range but reach into it need the largest item size subtracted from low
 ```
 
 ## ppsspp-021 — For small collections, a linear vector beats a tree map
@@ -571,6 +596,26 @@ for i in 0..n:
   q[i] = (abs(coef[i]) * recip) >> k
 ```
 
+## ppsspp-058 — Fuse neighbouring operations that share an expensive subresult
+
+### Generic form
+Before:
+```text
+function step(a, x):
+    a.gain = exp(-x) + a.offset              // two operations next to each other
+    a.level = exp(-x) * a.scale
+    return a
+```
+After:
+```text
+function step(a, x):
+    e = exp(-x)                              // recognised as a pair, computed once
+    a.gain = e + a.offset
+    a.level = e * a.scale
+    return a
+// 1.8-1.9x for two steps that share an exponential
+```
+
 ## ppsspp-059 — Hold rarely used heavy members behind a pointer
 
 ### Generic form
@@ -640,6 +685,33 @@ function update(dirty, exists_mask, apply):  // exists_mask is built when the ob
 // 4 of 32 targets exist: 40-44x at 10% dirty bits, 7.6-7.8x at 100%
 // all exist: 7-10x at 10%, 1.0-1.3x at 100%
 // an AND followed by the same 32-step loop ran at 0.5-0.9x when most targets exist: walk the set bits
+```
+
+## ppsspp-077 — Detect change with sampled hashes and staggered rechecks
+
+### Generic form
+Before:
+```text
+function changed(t, data, frame):            // on every use
+    h = hash(data)
+    r = h != t.hash
+    t.hash = h
+    return r
+```
+After:
+```text
+function changed(t, data, frame):
+    if frame < t.next_full:
+        return sample_hash(data) != t.sample         // a few words spread over the data
+    h = hash(data)
+    r = h != t.hash
+    t.wait = if r then 1 else min(2 * t.wait, 64)    // steady data is checked less and less
+    t.next_full = frame + t.wait + (t.id & 7)        // not all of them in one frame
+    t.hash = h
+    t.sample = sample_hash(data)
+    return r
+// 15-16x for data that does not change
+// a change outside the samples goes unseen until the next full check
 ```
 
 ## ppsspp-081 — Hoist per-call setup out of per-element functions
@@ -769,6 +841,24 @@ function record(items):
 // anything that edits an item later must recompute the hash
 ```
 
+## ppsspp-095 — Table-driven side effects instead of per-entry callbacks
+
+### Generic form
+Before:
+```text
+function run(commands, state):
+    for (i, v) in commands: handlers[i](state, i, v)   // most only store and mark something dirty
+```
+After:
+```text
+function run(commands, state):               // dirty_mask[i]: plain data beside the table
+    for (i, v) in commands:
+        state.values[i] = v
+        state.dirty = state.dirty | dirty_mask[i]
+        if special[i] != null: special[i](state, i, v)
+// 10.5-10.9x for random commands of 6 kinds; the test for special ones was not part of the measurement
+```
+
 ## ppsspp-096 — Inner loop for runs of the same command
 
 ### Generic form
@@ -882,6 +972,44 @@ on ask(input):
 // loses when inputs rarely repeat; a direct array is faster for dense ids
 ```
 
+## ppsspp-114 — Limit work to the region actually used
+
+### Generic form
+Before:
+```text
+function checksum(buffer, used):             // the whole buffer, whatever was drawn from it
+    return hash_words(buffer, 0, len(buffer))
+```
+After:
+```text
+function checksum(buffer, used):             // used: highest index any consumer read, plus one
+    return hash_words(buffer, 0, used)
+// 8-8.6x when an eighth of the buffer is used
+// a change behind the used part no longer changes the result
+```
+
+## ppsspp-117 — Analyze data before it is expanded
+
+### Generic form
+Before:
+```text
+function prepare(src, w, h):
+    big_one = upscale(src, w, h, 4)
+    opaque = true
+    for p in big_one:                        // sixteen times as many pixels
+        if (p >>> 24) != 255: opaque = false
+    return big_one, opaque
+```
+After:
+```text
+function prepare(src, w, h):
+    opaque = true
+    for p in src:                            // enlarging cannot change the answer
+        if (p >>> 24) != 255: opaque = false
+    return upscale(src, w, h, 4), opaque
+// the test itself: 16-28x for a 64 by 64 picture enlarged four times
+```
+
 ## ppsspp-134 — Use the widest load/store the data allows
 
 ### Generic form
@@ -927,6 +1055,27 @@ function touching(bucket, a, end):
     return out
 // 64-byte ranges: 7-10x with 30 items, 70-220x with 2,000
 // loses for a 1 MB range: 0.05-0.07x with 30 items, 0.24-0.82x with more; scan all items there
+```
+
+## ppsspp-137 — Loop fission: count first, then fetch in one batch
+
+### Generic form
+Before:
+```text
+function fill(source, room):
+    out = []
+    while room > 0 and source.available() > 0:
+        out.append(source.pop_one())         // checks and cursor update per item
+        room -= 1
+    return out
+```
+After:
+```text
+function fill(source, room):
+    n = min(room, source.available())        // decide how much first
+    return source.pop_many(n)                // one check, one block copy
+// 6-10x for 64 items
+// 0.37-0.40x for 2 items: a small count is better served one by one
 ```
 
 ## ppsspp-138 — Stream GPU uploads through linear sub-allocated buffers
@@ -1025,6 +1174,58 @@ function step(s, found):
     extend(s.all, found)
 // 2.8x after 10 steps, 62-64x after 300: the old cost is quadratic
 // only when old items never need another look because of the new ones
+```
+
+## ppsspp-156 — Memoize parameter-only tables
+
+### Generic form
+Before:
+```text
+function weights(u, v): return compute_weights(u, v)      // u and v: small whole numbers
+```
+After:
+```text
+cache = new_map()
+function weights(u, v):
+    key = (u << 8) | v                       // both below 256
+    t = cache.get(key)
+    if t == null:
+        t = compute_weights(u, v)
+        cache.set(key, t)
+    return t
+// 4.2-4.4x for tables of 16 sines from 64 parameter pairs
+// 0.3x when the pairs never repeat, and the map then grows without end
+```
+
+## ppsspp-160 — Fast path for the aligned, full-size case
+
+### Generic form
+Before:
+```text
+function read_block(tex, w, x, y, off, turned):
+    out = array(16, 0)
+    for j in 0..4:
+        for i in 0..4:
+            u = if turned then x + j else x + i
+            v = if turned then y + i else y + j
+            out[(4 * j + i + off) & 15] = tex[(v % w) * w + u % w]
+    return out
+```
+After:
+```text
+function read_block(tex, w, x, y, off, turned):
+    out = array(16, 0)
+    if off == 0 and not turned and x + 4 <= w and y + 4 <= w:
+        for j in 0..4:                       // four whole rows
+            copy_row(out, 4 * j, tex[(y + j) * w + x..(y + j) * w + x + 4])
+        return out
+    for j in 0..4:
+        for i in 0..4:
+            u = if turned then x + j else x + i
+            v = if turned then y + i else y + j
+            out[(4 * j + i + off) & 15] = tex[(v % w) * w + u % w]
+    return out
+// 2.3-2.4x when all blocks are plain; the test is wasted work for the others
 ```
 
 ## ppsspp-169 — Generate repeating integer patterns with vector adds
@@ -1322,6 +1523,32 @@ for i in 0..count:
   visit(x, y, p)
 ```
 
+## ppsspp-230 — Conservative cheap culling with transformed planes
+
+### Generic form
+Before:
+```text
+function hidden(vertices, world, planes):    // planes: [a, b, c, d], inside when >= 0
+    out = array(len(planes), 0)
+    for v in vertices:
+        w = transform(world, v)              // every vertex into world space first
+        for k in 0..len(planes):
+            if dot4(planes[k], w) < 0: out[k] += 1
+    return max_of(out) == len(vertices)
+```
+After:
+```text
+function hidden(vertices, world, planes):
+    local = [plane_times_matrix(p, world) for p in planes]    // the planes into object space, once per draw
+    out = array(len(planes), 0)
+    for v in vertices:
+        for k in 0..len(planes):
+            if dot4(local[k], v) < 0: out[k] += 1
+    return max_of(out) == len(vertices)      // all behind one plane: surely invisible
+// 1.8-1.9x for 2 vertices per draw, 1.1-1.24x for 8, 1.3-1.7x for 64, with 6 planes
+// if the matrix stays the same, keep the converted planes
+```
+
 ## ppsspp-239 — Evaluate edge functions for a group of pixels at once
 
 ### Generic form
@@ -1433,6 +1660,29 @@ t_s32x4          = vqdmulhq_s32( in_s32x4, B_Q28_s32x4 );
 /* main loop: two sample pairs per iteration, then */
 out_s16x4 = vqshrn_n_s32( vaddq_s32( out32_Q14_s32x4, offset_s32x4 ), 14 );
 vst1_s16( &out[ 2 * k ], out_s16x4 );
+```
+
+## ppsspp-241 — Pre-compose a chain of transforms into one cached matrix
+
+### Generic form
+Before:
+```text
+function to_screen(points, proj, scale, off):
+    out = []
+    for p in points:
+        c = apply(proj, p)
+        v = apply(scale, c)
+        out.append(apply(off, v))
+    return out
+```
+After:
+```text
+function to_screen(points, all):             // all = off * scale * proj, rebuilt when one of them changes
+    out = []
+    for p in points: out.append(apply(all, p))
+    return out
+// 2.05-2.4x for 1,024 points, even with the product rebuilt for that batch
+// about 1x for 4 points per rebuild and 0.5x for one: cache the product across batches
 ```
 
 ## ppsspp-247 — Read every source into temporaries before writing any destination

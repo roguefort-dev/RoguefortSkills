@@ -1,4 +1,4 @@
-# NATS — technique cards (124)
+# NATS — technique cards (123)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### nats-NNN " nats.md
 
@@ -447,7 +447,7 @@ Lens: cpu-microopt · Source: NATS
 Principle: In a loop that runs once per input byte, fold compound conditions into one predictable test and drop "decide later" flag variables in favour of direct returns.
 Why it is faster: Each extra branch per byte is a chance to mispredict, which costs about 15 cycles each time. A flag that is set in one iteration and tested in the next creates data dependencies and blocks early exit. Returning as soon as a mismatch is known shortens the common failing case.
 Applies elsewhere: Native / systems: Glob matchers, tokenizers and UTF-8 validators benefit from branch-light inner loops or lookup tables. • Web / backend: Input sanitizers and header validators in hot request paths. • Embedded: Protocol byte scanners on cores without branch predictors pay for every branch.
-Watch out: Benchmark the change. Compilers already turn some patterns into branchless code, and clever rewrites can defeat that.
+Watch out: Benchmark the change. Compilers already turn some patterns into branchless code, and clever rewrites can defeat that. Measured: folding the test gave 1.19x in one build and 0.90x with wide-vector code generation.
 Seen in NATS: 30eeac27e9 2017-08-16 Added a `matchLiteral` benchmark. • 42b27d2710 2017-08-16 "Improve matchLiteral performance": the multi-clause wildcard tests became `(i == 0 || subject[i-1] == btsep) && (i == ls-1 || subject[i+1] == btsep)`, and the `checkb` flag was replaced by direct `else if b != literal[li]` returns.
 
 ### nats-092 — Optimistic accounting: add first, check after, undo on the rare overflow
@@ -457,14 +457,6 @@ Why it is faster: The common path becomes one add and one compare, with no tempo
 Applies elsewhere: Web / backend: Rate limiters can increment, then reject and decrement over budget. • Native / systems: Allocator quota tracking. NIC driver counters. • Data / databases: Memory accounting for query operators, with rollback when a reservation fails.
 Watch out: With shared atomic counters, other threads can observe the overshoot and reject spuriously. Use this only where the transient value is private or harmless.
 Seen in NATS: fd8539f15f 2020-03-03 `queueOutbound` adds to pending bytes first, and in the slow-consumer branch does `c.out.pb -= int64(len(data))`. The comment: "Perf wise, it looks like it is faster to optimistically add than checking current pb+len(data) and then add to pb".
-
-### nats-093 — Use a fast non-cryptographic PRNG where unpredictability is not a security property
-Lens: cpu-microopt · Source: NATS
-Principle: Crypto RNGs are slow, may make syscalls and can drain entropy. Use them only where an attacker must not predict the value. Draw the widest native output per call, so one call yields more bits.
-Why it is faster: A math PRNG is a few arithmetic operations in user space, while `crypto/rand` can call into the kernel per read. Padding bytes, nonces that are protected by other means, reply tokens and jitter need statistical spread, not secrecy. A 64-bit draw replaces two 32-bit draws (or a 63-bit draw plus masking).
-Applies elsewhere: Web / backend: Request IDs, sampling decisions and retry jitter can use xorshift/wyrand instead of `crypto.randomBytes`. • Embedded: Use an LFSR for backoff jitter, and keep the hardware TRNG for keys. • Native / systems: Fill test data and padding with PCG/xoshiro.
-Watch out: Never use this for session tokens, keys or any nonce whose reuse breaks a cipher. Audit each call site before switching.
-Seen in NATS: 3c16f776dc 2021-06-29 Reply tokens changed from `prand.Int63()` to `Uint64()`, noting "about 25ns per". The call moved under the account lock because the source is not goroutine-safe. • 4a6f1b4819 2021-08-24 File-store nonce generation and erase fill switched from `crypto/rand` to `math/rand`, because the former "could drain entropy".
 
 ### nats-094 — Drop modulo and random draws from selection loops when they are not needed
 Lens: cpu-microopt · Source: NATS

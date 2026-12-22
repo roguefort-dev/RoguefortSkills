@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (62 cards)
+# Before/after examples for redis cards (68 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -80,6 +80,32 @@ function find(index, name):
 // loses with 6 names: 0.55x for both
 ```
 
+## redis-004 — Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool
+
+### Generic form
+Before:
+```text
+function touch(cache, e):
+    cache.list.unlink(e)                     // every read rewrites up to six links
+    cache.list.push_front(e)
+function victim(cache): return cache.list.last()
+```
+After:
+```text
+function touch(cache, e):
+    e.used = cache.clock                     // a coarse clock, one store
+function victim(cache):                      // pool: the best candidates seen so far
+    for i in 0..5:
+        e = random_entry(cache)
+        if not cache.pool.has(e): cache.pool.add(e)
+    v = oldest(cache.pool)                   // smallest e.used
+    cache.pool.remove(v)
+    trim(cache.pool, 16)                     // keeps the 16 oldest; drop entries that are deleted too
+    return v
+// 4.8-5.3x for the access path alone; the eviction path was not timed
+// the victim is only probably old: compare hit rates before relying on it
+```
+
 ## redis-005 — Augment ordered indexes with counts for O(log N) rank, count and offset
 
 ### Generic form
@@ -135,6 +161,27 @@ function f(a, b):
     return merge_intersect(a, b)           // similar sizes: the linear walk
 // probing 1000 in 100k: 11x over merging; probing 50k in 100k: 0.4x, so neither alone will do
 // calibrate the cost formula on the target; both branches must return the same result
+```
+
+## redis-007 — Partition the index along the dimension you query by
+
+### Generic form
+Before:
+```text
+function total(items, part):                 // one index over everything
+    s = 0
+    for (p, v) in items:
+        if p == part: s += v
+    return s
+```
+After:
+```text
+function total(parts, part):                 // parts[p]: a table of its own
+    s = 0
+    for v in parts[part]: s += v
+    return s
+// 400-480x to walk one of 256 partitions, against a walk over all items
+// 0.70-0.92x to walk everything: 256 small tables instead of one large one
 ```
 
 ## redis-009 — Accumulate unordered, then order once
@@ -1334,6 +1381,63 @@ function should_discard(packet):
     return general_scan(packet)
 ```
 
+## redis-119 — Check preconditions once per composite operation, not once per primitive
+
+### Generic form
+Before:
+```text
+function push(list, x):
+    if list.read_only or len(list.data) >= list.limit: return false
+    list.data.append(x)
+    return true
+function push_all(list, items):
+    for x in items:
+        if not push(list, x): return false   // the same questions for every item
+    return true
+```
+After:
+```text
+function push_all(list, items):
+    if list.read_only or len(list.data) + len(items) > list.limit: return false
+    for x in items: list.data.append(x)      // nothing in here can change the answers
+    return true
+// 1.26x for 4,096 appends with three cheap checks
+// differs on failure: nothing is added, where the first form adds a part
+```
+
+## redis-121 — Pay only for the strength you need in hashes and checksums
+
+### Generic form
+Before:
+```text
+function is_intact(block):                   // guards against accidental damage only
+    return cryptographic_hash(block.data) == block.sum
+```
+After:
+```text
+function is_intact(block):
+    return checksum(block.data) == block.sum          // a CRC, by instruction where there is one
+// 1.5-2.0x with a table-driven CRC, 33-57x with the CPU's CRC instruction, 7-8x with a word hash
+// never where someone could alter the data on purpose. Measured against SHA-256 without CPU support
+```
+
+## redis-122 — Remove library-call overhead the profiler points at, and short-circuit on identity
+
+### Generic form
+Before:
+```text
+function same(a, b):                         // strings with a known length
+    return len(a) == len(b) and same_bytes(a, b)
+```
+After:
+```text
+function same(a, b):
+    if is_same_object(a, b): return true
+    return len(a) == len(b) and same_bytes(a, b)
+// 2.9-3.1x when 90% of the pairs are the same object, 200-byte strings
+// 0.89-0.95x when none are
+```
+
 ## redis-124 — Gate hardware-dependent fast paths per architecture
 
 ### Generic form
@@ -1348,6 +1452,30 @@ if user defined FAST_LOOP: keep that value
 else if target in measuredFaster: FAST_LOOP = 1
 else if target == riscv64 and compiler says misaligned is fast: FAST_LOOP = 1
 else: FAST_LOOP = 0          # plain loop, correct everywhere
+```
+
+## redis-126 — Remove hidden per-call costs: implicit float math, big by-value copies, unneeded zeroing
+
+### Generic form
+Before:
+```text
+function total(steps, config):               // config: 32 words, passed by value
+    s = 0
+    for i in steps: s += limit(copy_of(config), i)
+    return s
+function limit(config, i):
+    return config[i & 31]
+```
+After:
+```text
+function limit(config, i):                   // config is passed by reference
+    return config[i & 31]
+function total(steps, config):
+    s = 0
+    for i in steps: s += limit(config, i)
+    return s
+// 1.9-4.4x for a 256-byte struct and a callee the compiler cannot inline
+// used > 0.75 * size written as 4 * used > 3 * size: 1.35x, but 0.9x with wide vectors
 ```
 
 ## redis-127 — Over-copy in fixed-size chunks inside a safety margin, then finish exactly

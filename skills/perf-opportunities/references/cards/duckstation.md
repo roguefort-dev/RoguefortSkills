@@ -359,7 +359,7 @@ Lens: lookup-tables · Source: DuckStation
 Principle: If a configuration value is written rarely but read for every pixel or element, do the arithmetic in the setter. Store the final AND and OR masks, so the hot path is `(x & and_mask) | or_mask`.
 Why it is faster: —
 Applies elsewhere: precomputed CSS transforms, cached compiled regexes, baking blend factors into constants, precomputed CRC tables.
-Watch out: —
+Watch out: Measured: 1.0x inside a loop that the compiler sees whole; 1.0-1.2x with a call per pixel.
 Seen in DuckStation: Setting the texture window used to store the raw mask and offset, and every sample in both the shader and the software renderer computed `(x & ~(mask*8)) | ((offset & mask)*8)`. `texture_window_and_x/or_x` are now computed once when `GP0(E2h)` is written, and the shader becomes `(coords.x & u_texture_window_and.x) | u_texture_window_or.x`. cacf7a7cc 2020-09 “GPU: Precompute texture window expression [SAVEVERSION+]”
 
 ### duckstation-066 — Pad buffers with history so boundary checks disappear
@@ -379,12 +379,12 @@ Watch out: —
 Seen in DuckStation: `SPU::ExecuteVoice`, the GTE helpers (`TruncateAndSetMACAndIR`, `PushSXY`, `UNRDivide`…) and the software renderer's `GetPixel/SetPixel` became `ALWAYS_INLINE`/`ALWAYS_INLINE_RELEASE`. That macro now expands to `inline` in debug builds as well. In the other direction, the rarely accessed EXP1/EXP2 bus handlers lost their `ALWAYS_INLINE`. 325f83065 2020-10 “SPU: Always inline SPU::ExecuteVoice” · d4f52f1ec 2021-01 “GTE: Force inline a few of the helper functions” · b2ef93177 2020-10 “Minor gpu_sw optimizations and warning fixes” · ca723d699 2020-08 “Make ALWAYS_INLINE_RELEASE specify inline in debug too” · f832dca97 2021-01 “Bus: Don't force inline EXP1/EXP2 access” • Also seen in DuckStation (duckstation-282): GTE's triple variants (RTPT, NCT and others) made up to nine calls per instruction, with `FLAG` and IR1–3 round-tripping through memory each time. `MulMatVec`, `RTPS`, `NCS` and the others are now `ALWAYS_INLINE`, and the PGXP part of RTPS moved to a `NEVER_INLINE RTPS_PGXP()`. In the software rasterizer, the `PixelVectors` and `TriangleVectors` constructors got `ALWAYS_INLINE_RELEASE`, because clang outlined the textured ones and spilled every vector field. 769f4330b 2026-10 “GTE: Force inline matrix/lighting/projection helpers” · c94a799f5 2026-10 “GPU/SW: Force inline vector constructors”
 
 ### duckstation-068 — Hoist rarely true or invariant work out of the inner loop
-Lens: branching-fast-paths · Source: DuckStation · Also: PFFFT
+Lens: branching-fast-paths · Source: DuckStation · Also: PFFFT, Mesen2, Snes9x
 Principle: If a check inside a per-sample or per-block loop is true only once, or depends on a mode that can't change mid-loop, move it outside. Guard it with a single test, or split the loop into one specialized version per mode.
 Why it is faster: —
 Applies elsewhere: loop unswitching in compilers, separate render loops per blend mode, checking the "logging enabled" flag once per batch.
-Watch out: —
-Seen in DuckStation: SPU key-on/key-off bit-shifting ran for all 24 voices on every output sample. It now runs only `if (i == 0 && (m_key_off_register != 0 || m_key_on_register != 0))`. The cached interpreter's block loop also lost its per-block `if (s_use_recompiler)` branch once the recompiler got a loop of its own. 4e802e90c 2021-01 “SPU: Move voice key off/on outside sample loop” · d3f530f96 2020-08 “CPU/CachedInterpreter: Very slight optmization” • Also seen in PFFFT (pffft-007): 41bb3d2 2026-11-25 Peeling the first block took one compiler from 61 to 31 cycles per block. • 35771e4 2026-11-27 Removed a per-iteration flag that had defeated compiler peeling and cost 3-8%.
+Watch out: For ARGB pixels, px >= 0xFF000000 tests full opacity without extracting the alpha byte.
+Seen in DuckStation: SPU key-on/key-off bit-shifting ran for all 24 voices on every output sample. It now runs only `if (i == 0 && (m_key_off_register != 0 || m_key_on_register != 0))`. The cached interpreter's block loop also lost its per-block `if (s_use_recompiler)` branch once the recompiler got a loop of its own. 4e802e90c 2021-01 “SPU: Move voice key off/on outside sample loop” · d3f530f96 2020-08 “CPU/CachedInterpreter: Very slight optmization” • Also seen in PFFFT (pffft-007): 41bb3d2 2026-11-25 Peeling the first block took one compiler from 61 to 31 cycles per block. • 35771e4 2026-11-27 Removed a per-iteration flag that had defeated compiler peeling and cost 3-8%. • Also seen in Mesen2 (mesen2-093): `HdNesPack::DrawCustomBackground` used to check `brightness == 255` and read `((uint8_t*)pngData)[3]` for every pixel. It now has two nested-loop variants, picked once by `bgInfo.Brightness == 255`. Each one tests `pixelColor >= 0xFF000000` to copy and `>= 0x01000000` to blend, and steps through rows with `outputBuffer += screenWidth`. 78acaee8 2023-03 “NES: HD Packs - Small performance improvements” • Also seen in Snes9x (snes9x-034): Brightness-capped color addition is needed only when the screen is not at full brightness. In `S9xSelectTileRenderers`, when `IPPU.MaxBrightness != 0xf`, the renderer index is remapped to new `Add_Brightness_` variants. Otherwise the plain SWAR add runs with no brightness check per pixel. 9721f78d 2019-03 “Select brightness function in tile renderer.”
 
 ### duckstation-069 — Merge duplicated branches into one data-dependent expression
 Lens: branching-fast-paths · Source: DuckStation
@@ -1775,7 +1775,7 @@ Lens: algorithms · Source: DuckStation
 Principle: Indexing `array[i]` into large structs needs a multiply by the stride, and testing `(mask >> i) & 1` needs a variable shift every iteration. Advance a pointer and shift each mask right by one per iteration instead. Values the next iteration needs (like the previous element's output) should be passed in a register, not re-read through the index.
 Why it is faster: —
 Applies elsewhere: iterating set bits in bitboards, mixers that walk channel structs, and interrupt-pending scanning in firmware.
-Watch out: —
+Watch out: Measured: shifting the mask 1.0-1.4x; jumping from set bit to set bit 1.6-2.4x.
 Seen in DuckStation: The SPU voice loop now walks `Voice*` directly and consumes the noise, pitch-modulation and reverb masks one bit at a time. It passes the previous voice's volume into `SampleVoice` explicitly, which avoids the per-voice `* 148` address multiply. The commit reports about 2% when SPU-bound. 2781502e0 2026-09 “SPU: Streamline per-voice flag processing”
 
 ### duckstation-295 — Process packed sub-word items in pairs to halve loop overhead

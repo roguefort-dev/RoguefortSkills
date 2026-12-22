@@ -164,6 +164,30 @@ for (int k = fftLen / 4u; k > 1; k >>= 2) {
 
 ## cmsisdsp-004 — Dispatch tiny fixed sizes to fully unrolled straight-line kernels
 
+### Generic form
+Before:
+```text
+function multiply(a, b, n):                  // n x n, row by row
+    out = array(n * n, 0.0)
+    for i in 0..n:
+        for j in 0..n:
+            for k in 0..n: out[i * n + j] += a[i * n + k] * b[k * n + j]
+    return out
+```
+After:
+```text
+function multiply_any(a, b, n):
+    out = array(n * n, 0.0)
+    for i in 0..n:
+        for j in 0..n:
+            for k in 0..n: out[i * n + j] += a[i * n + k] * b[k * n + j]
+    return out
+function multiply(a, b, n):                  // the same for 3 and 4
+    if n != 2: return multiply_any(a, b, n)
+    return [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3]]
+// 2.2x for 2x2, 3.6-4.4x for 3x3, 4.9-6.7x for 4x4, n known only at run time
+```
+
 ### CMSIS-DSP 98f44f44 2019-10-22 · `Source/MatrixFunctions/arm_mat_mult_f32.c` · `arm_mat_mult_f32`
 Signal: A general matrix routine with nested loops and remainder handling that is frequently called with very small fixed dimensions such as 2x2, 3x3 or 4x4.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/98f44f44 (Apache-2.0)
@@ -1287,6 +1311,22 @@ y = ((int64_t)tmp * LOG_Q31_INVLOG2EXP) >> 31;
 ```
 
 ## cmsisdsp-017 — Inline single-element calls to block-processing routines as scalar operations
+
+### Generic form
+Before:
+```text
+function step(state, x):
+    state.v = x
+    negate_block(state, state, 1)            // call, loop set-up and tail handling for one value
+    return state.v
+```
+After:
+```text
+function step(state, x):
+    state.v = if x == -32768 then 32767 else -x       // the same saturating rule, inline
+    return state.v
+// 5.9x, or 36x where the inline form lets the caller's loop vectorise
+```
 
 ### CMSIS-DSP da2a055e 2022-07-28 · `Source/FastMathFunctions/arm_atan2_q15.c` · `arm_atan_q15`
 Signal: a call to an array-processing helper with a length argument of 1, passing the address of a scalar local as both input and output.

@@ -1,7 +1,80 @@
-# Before/after examples for libuv cards (4 cards)
+# Before/after examples for libuv cards (8 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
+
+## libuv-002 — Pick the priority structure that makes the hottest query O(1)
+
+### Generic form
+Before:
+```text
+function run(deadlines, steps, delay):       // one step: read the earliest deadline, sometimes re-arm it
+    d = copy_of(deadlines)
+    s = 0
+    for i in 0..steps:
+        k = 0
+        for j in 1..len(d):
+            if d[j] < d[k]: k = j            // asks every timer
+        s += d[k]
+        if i % 16 == 0: d[k] += delay
+    return s
+```
+After:
+```text
+function run(deadlines, steps, delay):
+    d = make_min_heap(deadlines)
+    s = 0
+    for i in 0..steps:
+        s += d[0]                            // the earliest one, one load
+        if i % 16 == 0:
+            d[0] += delay
+            sift_down(d, 0)
+    return s
+// 98-380x at 4,096 timers, 7.7-23x at 64, 1.7-2.0x at 4, with one of 16 steps firing a timer
+// firing at every step: 16-59x, 2.1-2.9x, and a tie at 4 timers
+// a balanced tree was 2-7x slower than the heap in every case
+```
+
+## libuv-003 — Replace linear lists with intrusive balanced trees for keyed lookups
+
+### Generic form
+Before:
+```text
+function find(first, key):                   // a linked list
+    node = first
+    while node != null and node.key != key: node = node.next
+    return node
+```
+After:
+```text
+function find(root, key):                    // a balanced tree; the links are fields of the object
+    node = root
+    while node != null and node.key != key: node = if key < node.key then node.left else node.right
+    return node
+// 6.7x for 64 objects, 61-71x for 1,024, measured with a library B-tree map
+// 0.73x for 8 objects
+```
+
+## libuv-005 — Keep a counter instead of a container when only the size is asked
+
+### Generic form
+Before:
+```text
+active = new_map()
+function start(request): active.set(request, true)
+function finish(request): active.remove(request)
+function idle():
+    return len(active) == 0
+```
+After:
+```text
+active = {count: 0}
+function start(request): active.count += 1   // each request starts and finishes exactly once
+function finish(request): active.count -= 1
+function idle():
+    return active.count == 0
+// 49-53x against a hash set, for one start and one finish per question
+```
 
 ## libuv-006 — Stop scanning once the known number of hits is found
 
@@ -27,6 +100,22 @@ function dispatch(slots, ready):     // ready is the exact number of set slots
     return out
 // 8-43x when the set slots are near the front, 1.6x when 3 are anywhere
 // loses to a vectorised full scan: 0.3x with AVX-512 for 3 anywhere, 0.63x and 0.15x when all are set
+```
+
+## libuv-007 — Sort with a byte-wise comparator unless humans read the order
+
+### Generic form
+Before:
+```text
+function sort_names(names):
+    return sort(names, by_locale)            // converts and folds both strings in every compare
+```
+After:
+```text
+function sort_names(names):
+    return sort(names, by_bytes)             // compares the stored bytes
+// 6.1-9.7x for 2,000 lowercase ASCII names, against folding the case of each character per compare
+// the order differs for capitals and accented letters: only for lists that nobody reads
 ```
 
 ## libuv-020 — Store booleans as bits in one flags word, and overlap bits whose meanings are mutually exclusive

@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (20 cards)
+# Before/after examples for varnish cards (21 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -80,6 +80,26 @@ function f(built, x):
     return k >= 0 and x < end[k]
 // answers whether, not which: the matching rule can no longer be named
 // 3-5x at 4-16 rules, 10x at 100
+```
+
+## varnish-014 — Two indexes for two access patterns
+
+### Generic form
+Before:
+```text
+function hit(counts, id): counts[id] += 1
+function top(counts, n):                     // after every change, for a live display
+    return first_n(sort_descending(entries(counts)), n)       // entries: [count, id]
+```
+After:
+```text
+function hit(counts, ordered, id):           // counts: found by id; ordered: kept by count
+    ordered.remove([counts[id], id])         // out before the key changes, then in again
+    counts[id] += 1
+    ordered.insert([counts[id], id])
+function top(ordered, n): return ordered.last(n)      // highest count first
+// 22-27x when the top 10 of 2,000 keys is read after every change
+// 0.41-0.45x when it is read once per 256 changes: then sort when asked
 ```
 
 ## varnish-018 — Order linear lists so scans hit usable entries first

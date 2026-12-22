@@ -295,7 +295,7 @@ Lens: cpu-microopt · Source: simdjson
 Principle: Fuse adjacent passes so a producer's output (a bitmask, a compare mask) is consumed immediately instead of being written to memory and re-read or recomputed by a second pass.
 Why it is faster: A separate pass doubles memory traffic and adds a buffer between producer and consumer. Computing a "does it need work?" answer and then searching again for "where" scans the same data twice. Deriving both answers from one register value removes the second pass entirely.
 Applies elsewhere: Data / databases: Fused filter-plus-projection in vectorized query engines. • Web / backend: Find the first invalid byte, newline or non-ASCII character from the same mask that answered "is there one?". • Native / systems: Fused decode-and-checksum in network stacks; fused ML kernels.
-Watch out: Fusion increases register pressure; on narrow register files a fused loop may spill and lose. Keep passes separable for debugging.
+Watch out: Fusion increases register pressure; on narrow register files a fused loop may spill and lose. Keep passes separable for debugging. Measured: 1.05-1.10x for bit masks, 0.93-1.11x for two arithmetic passes over floats.
 Seen in simdjson: 3a2f746602 2018-12-31 Stops storing a full `pj.structurals` bitmap and emits indexes inside `find_structural_bits` while the mask is in a register. • af2a43610e 2026-02-16 The serializer's SIMD "needs escaping?" test was followed by a scalar position search that profiling showed at 24.85% of time; computing the position directly from the compare mask (movemask + ctz) raised twitter serialization from 4330 to 5723 MB/s (+32%).
 
 ### simdjson-059 — Prefer a predictable branch over a data dependency on the address path

@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (53 cards)
+# Before/after examples for duckstation cards (62 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -66,6 +66,30 @@ block.links[1] = block.links[0]
 block.links[0] = { next_address, next }
 found:
 // clear the links that point to a block when that block is invalidated
+```
+
+## duckstation-026 — Count up toward a deadline instead of updating two counters
+
+### Generic form
+Before:
+```text
+function advance(t, n):
+    t.elapsed += n
+    t.left -= n                              // a second value to load and store
+    if t.left <= 0:
+        t.left += t.period
+        return true
+    return false
+```
+After:
+```text
+function advance(t, n):
+    t.elapsed += n
+    if t.elapsed >= t.target:                // the target changes only when it is reached
+        t.target += t.period
+        return true
+    return false
+// 1.1-1.27x for a call per step
 ```
 
 ## duckstation-033 — Use fixed-point arithmetic instead of float round trips
@@ -755,6 +779,26 @@ static inline mm256i_emu mm256_maddubs_epi16(mm256i_emu a, mm256i_emu b) {
 #endif
 ```
 
+## duckstation-195 — Skip the read in read-modify-write when nothing will be kept
+
+### Generic form
+Before:
+```text
+function write(dst, src, keep):              // keep: bits of the old value that must survive
+    for i in 0..len(src): dst[i] = (dst[i] & keep) | (src[i] & ~keep)
+    return dst
+```
+After:
+```text
+function write(dst, src, keep):
+    if keep == 0:                            // tested once: nothing old is needed
+        for i in 0..len(src): dst[i] = src[i]
+    else:
+        for i in 0..len(src): dst[i] = (dst[i] & keep) | (src[i] & ~keep)
+    return dst
+// 1.41x, or 1.08x with wide vectors, for 65,536 pixels of 32 bits
+```
+
 ## duckstation-197 — Stop specializing on a flag when code size costs more than the branch
 
 ### Generic form
@@ -904,6 +948,29 @@ static void stereo_split(celt_norm * OPUS_RESTRICT X, celt_norm * OPUS_RESTRICT 
       Y[j] = EXTRACT16(SHR32(SUB32(r, l), 15));
    }
 }
+```
+
+## duckstation-230 — Encode hex by arithmetic into a presized buffer
+
+### Generic form
+Before:
+```text
+function hex(data):
+    s = ""
+    for b in data: s = s + format("{:02x}", b)      // a formatter call per byte
+    return s
+```
+After:
+```text
+hex_digits = "0123456789abcdef"
+function hex(data):
+    out = array(2 * len(data), 0)
+    for i in 0..len(data):
+        out[2 * i] = hex_digits[data[i] >> 4]
+        out[2 * i + 1] = hex_digits[data[i] & 15]
+    return text(out)
+// 10x for 4,096 bytes, 2.4x for 4 bytes
+// digit = x + 48 + 39 * (x > 9) in place of the table lets the compiler use vectors: 15-19x for 4,096 bytes
 ```
 
 ## duckstation-233 — Vectorize horizontal reductions, then finish with a scalar tail
@@ -1244,6 +1311,31 @@ function run_draw(driver, r):
     return aligned_size(r)
 ```
 
+## duckstation-273 — Format numbers with locale-free primitives, not streams
+
+### Generic form
+Before:
+```text
+function label(value):
+    s = new_text_stream(user_locale)         // allocates, looks up formatting objects
+    s.write(value)
+    return s.text()
+```
+After:
+```text
+function label(value):
+    buf = array(20, 0)                       // on the stack; 20 digits hold any 64-bit value
+    at = 20
+    repeat:
+        at -= 1
+        buf[at] = 48 + value % 10
+        value = value / 10
+        if value == 0: break
+    return text_from_codes(buf[at..20])
+// 5.5x
+// only where the output must not follow the user's locale
+```
+
 ## duckstation-278 — Replace a register-select switch with a table of (pointer, mask) pairs
 
 ### Generic form
@@ -1307,6 +1399,31 @@ for each output i:
     out[i] = horizontal_sum(acc)
 ```
 
+## duckstation-295 — Process packed sub-word items in pairs to halve loop overhead
+
+### Generic form
+Before:
+```text
+function decode(bytes, palette):
+    out = []
+    for i in 0..2 * len(bytes):
+        b = bytes[i >> 1]                    // read twice
+        v = if (i & 1) == 0 then b & 15 else b >> 4
+        out.append(palette[v])
+    return out
+```
+After:
+```text
+function decode(bytes, palette):
+    out = []
+    for b in bytes:                          // one load, two outputs
+        out.append(palette[b & 15])
+        out.append(palette[b >> 4])
+    return out
+// 1.43-1.75x for a palette lookup
+// 1.1-1.24x where each sample depends on the one before it
+```
+
 ## duckstation-296 — Special-case inputs where most of the work collapses to zero
 
 ### Generic form
@@ -1350,6 +1467,22 @@ function render(f, input, gain, out):
 // a tie when none has; a filter with feedback must also keep its own state up to date
 ```
 
+## duckstation-299 — Factor algebra to cut multiplies
+
+### Generic form
+Before:
+```text
+function area2(x0, y0, x1, y1, x2, y2):
+    return x0 * y1 + x1 * y2 + x2 * y0 - x0 * y2 - x1 * y0 - x2 * y1
+```
+After:
+```text
+function area2(x0, y0, x1, y1, x2, y2):
+    return x0 * (y1 - y2) + x1 * (y2 - y0) + x2 * (y0 - y1)
+// 1.5x, but 1.07x with wide-vector code generation
+// floating point rounds differently
+```
+
 ## duckstation-301 — Go branchless where the outcome is data-dependent and unpredictable
 
 ### Generic form
@@ -1383,6 +1516,27 @@ for i in 0..n:
     add = (chroma[i] * 91881) >> 16   // once per pair
     out[2 * i] = clamp(luma[2 * i] + add)
     out[(2 * i) + 1] = clamp(luma[(2 * i) + 1] + add)
+```
+
+## duckstation-308 — Take the slow overlap-safe path only when the regions really overlap
+
+### Generic form
+Before:
+```text
+function copy(mem, src, dst, n):
+    if src < dst:                            // too loose: most of these do not overlap
+        for i in n - 1 down to 0: mem[dst + i] = mem[src + i]     // one word at a time
+    else: bulk_copy(mem, src, dst, n)
+    return mem
+```
+After:
+```text
+function copy(mem, src, dst, n):
+    if src < dst and dst < src + n:          // the destination really lies inside the source
+        for i in n - 1 down to 0: mem[dst + i] = mem[src + i]
+    else: bulk_copy(mem, src, dst, n)
+    return mem
+// 2.5-2.9x for 16 words, 10.5x for 1,024 words, when source and destination do not overlap
 ```
 
 ## duckstation-310 — Don't reorder a priority queue for an update that ends where it started
@@ -1506,6 +1660,50 @@ worker:
         run(job)
 each time work appears:
     lock(m); queue.push(job); unlock(m); signal(cv)
+```
+
+## duckstation-331 — Coalesce many small scattered writes into a few block writes at load time
+
+### Generic form
+Before:
+```text
+function apply_patch(mem, writes):           // every frame
+    for (at, value) in writes: mem[at] = value
+    return mem
+```
+After:
+```text
+function merge_writes(writes):               // once, when loaded; addresses ascending and distinct
+    blocks = []
+    for (at, value) in writes:
+        if len(blocks) > 0 and at == blocks[len(blocks) - 1].at + len(blocks[len(blocks) - 1].data):
+            blocks[len(blocks) - 1].data.append(value)
+        else: blocks.append({at: at, data: [value]})
+    return blocks
+function apply_patch(mem, blocks):
+    for b in blocks: copy_block(mem, b.at, b.data)
+    return mem
+// 3.9-8.0x when the writes form runs of 12
+// 0.7-0.8x when no two of them are neighbours
+```
+
+## duckstation-339 — Two-level page tables of function pointers for address-keyed dispatch
+
+### Generic form
+Before:
+```text
+function handler_at(map, address):
+    h = map.get(address >> 2)
+    if h == null: return unmapped
+    return h
+```
+After:
+```text
+function handler_at(top, address):           // top entries without code share one page of "unmapped"
+    page = top[(address >> 12) & 1023]
+    return page[(address >> 2) & 1023]
+// 6.6-7.3x against a hash map with 20,000 entries
+// a flat table is faster still (10-12x), where its size is acceptable
 ```
 
 ## duckstation-341 — Pre-instantiate every combination of hot flags into a function-pointer table

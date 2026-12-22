@@ -1,7 +1,32 @@
-# Before/after examples for snes9x cards (31 cards)
+# Before/after examples for snes9x cards (39 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
+
+## snes9x-003 — Collapse a resumable per-step state machine into multi-step chunks
+
+### Generic form
+Before:
+```text
+function tick(m):                            // one step per call
+    if m.step == 0: m.addr = m.addr + 1
+    else if m.step == 1: m.data = read(m.addr)
+    else if m.step == 2: m.sum += m.data
+    else: m.count += 1
+    m.step = (m.step + 1) & 3
+    m.time += 1
+```
+After:
+```text
+function tick4(m):                           // called with m.step == 0 and time for all four steps
+    m.addr = m.addr + 1
+    m.data = read(m.addr)
+    m.sum += m.data
+    m.count += 1
+    m.time += 4
+// 4.5-5.0x for four steps in one call
+// only where nothing outside looks at the state between the steps
+```
 
 ## snes9x-007 — Rebuild derived data at the writer, not with a check in the reader
 
@@ -129,6 +154,57 @@ After:
 ```text
 render(scene, target = pyramid.level0)
 buildLevels(pyramid)
+```
+
+## snes9x-054 — Fuse a follow-up pass into the producing loop
+
+### Generic form
+Before:
+```text
+function draw(src, rows, w):
+    out = array(2 * rows * w, 0)
+    for y in 0..rows:
+        for x in 0..w: out[2 * y * w + x] = convert(src[y * w + x])
+    for y in 0..rows:                        // reads the lines back for the darkened copy
+        for x in 0..w: out[(2 * y + 1) * w + x] = (out[2 * y * w + x] >> 1) & 0x7f7f7f
+    return out
+```
+After:
+```text
+function draw(src, rows, w):
+    out = array(2 * rows * w, 0)
+    for y in 0..rows:
+        for x in 0..w:
+            c = convert(src[y * w + x])
+            out[2 * y * w + x] = c
+            out[(2 * y + 1) * w + x] = (c >> 1) & 0x7f7f7f    // while c is still in a register
+    return out
+// 1.16-1.20x with narrow vectors
+// 0.93-1.05x with wide ones: two streams of stores against one read more
+```
+
+## snes9x-057 — Parse in a single pass instead of a chain of filter passes
+
+### Generic form
+Before:
+```text
+function parse(lines):
+    a = [strip(l) for l in lines]
+    b = [l for l in a if l != ""]
+    for i in 0..len(b):                      // b.remove_at moves the rest down
+        while i < len(b) and b[i][0] == "#": b.remove_at(i)
+    return [parse_entry(l) for l in b]
+```
+After:
+```text
+function parse(lines):
+    out = []
+    for line in lines:
+        l = strip(line)
+        if l == "" or l[0] == "#": continue
+        out.append(parse_entry(l))
+    return out
+// 1.2-1.3x for 50 lines, 8.8-11.6x for 5,000: removing lines from the middle of a list is quadratic
 ```
 
 ## snes9x-064 — Use count-leading-zeros instead of a shift loop to normalise
@@ -275,6 +351,27 @@ function read(bus, a):               // one entry per 4 KB page: {bytes, start} 
 // host addresses must all be larger than the tags; remapping only rewrites page entries
 ```
 
+## snes9x-111 — Classify by bit tests instead of range comparisons
+
+### Generic form
+Before:
+```text
+function is_registers(address):              // 24 bits: bank and offset
+    bank = address >> 16
+    at = address & 0xffff
+    if bank <= 0x3f or (bank >= 0x80 and bank <= 0xbf):
+        return at >= 0x2000 and at <= 0x5fff
+    return false
+```
+After:
+```text
+function is_registers(address):
+    t = address + 0x2000                     // 0x2000..0x5fff becomes 0x4000..0x7fff
+    return ((address & 0x400000) | (t & 0x8000)) == 0 and (t & 0x4000) != 0
+// 16x, or 3.4x with wide vectors, for counting random addresses; 3.2-3.4x with a branch on the result
+// only for borders that fall on single bits
+```
+
 ## snes9x-115 — Exact rational clock conversion with a carried remainder
 
 ### Generic form
@@ -397,6 +494,62 @@ function loop_until_change<P>(config)
     while running and my_config == config
 ```
 
+## snes9x-126 — Resolve layer priority with a depth buffer
+
+### Generic form
+Before:
+```text
+function compose(layers, w):                 // pixels: [colour, depth]; colour 0 is transparent
+    out = array(w, 0)
+    for x in 0..w:
+        c = sort_by_depth([l[x] for l in layers])     // nearest first, for every pixel
+        for (colour, depth) in c:
+            if colour != 0:
+                out[x] = colour
+                break
+    return out
+```
+After:
+```text
+function compose(layers, w):                 // layers in any order; depths above 0
+    out = array(w, 0)
+    z = array(w, 0)
+    for l in layers:
+        for x in 0..w:
+            colour, depth = l[x]
+            if colour != 0 and depth > z[x]:
+                out[x] = colour
+                z[x] = depth
+    return out
+// 2.0-2.1x for 4 layers whose depth differs per pixel
+// 0.2-0.7x where each layer has one depth: sort the layers once and paint them back to front
+```
+
+## snes9x-127 — Coalesce adjacent rows with identical parameters
+
+### Generic form
+Before:
+```text
+function draw(rows):                         // rows: parameters per screen line
+    out = []
+    for y in 0..len(rows): out.extend(draw_block(y, 1, rows[y]))    // full setup per line
+    return out
+```
+After:
+```text
+function draw(rows):
+    out = []
+    y = 0
+    while y < len(rows):
+        n = 1
+        while y + n < len(rows) and rows[y + n] == rows[y]: n += 1
+        out.extend(draw_block(y, n, rows[y]))
+        y += n
+    return out
+// 5.3-6.0x when 16 lines in a row share their parameters
+// 0.63-0.97x when no two neighbours do
+```
+
 ## snes9x-128 — Represent masks as span lists, then choose a kernel per span
 
 ### Generic form
@@ -419,6 +572,29 @@ for each neighbouring pair (l, r) of edges with l < r:
 for layer in layers:
     for (l, r, allow) in spans:
         if allow has layer: draw src[layer][l..r]          // no window test per pixel
+```
+
+## snes9x-129 — Swap the lookup table instead of testing a flag per element
+
+### Generic form
+Before:
+```text
+function draw(pixels, palette, blank):
+    out = []
+    for p in pixels:
+        out.append(if blank then 0 else palette[p])
+    return out
+```
+After:
+```text
+BLACK = array(256, 0)
+function draw(pixels, palette, blank):
+    table = if blank then BLACK else palette
+    out = []
+    for p in pixels: out.append(table[p])
+    return out
+// 1.2-1.4x with the normal palette, 0.86x while blank: the test was cheaper than a load of zero
+// with a call per pixel 1.2x, but 0.83x in a build for the newest instructions: measure your own
 ```
 
 ## snes9x-137 — Start in the cheap representation, upgrade retroactively
@@ -720,6 +896,32 @@ function differ(T, p, q):
          or abs((a & 0x0000FF) - (b & 0x0000FF)) > 6)
 // 3.1-3.6x in a baseline x86-64 build when 80% of pairs are equal
 // slower (0.4-0.6x) where AVX-512 vectorises the arithmetic; 0.66x on 65536 random pairs
+```
+
+## snes9x-162 — Precompute linear-filter responses per input value
+
+### Generic form
+Before:
+```text
+function filter(pixels, kernel):
+    out = array(len(pixels) + len(kernel), 0)
+    for i in 0..len(pixels):
+        for k in 0..len(kernel):
+            out[i + k] += expand(pixels[i]) * kernel[k]
+    return out
+```
+After:
+```text
+function responses(kernel):                  // once: every input value times every tap
+    return [[expand(c) * t for t in kernel] for c in COLOURS]
+function filter(pixels, table, taps):
+    out = array(len(pixels) + taps, 0)
+    for i in 0..len(pixels):
+        row = table[pixels[i]]
+        for k in 0..taps: out[i + k] += row[k]        // only additions
+    return out
+// 9.5x for 14 taps, 64 input colours and three channels packed into one 64-bit sum
+// packing needs spare bits between the channels, so that no sum runs into its neighbour
 ```
 
 ## snes9x-163 — Fixed scale factor → constant weights, separable passes

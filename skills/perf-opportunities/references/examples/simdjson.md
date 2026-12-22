@@ -1,7 +1,67 @@
-# Before/after examples for simdjson cards (32 cards)
+# Before/after examples for simdjson cards (34 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
+
+## simdjson-005 — Walk nested structure with an explicit stack and a flat state machine
+
+### Generic form
+Before:
+```text
+function walk(t, at, depth):                 // t[at] is just behind an opening "["
+    s = 0
+    while t[at] != "]":
+        if t[at] == "[":
+            v, at = walk(t, at + 1, depth + 1)       // a call per nested list
+            s += v
+        else:
+            s += depth
+            at += 1
+    return s, at + 1
+```
+After:
+```text
+function walk(t, at, depth):                 // assumes balanced input, as above
+    s = 0
+    open = 1                                 // all that is needed to continue the outer list
+    while open > 0:
+        c = t[at]
+        if c == "[":
+            open += 1
+            depth += 1
+        else if c == "]":
+            open -= 1
+            depth -= 1
+        else: s += depth
+        at += 1
+    return s, at
+// 1.82x for deep nesting, 1.15-1.17x for shallow lists
+// where levels differ in kind, push one flag per level on a small array and enforce a maximum depth
+```
+
+## simdjson-007 — Handle leaves inline in the loop; recurse only for containers
+
+### Generic form
+Before:
+```text
+function total(node):                        // a leaf is {value}, a container {items}
+    if node.items == null: return node.value
+    s = 1
+    for c in node.items: s += total(c)       // a call for every leaf
+    return s
+```
+After:
+```text
+function total_items(items):
+    s = 1
+    for c in items:
+        if c.items == null: s += c.value     // leaves stay in the loop
+        else: s += total_items(c.items)
+    return s
+function total(node):
+    return if node.items == null then node.value else total_items(node.items)
+// 1.7-1.8x when 20% of the children are containers, 1.45-1.5x at 45%
+```
 
 ## simdjson-009 — Convert a value only when the caller asks for it, in the type they ask for
 

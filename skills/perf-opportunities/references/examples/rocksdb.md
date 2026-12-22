@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (49 cards)
+# Before/after examples for rocksdb cards (54 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -541,6 +541,60 @@ pool: RingPool
 b = pool.take()                        # direct, can be inlined
 ```
 
+## rocksdb-116 — Decode once; compare in encoded form without materializing objects
+
+### Generic form
+Before:
+```text
+function lower_bound(records, target):       // encoded: 4 bytes id, big-endian, then the name
+    lo, hi = 0, len(records)
+    while lo < hi:
+        m = (lo + hi) / 2
+        if less(decode(records[m]), decode(target)): lo = m + 1      // builds objects per probe
+        else: hi = m
+    return lo
+```
+After:
+```text
+function lower_bound(records, target):
+    id = read_be32(target)                   // parsed once
+    name = target[4..]
+    lo, hi = 0, len(records)
+    while lo < hi:
+        m = (lo + hi) / 2
+        c = read_be32(records[m])            // read in place, no allocation
+        if c < id or (c == id and compare_bytes(records[m], 4, name) < 0): lo = m + 1
+        else: hi = m
+    return lo
+// 63-64x for 4,096 records whose names were copied into new strings by decode()
+```
+
+## rocksdb-117 — One lookup, no hidden copies: container and parameter hygiene
+
+### Generic form
+Before:
+```text
+function price(map, k):
+    if map.has(k): return map.get(k)         // hashes and compares the key twice
+    return 0
+function squares(n):
+    out = []
+    for i in 0..n: out.append(i * i)         // grows, and copies itself, several times
+    return out
+```
+After:
+```text
+function price(map, k):
+    v = map.get(k)
+    return if v == null then 0 else v
+function squares(n):
+    out = new_list_with_room_for(n)
+    for i in 0..n: out.append(i * i)
+    return out
+// one lookup for two: 1.9x
+// room reserved for 1,000 numbers: 1.1-1.2x
+```
+
 ## rocksdb-118 — Remove unpredictable branches and needless control dependencies
 
 ### Generic form
@@ -580,6 +634,27 @@ while remaining >= 3 * S:                    # S = segment size
 finish the rest with one stream
 ```
 
+## rocksdb-122 — Never compute a checksum twice: combine, hand off, or skip
+
+### Generic form
+Before:
+```text
+function file_checksum(blocks):
+    c = 0
+    for b in blocks: c = extend_crc(c, b.data)        // every byte is read a second time
+    return c
+```
+After:
+```text
+function file_checksum(blocks):              // b.crc was computed when the block was written
+    c = 0
+    for b in blocks:
+        c = shift_crc(c, len(b.data)) ^ b.crc         // a fixed operator per block length
+    return c
+// 370-390x for parts of 32,768 bytes, against reading the data again with the CPU's CRC instruction
+// 0.25x for parts of 64 bytes: reading them again is cheaper than combining
+```
+
 ## rocksdb-123 — Remove hidden atomic operations: borrow instead of sharing ownership, use the weakest memory order
 
 ### Generic form
@@ -594,6 +669,31 @@ After:
 start(token by value):
     task.token = move(token)           # count unchanged
 # the caller writes start(move(token)) for its last use
+```
+
+## rocksdb-124 — Fuse chatty per-step interface calls into one
+
+### Generic form
+Before:
+```text
+function total(it):
+    s = 0
+    while it.valid():                        // three calls through an interface per element
+        s += it.key()
+        it.advance()
+    return s
+```
+After:
+```text
+function total(it):
+    s = 0
+    k = it.next()                            // one call: moves on and returns the key, or nothing
+    while k != null:
+        s += k
+        k = it.next()
+    return s
+// 2.2-2.6x when the work per element is one addition
+// the gain shrinks as the work per element grows
 ```
 
 ## rocksdb-125 — Skip resetting state that was never touched
@@ -677,6 +777,35 @@ while i + 8 <= n:
 while i < n:
     count += in[i] >> 7
     i += 1
+```
+
+## rocksdb-132 — Batch independent lookups and group them by locality
+
+### Generic form
+Before:
+```text
+function get_many(blocks, keys):
+    out = []
+    for k in keys:
+        b = open_block(blocks, k)            // checked and prepared again for every key
+        out.append(b.get(k))
+    return out
+```
+After:
+```text
+function get_many(blocks, keys):
+    order = []
+    for i in 0..len(keys): order.append([keys[i], i])
+    order = sort(order)
+    out = array(len(keys), null)
+    current, b = -1, null
+    for (k, i) in order:
+        n = block_number(blocks, k)
+        if n != current: b, current = open_block(blocks, k), n
+        out[i] = b.get(k)                    // back in the order of the request
+    return out
+// 1.2x for 2,048 keys in 64 blocks, when opening a block costs about 64 loads; dearer blocks gain more
+// 0.8x for 4,096 blocks: hardly two keys share one, and the sort is lost work
 ```
 
 ## rocksdb-133 — Software-pipeline batched probes: prefetch all, then probe

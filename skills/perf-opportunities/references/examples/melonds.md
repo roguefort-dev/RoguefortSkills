@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (42 cards)
+# Before/after examples for melonds cards (47 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -369,6 +369,29 @@ function must_stop(flags):           // flags: the 4 bytes
 // 3x
 ```
 
+## melonds-043 — Skip a pass when its input is provably empty
+
+### Generic form
+Before:
+```text
+function overlay(out, lines):
+    for l in lines:
+        for x in 0..len(out):                // most lines hold nothing at all
+            if l.pixels[x] != 0: out[x] = l.pixels[x]
+    return out
+```
+After:
+```text
+function overlay(out, lines):                // l.drawn: set by whoever writes a pixel
+    for l in lines:
+        if not l.drawn: continue
+        for x in 0..len(out):
+            if l.pixels[x] != 0: out[x] = l.pixels[x]
+    return out
+// 5.4-5.8x when 90% of the lines are empty
+// no loss (0.99-1.17x) when none are
+```
+
 ## melonds-047 — Store an index, resolve it at the last moment
 
 ### Generic form
@@ -390,6 +413,25 @@ function compose(layers, width, palette):
     for x in 0..width: out[x] = expand(palette[key[x]])
 // expand = second table plus channel scaling, opaque layers: 1.9-2x with 4 layers, 2.7-2.8x with 8
 // a tie with one layer; loses (0.76-0.95x, 1 to 4 layers) when resolving is a single table read
+```
+
+## melonds-049 — Update derived tables incrementally
+
+### Generic form
+Before:
+```text
+function set(state, table, k, value):        // 16 settings, each covers 256 entries
+    state[k] = value
+    for i in 0..len(table): table[i] = derive(state[i >> 8], i & 255)
+```
+After:
+```text
+function set(state, table, k, value):
+    if state[k] == value: return
+    state[k] = value
+    for i in 0..256: table[(k << 8) + i] = derive(value, i)
+// 10-13x when one of the 16 settings changes
+// 1.1-1.4x when all of them change
 ```
 
 ## melonds-050 — Swap buffer pointers instead of copying buffers
@@ -551,6 +593,30 @@ while remaining != 0
 return NOT_FOUND
 ```
 
+## melonds-070 — Put a small lossy cache in front of an authoritative map
+
+### Generic form
+Before:
+```text
+function find(map, key):                     // a general hash map
+    return map.get(key)
+```
+After:
+```text
+function find(cache, map, key):              // cache: 128 sets of two [key, value] entries
+    s = cache[hash(key) & 127]
+    if s[0][0] == key: return s[0][1]
+    if s[1][0] == key:
+        s[0], s[1] = s[1], s[0]              // keep the latest one first
+        return s[0][1]
+    v = map.get(key)
+    s[1] = s[0]
+    s[0] = [key, v]                          // drops the older entry, never grows
+    return v
+// 2.1x with 90% of the lookups going to 64 keys, map of 131,072 keys with a strong hash
+// a tie (0.95-1.05x) for keys picked at random
+```
+
 ## melonds-076 — Specialize hot functions on a small compile-time parameter
 
 ### Generic form
@@ -694,6 +760,31 @@ function write(c, v):                        // the table must be built once for
 // a tie (1.05x) when almost every write changes them
 ```
 
+## melonds-106 — Drop batch machinery when the batch size is always one
+
+### Generic form
+Before:
+```text
+function run(calls):
+    total = 0
+    for x in calls:
+        batch = array(8, 0)                  // cleared on every call
+        batch[0] = x
+        n = 1                                // and it is always one
+        for i in 0..n: batch[i] = step(batch[i])
+        for i in 0..n: total += batch[i]
+    return total
+```
+After:
+```text
+function run(calls):
+    total = 0
+    for x in calls: total += step(x)
+    return total
+// 2.2-2.75x
+// assumes that no caller ever passes more than one item
+```
+
 ## melonds-108 — Precompute fixed-point weight tables for interpolation
 
 ### Generic form
@@ -780,6 +871,29 @@ function fire(id, x):
     return handler[id](context[id], x)
 // 2x with random ids, 1.3-2x with a repeating pattern
 // needs a small, known range of ids: check it before indexing
+```
+
+## melonds-124 — Pre-scale operands so a division fits a narrower type
+
+### Generic form
+Before:
+```text
+function scale(depths, widths):              // 64-bit operands of 41 and 31 bits
+    out = []
+    for i in 0..len(depths): out.append(depths[i] / widths[i])       // 64-bit divide
+    return out
+```
+After:
+```text
+function scale(depths, widths):              // the result may differ in the last places
+    out = []
+    for i in 0..len(depths):
+        a = depths[i] >> 10                  // now both fit in 32 bits
+        b = widths[i] >> 10                  // must stay above zero
+        out.append(a / b)                    // 32-bit divide
+    return out
+// 1.12-1.17x on a recent desktop core, whose 64-bit divide is already fast
+// expect more on older or 32-bit processors; check the error for the smallest divisors
 ```
 
 ## melonds-125 — Convert a small palette once, then index it per pixel

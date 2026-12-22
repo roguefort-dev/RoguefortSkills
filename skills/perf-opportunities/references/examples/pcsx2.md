@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (40 cards)
+# Before/after examples for pcsx2 cards (50 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -154,6 +154,35 @@ function pad_left(out, text, width):
 // loses for 2 spaces: 0.6x, where the loop is cheaper than the call
 ```
 
+## pcsx2-044 — Skip a whole run of no-op iterations arithmetically
+
+### Generic form
+Before:
+```text
+function run(pos, count, steps, active, size):       // active: marks the rare items
+    done = []
+    for i in 0..steps:
+        if active[pos]: done.append([pos, count])
+        pos += 1
+        if pos == size: pos = 0
+        count += 1
+    return pos, count, done
+```
+After:
+```text
+function run(pos, count, steps, active, size, any_active):   // any_active: kept up to date by the setter
+    if not any_active: return (pos + steps) % size, count + steps, []
+    done = []
+    for i in 0..steps:
+        if active[pos]: done.append([pos, count])
+        pos += 1
+        if pos == size: pos = 0
+        count += 1
+    return pos, count, done
+// 28-32x when nothing is active
+// 1.4x when 2% of the calls do have an active item
+```
+
 ## pcsx2-045 — Pack and unpack bitfields with lane-parallel shifts
 
 ### Generic form
@@ -227,6 +256,51 @@ function find_mark(data, from, end, guess):    // guess is in from..end
 // 169x when the mark is 777 positions from the guess in a range of 524,288
 // loses badly (0.02x) when it lies near the start of the range and far from the guess
 // with several matches it returns the nearest, not the first
+```
+
+## pcsx2-065 — Bucket a cache by its lookup key and keep a last-hit shortcut
+
+### Generic form
+Before:
+```text
+function find(entries, key, params):         // one pool for every key
+    for e in entries:
+        if e.key == key and e.params == params: return e
+    return null
+```
+After:
+```text
+function find(buckets, last, key, params):
+    e = last[0]
+    if e != null and e.key == key and e.params == params: return e
+    for e in buckets[key & (len(buckets) - 1)]:
+        if e.key == key and e.params == params:
+            last[0] = e
+            return e
+    return null
+// 29-30x from the buckets; 44-45x with the last hit when 90% of the lookups repeat
+// for random lookups the last-hit test costs a little: 24x. Clear it when an entry is removed
+```
+
+## pcsx2-086 — Derive repeated outputs by copying, not recomputing
+
+### Generic form
+Before:
+```text
+function corners(x0, y0, x1, y1, z, w, colour):
+    return [vertex(x0, y0, z, w, colour), vertex(x1, y0, z, w, colour), vertex(x0, y1, z, w, colour), vertex(x1, y1, z, w, colour)]
+```
+After:
+```text
+function corners(x0, y0, x1, y1, z, w, colour):
+    a = vertex(x0, y0, z, w, colour)         // depth, colour and the division: once
+    right = screen_x(x1, a.q)                // a.q = 1 / w
+    low = screen_y(y1, a.q)
+    b, c, d = copy(a), copy(a), copy(a)
+    b.x, c.y = right, low
+    d.x, d.y = right, low
+    return [a, b, c, d]
+// 1.9-2.2x for four corners that share depth and colour
 ```
 
 ## pcsx2-089 — Precompute derived values at decode time
@@ -318,6 +392,35 @@ for i in 0..n:
 // divides in the last bits; r overflows if d[i] is tiny
 ```
 
+## pcsx2-105 — Dedicated handler for the most frequent input shape
+
+### Generic form
+Before:
+```text
+function read_all(records, fields):
+    out = []
+    for q in records:
+        v = array(6, 0)
+        for f in fields:                     // generic: kind and position looked up per field
+            for i in 0..f.words: v[f.to + i] = q[f.from + i]
+        out.append(v)
+    return out
+```
+After:
+```text
+function read_all(records, fields):
+    if same_layout(fields, COMMON):          // tested once per batch
+        return [q[0..6] for q in records]    // the whole record in one copy
+    out = []
+    for q in records:
+        v = array(6, 0)
+        for f in fields:
+            for i in 0..f.words: v[f.to + i] = q[f.from + i]
+        out.append(v)
+    return out
+// 6.5-6.7x for the common layout of three fields in 24 bytes
+```
+
 ## pcsx2-110 — Direct-indexed arrays for small key spaces
 
 ### Generic form
@@ -389,6 +492,27 @@ alloc():
 free(i): nodes[i].next = head; head = i
 ```
 
+## pcsx2-131 — Replace a counting loop with arithmetic
+
+### Generic form
+Before:
+```text
+function consume(left, chunk):               // whole chunks that fit, and what remains
+    n = 0
+    while left >= chunk:
+        left -= chunk
+        n += 1
+    return n, left
+```
+After:
+```text
+function consume(left, chunk):
+    n = left / chunk
+    return n, left - n * chunk
+// 28x when the loop ran for many rounds
+// 0.33-0.39x when it runs 0 or 1 times: a compare is cheaper than a division
+```
+
 ## pcsx2-145 — Reset and reuse codec state instead of rebuilding it
 
 ### Generic form
@@ -436,6 +560,31 @@ function f(head, next, blocks):
 // update owner[] when a chain changes
 // 20000 blocks: 4x at 16 lookups including the build, 1000x at 4096
 // for a single lookup the build cost more than the walk (0.4x)
+```
+
+## pcsx2-154 — Use value-range analysis to narrow the slow path
+
+### Generic form
+Before:
+```text
+function texels(u, size):                    // u: one group of coordinates
+    out = []
+    for x in u: out.append(floor_mod(floor(clamp(x, -65536, 65535)), size))
+    return out
+```
+After:
+```text
+function texels(u, size):
+    lo, hi = infinity, -infinity
+    for x in u: lo, hi = min(lo, x), max(hi, x)
+    out = []
+    if lo >= 0 and hi < size and size <= 65535:       // cannot leave the picture: no clamp, no wrap
+        for x in u: out.append(truncate(x))
+        return out
+    for x in u: out.append(floor_mod(floor(clamp(x, -65536, 65535)), size))
+    return out
+// 2.1x for groups of 512 inside the range, but 0.91x where wide vectors already do the slow form well
+// 0.90-0.92x when every group leaves the range
 ```
 
 ## pcsx2-174 — End chains with a sentinel instead of storing their length
@@ -517,6 +666,26 @@ T = load(multiplier[0..16])            // once, before the loop
 for each vector
     m = shuffle(T, index)              // 16 lookups, no memory access
     r = high_half(x * m)
+```
+
+## pcsx2-198 — Pack several divisions into one vector divide
+
+### Generic form
+Before:
+```text
+function project(x, y, z, u, w, h, d, q):
+    a = x / w
+    b = y / h
+    c = z / d
+    e = u / q
+    return a, b, c, e
+```
+After:
+```text
+function project(x, y, z, u, w, h, d, q):
+    // one vector division, about the time of a single scalar one
+    return vector_divide([x, y, z, u], [w, h, d, q])
+// 2.1-2.3x for four quotients per call
 ```
 
 ## pcsx2-199 — Compute addresses incrementally, not through cached offset tables
@@ -804,6 +973,53 @@ for each output sample:
 // no table value may be -32768, so each product fits 16 bits after the shift
 ```
 
+## pcsx2-288 — Look up compiled variants by a packed key, falling back to a move-to-front list
+
+### Generic form
+Before:
+```text
+function find(variants, s):
+    for i in 0..len(variants):
+        v = variants[i]
+        if v.shader == s.shader and v.format == s.format and v.blend == s.blend: return i
+    return -1
+```
+After:
+```text
+function find(keys, s):                      // keys: one word per variant, side by side
+    k = (s.shader << 32) | (s.format << 16) | s.blend
+    for i in 0..len(keys):
+        if keys[i] == k: return i
+    return -1
+// 1.7-2.2x among 256 variants
+// 0.9-1.16x among 8. The fields must fit the bits they are given
+```
+
+## pcsx2-289 — Store hash chains as contiguous arrays ended by a sentinel
+
+### Generic form
+Before:
+```text
+function find(heads, nodes, key):
+    i = heads[key & (len(heads) - 1)]
+    while i >= 0:                            // a jump through memory per step
+        if nodes[i].key == key: return nodes[i].value
+        i = nodes[i].next
+    return -1
+```
+After:
+```text
+function find(buckets, key):                 // each bucket: entries side by side, then one with key 0
+    b = buckets[key & (len(buckets) - 1)]
+    i = 0
+    while b[i].key != 0:
+        if b[i].key == key: return b[i].value
+        i += 1
+    return -1
+// 1.15-1.3x for 4,096 entries, 1.5-1.6x for 1,048,576, with 4 per bucket
+// key 0 must be impossible; growing a bucket means moving it
+```
+
 ## pcsx2-290 — Use a single-producer ring with indices on separate cache lines
 
 ### Generic form
@@ -819,4 +1035,30 @@ producer: wait while tail - load_acquire(head) == CAP
           buf[tail & (CAP-1)] = v;  store_release(tail, tail + 1)
 consumer: wait while load_acquire(tail) == head
           v = buf[head & (CAP-1)];  store_release(head, head + 1)
+```
+
+## pcsx2-296 — Index cached surfaces by memory page
+
+### Generic form
+Before:
+```text
+function touched(surfaces, at, size):        // which cached ranges does this write hit?
+    out = []
+    for i in 0..len(surfaces):
+        s = surfaces[i]
+        if s.at < at + size and at < s.at + s.size: out.append(i)
+    return out
+```
+After:
+```text
+function touched(surfaces, by_page, at, size):        // by_page[p]: ranges that lie on page p
+    out = []
+    for p in (at >> 12)..=((at + size - 1) >> 12):
+        for i in by_page[p]:
+            s = surfaces[i]
+            hit = s.at < at + size and at < s.at + s.size
+            if hit and p == (max(at, s.at) >> 12): out.append(i)       // reported on one page only
+    return out
+// 23-76x for writes of 64 bytes among 2,000 ranges in 4 MB
+// 0.03-0.09x for one write that covers everything
 ```

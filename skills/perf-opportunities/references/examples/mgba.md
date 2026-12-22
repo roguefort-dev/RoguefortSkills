@@ -1,7 +1,30 @@
-# Before/after examples for mgba cards (45 cards)
+# Before/after examples for mgba cards (53 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
+
+## mgba-001 — Dispatch through a small table keyed on the opcode bits that matter
+
+### Generic form
+Before:
+```text
+function execute(cpu, op):
+    if (op >> 13) == 0: shift_or_add(cpu, op)        // decodes further inside
+    else if (op >> 13) == 1: immediate(cpu, op)
+    else if (op >> 12) == 4: load(cpu, op)
+    else: other(cpu, op)
+```
+After:
+```text
+function build_table():                      // once
+    table = array(256, null)
+    for k in 0..256: table[k] = handler_for(k << 8)      // already specialised for these bits
+    return table
+function execute(table, cpu, op):
+    table[op >> 8](cpu, op)                  // 16-bit instructions: the top 8 bits decide
+// 1.27-1.39x for random instructions, against 1.09-1.19x for a table over all 65,536 values
+// 0.77-0.91x for a short loop of 7 instructions, whose branches the CPU has learned
+```
 
 ## mgba-003 — Cache a direct pointer to the current partition
 
@@ -95,6 +118,32 @@ function f(x):
 // no branches, so random data costs nothing extra; 6.5-9x one word at a time, 18-22x vectorised
 // the compiler's builtin was exactly as fast, with and without a popcount instruction
 // use this only where the builtin becomes a library call
+```
+
+## mgba-014 — Work at the data's natural block size and skip empty blocks
+
+### Generic form
+Before:
+```text
+function draw(line, packed, palette):        // eight 4-bit pixels per word, 0 is transparent
+    for i in 0..8 * len(packed):
+        v = (packed[i >> 3] >> (4 * (i & 7))) & 15
+        if v != 0: line[i] = palette[v]
+    return line
+```
+After:
+```text
+function draw(line, packed, palette):
+    for k in 0..len(packed):
+        w = packed[k]                        // one load for eight pixels
+        if w == 0: continue                  // all eight are transparent
+        for i in 0..8:                       // written out by hand, or unrolled
+            v = w & 15
+            if v != 0: line[8 * k + i] = palette[v]
+            w = w >> 4
+    return line
+// 3.7-4.1x when 80% of the words are empty
+// 2.8-2.9x when none are
 ```
 
 ## mgba-016 — Transform at write time, not read time
@@ -356,6 +405,31 @@ on read(i):
         rebuild(table, input); dirty = false
     return table[i]
 // N writes between reads cost one rebuild
+```
+
+## mgba-084 — Invalidate many cache entries at once with version counters
+
+### Generic form
+Before:
+```text
+function invalidate(c):
+    for i in 0..len(c.valid): c.valid[i] = false      // every entry, used or not
+function get(c, i):
+    if not c.valid[i]:
+        c.data[i] = build(i)
+        c.valid[i] = true
+    return c.data[i]
+```
+After:
+```text
+function invalidate(c): c.version += 1
+function get(c, i):                          // versions start at 0, c.version at 1
+    if c.built_from[i] != c.version:
+        c.data[i] = build(i)
+        c.built_from[i] = c.version
+    return c.data[i]
+// 2.4-2.7x when 8 of 4,096 entries are used between two changes
+// 0.93-0.94x when all of them are used
 ```
 
 ## mgba-085 — Solve for the valid interval analytically instead of testing every point
@@ -835,6 +909,35 @@ for each query x:                 // exact while x*d < 2^32
     r = x - q * d
 ```
 
+## mgba-168 — Grow hash tables geometrically; move keys during rehash
+
+### Generic form
+Before:
+```text
+function insert(t, key):                     // t.buckets: always 256
+    b = hash(key) & 255
+    for k in t.buckets[b]:
+        if k == key: return
+    t.buckets[b].append(key)                 // chains grow without limit
+    t.count += 1
+```
+After:
+```text
+function insert(t, key):
+    if t.count >= len(t.buckets):            // one entry per bucket on average: grow four times
+        old = t.buckets
+        t.buckets = new_buckets(4 * len(old))
+        for chain in old:
+            for k in chain: t.buckets[hash(k) & (len(t.buckets) - 1)].append(k)      // moved, not copied
+    b = hash(key) & (len(t.buckets) - 1)
+    for k in t.buckets[b]:
+        if k == key: return
+    t.buckets[b].append(key)
+    t.count += 1
+// 12-16x for 20,000 new keys
+// 0.77-0.81x for 200 keys, which a fixed table of 256 holds without growing
+```
+
 ## mgba-172 — Instanced drawing for many small items
 
 ### Generic form
@@ -884,6 +987,52 @@ function sample(x, y):
     return total * inv_max
 ```
 
+## mgba-177 — Test the cheapest, most-often-false condition first
+
+### Generic form
+Before:
+```text
+function count(items, state):
+    n = 0
+    for x in items:
+        depth = slow_property(x)             // computed for every item
+        if depth > 10 and x.enabled: n += 1
+    return n
+```
+After:
+```text
+function count(items, state):
+    n = 0
+    for x in items:
+        if x.enabled and slow_property(x) > 10: n += 1    // cheap and mostly false: first
+    return n
+// 3.3-4.4x when the cheap test passes for 5% of the items
+// 1.4x when it passes for 95%
+```
+
+## mgba-181 — Encode rarely-changing state as a bitmask; answer hot queries with mask & table[phase]
+
+### Generic form
+Before:
+```text
+function is_blocked(s, phase):               // asked for every access
+    if s.off: return false
+    if phase >= s.first and phase < s.last: return true
+    return s.busy and (phase & 3) == s.line
+```
+After:
+```text
+function decode(s):                          // on every write to the state
+    m = 0
+    for p in 0..8:
+        hit = not s.off and ((p >= s.first and p < s.last) or (s.busy and (p & 3) == s.line))
+        if hit: m = m | (1 << p)
+    return m
+function is_blocked(mask, phase): return ((mask >> phase) & 1) != 0
+// 6.6x for random phases, 2.15x where the compiler could already vectorise the tests
+// pays only while the state changes far less often than it is asked for
+```
+
 ## mgba-183 — Advance bit-serial recurrences k bits at a time with a 2^k table
 
 ### Generic form
@@ -927,6 +1076,35 @@ function has(word, set, x):
     return false
 // 8x with 32 keys and 1% hits, 1.2-1.8x with 4 keys; no gain if half of the queries hit
 // the four words fill up: with 1000 keys use a larger filter or a hash set
+```
+
+## mgba-198 — Hoist invariant masks and unroll small fixed trip counts
+
+### Generic form
+Before:
+```text
+function convert(regs, words, width):        // width can only be 1, 2, 4 or 8
+    s = 0
+    for g in 0..len(words) / 8:
+        for k in 0..width:
+            s += (words[8 * g + k] >> regs.shift) & regs.mask      // both read again each time
+    return s
+```
+After:
+```text
+function convert(regs, words, width):
+    shift, mask, s = regs.shift, regs.mask, 0
+    if width == 1:                           // one copy per width, its inner loop written out
+        for g in 0..len(words) / 8: s += (words[8 * g] >> shift) & mask
+        return s
+    if width == 2:
+        for g in 0..len(words) / 8:
+            s += ((words[8 * g] >> shift) & mask) + ((words[8 * g + 1] >> shift) & mask)
+        return s
+    for g in 0..len(words) / 8:              // widths 4 and 8 get copies of their own as well
+        for k in 0..width: s += (words[8 * g + k] >> shift) & mask
+    return s
+// 1.4-2.35x with narrow vectors; 3.8-14x where wide ones could only be used for a fixed width
 ```
 
 ## mgba-207 — Let buffers with disjoint lifetimes share one allocation
@@ -1042,4 +1220,34 @@ function unpack(packed, palette, n):
         out.append(palette[w >> 14])
     return out
 // 2.3-2.7x; other lengths need a tail loop
+```
+
+## mgba-232 — Store history as reversible XOR deltas, diffed word-wide
+
+### Generic form
+Before:
+```text
+function make_delta(old, cur):               // equal size, a multiple of 8 bytes
+    runs = []
+    for i in 0..len(cur):                    // a byte at a time
+        d = old[i] ^ cur[i]
+        if d != 0: runs.append([i, d])
+    return runs
+function apply(state, runs):
+    for (i, d) in runs: state[i] = state[i] ^ d
+    return state
+```
+After:
+```text
+function make_delta(old, cur):
+    runs = []
+    for i in 0..len(cur) step 8:             // equal words cost one comparison
+        d = load_word(old, i) ^ load_word(cur, i)
+        if d != 0: runs.append([i, d])
+    return runs
+function apply(state, runs):                 // the same call goes back and forward
+    for (i, d) in runs: store_word(state, i, load_word(state, i) ^ d)
+    return state
+// 2.6-7.5x when 10 of 64 KB of bytes changed; 0.2-2.1x when everything changed
+// a plain copy of the 64 KB is 2-3x faster than making the delta: the gain is memory, not time
 ```

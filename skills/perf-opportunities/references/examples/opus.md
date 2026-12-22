@@ -267,6 +267,24 @@ compute_masking(decay, X, curve, lag);
 
 ## opus-007 — Transform a scratch copy instead of undoing in-place transforms
 
+### Generic form
+Before:
+```text
+function energy(x):                          // x belongs to the caller
+    scale(x, 1 / 2)
+    e = measure(x)
+    scale(x, 2)                              // put it back
+    return e
+```
+After:
+```text
+function energy(x, scratch):
+    for i in 0..len(x): scratch[i] = x[i] * (1 / 2)   // copy and change in one pass
+    return measure(scratch, len(x))
+// 1.73-1.78x
+// the caller's data also stays free of rounding from the way back
+```
+
 ### Opus 79b45338 2010-09-14 · `libcelt/bands.c` · `quant_band`
 Signal: Code that applies a sequence of in-place transforms to a buffer it does not own and later applies the inverse transforms in reverse order only to restore the buffer's original contents.
 Source: https://github.com/xiph/opus/commit/79b45338 (BSD-3-Clause)
@@ -487,6 +505,23 @@ if (m==1)
 ```
 
 ## opus-010 — Work in the logit domain to avoid exp, pow and sigmoid
+
+### Generic form
+Before:
+```text
+function sharpen(scores, t):                 // probabilities, raised to 1/t, normalised again
+    p = softmax(scores)
+    q = [pow(v, 1 / t) for v in p]
+    s = sum(q)
+    return [v / s for v in q]
+```
+After:
+```text
+function sharpen(scores, t):
+    return softmax([v / t for v in scores])  // the same distribution
+// 4.1-4.3x for 256 scores
+// also keeps tiny probabilities that the first form rounds to zero
+```
 
 ### Opus d7f0abcd 2018-11-29 · `dnn/nnet.c` · `sample_from_pdf`
 Signal: code that computes exp-normalized probabilities and then raises each to a power (temperature/sharpening) with pow() before renormalizing.
@@ -1574,6 +1609,28 @@ i=0; do {
 
 ## opus-037 — Narrow fixed-point intermediates so multiplies are 16x16
 
+### Generic form
+Before:
+```text
+function energy(x):                          // x: 16-bit samples
+    s = 0
+    for i in 0..len(x) - 1:
+        d = x[i] + x[i + 1]                  // 17 bits: needs a 32-bit multiply
+        s += floor((d * d) / 256)
+    return s
+```
+After:
+```text
+function energy(x):
+    s = 0
+    for i in 0..len(x) - 1:
+        d = (x[i] + x[i + 1]) >> 2           // fits 16 bits: a 16 by 16 multiply is enough
+        s += (d * d) >> 4
+    return s                                 // close, not equal: the two lowest bits of d are lost
+// 1.7-2.4x for a loop the compiler vectorises, when a wide sum was narrowed to 16 bits first
+// 0.8-1.0x when the operands were already 16 bits wide: nothing left to narrow
+```
+
 ### Opus 7fd98c57 2013-06-16 · `celt/bands.c` · `denormalise_bands`
 Signal: a per-sample loop scaling 16-bit samples by a 32-bit gain derived from an exponential, using a 16x32 multiply each time.
 Source: https://github.com/xiph/opus/commit/7fd98c57 (BSD-3-Clause)
@@ -1711,6 +1768,29 @@ ec_encode_bin(enc, fl, fl+fs, 15);
 ```
 
 ## opus-041 — Apply the window inside the transform's first or last pass
+
+### Generic form
+Before:
+```text
+function fold(x, window):                    // x: 2n samples in, n values out
+    n = len(window) / 2
+    t = array(2 * n, 0)
+    for i in 0..2 * n: t[i] = x[i] * window[i]
+    out = array(n, 0)
+    for i in 0..n: out[i] = t[i] - t[2 * n - 1 - i]
+    return out
+```
+After:
+```text
+function fold(x, window):
+    n = len(window) / 2
+    out = array(n, 0)
+    for i in 0..n:                           // window applied as the values are read
+        j = 2 * n - 1 - i
+        out[i] = x[i] * window[i] - x[j] * window[j]
+    return out
+// 1.33x for folding 1,024 samples into 512
+```
 
 ### Opus 30e1b4d3 2008-04-22 · `libcelt/mdct.c` · `mdct_forward`
 Signal: A frame-processing path that copies input into a scratch buffer, multiplies the edges by a window, zero-pads the ends, and only then passes the scratch buffer to a transform that reads it once.
@@ -2005,6 +2085,33 @@ static void spreading_func(const struct PsyDecay *d, celt_word32_t * restrict ps
 ```
 
 ## opus-047 — Pre-scale stored data so the inner loop skips a constant multiply or shift
+
+### Generic form
+Before:
+```text
+function best_offset(x, y, offsets):
+    best = 0
+    for o in offsets:                        // many candidates over the same x
+        s = 0
+        for i in 0..len(x):
+            s += (3 * x[i]) * y[o + i]
+        best = max(best, s)
+    return best
+```
+After:
+```text
+function best_offset(x, y, offsets):
+    scaled = [3 * v for v in x]              // the constant is applied once
+    best = 0
+    for o in offsets:
+        s = 0
+        for i in 0..len(x):
+            s += scaled[i] * y[o + i]
+        best = max(best, s)
+    return best
+// 1.35-1.8x with 64 candidates and an integer multiply, 1.06-1.2x for a shift, 1.0x in floating point
+// 0.53-0.59x with a single candidate: scaling first is an extra pass
+```
 
 ### Opus 54abdb6f 2021-07-06 · `dnn/vec_avx.h` · `sparse_sgemv_accum8x4`
 Signal: an inner loop over a precomputed index list where each index is multiplied by the same constant before being used as an array offset.
@@ -4476,6 +4583,29 @@ c=0; do {
 ```
 
 ## opus-114 — Store layer weights as 8-bit integers in a blocked layout
+
+### Generic form
+Before:
+```text
+function mul(w, x, n):                       // floating-point weights, n by n, column after column
+    out = array(n, 0)
+    for j in 0..n:
+        for i in 0..n: out[i] += w[j * n + i] * x[j]
+    return out
+```
+After:
+```text
+function mul(q, x, n):                       // q: 8-bit weights in blocks of 8 rows by 4 columns
+    out = array(n, 0)                        // x: 8-bit input; n a multiple of 8
+    for top in 0..n step 8:
+        for j in 0..n step 4:
+            b = top * n + j * 8
+            for i in 0..8:                   // one instruction: 8 sums of 4 products each
+                for c in 0..4: out[top + i] += q[b + 4 * i + c] * x[j + c]
+    return out                               // scale to floating point at the end
+// 1.3-1.85x with a dot-product instruction for bytes; weights take a quarter of the memory
+// 0.23-0.63x without that instruction and layout. Largest error 0.03 at n = 64, 0.13 at n = 512
+```
 
 ### Opus 40b309d9 2020-12-29 · `dnn/vec.h` · `sgemv_accum8x4`
 Signal: a recurrent or dense layer whose large weight matrix is stored and multiplied as 32-bit floats in a simple row/column-strided layout.

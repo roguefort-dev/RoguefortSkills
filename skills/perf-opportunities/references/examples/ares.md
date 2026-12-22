@@ -1,7 +1,28 @@
-# Before/after examples for ares cards (23 cards)
+# Before/after examples for ares cards (27 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
+
+## ares-002 — Test whether a trigger falls inside the step you just took
+
+### Generic form
+Before:
+```text
+function advance(now, step, trigger):        // did we pass the trigger?
+    hit = false
+    for i in 0..step:
+        now += 1
+        if now == trigger: hit = true
+    return now, hit
+```
+After:
+```text
+function advance(now, step, trigger):
+    next = now + step
+    return next, (trigger > now) and (trigger <= next)
+// 4.7-11.7x for steps of 4, 22-64x for steps of 64
+// a counter that wraps needs the comparison made on distances from now
+```
 
 ## ares-016 — Build each line's working set once before the per-pixel pass
 
@@ -105,6 +126,37 @@ After:
 function read(r, n):                 // the four fields are one array, in number order
     return r.reg[n & 3]              // the mask replaces a range check
 // 5-24x for reads and 2.6-12x for updates against a 16-case switch; most when the number is unpredictable
+```
+
+## ares-031 — Use a recursive IIR instead of a long FIR where phase allows
+
+### Generic form
+Before:
+```text
+function low_pass(x, taps):                  // 64 taps for a steep cut
+    out = []
+    for i in 0..len(x):
+        s = 0
+        for k in 0..min(len(taps), i + 1): s += taps[k] * x[i - k]
+        out.append(s)
+    return out
+```
+After:
+```text
+function low_pass(x, sections):              // three of [b0, b1, b2, a1, a2], a similar cut
+    state = [[0, 0] for c in sections]
+    out = []
+    for v in x:
+        for i in 0..len(sections):
+            c, z = sections[i], state[i]
+            y = c[0] * v + z[0]
+            z[0] = c[1] * v - c[3] * y + z[1]
+            z[1] = c[2] * v - c[4] * y
+            v = y
+        out.append(v)
+    return out
+// 9x for 3 sections against 64 taps
+// 0.8x against 8 taps. The phase changes with frequency, and the state carries over: not for random access
 ```
 
 ## ares-048 — Key a compilation cache by content hash so swapped-in code is reused
@@ -485,6 +537,47 @@ for each pixel:
         s = mul(expand(a), w) + mul(expand(b), u)
         out = min(s + 128, 65535) >> 8
 // differs from the float result by at most 1
+```
+
+## ares-143 — Initialize state directly instead of simulating up to it
+
+### Generic form
+Before:
+```text
+function start_at(steps):                    // random power-on position
+    x, line = 0, 0
+    for i in 0..steps:
+        x += 1
+        if x == 341:
+            x = 0
+            line += 1
+            if line == 262: line = 0
+    return x, line
+```
+After:
+```text
+function start_at(steps):
+    return steps % 341, (steps / 341) % 262
+// 760x and more for positions up to 4,000
+// only if stepping has no other effect that must happen on the way
+```
+
+## ares-145 — Sort once at construction rather than at every use
+
+### Generic form
+Before:
+```text
+function make(entries): return {entries: entries}
+function at_rank(t, k):
+    s = sort(t.entries)                      // on every call
+    return s[k]
+```
+After:
+```text
+function make(entries): return {entries: sort(entries)}      // the content is fixed from here on
+function at_rank(t, k): return t.entries[k]
+// 16x for 200 entries read 16 times
+// no gain if it is read once; anything added later must go to its sorted place
 ```
 
 ## ares-152 — Fixed-capacity binary heap with wraparound-safe compares

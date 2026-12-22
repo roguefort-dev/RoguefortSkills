@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (30 cards)
+# Before/after examples for netty cards (33 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -379,6 +379,29 @@ function set_byte(o, i, v):
 // a tie or a small loss (0.83-1.0x) when the bytes change before every read; costs 9 to 16 bytes per object
 ```
 
+## netty-085 — Do not use exceptions for control flow on hot paths; use explicit checks and resumable state
+
+### Generic form
+Before:
+```text
+function read_all(b):
+    out = []
+    repeat:
+        try_result = call_catching(read_or_throw, b)  // "not enough data" arrives as an exception
+        if try_result.failed: return out
+        out.append(try_result.value)
+```
+After:
+```text
+function read_all(b):
+    out = []
+    while b.available() >= 4:                // the ordinary end of the data, asked for
+        out.append(b.read4())
+    return out
+// 90-110x when 5% of the calls end that way, 1,400x and more when all do
+// 1.0x when none do: a throw that never happens costs nothing
+```
+
 ## netty-088 — Compare and hash byte strings a word at a time
 
 ### Generic form
@@ -396,6 +419,47 @@ while i + 8 <= n:
     i += 8
 compare the remaining bytes
 return true
+```
+
+## netty-090 — Flatten dispatch chains: precomputed capability bits and hand-inlined hops
+
+### Generic form
+Before:
+```text
+function read_event(handlers, x):
+    for h in handlers: x = h.on_read(x)      // most of them only pass it on
+    return x
+```
+After:
+```text
+READS = 1
+function read_event(handlers, x):            // h.mask: worked out once, when the handler was added
+    for h in handlers:
+        if (h.mask & READS) != 0: x = h.on_read(x)
+    return x
+// 2.0-3.1x with 8 handlers of which 6 only pass the event on
+// about 1x, once 1.5x, when all of them do work
+```
+
+## netty-092 — Access memory by raw address with wide loads, and keep a safe fallback chain
+
+### Generic form
+Before:
+```text
+function read_u64(b):                        // big-endian
+    v = 0
+    for i in 0..8: v = (v << 8) | read_byte(b)        // bounds check and cursor update, eight times
+    return v
+```
+After:
+```text
+function read_u64(b):
+    if len(b.data) - b.at < 8: fail()        // one check for the whole field
+    v = load_word(b.data, b.at)              // unaligned, in the machine's (little-endian) order
+    b.at += 8
+    return swap_bytes(v)
+// 45x, or 171x with wide vectors, for reading 8,192 fields through checked single-byte reads
+// where unaligned loads are not allowed, keep the byte form as a fallback
 ```
 
 ## netty-095 — Power-of-two arithmetic with bit operations: clz for log2, masks instead of modulo

@@ -1,7 +1,31 @@
-# Before/after examples for kafka cards (20 cards)
+# Before/after examples for kafka cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
+
+## kafka-002 — Know the real cost of each collection operation
+
+### Generic form
+Before:
+```text
+function remove_all(items, unwanted):
+    out = []
+    for x in items:
+        if not contains(unwanted, x): out.append(x)      // scans the whole list
+    return out
+```
+After:
+```text
+function remove_all(items, unwanted):
+    if len(unwanted) <= 64: return remove_by_scan(items, unwanted)
+    gone = sort(unwanted)
+    out = []
+    for x in items:
+        if binary_search(gone, x) < 0: out.append(x)
+    return out
+// 5.3-5.7x for 2,048 integers removed from 2,048, 2.9-3.1x with a hash set in place of the sorted copy
+// at 64 the scan of a flat integer array won: 0.33-0.37x sorted, 0.1x hash set
+```
 
 ## kafka-007 — Scan for expired items only when the earliest deadline could have passed
 
@@ -94,6 +118,28 @@ function quotas(items, m):           // m is at least 1
 // only when every member may take every item
 ```
 
+## kafka-010 — Store per-group facts at the group, not per member
+
+### Generic form
+Before:
+```text
+function assign(topics, members):
+    out = []
+    for t in topics:
+        for p in t.parts: out.append([p, candidates(t, members)])     // the same answer for every part
+    return out
+```
+After:
+```text
+function assign(topics, members):
+    out = []
+    for t in topics:
+        c = candidates(t, members)           // a fact about the topic; its parts share one copy
+        for p in t.parts: out.append([p, c])
+    return out
+// 98-161x for 20 topics of 200 parts and 100 members: close to one computation in 200
+```
+
 ## kafka-011 — Sort once, then sweep or two-pointer walk
 
 ### Generic form
@@ -175,6 +221,31 @@ After:
 // after weights change: cum[i] = weight[0] + ... + weight[i]
 t = random(0 .. total)
 return first i with cum[i] > t       // binary search
+```
+
+## kafka-015 — Match the access path to the question: point get, bounded range, range clear
+
+### Generic form
+Before:
+```text
+function range_sum(map, first, last):        // keys first to last, some of them missing
+    s = 0
+    for k in first..=last:
+        v = map.get(k)                       // a search from the top per key
+        if v != null: s += v
+    return s
+```
+After:
+```text
+function range_sum(map, first, last):
+    s = 0
+    it = map.seek(first)                     // one search, then neighbours
+    while it.valid() and it.key() <= last:
+        s += it.value()
+        it.next()
+    return s
+// 35x for a range read from an ordered tree
+// for a single known key a plain get is right: seek and get took the same time (0.97-1.12x)
 ```
 
 ## kafka-017 — Size and resize hash tables correctly
@@ -429,6 +500,53 @@ for key in keys:
 // modest gain: helps large arrays whose lookups cluster at the end
 ```
 
+## kafka-080 — Remove invisible allocations from hot loops: boxing, tuples, varargs and capturing lambdas
+
+### Generic form
+Before:
+```text
+function next_pair(x): return new_object({first: x, second: x + 1})     // allocated per record
+function scan(records):
+    s = 0
+    for x in records:
+        p = next_pair(x)
+        s += p.first ^ p.second
+    return s
+```
+After:
+```text
+function scan(records):
+    s = 0
+    for x in records:
+        first = x                            // two plain values, or a pair returned in registers
+        second = x + 1
+        s += first ^ second
+    return s
+// 22-23x when the pair was put on the heap and the work is one operation
+// a runtime that proves the object stays local may remove it already: look at the allocation profile
+```
+
+## kafka-081 — Use plain loops instead of stream / functional pipelines on hot paths
+
+### Generic form
+Before:
+```text
+function total(items):
+    a = [x for x in items if x % 3 == 0]     // a list per stage
+    b = [2 * x for x in a]
+    return sum(b)
+```
+After:
+```text
+function total(items):
+    s = 0
+    for x in items:
+        if x % 3 == 0: s += 2 * x
+    return s
+// 4.3x, or 16x with wide vectors, against a list per stage for 4,096 items
+// no gain against lazy stages that the compiler merges into one loop: those were just as fast
+```
+
 ## kafka-085 — Branch-light variable-length integer coding
 
 ### Generic form
@@ -449,6 +567,63 @@ function varint_size(v):
 // 74899 / 2^19 is about 1/7; z >> 5 is 1 only for v = 0
 // gains when lengths vary unpredictably, or when the loop over v vectorises
 // if nearly all values fit in one byte, the loop's branch predicts well and can be faster
+```
+
+## kafka-087 — Make hot hash keys cheap: cached hashCode, inlined combine, cheap fields first in equals
+
+### Generic form
+Before:
+```text
+function hash_of(k): return hash(k.topic) * 31 + k.part      // walks the string on every use
+function equal(a, b): return a.topic == b.topic and a.part == b.part
+```
+After:
+```text
+function make_key(topic, part):              // never changed afterwards
+    return {topic: topic, part: part, h: hash(topic) * 31 + part}
+function hash_of(k): return k.h
+function equal(a, b): return a.part == b.part and a.topic == b.topic      // the cheap field first
+// 2.9x for lookups with names of about 36 bytes, 10 names and 1,000 keys
+// keys that are used once gain nothing from the stored value
+```
+
+## kafka-088 — Validate and dispatch with character tests, switches and ranges, not regexes and string round-trips
+
+### Generic form
+Before:
+```text
+name_pattern = compile_regex("^[A-Za-z0-9_]+$")
+function valid(name):
+    return name_pattern.matches(name)
+```
+After:
+```text
+function valid(name):
+    if len(name) == 0: return false
+    for c in name:
+        if not (c >= "a" and c <= "z" or c >= "A" and c <= "Z" or c >= "0" and c <= "9" or c == "_"): return false
+    return true
+// 3.8x against a small backtracking matcher compiled per call, names of 6 to 25 bytes
+// a regex engine that compiles the pattern ahead narrows this; keep the pattern in the tests
+```
+
+## kafka-094 — Pick the runtime collection that matches the key type and sharing pattern
+
+### Generic form
+Before:
+```text
+function total(cost_map, kinds):             // kinds are values of a small enumeration
+    s = 0
+    for k in kinds: s += cost_map.get(k)     // hash, probe, compare
+    return s
+```
+After:
+```text
+function total(costs, kinds):                // one array element per value of the enumeration
+    s = 0
+    for k in kinds: s += costs[k]
+    return s
+// 38x for 12 values against a general map with a strong hash
 ```
 
 ## kafka-132 — Navigate stored data by fixed-size headers and load bodies only when needed

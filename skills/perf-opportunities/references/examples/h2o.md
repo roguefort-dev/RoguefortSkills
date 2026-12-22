@@ -1,7 +1,56 @@
-# Before/after examples for h2o cards (17 cards)
+# Before/after examples for h2o cards (21 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
+
+## h2o-002 — Intern well-known strings once, then compare by identity
+
+### Generic form
+Before:
+```text
+function route(headers, tests):              // tests: the names the handlers ask for
+    n = 0
+    for h in headers:
+        for t in tests:
+            if h == t: n += 1                // a string compare
+    return n
+```
+After:
+```text
+id_of = new_map()                            // every known name, filled once at startup
+function intern(name):                       // at the input boundary; -1 when unknown
+    id = id_of.get(name)
+    return if id == null then -1 else id
+function route(header_ids, test_ids):
+    n = 0
+    for h in header_ids:
+        for t in test_ids:
+            if h == t: n += 1
+    return n
+// 4.5x (26x with wide vectors) for 5 tests per header once the ids exist
+// 0.1x at 1 test per header, 0.3x at 5 and 0.8-1.1x at 20 when a hash map makes the id first
+// so intern only where the parser finds the id anyway or the name is tested often
+```
+
+## h2o-005 — Replace expensive arithmetic with cheaper exact or approximate forms
+
+### Generic form
+Before:
+```text
+function level(size, max_level):             // size of at least 1
+    n = 0
+    while size > 1:
+        size = size >> 1
+        n += 1
+    return min(n, max_level)
+```
+After:
+```text
+function level(size, max_level):
+    return min(bit_length(size) - 1, max_level)     // one instruction, no loop
+// 19x, and 119x where the compiler turned the bit scan into vector code
+// integer threshold in place of a floating-point probability test: 1.2-1.4x
+```
 
 ## h2o-009 — Decode bit streams with precomputed state tables, and fold validation into the lookup
 
@@ -25,6 +74,40 @@ while output not full:
         store e.symbols at out             # fixed-size store
         out += e.count
         state = e.next_state
+```
+
+## h2o-013 — Keep interval sets in a B+-tree with an inline first leaf and an append fast path
+
+### Generic form
+Before:
+```text
+function add(ranges, a, b):                  // a sorted array; [a, b) does not overlap what is there
+    i = first_from(ranges, a)
+    joins_right = i < len(ranges) and ranges[i][0] == b
+    if i > 0 and ranges[i - 1][1] == a:
+        ranges[i - 1][1] = if joins_right then ranges[i][1] else b
+        if joins_right: remove_at(ranges, i)
+    else if joins_right: ranges[i][0] = a
+    else: insert_at(ranges, i, [a, b])       // late data shifts everything behind it
+```
+After:
+```text
+function add(s, a, b):                       // s.last: the highest range, kept beside the tree
+    if a == s.last[1]: s.last[1] = b         // data in order ends here
+    else if a > s.last[1]:
+        if s.last[1] > s.last[0]: s.tree.set(s.last[0], s.last[1])
+        s.last = [a, b]
+    else:
+        p = s.tree.last_before(a)            // [start, end] or nothing
+        if p != null and p[1] == a: a = p[0]
+        if b == s.last[0]:
+            s.tree.remove(a)
+            s.last[0] = a
+        else:
+            e = s.tree.take(b)               // end of the range that starts at b, removed
+            s.tree.set(a, if e == null then b else e)
+// 1.8x for 2,000 pieces in order, 1.4-1.5x with every second one late
+// a tree without the kept last range: 0.35x in order, 0.9-1.0x otherwise. Start with last = [0, 0]
 ```
 
 ## h2o-021 — Make repeatable actions idempotent with a cheap membership check
@@ -287,6 +370,28 @@ function dot_mod(a, b, p):
     return ((hi << 32) + lo) mod p   // one reduction, in 128 bits
 // lo and hi each hold 2^32 terms before they can overflow
 // 5-20x; one 128-bit accumulator gave 6-14x
+```
+
+## h2o-077 — Over-read vector tails safely by checking the page boundary
+
+### Generic form
+Before:
+```text
+function load_tail(memory, at, n):           // the last n bytes, 0 <= n < 16, rest zero
+    v = array(16, 0)
+    for i in 0..n: v[i] = memory[at + i]
+    return v
+```
+After:
+```text
+function load_tail(memory, at, n):
+    if n > 0 and (at & 4095) <= 4080:        // 16 bytes from here stay on this page
+        return and_bytes(load16(memory, at), first_bytes_mask(n))
+    v = array(16, 0)
+    for i in 0..n: v[i] = memory[at + i]
+    return v
+// 3.4-5.1x for tails of 0 to 15 bytes; a library copy of n bytes was slower than the loop (0.3-0.6x)
+// memory checkers report the over-read: switch it off in such builds
 ```
 
 ## h2o-080 — Replace a slow libm call on a hot path with a bounded-error polynomial

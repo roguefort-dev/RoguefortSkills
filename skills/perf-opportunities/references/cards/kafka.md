@@ -1,4 +1,4 @@
-# Kafka — technique cards (127)
+# Kafka — technique cards (126)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### kafka-NNN " kafka.md
 
@@ -489,14 +489,6 @@ Why it is faster: `EnumMap` is an array indexed by ordinal: no hashing, no boxin
 Applies elsewhere: Web / backend: Arrays indexed by enum values; `Map` vs object chosen by key dynamics in JS. • Embedded: Lookup tables indexed by enum instead of switch chains or maps. • Native / systems: Enum-indexed arrays in C/Rust; avoid TLS lookups on hot paths.
 Watch out: Replacing a synchronized collection is only safe if it is truly unshared; audit all access paths first.
 Seen in Kafka: 2bc780b959 2017-12-29 Switches to `EnumMap`/`EnumSet`. • 434b0d39ae 2025-04-08 `EnumMap` for error-count maps across 55 request/response files. • 8b4560e3f0 2025-04-23 `TransactionManager` drops a `ThreadLocal<Boolean>` for `Thread.currentThread() instanceof Sender.SenderThread`. • 51ef2903f7 2025-04-26 `ArrayList` plus `Collections.enumeration` instead of `Vector`. • 4a2d4ee76a 2025-07-18 Primitive `long` offsets in coordinator playback; fc25436440 2025-04-14 a singleton `VoidEvent` for the event queue.
-
-### kafka-095 — Use a non-atomic, splittable PRNG for bulk random data
-Lens: cpu-microopt · Source: Kafka
-Principle: When randomness need not be cryptographic or shared, use a per-thread fast generator instead of a synchronized one.
-Why it is faster: `java.util.Random` updates its seed with an atomic CAS per call; `SplittableRandom` is plain arithmetic. Power-of-two bounds avoid rejection loops.
-Applies elsewhere: Web / backend: Per-worker xorshift/PCG in load generators; avoid `crypto.getRandomValues` for filler data. • Native / systems: Per-thread RNG state in simulations and game loops.
-Watch out: Never use these generators for security tokens; and make sure a benchmark's load generator is not itself the bottleneck.
-Seen in Kafka: 2b26db0d38 2023-03-31 `ProducerPerformance` payload generation: about 100 MB/s with `Random` vs about 300 MB/s with `SplittableRandom`; the generator had been capping the benchmark.
 
 ### kafka-096 — Parallelize the compiler backend up to the measured plateau
 Lens: cpu-microopt · Source: Kafka

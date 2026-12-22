@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (53 cards)
+# Before/after examples for haproxy cards (55 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -208,6 +208,23 @@ function move_all(dst, src):
     src.head = none; src.last = none
 // 1.9x for 4 nodes, several hundred times for 1,000
 // only when nothing in a node has to change, such as an owner pointer
+```
+
+## haproxy-015 — Replace an iterated update with a closed-form approximation
+
+### Generic form
+Before:
+```text
+function decay(v, ticks):                    // lose 1/512 for every tick that passed
+    for i in 0..ticks: v = v * (511 / 512)
+    return v
+```
+After:
+```text
+function decay(v, ticks):
+    return v - (v * ticks) / (512 + ticks)   // close to the exponential while ticks is small
+// 42x for 0 to 63 ticks, where the error stays below 0.8%; an exact power: 4.8-5.0x
+// 0.2-0.5x when there are only 0 or 1 ticks to apply: the loop is then just one multiply
 ```
 
 ## haproxy-019 — Requeue timers lazily: treat the tree key as a lower bound
@@ -939,6 +956,26 @@ function skip_digits(buffer, pos):
 
 ## haproxy-088 — Specialise the hot loop for the common input shape
 
+### Generic form
+Before:
+```text
+function total(ring, start, n):              // len(ring) is a power of two
+    s = 0
+    for i in 0..n: s += ring[(start + i) & (len(ring) - 1)]
+    return s
+```
+After:
+```text
+function total(ring, start, n):              // start < len(ring), n <= len(ring)
+    s = 0
+    if start + n <= len(ring):               // does not wrap: a plain run of memory
+        for v in ring[start..start + n]: s += v
+        return s
+    for i in 0..n: s += ring[(start + i) & (len(ring) - 1)]
+    return s
+// 1.1-1.95x when the data does not wrap, 0.98-1.0x when it does
+```
+
 ### Opus f512c920 2023-10-20 · `dnn/nnet.c` · `conv2d_3x3_float`
 Signal: A generic convolution with runtime kernel width/height loops nested innermost, while nearly all call sites use one small fixed kernel size.
 Source: https://github.com/xiph/opus/commit/f512c920 (BSD-3-Clause)
@@ -1010,6 +1047,30 @@ on_data(s, buf, pos, end):           // s.state, s.value and s.length survive be
 ```
 
 ## haproxy-090 — Use the hardware's single instructions for bit and checksum work
+
+### Generic form
+Before:
+```text
+function bits_set(x):
+    n = 0
+    while x != 0:
+        n += x & 1
+        x = x >> 1
+    return n
+function lowest_bit(x):                      // x is not 0
+    n = 0
+    while (x & 1) == 0:
+        x = x >> 1
+        n += 1
+    return n
+```
+After:
+```text
+function bits_set(x): return popcount(x)
+function lowest_bit(x): return trailing_zeros(x)      // one instruction; many are undefined for 0
+// bits set 110-300x (shifts and masks alone 38x), lowest set bit 39-127x, and 1.7-4.2x when it is bit 0
+// checksum instruction against a table per byte 22-29x, against eight tables 5-18x
+```
 
 ### CMSIS-DSP 9e4b2a93 2020-06-25 · `Source/TransformFunctions/arm_cfft_radix4_q15.c` · `arm_radix4_butterfly_q15`
 Signal: an expression that merges two 32-bit values by masking one with 0xFFFF0000 and the other with 0x0000FFFF and OR-ing them together.
@@ -1085,6 +1146,27 @@ if distance == 1: fill(dst, dst[-1], len)
 elif distance == 2 or 4: build 32-bit repeating pattern; store words
 elif distance == 3: build 12-byte repeating pattern; store three words at a time
 else (distance > 4): copy 32 bits at a time; plain loop for len < 16
+```
+
+## haproxy-094 — Take the dominant case out of indirect dispatch
+
+### Generic form
+Before:
+```text
+function run(ops, handlers, x):
+    for op in ops:
+        x = handlers[op](x)                  // an indirect call per item
+    return x
+```
+After:
+```text
+function run(ops, handlers, x):              // op 0, "add one", is by far the most frequent
+    for op in ops:
+        if op == 0: x = x + 1                // its body, inline
+        else: x = handlers[op](x)
+    return x
+// 2.5-2.7x when 90 to 100% of the items are of the frequent kind and its body is one operation
+// still 1.4x when four kinds are equally frequent; larger bodies gain less
 ```
 
 ## haproxy-097 — Classify bytes with small lookup tables, and keep the tables small
