@@ -1,4 +1,4 @@
-# Lens: observability (172 techniques)
+# Lens: observability (175 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -13,6 +13,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-153 | Benchmark against a raw baseline of the underlying mechanism | Alongside the system benchmark, measure the bare primitive it is built on (raw UDP ping-pong) on the same machine, so the system's own overhead is visible as the difference.
 - aeron-154 | Keep frame pointers so hot spots stay measurable | Build native code with frame pointers, including leaf functions, so sampling profilers produce reliable stack traces in production builds.
 - cmsisdsp-047 | Subtract calibrated harness overhead and keep setup out of timed regions | When timing small kernels through a benchmark harness, time an empty call through the same dispatch path several times, average it, and subtract it from every measurement; move expensive setup such as checked… (also: webgl-noise)
+- croaring-091 | Re-measure size cutoffs whenever a kernel changes | A cutoff between two implementations is a measurement frozen in code.
+- croaring-092 | Benchmark varied inputs, skewed shapes and each path by force | Cycle through many different inputs so the branch predictor cannot learn them.
+- croaring-094 | Offer cheap statistics about the internal representation | Provide a call that reports how many blocks of each kind exist, how many elements they hold and how many bytes they take.
 - curl-159 | Measure each micro-step separately, and on several architectures | When rewriting a hot routine, apply the changes one at a time and record the delta of each.
 - curl-164 | Lock in footprint wins with size assertions | Record the sizes of hot, frequently allocated structs in a unit test, and quote before/after sizes in commits that change them, so growth is a deliberate decision.
 - curl-165 | Measure with a high-resolution monotonic clock in integer units | Time intervals with a monotonic, high-resolution counter, and store them as integer microseconds (or as offsets from one base time) rather than floating-point seconds.

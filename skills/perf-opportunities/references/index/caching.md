@@ -1,4 +1,4 @@
-# Lens: caching (249 techniques)
+# Lens: caching (250 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -11,6 +11,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-065 | Let a single writer keep derived state locally and update it incrementally | When one thread is the only mutator of a structure, it can keep its own copies of derived values (current partition, term base position, offset) and update them by known deltas on rare events, instead of…
 - aeron-066 | Check against a local snapshot of another thread's value, and refresh it only when exhausted | Instead of reading a counter another core writes on every check, keep a local copy (the last limit seen, the last status message sent) and validate against it. (also: Folly)
 - aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt, LuaJIT)
+- croaring-031 | Keep the unread rest of the current word in the iterator | When iterating the set bits of a bitmap one call at a time, keep the remaining bits of the current word in the iterator.
 - curl-071 | Pool expensive-to-create resources by destination key and reuse them | Keep finished connections (or any costly handle) in a cache keyed by everything that makes two of them interchangeable, and hand them to later requests with a matching key.
 - curl-072 | Share caches across independent clients in the same process | Let every client in a process consult one DNS cache, connection pool, TLS session cache and policy cache, instead of each warming a private copy.
 - curl-073 | Memoize slow lookups with a TTL; check staleness on hit and sweep off the hot path | Cache lookup results for a bounded lifetime, check only the hit entry's age on access, run full sweeps rarely (per operation, or only once a tracked earliest-expiry time has passed), and cap the entry count…
@@ -57,7 +58,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-062 | Use one cache primitive for LRU, TTL, refcounted sharing and early refresh | A hash table whose entries sit on both an LRU list and an age list gives O(1) lookup, size-bounded eviction and expiry.
 - haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus)
 - haproxy-079 | Memoize expensive non-indexable results, but gate the cache on cost | Cache the results of costly operations that cannot be indexed (regex or substring matching over large lists, User-Agent detection) in an LRU keyed by a hash of the input. (also: Envoy, NATS)
-- haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL, mold)
+- haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL, mold, CRoaring)
 - haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the… (also: Folly)
 - haproxy-082 | Cache expensive clock reads and time conversions, refreshed by a cheap key | Take one timestamp per scheduling step and share it, use a nearly free coarse clock as the "has time moved?" key for refreshing costly values, and memoise time conversions per thread, because the same second… (also: Envoy)
 - haproxy-083 | Share expensive-to-rebuild state (TLS sessions) across workers | Put state whose reconstruction is very costly, such as TLS session resumption data, in a cache that all processes or threads can read.

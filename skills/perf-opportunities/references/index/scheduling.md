@@ -1,9 +1,10 @@
-# Lens: scheduling (163 techniques)
+# Lens: scheduling (164 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- croaring-086 | Combine many inputs smallest first with a heap | When merging many sets with a pairwise operation, keep them in a min-heap by size, take the two smallest, combine them and push the result back.
 - curl-020 | Drive many operations from one thread with resumable state machines | Write each protocol step as a state that returns "would block" instead of blocking, so a single thread can multiplex many operations over one readiness wait.
 - curl-021 | Register exactly the readiness the operation can act on | Wait for readable only when you will read, for writable only when you have something you are allowed to send, and for nothing while paused or throttled.
 - curl-022 | Keep running the state machine until it would actually block | After a transition that needed no I/O, run the next state immediately in the same call.

@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (223 techniques)
+# Lens: branching-fast-paths (227 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -15,6 +15,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
 - ares-085 | Test the steady-state case first and mark it likely | A state machine that spends almost all its time in one state should check that state first, with an early return and a `likely` hint.
 - cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape.
+- croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left.
+- croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors.
+- croaring-038 | Compare whole blocks before merging element by element | Before single steps, test whether four values of one list all lie below the other list's next value, or whether the next four are equal on both sides.
+- croaring-042 | Duplicate a loop body so the branch history tells the cases apart | If a hard-to-predict branch depends on what happened in the last round, write one copy of the body for each previous outcome and jump between the copies.
 - dav1d-021 | Unroll a loop into straight decisions when the bound is always the same | If all callers satisfy a fixed relation between the parameters, a variable-length loop runs a small known number of steps.
 - dav1d-022 | Hoist an optional feature test out of the loop and simplify the common path | If a per-element table or weight is usually absent, test this once and run a loop without it.
 - dav1d-024 | Split a filter by which parameters are zero and simplify each version | A kernel with several optional terms has common cases where one term is zero.

@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (9 cards)
+# Before/after examples for libuv cards (10 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -116,6 +116,24 @@ function sort_names(names):
     return sort(names, by_bytes)             // compares the stored bytes
 // 6.1-9.7x for 2,000 lowercase ASCII names, against folding the case of each character per compare
 // the order differs for capitals and accented letters: only for lists that nobody reads
+```
+
+## libuv-018 — Stream results in caller-sized batches instead of materializing everything
+
+### Generic form
+Before:
+```text
+while it.has_value:
+    consume(it.value)
+    it.next()                  // dispatch and save per value
+```
+After:
+```text
+loop:
+    got = it.read(buffer, BUFFER_SIZE)
+    for i in 0..got: consume(buffer[i])
+    if got < BUFFER_SIZE: break
+// read(): per block, one dispatch and one tight copy loop
 ```
 
 ## libuv-020 — Store booleans as bits in one flags word, and overlap bits whose meanings are mutually exclusive

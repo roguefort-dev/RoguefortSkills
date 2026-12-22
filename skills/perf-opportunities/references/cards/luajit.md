@@ -475,12 +475,12 @@ Watch out: Narrow fields truncate and wrap. If loops touch only one field, separ
 Seen in LuaJIT: e985aeda84 2011-01-20 The documentation compares both forms for a 400 x 400 pixel image. Memory falls from 22 Megabytes to 640 Kilobytes ("35x less"), and the time of the compiled code from 9.57 seconds to 0.48 seconds, "a factor of 20x faster".
 
 ### luajit-104 — Carry neighbouring values across iterations in locals
-Lens: memory-layout · Source: LuaJIT
+Lens: memory-layout · Source: LuaJIT · Also: CRoaring
 Principle: If an iteration reads an element that the previous one has read or written, keep it in a local variable. Reload only the new element.
 Why it is faster: The load, its address computation and the possible wait for the preceding store vanish. In recurrences the value travels through a register with no delay.
 Applies elsewhere: Web / backend: Running totals and deltas over typed arrays. • Native / systems: Stencils, prefix sums, dynamic programming rows. • Audio / DSP / graphics: Recursive filters and envelope followers keep their state in locals. • Embedded: Avoid a second access to slow external memory.
-Watch out: The array must not be changed by anyone else during the loop. A recurrence still limits vectorisation. Measured for this catalogue on a Ryzen 9 7900X: tied at 0.95x to 1.01x in compiled code, because the compiler already kept the previous value in a register.
-Seen in LuaJIT: dbab6cf511 2010-12-20 Offsets are rearranged across the loop so that a[i-1] is recognised as the value of the previous round. The message shows a SciMark table with a composite score of 651.2 on x86 for the new version with native arrays.
+Watch out: The array must not be changed by anyone else during the loop. A recurrence still limits vectorisation. Measured for this catalogue on a Ryzen 9 7900X: tied at 0.95x to 1.01x in compiled code, because the compiler already kept the previous value in a register. When merging adjacent ranges, hold the last output range in a local and flush it after the loop.
+Seen in LuaJIT: dbab6cf511 2010-12-20 Offsets are rearranged across the loop so that a[i-1] is recognised as the value of the previous round. The message shows a SciMark table with a composite score of 651.2 on x86 for the new version with native arrays. • Also seen in CRoaring (croaring-032): c943807ec1 2016-04-23 The run append functions take the previous run as a parameter, and a separate function handles the first run.
 
 ### luajit-107 — Feed the observed final size back to the place that allocates
 Lens: allocation · Source: LuaJIT

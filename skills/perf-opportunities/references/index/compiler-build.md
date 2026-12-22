@@ -1,4 +1,4 @@
-# Lens: compiler-build (251 techniques)
+# Lens: compiler-build (252 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -23,6 +23,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-111 | Keep frequently changing constants out of widely included headers | A value that changes every release, if it is defined in a header everything includes, forces a full rebuild each time it changes. (also: H2O)
 - ares-134 | Resolve argument moves as a parallel copy | When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other.
 - cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size…
+- croaring-057 | Expose only the hot fields so accessors can be inlined | Keep a type opaque, but publish a small structure with its most used fields and make it the first member of the private one.
 - dav1d-040 | Delete fast paths that real data never takes | Specialised branches cost code size, instruction cache and test effort even when they are not taken.
 - dav1d-041 | Let the compiler discard fallbacks the build target can never use | With run-time dispatch, the portable version of each function is normally kept alive by its first assignment. (also: zlib-ng, libdeflate)
 - dav1d-043 | Let variants jump into one shared ending | If several variants of a routine differ only at the start, have them branch to a common epilogue instead of each carrying a copy.
@@ -35,7 +36,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one. (also: melonDS)
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
 - dolphin-159 | Let liveness drive register-cache spills and loads | A register allocator that knows which values are still needed can write a dead value back once, at its last use, rather than at every branch.
-- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT)
+- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT, CRoaring)
 - dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse. (also: FidelityFX, xxHash, LZ4, yyjson)
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant. (also: speexdsp)
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly. (also: Folly)
@@ -110,7 +111,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-064 | Phrase the cold path differently so that the compiler does not move its work into the hot loop | If the rare branch recomputes an expression that the loop condition also uses, the compiler may compute it once, up front, and block a better combined instruction. (also: yyjson)
 - highway-065 | Let rarely called slow paths save registers themselves so that the fast path does not have to | Mark cold functions with a calling convention in which the callee saves nearly all registers. (also: Abseil)
 - highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil, fmt)
-- jpegturbo-049 | Determine the word size in the build system and verify that the fast path is compiled in | Code paths chosen by preprocessor macros fall back silently if a macro is missing on a platform.
+- jpegturbo-049 | Determine the word size in the build system and verify that the fast path is compiled in | Code paths chosen by preprocessor macros fall back silently if a macro is missing on a platform. (also: CRoaring)
 - kfr-033 | Search for the shortest instruction sequence at build time | When a fixed transformation must be composed of a small set of cheap primitives, let a build-time search find the minimum chain.
 - libdeflate-052 | Move the hot loop into its own function that is never inlined | Put the performance-critical loop in a separate function that receives only what it needs, and pass rarely used state through a small context struct.
 - libdeflate-057 | Switch off size-saving compiler passes for hot files | A new compiler version may enable passes that share repeated instruction sequences between functions.

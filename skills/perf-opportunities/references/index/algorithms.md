@@ -1,4 +1,4 @@
-# Lens: algorithms (724 techniques)
+# Lens: algorithms (738 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -15,7 +15,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-010 | Match wildcards with one remembered backtrack point | For patterns with `*` and `?` it is enough to remember the latest star.
 - abseil-011 | Represent large strings as a shallow tree of shared blocks | Store big text as blocks of up to about 4 KB in a B-tree with several children per node.
 - abseil-012 | Answer a read-only question by walking the structure instead of building a trimmed copy | A test such as "ends with" can be answered by comparing from the end of the structure.
-- abseil-014 | Count across blocks by adding block sizes instead of stepping | To find the distance between two positions or to move by k in a chunked sequence, use the element count of each block and skip whole blocks.
+- abseil-014 | Count across blocks by adding block sizes instead of stepping | To find the distance between two positions or to move by k in a chunked sequence, use the element count of each block and skip whole blocks. (also: CRoaring)
 - abseil-017 | Link runs of equivalent waiters so a scan can jump over them | In a queue whose entries have a condition and a priority, neighbours are often equal.
 - abseil-018 | Sample from a weighted list in constant time | Split total probability into n equal buckets, so that each holds at most two outcomes: its own and one alias.
 - abseil-019 | Accept most samples with one compare by covering the shape with boxes | Slice the area under a density into strips of equal area.
@@ -38,6 +38,20 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-143 | Initialize state directly instead of simulating up to it | If a state machine can be set directly to its target state, don't step it there one increment at a time.
 - ares-145 | Sort once at construction rather than at every use | If a collection does not change after it is built, sort it once when it is created. (also: mold)
 - ares-152 | Fixed-capacity binary heap with wraparound-safe compares | Keep timed events in a min-heap stored in a fixed-size array.
+- croaring-001 | Split a big set into chunks and give each chunk the cheapest representation | Partition the key space into fixed-size chunks and store each chunk as a sorted list, a bitmap or a list of runs, whichever is smallest for the values it holds.
+- croaring-002 | Compute the result size first, then build the output once in its final form | If the best output format depends on the size of the result, run a count-only pass first and then write straight into the right container with the exact capacity.
+- croaring-003 | Gallop through the longer sorted list when the lengths are very different | To combine a short sorted list with a long one, search for each short element in the long list, starting where the last search ended.
+- croaring-004 | Set the switch-over ratio separately for each kernel, and gate on both sizes | When several algorithms compete by input shape, the crossover point belongs to a pair of implementations, not to the problem.
+- croaring-005 | Use what the value itself says about its position to shrink the search | In a sorted array of distinct non-negative integers, element i is at least i, so a value x can only sit at index x or lower.
+- croaring-007 | Count the complement when it is the shorter part of the range | If the total is stored, the count inside a range equals the total minus the count outside it.
+- croaring-008 | Derive union, difference and similarity counts from one intersection count | When only the size of a combined set is needed, compute the intersection size and derive the rest from the two stored totals.
+- croaring-009 | Insert a few keys into a large array with one backward block move | When a small sorted set goes into a big sorted array, first count how many keys are new, grow once by that amount, then walk the new keys from the last to the first and shift each block between two insertion…
+- croaring-012 | Group many sorted inputs by key with one heap of cursors | To combine many sorted key-to-value maps, keep a cursor per map in a min-heap ordered by next key.
+- croaring-013 | Move an accumulator to its dense form before it strictly needs it | In a long aggregation, switch the running result to the representation that makes the next steps cheap, even when it is not yet the smallest.
+- croaring-015 | Build regular data straight in its final form instead of adding elements | When the input is described by a formula, such as a range with a step, work out the count and the best representation up front and write the result directly.
+- croaring-016 | Check a run against a sorted list by its two ends only | If a list is sorted with distinct integers and the total counts match, a run of length n equals the matching slice exactly when the first and last elements agree.
+- croaring-017 | Track free slots with a min-heap and a high-water mark | To always hand out the lowest free slot of an array, keep the end of the used part and a min-heap with the free slots below it.
+- croaring-018 | Compact an array in linear time with a map from old to new index | To remove holes from an array whose elements refer to each other by index, first give each live element its rank among the live ones, then rewrite all references through this map, and finally move the…
 - curl-001 | Size hash tables to the population they will actually hold | The bucket count should follow the expected number of entries in each context.
 - curl-002 | Specialize the hash function and key comparison to the key type | A generic byte-string hash with function-pointer callbacks is the slowest way to hash an integer.
 - curl-010 | Scan once, search with `memchr`, and anchor matches where they must be | Merge scattered validation passes into one up-front scan, locate special bytes with `memchr` rather than per-byte loops, search forward when any hit will do, and compare at the fixed offset when a token can…
@@ -50,7 +64,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-019 | Turn recursive state machines into loops | A state machine that calls itself to advance to the next state should loop instead, so stack use is bounded regardless of input.
 - dav1d-001 | Thread a linked list of the interesting elements through the output array itself | If a first pass finds the nonzero elements of a sparse array and a second pass must visit them, store in each such slot the value together with the index of the previously found one.
 - dav1d-003 | Collapse runs of identical inputs into one weighted step | If a scan calls a pure function on neighbouring cells and coarse objects make many cells identical, compare each cell with the previous one.
-- dav1d-004 | Use a stable insertion sort for lists of a handful of elements | For candidate lists bounded by about eight entries, a plain insertion sort is hard to beat.
+- dav1d-004 | Use a stable insertion sort for lists of a handful of elements | For candidate lists bounded by about eight entries, a plain insertion sort is hard to beat. (also: CRoaring)
 - dav1d-005 | Compute related statistics together and slide the window | If several window sums run over the same data, keep them in one loop.
 - dolphin-055 | Hash the key once and switch the ordered map to a hash map | If a lookup table never needs ordered iteration, a hash map answers in O(1) where a tree takes O(log n) multi-word comparisons.
 - dolphin-081 | Detect changes with a sampled, cheap hash | To decide whether a large buffer changed, you don't always need to hash every byte.
@@ -561,7 +575,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-015 | Use cache-sized blocks of packed elements as nodes (unrolled lists, B+ trees) | Pointer-per-element structures (linked lists, skiplists) pay an allocation, pointers and a cache miss per element. (also: TigerBeetle, Abseil, Folly)
 - redis-016 | Exploit the ordering in your real access pattern | Workloads are rarely uniform. Appends usually go to "now", inserts arrive in sorted order, and the newest waiter is most likely to be satisfied. Pick structures and iteration orders that make the common order…
 - redis-017 | Seek from whichever end is closer | For a doubly linked sequence with a known length, walk from the head or the tail depending on which is closer to the target index.
-- redis-018 | Merge-join two sorted sequences instead of seeking per element | If both inputs are sorted, advance one iterator over each in a single forward pass. (also: liquid-dsp, FFmpeg, mold)
+- redis-018 | Merge-join two sorted sequences instead of seeking per element | If both inputs are sorted, advance one iterator over each in a single forward pass. (also: liquid-dsp, FFmpeg, mold, CRoaring)
 - redis-020 | Encode integers big-endian so byte order equals numeric order | Serialize fixed-width integer key parts big-endian.
 - redis-021 | Prefer robust worst-case behaviour over average-case heuristics | A heuristic that helps typical input can be catastrophic on crafted or unlucky input.
 - redis-022 | Fenwick tree for weighted pick and positional seek across partitions | Keep a binary indexed tree over partition sizes.
@@ -572,7 +586,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-003 | Score the possible prefilters and refuse the poor ones | A compound condition usually offers several necessary sub-conditions.
 - ripgrep-005 | Analyse the core expression before wrapping it in generic decoration | When options are implemented by wrapping a user's expression, run analysis that drives optimisation on the unwrapped core, or teach it to see through the wrapper.
 - ripgrep-006 | Get the overall bounds cheaply and ask for sub-parts only when ambiguous | Extracting inner groups is far more expensive than finding a match.
-- ripgrep-007 | Compute an inverted selection as the gaps between hits | To return everything that does not match, keep the fast search for things that do match and emit the ranges in between as whole runs.
+- ripgrep-007 | Compute an inverted selection as the gaps between hits | To return everything that does not match, keep the fast search for things that do match and emit the ranges in between as whole runs. (also: CRoaring)
 - ripgrep-008 | Remove duplicate rules before building the matcher | If results do not reveal which rule matched, duplicates add only cost.
 - ripgrep-009 | Hand trivially simple input straight to the specialised structure | When input needs none of a general language's features, build the specialised structure directly instead of printing it as source text and parsing it back.
 - ripgrep-010 | Sort rules by shape and match each class with its cheapest structure | Large pattern sets are mostly simple: exact names, extensions, fixed prefixes or suffixes. (also: mold)
@@ -650,7 +664,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-001 | Hunt down hidden quadratic work | Look for per-item work whose cost grows with the total size: rescans from the start, nested searches, re-validating the whole batch on every append. (also: H2O, TigerBeetle, HAProxy, curl, Netty, Seastar, NATS)
 - sqlite-002 | Choose the container by size, density and key type | No single container is best at every size. (also: Aeron)
 - sqlite-003 | Make key lookups cheap: compare a hash or identity before the key, and order by frequency | Store a hash with each entry and compare it before the expensive key comparison. (also: Varnish)
-- sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery.
+- sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery. (also: CRoaring)
 - sqlite-006 | Return what you already computed; never recompute it downstream | If a callee already knows a value the caller needs next (a length, a size, a classification, a seek result, an end-of-data state), return it. (also: curl, simdutf)
 - sqlite-007 | Sort with buffered runs and a k-way merge, not by inserting into a tree | Buffer records in memory, sort them in bulk, spill sorted runs sequentially when memory fills, and merge the runs with a tournament tree. (also: PostgreSQL)
 - sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB)

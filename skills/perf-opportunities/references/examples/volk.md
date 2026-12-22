@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (19 cards)
+# Before/after examples for volk cards (20 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -438,6 +438,36 @@ for block in blocks of 512 items:
         store_first(out, i, load_first(in, i, m) * P, m)
         P = P * R
     P = P / abs(P)                     # renormalise per block
+```
+
+## volk-044 — Count bits with a per-byte popcount instruction and widening pairwise adds
+
+### Generic form
+Before:
+```text
+total = 0
+for i in 0..n:                       // 64-bit words
+    x = word[i]
+    x = x - ((x >> 1) & 0x5555555555555555)
+    x = (x & 0x3333333333333333)
+      + ((x >> 2) & 0x3333333333333333)
+    x = (x + (x >> 4)) & 0x0F0F0F0F0F0F0F0F
+    total += (x * 0x0101010101010101) >> 56   // wraps at 64 bits
+```
+After:
+```text
+total = zero vector of 64-bit lanes
+i = 0
+while i + W <= n:                    // W words per vector
+    v = load word[i..i + W]
+    c = popcount_bytes(v)            // each byte 0..=8
+    c = pairwise_add_widen(c)        // to 16-bit lanes
+    c = pairwise_add_widen(c)        // to 32-bit lanes
+    c = pairwise_add_widen(c)        // to 64-bit lanes
+    total += c
+    i += W
+result = sum of lanes of total
+while i < n: result += popcount(word[i]);  i += 1
 ```
 
 ## volk-045 — Replace divide and square root with hardware estimates where precision allows

@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (40 cards)
+# Before/after examples for tigerbeetle cards (41 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -471,6 +471,27 @@ loop:
         if x[i] <= y[j]: emit x[i];  i += 1
         else:            emit y[j];  j += 1
     x = x[i..];  y = y[j..]
+```
+
+## tigerbeetle-038 — Make the wire and disk format identical to the in-memory layout
+
+### Generic form
+Before:
+```text
+view = new Table
+for i in 0..count:
+    view.block[i] = allocate(size[i])
+    copy bytes from file into view.block[i]
+```
+After:
+```text
+// payload stored aligned, in native byte order, checked in header
+view = new Table
+offset = payload_start
+for i in 0..count:
+    view.block[i] = address of file_bytes[offset]   // no copy
+    offset += size[i]
+// read-only; valid only while file_bytes stays mapped
 ```
 
 ## tigerbeetle-041 — Store each fact once: derive counts, project keys, reference by index

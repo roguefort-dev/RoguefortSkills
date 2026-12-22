@@ -611,12 +611,12 @@ Watch out: —
 Seen in PCSX2: microVU's `MIN_MAX_PS` used to widen ZW and XY to doubles (masking and OR-ing in exponent bits) and compare them as doubles. It now uses integer comparisons, which take less code and are faster “especially on AMD cpus”. 996ca8fff 2011-06 “microVU: Reimplemented mini/max opcodes using integer comparison operations instead of double comparison.”
 
 ### pcsx2-098 — Sorted flat array with memmove and range erase
-Lens: allocation · Source: PCSX2
+Lens: allocation · Source: PCSX2 · Also: CRoaring
 Principle: A generic container can do far more work than the access pattern needs. Erasing items one by one means O(n) shifts per erase, and growth means element-wise copies. A purpose-built sorted array with binary search, one `memmove` to open a gap, and a single range erase for a contiguous run turns O(k·n) into O(n).
 Why it is faster: —
 Applies elsewhere: a timer wheel or interval list kept in a sorted vector, an LSM memtable flush, or deleting a contiguous run of rows from an in-memory table with one splice.
-Watch out: —
-Seen in PCSX2: `BaseBlocks` in `BaseblockEx.h` replaced `std::vector<BASEBLOCKEX>` with `BaseBlockArray`, which does binary-search insert, `memmove` to make a hole, and `erase(first,last)`. `psxRecClearMem` and the EE equivalent now count the blocks to drop and remove the whole range at once instead of calling `Remove(blockidx)` in a loop. Compile time for some blocks fell from nearly 1 s to 0.1–0.3 s. cfe376491 2011-04 “Patch by Firnis: He wrote his own, faster replacement for std::vector and used it for the EE and IOP block managers.”
+Watch out: Inserting a range works the same way: find both bounds, move the tail once, then write the middle.
+Seen in PCSX2: `BaseBlocks` in `BaseblockEx.h` replaced `std::vector<BASEBLOCKEX>` with `BaseBlockArray`, which does binary-search insert, `memmove` to make a hole, and `erase(first,last)`. `psxRecClearMem` and the EE equivalent now count the blocks to drop and remove the whole range at once instead of calling `Remove(blockidx)` in a loop. Compile time for some blocks fell from nearly 1 s to 0.1–0.3 s. cfe376491 2011-04 “Patch by Firnis: He wrote his own, faster replacement for std::vector and used it for the EE and IOP block managers.” • Also seen in CRoaring (croaring-019): d4d373d42d 2018-06-08 Added a range insert that counts elements below and above, then moves the tail once. • e68b832a6f 2018-07-18 Added the matching range removal, for lists and for run lists.
 
 ### pcsx2-099 — Precompute ownership instead of dividing per query
 Lens: lookup-tables · Source: PCSX2

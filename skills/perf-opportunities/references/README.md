@@ -1,24 +1,24 @@
 # Technique library
 
-6348 distinct optimization techniques mined from the commit histories of 68 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2830 cross-project duplicates folded).
+6401 distinct optimization techniques mined from the commit histories of 69 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2871 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 724 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 426 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
-| amortization | 148 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 249 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 137 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 223 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 611 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 251 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 285 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 509 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 405 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| algorithms | 738 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 430 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| amortization | 150 | Batching, bulk operations, incremental work spread over time, growth policies. |
+| caching | 250 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| lookup-tables | 138 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 227 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 619 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| compiler-build | 252 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| simd | 294 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 513 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 406 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 475 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 163 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| scheduling | 164 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 342 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 211 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 181 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
@@ -29,7 +29,7 @@
 | signal-processing | 31 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 122 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
-| observability | 172 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
+| observability | 175 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
 | other | 54 | Techniques that fit no other lens. |
 
 ## Sources (cards/<prefix>.md)
@@ -40,6 +40,7 @@
 | Aeron | aeron | 102 |
 | ares | ares | 91 |
 | CMSIS-DSP | cmsisdsp | 41 |
+| CRoaring | croaring | 53 |
 | curl | curl | 95 |
 | dav1d | dav1d | 50 |
 | Dolphin | dolphin | 250 |

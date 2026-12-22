@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (46 cards)
+# Before/after examples for nginx cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -643,6 +643,31 @@ finish():
   arena.destroy()
 ```
 
+## nginx-051 — Preallocate fixed object tables with an intrusive free list, and reclaim idle entries under pressure
+
+### Generic form
+Before:
+```text
+allocate():
+    for i in 0..capacity:
+        if not used[i]: used[i] = true; return i
+    return FULL
+release(i): used[i] = false
+```
+After:
+```text
+// at start: next(i) = i + 1 for all i, head = 0
+allocate():
+    if head == capacity: return FULL
+    i = head
+    head = next(i)              // stored in the free element
+    return i
+release(i):
+    next(i) = head
+    head = i
+// may return a different free element than the scan
+```
+
 ## nginx-054 — Put bounded data on the stack, inline, or in static storage
 
 ### Generic form
@@ -733,6 +758,22 @@ function add(chain, at, n):
     chain.append({at: at, len: n})
 // 42x for 2,000 adjoining pieces, and one descriptor instead of 2,000 for the later write
 // check any limit on the length of one descriptor, and that both pieces share one owner
+```
+
+## nginx-062 — Size once for the known bound and reuse, instead of growing or reallocating
+
+### Generic form
+Before:
+```text
+out = empty array
+for x in merge_distinct(a, b):
+    append x to out                 // grows and copies on the way
+```
+After:
+```text
+out = empty array with capacity a.count + b.count
+for x in merge_distinct(a, b):
+    append x to out                 // never grows
 ```
 
 ## nginx-068 — Read the clock once per tick and keep preformatted time strings

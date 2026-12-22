@@ -1,4 +1,4 @@
-# Lens: lookup-tables (137 techniques)
+# Lens: lookup-tables (138 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -10,6 +10,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-140 | Precompute resampling weights once | Resampling weights depend only on the source and destination sizes, not on pixel data.
 - cmsisdsp-002 | Compute fixed-point square roots with normalize, table lookup and one Newton step | For fixed-point square roots across a vector, normalize each lane by its count of leading sign bits, use the top bits as an index into a small table of initial estimates, refine with a Newton step, and shift…
 - cmsisdsp-003 | Precompute FFT twiddles per stage in the order the vector loop reads them | For a vectorized radix-4 or mixed-radix FFT, precompute separate twiddle tables for each stage and butterfly leg, laid out in exactly the order the vector loop consumes them, so each butterfly loads its…
+- croaring-034 | Decode bitmaps a byte at a time with a table of positions | Precompute for each byte value the list of its set bit positions, padded to eight, and its count.
 - dav1d-013 | Compress a lookup table by storing small offsets from a predictable base | If a table value is always close to something you can compute, store only the difference, in as few bits as its range needs.
 - dav1d-015 | Shift, negate or halve table values so they fit the narrowest type | Look at the range of a constant table. Subtracting from a constant, changing the sign convention or indexing by i/2 often makes the values fit in 8 bits. Undo the mapping in the arithmetic, where it is often…
 - dav1d-018 | Precompute the answers for a fixed recursive structure | If a recursive traversal always follows the same shape and each node needs facts derived from its position, build a static tree of answers once.

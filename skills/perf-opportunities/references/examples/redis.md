@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (85 cards)
+# Before/after examples for redis cards (86 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -1071,6 +1071,28 @@ struct Section:
   flags: u8                            // one bit per boolean
 function header(s): return files[s.file].headers[s.header_index]
 function length(s): return header(s).size
+```
+
+## redis-062 — Keep hot fields in the first cache line and keep inline buffers sized to the common case
+
+### Generic form
+Before:
+```text
+struct Cursor:
+    value, has_value
+    tree_path[136 bytes]        // used when changing block
+    container_position
+    high_bits
+    cached_word, cached_index
+```
+After:
+```text
+struct Cursor:
+    value, has_value            // per element: first 64 bytes
+    high_bits
+    container_position
+    cached_word, cached_index
+    tree_path[136 bytes]        // used when changing block
 ```
 
 ## redis-064 — Store numbers as machine integers, tagged with an encoding

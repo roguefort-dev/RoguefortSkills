@@ -43,12 +43,12 @@ Watch out: The trimmed character may be more than one byte in a variable-width e
 Seen in ripgrep: cd8ec38a68 2020-02-16 Added a fast path to whole-word search that finds with the plain engine, trims the surrounding separators and confirms with an anchored match, falling back to capture groups. • 341a19e0d0 2023-07-31 Corrected it: when the candidate touches either end of the text, the fast path must give up, since no separator may have been consumed. • 9626f16757 2023-10-09 Deleted the module once the regex engine gained half word-boundary assertions, which express the rule without groups or trimming.
 
 ### ripgrep-007 — Compute an inverted selection as the gaps between hits
-Lens: algorithms · Source: ripgrep
+Lens: algorithms · Source: ripgrep · Also: CRoaring
 Principle: To return everything that does not match, keep the fast search for things that do match and emit the ranges in between as whole runs.
 Why it is faster: Testing each record for non-match gives up the skip-ahead search. With gaps, the matcher still jumps from hit to hit and untouched runs are described by two offsets. Output remains proportional to the number of emitted records.
 Applies elsewhere: Web / backend: Answer an exclusion query by complementing a sorted id list. • Native / systems: Free memory between live ranges in runs during a sweep. • Audio / DSP / graphics: Find silent stretches as gaps between detected events. • Embedded: Erase flash in runs between pages that must be kept.
-Watch out: If most records match, gaps are tiny and the bookkeeping dominates. Limits, context and early exit each need separate handling in the inverted path. Measured at 0.5 to 0.9x when every 60-byte line matches.
-Seen in ripgrep: d9ca529356 2018-04-29 The fast inverted search in `core.rs` finds the next matching line and reports the run of lines before it. • 991405e86e 2026-11-12 Fixed the early-stop handling of that path, which could go on to report the rest of the input when a match limit was combined with context.
+Watch out: If most records match, gaps are tiny and the bookkeeping dominates. Limits, context and early exit each need separate handling in the inverted path. Measured at 0.5 to 0.9x when every 60-byte line matches. The complement of n sorted points has at most n + 1 intervals, so its size is known before starting.
+Seen in ripgrep: d9ca529356 2018-04-29 The fast inverted search in `core.rs` finds the next matching line and reports the run of lines before it. • 991405e86e 2026-11-12 Fixed the early-stop handling of that path, which could go on to report the rest of the input when a match limit was combined with context. • Also seen in CRoaring (croaring-014): 17e8a2dc23 2026-10-14 Negating a sparse list gives a run container when its runs, at most one more than its values, take less room than a bitmap. • 72d9ab0fd4 2026-10-15 Writes the gaps in one pass. Flipping 100M values at 1% density went from 4.1 to 0.8 ms, against 1.3 ms with bitmaps. • f66cb928d7 2026-10-15 Applied the same routine to flips that cover whole chunks.
 
 ### ripgrep-008 — Remove duplicate rules before building the matcher
 Lens: algorithms · Source: ripgrep

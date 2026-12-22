@@ -1,0 +1,6 @@
+{
+ "volk-044": {
+  "before": "total = 0\nfor i in 0..n:                       // 64-bit words\n    x = word[i]\n    x = x - ((x >> 1) & 0x5555555555555555)\n    x = (x & 0x3333333333333333)\n      + ((x >> 2) & 0x3333333333333333)\n    x = (x + (x >> 4)) & 0x0F0F0F0F0F0F0F0F\n    total += (x * 0x0101010101010101) >> 56   // wraps at 64 bits",
+  "after": "total = zero vector of 64-bit lanes\ni = 0\nwhile i + W <= n:                    // W words per vector\n    v = load word[i..i + W]\n    c = popcount_bytes(v)            // each byte 0..=8\n    c = pairwise_add_widen(c)        // to 16-bit lanes\n    c = pairwise_add_widen(c)        // to 32-bit lanes\n    c = pairwise_add_widen(c)        // to 64-bit lanes\n    total += c\n    i += W\nresult = sum of lanes of total\nwhile i < n: result += popcount(word[i]);  i += 1"
+ }
+}

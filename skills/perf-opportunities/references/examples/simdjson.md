@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (42 cards)
+# Before/after examples for simdjson cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -632,6 +632,24 @@ if n > 0:
         out[i - 1] = late(x)
         x = next
     out[n - 1] = late(x)              // epilogue
+```
+
+## simdjson-058 — Consume intermediate results while they are still in registers
+
+### Generic form
+Before:
+```text
+for i in 0..n: out[i] = a[i] | b[i]
+total = 0
+for i in 0..n: total += popcount(out[i])
+```
+After:
+```text
+total = 0
+for i in 0..n:
+    w = a[i] | b[i]
+    out[i] = w
+    total += popcount(w)
 ```
 
 ## simdjson-063 — Pass small handles by value, wide aggregates by reference, and inline leaf cases

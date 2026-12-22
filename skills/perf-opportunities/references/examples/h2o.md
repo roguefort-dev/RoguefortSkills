@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (25 cards)
+# Before/after examples for h2o cards (26 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -319,6 +319,28 @@ function release(buf):               // the capacity 2^k gives the class
     free_list[log2_ceil(len(buf))].append(buf)
 // 95-126x when only the header is touched, 6.4-10x when the whole buffer is written
 // up to twice the memory for each buffer, and the lists keep their peak: trim them when idle
+```
+
+## h2o-050 — Represent unallocated buffers by a shared prototype and allocate on first use
+
+### Generic form
+Before:
+```text
+create():
+    c.capacity = DEFAULT_CAPACITY
+    c.data = allocate(DEFAULT_CAPACITY)
+    c.count = 0
+```
+After:
+```text
+create():
+    c.capacity = 0
+    c.data = NULL
+    c.count = 0
+append(c, v):
+    if c.count == c.capacity: grow(c, c.count + 1)
+    c.data[c.count] = v
+    c.count += 1
 ```
 
 ## h2o-053 — Grow a consume-from-front buffer by compacting first, and double only when it is genuinely full

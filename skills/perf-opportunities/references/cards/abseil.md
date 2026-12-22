@@ -91,12 +91,12 @@ Watch out: A suffix that differs only near its beginning now compares all later 
 Seen in Abseil: da428eb489 2026-11-20 Replaces the copy; previously a one-byte test on a 1 KB value took and released a shared reference and allocated a 32-byte node. • c3a9a8405a 2026-12-15 Skips subtrees that were already visited in memory accounting, which avoids exponential traversal when parts are shared many times. • 2890217b72 2023-08-14 Merges two map lookups of that accounting into one, about 25% faster.
 
 ### abseil-014 — Count across blocks by adding block sizes instead of stepping
-Lens: algorithms · Source: Abseil
+Lens: algorithms · Source: Abseil · Also: CRoaring
 Principle: To find the distance between two positions or to move by k in a chunked sequence, use the element count of each block and skip whole blocks. Only the first and the last block need position arithmetic.
 Why it is faster: The number of steps falls from elements to blocks, dozens of times fewer. The general iterator interface hides the block sizes, so the container has to offer the operation itself.
 Applies elsewhere: Web / backend: Offsets in paged lists or text ropes. • Native / systems: Skip lists and extent lists with counts per node. • Audio / DSP / graphics: Seek in a chunked recording by block lengths. • Embedded: Walk a linked list of flash records using record lengths.
 Watch out: Counts per block must be maintained on every change. If random access is frequent, keep subtree totals too.
-Seen in Abseil: bbf2ed7890 2022-10-17 Implements iterator subtraction in the B-tree; still linear, but in nodes instead of elements. • 24c32c7de2 2022-10-18 Uses it for range erase and count. • 4800ee2712 2025-03-11 Adds moving by k in the same way. • 21d7873fb7 2026-10-26 Shrinks a chunked queue by walking back from its end, so the cost follows the number of removed elements rather than the number kept.
+Seen in Abseil: bbf2ed7890 2022-10-17 Implements iterator subtraction in the B-tree; still linear, but in nodes instead of elements. • 24c32c7de2 2022-10-18 Uses it for range erase and count. • 4800ee2712 2025-03-11 Adds moving by k in the same way. • 21d7873fb7 2026-10-26 Shrinks a chunked queue by walking back from its end, so the cost follows the number of removed elements rather than the number kept. • Also seen in CRoaring (croaring-006): e0e57040ee 2026-11-03 Select by rank now passes over containers by their cardinality. On a Xeon it went from 146-170 ns to 123 ns, and on Apple the time stopped moving between 310 and 490 ns with code alignment. • bcb744030a 2025-10-01 Iterators gained skip forward and backward by container, which also removed a temporary allocation from paged range reads.
 
 ### abseil-017 — Link runs of equivalent waiters so a scan can jump over them
 Lens: algorithms · Source: Abseil

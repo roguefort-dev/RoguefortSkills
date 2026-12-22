@@ -1,4 +1,4 @@
-# Lens: simd (285 techniques)
+# Lens: simd (294 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -36,6 +36,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - cmsisdsp-040 | Call vectorized library kernels instead of hand-written scalar loops | Replace hand-written per-element loops for fill, add, scale, shift, clamp and similar elementwise work with calls to an existing SIMD-optimized kernel library or a fused vector-expression API, and move…
 - cmsisdsp-041 | Iterate over runs of constant parameters and hand each run to a vector kernel | When an elementwise transform uses parameters that are constant over contiguous runs, such as per-channel scale and zero point, loop over the runs, look the parameters up once per run, replace division by the…
 - cmsisdsp-042 | Replace per-element skip branches with predicated multi-reduction in one pass | When a loop skips elements that fail a range test and adds the rest into several reductions, compute the test as a vector lane predicate and use predicated multiply-accumulate and add instructions, fusing all…
+- croaring-059 | Copy a small input aside so the fast out-of-place kernel can run | If a fast kernel cannot work in place because its wide stores would overwrite unread input, copy the input to a small stack buffer and let it write to the original location.
+- croaring-060 | Intersect sorted lists by comparing whole blocks all-to-all | Load a block from each sorted list and compare every lane of one with every lane of the other.
+- croaring-061 | Shift the data so that a reserved value can only occur in a harmless place | If a fast instruction treats one value as a terminator, add a constant to both inputs so that a different original value takes that role.
+- croaring-062 | Merge sorted vectors with a reversed input and log-depth min/max stages | Two sorted vectors, one of them reversed, form a sequence that rises and then falls.
+- croaring-063 | Remove duplicates by comparing a sorted vector with itself shifted by one | In sorted output, a duplicate equals its left neighbour.
+- croaring-064 | Count bits of long arrays through a carry-save adder tree | Add blocks of bits with bitwise full adders that produce "ones", "twos", "fours" and so on.
+- croaring-066 | Decode bits to indices with a compress and a store of exactly the valid lanes | Keep a vector holding 0 to 63, pack the entries whose bit is set in the word, widen, add a running base and store them.
+- croaring-067 | Get neighbour values with an overlapping load instead of a carry | If each element needs the one before it, load a second vector from an address one element earlier.
+- croaring-070 | Decode with the fast narrow kernel into scratch, then widen | If a well-tuned kernel produces 32-bit output and 64-bit output is needed, decode into a small scratch buffer with it and widen in a second loop.
 - dav1d-046 | Test several small neighbours with one wide integer load | If a decision needs "are all n adjacent bytes equal to X" or "is any bit set", load them as one 16, 32 or 64-bit integer and compare with a repeated constant.
 - dav1d-048 | Fill small runs with one store chosen by size class | When a value must be written over 1, 2, 4, 8, 16 or 32 adjacent bytes in many parallel arrays, multiply it into a repeated word and store that. (also: x264)
 - dav1d-049 | Build one element template and copy it, rather than writing fields per element | When a rectangle of an array of structs gets the same value, assemble the struct once in a local variable or a vector register.
@@ -93,7 +102,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-168 | Use integer dot-product instructions, and split kernels so each half can use the best instruction set | Byte-wise multiply-accumulate instructions compute four products and their sum per 32-bit lane in one step. (also: dav1d, libdeflate)
 - ffmpeg-169 | Add a kernel that produces several adjacent outputs so shared inputs are loaded once | When consecutive calls of a line kernel read mostly the same source rows and recompute the same intermediates, add an entry point that produces two or three output lines per call (including any plain copy in…
 - ffmpeg-170 | Collapse any chain of byte-moving operations into a single table shuffle | A sequence such as unpack, reorder channels, swap endianness, widen with zero, set alpha to a constant only moves bytes or writes constants. (also: Dolphin, VOLK)
-- ffmpeg-171 | Handle the row tail by re-running the vector kernel on the last full vector | For read-only or idempotent kernels, process the final partial block by moving the pointer back so the last vector ends exactly at the end of the row. (also: xxHash, Highway, simdutf)
+- ffmpeg-171 | Handle the row tail by re-running the vector kernel on the last full vector | For read-only or idempotent kernels, process the final partial block by moving the pointer back so the last vector ends exactly at the end of the row. (also: xxHash, Highway, simdutf, CRoaring)
 - ffmpeg-172 | Keep indices in float form and gather with a biased base address | When table indices are computed in floating point and are small non-negative integers, add 2^23 so the float's bit pattern becomes 0x4B000000 + n.
 - ffmpeg-173 | When every output has its own input offset, compute several outputs together and transpose | When each output needs many taps at its own input offset, building one output vector by inserting scalars is slow.
 - ffmpeg-174 | Vectorise recursive filters across channels using a packed state layout | A recursive (IIR) filter cannot be vectorised along time because each output depends on the previous one.
@@ -118,7 +127,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-069 | Split a vector into both output sides with one permute and two overlapping full-width stores | A partition usually packs the accepted lanes for one output and the rejected lanes for the other.
 - highway-070 | Sort small arrays as a matrix: sort the columns with a network, then merge the rows | Treat a short array as rows of vector width.
 - highway-072 | Let sloppy vector stores overrun into a small staging buffer, then bulk-copy to the exact destination | Fast variable-length output writes a full vector and advances by the number of valid lanes.
-- highway-073 | Count matches in narrow lanes and widen only just before they can overflow | A vector comparison produces all-ones, which is -1 as an integer. (also: simdutf)
+- highway-073 | Count matches in narrow lanes and widen only just before they can overflow | A vector comparison produces all-ones, which is -1 as an integer. (also: simdutf, CRoaring)
 - highway-074 | Find the position of an extreme value by tracking a block number per lane | To find the index of the minimum, keep the best value and the number of the block that supplied it in each lane.
 - highway-075 | Build the offset-by-one vector from two registers instead of loading it again | Comparing each element with its neighbour needs the vector at i and the one at i+1. (also: simdutf)
 - highway-076 | Pack two results into one horizontal sum by giving each lane a combined weight | A horizontal sum is linear, so one sum can return several facts if they occupy separate bit ranges.
@@ -150,7 +159,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-046 | Expand a short repeating pattern once in a register, then only store | A copy whose source is a few bytes behind its destination just repeats a small pattern. (also: zlib-ng)
 - lz4-047 | Raise stale entries in one vectorised pass so that the main loop needs no staleness test | If an index may hold entries that are too old to use, sweep it once and replace them by a harmless value: readable, yet still rejected by a test the loop performs anyway.
 - melonds-044 | SIMD within a register: process packed channels in one integer | When the fields are narrow and you leave guard bits between them, one 32- or 64-bit multiply or shift updates several fields at once.
-- memchr-021 | OR the comparison results of several vectors and branch once per block | When hits are rare, a scan loop only needs to know whether anything in a block matched. (also: Highway)
+- memchr-021 | OR the comparison results of several vectors and branch once per block | When hits are rare, a scan loop only needs to know whether anything in a block matched. (also: Highway, CRoaring)
 - memchr-022 | Cover the unaligned head and the short tail with overlapping vector loads | If re-examining an element is harmless, process one unaligned block at the start, jump to the next aligned address, and finish with one unaligned block that ends exactly at the end of the data.
 - memchr-024 | Write the vector algorithm once over an abstract vector and mask type | Express the kernel through a tiny interface (lane count, load, compare, any, first, last, count) and instantiate it for each instruction set.
 - memchr-025 | Step down to narrower vectors before falling back to scalar code | When an input is too short for the widest vector, try the next narrower one, and use scalar code only below the narrowest.
@@ -174,7 +183,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-087 | Vectorise a greedy argmax search with approximate reciprocal square root | For a search maximising num/sqrt(den), compute num*rsqrt(den) for several candidates at once, track running max and index in vector lanes, reduce horizontally once after the loop, and pad arrays so no tail…
 - opus-089 | Register-block matrix-vector products and broadcast the input | For y += W*x with weights stored so each output block is contiguous, keep a block of outputs (for example 16) in vector registers across the whole column loop, broadcast each x element, and… (also: speexdsp)
 - opus-093 | Compute 8-bit dot products with byte multiply-add and pairwise widening | With 8-bit weights and inputs (one side offset to unsigned), compute four-element dot products for several outputs at once using a byte multiply-add to 16 bits followed by a pairwise add to 32 bits, or…
-- opus-094 | Cascade wide, narrow and scalar blocks for vector remainders | Instead of using a SIMD kernel only when the size divides the vector width, run wide blocks while enough elements remain, then narrower blocks, then scalar.
+- opus-094 | Cascade wide, narrow and scalar blocks for vector remainders | Instead of using a SIMD kernel only when the size divides the vector width, run wide blocks while enough elements remain, then narrower blocks, then scalar. (also: CRoaring)
 - opus-095 | Split serial and vectorisable work into separate loops | Break a loop that mixes vectorisable arithmetic, nonlinear functions or divisions, and a serial step into separate passes over temporary arrays. (also: libjpeg-turbo)
 - pcsx2-018 | Compare fixed-size keys with aligned SIMD and order fields for early exit | For a fixed-size, aligned struct used as a lookup key, a generic `memcmp` is slower than comparing 16 bytes at a time with vector equality plus a movemask.
 - pcsx2-045 | Pack and unpack bitfields with lane-parallel shifts | Converting packed formats (5:5:5:1 to 8:8:8:8 and back) element by element in scalar code needs a dozen shifts and masks per element. (also: DuckStation)

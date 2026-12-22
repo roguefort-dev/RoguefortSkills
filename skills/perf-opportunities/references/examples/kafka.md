@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (37 cards)
+# Before/after examples for kafka cards (38 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -564,6 +564,25 @@ function apply(old, changes):
     return parts
 // 100 parts of 32 values: 17-20x with no change, 11-12x with 3, 0.94x with all of them
 // callers can now skip parts for which new[i] is old[i]
+```
+
+## kafka-063 — Never allocate from a declared size until you have checked it, and bound memory in bytes
+
+### Generic form
+Before:
+```text
+count = read_u64(header)
+table = allocate_zeroed(count * ENTRY_SIZE)
+if table == NULL: return ERROR
+if bytes_left < count * MIN_BYTES_PER_ENTRY: free(table); return ERROR
+```
+After:
+```text
+count = read_u64(header)
+if count > bytes_left / MIN_BYTES_PER_ENTRY:   // cannot overflow
+    return ERROR
+table = allocate_zeroed(count * ENTRY_SIZE)
+if table == NULL: return ERROR
 ```
 
 ## kafka-067 — Keep a secondary or inverted index for the dominant lookup, built eagerly or lazily as the access pattern demands

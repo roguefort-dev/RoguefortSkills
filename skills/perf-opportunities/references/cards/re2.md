@@ -379,12 +379,12 @@ Watch out: Check for an empty stack and for overflow of the counter. Entries tha
 Seen in RE2: bc03e48 2019-03-05 Run-length encodes the backtracker's job stack and cuts its initial size from 4 KiB to 1 KiB. • 0f15a35 2019-03-05 Fixes a bug in the first version, which looked at the top entry even when the stack was empty.
 
 ### re2-063 — Share parallel candidates' data by reference count and copy only on change
-Lens: memory-layout · Source: RE2
+Lens: memory-layout · Source: RE2 · Also: CRoaring
 Principle: When many candidates carry the same record and few steps modify it, let them point to one shared record. Copy it only at the step that writes.
 Why it is faster: Splitting a candidate becomes a counter increment rather than a copy whose size grows with the record. Shared records also occupy fewer cache lines. The cost is count maintenance and one indirection.
 Applies elsewhere: Web / backend: Share request context between subtasks and clone on modification. • Native / systems: Persistent data structures, snapshots, interpreter environments. • Audio / DSP / graphics: Share sample buffers or envelopes among voices until one is edited. • Embedded: Pass message buffers by reference count between tasks.
-Watch out: Every path must release its reference; leaks are easy with early exits. Atomic counts across threads can cost more than small copies.
-Seen in RE2: 881b7b8 2016-05-03 Makes NFA threads shared and effectively immutable, copying them only when a capture is recorded. The message argues that changing a counter is cheaper than copying at least two pointers, and expects better cache behaviour, with memory savings mainly at high fan-out.
+Watch out: Every path must release its reference; leaks are easy with early exits. Atomic counts across threads can cost more than small copies. With one count per block, a write copies a single block, and a sole remaining owner copies nothing.
+Seen in RE2: 881b7b8 2016-05-03 Makes NFA threads shared and effectively immutable, copying them only when a capture is recorded. The message argues that changing a counter is cheaper than copying at least two pointers, and expects better cache behaviour, with memory savings mainly at high fan-out. • Also seen in CRoaring (croaring-027): 22c4010f51 2016-05-06 Implemented copy-on-write at the container level. • 4e5b06a07a 2016-05-10 Made it an option per bitmap. • a4e0d476ac 2025-09-30 Added a call that makes all shared containers of a bitmap private again. • 5dc55bea5d 2023-05-08 Made the reference counts atomic.
 
 ### re2-066 — Keep a field narrow and move rare large values to a side table
 Lens: memory-layout · Source: RE2

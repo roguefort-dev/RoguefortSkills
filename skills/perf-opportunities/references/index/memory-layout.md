@@ -1,4 +1,4 @@
-# Lens: memory-layout (509 techniques)
+# Lens: memory-layout (513 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -33,6 +33,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-154 | Round memories up to a power of two and pre-fill the mirrors | Allocate a power-of-two buffer and copy the mirrored contents into its padding once, at load time.
 - cmsisdsp-043 | Transpose the right-hand matrix into scratch so dot products read contiguous rows | Before a matrix multiply, copy the right-hand matrix transposed into a scratch buffer so every dot product walks two contiguous rows instead of one row and one strided column.
 - cmsisdsp-044 | Block and pack matrix multiply operands to fit cache levels | Split a large matrix multiply into blocks whose sizes are derived from the L1, L2 and L3 cache sizes, copy each block of both operands into contiguous packed buffers, and run a small register-tiled…
+- croaring-073 | Keep flat side arrays for whole-collection passes over a tree | If objects are found through a tree but some operations visit all of them in any order, keep a dense array of pointers plus a parallel array of small type tags.
+- croaring-075 | Use indices for links so that a copy is a block copy | If nodes refer to each other by index into arrays and not by pointer, a clone is one block copy per array.
+- croaring-076 | Move the input to the end of its own buffer and merge toward the front | To merge a second list into an array with spare room, first move the array's content up by the length of the second list.
+- croaring-077 | Give tree nodes a layout that fits their number of children | Use several node formats: small sorted key arrays for few children, an index table for a medium number, and a directly indexed array for many.
 - curl-048 | Drop per-node pointers no operation needs; store small indices or tags instead | Audit every pointer in a frequently instantiated node: remove back-links that are never followed, and replace pointers with narrower IDs or enum tags where possible. (also: jemalloc)
 - curl-049 | Store timestamps as a base plus small integer offsets, or as one absolute deadline | Keep one full-precision base time and represent other instants as integer deltas from it; store a single absolute expiry instead of a start time plus a lifetime. (also: memcached)
 - curl-050 | Use fixed slot arrays for small closed key spaces | When an object holds at most one entry per member of a small enum (timer kinds, phases), store an array indexed by that enum instead of dynamically allocated list nodes. (also: Tokio)
@@ -211,7 +215,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-096 | Store the pointer the hot path needs and derive the others from it | If a record holds a reference to an object and the hot path always follows it to reach a second address, store that second address instead.
 - luajit-097 | Store the type tag inside the unused bit patterns of a double | A double has a huge number of not-a-number patterns, and hardware produces only one of them.
 - luajit-101 | Store many small records as one flat typed array | Replace an array of small objects by a single block of fixed-layout records with the narrowest suitable field types.
-- luajit-104 | Carry neighbouring values across iterations in locals | If an iteration reads an element that the previous one has read or written, keep it in a local variable.
+- luajit-104 | Carry neighbouring values across iterations in locals | If an iteration reads an element that the previous one has read or written, keep it in a local variable. (also: CRoaring)
 - lz4-048 | Use narrower table entries when the input is small enough to allow it | If every position in the input fits in 16 bits, store 16-bit entries and use the same memory for twice as many slots.
 - lz4-049 | Store links as short distances in a ring sized to the window | If only the last W items can ever be referenced, a chain needs no absolute positions: store, in a ring of W entries, how far back the previous item with the same key lies.
 - lz4-051 | Copy a small input next to its history so that one contiguous loop suffices | Working with history in one buffer and new input in another needs a two-region loop.
@@ -387,7 +391,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-060 | Record only the head of a contiguous group and expand it when used | If items always enter a set as whole contiguous groups, store the first id of each group.
 - re2-061 | Pack a transition's target, conditions and side effects into one word | Give each table entry a fixed bit layout holding the next state, the conditions to check and the effects to apply.
 - re2-062 | Merge consecutive stack entries that differ only by a step | A loop that pushes one alternative per input element fills a stack with entries of the same kind at successive positions.
-- re2-063 | Share parallel candidates' data by reference count and copy only on change | When many candidates carry the same record and few steps modify it, let them point to one shared record.
+- re2-063 | Share parallel candidates' data by reference count and copy only on change | When many candidates carry the same record and few steps modify it, let them point to one shared record. (also: CRoaring)
 - re2-066 | Keep a field narrow and move rare large values to a side table | If a counter or length almost always fits in a small field, use the small field and reserve its maximum as "look in the side table".
 - re2-067 | Flatten chains of branch nodes into one contiguous list | Binary "try this, else that" nodes that only lead to other nodes carry no work.
 - re2-068 | Keep the list of holes to patch inside the holes themselves | While building linked code, fields whose target is not yet known are unused memory.
@@ -395,7 +399,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL)
 - redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2, Folly)
 - redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold)
-- redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers.
+- redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers. (also: CRoaring)
 - redis-064 | Store numbers as machine integers, tagged with an encoding | When a value parses as an integer, store the integer itself (even inside the pointer field) and record the representation in a small per-object encoding tag.
 - redis-065 | Use variable-length length/type prefixes and spend spare tag bits on tiny values | Most lengths and integers are small: encode them in one byte, use more bytes only for large values, and pack the type tag and even tiny immediate values into the same byte.
 - redis-066 | Choose each object's header width from its payload size | Instead of one header sized for the worst case, offer several header classes (8/16/32/64-bit length fields) and pick per object, with a type tag in the byte just before the payload so access stays O(1).
@@ -440,7 +444,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-024 | Put variable-length strings in one length-prefixed bump arena, and roll it back for temporaries | Write decoded strings sequentially into one buffer owned by the parser, each prefixed with its length; reset the arena pointer per document and restore it after temporary use.
 - simdjson-026 | Over-allocate output buffers so writes can be fixed-size and unconditional | Give output buffers slack beyond the worst-case logical size so code can always write a fixed number of bytes (or entries) and then advance by the real count. (also: yyjson)
 - simdjson-027 | Satisfy padding without copying: check for existing slack, map zero pages, or copy only the tail | Before copying input into a padded buffer, look for padding that already exists (spare capacity, trailing whitespace, a page), and if there is none, copy only the bytes near the end instead of the whole input.
-- simdjson-028 | Reserve a header slot and back-fill it once when the enclosed content is done | When writing a container or length-prefixed record, advance the cursor past a placeholder on open, and write the header once on close with the final size, count or end offset. (also: mold)
+- simdjson-028 | Reserve a header slot and back-fill it once when the enclosed content is done | When writing a container or length-prefixed record, advance the cursor past a placeholder on open, and write the header once on close with the final size, count or end offset. (also: mold, CRoaring)
 - simdjson-029 | Make in-memory tag values directly usable as the public type and as comparison constants | Choose the internal tag encoding so that the public type enum is the tag itself, and test for an expected type by comparing the whole word against a precomputed constant.
 - simdutf-058 | Store too much, and let the next store cover the excess | A kernel that produces 12 or 48 useful bytes in a 16- or 64-byte register may store the full register if a later store is certain to overwrite the surplus.
 - snes9x-009 | Clear large tables row by row, on first use | Zeroing a big 2-D scratch table every pass touches memory that is mostly never used. (also: Filament)
@@ -476,7 +480,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-062 | Store small values inline instead of in a side allocation | If a value fits in fields the object already has, encode it there (an integer in the node's value slot, a 64-bit constant split across two 32-bit operands) instead of pointing to a separately allocated copy… (also: simdjson)
 - sqlite-064 | Use alignment padding as scratch space | Alignment holes in a struct are free storage.
 - tigerbeetle-037 | Make hot records fixed-size and sized to whole cache lines | Give the records you touch most a fixed size that is a small whole number of cache lines (64 or 128 bytes).
-- tigerbeetle-038 | Make the wire and disk format identical to the in-memory layout | If the bytes on the network or disk are laid out exactly like the in-memory struct (fixed size, little-endian, explicit padding), then deserialization is a pointer cast and serialization is a memcpy, or…
+- tigerbeetle-038 | Make the wire and disk format identical to the in-memory layout | If the bytes on the network or disk are laid out exactly like the in-memory struct (fixed size, little-endian, explicit padding), then deserialization is a pointer cast and serialization is a memcpy, or… (also: CRoaring)
 - tigerbeetle-041 | Store each fact once: derive counts, project keys, reference by index | Do not store data that can be derived cheaply from data you already keep.
 - tigerbeetle-042 | Right-size identifiers and fields, and spend the saved bytes deliberately | Size each field to its real range, not to a default width. (also: PPSSPP)
 - tigerbeetle-043 | Separate hot and cold data, and measure whether the split pays | Keep frequently touched control state dense and push bulky, rarely touched data behind a pointer or into a separate store.

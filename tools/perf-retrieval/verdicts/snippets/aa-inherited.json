@@ -1494,5 +1494,37 @@
  "rocksdb-149": {
   "before": "chunk = array of 4096 bytes\nloop:\n    n = read(file, chunk, 4096)\n    if n == 0: break\n    buf.append(chunk, n)           // second copy",
   "after": "loop:\n    space, room = buf.reserve(4096)    // room >= 4096\n    n = read(file, space, room)\n    if n == 0: break\n    buf.commit(n)"
+ },
+ "simdjson-058": {
+  "before": "for i in 0..n: out[i] = a[i] | b[i]\ntotal = 0\nfor i in 0..n: total += popcount(out[i])",
+  "after": "total = 0\nfor i in 0..n:\n    w = a[i] | b[i]\n    out[i] = w\n    total += popcount(w)"
+ },
+ "redis-062": {
+  "before": "struct Cursor:\n    value, has_value\n    tree_path[136 bytes]        // used when changing block\n    container_position\n    high_bits\n    cached_word, cached_index",
+  "after": "struct Cursor:\n    value, has_value            // per element: first 64 bytes\n    high_bits\n    container_position\n    cached_word, cached_index\n    tree_path[136 bytes]        // used when changing block"
+ },
+ "nginx-051": {
+  "before": "allocate():\n    for i in 0..capacity:\n        if not used[i]: used[i] = true; return i\n    return FULL\nrelease(i): used[i] = false",
+  "after": "// at start: next(i) = i + 1 for all i, head = 0\nallocate():\n    if head == capacity: return FULL\n    i = head\n    head = next(i)              // stored in the free element\n    return i\nrelease(i):\n    next(i) = head\n    head = i\n// may return a different free element than the scan"
+ },
+ "h2o-050": {
+  "before": "create():\n    c.capacity = DEFAULT_CAPACITY\n    c.data = allocate(DEFAULT_CAPACITY)\n    c.count = 0",
+  "after": "create():\n    c.capacity = 0\n    c.data = NULL\n    c.count = 0\nappend(c, v):\n    if c.count == c.capacity: grow(c, c.count + 1)\n    c.data[c.count] = v\n    c.count += 1"
+ },
+ "kafka-063": {
+  "before": "count = read_u64(header)\ntable = allocate_zeroed(count * ENTRY_SIZE)\nif table == NULL: return ERROR\nif bytes_left < count * MIN_BYTES_PER_ENTRY: free(table); return ERROR",
+  "after": "count = read_u64(header)\nif count > bytes_left / MIN_BYTES_PER_ENTRY:   // cannot overflow\n    return ERROR\ntable = allocate_zeroed(count * ENTRY_SIZE)\nif table == NULL: return ERROR"
+ },
+ "nginx-062": {
+  "before": "out = empty array\nfor x in merge_distinct(a, b):\n    append x to out                 // grows and copies on the way",
+  "after": "out = empty array with capacity a.count + b.count\nfor x in merge_distinct(a, b):\n    append x to out                 // never grows"
+ },
+ "tigerbeetle-038": {
+  "before": "view = new Table\nfor i in 0..count:\n    view.block[i] = allocate(size[i])\n    copy bytes from file into view.block[i]",
+  "after": "// payload stored aligned, in native byte order, checked in header\nview = new Table\noffset = payload_start\nfor i in 0..count:\n    view.block[i] = address of file_bytes[offset]   // no copy\n    offset += size[i]\n// read-only; valid only while file_bytes stays mapped"
+ },
+ "libuv-018": {
+  "before": "while it.has_value:\n    consume(it.value)\n    it.next()                  // dispatch and save per value",
+  "after": "loop:\n    got = it.read(buffer, BUFFER_SIZE)\n    for i in 0..got: consume(buffer[i])\n    if got < BUFFER_SIZE: break\n// read(): per block, one dispatch and one tight copy loop"
  }
 }
