@@ -1,9 +1,14 @@
-# Lens: branching-fast-paths (180 techniques)
+# Lens: branching-fast-paths (185 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- abseil-033 | Pack a condition bit above a counter so one compare tests both | When a hot path is allowed only if "counter > 0 and flag set", keep the flag as the bit just above the counter in the same field.
+- abseil-034 | Give the first round of a match loop its own branch hint | A loop over candidates often has a very likely first round and a very unlikely second.
+- abseil-035 | Drop leading zero digits with a bit count and one shift | When a number is prepared as a fixed-width word of digit values, the number of trailing zero bits in the word tells how many leading digits are zero.
+- abseil-036 | Compare raw bytes first and normalize only when they differ | In a comparison under some normalization, equal raw values are equal after normalization too.
+- abseil-037 | Copy a constant four bytes, advance by the real length | When each input symbol expands to between one and four bytes, keep the expansions in a table of four-byte entries, always store four bytes, and move the output pointer by the true length.
 - ares-018 | Store comparison operands in the form the hot test needs | If a value is written rarely but compared often, apply the transform on write. (also: mimalloc)
 - ares-020 | Range checks as a compile-time mask compare | For power-of-two aligned ranges, "lo ≤ x ≤ hi" reduces to `(x & mask) == lo`, with the mask computed at compile time.
 - ares-022 | Cumulative cases as a fall-through switch | When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison.
@@ -114,7 +119,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-076 | Batch known no-op steps; fall back to fine stepping only near a deadline | A state machine that steps through idle sub-states wastes a dispatch on each one.
 - mgba-120 | Remove checks that a later stage repeats | Go through inner loops looking for tests that something downstream already performs, and delete them.
 - mgba-126 | Compute shared expressions once and test before fetching | Compute a common subexpression a single time.
-- mgba-140 | Make calls before computing values you need afterwards | Any value that is live across a function call has to sit in a callee-saved register or be spilled to the stack.
+- mgba-140 | Make calls before computing values you need afterwards | Any value that is live across a function call has to sit in a callee-saved register or be spilled to the stack. (also: Abseil)
 - mgba-177 | Test the cheapest, most-often-false condition first | A `&&` chain stops at the first false term. (also: Aeron, Kafka, Mesen2, Snes9x)
 - mgba-198 | Hoist invariant masks and unroll small fixed trip counts | Compute values that don't change inside the loop before it starts.
 - mgba-200 | Cancel a drain loop by swapping the queue head aside | To make an event-dispatch loop interruptible at almost no cost, move the head pointer of the ready list into a side slot.
@@ -178,7 +183,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-042 | Mark invalid entries so that a sign test detects them | Bias valid scores to stay non-negative and give impossible states a value with the top bit set.
 - x264-044 | Treat zero displacement as its own fast path | In predictive data the most common displacement is zero.
 - x264-045 | Replace mode tests by loops over small static lists | A sequence of conditions that decides which options to try can be stored as a list per situation, ended by a marker.
-- xxhash-005 | Read short inputs with two overlapping loads instead of a byte loop | Any length between w and 2w bytes is covered by one w-byte load at the start and one at the end.
+- xxhash-005 | Read short inputs with two overlapping loads instead of a byte loop | Any length between w and 2w bytes is covered by one w-byte load at the start and one at the end. (also: Abseil)
 - xxhash-006 | Cover a range of lengths by nesting thresholds and reading from both ends | For medium inputs, consume blocks in pairs, one from the front and one from the back, and let a few nested comparisons decide how many pairs run.
 - xxhash-007 | Finish the tail with small loops, not a fully unrolled jump table | A switch over every possible remainder replaces several loop branches by one indirect jump, but it replicates the tail code for each case.
 - xxhash-009 | Count full blocks from length minus one so the last block is never empty | Splitting a length into full blocks plus a remainder creates a special case when the remainder is zero.

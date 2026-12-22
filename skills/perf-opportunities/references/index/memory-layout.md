@@ -1,9 +1,19 @@
-# Lens: memory-layout (468 techniques)
+# Lens: memory-layout (478 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- abseil-088 | Clone the first bytes of a circular array after its end so block loads never wrap | A block load that starts near the end of a circular array would have to be split.
+- abseil-089 | Let tiny tables fill completely and cap only large ones | The load-factor limit exists to keep probe sequences short.
+- abseil-090 | Keep the low part of a counter inline and visit the rest once every 128 steps | A hot counter does not need all its bits in the hot word.
+- abseil-092 | Move whole elements with a block copy when the type allows it | Moving an element to new memory is usually "construct a copy, destroy the original".
+- abseil-095 | Size the inline buffer to fill the bytes that exist anyway | A small-buffer container shares its storage between inline elements and a pointer with a capacity.
+- abseil-096 | Build a queue from linked blocks whose size grows to a limit | For first-in first-out use, link blocks and let each new block be larger than the last up to a cap.
+- abseil-097 | Compute the checksum in the same pass that copies the data | Copying a buffer and checksumming it reads the same bytes twice.
+- abseil-099 | Split a wide field to get rid of tail padding | A struct of one 8-byte and one 4-byte field takes 16 bytes because of alignment.
+- abseil-101 | Store the common result inside the pointer word | A result type that is usually "OK" or a bare code fits into one word: set the lowest bit for an inline code and leave it clear for a pointer to a heap object with details.
+- abseil-103 | Replace a pointer to common metadata by a small index | If most objects refer to one of a few dozen strings, store an index of some bits into a shared table.
 - aeron-037 | Lay out fields by which thread uses them and how often | Order the fields of a structure so that the fields one code path uses together sit on the same line, fields written by different threads sit in different blocks, and cold configuration and references go to… (also: mimalloc)
 - aeron-038 | Write shared cache lines only when something actually changed | A store to a line that other cores read invalidates their copies even when the stored value is identical.
 - aeron-039 | Design shared-memory control blocks line by line | In a memory-mapped or shared metadata block, give each independently written counter its own line or line pair, co-locate the fields a reader always needs together on one line, and align every atomically…
@@ -52,7 +62,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-061 | Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid" | Track missing values in a side bitmap, not inside the values, and don't allocate the bitmap until the first NULL appears.
 - duckdb-062 | Use row-major layout for data accessed by key; give each row one contiguous heap area | Scans favour columns, but hash tables, sort payloads and spill buffers are accessed one key at a time.
 - duckdb-063 | Store variable-length values as one byte blob plus an offsets array; derive what you can | Lay variable-length items out back to back in a single buffer, with a separate array of end offsets. (also: NATS)
-- duckdb-064 | Inline small payloads into pointer slots and use spare pointer bits as tags | When most payloads are tiny (a short prefix, a single row id), store them inside the 8-byte word that would otherwise point to them, and use bits the pointer never needs to say which case applies.
+- duckdb-064 | Inline small payloads into pointer slots and use spare pointer bits as tags | When most payloads are tiny (a short prefix, a single row id), store them inside the 8-byte word that would otherwise point to them, and use bits the pointer never needs to say which case applies. (also: Abseil)
 - duckdb-065 | Align and pad record fields, but only when something needs alignment | Pad fixed-width records so fields that need natural alignment (aggregate states, SIMD-loaded values) start on aligned addresses, and leave the padding out when nothing in the record needs it.
 - duckdb-066 | Co-locate on disk what is read together | If storage blocks mix columns, reading one column drags in the others.
 - duckstation-010 | Process buffers where they lie instead of copying them first | Copying data into a staging buffer "to be safe" costs bandwidth and cache space for every byte.
@@ -160,7 +170,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-033 | Eliminate per-object headers: find metadata from the address | Do not prepend a header to every object. (also: mimalloc)
 - jemalloc-034 | Encode a rare property in an object's alignment | Force rare, special objects to a distinctive alignment, such as page-aligned.
 - jemalloc-035 | Keep invariant metadata in one shared read-only table | Move per-class constants and layout data that every instance would compute identically out of per-instance (per-thread, per-arena) mutable structs and into one global table.
-- jemalloc-037 | Align shared structures to cache lines and colocate fields written together | Hand out shared metadata in cache-line-sized, aligned units so unrelated writers never share a line, and put fields that are always written together (a lock and its stats, a hint flag and its neighbours) on…
+- jemalloc-037 | Align shared structures to cache lines and colocate fields written together | Hand out shared metadata in cache-line-sized, aligned units so unrelated writers never share a line, and put fields that are always written together (a lock and its stats, a hint flag and its neighbours) on… (also: Abseil)
 - jemalloc-038 | Randomize start offsets of page-aligned objects (cache colouring) | Large page-aligned objects all start at the same cache set. (also: mimalloc, Highway)
 - jemalloc-042 | Keep reporting-only and feature-only data out of hot structures | Fields that exist only for statistics, profiling or a build-time feature should live in side structures, or shrink to nothing when the feature is compiled out, rather than enlarging hot per-instance structs.
 - kafka-044 | Renumber entities to dense integers and keep per-entity data in primitive arrays | When a computation works over a fixed set of entities, give each one a small integer id once.
@@ -259,7 +269,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-051 | Size node classes to the observed distribution, with the header in one cache line | In adaptive containers, keep hot per-node metadata in one fixed-size header that fits a cache line, size inline storage to real key lengths, and add capacity classes where real fan-out clusters.
 - nats-052 | Lay out precomputed results the way the consumer iterates them | Shape a cached result for its hot loop: partition it into flat arrays by handling kind, use slices rather than maps for anything iterated per message, and sort entries so consecutive items share a destination.
 - nats-053 | Prefer a simple fast encoding over a clever compact one | Measure both CPU and bytes before adopting a space-optimizing encoder; a small size gain rarely justifies a large CPU cost on a hot path.
-- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element.
+- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil)
 - netty-037 | Pack flags, small values and trees into machine words and flat arrays | Encode booleans, small enums, handles and multi-value results as bit fields of an int or long, and store trees as implicit arrays indexed by position instead of linked nodes.
 - netty-040 | Keep ASCII protocol text as bytes, not as wide strings | Header names, methods, status lines and pass-through payloads are ASCII on the wire. (also: ripgrep)
 - netty-041 | Size defaults and metadata from the common case and the exact bound | Choose initial capacities, per-connection buffer sizes and allocator metadata from what the typical workload actually uses and from the protocol's exact limits, not from a generous worst case.
@@ -313,7 +323,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pffft-026 | Buffer each output stream until a whole cache line can be written | When a loop scatters small vectors to several output streams, collect enough results per stream to fill a full cache line and store them back to back.
 - pffft-027 | Handle the edge cases of a row while the row is still in cache | Kernels often do the first element, the middle and the last element of every row in three separate loops over all rows.
 - postgresql-067 | Give the hottest struct a hard size budget | When one struct is touched on every step of a hot loop, such as an interpreter instruction, keep it within one cache line. (also: Varnish)
-- postgresql-068 | Compute addresses from layout instead of storing pointers | If an object always sits at a known offset (base + index*size, or right after its header), compute its address rather than storing a pointer or a pointer table. (also: memcached)
+- postgresql-068 | Compute addresses from layout instead of storing pointers | If an object always sits at a known offset (base + index*size, or right after its header), compute its address rather than storing a pointer or a pointer table. (also: memcached, Abseil)
 - postgresql-069 | Size headers and arrays to the actual value | Most variable-length values are small, so give them a short header.
 - postgresql-070 | Use a slimmer format where some fields are not needed | Data that never leaves memory (sort buffers, hash tables, spill files) does not need the fields that only persistent storage uses.
 - postgresql-071 | Strip in-memory alignment padding when writing out | Alignment padding helps CPU access but is useless on disk or in an index.

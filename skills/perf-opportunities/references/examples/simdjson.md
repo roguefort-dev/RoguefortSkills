@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (16 cards)
+# Before/after examples for simdjson cards (18 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -20,6 +20,24 @@ for r in resources:
 list = arena.array(capacity = n)
 for r in resources:
   if r.last == pass: list.push(r)
+```
+
+## simdjson-034 — Hand buffers over by move only when they are well filled; otherwise copy and keep the buffer
+
+### Generic form
+Before:
+```text
+append(rope, string&& s):
+    copy s.bytes into new blocks
+```
+After:
+```text
+append(rope, string&& s):
+    if s.size <= 511 or s.size < s.capacity / 2:
+        copy s.bytes into new blocks
+    else:
+        block = external_block(s.bytes, release = free s)
+        attach(rope, block)
 ```
 
 ## simdjson-044 — Write a fixed batch unconditionally and advance by the true count
@@ -112,6 +130,21 @@ After:
 ```text
 v = insert_lane(v, 0, scalar_fix)
 # or: reload only with the width that was stored
+```
+
+## simdjson-063 — Pass small handles by value, wide aggregates by reference, and inline leaf cases
+
+### Generic form
+Before:
+```text
+find_large(const Key& key)
+# caller: store key to stack; pass address; callee loads it again
+```
+After:
+```text
+Param<Key> = Key            if trivially copyable and size <= 2 words
+           = const Key&     otherwise
+find_large(Param<Key> key)
 ```
 
 ## simdjson-067 — Turn each block of bytes into 64-bit bitmasks with compare plus movemask

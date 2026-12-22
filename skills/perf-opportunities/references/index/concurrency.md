@@ -1,10 +1,16 @@
-# Lens: concurrency (456 techniques)
+# Lens: concurrency (462 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- aeron-087 | Give every mutable value exactly one writer, then drop the atomics | Arrange the design so each counter, index or state field is written by one thread only.
+- abseil-112 | Skip the atomic decrement when you are the only owner | If a reference count reads one, no other thread can hold a reference, so nobody can change it.
+- abseil-114 | Spin for a target time, not for a fixed number of rounds | Before sleeping on a lock it pays to spin about as long as a sleep and wake-up would cost.
+- abseil-116 | Retry the atomic while the only competition is harmless | A failed compare-and-swap on a reader lock mostly means that another reader came or went.
+- abseil-117 | Remember that a wake-up is already under way | When an unlock wakes a thread, set a bit that says "someone has been woken and will take care of the queue".
+- abseil-119 | Release with an exchange so that no waiter is missed | If the unlock first looks for waiters and then stores "free", a waiter that registers in between is overwritten and sleeps until a timeout.
+- abseil-121 | Count down with an atomic and take the lock only for the last one | In a counter that others wait for, only the final decrement changes anything for the waiter.
+- aeron-087 | Give every mutable value exactly one writer, then drop the atomics | Arrange the design so each counter, index or state field is written by one thread only. (also: Abseil)
 - aeron-089 | Map each ordering requirement to the cheapest instruction on each ISA | Implement acquire, release and full barriers per architecture: compiler barriers only on x86 for acquire/release, a locked add or `xchg` instead of `mfence` for StoreLoad, and real release fences exactly…
 - aeron-090 | Publish a record by writing its length word last with a release store | Write the payload and the rest of the header with plain stores, then store the length (or the first header word) with release semantics.
 - aeron-091 | Claim space with one fetch-and-add on a packed word; let the overflowing claimer handle rotation | Multiple producers reserve buffer space with a single atomic add on the tail (no CAS retry loop).
@@ -175,7 +181,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-103 | Make the wait mode an agreed state so that waking needs no system call when all threads spin | Waking a sleeping thread needs a kernel call; a spinning one sees a store.
 - highway-104 | Run a single task directly, and use static assignment if there is at most one task per worker | Check the task count before involving the pool.
 - highway-105 | Pass the worker index as an argument rather than reading thread-local storage | The scheduler already knows on which worker a task runs.
-- jemalloc-089 | Pick a shard once per thread, by load, and cache the choice | Choose a shard on a thread's first use, preferring the one with the fewest current members, store the choice (including any per-class sub-shard) in thread-local storage, and skip selection on later calls.
+- jemalloc-089 | Pick a shard once per thread, by load, and cache the choice | Choose a shard on a thread's first use, preferring the one with the fewest current members, store the choice (including any per-class sub-shard) in thread-local storage, and skip selection on later calls. (also: Abseil)
 - jemalloc-090 | Split coarse locks by data domain and lock only where shared state is touched | Replace one big lock with one per independent structure (per size class, per pool, per list, per stats block), and take locks inside the handlers that mutate shared state rather than in a generic dispatcher.
 - jemalloc-092 | Mark items as in-flight, drop the lock, process, then reinsert | To do slow work on items that must stay in a shared structure, first mark them taken under the lock so nobody else uses them, release the lock, do the work, and relock to return them.
 - jemalloc-096 | Put a small sharded cache in front of a contended central structure | Absorb allocation and free churn in a small, size-bucketed, per-shard (or per-owner) cache with its own fine-grained locks, refilled and flushed in batches from the central structure.
@@ -293,7 +299,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-117 | Flush batched work only when someone needs the result | Batching amortises handoff cost, but a forced flush on every partial batch throws that away.
 - pcsx2-128 | Yield before low-priority background I/O | A background thread that starts disk work right away competes with the latency-critical thread for the CPU and the I/O path.
 - pcsx2-171 | Tune work-unit granularity for parallel workers | Small work units balance load well but add per-unit sync overhead.
-- pcsx2-207 | Semaphores with a userspace fast path | Put an atomic counter in front of a kernel semaphore.
+- pcsx2-207 | Semaphores with a userspace fast path | Put an atomic counter in front of a kernel semaphore. (also: Abseil)
 - pcsx2-208 | Try the wait before releasing a lock to sleep | If a thread drops a lock, blocks, and takes the lock back, every wait wakes the lock's other waiters for nothing.
 - pcsx2-210 | Poll with a short sleep, not yield | `yield()` returns at once when no other thread is runnable, so a yield-based polling loop burns a whole core and competes with the threads doing real work.
 - pcsx2-211 | Pin the main pipeline threads to separate cores | A few long-running threads that hand data to each other run better when each one stays on its own physical core. (also: Dolphin)
@@ -308,9 +314,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-126 | Lock-free ring queue with packed head/tail in one atomic word | Use a power-of-two ring indexed by one 64-bit word that packs a 32-bit head and a 32-bit tail.
 - postgresql-149 | Use memory barriers, not locks, when only ordering is needed | A lock taken only to publish writes in order, or to read a flag that changes once, can be replaced by write/read barriers or a fresh read plus a barrier.
 - postgresql-152 | Answer from private or cached state before touching shared state | Put the cheapest discriminating test first: thread-local facts (is it mine?), a one-entry cache, a local copy of a value that only moves forward, data already copied into a snapshot, or conservative bounds.
-- postgresql-153 | Use change counters: lock-free readers and reuse of unchanged results | Writers bump a counter around each update; a reader copies the data and checks that the counter was the same even value before and after (seqlock). (also: Aeron, jemalloc)
+- postgresql-153 | Use change counters: lock-free readers and reuse of unchanged results | Writers bump a counter around each update; a reader copies the data and checks that the counter was the same even value before and after (seqlock). (also: Aeron, jemalloc, Abseil)
 - postgresql-155 | Fast-path weak locks in per-thread slots; go global only when a strong lock appears | Most lock requests are weak modes that almost never conflict.
-- postgresql-156 | Spin briefly, then sleep with randomized backoff; let the releaser barge | Use raw spinlocks only for critical sections a few dozen instructions long, and reader/writer locks with wait queues for longer ones.
+- postgresql-156 | Spin briefly, then sleep with randomized backoff; let the releaser barge | Use raw spinlocks only for critical sections a few dozen instructions long, and reader/writer locks with wait queues for longer ones. (also: Abseil)
 - postgresql-159 | Skip lock acquisitions already covered by a stronger lock you hold | Before acquiring a lock, check whether the current actor (or its parent transaction) already holds an equal or stronger one on the same object, and skip the acquire and any composite lock record.
 - postgresql-160 | Traverse linked structures optimistically, with fewer pins and relocks | In B-link-style structures, remember sibling pointers when a node is read, follow them later without relocking the original node, and detect concurrent splits on the rare path.
 - postgresql-163 | Do more work per lock acquisition, sized by observed contention | When every operation takes the same lock to get one unit (a page, a message, a queue advance), take many units per acquisition.
@@ -418,7 +424,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-099 | Lock-free multi-producer submission with coalesced wakeups | Application threads push requests onto an atomic stack.
 - tigerbeetle-100 | Do not pay for locks you do not need: skip unused mutexes, test before swapping | Bypass library locks that guard features you do not use. (also: Filament)
 - tigerbeetle-101 | Let system-generated work yield to user load, and rate-limit background I/O | Inject maintenance operations only when the request pipeline has room.
-- tokio-070 | Put a single-atomic fast path in front of every lock | Encode the common state of a primitive (permits, "notified", queue length) in one atomic word so the uncontended operation is one load or CAS. (also: FFmpeg)
+- tokio-070 | Put a single-atomic fast path in front of every lock | Encode the common state of a primitive (permits, "notified", queue length) in one atomic word so the uncontended operation is one load or CAS. (also: FFmpeg, Abseil)
 - tokio-071 | Shard a hot lock, then give each owner its own instance | Replace one lock-protected structure with N independently locked shards selected by a stable key (thread, worker, id), with cheap atomic summaries for global questions. (also: jemalloc)
 - tokio-077 | The sole writer reads its own atomic with a plain load | If exactly one thread ever writes a variable, that thread may read it without atomic semantics.
 - tokio-078 | When a load is not enough, use a no-op RMW | Where correctness needs "I observe the latest modification", a read-modify-write that changes nothing (`fetch_add(0)`) gives that guarantee, whereas even a SeqCst load may read a stale value relative to…

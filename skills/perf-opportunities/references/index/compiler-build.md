@@ -1,9 +1,17 @@
-# Lens: compiler-build (216 techniques)
+# Lens: compiler-build (224 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- abseil-067 | Compile the slow paths once and describe each type with a small table of facts | Generic containers get a full copy of every function for each element type.
+- abseil-068 | Convert arguments to one canonical type before entering generic code | Generic functions called with a string object, a C string and a view are compiled three times although they do the same thing.
+- abseil-071 | Pick the mask type whose width has the instruction you want | A 16-lane compare yields 16 bits, but storing it in a 16-bit integer can cost extra conversions, and useful instructions such as "clear lowest set bit" exist only for 32 and 64 bits.
+- abseil-073 | Check that outlining a slow path does not cost the fast path | Moving rare code out of an inlined function helps when the call can be the last action.
+- abseil-077 | Let inline assembly accept memory operands | When an instruction is wrapped in inline assembly, describe its operand as memory instead of a register holding an address.
+- abseil-078 | Do not emit clean-up for states that cannot occur | After an early return on error, the remaining code knows the result is good.
+- abseil-079 | Move instructions from the call site into the callee | When a macro or helper is used in thousands of places, count the instructions per use.
+- abseil-080 | Identify a type by the address of a static object | Give each type one static byte and use its address as identity.
 - ares-010 | Generate fast and exact variants from one description | Describe the behavior once in a small DSL and generate both a coarse version and a fine-grained version from it.
 - ares-021 | Remove type-erased callbacks from hot paths | A `std::function`-style member is checked and then called indirectly on every use, and the compiler can't inline it.
 - ares-025 | Tune the toolchain: optimization level, target CPU, PGO | Compiler flags and versions can be worth double-digit percentages.
@@ -27,7 +35,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one. (also: melonDS)
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
 - dolphin-159 | Let liveness drive register-cache spills and loads | A register allocator that knows which values are still needed can write a dead value back once, at its last use, rather than at every branch.
-- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2)
+- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil)
 - dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse. (also: FidelityFX, xxHash, LZ4)
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant. (also: speexdsp)
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly.
@@ -92,8 +100,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-061 | Choose between a tree and a chain according to the number of registers | Tree-shaped reductions have low latency but keep many intermediate values alive.
 - highway-063 | Compile an additional version in which a run-time size is a constant | If hardware or data has a size that varies in theory but takes one or two values in practice, build a separate version for them with the size as a compile-time constant.
 - highway-064 | Phrase the cold path differently so that the compiler does not move its work into the hot loop | If the rare branch recomputes an expression that the loop condition also uses, the compiler may compute it once, up front, and block a better combined instruction.
-- highway-065 | Let rarely called slow paths save registers themselves so that the fast path does not have to | Mark cold functions with a calling convention in which the callee saves nearly all registers.
-- highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption.
+- highway-065 | Let rarely called slow paths save registers themselves so that the fast path does not have to | Mark cold functions with a calling convention in which the callee saves nearly all registers. (also: Abseil)
+- highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil)
 - kfr-033 | Search for the shortest instruction sequence at build time | When a fixed transformation must be composed of a small set of cheap primitives, let a build-time search find the minimum chain.
 - liquiddsp-052 | Make the build select hand-vectorized kernel sources per target ISA | When a project ships hand-vectorized implementations of a kernel, the build system must choose the variant matching the target (including every target name that has the ISA, and the widest available) instead…
 - liquiddsp-053 | Detect SIMD support at configure time with header and compile tests | Probe the toolchain at configure time, by checking intrinsic headers or compiling a small intrinsic test program, and enable the vectorized code paths automatically when the test passes, rather than… (also: speexdsp)
@@ -169,7 +177,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-164 | Remove hidden copies: auto by value, pop-by-value, read-modify-write | Writing `auto x = getVector()` copies the whole container.
 - ppsspp-218 | Write loops the autovectorizer can handle | Compilers vectorize simple reductions and element-wise loops, but only if element types are narrow and consistent and the pointers provably don't alias.
 - ppsspp-246 | Mark impossible switch defaults unreachable | A dense switch compiles to a jump table guarded by a range check. (also: DuckStation)
-- ppsspp-247 | Read every source into temporaries before writing any destination | When source and destination are elements of the same array, the compiler must assume the first store may change the next load.
+- ppsspp-247 | Read every source into temporaries before writing any destination | When source and destination are elements of the same array, the compiler must assume the first store may change the next load. (also: Abseil)
 - ppsspp-286 | A final pass that rewrites code into interpreter-friendly variants | Run a last lowering pass that specializes common shapes into cheaper opcodes, such as a two-operand form when the destination equals the source.
 - ppsspp-289 | Pick a template-specialized function from a state ID | Pack the pipeline state that matters into a compact ID, then select a function instantiated for those constants once per state change.
 - re2-052 | Fix a sentinel at a compile-time constant so the hot loop needs no register for it | If a loop compares with a value that varies per instance only because of how things were numbered, change the numbering so the value is always the same constant.

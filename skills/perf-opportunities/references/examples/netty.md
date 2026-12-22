@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (23 cards)
+# Before/after examples for netty cards (24 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -199,6 +199,26 @@ for w in 0..n/64:
     while x != 0:
         process(w*64 + lowest_set_bit(x))    // slot order preserved
         x = x & (x-1)
+```
+
+## netty-036 — Inline storage for the common cardinality, overflow for the rest
+
+### Generic form
+Before:
+```text
+struct Map { tags*, slots*, size, capacity }
+find(k):
+    h = hash(k)
+    return probe(tags, slots, h, k)
+```
+After:
+```text
+struct Map { union { heap pointers ; one inline slot }, size, capacity }
+find(k):
+    if capacity <= 1:
+        if size == 1 and only_slot.key == k: return only_slot
+        return NOT_FOUND
+    return probe(tags, slots, hash(k), k)      # separate, not inlined
 ```
 
 ## netty-040 — Keep ASCII protocol text as bytes, not as wide strings

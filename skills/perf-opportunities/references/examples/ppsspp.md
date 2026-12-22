@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (40 cards)
+# Before/after examples for ppsspp cards (41 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -1019,6 +1019,21 @@ t_s32x4          = vqdmulhq_s32( in_s32x4, B_Q28_s32x4 );
 /* main loop: two sample pairs per iteration, then */
 out_s16x4 = vqshrn_n_s32( vaddq_s32( out32_Q14_s32x4, offset_s32x4 ), 14 );
 vst1_s16( &out[ 2 * k ], out_s16x4 );
+```
+
+## ppsspp-247 — Read every source into temporaries before writing any destination
+
+### Generic form
+Before:
+```text
+view.ptr = str.data()               # branch: inline or heap
+view.len = str.size()               # same branch again, reloaded
+```
+After:
+```text
+p = str.data();  n = str.size()     # both read before any store
+view.ptr = p
+view.len = n
 ```
 
 ## ppsspp-250 — Compact finished entries so a scan stays linear

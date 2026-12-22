@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (11 cards)
+# Before/after examples for h2o cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -43,6 +43,21 @@ for packet in packets:
     write(buffer, packet)                # flushes itself when full
 flush(buffer) at end or when the caller requests low latency
 log: if text is empty: return; write(color_code + text + reset_code)
+```
+
+## h2o-025 — Switch strategies at a measured break-even size
+
+### Generic form
+Before:
+```text
+checksum(p, n): return wide_parallel(p, n)     # set-up + merge every time
+```
+After:
+```text
+checksum(p, n):
+    if n < 256:  return simple_loop(p, n)      # inline, no dispatch
+    if n < 1024: return three_streams(p, n)
+    return wide_parallel(p, n)
 ```
 
 ## h2o-043 — Reserve header space and fill in the length after the payload is written

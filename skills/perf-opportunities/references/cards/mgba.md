@@ -875,12 +875,12 @@ Watch out: —
 Seen in mGBA: `ARMStep` evaluated every conditional instruction's condition with a 16-case `switch`. It now uses `conditionLut[16]` of `uint16_t`, where each entry is a truth table over all 16 NZCV flag combinations: `conditionLut[cond] & (1 << (cpsr.flags>>4))`. This runs on nearly every ARM instruction, and the code is unchanged today. 74fd2c3c0 2021-03 “ARM: Use mask lookup table for condition codes” • Also seen in melonDS (melonds-001): Every ARM instruction is conditional on the NZCV flags. Since the second commit with ALU code, `ARM::ConditionTable[16]` holds a 16-bit truth table per condition (EQ = `0xF0F0`, GE = `0xAA55`, …). `CheckCondition` returns early for `code == 0xE` (AL), and otherwise tests `ConditionTable[code] & (1 << (CPSR>>28))`. The same table and function are still in today's `ARM.h`. 97ec988d 2016-11 “more shit! some start of ALU emulation” • Also seen in melonDS (melonds-163): `ARM::CheckCondition(code)` is `if (code == 0xE) return true; if (ConditionTable[code] & (1 << (CPSR>>28))) return true;`, with `static const u32 ConditionTable[16]` in `ARM.cpp`. The interpreter loops call it for every ARM instruction. current code: src/ARM.h, src/ARM.cpp • Also seen in mGBA (mgba-220): `if (cond != 0xE) { if (!(conditionLut[cond] & (1 << (cpsr.flags>>4)))) skip; }` The `uint16_t[16]` table covers every condition against every flag combination. current code: src/arm/arm.c
 
 ### mgba-140 — Make calls before computing values you need afterwards
-Lens: branching-fast-paths · Source: mGBA
+Lens: branching-fast-paths · Source: mGBA · Also: Abseil
 Principle: Any value that is live across a function call has to sit in a callee-saved register or be spilled to the stack. Make the call first and compute the other locals afterwards. Live ranges get shorter and the spills go away.
 Why it is faster: —
 Applies elsewhere: in an embedded ISR, call the HAL register read first, then decode the bitfields.
-Watch out: —
-Seen in mGBA: In the `DEFINE_ALU_INSTRUCTION_EX_ARM` macro, `SHIFTER()`, which can be an out-of-line call, now runs before `rd`/`rn`/`n` are decoded, so those values no longer need to survive the call. e9b519036 2020-11 “ARM: Move shifter call to avoid stack usage”
+Watch out: If the value is expensive to recompute, pass it to the callee as a parameter.
+Seen in mGBA: In the `DEFINE_ALU_INSTRUCTION_EX_ARM` macro, `SHIFTER()`, which can be an out-of-line call, now runs before `rd`/`rn`/`n` are decoded, so those values no longer need to survive the call. e9b519036 2020-11 “ARM: Move shifter call to avoid stack usage” • Also seen in Abseil (abseil-044): aab858096e 2026-10-26 Reorders hash and capacity in both large-table functions: no spill across string hashing, and the integer hash chain starts one cycle earlier. • f69044b043 2026-10-20 Passes the capacity down through the growth functions instead of decoding it in each, and reloads a flag rather than spilling it; one stack frame shrinks from 0x68 to 0x58 bytes.
 
 ### mgba-141 — Keep internal state in the host's native byte order
 Lens: memory-layout · Source: mGBA · Also: Aeron, Dolphin

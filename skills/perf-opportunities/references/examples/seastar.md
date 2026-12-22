@@ -1,7 +1,37 @@
-# Before/after examples for seastar cards (8 cards)
+# Before/after examples for seastar cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
+
+## seastar-001 — Use a power-of-two ring buffer as the default queue
+
+### Generic form
+Before:
+```text
+push(x):
+    node = allocate();  node.value = x;  node.next = none
+    link node after tail
+pop():                               // queue not empty
+    node = head;  head = node.next
+    x = node.value;  free(node)
+    return x
+```
+After:
+```text
+// capacity is a power of two
+push(x):
+    if size == capacity:
+        new = allocate(2 * capacity)
+        copy buf[head .. capacity] to new[0 ..]
+        copy buf[0 .. head] to new[(capacity - head) ..]
+        free(buf);  buf = new;  head = 0;  capacity = 2 * capacity
+    buf[(head + size) & (capacity - 1)] = x;  size += 1
+pop():                               // queue not empty
+    x = buf[head]
+    head = (head + 1) & (capacity - 1);  size -= 1
+    return x
+// growth moves elements, so pointers into the queue become invalid
+```
 
 ## seastar-040 — Link metadata with 32-bit indices instead of pointers
 

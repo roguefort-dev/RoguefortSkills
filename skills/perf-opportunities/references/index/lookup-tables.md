@@ -1,9 +1,10 @@
-# Lens: lookup-tables (115 techniques)
+# Lens: lookup-tables (116 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- abseil-032 | Permute the tables, not the data | If data must be byte-swapped before and after a table-driven transform, change which byte selects which table and rotate the table entries accordingly.
 - ares-019 | Flatten address decoding into direct-indexed tables | Replace a search over mapped ranges with a precomputed table indexed by the full address, storing a handler id and a translated offset.
 - ares-073 | Table-driven translation with a likely fast path for the common mode | For address or permission translation, index a small precomputed table by the top bits and return it directly in the common mode.
 - ares-140 | Precompute resampling weights once | Resampling weights depend only on the source and destination sizes, not on pixel data.

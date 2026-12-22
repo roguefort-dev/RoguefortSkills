@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (52 cards)
+# Before/after examples for sqlite cards (54 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -139,6 +139,37 @@ for x in a (sorted):
     while b[j] < x and steps < LIMIT: j += 1; steps += 1
     if steps == LIMIT: j = lower_bound(b[j..], x)      // give up, seek
     if b[j] == x: emit x
+```
+
+## sqlite-017 — Make backtracking matchers skip ahead and abort early
+
+### Generic form
+Before:
+```text
+function match(p, s):
+    if p is empty: return s is empty
+    if p[0] == '*':
+        return match(p[1..], s) or (s not empty and match(p, s[1..]))
+    return s not empty and (p[0] == '?' or p[0] == s[0])
+           and match(p[1..], s[1..])
+```
+After:
+```text
+// returns YES, NO or ABORT (text ran out: no later start can help)
+function match(p, s):
+    while p not empty:
+        c = p[0];  p = p[1..]
+        if c == '*':
+            while p not empty and (p[0] == '*' or p[0] == '?'):
+                if p[0] == '?': { if s is empty: return ABORT;  s = s[1..] }
+                p = p[1..]
+            if p is empty: return YES
+            for each i in 0..s.length where s[i] == p[0]:
+                r = match(p[1..], s[(i + 1)..]);  if r != NO: return r
+            return ABORT
+        if s is empty: return ABORT
+        if c != '?' and c != s[0]: return NO else s = s[1..]
+    return s is empty ? YES : NO      // no escapes or character classes
 ```
 
 ## sqlite-018 — Use logarithmic and exact-integer numeric algorithms
@@ -297,6 +328,26 @@ lookup(key):
   e = table[key]
   if e.generation != generation:
     e = compute(key); e.generation = generation
+```
+
+## sqlite-053 — Generate in blocks and serve from a buffer
+
+### Generic form
+Before:
+```text
+next(): 
+    state = permute(state)
+    return first word of state
+```
+After:
+```text
+next():
+    if pos == BUFFER_WORDS:          # rare
+        state = permute(state)
+        pos = RESERVED_WORDS         # inner part is never handed out
+    word = state[pos];  pos += 1
+    return word
+# a different, equally valid sequence: all words of a round are used
 ```
 
 ## sqlite-059 — Choose array-of-structs or struct-of-arrays by access pattern
@@ -829,6 +880,16 @@ total += a1^4 * grad(corner1)
 ```
 
 ## sqlite-106 — Hand bulk copying and scanning to optimized library primitives
+
+### Generic form
+Before:
+```text
+for i from size - 1 down to pos: a[i + gap] = a[i]
+```
+After:
+```text
+move_backward(a[pos..size], to end at size + gap)     # memmove for plain data
+```
 
 ### liquid-dsp 3617071ec 2026-10-04 · `src/filter/src/iirfilt.proto.c` · `iirfilt_execute_norm`
 Signal: a per-sample loop that shifts every element of a state array one slot toward the end, iterating from the last index down to one.

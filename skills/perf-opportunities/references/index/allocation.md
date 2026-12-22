@@ -1,9 +1,11 @@
-# Lens: allocation (388 techniques)
+# Lens: allocation (390 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- abseil-105 | Double small arrays, grow large ones by a quarter | Doubling keeps reallocation rare, but the last doubling leaves up to half of a big array unused.
+- abseil-107 | Take worst-case scratch space from the stack in size steps | If scratch memory has a known maximum but usually needs little, round the request up to one of a few constant sizes and call a non-inlined function for that size, which holds the array in its own frame and…
 - aeron-047 | Reserve space in the destination and encode in place (claim, write, commit) | Instead of building a message in a scratch buffer and copying it into a log or queue, reserve a slot in the destination, encode directly into it, and publish it with a single commit store. (also: SoundTouch)
 - aeron-048 | Gather multi-part messages straight into the destination | When a message is a header plus a body (or several pieces), accept the pieces as a vector and copy each directly into its final position, instead of concatenating them into a temporary buffer first.
 - aeron-051 | Iterate plain arrays by index; replace them copy-on-write when membership changes | On hot paths, hold collections as plain arrays iterated with indexed loops.
@@ -37,7 +39,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-081 | Choose and tune the general-purpose allocator, and size requests to its classes | The system allocator can serialize threads and hold on to freed memory. (also: Varnish)
 - duckdb-082 | Start small, grow geometrically, and pre-size when the size is known | Per-item buffers should start tiny and double up to a cap. (also: Envoy, simdjson, PostgreSQL, RocksDB, Kafka, NATS, Pebble, Netty, Seastar, PPSSPP)
 - duckdb-083 | Allocate on first write; skip side structures nobody uses | Don't give every instance its full buffers up front.
-- duckdb-084 | Build outputs at their final size, in their final place | Compute each output's exact size first (count, then write), allocate once in the destination, and write or decode directly into it. (also: Envoy, Kafka, H2O, FFmpeg, meshoptimizer)
+- duckdb-084 | Build outputs at their final size, in their final place | Compute each output's exact size first (count, then write), allocate once in the destination, and write or decode directly into it. (also: Envoy, Kafka, H2O, FFmpeg, meshoptimizer, Abseil)
 - duckdb-085 | Eliminate hidden copies and per-row temporaries | Hunt down copies nobody asked for: by-value parameters and loop variables, owning strings made from slices, case-folded copies made just to hash, staging buffers between stages, and per-value `memcpy` where… (also: Envoy, TigerBeetle)
 - duckdb-086 | Route big memory through one buffer manager with a limit, pinning and cheap approximate eviction | Put persistent pages, temporary intermediates and cached file data in one manager that enforces a global memory limit, pins blocks while in use, and evicts unpinned blocks.
 - duckdb-087 | Pack many small objects into shared full-size blocks | With fixed-size blocks, small segments and buffers waste most of a block each.
@@ -118,7 +120,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-075 | Give allocations under memory pressure priority classes and a reserve | When buffers are scarce, classify requests by criticality, serve waiters from per-class queues, refuse less critical requests while more critical ones wait, and keep a small emergency reserve so the most…
 - haproxy-076 | Create hot-path resources at startup instead of lazily under a lock | For resources that the hot path always needs, create them at boot so the fast path needs neither an "initialised yet?" check nor a lock, and cannot fail at runtime. (also: Opus)
 - haproxy-077 | Grow buffers in rounded steps, not by the exact few bytes needed | When growing a buffer, round the requested size up to the allocator's granularity (or grow geometrically) instead of reallocating for each small increment.
-- highway-097 | Pass a callback as a plain function pointer plus the address of the caller's closure | If the call returns only after all work is done, the closure lives on the caller's stack for the entire time.
+- highway-097 | Pass a callback as a plain function pointer plus the address of the caller's closure | If the call returns only after all work is done, the closure lives on the caller's stack for the entire time. (also: Abseil)
 - jemalloc-044 | Space size classes geometrically with a fixed number of steps per doubling | Use N classes per power of two (jemalloc uses 4).
 - jemalloc-047 | Represent a free-object cache as a dense pointer stack with boundary pointers | Store cached free objects as a contiguous array of pointers rather than a linked list threaded through the objects, and track it with a current pointer plus precomputed boundary pointers so that empty, full…
 - jemalloc-048 | Bound per-thread caches: a floor for amortization, a cap for footprint, a flush on idle | Give each cache enough capacity to amortize the shared-lock cost of refills and flushes, cap the largest object sizes it may hold (most of the benefit comes from small sizes), and let threads flush explicitly…
@@ -228,7 +230,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-051 | Preallocate fixed object tables with an intrusive free list, and reclaim idle entries under pressure | Allocate all connection and event objects once at startup as contiguous arrays sized to the configured capacity.
 - nginx-052 | Manage fixed shared regions with a size-class slab allocator that coalesces free pages | Where malloc cannot be used, such as memory shared between processes, divide the region into pages.
 - nginx-053 | Keep the I/O path heap-free with bounded on-stack scatter/gather arrays | Build `iovec` lists for `writev`, `readv` and `sendfile` in a fixed stack array sized for the common case (min(IOV_MAX, 64)).
-- nginx-054 | Put bounded data on the stack, inline, or in static storage | If an object cannot outlive a call, or its maximum size is known at compile time, do not heap- or pool-allocate it. (also: curl, FFmpeg, PPSSPP, SoundTouch)
+- nginx-054 | Put bounded data on the stack, inline, or in static storage | If an object cannot outlive a call, or its maximum size is known at compile time, do not heap- or pool-allocate it. (also: curl, FFmpeg, PPSSPP, SoundTouch, Abseil)
 - nginx-055 | Match the arena to the data's lifetime; use throwaway scratch pools for transient work | Allocate each piece of data from the arena whose lifetime matches it.
 - nginx-056 | Cap how long a long-lived arena can live | If a connection-scoped arena is freed only at close, bound the connection's life by request count or time, so whatever leaks into it is periodically reclaimed.
 - nginx-057 | Reuse freed bookkeeping slots with a bounded scan | When large objects are freed individually but their tracking descriptors live in an arena, reuse an empty descriptor before appending a new one.
@@ -304,7 +306,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-095 | Let the allocator track sizes instead of storing your own header, and avoid size queries on hot paths | Memory accounting usually prefixes each allocation with its size; if the allocator can report usable size, drop the prefix.
 - redis-098 | Delete custom object pools and caches once the allocator is good, and re-measure later | Application-level freelists and sharing pools pin memory, need locks once threads appear, and duplicate what a modern allocator already does; measure and remove them if they do not pay.
 - redis-099 | Accumulate unbounded data in a list of fixed blocks, not one huge realloc'd buffer | When appending potentially gigabytes, use a linked list of fixed-size blocks so append is O(1) with no copying. (also: Pebble)
-- redis-100 | Pass the size when freeing (sized deallocation) | If the caller already knows an allocation's size, use a sized free so the allocator skips looking up the size class. (also: jemalloc, Seastar, RE2)
+- redis-100 | Pass the size when freeing (sized deallocation) | If the caller already knows an allocation's size, use a sized free so the allocator skips looking up the size class. (also: jemalloc, Seastar, RE2, Abseil)
 - redis-101 | Defragment a long-lived heap by relocating objects from sparse allocator runs | The application knows every pointer it owns: ask the allocator, per pointer, whether its slab is less utilized than average, and if so reallocate it elsewhere (bypassing the thread cache), copy, and patch the…
 - redis-102 | Move allocator housekeeping off the request path | Let a background thread return freed memory to the OS, and make stats readers non-blocking so introspection never waits on allocator locks.
 - ripgrep-041 | Reserve the final size, plus one, before reading a file of known length | If the total size is available from metadata, allocate once before reading.
@@ -336,13 +338,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-060 | Decide explicitly whether freed memory is kept or returned | Caching a freed chunk or object speeds up churn but pins memory in idle structures.
 - seastar-062 | Back the heap with huge pages when the machine is dedicated | Map large heaps with 2 MB pages (THP hints, hugetlbfs, or eager collapse), so the TLB covers the working set.
 - seastar-063 | Pay page-fault and locking costs before latency-critical code runs | Lock memory so it cannot be swapped, but defer the cost of faulting it in to touch time or move it to background idle-priority threads.
-- simdjson-034 | Hand buffers over by move only when they are well filled; otherwise copy and keep the buffer | When returning a result built in a reusable buffer, move the buffer out if it is at least half full, and copy the result (keeping the buffer for reuse) if it is small; let callers pass in their own output…
+- simdjson-034 | Hand buffers over by move only when they are well filled; otherwise copy and keep the buffer | When returning a result built in a reusable buffer, move the buffer out if it is at least half full, and copy the result (keeping the buffer for reuse) if it is small; let callers pass in their own output… (also: Abseil)
 - simdjson-036 | Remove incidental allocations at API boundaries, in globals and on frequent miss paths | Take non-owning views as parameters, keep static tables and singletons as plain literals and trivially destructible objects, and never build heap strings on a path that runs in normal operation.
 - snes9x-068 | Grow buffers to the actual size, not a worst-case guess | Pre-allocating a huge "safe" buffer for input of unknown length wastes memory and page-faults in pages that are mostly unused.
 - speexdsp-052 | Give all layers one scratch stack | Put temporaries in one block reserved at start-up and used as a stack: a call advances the position and restores it on return. (also: meshoptimizer)
 - sqlite-065 | Serve small, short-lived objects from a per-owner slab with a free list | Give each owner (connection, request, thread) a fixed arena of equal-sized slots threaded on a singly linked free list.
 - sqlite-066 | Tune slab geometry to the request histogram and encode the size class in the address | For a fixed memory budget, choose slot sizes and counts from the measured size distribution, using a few size classes rather than one.
-- sqlite-067 | Keep a buffer when its contents change, and check capacity before resizing | When a value is replaced, keep its backing buffer and reuse it if it is big enough.
+- sqlite-067 | Keep a buffer when its contents change, and check capacity before resizing | When a value is replaced, keep its backing buffer and reuse it if it is big enough. (also: Abseil)
 - sqlite-068 | Grow transient buffers geometrically; size long-lived ones exactly | Builders that are appended to should double (or grow by a constant factor) and start at a size that fits the common case, with a fast path for the first element.
 - sqlite-069 | Make one allocation for an object and its variable-size parts | Allocate a header together with its trailing array or string, carve several arrays out of one block, and pack related strings back to back, so one malloc and one free serve the whole object. (also: libuv, Pebble, Varnish, zstd, curl, Opus, x264, zlib-ng)
 - sqlite-070 | Zero and write only the memory that will be read before it is written | Do not memset whole objects or buffers that are filled before use. (also: curl, Redis, Pebble, simdjson, Netty, Seastar, nginx, Opus)

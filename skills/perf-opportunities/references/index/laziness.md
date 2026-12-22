@@ -1,9 +1,13 @@
-# Lens: laziness (410 techniques)
+# Lens: laziness (414 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- abseil-020 | Leave extra bits in a match mask until someone asks for the second match | A byte-wise compare yields 0xFF per matching lane, while iterating needs one bit per lane.
+- abseil-021 | Keep a borrowed view and create the owning copy only for temporaries | An argument wrapper that accepts both references and temporaries needs an owned string only for the temporary.
+- abseil-022 | Do expensive bookkeeping only when it can matter | Lock-order checking needs graph nodes only for locks that are ever held together.
+- abseil-023 | Record "unchanged" instead of copying unmodified state | A save and restore of a large set of settings can skip each entry that still has its default.
 - aeron-017 | Compute values only inside the branch that uses them | Move loads, clock reads, unit conversions, string decoding, validation and allocation into the branch that consumes the result. (also: Kafka)
 - aeron-023 | Check that the result can be accepted before doing the expensive work | Before encoding, reading from disk or allocating, check that the destination has room (claim space, query the available window, run the acceptance test). (also: jemalloc)
 - aeron-024 | Stop consuming once the needed result or end-of-stream is seen | When polling a stream for one specific response, abort delivery as soon as it is captured.

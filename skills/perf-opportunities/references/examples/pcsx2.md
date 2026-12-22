@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (28 cards)
+# Before/after examples for pcsx2 cards (29 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -439,6 +439,26 @@ After:
 index = dense array of {key, pointer to node}
 for e in index:
     if e.key == key: return e.pointer  // only the match is dereferenced
+```
+
+## pcsx2-207 — Semaphores with a userspace fast path
+
+### Generic form
+Before:
+```text
+post():
+    count += 1 (atomic)
+    kernel_wake(count, 1)
+```
+After:
+```text
+post():
+    if atomic_add(count, 1) returned 0: kernel_wake(count, 1)
+wait():
+    loop:
+        x = load(count)
+        while x != 0: if cas_weak(count, x, x - 1): return
+        kernel_wait(count, expected = 0)     # returns at once if changed
 ```
 
 ## pcsx2-226 — Persist compiled shader binaries keyed by source hash

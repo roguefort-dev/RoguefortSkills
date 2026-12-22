@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (24 cards)
+# Before/after examples for jemalloc cards (26 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -261,6 +261,25 @@ descriptor_of(p):
   return area + index * DESCRIPTOR_SIZE
 ```
 
+## jemalloc-037 — Align shared structures to cache lines and colocate fields written together
+
+### Generic form
+Before:
+```text
+struct ThreadRecord {
+    next, state, all_locks*, ... 80 bytes, 2 lines ...
+    semaphore                      # same line as the last fields
+}
+```
+After:
+```text
+struct ThreadRecord {              # aligned to a cache line
+    next, skip, flags, priority, state, wait_params, ...   # 64 bytes
+    -- line boundary --
+    semaphore and waiter-owned counters
+}
+```
+
 ## jemalloc-038 — Randomize start offsets of page-aligned objects (cache colouring)
 
 ### Generic form
@@ -410,6 +429,22 @@ function less(a, b):
     return pa < pb                   // one compare, no branch
 // 1.35x in a branch-free merge, 0.9-1.3x in a branchy one
 // for signed keys, flip the sign bit before packing
+```
+
+## jemalloc-089 — Pick a shard once per thread, by load, and cache the choice
+
+### Generic form
+Before:
+```text
+fill(out, n):
+    lock(global);  global.engine.fill(out, n);  unlock(global)
+```
+After:
+```text
+fill(out, n):
+    if my_shard == NONE: my_shard = atomic_add(next_id, 1) mod SHARDS
+    s = pool[my_shard]               # aligned to a cache line
+    lock(s);  s.engine.fill(out, n);  unlock(s)
 ```
 
 ## jemalloc-112 — Hand off work through a lock-free MPSC queue with one CAS per batch

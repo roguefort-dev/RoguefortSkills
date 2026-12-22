@@ -1,9 +1,24 @@
-# Lens: algorithms (651 techniques)
+# Lens: algorithms (666 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- abseil-001 | Avoid tombstones by proving that no probe ever passed over the slot | In open addressing, an erased slot must stay marked only if some search may have continued past it.
+- abseil-002 | Grow a one-group table by copying it shifted, not by rehashing | While the whole table fits in one probe group, the position of an element inside it carries no meaning: a lookup scans the entire group anyway.
+- abseil-003 | When doubling, place unprobed elements directly in one of two known positions | Doubling a power-of-two table adds one hash bit to the position.
+- abseil-004 | Make triangular probing complete for sizes that are not powers of two | Adding steps of 1, 2, 3... groups visits every group only when the group count is a power of two. Stop growing the step at n minus one group: that step is equal to going back one group modulo n, so from there…
+- abseil-006 | Visit occupied slots by group mask and stop when the count is used up | To process all elements of a sparse array, fetch the "occupied" mask of a whole group and loop over its set bits, counting down from the known number of elements.
+- abseil-007 | Start with the simplest search and switch algorithm when it wastes too much work | Substring search is fastest with "find the first byte, check the last byte, compare the middle", but this is quadratic on repetitive input.
+- abseil-008 | Let the shift table itself signal a candidate and unroll the skip loop | In a skip-table search store shift zero for the last pattern byte.
+- abseil-009 | Do the rounding with one wide multiply and recognize the rare unsafe cases | To convert decimal text to binary floating point, multiply the digits by a 64-bit approximation of the power of ten.
+- abseil-010 | Match wildcards with one remembered backtrack point | For patterns with `*` and `?` it is enough to remember the latest star.
+- abseil-011 | Represent large strings as a shallow tree of shared blocks | Store big text as blocks of up to about 4 KB in a B-tree with several children per node.
+- abseil-012 | Answer a read-only question by walking the structure instead of building a trimmed copy | A test such as "ends with" can be answered by comparing from the end of the structure.
+- abseil-014 | Count across blocks by adding block sizes instead of stepping | To find the distance between two positions or to move by k in a chunked sequence, use the element count of each block and skip whole blocks.
+- abseil-017 | Link runs of equivalent waiters so a scan can jump over them | In a queue whose entries have a condition and a priority, neighbours are often equal.
+- abseil-018 | Sample from a weighted list in constant time | Split total probability into n equal buckets, so that each holds at most two outcomes: its own and one alias.
+- abseil-019 | Accept most samples with one compare by covering the shape with boxes | Slice the area under a density into strips of equal area.
 - aeron-003 | Pass messages between threads as inline records in a pre-allocated byte ring | Serialize each command into a fixed byte ring buffer as a length-prefixed record instead of queueing pointers to heap objects.
 - aeron-004 | Pad to the end of a buffer instead of splitting a record across the wrap | When a record does not fit before the end of a circular or segmented buffer, write a padding record over the remainder and start the record at the beginning (or in the next segment).
 - aeron-005 | Encode stream positions as one wrap-safe 64-bit number derived by shifts | Fold a segment number and an offset into one monotonic 64-bit position, `(segmentCount << log2(segmentSize)) + offset`, computed relative to an initial segment id so 32-bit ids can wrap.
@@ -189,7 +204,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-008 | Compute once which pairs could ever conflict, and test only those for each candidate | When a search tries many candidates and checks all pairs each time, look for a part of the result that does not depend on the candidate.
 - highway-009 | Decouple a two-parameter search and stop at the first proof of failure | If a solution needs two parameters found by trial, look for the one that governs a cheap global property first.
 - highway-010 | Offer a reduced finalisation when the caller needs less than the full guarantee | Separate the guarantees of a primitive and let the caller name the one they need.
-- highway-011 | Split a full node unevenly when inserts arrive in order | If the node that overflows is the last one and the new key is the largest, leave the old node full and move only the new key to the new node.
+- highway-011 | Split a full node unevenly when inserts arrive in order | If the node that overflows is the last one and the new key is the largest, leave the old node full and move only the new key to the new node. (also: Abseil)
 - highway-013 | Visit items in a different pseudo-random order per worker with one addition and a modulo | If a step size is coprime to n, then repeatedly adding it modulo n visits each index exactly once.
 - jemalloc-001 | Replace one ordered container with an array of per-class buckets, a non-empty bitmap and cached minima | When searches are "smallest adequate item", keep one small container per size class, mark non-empty classes in a bitmap, and cache each bucket's minimum key in a flat array, so a search is a bit-scan plus a…
 - jemalloc-002 | Track free slots with word-wide bit scans; add summary levels only when the bitmap is large | A bitmap plus a hardware find-first-set instruction finds the lowest free slot in one instruction per machine word; a hierarchical summary is only worth its extra writes when the bitmap spans many words. (also: TigerBeetle)
@@ -483,7 +498,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-030 | Turn a predicate into a key range so an index can skip most rows | Work out the smallest and largest key that could possibly satisfy a predicate, scan only that range of the sorted data, and apply the predicate there.
 - re2-031 | Refine a partition through range boundaries instead of per-element labels | To find which values are treated alike by a set of ranges, keep only the ends of intervals and one colour per interval.
 - re2-032 | Let a failed lookup report the next entry so that callers can jump ahead | A binary search that misses knows where the next larger entry starts.
-- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x)
+- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil)
 - redis-002 | Keep a handle to your container node for O(1) removal | When an object belongs to a linked structure, store a pointer to its node in the object at insert time (or embed the links in the object itself). (also: curl, Envoy, PCSX2)
 - redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin)
 - redis-004 | Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool | Exact LRU needs a linked list that every access updates.
@@ -496,7 +511,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-012 | Sort only the window you return (partial sort / top-K) | When only elements [start, end] of the sorted output are needed, use a partial quicksort or selection that recurses only into partitions overlapping the window.
 - redis-013 | Sample from a hash table in contiguous batches, not by independent random probes | If you need N samples rather than perfectly uniform independent draws, jump to one random bucket and scan forward to collect N entries.
 - redis-014 | Stateless resumable iteration over a resizable hash table (reverse-binary cursor) | With power-of-two tables, a bucket index is `hash & mask`.
-- redis-015 | Use cache-sized blocks of packed elements as nodes (unrolled lists, B+ trees) | Pointer-per-element structures (linked lists, skiplists) pay an allocation, pointers and a cache miss per element. (also: TigerBeetle)
+- redis-015 | Use cache-sized blocks of packed elements as nodes (unrolled lists, B+ trees) | Pointer-per-element structures (linked lists, skiplists) pay an allocation, pointers and a cache miss per element. (also: TigerBeetle, Abseil)
 - redis-016 | Exploit the ordering in your real access pattern | Workloads are rarely uniform. Appends usually go to "now", inserts arrive in sorted order, and the newest waiter is most likely to be satisfied. Pick structures and iteration orders that make the common order…
 - redis-017 | Seek from whichever end is closer | For a doubly linked sequence with a known length, walk from the head or the tail depending on which is closer to the target index.
 - redis-018 | Merge-join two sorted sequences instead of seeking per element | If both inputs are sorted, advance one iterator over each in a single forward pass. (also: liquid-dsp, FFmpeg)
@@ -521,7 +536,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-001 | Exploit sorted order: binary search, and carry the position forward between levels | If a collection is already sorted, never scan it linearly. (also: PPSSPP, NATS)
 - rocksdb-002 | Start the next search where the last one ended (fingers, hints, cursors) | Successive operations usually touch nearby keys. (also: SQLite)
 - rocksdb-003 | Give the common operation its own direct path instead of reusing generic machinery | A general abstraction (build a full iterator stack, then seek; a merge over N inputs) does far more work than the special case needs.
-- rocksdb-004 | Append to a contiguous array and sort once instead of maintaining an ordered tree | When all inserts happen before the reads, or the set is small and rarely changes, collect items in a contiguous vector and sort (and deduplicate) once. (also: Pebble, DuckDB)
+- rocksdb-004 | Append to a contiguous array and sort once instead of maintaining an ordered tree | When all inserts happen before the reads, or the set is small and rarely changes, collect items in a contiguous vector and sort (and deduplicate) once. (also: Pebble, DuckDB, Abseil)
 - rocksdb-005 | Pick the container for the access pattern you actually have | Re-check container choices when access patterns change: a priority queue fed in order is just a FIFO, a list searched by key should be a hash map, and a node-based hash map can be replaced by a flat, probed…
 - rocksdb-006 | Merge many sorted streams with a purpose-built heap: lazy build, replace-top, cached child comparison, one K-way pass | Merge N sorted inputs with a binary heap rather than a linear min-scan, build the heap only when it is first needed, and update the top in place. (also: Pebble)
 - rocksdb-007 | Skip comparisons the search, or the data's metadata, already settled | Each comparison in a search either learns something new or repeats what is already known.
@@ -595,7 +610,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-017 | Make backtracking matchers skip ahead and abort early | After a wildcard, jump to the next position where the following literal can match instead of recursing at every position.
 - sqlite-018 | Use logarithmic and exact-integer numeric algorithms | Compute powers by squaring, not by repeated multiplication.
 - tigerbeetle-001 | Use one hash probe per check-and-insert, and pick the map shape for how it is iterated | Do "does it exist, otherwise insert" as a single get-or-put.
-- tigerbeetle-002 | Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange | When a key is a known-size integer, hash it with a few inlined multiply-xor steps instead of a general byte-stream hasher. (also: PPSSPP, Highway)
+- tigerbeetle-002 | Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange | When a key is a known-size integer, hash it with a few inlined multiply-xor steps instead of a general byte-stream hasher. (also: PPSSPP, Highway, Abseil)
 - tigerbeetle-003 | K-way merge: from a binary heap to a cache-aligned struct-of-arrays loser tree | Merge k sorted streams with a tournament (loser) tree: one leaf-to-root path of log2(k) compares per output, with nodes in an implicit flat array, keys and ids in separate cache-aligned arrays, and the winner…
 - tigerbeetle-004 | Exploit existing order: track sortedness, sort small suffixes into runs, and merge | Append to a flat buffer and keep a running "still sorted" flag, sorting only if it is false.
 - tigerbeetle-005 | Sort fixed-width integer keys with an LSD radix sort that skips trivial passes | For unsigned fixed-width keys, use a stable out-of-place LSD radix sort. (also: FFmpeg)

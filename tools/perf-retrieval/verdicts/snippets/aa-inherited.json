@@ -1018,5 +1018,73 @@
  "simdjson-105": {
   "before": "bench search_cached(n):\n  text = random_text(n)               // different text per size\n  loop:\n    m = compile(PATTERN)              // rebuilt every time\n    search(m, text)",
   "after": "buffer = random_text(MAX, fixed_seed)  // shared by all sizes\nbench search_cached(n):\n  m = compile(PATTERN)\n  search(m, buffer[0 .. n])            // warm up\n  loop:\n    search(m, buffer[0 .. n])"
+ },
+ "redis-001": {
+  "before": "if find(key) == NOT_FOUND:\n    if growth_left == 0: grow()\n    i = find_first_free(hash)      # walks the same groups again\n    put(i, key)",
+  "after": "(found, group, empty_mask) = find_with_state(key)\nif not found:\n    hint = group + lowest_bit(empty_mask)\n    if growth_left > 0 and no_tombstones:\n        i = hint\n    else:\n        i = slow_prepare(hash)     # grow or look for an earlier tombstone\n    put(i, key)"
+ },
+ "h2o-025": {
+  "before": "checksum(p, n): return wide_parallel(p, n)     # set-up + merge every time",
+  "after": "checksum(p, n):\n    if n < 256:  return simple_loop(p, n)      # inline, no dispatch\n    if n < 1024: return three_streams(p, n)\n    return wide_parallel(p, n)"
+ },
+ "sqlite-053": {
+  "before": "next(): \n    state = permute(state)\n    return first word of state",
+  "after": "next():\n    if pos == BUFFER_WORDS:          # rare\n        state = permute(state)\n        pos = RESERVED_WORDS         # inner part is never handed out\n    word = state[pos];  pos += 1\n    return word\n# a different, equally valid sequence: all words of a round are used"
+ },
+ "simdjson-063": {
+  "before": "find_large(const Key& key)\n# caller: store key to stack; pass address; callee loads it again",
+  "after": "Param<Key> = Key            if trivially copyable and size <= 2 words\n           = const Key&     otherwise\nfind_large(Param<Key> key)"
+ },
+ "mgba-140": {
+  "before": "cap = decode_capacity(header)     # live across the call\nh = hash(key)                     # may be a real call\npos = start(h, cap)",
+  "after": "h = hash(key)                     # longest chain starts first\ncap = decode_capacity(header)     # nothing to save\npos = start(h, cap)"
+ },
+ "sqlite-106": {
+  "before": "for i from size - 1 down to pos: a[i + gap] = a[i]",
+  "after": "move_backward(a[pos..size], to end at size + gap)     # memmove for plain data"
+ },
+ "ppsspp-247": {
+  "before": "view.ptr = str.data()               # branch: inline or heap\nview.len = str.size()               # same branch again, reloaded",
+  "after": "p = str.data();  n = str.size()     # both read before any store\nview.ptr = p\nview.len = n"
+ },
+ "duckdb-097": {
+  "before": "# in a separate file\nnow(): \n    src = load_acquire(override)\n    return src == null ? read_counter() >> SHIFT : src() >> SHIFT",
+  "after": "# in the header\ninline now():\n    src = load(override)                     # plain load is enough on x86\n    if src != null: return slow_now(src)     # unlikely\n    return read_counter() >> SHIFT"
+ },
+ "postgresql-068": {
+  "before": "struct Table { tags*, slots*, size, capacity, growth_left, profile* }\nslot_address(i) = slots + i * SLOT",
+  "after": "struct Table { tags*, packed_size_and_capacity }\n# block: [padding][rare fields][tags: capacity + GROUP][slots]\nslot_address(i) = tags + capacity + GROUP + i * SLOT"
+ },
+ "duckdb-064": {
+  "before": "struct Text { node* tree }           # every value lives on the heap\nlength(t) = t.tree == null ? 0 : t.tree.length",
+  "after": "struct Text { 16 bytes }             # byte 0 = tag\nis_tree(t) = tag & 1\nlength(t)  = is_tree(t) ? pointer_part(t).length : tag >> 1\ndata(t)    = is_tree(t) ? ... : bytes 1..=15 of the handle"
+ },
+ "jemalloc-037": {
+  "before": "struct ThreadRecord {\n    next, state, all_locks*, ... 80 bytes, 2 lines ...\n    semaphore                      # same line as the last fields\n}",
+  "after": "struct ThreadRecord {              # aligned to a cache line\n    next, skip, flags, priority, state, wait_params, ...   # 64 bytes\n    -- line boundary --\n    semaphore and waiter-owned counters\n}"
+ },
+ "netty-036": {
+  "before": "struct Map { tags*, slots*, size, capacity }\nfind(k):\n    h = hash(k)\n    return probe(tags, slots, h, k)",
+  "after": "struct Map { union { heap pointers ; one inline slot }, size, capacity }\nfind(k):\n    if capacity <= 1:\n        if size == 1 and only_slot.key == k: return only_slot\n        return NOT_FOUND\n    return probe(tags, slots, hash(k), k)      # separate, not inlined"
+ },
+ "simdjson-034": {
+  "before": "append(rope, string&& s):\n    copy s.bytes into new blocks",
+  "after": "append(rope, string&& s):\n    if s.size <= 511 or s.size < s.capacity / 2:\n        copy s.bytes into new blocks\n    else:\n        block = external_block(s.bytes, release = free s)\n        attach(rope, block)"
+ },
+ "pcsx2-207": {
+  "before": "post():\n    count += 1 (atomic)\n    kernel_wake(count, 1)",
+  "after": "post():\n    if atomic_add(count, 1) returned 0: kernel_wake(count, 1)\nwait():\n    loop:\n        x = load(count)\n        while x != 0: if cas_weak(count, x, x - 1): return\n        kernel_wait(count, expected = 0)     # returns at once if changed"
+ },
+ "postgresql-156": {
+  "before": "delay(n): return random(0, 128 us * 2^min(n, 11))      # 0 .. 256 ms",
+  "after": "delay(n):\n    low = 128 us * 2^min(n / 8, 4)                     # 128 us .. 2 ms\n    return low + random(0, low)                        # below 4 ms"
+ },
+ "aeron-087": {
+  "before": "atomic_add(stats.count, 1)",
+  "after": "store_relaxed(stats.count, load_relaxed(stats.count) + 1)    # one writer only"
+ },
+ "jemalloc-089": {
+  "before": "fill(out, n):\n    lock(global);  global.engine.fill(out, n);  unlock(global)",
+  "after": "fill(out, n):\n    if my_shard == NONE: my_shard = atomic_add(next_id, 1) mod SHARDS\n    s = pool[my_shard]               # aligned to a cache line\n    lock(s);  s.engine.fill(out, n);  unlock(s)"
  }
 }

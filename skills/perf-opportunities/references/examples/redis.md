@@ -1,7 +1,29 @@
-# Before/after examples for redis cards (41 cards)
+# Before/after examples for redis cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
+
+## redis-001 — Do one lookup per logical operation, not two
+
+### Generic form
+Before:
+```text
+if find(key) == NOT_FOUND:
+    if growth_left == 0: grow()
+    i = find_first_free(hash)      # walks the same groups again
+    put(i, key)
+```
+After:
+```text
+(found, group, empty_mask) = find_with_state(key)
+if not found:
+    hint = group + lowest_bit(empty_mask)
+    if growth_left > 0 and no_tombstones:
+        i = hint
+    else:
+        i = slow_prepare(hash)     # grow or look for an earlier tombstone
+    put(i, key)
+```
 
 ## redis-005 — Augment ordered indexes with counts for O(log N) rank, count and offset
 

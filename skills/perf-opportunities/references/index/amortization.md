@@ -1,9 +1,10 @@
-# Lens: amortization (136 techniques)
+# Lens: amortization (137 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- abseil-024 | Purge tombstones in place by relabelling states instead of allocating a new table | When a table is full of deleted markers rather than elements, rebuild it inside its own memory: turn every special byte to empty and every full byte to "pending", then walk the pending elements and put each…
 - aeron-028 | Coalesce small messages into one transmission unit up to a size cap | Scan forward over as many ready, contiguous small items as fit in one unit (an MTU, a frame, a page) and emit them in a single operation, without waiting on a timer to accumulate more.
 - aeron-029 | Batch naturally: drain what is available, then publish progress or flush once | Consume everything that is ready up to a limit, then do the per-batch cost once: one head update, one write call.
 - aeron-030 | Bound the work per cycle, and tune the bound per path | Cap the items, bytes or scans processed per loop iteration so one source cannot starve the others or stall the loop.
@@ -28,7 +29,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS, Netty, Envoy, memcached, FFmpeg, Seastar)
 - h2o-023 | Accumulate control-plane changes and reconcile them once | Do not issue a kernel call for every interest change or submission.
 - h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL)
-- h2o-025 | Switch strategies at a measured break-even size | A technique with a fixed setup cost (compression framing, creating a pipe, zero-copy bookkeeping) pays off only above some payload size.
+- h2o-025 | Switch strategies at a measured break-even size | A technique with a fixed setup cost (compression framing, creating a pipe, zero-copy bookkeeping) pays off only above some payload size. (also: Abseil)
 - h2o-027 | Group a received batch by destination before dispatching | After pulling many items in one go, hand consecutive items for the same destination (connection, partition, tenant) to it in one call, so lookup and state setup are paid once per run rather than once per item.
 - h2o-029 | Acknowledge in batches sized to the flow | Do not acknowledge every packet. Let the sender ask for an ACK every N packets, with N derived from a fraction of the congestion window, and tolerate small reordering before sending an immediate ACK.
 - haproxy-042 | Pay once at ingest: index, canonicalize and parse a single time | Do the work every later consumer would otherwise repeat (locate fields, lowercase names, validate) once, when the data enters the system, and store the result so later operations are cheap byte compares or… (also: liquid-dsp)
@@ -91,7 +92,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-060 | Replace one query per object with one query for all objects | When a client needs data about many objects, fetch it with one set-based query (or batches of a tuned size) and match it locally, instead of one round trip or lookup per object; replace many point probes with… (also: Kafka)
 - postgresql-063 | Pay setup once per batch, plan or command, not per item | Expensive per-operation setup (opening a table's indexes, building a deparse context, creating helper objects, constructing invariant output prefixes) should be done once for the whole batch and reused for… (also: FFmpeg)
 - re2-037 | Append in place and grow by doubling, using the length itself as the trigger | When items arrive one at a time, merge each into the previous container rather than create a new one.
-- redis-025 | Grow capacity geometrically, never by a constant step | A buffer, array or queue that grows by a constant amount (or reallocs on every append) costs O(N²) copying in total. (also: Aeron, memcached, FFmpeg, curl, mGBA, libuv)
+- redis-025 | Grow capacity geometrically, never by a constant step | A buffer, array or queue that grows by a constant amount (or reallocs on every append) costs O(N²) copying in total. (also: Aeron, memcached, FFmpeg, curl, mGBA, libuv, Abseil)
 - redis-026 | Run background maintenance in short, time-budgeted, resumable slices | Housekeeping (rehashing, defragmentation, compaction) runs on a timer with a strict time budget per slice.
 - redis-027 | Resize hash tables incrementally, piggybacking on the buckets you already touch | Do not double a huge table in one stop-the-world O(N) pass. (also: memcached)
 - redis-028 | Advance a cursor; compact the buffer once per batch | After consuming the front of a buffer (a partial write, a forwarded chunk), do not memmove the remainder to offset 0 each time. (also: Dolphin, SoundTouch)
@@ -119,7 +120,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x)
 - sqlite-051 | Check rare conditions periodically, not on every step | Poll for interrupts, progress callbacks and rare error flags only at loop back-edges or every N units of work.
 - sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg)
-- sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy)
+- sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy, Abseil)
 - tigerbeetle-033 | Make the batch the unit of the API, and fill it to the limit | Design every operation to take many items.
 - tigerbeetle-035 | Process whole blocks in tight loops, and emit only full blocks | Do not pull one value at a time through an iterator that can block on I/O mid-merge.
 - tigerbeetle-036 | Apply bulk changes as one structural edit, and coalesce adjacent ranges | Provide bulk operations that rebalance or update metadata once for many elements: batch insert and remove, word-wide range set, and one system call per contiguous range instead of one per item.
@@ -132,7 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-021 | Build all box sums with a running sum and let the integers wrap | The sum of every W-wide window follows from its neighbour by adding one sample and removing one.
 - x264-023 | Produce overlapping results as one slightly larger block | Two results that are shifted by one row or column share almost all of their samples.
 - x264-024 | Compute several related metrics from one shared transform | Larger Hadamard-type transforms are built from smaller ones.
-- zlibng-010 | Combine partial results with precomputed power operators | To join the checksums of two pieces, the first must be advanced over the length of the second.
+- zlibng-010 | Combine partial results with precomputed power operators | To join the checksums of two pieces, the first must be advanced over the length of the second. (also: Abseil)
 - zlibng-011 | Give a sliding buffer extra room so that it has to be shifted rarely | When a buffer must keep the last W items, a capacity of 2W means a shift after every W new items.
 - zstd-038 | Turn short-period overlapping copies into wide copies with a fix-up table | A copy whose source is only a few bytes behind its destination replicates a short pattern and can't use plain wide copies. (also: LZ4)
 - zstd-039 | Spend heavily on one-time builds of structures reused many times | When a structure is built once and searched by many later operations, make the build expensive if that makes lookups cheaper: index more densely, sort fully, or lay data out for lookup alone.

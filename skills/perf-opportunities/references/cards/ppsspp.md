@@ -1611,12 +1611,12 @@ Watch out: —
 Seen in PPSSPP: A new `UNREACHABLE()` macro expands to `Crash()` in debug builds and to the compiler hint in release builds. It replaced the `default:` of the IR interpreter's main switch (“so the compiler can optimize better (remove the range check)”) and some Vulkan queue-runner switches. c3dfddebd7 2025-10 “IR interpreter: Improve code gen for the main interpreter loop” • Also seen in DuckStation (duckstation-277): The interpreter now switches on `static_cast<u8>(inst.op.GetValue())` instead of on the enum, and its fetch and trace paths gained `[[unlikely]]` hints. Together these give up to 20% in interpreter-bound games. The GTE dispatcher replaced `default: Panic()` with every unused opcode listed as `[[unlikely]] case N:`, followed by `DefaultCaseIsUnreachable()`. The I-cache fill and the MDEC command decoder got the same treatment. 667e1147a 2026-06 “CPU: Add branch hints to interpreter dispatch” · 2b5baa1b8 2026-06 “CPU: Add more branch hints to interpreter” · 0b700d1b8 2026-06 “GTE: Eliminate bounds check in dispatcher” · 91273f2b3 2026-06 “CPU: Eliminate default branch in icache fill” · 4ac22708f 2026-10 “MDEC: Turn state dispatcher into a jump table”
 
 ### ppsspp-247 — Read every source into temporaries before writing any destination
-Lens: compiler-build · Source: PPSSPP
+Lens: compiler-build · Source: PPSSPP · Also: Abseil
 Principle: When source and destination are elements of the same array, the compiler must assume the first store may change the next load. Load all inputs into locals first, then do all the stores. It can then keep the values in registers and pair or vectorize the accesses.
 Why it is faster: —
 Applies elsewhere: in-place matrix and vector ops, color-channel swizzles in image code, register-file emulation in any VM.
-Watch out: —
-Seen in PPSSPP: IR vector ops such as half-to-float unpacking were changed from `fi[dest] = f(fi[src]); fi[dest+1] = g(fi[src]);` to computing `temp0`/`temp1` (or a `u32 temp[4]`) first, then storing them in a separate loop. 20e3a0cc70 2025-10 “Use temporaries to improve codegen in more IR vector ops”
+Watch out: A constructor can do this by delegating to one that takes the fields as values.
+Seen in PPSSPP: IR vector ops such as half-to-float unpacking were changed from `fi[dest] = f(fi[src]); fi[dest+1] = g(fi[src]);` to computing `temp0`/`temp1` (or a `u32 temp[4]`) first, then storing them in a separate loop. 20e3a0cc70 2025-10 “Use temporaries to improve codegen in more IR vector ops” • Also seen in Abseil (abseil-072): 8fe7214fe2 2019-09-30 Makes the string-to-view constructor delegate to the (pointer, length) constructor so that the size is not evaluated again after the pointer is stored. • 98eb410c93 2020-02-11 Restructures the compare function so the minimum length is computed once and the final sign needs one test less. • bc65499db4 2023-04-20 Avoids storing the position of a B-tree node twice during construction.
 
 ### ppsspp-249 — Batch instruction-cache maintenance
 Lens: jit-interpreters · Source: PPSSPP

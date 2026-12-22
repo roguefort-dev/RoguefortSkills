@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (33 cards)
+# Before/after examples for mgba cards (34 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -474,6 +474,22 @@ After:
 ```text
 once: for c in 0..16, f in 0..16: if eval(c, f): T[c] |= 1 << f
 ok = (T[cond] >> flags) & 1      // flags = NZCV as 4-bit index
+```
+
+## mgba-140 — Make calls before computing values you need afterwards
+
+### Generic form
+Before:
+```text
+cap = decode_capacity(header)     # live across the call
+h = hash(key)                     # may be a real call
+pos = start(h, cap)
+```
+After:
+```text
+h = hash(key)                     # longest chain starts first
+cap = decode_capacity(header)     # nothing to save
+pos = start(h, cap)
 ```
 
 ## mgba-142 — Use bit intrinsics instead of bit loops

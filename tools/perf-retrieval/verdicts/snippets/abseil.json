@@ -1,0 +1,10 @@
+{
+ "sqlite-017": {
+  "before": "function match(p, s):\n    if p is empty: return s is empty\n    if p[0] == '*':\n        return match(p[1..], s) or (s not empty and match(p, s[1..]))\n    return s not empty and (p[0] == '?' or p[0] == s[0])\n           and match(p[1..], s[1..])",
+  "after": "// returns YES, NO or ABORT (text ran out: no later start can help)\nfunction match(p, s):\n    while p not empty:\n        c = p[0];  p = p[1..]\n        if c == '*':\n            while p not empty and (p[0] == '*' or p[0] == '?'):\n                if p[0] == '?': { if s is empty: return ABORT;  s = s[1..] }\n                p = p[1..]\n            if p is empty: return YES\n            for each i in 0..s.length where s[i] == p[0]:\n                r = match(p[1..], s[(i + 1)..]);  if r != NO: return r\n            return ABORT\n        if s is empty: return ABORT\n        if c != '?' and c != s[0]: return NO else s = s[1..]\n    return s is empty ? YES : NO      // no escapes or character classes"
+ },
+ "seastar-001": {
+  "before": "push(x):\n    node = allocate();  node.value = x;  node.next = none\n    link node after tail\npop():                               // queue not empty\n    node = head;  head = node.next\n    x = node.value;  free(node)\n    return x",
+  "after": "// capacity is a power of two\npush(x):\n    if size == capacity:\n        new = allocate(2 * capacity)\n        copy buf[head .. capacity] to new[0 ..]\n        copy buf[0 .. head] to new[(capacity - head) ..]\n        free(buf);  buf = new;  head = 0;  capacity = 2 * capacity\n    buf[(head + size) & (capacity - 1)] = x;  size += 1\npop():                               // queue not empty\n    x = buf[head]\n    head = (head + 1) & (capacity - 1);  size -= 1\n    return x\n// growth moves elements, so pointers into the queue become invalid"
+ }
+}

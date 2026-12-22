@@ -1,9 +1,16 @@
-# Lens: simd (262 techniques)
+# Lens: simd (269 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash.
+- abseil-082 | Choose sentinel byte values so every state test is one instruction | When a byte array encodes several states, pick the bit patterns from the tests you will run on it, not from an enum counter.
+- abseil-083 | Search eight bytes with integer arithmetic and accept rare false hits | Finding the bytes equal to a value inside a word needs only XOR, subtract and AND.
+- abseil-084 | Change letter case with one range check and an XOR so compilers can vectorize it | Upper and lower case differ in one bit. Subtract an offset that moves the 26 letters to the bottom of the signed byte range, do a single signed compare, and XOR the case bit where it is true.
+- abseil-085 | Use the checksum instruction as a cheap mixer and break its linearity | The hardware CRC step takes a word per cycle and spreads its bits well.
+- abseil-086 | Hash long inputs with cipher rounds in independent lanes | One AES round mixes 16 bytes thoroughly in a single instruction.
+- abseil-087 | Hash arrays of plain values as one block of bytes | If equality of a type is the same as equality of its bytes, an array of such values can be hashed as a single byte range, and a segmented sequence can be fed in fixed-size pieces that give the same result as…
 - ares-064 | Reuse one SIMD implementation across ISAs with a translation header | Rewriting a large set of SSE intrinsics for NEON doubles the maintenance, and a scalar fallback is far slower.
 - ares-065 | Gate SIMD per feature at compile time, with a scalar fallback | Forcing `-msse4.2` on the whole build lets the compiler emit those instructions everywhere, so the program crashes at startup on older CPUs.
 - ares-107 | Use a single-instruction rounding intrinsic, guarded by feature macros | Rounding a float in a given mode can be one SSE4.1 `roundss`/`roundsd` or one NEON `vrndn` instead of a library call or a mode switch.
@@ -112,7 +119,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-074 | Find the position of an extreme value by tracking a block number per lane | To find the index of the minimum, keep the best value and the number of the block that supplied it in each lane.
 - highway-075 | Build the offset-by-one vector from two registers instead of loading it again | Comparing each element with its neighbour needs the vector at i and the one at i+1.
 - highway-076 | Pack two results into one horizontal sum by giving each lane a combined weight | A horizontal sum is linear, so one sum can return several facts if they occupy separate bit ranges.
-- highway-077 | Find a slot in a sorted node by counting smaller keys instead of binary searching | In a sorted block of bounded size, the lower bound of x equals the number of keys below x.
+- highway-077 | Find a slot in a sorted node by counting smaller keys instead of binary searching | In a sorted block of bounded size, the lower bound of x equals the number of keys below x. (also: Abseil)
 - highway-078 | Rewrite a comparison into the form your instruction set has natively | Comparisons can be restated: a <= b is max(a, b) == b, count(a <= b) is n - count(a > b), and for integers a < x is a <= x - 1 if x > 0.
 - highway-080 | Give each lane and thread its own non-overlapping random stream through jump-ahead | A generator with a linear state update can be advanced by a huge number of steps at once.
 - highway-081 | Turn a comparison result into a 64-bit integer with four bits per byte | If there is no instruction to collect one bit per lane, view the 16 mask bytes as eight 16-bit units, shift each right by four and keep the low byte.
@@ -162,7 +169,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-018 | Compare fixed-size keys with aligned SIMD and order fields for early exit | For a fixed-size, aligned struct used as a lookup key, a generic `memcmp` is slower than comparing 16 bytes at a time with vector equality plus a movemask.
 - pcsx2-045 | Pack and unpack bitfields with lane-parallel shifts | Converting packed formats (5:5:5:1 to 8:8:8:8 and back) element by element in scalar code needs a dozen shifts and masks per element. (also: DuckStation)
 - pcsx2-046 | Evaluate transcendentals with SIMD polynomials instead of x87 | Switching between legacy x87 and SIMD state is costly, and x87 instructions are slow.
-- pcsx2-054 | Stream large one-shot writes past the cache, then fence once | When you write a large buffer that this core won't read again soon, non-temporal stores avoid evicting useful cache lines and skip the read-for-ownership. (also: x264)
+- pcsx2-054 | Stream large one-shot writes past the cache, then fence once | When you write a large buffer that this core won't read again soon, non-temporal stores avoid evicting useful cache lines and skip the read-for-ownership. (also: x264, Abseil)
 - pcsx2-067 | Compare fixed-layout keys as a few wide words | Comparing a key byte by byte, field by field, or with a general `memcmp` costs many branches and length handling.
 - pcsx2-070 | Use newer ISA instructions when the CPU has them, with fallbacks | Newer instruction sets often replace a shuffle-then-store sequence, or a blend built from AND/ANDN/OR, with one instruction.
 - pcsx2-087 | Move 128-bit data with 128-bit loads and stores | Copying 16-byte records as four 32-bit words, or as two 64-bit halves, costs four (or two) times the instructions of one SSE move, and can cause partial-register stalls. (also: Flycast)
@@ -255,7 +262,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-065 | Score three or four candidates per call so the source is loaded once | A search compares one source block against many positions.
 - x264-066 | Run two narrow lanes inside one ordinary integer register | Two 16-bit values packed in a 32-bit word can be added and subtracted together with plain integer operations.
 - x264-067 | Replace early exits by one kernel that scores every option | When options are small and similar, evaluate all of them in one fused kernel and take the minimum in the same registers.
-- xxhash-030 | Run a few lanes on scalar units next to the vector lanes | When the vector pipes are saturated and the integer pipes idle, process most lanes with vectors and the remaining lanes with ordinary integer code in the same iteration.
+- xxhash-030 | Run a few lanes on scalar units next to the vector lanes | When the vector pipes are saturated and the integer pipes idle, process most lanes with vectors and the remaining lanes with ordinary integer code in the same iteration. (also: Abseil)
 - xxhash-031 | Choose the equivalent instruction that runs on an idle port | Several instructions can produce the bits you need, but they are bound to different execution ports. (also: Highway)
 - xxhash-032 | Merge chained bitwise operations into one three-input operation | Some instruction sets evaluate any boolean function of three inputs in a single instruction. (also: Highway, zlib-ng)
 - xxhash-033 | Process two vectors together so one shuffle prepares both | A widening multiply needs the low halves of the elements in one register and the high halves in another.

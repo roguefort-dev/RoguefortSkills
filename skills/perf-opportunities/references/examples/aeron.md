@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (6 cards)
+# Before/after examples for aeron cards (7 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -136,4 +136,16 @@ function digits(x):
     return t
 // 2-19x with mixed lengths
 // slower (0.5-0.9x) when every value has one digit
+```
+
+## aeron-087 — Give every mutable value exactly one writer, then drop the atomics
+
+### Generic form
+Before:
+```text
+atomic_add(stats.count, 1)
+```
+After:
+```text
+store_relaxed(stats.count, load_relaxed(stats.count) + 1)    # one writer only
 ```

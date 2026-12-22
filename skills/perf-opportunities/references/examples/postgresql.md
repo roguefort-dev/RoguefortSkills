@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (17 cards)
+# Before/after examples for postgresql cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -173,6 +173,21 @@ coefs = build_filter_vectors(params)       # once: kept in context
 for frame in frames:
     value = evaluate(compiled, variables)
     apply(coefs)
+```
+
+## postgresql-068 — Compute addresses from layout instead of storing pointers
+
+### Generic form
+Before:
+```text
+struct Table { tags*, slots*, size, capacity, growth_left, profile* }
+slot_address(i) = slots + i * SLOT
+```
+After:
+```text
+struct Table { tags*, packed_size_and_capacity }
+# block: [padding][rare fields][tags: capacity + GROUP][slots]
+slot_address(i) = tags + capacity + GROUP + i * SLOT
 ```
 
 ## postgresql-086 — Shrink static lookup tables: narrower element types, sparse storage
@@ -405,6 +420,20 @@ read:
         acquire_fence()
     until load(seq) == s
     use copy
+```
+
+## postgresql-156 — Spin briefly, then sleep with randomized backoff; let the releaser barge
+
+### Generic form
+Before:
+```text
+delay(n): return random(0, 128 us * 2^min(n, 11))      # 0 .. 256 ms
+```
+After:
+```text
+delay(n):
+    low = 128 us * 2^min(n / 8, 4)                     # 128 us .. 2 ms
+    return low + random(0, low)                        # below 4 ms
 ```
 
 ## postgresql-169 — Avoid dependent loads: compute addresses and keep chased fields in locals

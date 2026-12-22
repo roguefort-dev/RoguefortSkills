@@ -19,9 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'highway', prefix: 'highway', name: 'Highway', url: 'https://github.com/google/highway', license: 'Apache-2.0 OR BSD-3-Clause' },
-  { repo: 'zlib-ng', prefix: 'zlibng', name: 'zlib-ng', url: 'https://github.com/zlib-ng/zlib-ng', license: 'Zlib' },
-  { repo: 're2', prefix: 're2', name: 'RE2', url: 'https://github.com/google/re2', license: 'BSD-3-Clause' },
+  { repo: 'abseil', prefix: 'abseil', name: 'Abseil', url: 'https://github.com/abseil/abseil-cpp', license: 'Apache-2.0' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

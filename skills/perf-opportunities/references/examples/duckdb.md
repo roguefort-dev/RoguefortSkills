@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (55 cards)
+# Before/after examples for duckdb cards (57 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -662,6 +662,22 @@ for i in 0..n:
     visit(blob[offsets[i] .. offsets[i+1]])   // length = difference of offsets
 ```
 
+## duckdb-064 — Inline small payloads into pointer slots and use spare pointer bits as tags
+
+### Generic form
+Before:
+```text
+struct Text { node* tree }           # every value lives on the heap
+length(t) = t.tree == null ? 0 : t.tree.length
+```
+After:
+```text
+struct Text { 16 bytes }             # byte 0 = tag
+is_tree(t) = tag & 1
+length(t)  = is_tree(t) ? pointer_part(t).length : tag >> 1
+data(t)    = is_tree(t) ? ... : bytes 1..=15 of the handle
+```
+
 ## duckdb-070 — Bitpack integers with frame-of-reference and delta modes
 
 ### Generic form
@@ -879,6 +895,25 @@ for( iter = 0; ; iter++ ) {
     silk_memcpy( &psEnc->sCmn.sNSQ, &sNSQ_copy, sizeof( silk_nsq_state ) );
     /* ... */
 }
+```
+
+## duckdb-097 — Make hot calls inlinable: static dispatch and header-visible accessors
+
+### Generic form
+Before:
+```text
+# in a separate file
+now(): 
+    src = load_acquire(override)
+    return src == null ? read_counter() >> SHIFT : src() >> SHIFT
+```
+After:
+```text
+# in the header
+inline now():
+    src = load(override)                     # plain load is enough on x86
+    if src != null: return slow_now(src)     # unlikely
+    return read_counter() >> SHIFT
 ```
 
 ## duckdb-099 — Strength reduction and closed-form arithmetic
