@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (45 cards)
+# Before/after examples for tigerbeetle cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -322,24 +322,26 @@ return none
 ### Generic form
 Before:
 ```text
-function rebuild():
-    return do_build()
+function load_all(requests, on_done):
+    for r in requests:
+        on_done(r.id, fetch(r.key))          // the same key is fetched again and again
 ```
 After:
 ```text
-function rebuild():
-    lock(mutex)
-    if active exists:
-        run = active
-        unlock(mutex)
-        return wait_result(run)
-    run = new pending result
-    active = run
-    unlock(mutex)
-    result = do_build()
-    lock(mutex); active = none; unlock(mutex)
-    complete run with result            // also on failure
-    return result
+function load_all(requests, on_done):
+    waiting = {}                             // key -> ids that wait for this fetch
+    for r in requests:
+        if has(waiting, r.key):
+            append(waiting[r.key], r.id)
+        else:
+            waiting[r.key] = [r.id]
+    for k in keys(waiting):
+        value = fetch(k)
+        for id in waiting[k]:
+            on_done(id, value)
+// 1.7-2x for a 45 ns fetch and 16 keys in 256 requests; more the slower the fetch is
+// 0.5x when the keys are distinct and the fetch is that cheap
+// differs: completions arrive grouped by key; report an error to every waiter
 ```
 
 ## tigerbeetle-022 — Ask the weakest question that answers the need
@@ -400,6 +402,37 @@ function update(row, new_value):
     row.value = new_value
 // 92-181x when all values are the default, 15-18x at 90%
 // 0.85-1.0x when none is; a query for the default value now needs a full scan
+```
+
+## tigerbeetle-025 — Short-circuit trivial, degenerate and already-optimal cases
+
+### Generic form
+Before:
+```text
+function pick_victim(tables, next_level):    // the table that overlaps the fewest others
+    best = none
+    best_overlap = INFINITE
+    for t in tables:
+        n = overlap(t, next_level)
+        if n < best_overlap:
+            best = t
+            best_overlap = n
+    return best
+```
+After:
+```text
+function pick_victim(tables, next_level):
+    best = none
+    best_overlap = INFINITE
+    for t in tables:
+        n = overlap(t, next_level)
+        if n < best_overlap:
+            best = t
+            best_overlap = n
+            if n == 0:
+                break                        // nothing can beat zero
+    return best
+// 89x when the 6th of 512 tables has no overlap, 1.0x when none has
 ```
 
 ## tigerbeetle-027 — Drop lookups and dedup that the caller or upstream already guarantees
@@ -559,6 +592,33 @@ function element(k):                         // the caller checks k < first[node
     return node[i][k - first[i]]
 // random reads: 2.8x with 64 nodes, 14-15x with 512, 0.8x with 8
 // inserting into node i now changes every first[] after it
+```
+
+## tigerbeetle-042 — Right-size identifiers and fields, and spend the saved bytes deliberately
+
+### Generic form
+Before:
+```text
+handlers = {}                                // hash map: operation code -> handler
+function register(code, handler):
+    handlers[code] = handler
+function handler_for(code):
+    if has(handlers, code):
+        return handlers[code]
+    return none
+```
+After:
+```text
+FIRST = 128                                  // operation codes start here
+handlers = array(73, none)                   // 128..=200, one slot per possible code
+function register(code, handler):
+    handlers[code - FIRST] = handler
+function handler_for(code):
+    i = code - FIRST
+    if i < 0 or i >= len(handlers):
+        return none
+    return handlers[i]
+// 13.5x against a general hash map; needs a small, bounded range of codes
 ```
 
 ## tigerbeetle-043 — Separate hot and cold data, and measure whether the split pays
@@ -973,6 +1033,133 @@ After:
 ```text
 allocator = create(EXTERNALLY_SYNCHRONIZED)
 // all calls come from the owning thread
+```
+
+## tigerbeetle-112 — Answer retried requests from a cached-reply table instead of re-executing
+
+### Generic form
+Before:
+```text
+function on_request(sessions, r):            // {client, number, body}
+    return execute(r.body)                   // a retry runs again, and changes the state again
+```
+After:
+```text
+function on_request(sessions, r):            // one entry per client; numbers grow, one request in flight
+    if has(sessions, r.client):
+        s = sessions[r.client]
+        if r.number == s.number:
+            return s.reply                   // the client missed the reply
+        if r.number < s.number:
+            return none                      // an old duplicate from the network
+    reply = execute(r.body)
+    sessions[r.client] = {number: r.number, reply: reply}
+    return reply
+// 2.0x when every request arrives twice; without retries it costs one lookup
+// store the session with the state it protects; evicting a live session breaks the guarantee
+```
+
+## tigerbeetle-113 — Count votes with bitsets, not retained messages
+
+### Generic form
+Before:
+```text
+function on_vote(round, message, quorum):    // round.votes: one slot per replica, none at the start
+    round.votes[message.replica] = message   // keeps a whole message buffer for one bit
+    n = 0
+    for v in round.votes:
+        if v != none:
+            n += 1
+    return n == quorum
+```
+After:
+```text
+function on_vote(round, message, quorum):    // round.votes = 0 at the start
+    round.votes = round.votes | (1 << message.replica)
+    return popcount(round.votes) == quorum   // the message buffer is free again right here
+// 22-45x for 6 votes with 256-byte messages
+// both report a repeated vote at quorum again: test the bit first if the action must run once
+// data of the vote that is needed later needs a field of its own
+```
+
+## tigerbeetle-114 — Make WAL entries addressable by sequence number, with headers in memory
+
+### Generic form
+Before:
+```text
+function append_entry(log, op, body):        // entries of any length, one after the other
+    log.where[op] = {at: len(log.bytes), length: len(body)}  // a map that must be rebuilt at start
+    extend(log.bytes, body)
+function read_entry(log, op):
+    if not has(log.where, op):
+        return none
+    w = log.where[op]
+    return log.bytes[w.at..w.at + w.length]
+```
+After:
+```text
+function append_entry(log, op, body):        // headers: SLOTS times {op: -1, length: 0}, in memory
+    s = op % SLOTS                           // the place follows from the number
+    copy(log.bytes, s * SLOT_SIZE, body)     // len(body) <= SLOT_SIZE
+    log.headers[s] = {op: op, length: len(body)}
+function read_entry(log, op):
+    s = op % SLOTS
+    if log.headers[s].op != op:              // overwritten, or never written
+        return none
+    return log.bytes[s * SLOT_SIZE..s * SLOT_SIZE + log.headers[s].length]
+// 24-33x for the bookkeeping, against a hash map
+// differs: keeps the last SLOTS entries; small entries still use a whole slot
+```
+
+## tigerbeetle-125 — Write only full output units; absorb small flushes in memory
+
+### Generic form
+Before:
+```text
+function flush(store, entries):              // every small batch becomes a block of its own
+    write_block(store, sorted(entries))      // merged with the others by a later pass
+function close(store):
+    return
+```
+After:
+```text
+function flush(store, entries):              // store.pending = [] at the start
+    extend(store.pending, entries)
+    if len(store.pending) >= BLOCK:
+        write_block(store, sorted(store.pending))
+        store.pending = []
+function close(store):
+    if len(store.pending) > 0:
+        write_block(store, sorted(store.pending))
+        store.pending = []
+// 1.4-1.5x with batches of 20 and blocks of 256: one sort and one write instead of a write and a merge
+// readers must look into pending too, and a crash replays more of the log
+```
+
+## tigerbeetle-127 — Index only what is queried, and skip default values
+
+### Generic form
+Before:
+```text
+function index_row(index, row):              // ordered set of {value, id}
+    insert(index, row.code, row.id)
+function rows_with_code(index, table, code):
+    return range_of(index, code)
+```
+After:
+```text
+function index_row(index, row):
+    if row.code != 0:                        // 0 = not set: most rows, and nobody asks for them
+        insert(index, row.code, row.id)
+function rows_with_code(index, table, code):
+    if code == 0:                            // the rare question costs a full scan
+        ids = []
+        for r in table:
+            if r.code == 0:
+                append(ids, r.id)
+        return ids
+    return range_of(index, code)
+// 30-36x to build when 5% of 5,000 rows have a value, and 5% of the index size
 ```
 
 ## tigerbeetle-130 — Track free space with a two-level bitmap sized to the configured limit

@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (44 cards)
+# Before/after examples for pebble cards (50 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -205,6 +205,29 @@ function seek(key):
 // 0.97-1.03x for steps of 3,000; a load that decompresses gains more
 ```
 
+## pebble-015 — Stop as soon as the answer cannot change (exhaustion, prefix and bound short-circuits)
+
+### Generic form
+Before:
+```text
+function has_live_key(entries, i, prefix):   // sorted entries, i = first entry with this prefix or later
+    while i < len(entries) and entries[i].deleted:
+        i += 1                               // walks through the deleted keys of other prefixes
+    return i < len(entries) and entries[i].prefix == prefix
+```
+After:
+```text
+function has_live_key(entries, i, prefix):
+    while i < len(entries):
+        if entries[i].prefix != prefix:
+            return false                     // sorted: nothing behind this point can match
+        if not entries[i].deleted:
+            return true
+        i += 1
+    return false
+// 160x when 1,000 deleted keys of other prefixes follow, same cost when none do
+```
+
 ## pebble-018 — Return a cheap placeholder and resolve it only if it wins
 
 ### Generic form
@@ -233,6 +256,27 @@ function merge_first(files, n):
 // first 200 keys of 8 files with 1,024 keys: 4.7x when the files do not overlap
 // a tie (0.96-0.98x) when all of them start in the range that is read
 // if the index holds only a lower bound, take the real key after decoding and choose again
+```
+
+## pebble-019 — Hand out lazy handles; let the consumer decide what to materialize
+
+### Generic form
+Before:
+```text
+function scan(entries, visit):
+    for e in entries:
+        value = unpack(e.packed)             // for every entry, read or not
+        visit(e.key, len(value), value)
+```
+After:
+```text
+function scan(entries, visit):
+    for e in entries:
+        visit(e.key, e.length, e)            // a handle; the visitor calls resolve(e) if it needs the value
+function resolve(e):
+    return unpack(e.packed)
+// 44-47x when no value is read, 14x at 5%, 1.0x when all are
+// the block behind the handle must stay alive until resolve
 ```
 
 ## pebble-020 — Skip comparisons whose answer an invariant already implies
@@ -344,6 +388,32 @@ for e in entries:
 // 2.5-2.8x with 16 entries per bundle; 0.97-1.15x when the bundle changes at every entry
 ```
 
+## pebble-024 — Skip generic layers when the input is trivially simple
+
+### Generic form
+Before:
+```text
+function scan(sources, visit):
+    heap = make_heap(sources)                // keyed by the head of each source
+    while not heap_empty(heap):
+        visit(heap_top(heap))
+        heap_advance(heap)
+```
+After:
+```text
+function scan(sources, visit):
+    if len(sources) == 1:
+        for x in sources[0]:                 // nothing to merge
+            visit(x)
+        return
+    heap = make_heap(sources)
+    while not heap_empty(heap):
+        visit(heap_top(heap))
+        heap_advance(heap)
+// 1.3x for one source with an inlined heap; more when each layer costs an indirect call
+// no change with two sources
+```
+
 ## pebble-029 — Batch updates per lock acquisition, with a bounded batch size
 
 ### Generic form
@@ -441,6 +511,40 @@ function row(block, i):              // a full row gathers from every column
     return {key: block.key[i], seq: block.seq[i], value: block.value[i]}
 // scanning the keys: 4-7.6x; binary search over 4,096 rows: 1.8-1.9x
 // binary search over 128 rows is mixed: 1.4x, and 0.6x in the AVX-512 build
+```
+
+## pebble-036 — Two-level prefix compression that keeps O(1) random access
+
+### Generic form
+Before:
+```text
+function key_at(block, i):                   // entries: {shared, rest}; full key every 16 entries
+    j = i - i % 16
+    key = []
+    while j <= i:                            // rebuilds all keys since the restart
+        truncate(key, block[j].shared)
+        extend(key, block[j].rest)
+        j += 1
+    return key
+```
+After:
+```text
+function encode(keys):                       // sorted
+    b = {prefix: common_prefix(keys), groups: [], rests: []}
+    for g in 0..len(keys) step 16:
+        last = min(g + 16, len(keys))
+        p = common_prefix(keys[g..last])
+        append(b.groups, p[len(b.prefix)..len(p)])
+        for i in g..last:
+            append(b.rests, keys[i][len(p)..len(keys[i])])
+    return b
+function key_at(b, i):                       // always three slices
+    key = clone(b.prefix)
+    extend(key, b.groups[floor(i / 16)])
+    extend(key, b.rests[i])
+    return key
+// 3x per random key; 20 KB of keys took 4.3 KB, against 3.4 KB with restart points
+// groups whose keys differ early compress worse than with restart points
 ```
 
 ## pebble-037 — Frame-of-reference integers: one base plus the narrowest fixed-width deltas
@@ -913,6 +1017,41 @@ function entry(offsets, i):
 // a load that begins just after one of the two was stored must wait for the store
 ```
 
+## pebble-136 — Reclaim deleted ranges with metadata edits instead of rewrites
+
+### Generic form
+Before:
+```text
+function delete_range(files, lo, hi):        // removes keys in lo..hi; files are not empty
+    out = []
+    for f in files:
+        kept = []
+        for e in f.entries:                  // reads and writes all data to drop it
+            if e < lo or e >= hi:
+                append(kept, e)
+        if len(kept) > 0:
+            append(out, {entries: kept, first: kept[0], last: kept[len(kept) - 1]})
+    return out
+```
+After:
+```text
+function delete_range(files, lo, hi):
+    out = []
+    for f in files:
+        if f.first >= hi or f.last < lo:
+            append(out, f)                   // untouched
+        else if f.first < lo or f.last >= hi:
+            kept = []                        // only files on the edges are rewritten
+            for e in f.entries:
+                if e < lo or e >= hi:
+                    append(kept, e)
+            if len(kept) > 0:
+                append(out, {entries: kept, first: kept[0], last: kept[len(kept) - 1]})
+    return out                               // files inside the range: one line in the manifest
+// 1,250x when only whole files are affected; each edge costs the rewrite of one file
+// files must hold nothing but the deleted data, and no open snapshot may need them
+```
+
 ## pebble-145 — Keep reclamation candidates in priority heaps with low- and high-priority thresholds
 
 ### Generic form
@@ -954,6 +1093,27 @@ for b in blocks_in_range(src):
 // 6-68x for run-length coded blocks; a stronger codec gives more
 // same format, codec and dictionary needed; a block at the edge of the range brings extra rows
 // along: record the bounds, or decode just the first and last block
+```
+
+## pebble-165 — Positioning calls return the current entry; drop chatty getters
+
+### Generic form
+Before:
+```text
+function visit_all(it, visit):               // each call goes through every layer of iterators
+    while it.valid():
+        visit(it.key(), it.value())
+        it.next()
+```
+After:
+```text
+function visit_all(it, visit):
+    e = it.next()                            // position and result in one call
+    while e != none:
+        visit(e.key, e.value)
+        e = it.next()
+// 2.7-2.8x through 3 layers with virtual calls
+// say how long the returned key stays valid: often only until the next call
 ```
 
 ## pebble-166 — Push iteration bounds to the leaves and elide them where a whole unit is inside

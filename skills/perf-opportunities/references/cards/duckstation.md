@@ -1,4 +1,4 @@
-# DuckStation — technique cards (262)
+# DuckStation — technique cards (260)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### duckstation-NNN " duckstation.md
 
@@ -75,12 +75,12 @@ Watch out: —
 Seen in DuckStation: For plain 15-bit, non-interlaced output, scanout used to `CopySubresourceRegion`/`glCopyImageSubData` the visible area into `m_display_texture`. It now calls `SetDisplayTexture(m_vram_texture, offset_x, offset_y, width, -height, ...)` and the host display samples VRAM directly. a397979d7 2019-11 “GPU/HW: Elide buffer copy in scanout and fix flipped display”
 
 ### duckstation-012 — Never read back from write-combined memory
-Lens: memory-layout · Source: DuckStation
+Lens: memory-layout · Source: DuckStation · Also: Dolphin
 Principle: Mapped GPU upload buffers are usually write-combining and uncached. Writes are fast, but each read goes over the bus and is extremely slow. Keep any value you need to read again in normal memory and only write into the mapped buffer.
 Why it is faster: —
 Applies elsewhere: filling a mapped Vulkan/D3D upload heap, framebuffer memory in embedded displays, memory-mapped device registers. Never do `*dst++ = dst[-1]` on them.
-Watch out: —
-Seen in DuckStation: Duplicating a vertex for strip restarts used `memcpy(ptr, ptr - 1, ...)`, which read back from the mapped vertex buffer. `AddVertex()` now builds the vertex in `m_batch_last_vertex` (ordinary RAM), copies it out, and duplicates from that local. Culling rewinds the pointer instead of re-reading. The commit message reports “+100fps in recompiler modes”. 504510c24 2020-01 “GPU: Fix reading of write-combined GPU buffers”
+Watch out: Without a copy in normal memory, decoding the few source vertices again also avoids the read.
+Seen in DuckStation: Duplicating a vertex for strip restarts used `memcpy(ptr, ptr - 1, ...)`, which read back from the mapped vertex buffer. `AddVertex()` now builds the vertex in `m_batch_last_vertex` (ordinary RAM), copies it out, and duplicates from that local. Culling rewinds the pointer instead of re-reading. The commit message reports “+100fps in recompiler modes”. 504510c24 2020-01 “GPU: Fix reading of write-combined GPU buffers” • Also seen in Dolphin (dolphin-136): When a strip or fan is split across vertex-buffer flushes, `VertexLoader::RunVertices` used to `memcpy_gc` the last converted vertices out of `s_pCurBufferPointer`. It now rewinds `g_pVideoData` and calls the new `ConvertVertices(n)` to decode them again into the new buffer, which keeps the buffer write-only for mapping. 7a89faf13f 2013-02 “converting the last vertices again instead of copying from buffer on buffer split”
 
 ### duckstation-013 — Use the dedicated copy primitive instead of a general-purpose path
 Lens: gpu-rendering · Source: DuckStation
@@ -1362,14 +1362,6 @@ Applies elsewhere: `memcpy`'s restrict-qualified signature; Fortran's no-alias d
 Watch out: Restrict is a promise; if a caller ever passes overlapping buffers the behaviour is undefined. Document and assert non-overlap. Overlapping buffers passed by any caller are undefined behaviour; document and assert non-overlap.
 Seen in DuckStation: A portable `RESTRICT` macro (`__restrict`/`__restrict__`) was added, with the comment “Gotta coerce the compiler into generating better code”. It is now used on DMA word buffers (`GPU::DMAWrite(const u32* RESTRICT words, …)`), draw command structs in the rasterizer, and the ARM64 assembler pointer. 7116a8043 2024-12 “Common: Add RESTRICT macro” • Also seen in mGBA (mgba-218): `Patch::applyPatch` and the IPS, UPS and BPS implementations now take `const void* restrict in, void* restrict out`. `common.h` maps `restrict` to `__restrict` for MSVC and C++. a55c6acc2 2026-03 “Util: Modernize API a bit with restrict, use NULL init” • Also seen in Opus (opus-039): ba238d87 2008-03-22 Added `restrict` to the `x` and `y` parameters of `find_spectral_pitch` in `libcelt/pitch.c` and to the `decayR` member of `struct PsyDecay` in `libcelt/psy.h`; no measurement given. • 32034747 2008-03-22 `compute_mdcts` and `compute_inv_mdcts` in `libcelt/celt.c` and `mdct_forward`/`mdct_backward` in `libcelt/mdct.c` gained `restrict` on `in`, `out`, `out_mem`, `mdct_overlap`; the forward window loop now uses `celt_word32_t * restrict x1, * restrict x2`; no measurement given. • a536f772 2008-03-22 Added `restrict` to the `window` parameter of `compute_mdcts`, `compute_inv_mdcts` (`libcelt/celt.c`) and `find_spectral_pitch` (`libcelt/pitch.c`), and to the `trig` member of `mdct_lookup` in `libcelt/mdct.h`; no measurement given. • 5de868c6 2008-03-25 Added `restrict` to parameters of `pitch_quant_bands`, `quant_bands`, `unquant_bands` (`libcelt/bands.c`), `cwrsi`, `cwrsi64` (`libcelt/cwrs.c`), `compute_masking` (`libcelt/psy.c`), `mix_pitch_and_residual`, `intra_prediction`, `intra_unquant`, `intra_fold` (`libcelt/vq.c`); no measurement given. • 05974935 2008-03-25 In `find_spectral_pitch` in `libcelt/pitch.c`, `X` and `Y` are now `celt_word16_t * restrict` aliases of the `ALLOC`ed `_X`/`_Y` buffers "to disambiguate X and Y"; no measurement given. • a56c34f3 2008-03-26 `normalise_bands`, `renormalise_bands`, `denormalise_bands`, `pitch_quant_bands`, `quant_bands` and `unquant_bands` in `libcelt/bands.c` gained `restrict` on their array parameters, and the stack-allocated `norm` buffer was accessed through a `celt_norm_t * restrict norm` alias. No measurement given. • 65fb92e8 2008-04-19 In `celt.c`, the filter memory fields `preemph_memE`/`preemph_memD` in the encoder/decoder structs and the `st`/`pcm` parameters of `celt_encode()`, `celt_decode()` and `celt_decode_lost()` were declared `restrict`. No measurement given. • 5607d5d1 2013-12-10 `stereo_split()`, `stereo_merge()` and `intensity_stereo()` in `celt/bands.c` get `OPUS_RESTRICT` on their X/Y arguments, and `anti_collapse()`, `spreading_decision()` and `stereo_itheta()` get `const`; no measurement given.
 
-### duckstation-227 — Make hot singletons static objects, not heap pointers
-Lens: memory-layout · Source: DuckStation
-Principle: A global `unique_ptr<T>` costs an extra dependent load on every access and can't be resolved at link time. A statically allocated, `constinit`, cache-line-aligned object has a fixed address. Accesses become a single RIP-relative load, and no dynamic initializer is needed.
-Why it is faster: —
-Applies elsewhere: embedded firmware using static driver instances; Linux per-CPU static structs; replacing lazily-allocated Java singletons with static final fields.
-Watch out: —
-Seen in DuckStation: `std::unique_ptr<GPU> g_gpu` became `ALIGN_TO_CACHE_LINE GPU g_gpu`, and `g_gpu->` became `g_gpu.` throughout the bus, DMA, timers and rasterizer. The CPU's `State g_state` is now `constinit` with default member initializers, so it is constant-initialized in `.data`/`.bss`. 26db661a0 2024-12 “GPU: Remove global indirection” · e08dda0a0 2025-01 “CPU: Declare state with constinit”
-
 ### duckstation-229 — Validate once at the boundary, not again in every consumer
 Lens: algorithms · Source: DuckStation
 Principle: When a check is already enforced before data enters a pipeline, repeating it downstream adds branches and arithmetic per item for no benefit. Document the invariant once and remove the duplicates.
@@ -1529,14 +1521,6 @@ Why it is faster: —
 Applies elsewhere: sharing a decoded frame between preview and encoder, passing `ArrayBuffer`s by transfer instead of copy, render-graph aliasing.
 Watch out: —
 Seen in DuckStation: UI transitions now receive the existing blur target, `RenderTransitionBlend(swap_chain, transition_texture)`, rather than drawing into a separate `transition_current_texture` and copying out of it. cbc6a162e 2026-03 “VideoPresenter: Reuse blur target for transitions”
-
-### duckstation-256 — Rebuild compiled artifacts only when an input they depend on changes
-Lens: laziness · Source: DuckStation
-Principle: Pipelines, shaders and query plans are expensive to build. Key the cache on what the artifact actually depends on (for a shader, its output format, not the target size) and keep the artifact across unrelated changes. Likewise, bind only the resources the compiled program actually uses.
-Why it is faster: —
-Applies elsewhere: prepared statements reused across parameter changes, webpack's persistent cache keyed on content, regexes compiled once.
-Watch out: —
-Seen in DuckStation: The ReShade GLSL post-processing shader recompiled its pipeline on every resize. It now returns early `if (m_output_format == format)`. The slang loader asks SPIRV-Cross for the active interface variables and remaps unused textures out of range, so they are never bound. a49d0b665 2025-10 “PostProcessing/GLSL: Skip recompile on target size change” · fbc99916f 2025-11 “PostProcessing/Slang: Remap and skip binding unused textures”
 
 ### duckstation-257 — Keep expensive system handles alive, and update them in place
 Lens: platform · Source: DuckStation

@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (29 cards)
+# Before/after examples for flycast cards (33 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -19,6 +19,39 @@ hit = (a == KEY) | (b == KEY) | (c == KEY)      // compare, compare, OR; one wri
 // predicated instructions do the same: each later compare runs only if the earlier ones failed
 // against short circuit with "or": 1.12-1.22x; against the writes above: 0.98-1.17x
 // keep "or" when a later test is expensive or not allowed after an earlier one
+```
+
+## flycast-003 — Recognize multi-instruction idioms and replace them with one operation
+
+### Generic form
+Before:
+```text
+function translate(block):                   // 32 times {op: "divide_step", q, r, d}
+    out = []
+    for x in block:
+        append(out, x)                       // one quotient bit per instruction
+    return out
+```
+After:
+```text
+function translate(block):
+    out = []
+    i = 0
+    while i < len(block):
+        x = block[i]
+        i += 1
+        if x.op == "divide_step" and run_length(block, i - 1) >= 32:         // equal, registers too
+            x = {op: "divide32", q: x.q, r: x.r, d: x.d}
+            i += 31
+        append(out, x)
+    return out
+function divide32(cpu, x):
+    if cpu[x.r] != 0 or cpu[x.d] == 0:       // not a plain 32-bit division: run the 32 steps
+        return slow_divide(cpu, x)
+    q = floor(cpu[x.q] / cpu[x.d])
+    cpu[x.r] = cpu[x.q] - q * cpu[x.d]
+    cpu[x.q] = q
+// 6.3-8.2x for the whole division in an interpreter
 ```
 
 ## flycast-017 — Pre-bind operands into closure arrays when you can't generate code
@@ -260,6 +293,31 @@ function transform(m, points, out):
 // 1.5x for one point, 1.2-1.6x for 1,024: the compiler already vectorises part of the plain form
 ```
 
+## flycast-063 — Compile small fixed programs into straight-line native code
+
+### Generic form
+Before:
+```text
+function run(dsp, program):                  // 128 words, the same for every sample
+    for w in program:
+        a = dsp.mem[w & 127]                 // fields extracted again for every sample
+        b = dsp.mem[(w >> 7) & 127]
+        dsp.mem[(w >> 14) & 127] = (a + b * ((w >> 21) & 255)) & 0xffff
+```
+After:
+```text
+function compile(program):                   // when the program changes
+    steps = []
+    for w in program:
+        append(steps, {a: w & 127, b: (w >> 7) & 127, out: (w >> 14) & 127, k: (w >> 21) & 255})
+    return steps
+function run(dsp, steps):
+    for s in steps:
+        dsp.mem[s.out] = (dsp.mem[s.a] + dsp.mem[s.b] * s.k) & 0xffff
+// 1.1x for decoding once; the memory accesses remain
+// native code for the steps also removes the loop and can keep accumulators in registers (not measured)
+```
+
 ## flycast-071 — Use a minimal shader for depth-only passes
 
 ### Generic form
@@ -449,6 +507,32 @@ function offset(S, x, y):
 // slower (0.7-0.8x) in a baseline build with warm tables; no gain with a single size
 ```
 
+## flycast-128 — Pack per-element records into fewer bits
+
+### Generic form
+Before:
+```text
+function total(records):                     // {mode, depth_test, z, r, g, b, a, pad}: 32 bytes
+    s = 0
+    for p in records:
+        if p.mode == 1 and p.depth_test < 4:
+            s += p.r + p.g + p.b
+    return s
+```
+After:
+```text
+function pack(p):                            // mode < 4, depth_test < 8, colors < 256
+    return p.mode | (p.depth_test << 2) | (p.r << 8) | (p.g << 16) | (p.b << 24)
+function total(words):                       // unsigned 32-bit words, only what the consumer reads
+    s = 0
+    for w in words:
+        if (w & 3) == 1 and ((w >> 2) & 7) < 4:
+            s += ((w >> 8) & 255) + ((w >> 16) & 255) + ((w >> 24) & 255)
+    return s
+// 7-27x for 2 million records, which no longer fit in cache as 32-byte structs
+// 1.3x (baseline) to 6.6x (native vectors) for 1,000 records
+```
+
 ## flycast-137 — Pool large per-frame objects and recycle idle ones
 
 ### Generic form
@@ -578,6 +662,32 @@ After:
 // format.h: includes base.h, adds the implementation
 // args.h, ranges.h, chrono.h: rarely needed parts
 include "base.h"                     // files that only print
+```
+
+## flycast-208 — Tag the page table's pointer bits with a handler id or mirror shift
+
+### Generic form
+Before:
+```text
+function read(pages, a):                     // entry: {base, mask, handler}, 16 bytes
+    e = pages[a >> 16]
+    if e.base != 0:
+        return memory(e.base + (a & e.mask))
+    return HANDLERS[e.handler](a)
+```
+After:
+```text
+function make_entry(e):                      // bases are aligned to 64 bytes, so 6 bits are free
+    if e.base != 0:
+        return e.base + popcount(e.mask)     // mask = 2^k - 1: k fits in the free bits
+    return e.handler                         // below 64
+function read(pages, a):                     // entry: one word
+    e = pages[a >> 16]
+    low = e & 63
+    if e != low:                             // a base is present
+        return memory(e - low + (a & ((1 << low) - 1)))
+    return HANDLERS[low](a)
+// halves the table; 0.86-1.06x for reads through a table of 256 entries that stays in cache
 ```
 
 ## flycast-215 — Specialise the parser per record type and continue through a function pointer

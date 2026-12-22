@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (26 cards)
+# Before/after examples for seastar cards (31 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -183,6 +183,73 @@ function drop_front(q, n):
 // items that need a destructor must still be visited one by one
 ```
 
+## seastar-017 — Make the "time to yield" flag nearly free to set and to check
+
+### Generic form
+Before:
+```text
+function run_tasks(queue, deadline):
+    while len(queue) > 0:
+        run(pop_front(queue))
+        if clock() >= deadline:              // 24 ns per read
+            return
+```
+After:
+```text
+function run_tasks(queue, expired):          // a helper thread or a timer sets the flag
+    while len(queue) > 0:
+        run(pop_front(queue))
+        if expired.value:                    // one relaxed load, predicted
+            expired.value = false            // and arm the timer for the next time slice
+            return
+// 206-237x per check; matters for tasks shorter than about 1 us
+// the flag needs a cache line of its own that only the timer writes
+```
+
+## seastar-033 — Drop work that has already expired before doing it
+
+### Generic form
+Before:
+```text
+function drain(queue, now, results):
+    while len(queue) > 0:
+        r = pop_front(queue)
+        answer = process(r)                  // also for callers that gave up long ago
+        if r.deadline >= now:
+            append(results, answer)
+        else:
+            append(results, "timeout")
+```
+After:
+```text
+function drain(queue, now, results):
+    while len(queue) > 0:
+        r = pop_front(queue)
+        if r.deadline < now:
+            append(results, "timeout")       // still an answer, but without the work
+        else:
+            append(results, process(r))
+// 1.9x at 50% expired, 8x at 90%, no cost at 0%
+// not for requests with side effects that already began
+```
+
+## seastar-034 — Compute only what the caller asked for
+
+### Generic form
+Before:
+```text
+function free_memory(allocator):
+    s = collect_statistics(allocator)        // fills every field, behind a call
+    return s.free_memory
+```
+After:
+```text
+function free_memory(allocator):
+    return allocator.free_pages * PAGE_SIZE
+// 8.3x against a snapshot over 24 size classes
+// read a full snapshot when several fields have to agree with each other
+```
+
 ## seastar-039 — Pack the discriminant into values the payload can never take
 
 ### Generic form
@@ -245,6 +312,56 @@ take():
     if empty(h.free): h.free = atomic_exchange(h.inbox, empty)
     if empty(h.free): return NONE        # get a new chunk
     return pop(h.free)
+```
+
+## seastar-045 — Use segregated size classes that keep internal waste bounded
+
+### Generic form
+Before:
+```text
+function class_size(n):                      // 16 < n: next power of two
+    s = 16
+    while s < n:
+        s *= 2
+    return s
+```
+After:
+```text
+function class_size(n):                      // 16 < n; four classes per doubling
+    top = floor_log2(n - 1)
+    step = 1 << (top - 2)
+    return ceil(n / step) * step             // shifts and masks, no search
+// sizes 17 to 8,016: 8.5% waste inside blocks against 35%
+// computing it took 0.25-1.6 ns, a search through the list of sizes 8.7-9.3 ns
+// differs by design: other sizes. More classes also mean more partly used pools
+```
+
+## seastar-052 — Put variable-length tails and header headroom inside the object
+
+### Generic form
+Before:
+```text
+function make_packet(payload):
+    return {fragments: [clone(payload)]}
+function prepend(packet, header):
+    insert_at(packet.fragments, 0, clone(header))    // an allocation per protocol layer
+function content(packet):
+    return join_fragments(packet.fragments)
+```
+After:
+```text
+function make_packet(payload):               // one allocation: free space, then the payload
+    bytes = array(HEADROOM + len(payload))
+    copy(bytes, HEADROOM, payload)
+    return {bytes: bytes, start: HEADROOM}
+function prepend(packet, header):            // HEADROOM >= all headers together
+    assert(packet.start >= len(header))
+    packet.start -= len(header)
+    copy(packet.bytes, packet.start, header)
+function content(packet):
+    return packet.bytes[packet.start..len(packet.bytes)]     // contiguous
+// 6x for 200 bytes with 3 headers
+// when the space runs out, fall back to an extra fragment instead of the assert
 ```
 
 ## seastar-053 — Use a single-thread, intrusive refcount when objects never cross threads

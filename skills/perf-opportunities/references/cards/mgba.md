@@ -103,7 +103,7 @@ Lens: memory-layout · Source: mGBA
 Principle: Do the loop-invariant address arithmetic once by offsetting a base pointer, walk with a pointer instead of an index, and copy struct fields used in loop conditions into locals. This saves ALU ops and lets values stay in registers despite possible aliasing.
 Why it is faster: —
 Applies elsewhere: caching `arr.length` in JS loops, `restrict` local pointers in C, row-pointer iteration in image code.
-Watch out: —
+Watch out: Measured: 1.0x in unchecked code, because the compiler hoists the loads itself; 1.7x with bounds checks.
 Seen in mGBA: `palette = &mainPalette[paletteData]` is set once per tile, and sprites use `&normalPalette[0x100+(pal<<4)]`. `yBase` is folded into `screenBase` once per line, VRAM is read through a local `vram`, loop bounds like `endX` are copied into locals, and `uint32_t* pixel` is incremented instead of indexing `row[outX]`. 15aa862d7 2013-07 “Small optimization for sprite drawing”; 17ccb35c3 2013-10 “Small, trivial optimizations in GBAVideoSoftwareRendererDrawScanline”; 1e0f40009 2013-10 “Precompute some parameters in mode 0”; 66ee98513 2013-11 “Pass pointers instead of offsets to composite”; 2c826e208 2013-11 “Optimize palette access”; 2a683aaf9 2013-11 “Preselect palettes for sprites”; e2c3c4068 2014-07 “Pull out vram pointer”
 
 ### mgba-018 — Rebuild lazily on read with a dirty flag, then cull early
@@ -143,7 +143,7 @@ Lens: memory-layout · Source: mGBA
 Principle: To test a flag, a single AND is enough; there is no need to shift the bits out first. Explicit mask macros also make the layout deterministic. Pack records that are created in bulk so more of them fit in cache.
 Why it is faster: —
 Applies elsewhere: Linux page flags with `test_bit`, packing a high-volume telemetry struct into a u32.
-Watch out: —
+Watch out: Measured: 1.0x for the mask test, which compilers produce anyway; smaller records 0.97x (baseline) to 3.9x (native).
 Seen in mGBA: The `union GBATextMapData {tile:10, hflip:1…}` bitfield struct became a `uint16_t` read through `GBA_TEXT_MAP_HFLIP(m) ((m)&0x0400)`. `DECL_BITS` generates inline `Get`/`Is` accessors. `ARMInstructionInfo` went from `int` fields to packed bitfields. 6e40c7ec2 2013-10 “Replace bit-packed map data with flags”; 5874d416d 2014-09 “Start replacing packed structs with flags”; f30a625b5 2014-10 “Reduce size of ARMInstructionInfo”
 
 ### mgba-023 — Unroll small fill loops that memset can't express
@@ -411,12 +411,12 @@ Watch out: —
 Seen in mGBA: `MemoryModel` prepares 256 hex and 128 ASCII `QStaticText` glyphs once, plus a `static` format string. `MessagePainter` renders its 12-pass outlined text into a pixmap when the message or size changes, then does one `drawPixmap` per frame. The logo is no longer rescaled on every resize. The GUI caches the last decoded savestate screenshot. 10d5588d4 2015-04 “Qt: Optimize drawing in MemoryModel” · 021ada03f 2015-06 “Qt: Memory view minor optimizations” · 5b3fd879b 2015-07 “Qt: Pre-render messages for improved speed” · 1273ab4ca 2015-02 “Qt: Optimize logo drawing” · 2cf6c73d7 2015-09 “GUI: Cache savestate icons”
 
 ### mgba-063 — Defer updates to invisible views
-Lens: laziness · Source: mGBA
+Lens: laziness · Source: mGBA · Also: PPSSPP
 Principle: Queue changes destined for a hidden view and apply them when it is shown. That skips layout and rendering nobody will see.
 Why it is faster: —
 Applies elsewhere: pausing chart updates while `document.visibilityState` is hidden, then catching up on `visibilitychange`.
 Watch out: —
-Seen in mGBA: `LogView::postLog` appends to the text widget only if `isVisible()`; otherwise it queues lines in `m_pendingLines`, which `showEvent` drains. ad9ea7125 2015-12 “Qt: Optimize log viewer to not mess with text rendering if hidden”
+Seen in mGBA: `LogView::postLog` appends to the text widget only if `isVisible()`; otherwise it queues lines in `m_pendingLines`, which `showEvent` drains. ad9ea7125 2015-12 “Qt: Optimize log viewer to not mess with text rendering if hidden” • Also seen in PPSSPP (ppsspp-177): `CDisasm::NotifyMapLoaded` used to fill the Win32 function listbox with every symbol at game start. It now sets `deferredSymbolFill_` when the window is hidden, and `CDisasm::Show(true)` fills it on first display. 84b36d6e61 2020-09 “Speed up game start under Windows by not filling the symbol listbox until the disasm window is opened.”
 
 ### mgba-064 — Don't probe children eagerly to decorate a listing
 Lens: io · Source: mGBA

@@ -279,6 +279,25 @@ release_sized(p, size):          # size as given at allocation
 
 ## jemalloc-015 — Skip checks and preparation the source already guarantees or the next step will overwrite
 
+### Generic form
+Before:
+```text
+function duplicate(src):
+    dst = allocate(len(src))
+    fill(dst, 0)                             // overwritten by the next line
+    copy(dst, 0, src)
+    return dst
+```
+After:
+```text
+function duplicate(src):
+    dst = allocate(len(src))
+    copy(dst, 0, src)                        // writes every byte that will be read
+    return dst
+// 1.3x for 256 bytes to 16 KB, 1.4x for 4 MB in a warm buffer
+// a 4 MB copy into fresh, never touched pages was slower without the fill (0.6x) on one Windows machine
+```
+
 ### liquid-dsp f394199bd 2026-10-04 · `src/matrix/src/matrix.math.proto.c` · `matrix_mul_transpose`
 Signal: a loop that zeroes an output buffer immediately before a loop nest that writes every output element by plain assignment.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/f394199bd (MIT)

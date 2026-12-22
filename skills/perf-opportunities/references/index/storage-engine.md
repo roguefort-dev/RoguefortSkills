@@ -1,4 +1,4 @@
-# Lens: storage-engine (181 techniques)
+# Lens: storage-engine (180 techniques)
 
 Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery.
 
@@ -36,7 +36,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-138 | Spend background rewrite I/O where it reclaims the most | Pick the unit with the highest ratio of garbage to total bytes, skip any unit below a minimum ratio, and remember where the clean part ends so it is never rescanned.
 - kafka-139 | Throttle background rewrites, size their buffers adaptively, and merge small outputs | Rate-limit background I/O in bytes per second, grow buffers only when an oversized record appears and shrink them after, and pack consecutive small results into one output file.
 - kafka-140 | Make background compaction resumable within a fixed memory budget | When the working structure fills mid-unit, record the last position processed and finish this pass there; the next pass resumes from that cursor.
-- kafka-141 | Carry retention state inside the data, not in file metadata | Stamp expiry or delete-horizon information into the record header the first time it is processed, so later passes decide from the data itself, and bound empty placeholder writes by the true visibility limit.
 - kafka-142 | Tune embedded storage engines to the data's real role, and test that the tuning applies | Disable the engine's own WAL and explicit flushes when an outer log already provides durability, give tiny metadata tables small settings, and assert in tests that each option actually takes effect.
 - kafka-143 | Answer from the fast tier first, and stop re-listing the slow tier once validated | If the data a query needs also exists locally, serve it locally; compute totals from local metadata; and after a full validation pass, rely on the computed result instead of listing remote objects again.
 - kafka-145 | Delay moving data to the cold tier while it still lives in the hot tier | Make data eligible for upload only after a time or byte lag, so most of it lives in exactly one tier at a time.

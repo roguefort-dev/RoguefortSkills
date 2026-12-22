@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (80 cards)
+# Before/after examples for pcsx2 cards (91 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -85,6 +85,28 @@ After:
 sorted = array of records, stored by value in key order
 binary search:
     if sorted[mid].key < key: ...      // no pointer chase
+```
+
+## pcsx2-015 — Skip computing outputs that no consumer ever reads
+
+### Generic form
+Before:
+```text
+function translate(program):                 // operations: "add" or "add_flags", the default
+    return program
+```
+After:
+```text
+function translate(program):
+    for x in program:
+        if x.reads_flags:                    // includes an exit to code that is not known
+            return program
+    for x in program:
+        if x.op == "add_flags":
+            x.op = "add"                     // four flags less per addition
+    return program
+// 1.2-1.4x for 4 additions per loop round
+// a shorter analysis, "flags are overwritten before they are read", catches more programs
 ```
 
 ## pcsx2-016 — Search caches in recency order and age entries in generations
@@ -340,6 +362,26 @@ while i < n:
 // differs: an error of about 1e-6 here. Larger arguments need a range reduction first
 ```
 
+## pcsx2-050 — Wake a blocked producer only after a useful amount of room frees up
+
+### Generic form
+Before:
+```text
+function on_consumed(ring):                  // called under the lock after each item
+    if ring.producer_waits:
+        ring.producer_waits = false
+        wake(ring.producer)                  // it writes one item and sleeps again
+```
+After:
+```text
+function on_consumed(ring):                  // ring.used is already updated
+    if ring.producer_waits and ring.capacity - ring.used >= ring.wanted:
+        ring.producer_waits = false          // wanted: half of the ring, but at least the next item
+        wake(ring.producer)
+// 46 instead of 376-488 sleeps for 20,000 items through 256 places, time 1.07x
+// the consumer must never sleep on an empty ring while wanted is more than the capacity
+```
+
 ## pcsx2-052 — Power-of-two ring buffer with masked indices
 
 ### Generic form
@@ -418,6 +460,29 @@ function find_mark(data, from, end, guess):    // guess is in from..end
 // 169x when the mark is 777 positions from the guess in a range of 524,288
 // loses badly (0.02x) when it lies near the start of the range and far from the guess
 // with several matches it returns the nearest, not the first
+```
+
+## pcsx2-059 — Generate nothing for operations that do nothing
+
+### Generic form
+Before:
+```text
+function translate(block):
+    out = []
+    for x in block:
+        append(out, x)                       // a no-op still costs a dispatch
+    return {code: out, cycles: len(block)}
+```
+After:
+```text
+function translate(block):
+    out = []
+    for x in block:
+        if x.op != "nop" and x.op != "cache_hint":
+            append(out, x)
+    return {code: out, cycles: len(block)}   // the time still passes
+// 1.3-1.4x when half of the instructions do nothing
+// keep the mapping from old to new positions if jumps can lead into the block
 ```
 
 ## pcsx2-065 — Bucket a cache by its lookup key and keep a last-hit shortcut
@@ -659,6 +724,32 @@ for i in 0..n:
 // divides in the last bits; r overflows if d[i] is tiny
 ```
 
+## pcsx2-103 — Detect invariants early and pick the cheaper variant
+
+### Generic form
+Before:
+```text
+function draw_span(texture, w, max_level, out):      // w grows along the span
+    for x in 0..len(out):
+        level = min(level_of(w[x]), max_level)       // a logarithm per pixel
+        out[x] = sample(texture, level, x)
+```
+After:
+```text
+function draw_span(texture, w, max_level, out):
+    if len(out) == 0:
+        return
+    if level_of(w[0]) >= max_level:                  // smallest w: every pixel clamps to max_level
+        for x in 0..len(out):
+            out[x] = sample(texture, max_level, x)
+        return
+    for x in 0..len(out):
+        level = min(level_of(w[x]), max_level)
+        out[x] = sample(texture, level, x)
+// 8-9x for a 512-pixel span whose level is always clamped; otherwise one extra test per span
+// w must be sorted, or its minimum known, and level_of must not decrease
+```
+
 ## pcsx2-105 — Dedicated handler for the most frequent input shape
 
 ### Generic form
@@ -707,6 +798,52 @@ function block_map(w, h, bpp):               // w, h < 4096, bpp < 256
     return m                                 // shared: callers must not change it
 // 290x for 200 requests over 36 shapes of 256 to 4,096 entries
 // needs a cap when the shapes come from outside
+```
+
+## pcsx2-107 — Drop a cache that grows faster than it saves
+
+### Generic form
+Before:
+```text
+cache = {}                                   // rectangle -> page list, never shrinks
+function pages_of(r, out):
+    k = make_key(r)
+    if not has(cache, k):
+        cache[k] = compute_pages(r)
+    return cache[k]
+```
+After:
+```text
+function pages_of(r, out):                   // out: a buffer the caller reuses
+    truncate(out, 0)
+    for y in floor(r.top / 32)..=floor((r.bottom - 1) / 32):
+        for x in floor(r.left / 64)..=floor((r.right - 1) / 64):
+            append(out, y * ROW + x)
+    return out
+// 31-38x for 2,000 distinct rectangles, 4.5-4.7x for 16 repeated ones: a map probe
+// costs more than writing 4 page numbers. Keep a cache when the computation is long
+```
+
+## pcsx2-108 — Caller-provided scratch buffers instead of per-call heap allocation
+
+### Generic form
+Before:
+```text
+function invalidate(rectangle):
+    pages = pages_of(rectangle)              // returns a new array of up to 512 entries
+    for p in pages:
+        drop(p)
+    free(pages)
+```
+After:
+```text
+function invalidate(rectangle):
+    buffer = stack_array(MAX_PAGES)          // caller's memory, sized for the worst case
+    n = pages_into(rectangle, buffer)
+    for i in 0..n:
+        drop(buffer[i])
+// 6.5-8.9x for a list of 6 pages
+// do not zero the stack array: that would cost more than the short list
 ```
 
 ## pcsx2-110 — Direct-indexed arrays for small key spaces
@@ -1324,6 +1461,62 @@ wait():
         kernel_wait(count, expected = 0)     # returns at once if changed
 ```
 
+## pcsx2-213 — Ring-buffer heap for producer/consumer data that dies in FIFO order
+
+### Generic form
+Before:
+```text
+function allocate(heap, size):
+    return malloc(size)
+function release_oldest(heap, block):
+    free(block)
+```
+After:
+```text
+function allocate(heap, size):               // {capacity, head: 0, used: 0, sizes: []}; size > 0
+    if heap.used == 0:
+        heap.head = 0                        // empty: a large block must not fail on the skipped end
+    skip = 0
+    if heap.head + size > heap.capacity:     // a block must be contiguous: leave the end unused
+        skip = heap.capacity - heap.head
+    if heap.used + skip + size > heap.capacity:
+        return none                          // the caller waits for the consumer
+    at = (heap.head + skip) % heap.capacity
+    heap.head = at + size
+    heap.used += skip + size
+    append(heap.sizes, skip + size)
+    return at
+function release_oldest(heap):               // blocks die in the order of allocation
+    heap.used -= pop_front(heap.sizes)
+// 68-70x for blocks of up to 4 KB, 100 alive
+// one block that lives long holds up everything allocated after it
+```
+
+## pcsx2-215 — Use small fixed buffers on the stack and stream large inputs
+
+### Generic form
+Before:
+```text
+function convert(source, sink):
+    all = read_bytes(source, source.size)    // as large as the file
+    for i in 0..len(all):
+        all[i] = all[i] xor 0x5a
+    write(sink, all)
+```
+After:
+```text
+function convert(source, sink):
+    left = source.size
+    while left > 0:
+        chunk = read_bytes(source, min(left, 4096))  // into one fixed buffer that stays in cache
+        for i in 0..len(chunk):
+            chunk[i] = chunk[i] xor 0x5a
+        write(sink, chunk)
+        left -= len(chunk)
+// 3.8-5.3x for 8 MB from memory to memory, most of it page faults of the big buffer
+// real files: use chunks large enough that system calls do not dominate
+```
+
 ## pcsx2-226 — Persist compiled shader binaries keyed by source hash
 
 ### Generic form
@@ -1339,6 +1532,37 @@ program = load(blob) if blob is valid else none
 if program is none:
   program = compile(source)
   store.put(key, binary(program))
+```
+
+## pcsx2-228 — Treat a full overwrite as invalidation, not a draw
+
+### Generic form
+Before:
+```text
+function fill_all(target, color):
+    for i in 0..len(target.pixels):
+        target.pixels[i] = blend_and_write(target, i, color)       // the general draw path
+function read(target, i):
+    return target.pixels[i]
+function write(target, i, value):
+    target.pixels[i] = value
+```
+After:
+```text
+function fill_all(target, color):            // opaque, unmasked and covering everything
+    target.clear_color = color               // no pixel is touched
+    target.stale = true
+function read(target, i):
+    if target.stale:
+        return target.clear_color
+    return target.pixels[i]
+function write(target, i, value):
+    if target.stale:
+        fill(target.pixels, target.clear_color)        // first real use: one block fill
+        target.stale = false
+    target.pixels[i] = value
+// 65x or more when the next pass overwrites what is read; the block fill alone is 8-13x faster than the loop
+// cached copies of the old content have to be dropped as well
 ```
 
 ## pcsx2-229 — Flush batched work only when state that matters has changed
@@ -1637,6 +1861,61 @@ for each output sample:
     out = sum of the lanes of p
     pos += step
 // no table value may be -32768, so each product fits 16 bits after the shift
+```
+
+## pcsx2-281 — Re-check flush conditions only when an input actually changed
+
+### Generic form
+Before:
+```text
+function run(commands, s, out):
+    for c in commands:
+        if c.op == "state":
+            s.mode = c.value
+        else:
+            if must_flush(s):                // compares pending work with the state, per vertex
+                append(out, "flush")
+            append(out, c.value)
+```
+After:
+```text
+function run(commands, s, out):
+    changed = true                           // unknown at the start
+    flush = false
+    for c in commands:
+        if c.op == "state":
+            changed = changed or s.mode != c.value
+            s.mode = c.value
+        else:
+            if changed:
+                flush = must_flush(s)
+                changed = false
+            if flush:
+                append(out, "flush")
+            append(out, c.value)
+// 2x with a 16-compare test and a state command every 50 vertices
+// every input of must_flush has to set "changed", also the pending work if it grows
+```
+
+## pcsx2-283 — Use the pointer's sign bit to mark entries that need a handler
+
+### Generic form
+Before:
+```text
+function read(table, a):                     // entry: {is_handler, value}
+    e = table[a >> 12]
+    if e.is_handler:
+        return HANDLERS[e.value](a)
+    return memory(e.value + a)               // value = host base - guest page base
+```
+After:
+```text
+function read(table, a):                     // entry: signed 64-bit word
+    p = table[a >> 12] + a                   // handlers: top bit set, id in bits 32..40
+    if p >= 0:                               // one addition gives the pointer and the test
+        return memory(p)
+    return HANDLERS[handler_id(p)](a)
+// 1.1-1.3x and half the table size; host pointers must have the top bit clear, a has at most 32 bits
 ```
 
 ## pcsx2-288 — Look up compiled variants by a packed key, falling back to a move-to-front list

@@ -1,4 +1,4 @@
-# Lens: laziness (430 techniques)
+# Lens: laziness (427 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -77,7 +77,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-222 | Defer heavyweight callbacks out of the fast path to a safe point | If an event fires in the middle of a tight loop, such as from a side effect inside JIT code, handling it there forces the loop to exit early.
 - duckstation-246 | Check for a change before doing the expensive update | Compare the new value with the old one and return early if they match, or collect change flags and notify once. (also: NATS, curl, Mesen2, mGBA)
 - duckstation-247 | Run speculative re-execution only when its input actually changed | Speculative schemes such as rollback, runahead and optimistic UI pay a large cost each time they are invalidated.
-- duckstation-256 | Rebuild compiled artifacts only when an input they depend on changes | Pipelines, shaders and query plans are expensive to build.
 - duckstation-260 | Defer startup work until first use, and make it thread-safe with call_once | Work done at construction is paid even when the feature is never used. (also: FFmpeg)
 - duckstation-267 | Invalidate only the parts that changed | A full model reset forces every view to rebuild its layout and caches.
 - duckstation-291 | Invalidate only the affected cache entries instead of flushing everything | When a small memory range changes, invalidate only the cache lines whose tags match that range. (also: ares)
@@ -200,7 +199,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-034 | Prove a busy-wait is side-effect-free, then sleep to the next event | A polling loop that touches no external state can only exit when an external event fires.
 - mgba-037 | Coalesce writes with a coarse dirty bitmap | Track modifications at chunk granularity with one bit per chunk, and dedupe at write time: if the bit is already set, return.
 - mgba-060 | Push updates instead of polling on a timer | Repaint exactly when new data arrives. A polling timer wastes work when nothing has changed and adds latency when something has.
-- mgba-063 | Defer updates to invisible views | Queue changes destined for a hidden view and apply them when it is shown.
+- mgba-063 | Defer updates to invisible views | Queue changes destined for a hidden view and apply them when it is shown. (also: PPSSPP)
 - mgba-070 | Cache "this will never succeed" and stop retrying | Once a poll condition is found to be permanently false, record that fact so the hot path skips the check, instead of redoing expensive rescheduling each time. (also: libuv, NATS)
 - mgba-079 | Bound event frequency by the observation rate, not the simulated rate | If a high-frequency process is only observed at discrete points, schedule one event at the next point where its effect becomes visible.
 - mgba-080 | Classify state as "can't affect output" and short-circuit it | Track a cheap derived flag that says whether a unit's output can change (silent, constant or active).
@@ -311,9 +310,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-107 | Memoize expensive external queries | Font measurement, filesystem probes and name lookups often return the same answer for the same input. (also: esbuild)
 - ppsspp-111 | Load tree nodes on demand | Walking a whole hierarchical structure at open time costs I/O proportional to its total size.
 - ppsspp-116 | Defer a decision until the information that settles it exists | Doing an expensive step early, before you know whether it is needed, means sometimes doing it for nothing.
-- ppsspp-144 | Rebuild derived objects only when their inputs changed | UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. (also: Snes9x)
+- ppsspp-144 | Rebuild derived objects only when their inputs changed | UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. (also: Snes9x, DuckStation)
 - ppsspp-168 | Don't verify what you already know | Change detection costs real work. Data known to be immutable can skip the check. Data known to change every time, such as video frames, can be assumed changed without hashing it.
-- ppsspp-177 | Defer populating hidden UI | Filling a large widget nobody can see wastes startup time.
 - ppsspp-183 | Derive state once per state change, not once per item | If a per-vertex or per-pixel routine keeps reading raw configuration and deriving things from it (enable bits, colour factors, function IDs, masks), compute a compact derived struct once when the state… (also: PCSX2, ares)
 - ppsspp-203 | Don't produce data that no consumer reads | Trace each intermediate to whoever uses it.
 - ppsspp-211 | Cache derived results, with explicit or scoped invalidation | If something expensive is derived from inputs that rarely change, keep it. (also: DuckStation)
@@ -323,7 +321,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-269 | Generate output directly in its final format | If a stage writes data in an intermediate format that the next stage just converts again, have the first stage write the final layout into the final buffer. (also: PostgreSQL, speexdsp, meshoptimizer)
 - ppsspp-277 | Cache expensive layout results, and look them up without allocating | Word wrapping measures every prefix, so re-running it every frame is wasteful.
 - ppsspp-280 | Compile or skip operations that have no observable effect | An operation the emulator gives no effect still costs a slow fallback if the fast path doesn't recognize it.
-- ppsspp-281 | Don't hash what you know changes every time, and dedupe linear-scan lists | Change detection on data that is new by definition wastes work and pollutes secondary caches.
 - re2-033 | Build a huge transition table one visited edge at a time | When a state machine could have exponentially many states but any one input visits few of them, start with an empty table and compute an edge the first time it is followed.
 - re2-036 | Drop laziness for facts that are cheap or always needed | A lazy field costs a guard and a check at every access.
 - redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown)

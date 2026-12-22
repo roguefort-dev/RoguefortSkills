@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (21 cards)
+# Before/after examples for memcached cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -109,6 +109,33 @@ on access(i):
 // a plain clear is faster when most slots are used each round
 ```
 
+## memcached-013 — Classify a request up front and take the cheapest path that satisfies it
+
+### Generic form
+Before:
+```text
+function get(item, options):                 // options: list of one-letter flags
+    lock(item)
+    result = apply_options(item, options)
+    unlock(item)
+    return result
+```
+After:
+```text
+function get(item, options):
+    heavy = false
+    for o in options:
+        heavy = heavy or o in MUTATING
+    if not heavy:
+        return apply_options(item, options)  // reference count or version check instead of the lock
+    lock(item)
+    result = apply_options(item, options)
+    unlock(item)
+    return result
+// 1.35x on one thread with 95% plain reads; more when threads compete for the same item
+// an option missing from MUTATING would change the item without the lock
+```
+
 ## memcached-018 — Record hot-path side effects in a lossy per-thread buffer and replay them in bulk
 
 ### Generic form
@@ -158,6 +185,37 @@ function sweep(list, now):                // one coarse timer, for example each 
     truncate(list, k)
 // 2,000 actions, five sweeps: 8.6-8.7x
 // actions run up to one period late and not in order of time; bound the work of one sweep
+```
+
+## memcached-041 — Carve small objects out of the large pooled buffers
+
+### Generic form
+Before:
+```text
+function get_response(pool):
+    return zeroed(malloc(RESPONSE_SIZE))
+function release(pool, r):
+    free(r)
+```
+After:
+```text
+function get_response(pool):                 // pool.free: bundles with a free slot, [] at the start
+    if len(pool.free) == 0:
+        append(pool.free, {memory: take_buffer(), mask: (1 << SLOTS) - 1, listed: true})
+    b = pool.free[len(pool.free) - 1]        // one 16 KB network buffer holds SLOTS objects
+    i = lowest_bit(b.mask)
+    b.mask = b.mask xor (1 << i)
+    if b.mask == 0:
+        pop(pool.free)
+        b.listed = false
+    return {bundle: b, slot: i}              // reset the header fields only, not the whole object
+function release(pool, r):
+    r.bundle.mask = r.bundle.mask | (1 << r.slot)
+    if not r.bundle.listed:
+        append(pool.free, r.bundle)
+        r.bundle.listed = true
+// 11x with 100 responses of 160 bytes alive
+// a bundle whose slots are all free can go back to the buffer pool; one straggler keeps it
 ```
 
 ## memcached-045 — Choose when to carve a fresh page: lazy bump pointer or one-time pre-split
@@ -362,6 +420,64 @@ if e exists: e.value += 1                    // one lookup, one lock, nothing lo
 unlock(m)
 // 1.8-2x on 1 and 4 threads, 1.5-1.6x on 12
 // keep slow work out of the merged section: it now holds the lock during both steps
+```
+
+## memcached-103 — Schedule scans by their predicted yield
+
+### Generic form
+Before:
+```text
+function each_minute(list, now):
+    return scan(list, now)                   // walks everything, mostly in vain
+```
+After:
+```text
+function each_minute(list, now):             // list.histogram: 60 zeros, list.next_scan = 0
+    ready = 0
+    for m in 0..60:
+        if list.scanned_at + m < now:
+            ready += list.histogram[m]       // expired by now, as seen by the last scan
+    if ready <= list.seen / 100 and now < list.next_scan:
+        return 0
+    list.histogram = array(60)
+    list.seen = len(list.items)
+    list.scanned_at = now
+    list.next_scan = now + MAX_WAIT          // the forecast knows nothing about newer items
+    return scan(list, now)                   // counts items that expire in minute m in histogram[m]
+// 4.4-5x over 60 minutes with 20,000 items of which 10% expire
+// differs: dead items stay until the next scan, so readers must check the expiry themselves
+```
+
+## memcached-107 — Record finished sub-units so retry passes skip them
+
+### Generic form
+Before:
+```text
+function empty_page(page):
+    while true:
+        busy = 0
+        for i in 0..len(page):
+            if not try_move(page[i]):        // locks and checks, also for finished entries
+                busy += 1
+        if busy == 0:
+            return
+```
+After:
+```text
+function empty_page(page):
+    done = array(len(page), false)
+    while true:
+        busy = 0
+        for i in 0..len(page):
+            if not done[i]:
+                if try_move(page[i]):
+                    done[i] = true
+                else:
+                    busy += 1
+        if busy == 0:
+            return
+// 8.3x with 1,000 entries when one stays busy for 20 rounds
+// a finished entry must not come back: nothing new may be placed on the page
 ```
 
 ## memcached-129 — Tokenize once, in place, into a compact offset index

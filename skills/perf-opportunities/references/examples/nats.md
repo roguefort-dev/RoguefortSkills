@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (37 cards)
+# Before/after examples for nats cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -414,7 +414,72 @@ function encode(out, base_seq, base_time, rows):     // the bases go into the he
 // in memory the time goes up: encoding 0.22-0.24x, decoding 0.08-0.09x; no random access either
 ```
 
+## nats-052 — Lay out precomputed results the way the consumer iterates them
+
+### Generic form
+Before:
+```text
+function deliver(matches, message):
+    groups = {}                              // built again for every message
+    for s in matches:
+        if s.queue == none:
+            send(s, message)
+        else:
+            if not has(groups, s.queue):
+                groups[s.queue] = []
+            append(groups[s.queue], s)
+    for q in keys(groups):
+        send(pick(groups[q]), message)
+```
+After:
+```text
+function build_result(matches):              // once, when the subscriptions change; then cached
+    r = {plain: [], queues: []}
+    groups = {}
+    for s in matches:
+        if s.queue == none:
+            append(r.plain, s)
+        else:
+            if not has(groups, s.queue):
+                groups[s.queue] = []
+                append(r.queues, groups[s.queue])
+            append(groups[s.queue], s)
+    return r                                 // sort plain by connection if sends share a lock
+function deliver(r, message):
+    for s in r.plain:
+        send(s, message)
+    for q in r.queues:
+        send(pick(q), message)
+// 65-71x per message for 32 plain subscribers and 4 groups of 8
+```
+
 ## nats-065 — Allocate only on the path that needs it
+
+### Generic form
+Before:
+```text
+function clean_topic(topic):
+    out = []                                 // allocates although nearly nothing needs a change
+    for c in topic:
+        if c == SPACE:
+            append(out, UNDERSCORE)
+        else:
+            append(out, c)
+    return out
+```
+After:
+```text
+function clean_topic(topic):
+    for i in 0..len(topic):
+        if topic[i] == SPACE:
+            out = clone(topic)               // only from here on
+            for j in i..len(out):
+                if out[j] == SPACE:
+                    out[j] = UNDERSCORE
+            return out
+    return topic                             // the input itself: callers must not modify it
+// 5-6x with 5% of 200 topics changed
+```
 
 ### Opus e17ca256 2014-01-07 · `silk/decode_frame.c` · `silk_decode_frame`
 Signal: a stack or heap scratch allocation at the top of a function whose only uses sit inside one conditional branch.
@@ -823,6 +888,28 @@ function unsubscribe(key):                   // only after a matching subscribe
 // count and send under the same lock, or "+" and "-" can overtake each other. Send all keys on a new link
 ```
 
+## nats-126 — Replicate ranges, not per-item records, and jump gaps instead of materializing them
+
+### Generic form
+Before:
+```text
+function skip_to(log, last, next):           // sequences last+1..next-1 do not exist
+    for s in last + 1..next:
+        append(log, {kind: "skip", sequence: s})     // each one replicated and applied
+function apply(state, r):
+    state.last = r.sequence
+```
+After:
+```text
+function skip_to(log, last, next):
+    if next - last > 1:
+        append(log, {kind: "skip_range", first: last + 1, count: next - last - 1})
+function apply(state, r):
+    state.last = r.first + r.count - 1
+// 100-320x for a gap of 10,000, only encoding and decoding counted
+// every replica must know the new record: use it once all of them have announced support
+```
+
 ## nats-128 — Maintain consensus bookkeeping incrementally instead of querying or rescanning the log
 
 ### Generic form
@@ -846,6 +933,69 @@ function drop_last(log):                     // len(log.entries) > 0
     log.bytes -= e.bytes
 // one check per append: 12-20x with 100 entries, 43-66x with 10,000, first count included
 // every path that changes the log must adjust the counter; compare with a full count in debug builds
+```
+
+## nats-137 — During log replay, skip superseded work and apply only the net result
+
+### Generic form
+Before:
+```text
+function replay(log):                        // {kind, name, config}
+    objects = {}
+    for r in log:
+        if r.kind == "delete":
+            if has(objects, r.name):
+                tear_down(objects[r.name])
+                remove(objects, r.name)
+        else:
+            objects[r.name] = build(r.config)        // built even if the next record deletes it
+    return objects
+```
+After:
+```text
+function replay(log):
+    final = {}                               // name -> last config, none if deleted
+    for r in log:
+        if r.kind == "delete":
+            final[r.name] = none
+        else:
+            final[r.name] = r.config
+    objects = {}
+    for name in keys(final):
+        if final[name] != none:
+            objects[name] = build(final[name])
+    return objects
+// 5.9-6.7x for 5,000 records about 200 objects
+// valid when each record holds the full configuration; nothing may read objects during the replay
+```
+
+## nats-151 — Validated metadata checkpoints so recovery is O(tail), not O(data)
+
+### Generic form
+Before:
+```text
+function recover(log):                       // records: {data, chain}, chain covers all before it
+    s = {count: 0, chain: 0}
+    for r in log:
+        if next_chain(s.chain, r.data) != r.chain:
+            return s
+        s = {count: s.count + 1, chain: r.chain}
+    return s
+```
+After:
+```text
+function recover(log, checkpoint):           // {count, chain}, written now and then; {0, 0} if absent
+    s = {count: 0, chain: 0}
+    n = checkpoint.count
+    if n > 0 and n <= len(log) and log[n - 1].chain == checkpoint.chain:
+        s = {count: n, chain: checkpoint.chain}      // it belongs to this log: only the tail is left
+    for i in s.count..len(log):
+        if next_chain(s.chain, log[i].data) != log[i].chain:
+            return s
+        s = {count: s.count + 1, chain: log[i].chain}
+    return s
+// 197x for 20,000 records of which 100 are newer than the checkpoint
+// differs: damage in front of the checkpoint is no longer found at start
 ```
 
 ## nats-155 — Delete by dropping whole segments; touch only the boundary segment
@@ -894,6 +1044,32 @@ function read_all(store):
 // 88-120x for half of 200,000 numbers deleted in runs of 100, 32-46x when every second one is
 // (against a hash map of markers). Deleting from the front only moves store.first
 // many separate deletions make many ranges: keep them searchable
+```
+
+## nats-161 — Narrow store accessors that read only what the caller needs
+
+### Generic form
+Before:
+```text
+function subjects(store, from, to):
+    out = []
+    for i in from..to:
+        m = load_message(store, i)           // copies subject, header and payload
+        if m != none:
+            append(out, m.subject)
+    return out
+```
+After:
+```text
+function subjects(store, from, to):
+    out = []
+    for i in from..to:
+        s = subject_of(store, i)             // reads the index or the cached block, copies no payload
+        if s != none:
+            append(out, s)
+    return out
+// 340-480x for messages with a payload of 1 KB
+// few accessors only: each must behave the same in every kind of store
 ```
 
 ## nats-166 — Skip over announced payloads and bulk-copy them

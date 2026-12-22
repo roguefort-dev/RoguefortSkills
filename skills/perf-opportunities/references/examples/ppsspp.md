@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (103 cards)
+# Before/after examples for ppsspp cards (116 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -162,6 +162,28 @@ function get_palette_hash():
     return palette_hash
 // 10-11x when one load in ten is used; 1.0-1.1x when all are
 // every write to palette must clear hash_valid
+```
+
+## ppsspp-014 — Replace element-wise copy loops with one bulk copy
+
+### Generic form
+Before:
+```text
+function save_context(out, cpu):
+    for i in 0..32:
+        out.r[i] = cpu.r[i]
+    for i in 0..32:
+        out.f[i] = cpu.f[i]
+    for i in 0..128:
+        out.v[i] = cpu.v[i]
+```
+After:
+```text
+function save_context(out, cpu):
+    // r, f and v lie next to each other in the same order in both records
+    copy_bytes(out, cpu, offset_of("r"), size_of("r") + size_of("f") + size_of("v"))
+// 1.5-2.4x against loops the compiler had already vectorised, 8-10x against scalar loops
+// assert the offsets of both records at compile time
 ```
 
 ## ppsspp-015 — SWAR: process several small values in one machine word
@@ -335,6 +357,31 @@ else:
     for ch in remaining channels:
         for i in 0..n: mix[i] += ch[i]
 // largest gain with one or two channels; close to nothing with eight
+```
+
+## ppsspp-029 — Throttle periodic housekeeping
+
+### Generic form
+Before:
+```text
+function end_frame(cache, frame):
+    for k in keys(cache):                    // a full scan on every frame
+        if frame - cache[k].last_used > MAX_AGE:
+            remove(cache, k)
+```
+After:
+```text
+countdown = 0
+function end_frame(cache, frame):
+    if countdown > 0:
+        countdown -= 1
+        return
+    countdown = INTERVAL - 1                 // e.g. 13; differs from the other periodic jobs
+    for k in keys(cache):
+        if frame - cache[k].last_used > MAX_AGE:
+            remove(cache, k)
+// 10-11x over 13 frames
+// differs: a stale entry can live INTERVAL - 1 frames longer; scan at once when memory is short
 ```
 
 ## ppsspp-034 — Accumulate invalidations and apply them on switch, not by broadcast
@@ -856,6 +903,24 @@ function update(dirty, exists_mask, apply):  // exists_mask is built when the ob
 // an AND followed by the same 32-step loop ran at 0.5-0.9x when most targets exist: walk the set bits
 ```
 
+## ppsspp-069 — Let the consumer read with a stride instead of repacking
+
+### Generic form
+Before:
+```text
+function upload(target, source, w, h, stride):       // stride >= w
+    packed = array(w * h)
+    for y in 0..h:
+        copy(packed, y * w, source[y * stride..y * stride + w])
+    store_rows(target, packed, w, h, w)
+```
+After:
+```text
+function upload(target, source, w, h, stride):
+    store_rows(target, source, w, h, stride)         // the consumer steps by the stride itself
+// 2.1-2.3x for 64x64 and 480x272 pixels of 4 bytes: one pass instead of two
+```
+
 ## ppsspp-077 — Detect change with sampled hashes and staggered rechecks
 
 ### Generic form
@@ -1308,6 +1373,84 @@ function prepare(src, w, h):
 // the test itself: 16-28x for a 64 by 64 picture enlarged four times
 ```
 
+## ppsspp-126 — Fuse adjacent operations that share work
+
+### Generic form
+Before:
+```text
+function rotate_pair(angle):                 // two instructions with the same angle
+    first = [cos(angle), sin(angle)]
+    second = [-sin(angle), cos(angle)]       // both functions evaluated again
+    return [first, second]
+```
+After:
+```text
+function rotate_pair(angle):                 // the translator saw both instructions together
+    [s, c] = sin_cos(angle)                  // one call, one argument reduction
+    return [[c, s], [-s, c]]
+// 2.0x for rows of a rotation matrix
+// the first instruction must not write the register that holds the angle
+```
+
+## ppsspp-127 — Forward stored values to subsequent loads
+
+### Generic form
+Before:
+```text
+function translate(block):                   // {op, reg, base, offset}
+    return block
+```
+After:
+```text
+function translate(block):
+    out = []
+    p = none                                 // the instruction before, if it was a store
+    for x in block:
+        if x.op == "load" and p != none and x.base == p.base and x.offset == p.offset:
+            if x.reg != p.reg:
+                append(out, {op: "move", reg: x.reg, base: p.reg, offset: 0})
+            // same register: nothing to do
+        else:
+            append(out, x)
+        p = none
+        if x.op == "store":
+            p = x
+    return out
+// 0.95-1.04x in an interpreter: the dispatch costs as much as a load that hits the cache
+// pays where a load needs an address translation. Not for device registers or partial widths
+```
+
+## ppsspp-128 — Constant and copy propagation over a linear IR
+
+### Generic form
+Before:
+```text
+function translate(block):                   // {op, out, a, b}: "set" a value, "add_const", "add"
+    return block
+```
+After:
+```text
+function translate(block):
+    value = array(REGISTERS, none)           // what is known at compile time
+    out = []
+    for x in block:
+        v = none
+        if x.op == "set":
+            v = x.b
+        else if value[x.a] != none and x.op == "add_const":
+            v = (value[x.a] + x.b) & 0xffff
+        else if value[x.a] != none and x.op == "add" and value[x.b] != none:
+            v = (value[x.a] + value[x.b]) & 0xffff
+        if v != none:
+            append(out, {op: "set", out: x.out, a: 0, b: v})
+        else:
+            append(out, x)
+        value[x.out] = v
+    return out
+// 1.2-1.6x together with the removal of dead writes, for a constant built in 5 steps
+// start again with "nothing known" where a jump can enter
+```
+
 ## ppsspp-134 — Use the widest load/store the data allows
 
 ### Generic form
@@ -1395,6 +1538,27 @@ for each upload, size <= BLOCK:
   head = start + size
   copyMemory(block + start, data)
   recordCopy(block at start -> destination)
+```
+
+## ppsspp-144 — Rebuild derived objects only when their inputs changed
+
+### Generic form
+Before:
+```text
+function show_menu(menu, items, language):
+    menu.entries = build_entries(items, language)
+    return menu.entries
+```
+After:
+```text
+function show_menu(menu, items, language):           // menu.items = none before the first call
+    if menu.items != none and menu.language == language and same(menu.items, items):
+        return menu.entries
+    menu.items = clone(items)
+    menu.language = language
+    menu.entries = build_entries(items, language)
+    return menu.entries
+// 23x for 50 unchanged items; the compare is lost work when the list changes on every call
 ```
 
 ## ppsspp-145 — Move tiny hot methods into the header so they inline
@@ -1627,6 +1791,34 @@ function count_distinct(regs):
     return number of set flags in seen
 // 2.8-3.1x for 6 registers
 // only for a small, known maximum; check r < 32 when it comes from outside
+```
+
+## ppsspp-168 — Don't verify what you already know
+
+### Generic form
+Before:
+```text
+function get_texture(entry, source):
+    h = hash(source)                         // reads all of the source
+    if h != entry.hash:
+        entry.hash = h
+        entry.image = convert(source)
+    return entry.image
+```
+After:
+```text
+function get_texture(entry, source):
+    if entry.kind == "constant" and entry.image != none:
+        return entry.image                   // nobody can write this memory
+    if entry.kind == "video":
+        entry.image = convert(source)        // new on every frame, so the hash decides nothing
+        return entry.image
+    h = hash(source)
+    if h != entry.hash:
+        entry.hash = h
+        entry.image = convert(source)
+    return entry.image
+// 4-8x for a 512x272 video frame that only needs a byte swap; a paused video is converted again
 ```
 
 ## ppsspp-169 — Generate repeating integer patterns with vector adds
@@ -1888,6 +2080,33 @@ function kind(entry):                  // under the entry's lock
     return entry.details.kind
 ```
 
+## ppsspp-210 — Pad or convert during the final copy, not in stored data
+
+### Generic form
+Before:
+```text
+function load(image, pw, ph):                // stored with padding: pw * ph pixels
+    p = array(pw * ph)
+    for y in 0..image.h:
+        copy(p, y * pw, image.pixels[y * image.w..(y + 1) * image.w])
+    return p
+function copy_to(target, stored, pw, ph):
+    copy(target, 0, stored)
+```
+After:
+```text
+function load(image, pw, ph):
+    return image                             // stored as it is: w * h pixels
+function copy_to(target, stored, pw, ph):
+    for y in 0..stored.h:
+        copy(target, y * pw, stored.pixels[y * stored.w..(y + 1) * stored.w])
+        for x in stored.w..pw:
+            target[y * pw + x] = 0
+    for i in stored.h * pw..pw * ph:
+        target[i] = 0
+// 1.5x per copy for 300x200 inside 512x256, and 46% of the memory: less data is read
+```
+
 ## ppsspp-213 — Flat hash tables and cheap hashes for small keys
 
 ### Generic form
@@ -2133,6 +2352,34 @@ function hidden(vertices, world, planes):
     return max_of(out) == len(vertices)      // all behind one plane: surely invisible
 // 1.8-1.9x for 2 vertices per draw, 1.1-1.24x for 8, 1.3-1.7x for 64, with 6 planes
 // if the matrix stays the same, keep the converted planes
+```
+
+## ppsspp-236 — Use non-owning string views for parsing and lookups
+
+### Generic form
+Before:
+```text
+function find_value(lines, wanted_key):
+    for line in lines:
+        t = clone(line)
+        p = index_of(t, "=")
+        if p >= 0:
+            k = clone(trim(clone(t[0..p])))          // four strings per line
+            v = clone(trim(clone(t[p + 1..len(t)])))
+            if k == wanted_key:
+                return v
+    return none
+```
+After:
+```text
+function find_value(lines, wanted_key):
+    for line in lines:                       // views: pointer and length into the text
+        p = index_of(line, "=")
+        if p >= 0 and trim(line[0..p]) == wanted_key:
+            return clone(trim(line[p + 1..len(line)]))       // copy only what is kept
+    return none
+// 9-10x for a file of 200 lines
+// a view is not terminated and must not outlive the text
 ```
 
 ## ppsspp-237 — Block-linked byte queue with per-block scanning
@@ -2437,6 +2684,30 @@ for each block in frame:
         run filter(plane)
 ```
 
+## ppsspp-258 — Re-validate cached results by hash only when the invalidation is ambiguous
+
+### Generic form
+Before:
+```text
+function invalidate(blocks, code, first, last):      // code[first..last] may have changed
+    for b in blocks:
+        if b.valid and hash(code[b.start..b.end]) != b.hash:
+            b.valid = false
+```
+After:
+```text
+function invalidate(blocks, code, first, last, exact):
+    for b in blocks:
+        if exact:                            // the caller wrote these bytes: only overlap matters
+            if b.start < last and first < b.end:
+                b.valid = false
+        else if b.valid and hash(code[b.start..b.end]) != b.hash:
+            b.valid = false                  // vague signal: keep what still matches
+// exact 256-byte write among 1,000 blocks: 22x without vectors, 111x with AVX-512, against rehashing all
+// vague signal: rehashing ran 3.4-4.5x faster than a trivial rebuild of the blocks
+// differs: an exact write of equal bytes drops the block too
+```
+
 ## ppsspp-259 — Index intervals in a sorted array, with outliers kept apart
 
 ### Generic form
@@ -2534,6 +2805,27 @@ function store(k, re, im):
 transform_into(x, n, store)
 ```
 
+## ppsspp-273 — Iterate parsed data in place instead of materializing copies
+
+### Generic form
+Before:
+```text
+function visit_section(section, visit):
+    m = {}                                   // copy into a sorted map: two strings per entry
+    for [k, v] in section.lines:
+        m[k] = v
+    for k in sorted_keys(m):
+        visit(k, m[k])
+```
+After:
+```text
+function visit_section(section, visit):      // keys are unique; the visitor needs no order
+    for [k, v] in section.lines:
+        visit(k, v)
+// 110x for 300 pairs of a 24-character key and a file name
+// differs: file order instead of sorted order, and duplicates are all visited
+```
+
 ## ppsspp-274 — Parallelize bulk copies only above a size threshold, with a thread cap
 
 ### Generic form
@@ -2614,6 +2906,28 @@ for i in 0..n:
     store(out, 4 * i, s)                             // already L R L R
 // 1.4-1.55x over vector code that splits channels and sums across lanes
 // one register per tap: with many taps the split form reads fewer registers per product
+```
+
+## ppsspp-277 — Cache expensive layout results, and look them up without allocating
+
+### Generic form
+Before:
+```text
+function draw_text(text, width):
+    return emit(text, wrap(text, width))             // measures every word on every frame
+```
+After:
+```text
+cache = {}                                   // cleared when the font or the scale changes
+function draw_text(text, width):
+    k = make_key(text, width)                // hash of the text plus the width, no allocation
+    if has(cache, k) and cache[k].text == text:
+        return emit(text, cache[k].lines)
+    lines = wrap(text, width)
+    cache[k] = {text: text, lines: lines}
+    return emit(text, lines)
+// 4-5x for paragraphs of 60 words with table-driven character widths, more with a real font
+// needs a size limit for text that changes all the time
 ```
 
 ## ppsspp-282 — Threaded dispatch with computed goto

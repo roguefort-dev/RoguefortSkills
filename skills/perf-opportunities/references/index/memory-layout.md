@@ -1,4 +1,4 @@
-# Lens: memory-layout (519 techniques)
+# Lens: memory-layout (516 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -51,7 +51,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-036 | Translate an address once, then walk a raw pointer | Going through a general accessor for every byte means repeating the whole address decode (region checks, masking, table lookup) for adjacent bytes. (also: PPSSPP)
 - dolphin-091 | Decode directly into the format the consumer wants | Decoding to an intermediate format and then converting to what the API wants costs an extra pass and an extra buffer.
 - dolphin-093 | Small set-associative cache in front of a slow translation | Address translation that walks page tables or hash tables is expensive, but accesses cluster on a few pages.
-- dolphin-136 | Regenerate instead of reading back from write-only memory | Memory mapped from a GPU (write-combined or write-only) is extremely slow to read, and some mapping modes forbid reads entirely.
 - dolphin-178 | Track "already clear" to skip redundant resets, and use memset when you do clear | A cache-invalidate that runs often but usually finds the cache already empty should check a cheap flag first.
 - dolphin-200 | Merge adjacent loads and stores into wide or paired ones | If consecutive fields are read or written together, one wide or paired memory operation replaces several narrow ones.
 - dolphin-232 | Restrict slow paths to the pages that need them | If a debugging or safety feature forces the slow path globally, everything gets slower.
@@ -69,7 +68,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-065 | Align and pad record fields, but only when something needs alignment | Pad fixed-width records so fields that need natural alignment (aggregate states, SIMD-loaded values) start on aligned addresses, and leave the padding out when nothing in the record needs it.
 - duckdb-066 | Co-locate on disk what is read together | If storage blocks mix columns, reading one column drags in the others.
 - duckstation-010 | Process buffers where they lie instead of copying them first | Copying data into a staging buffer "to be safe" costs bandwidth and cache space for every byte.
-- duckstation-012 | Never read back from write-combined memory | Mapped GPU upload buffers are usually write-combining and uncached.
+- duckstation-012 | Never read back from write-combined memory | Mapped GPU upload buffers are usually write-combining and uncached. (also: Dolphin)
 - duckstation-032 | Copy bulk transfers with a single memcpy | Moving a block word by word through a general access function pays dispatch, bounds and side-effect checks on every word.
 - duckstation-074 | Keep upload/download buffers persistently mapped | Mapping and unmapping a GPU buffer for every transfer costs driver round-trips and can implicitly synchronize.
 - duckstation-102 | Remove dead fields from per-element structs | In large arrays of small structs, every unused byte costs cache and memory bandwidth on each access.
@@ -84,7 +83,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-198 | Make unused template members take zero bytes | When a field exists only in some instantiations, an empty placeholder type still takes at least one byte and its alignment padding, which bloats every object. (also: Seastar, fmt)
 - duckstation-200 | Store data in the format the consumer can use as-is | If the destination can accept the source's bit layout directly, choose that format. (also: mGBA, Snes9x, Dolphin)
 - duckstation-218 | Map only the hot alias of a mirrored memory region | Mapping every mirror of a region with the MMU makes all of them fast, but each protection change then needs one `mprotect` per mirror.
-- duckstation-227 | Make hot singletons static objects, not heap pointers | A global `unique_ptr<T>` costs an extra dependent load on every access and can't be resolved at link time.
 - duckstation-234 | Guarantee alignment so vector loads can be aligned | If a buffer's size is padded to a multiple of the vector width and its start is aligned, you can drop the unaligned-load variants, the prologue and epilogue loops, and any split-cache-line accesses. (also: FFmpeg, liquid-dsp)
 - duckstation-237 | Drop packed structs on hot data | `#pragma pack(1)` takes away natural alignment. (also: TigerBeetle)
 - duckstation-239 | Put fields that are used together next to each other | Arrange a struct so the fields touched on the hot path share cache lines, and push cold configuration to the end.
@@ -331,7 +329,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-023 | On reset, clear only what is actually stale | A reset routine that wipes every buffer, including large regions that are rebuilt or never read before being overwritten, turns each reset into a visible stall.
 - pcsx2-052 | Power-of-two ring buffer with masked indices | If a ring buffer's size is a power of two, wrapping an index is just `(pos + n) & mask`.
 - pcsx2-053 | Copy while you parse, in one pass | If data must be both validated and moved, a parse pass followed by a copy pass reads the input twice.
-- pcsx2-079 | Place fixed-size memory at static addresses the compiler can see | Reaching emulated or pooled memory through separately allocated global pointers costs an extra load per access.
+- pcsx2-079 | Place fixed-size memory at static addresses the compiler can see | Reaching emulated or pooled memory through separately allocated global pointers costs an extra load per access. (also: DuckStation)
 - pcsx2-080 | Use whole bytes and words instead of bitfields for hot fields | Every read of a bitfield member compiles to a load, shift and mask, and every write to a read-modify-write.
 - pcsx2-107 | Drop a cache that grows faster than it saves | A cache keyed on something with high cardinality, such as arbitrary rectangles, keeps growing, and its memory and hashing cost can exceed the cost of just recomputing.
 - pcsx2-130 | Reserve address space up front, commit pages on first touch | Reserve one large contiguous virtual range at a fixed address up front, but give it physical memory only for the blocks that are actually touched. (also: Filament)
@@ -376,7 +374,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-082 | Bit-pack small per-item states into a dedicated dense store | When each item has only a few possible states, store them as 2-bit fields in small fixed segments with their own small cache, not as rows in a general table.
 - postgresql-083 | Spend a few header bytes on a "is there work here?" hint | Store a tiny summary in each page header so you can tell cheaply whether expensive per-page work could do anything, and keep the hint accurate.
 - postgresql-084 | Store a fixed-size fingerprint instead of a wide key | For equality-only lookups on wide keys, index a 32-bit hash and recheck the real value only on a hash match.
-- postgresql-085 | Let the record format supply missing trailing fields | If each record says how many fields it physically contains, a new field with a constant default can be stored once in the schema and synthesized when old records are read, instead of rewriting every record.
 - postgresql-086 | Shrink static lookup tables: narrower element types, sparse storage | Generated tables are read constantly but rarely examined. (also: liquid-dsp, Opus, x264)
 - ppsspp-007 | Hand over the source buffer when no conversion is needed | A staging copy is only needed when the layout changes. (also: x264)
 - ppsspp-014 | Replace element-wise copy loops with one bulk copy | Copying arrays field by field in a loop leaves speed on the table compared with `memcpy`, which uses the widest moves and prefetch-friendly patterns.

@@ -407,7 +407,7 @@ Lens: laziness · Source: melonDS
 Principle: A fast engine doesn't have to mirror every bookkeeping field of the reference model. Drop the fields that are only needed at rare boundaries, such as snapshots or mode switches, and rebuild them when one of those happens. The hot path stops paying for them.
 Why it is faster: —
 Applies elsewhere: JITs that rebuild interpreter frames only on deopt, databases that rebuild secondary state at checkpoint, and React reconstructing component stacks only when an error occurs.
-Watch out: —
+Watch out: Measured: 0.98-1.13x, hardly more than noise.
 Seen in melonDS: The JIT stopped maintaining the two-entry prefetch pipeline (`NextInstr[0..1]`), so `Comp_JumpTo` no longer stores fetched opcodes. `ARMv5::FillPipeline()`/`ARMv4::FillPipeline()` rebuild it from memory when a JIT savestate is loaded, so the state stays usable by the interpreter. The commit also fixed Golden Sun: Dawn. 3001d949 2019-08 “abandon pipelining on jit fixes Golden Sun Dawn…the pipeline is manually filled when making a save state.”
 
 ### melonds-076 — Specialize hot functions on a small compile-time parameter

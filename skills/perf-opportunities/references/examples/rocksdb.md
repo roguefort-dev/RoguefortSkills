@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (77 cards)
+# Before/after examples for rocksdb cards (85 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -346,6 +346,145 @@ function replay(log):
 // loses when nothing is deleted: 0.05-0.07x, since every add now costs a hash insert
 ```
 
+## rocksdb-018 — Move or copy data by metadata instead of rewriting it
+
+### Generic form
+Before:
+```text
+function merge_down(file, level):            // level: files in key order without overlap
+    out = []
+    for e in file.entries:
+        append(out, e)                       // decode, encode, compress, write
+    insert_sorted(level, {first: file.first, last: file.last, entries: out})
+```
+After:
+```text
+function merge_down(file, level):
+    // the caller found no file of the level that overlaps first..=last
+    insert_sorted(level, file)               // only the manifest changes
+// cost no longer depends on the size: 8.6 us per 20,000 plain entries saved, plus all I/O
+// the file keeps its compression, size and dead entries: rewrite it when those are bad
+```
+
+## rocksdb-019 — Drop obsolete versions and deletion markers as early as it is safe
+
+### Generic form
+Before:
+```text
+function flush(entries):                     // {key, sequence, value}, by key, newest first
+    out = []
+    for e in entries:
+        append(out, e)                       // old versions are dropped by some later merge
+    return out
+```
+After:
+```text
+function flush(entries, oldest_snapshot):    // oldest_snapshot: a sequence, or NO_SNAPSHOT (above all)
+    out = []
+    previous = none                          // the last entry with this key
+    for e in entries:
+        covered = previous != none and previous.key == e.key and previous.sequence <= oldest_snapshot
+        if not covered:                      // some reader could still need it
+            append(out, e)
+        previous = e
+    return out
+// 3.5x for flush and one merge of 20,000 writes to 2,000 keys, and a tenth of the bytes written
+// a deletion marker may only go when no older file can contain the key
+```
+
+## rocksdb-024 — Make range deletions first-class: fragment once, cache, and skip covered keys with one seek
+
+### Generic form
+Before:
+```text
+function newest_delete(deletes, key):        // {first, last, sequence}, ranges may overlap
+    m = 0
+    for d in deletes:
+        if d.first <= key and key < d.last:
+            m = max(m, d.sequence)
+    return m                                 // 0: not covered
+```
+After:
+```text
+function make_fragments(deletes):            // once; again after a new range delete
+    edges = []
+    for d in deletes:
+        extend(edges, [d.first, d.last])
+    edges = sorted_unique(edges)
+    fragments = []
+    for x in edges:
+        append(fragments, {start: x, sequence: newest_delete_scan(deletes, x)})
+    return fragments                         // each valid up to the next start
+function newest_delete(fragments, key):
+    i = starts_up_to(fragments, key)         // binary search: number of starts <= key
+    if i == 0:
+        return 0
+    return fragments[i - 1].sequence
+// 63-88x per key with 1,000 ranges, 1.3-1.5x with 8; the build is not included
+```
+
+## rocksdb-036 — Put a membership filter in front of every expensive lookup that usually misses
+
+### Generic form
+Before:
+```text
+function lookup(runs, key):                  // newest run first
+    for r in runs:
+        v = search(r, key)                   // binary search or a block read, usually in vain
+        if v != none:
+            return v
+    return none
+```
+After:
+```text
+function bits_of(h):                         // 5 bits in one word of 64: one memory access
+    m = 0
+    for i in 0..5:
+        m = m | bit((h >> (6 * i)) & 63)
+    return m
+function add_to_filter(filter, key):         // len(filter): 1 word per 6 to 7 keys, zeroed
+    h = hash(key)
+    w = word_index(h, len(filter))           // from other bits of the hash
+    filter[w] = filter[w] | bits_of(h)
+function lookup(runs, key):
+    h = hash(key)
+    m = bits_of(h)
+    for r in runs:
+        if (r.filter[word_index(h, len(r.filter))] & m) == m:        // no: surely not here
+            v = search(r, key)
+            if v != none:
+                return v
+    return none
+// 18-20x for absent keys and 6 runs of 50,000 in memory; more when a miss costs a disk read
+// keys that exist in the first run searched only pay for the filter
+```
+
+## rocksdb-037 — Skip filters, and filter checks, where they cannot pay off
+
+### Generic form
+Before:
+```text
+function lookup(runs, key):                  // every run has a filter
+    for r in runs:
+        if may_contain(r.filter, key):
+            v = search(r, key)
+            if v != none:
+                return v
+    return none
+```
+After:
+```text
+function lookup(runs, key):                  // the last, largest run is built without a filter
+    for i in 0..len(runs):
+        if i == len(runs) - 1 or may_contain(runs[i].filter, key):
+            v = search(runs[i], key)
+            if v != none:
+                return v
+    return none
+// saves the filter that holds about 90% of all keys when each run is ten times the previous one
+// time 1.04-1.08x for keys that exist; keys that do not exist now always search the last run
+```
+
 ## rocksdb-038 — Confine all probes for a key to one cache line
 
 ### Generic form
@@ -421,6 +560,41 @@ function scan(files, prefix):                // prefix has exactly the length th
 // no use for shorter prefixes, for ranges across prefixes, or when every file holds every prefix
 ```
 
+## rocksdb-045 — Construct rarely used state on first use, not up front
+
+### Generic form
+Before:
+```text
+function read(key, sources):
+    merge = {operands: new_list(), index: new_map()}         // built for every request
+    for s in sources:
+        e = lookup(s, key)
+        if e != none and e.kind == "value":
+            return combine(merge.operands, e.value)
+        if e != none:
+            append(merge.operands, e.value)
+    return combine(merge.operands, none)
+```
+After:
+```text
+function read(key, sources):
+    merge = none
+    for s in sources:
+        e = lookup(s, key)
+        if e != none and e.kind == "value":
+            if merge == none:
+                return e.value               // the usual end: nothing was ever built
+            return combine(merge.operands, e.value)
+        if e != none:
+            if merge == none:
+                merge = {operands: new_list(), index: new_map()}
+            append(merge.operands, e.value)
+    if merge == none:
+        return none
+    return combine(merge.operands, none)
+// 41-44x when 1 request in 100 needs the state; 0.8x when all do (extra box and test)
+```
+
 ## rocksdb-051 — Update long-lived derived state by diff, not by full rebuild
 
 ### Generic form
@@ -493,6 +667,46 @@ After:
 keys = array of key;  payloads = separate region
 for i in 0..n:
     if keys[i] matches: use(payloads[i])                 // only key bytes scanned
+```
+
+## rocksdb-059 — Prefix-compress sorted keys, with restart points only where you need to seek
+
+### Generic form
+Before:
+```text
+function lower_bound(keys, target):          // full keys
+    lo = 0
+    hi = len(keys)
+    while lo < hi:
+        mid = floor((lo + hi) / 2)
+        if less(keys[mid], target):
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
+```
+After:
+```text
+function lower_bound(entries, target):       // {shared, rest} against the previous key; full key every K
+    lo = 0
+    hi = ceil(len(entries) / K)
+    while lo < hi:                           // binary search over the full keys only
+        mid = floor((lo + hi) / 2)
+        if less(entries[mid * K].rest, target):
+            lo = mid + 1
+        else:
+            hi = mid
+    i = max(lo - 1, 0) * K
+    key = []
+    while i < len(entries):                  // then rebuild key after key
+        truncate(key, entries[i].shared)
+        extend(key, entries[i].rest)
+        if not less(key, target):
+            return i
+        i += 1
+    return i
+// 5.8x smaller for 512 path-like keys with K = 16, so more keys fit in a cache or a disk block
+// data already in cache got slower: 0.55x per seek, 0.12x for a full scan
 ```
 
 ## rocksdb-060 — Index with the shortest key that separates two blocks, and nothing more
@@ -1592,6 +1806,35 @@ set(p):
         slot[c] = aliasPointer(holder, p.object)
 get(): return copy(slot[currentCore()])     # counter of this core
 # each slot is an atomic shared pointer: set() may run at the same time
+```
+
+## rocksdb-168 — Try the cheap unsynchronized path first; take the lock only when the check fails
+
+### Generic form
+Before:
+```text
+function find_deleted(shared, key):
+    lock(shared)                             // for a feature that is hardly ever in use
+    r = lookup(shared.entries, key)
+    unlock(shared)
+    return r
+```
+After:
+```text
+function find_deleted(shared, key):
+    if not atomic_load(shared.in_use):       // set before the first entry becomes visible
+        return none
+    lock(shared)
+    r = lookup(shared.entries, key)
+    unlock(shared)
+    return r
+function add_deleted(shared, key, value):
+    lock(shared)
+    atomic_store(shared.in_use, true)
+    put(shared.entries, key, value)
+    unlock(shared)
+// 31-32x with 8 threads and the feature unused, 2.3-2.4x with one
+// a reader that misses the flag must be allowed to act as if it had come before the writer
 ```
 
 ## rocksdb-169 — Let writers insert into a shared structure in parallel, or buffer privately and merge once

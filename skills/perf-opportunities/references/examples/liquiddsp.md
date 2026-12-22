@@ -986,6 +986,35 @@ After:
 
 ## liquiddsp-019 — Skip expensive per-sample stages until the state machine needs them
 
+### Generic form
+Before:
+```text
+function detect(samples, on_metric):         // the result is used every PERIOD samples
+    history = array(SIZE)
+    timer = PERIOD
+    for x in samples:
+        push_ring(history, x)
+        m = correlate(history)               // SIZE / 2 multiplies per sample
+        timer -= 1
+        if timer == 0:
+            timer = PERIOD
+            on_metric(m)
+```
+After:
+```text
+function detect(samples, on_metric):
+    history = array(SIZE)
+    timer = PERIOD
+    for x in samples:
+        push_ring(history, x)                // the history still gets every sample
+        timer -= 1
+        if timer == 0:
+            timer = PERIOD
+            on_metric(correlate(history))
+// 15-33x with a 32-tap correlation needed every 64 samples
+// nothing to gain in a state that uses the metric of every sample
+```
+
 ### liquid-dsp 7e93c67ad 2011-10-20 · `src/multicarrier/src/ofdmframesync.c` · `ofdmframesync_execute`
 Signal: a per-sample loop that unconditionally runs a correction or mixing step even while a state machine is in an idle/search state that does not use the corrected value.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/7e93c67ad (MIT)

@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (55 cards)
+# Before/after examples for mesen2 cards (60 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -19,6 +19,24 @@ CLASS = constant table of 256 entries:
     CLASS[v] = 0 for v < 3, 1 for 3..=32, 2 above
 function class_of(v):
     return CLASS[v]
+```
+
+## mesen2-002 — Shrink tables and buffers so the working set stays in cache
+
+### Generic form
+Before:
+```text
+clock_table = make_table(131072)             // one byte per address and mode
+function access_cost(mode, a):               // mode 0..1, a: 16 bits
+    return clock_table[mode * 65536 + a]
+```
+After:
+```text
+clock_table = make_small_table(256)          // the cost only depends on mode and a >> 9
+function access_cost(mode, a):
+    return clock_table[mode * 128 + (a >> 9)]
+// 1.8-2x for dependent lookups: 256 bytes stay in the first-level cache, 128 KB do not
+// 0.9x when independent lookups let the CPU hide the misses (one shift more)
 ```
 
 ## mesen2-004 — Stop processing once the output is fully covered
@@ -334,6 +352,30 @@ function f(items, wanted):
 // 3-5x at 4-16 items, 1.6x at 64, slower at 1000 (0.3x)
 ```
 
+## mesen2-027 — Pass references to live state instead of building snapshots
+
+### Generic form
+Before:
+```text
+function hit(breakpoints, a):
+    for i in 0..len(breakpoints):
+        b = clone(breakpoints[i])            // copies the condition text as well
+        if a >= b.first and a <= b.last:
+            return i
+    return -1
+```
+After:
+```text
+function hit(breakpoints, a):
+    for i in 0..len(breakpoints):
+        b = breakpoints[i]                   // a reference to the live entry
+        if a >= b.first and a <= b.last:
+            return i
+    return -1
+// 55-62x for 20 entries that own a string, 6-7x for plain entries of 336 bytes
+// the list must not change while the reference is in use
+```
+
 ## mesen2-033 — Bulk-copy blocks instead of per-element virtual calls
 
 ### Generic form
@@ -624,6 +666,33 @@ for i in 0..queue.count: write(queue.items[i])
 // the snapshot no longer has a fixed size, and old files need a version number
 ```
 
+## mesen2-064 — Reuse buffers, presize containers, construct in place
+
+### Generic form
+Before:
+```text
+function add_all(pairs, prefix):
+    result = []                              // grows step by step
+    for [k, v] in pairs:
+        key = concat(prefix, k)              // a new string per key
+        append(result, {hash: hash_of(key), value: v})
+    return result
+```
+After:
+```text
+function add_all(pairs, prefix):
+    result = []
+    reserve(result, len(pairs))
+    key = clone(prefix)                      // one buffer; the prefix stays in place
+    for [k, v] in pairs:
+        truncate(key, len(prefix))
+        extend(key, k)
+        append(result, {hash: hash_of(key), value: v})
+    return result
+// 26x for 500 keys of about 17 bytes
+// only when the consumer does not keep the key
+```
+
 ## mesen2-067 — Bind references to cache entries instead of copying structs
 
 ### Generic form
@@ -640,6 +709,31 @@ for i in 0..len(table):
     s += weigh(entry)
 // 5-7x when weigh() is opaque to the compiler, 1.04-1.35x when it sees that two fields are enough
 // copy when the loop body can change the table
+```
+
+## mesen2-070 — Check for consumers before computing an expensive key
+
+### Generic form
+Before:
+```text
+function find_pack(data, packs):
+    h = strong_hash(data)
+    for p in packs:
+        if p.hash == h:
+            return p.name
+    return none
+```
+After:
+```text
+function find_pack(data, packs):
+    if len(packs) == 0:                      // the cheap side first
+        return none
+    h = strong_hash(data)
+    for p in packs:
+        if p.hash == h:
+            return p.name
+    return none
+// saves the complete hash (31 us for 256 KB with a fast hash) when there is no candidate
 ```
 
 ## mesen2-072 — Skip the write when serialized output hasn't changed
@@ -1084,6 +1178,37 @@ function write_register(g, line, v, x_now):
 function end_of_line(g, line): render_to(g, line, line.width)
 // 256 pixels per line: 1.4-1.5x with 0 to 2 register writes per line, 1.2-1.3x with 64
 // loses (0.84x) when a register changes at every pixel
+```
+
+## mesen2-155 — Map address pages with a pointer table
+
+### Generic form
+Before:
+```text
+function read(mem, a):                       // a: 24 bits
+    if a < 0x400000:
+        return mem.ram[a & 0xfffff]
+    if a < 0x800000:
+        return mem.rom[a & 0xffff]
+    return read_register(a)
+```
+After:
+```text
+function build_pages(mem):                   // again after every bank switch, for its pages only
+    pages = array(256)
+    for p in 0..256:
+        pages[p] = {data: none, mask: 0}
+        if p < 0x40:
+            pages[p] = {data: mem.ram, mask: 0xfffff}
+        else if p < 0x80:
+            pages[p] = {data: mem.rom, mask: 0xffff}
+    return pages
+function read(pages, a):
+    e = pages[a >> 16]
+    if e.data != none:
+        return e.data[a & e.mask]
+    return read_register(a)
+// 1.5-1.7x against four range tests on mixed addresses; more regions cost nothing extra
 ```
 
 ## mesen2-156 — Precompute per-region access costs into a small table

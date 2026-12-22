@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (45 cards)
+# Before/after examples for netty cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -251,6 +251,39 @@ simplify(node):
   return r
 ```
 
+## netty-027 — Do not produce completion results nobody will read
+
+### Generic form
+Before:
+```text
+function write(queue, data):
+    p = {done: false, listeners: []}         // allocated for every write
+    append(queue, {data: data, promise: p})
+    return p
+function flush(queue, out):
+    for e in queue:
+        append(out, e.data)
+        e.promise.done = true
+        for l in e.promise.listeners:
+            l()
+    truncate(queue, 0)
+```
+After:
+```text
+function write(queue, data, promise):        // the caller passes none for fire-and-forget
+    append(queue, {data: data, promise: promise})
+function flush(queue, out):
+    for e in queue:
+        append(out, e.data)
+        if e.promise != none:
+            e.promise.done = true
+            for l in e.promise.listeners:
+                l()
+    truncate(queue, 0)
+// 28-30x per queued write against a shared, reference-counted completion object
+// differs: nobody learns of a failed write, so report errors in one place such as the connection
+```
+
 ## netty-030 — Track which items have pending work instead of scanning all of them
 
 ### Generic form
@@ -349,6 +382,35 @@ if need > capacity:
     else:                    new = capacity + STEP   // bounds the waste
     reallocate(max(need, new))
 // at very large sizes plain doubling copies less; the cap trades time for memory
+```
+
+## netty-052 — Accumulate data as a list of segments behind one logical buffer
+
+### Generic form
+Before:
+```text
+function on_read(body, chunk):
+    extend(body.bytes, chunk)                // copy, and copy again when the array grows
+function byte_at(body, i):
+    return body.bytes[i]
+```
+After:
+```text
+function on_read(body, chunk):               // body: {parts: [], ends: [], length: 0, last: 0}
+    if len(chunk) > 0:
+        append(body.parts, chunk)            // the buffer is kept, not copied
+        body.length += len(chunk)
+        append(body.ends, body.length)
+function byte_at(body, i):                   // i below the total length
+    k = body.last                            // most reads continue in the same part
+    while i >= body.ends[k]:
+        k += 1
+    while k > 0 and i < body.ends[k - 1]:
+        k -= 1
+    body.last = k
+    return body.parts[k][i - (body.ends[k] - len(body.parts[k]))]
+// one pass over 64 chunks, part by part: 4.7-45x at 8 KB each, 1.5-1.6x at 64 bytes
+// byte_at itself is slower than an array access; consumers that need contiguous memory gain nothing
 ```
 
 ## netty-058 — Parse and format without temporary strings
@@ -936,6 +998,32 @@ function shutdown():
     if state.compare_exchange(STARTED, STOPPING, acq_rel): begin_shutdown()   // one caller wins
 // the check: 5-8x on 1 thread, 200-430x on 4, 420-590x on 12
 // in both versions the state can change before enqueue: drain the queue once more after stopping
+```
+
+## netty-117 — Indexed thread-local storage: one array load instead of a hash probe
+
+### Generic form
+Before:
+```text
+function get_local(thread, variable):
+    if not has(thread.map, variable.name):   // hash, probe, compare
+        thread.map[variable.name] = variable.initial
+    return thread.map[variable.name]
+```
+After:
+```text
+count = 0
+function make_variable(initial):             // at program start, under a lock
+    count += 1
+    return {index: count - 1, initial: initial}
+function get_local(thread, variable):        // thread.slots = [] at the start
+    while len(thread.slots) <= variable.index:
+        append(thread.slots, UNSET)
+    if thread.slots[variable.index] == UNSET:
+        thread.slots[variable.index] = variable.initial
+    return thread.slots[variable.index]
+// 15x against a hash map with a strong hash function
+// indexes are never reused, so make variables once per program, not per object
 ```
 
 ## netty-122 — Split reference count: plain increments by the owner, atomic decrements by anyone

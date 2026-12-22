@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (51 cards)
+# Before/after examples for nginx cards (55 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -473,6 +473,46 @@ function insert(q, now, e):                  // q is in time order: the oldest i
 // readers must check the age themselves: expired entries can remain, and all do when inserts stop
 ```
 
+## nginx-024 — Exit early when there is nothing to do; hoist invariant tests out of loops
+
+### Generic form
+Before:
+```text
+function method_index(names, m):
+    k = -1
+    for i in 0..len(names):
+        if names[i] == m:
+            k = i
+    return k
+```
+After:
+```text
+function method_index(names, m):             // names are distinct, most frequent first
+    for i in 0..len(names):
+        if names[i] == m:
+            return i
+    return -1
+// 3.7-4.3x when the first of 8 names matches, 1.0x when the last one does
+```
+
+## nginx-025 — Serve a view of data you already hold instead of copying, re-reading or regenerating it
+
+### Generic form
+Before:
+```text
+function range_response(body, start, end):
+    part = array(end - start)
+    copy(part, 0, body[start..end])
+    return {data: part, first: 0, last: end - start}
+```
+After:
+```text
+function range_response(body, start, end):
+    return {data: body, first: start, last: end}     // two offsets into the bytes already held
+// 17x for 100 bytes, 700x or more for 32 KB: the cost no longer depends on the length
+// the view keeps the whole body alive and must not outlive a change of it
+```
+
 ## nginx-028 — Ignore small deadline changes: re-arm a timer only when it moves past a tolerance
 
 ### Generic form
@@ -564,6 +604,33 @@ struct Leaf aligned to 512            // low 9 bits of its address are zero
     prev_tagged: prev | count         // count < 512
 count = prev_tagged & 511
 prev  = prev_tagged & ~511
+```
+
+## nginx-040 — Use length-counted string slices and end-pointer-returning writers
+
+### Generic form
+Before:
+```text
+function join_all(buffer, parts):            // text ends at the first 0 byte
+    buffer[0] = 0
+    for p in parts:
+        end = 0
+        while buffer[end] != 0:              // looks for the end again for each part
+            end += 1
+        copy(buffer, end, p)
+        buffer[end + len(p)] = 0
+```
+After:
+```text
+function put(buffer, at, p):
+    copy(buffer, at, p)
+    return at + len(p)                       // the writer reports where it stopped
+function join_all(buffer, parts):
+    at = 0
+    for p in parts:
+        at = put(buffer, at, p)
+    buffer[at] = 0                           // only for an outside API that needs it
+// 39-42x for 40 parts of 5 to 25 bytes; grows with the length of the result
 ```
 
 ## nginx-042 — Store append-only collections as chunked arrays (an unrolled list)
@@ -762,6 +829,37 @@ function serve(requests):
     destroy_pool(pool)
 // 117-127x for the pool management itself
 // every pointer into the pool is dead after the rewind; one huge request keeps its blocks
+```
+
+## nginx-060 — Split and refcount buffers instead of giving every small write a fresh buffer
+
+### Generic form
+Before:
+```text
+function store_write(state, bytes):
+    b = array(4096)                          // stays alive until the write is acknowledged
+    copy(b, 0, bytes)
+    return {buffer: b, first: 0, last: len(bytes)}
+```
+After:
+```text
+function store_write(state, bytes):          // state.current = none at the start; len(bytes) <= 4096
+    c = state.current
+    if c == none or c.used + len(bytes) > 4096:
+        c = {data: array(4096), used: 0, references: 0}      // the state's own hold ends here
+        state.current = c
+    first = c.used
+    copy(c.data, first, bytes)
+    c.used += len(bytes)
+    c.references += 1
+    return {buffer: c.data, first: first, last: c.used, owner: c}
+function release(state, slice):
+    slice.owner.references -= 1
+    if slice.owner.references == 0 and slice.owner != state.current:
+        free(slice.owner)
+// 140-145x for 200 writes of 30 bytes in flight; 2 buffers instead of 200
+// when the current buffer is replaced with no references left, free it there
+// one small slice that is kept holds the whole buffer
 ```
 
 ## nginx-061 — Extend the previous buffer or descriptor instead of adding a new one

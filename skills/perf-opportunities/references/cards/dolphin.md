@@ -1,4 +1,4 @@
-# Dolphin — technique cards (249)
+# Dolphin — technique cards (245)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dolphin-NNN " dolphin.md
 
@@ -177,14 +177,6 @@ Why it is faster: —
 Applies elsewhere: RGB565→RGB888 in display drivers, PNG bit-depth scaling, integer blend weights (3/8, 5/8) in DXT/BCn decoders.
 Watch out: —
 Seen in Dolphin: `LookUpTables.cpp` was deleted (`lut3to8`, `lut4to8`, `lut5to8`, `lut6to8`). Inline `Convert3To8` through `Convert6To8` replace them, for example `(v << 2) | (v >> 4)` for 6→8. `decodeDXTBlock` now computes interpolants as `((c2-c1)>>1) - ((c2-c1)>>3)` (3/8) instead of `/3`, and averages with `(a+b+1)/2` instead of `ceil((float)(a+b)/2)`. The commit notes this is "slightly more accurate and faster". 8ab4814d73 2009-07 “Don't use lookup tables. It's better to use CPU registers and reduce memory accesses.” · 97af2f1126 2009-09 “GL/D3D: slightly more accurate and faster DXT decoding”
-
-### dolphin-033 — Generate a straight-line routine per data format
-Lens: jit-interpreters · Source: Dolphin
-Principle: A generic decoder walks an array of function pointers for every record and re-checks the format each time. For each distinct format, emit machine code that calls exactly the needed steps in sequence, and put the record loop inside it too. Per-record dispatch and loop overhead go away.
-Why it is faster: —
-Applies elsewhere: generated serializers (protobuf codegen, simdjson on-demand), JIT-compiled regexes, eBPF programs compiled per filter.
-Watch out: —
-Seen in Dolphin: `VertexLoader::CompileVertexTranslator` used to fill `m_PipelineStages[]`, and `RunVertices` looped over it per vertex. It now emits `CALL`s into executable memory (`m_compiledCode`). The next commit moved the vertex loop into the generated code (`SUB loop_counter; J_CC(CC_NZ, loop_start)`). It also emits the `tcIndex`/`colIndex`/`s_texmtxwrite` resets only when the vertex format actually has texcoords, colors or matrix indices. 5c58227702 2008-11 “Optimize vertex loader with a mini JIT” · 72af432491 2008-11 “Put the vertex loop inside the JITted code in the vertex loader.”
 
 ### dolphin-034 — Move per-item branches to setup time
 Lens: branching-fast-paths · Source: Dolphin · Also: KFR
@@ -423,7 +415,7 @@ Lens: jit-interpreters · Source: Dolphin
 Principle: If a property of a block can be known when it is compiled, such as "this block is an idle loop", bake its effect into the block's code. The dispatcher, which runs between every pair of blocks, then stays minimal. Drop dispatcher checks that only guard rare edge cases when a small overshoot is acceptable.
 Why it is faster: —
 Applies elsewhere: an event loop that removes per-iteration feature-flag checks by installing different handlers at startup, and a request pipeline that resolves middleware at configuration time.
-Watch out: —
+Watch out: Measured: 1.03-1.04x with blocks of three instructions.
 Seen in Dolphin: The new ASM DSP dispatcher looked up `code_flags[pc] & CODE_IDLE_SKIP` on every block. `DSPEmitter::Compile` now emits `MOV EAX, DSP_IDLE_SKIP_CYCLES` as the return value for idle blocks, and the lookup is gone. The `CMP ESI, EAX` “enough cycles?” check was also removed, at the cost of slightly over-running the cycle budget. 6a6fb9cce9 2010-11 “LLE JIT: Added an ASM dispatcher.” · 9c1fb241c7 2010-11 “Speed up the idle skip detection by moving the logic into the block” · 93a901dd1d 2010-11 “Speed up the dispatcher by removing one of the cycle checks.”
 
 ### dolphin-077 — Materialize derived state only for consumers that read it
@@ -778,14 +770,6 @@ Applies elsewhere: audio plugin hosts working in 32-bit float, image pipelines w
 Watch out: —
 Seen in Dolphin: SoundTouch was rebuilt with `SOUNDTOUCH_FLOAT_SAMPLES` instead of integer samples (`STTypes.h`). `OpenALStream.cpp` converts the 16-bit mix to float once before `putSamples`. The DPL2 decoder now consumes the float buffer directly, and output uses `AL_FORMAT_STEREO_FLOAT32` where available. 6d4a566bc4 2013-01 “Changed SoundTouch to use float samples, allowing SSE to be used”
 
-### dolphin-136 — Regenerate instead of reading back from write-only memory
-Lens: memory-layout · Source: Dolphin
-Principle: Memory mapped from a GPU (write-combined or write-only) is extremely slow to read, and some mapping modes forbid reads entirely. If you need to repeat recently written data, recompute it from the source instead of copying it back out of the mapped buffer. The extra CPU work happens rarely, while every frame keeps the faster write-only mapping.
-Why it is faster: —
-Applies elsewhere: never reading back from mapped Vulkan host-visible memory, recomputing rather than reading framebuffer memory on embedded displays.
-Watch out: —
-Seen in Dolphin: When a strip or fan is split across vertex-buffer flushes, `VertexLoader::RunVertices` used to `memcpy_gc` the last converted vertices out of `s_pCurBufferPointer`. It now rewinds `g_pVideoData` and calls the new `ConvertVertices(n)` to decode them again into the new buffer, which keeps the buffer write-only for mapping. 7a89faf13f 2013-02 “converting the last vertices again instead of copying from buffer on buffer split”
-
 ### dolphin-137 — Give the driver everything it would otherwise compute or infer
 Lens: gpu-rendering · Source: Dolphin
 Principle: Some API calls make the driver scan your data to find things you already know. One example is the index range of a draw. Passing the extra information directly, through the range variant of the call or an integer vertex attribute in place of a float you convert back, removes hidden per-draw work in the driver or shader.
@@ -895,8 +879,8 @@ Lens: jit-interpreters · Source: Dolphin
 Principle: If a configuration value is almost always the same at runtime, generate code specialized for that value. Add one cheap check at entry. If the check fails, invalidate and recompile the general version, and remember not to speculate there again.
 Why it is faster: —
 Applies elsewhere: V8/HotSpot type speculation with deoptimization, shape checks in inline caches, and query plans cached under parameter assumptions.
-Watch out: —
-Seen in Dolphin: Paired-single loads/stores are dequantized according to a GQR register. If a block uses only one GQR and it is zero at compile time, `Jit64::DoJit` sets `assumeNoPairedQuantize`, emits a check that the GQR is still zero, and inlines plain float loads/stores, which can use fastmem. On a mismatch, the block's address goes into `pairedQuantizeAddresses` and the block is recompiled without the assumption. 8237004448 2015-01 “JIT: optimize for the common case of unquantized psq_l/st” • Also seen in Dolphin (dolphin-191): Paired-single loads and stores used to read the GQR register at runtime and make an indirect call through a table of quantize routines. JitArm64 (and later Jit64) now checks the GQR values at block entry. If they still match the compile-time values, the loads are inlined as plain float loads (`LD1` + `REV32`). On a mismatch the block records its address in `pairedQuantizeAddresses` and is recompiled without the assumption. Commit 4aa5291f54 extended this to any constant GQR value and reports a 5–10% speedup. The same pattern added "speculative constants" for registers that look like gather-pipe or MMIO addresses (`IntializeSpeculativeConstants`), which lets FIFO writes be optimized in more places. 2c68f6bfc5 2015-09 “[AArch64] Implement Fiora's preemptive paired loadstore optimization.” · 4aa5291f54 2016-02 “Refactor the paired load/store code …” · 789975e350 2016-06 “Jit: FIFO optimization improvements”
+Watch out: Addresses whose guess failed are recorded, so the next compilation does not speculate there.
+Seen in Dolphin: Paired-single loads/stores are dequantized according to a GQR register. If a block uses only one GQR and it is zero at compile time, `Jit64::DoJit` sets `assumeNoPairedQuantize`, emits a check that the GQR is still zero, and inlines plain float loads/stores, which can use fastmem. On a mismatch, the block's address goes into `pairedQuantizeAddresses` and the block is recompiled without the assumption. 8237004448 2015-01 “JIT: optimize for the common case of unquantized psq_l/st” • Also seen in Dolphin (dolphin-191): Paired-single loads and stores used to read the GQR register at runtime and make an indirect call through a table of quantize routines. JitArm64 (and later Jit64) now checks the GQR values at block entry. If they still match the compile-time values, the loads are inlined as plain float loads (`LD1` + `REV32`). On a mismatch the block records its address in `pairedQuantizeAddresses` and is recompiled without the assumption. Commit 4aa5291f54 extended this to any constant GQR value and reports a 5–10% speedup. The same pattern added "speculative constants" for registers that look like gather-pipe or MMIO addresses (`IntializeSpeculativeConstants`), which lets FIFO writes be optimized in more places. 2c68f6bfc5 2015-09 “[AArch64] Implement Fiora's preemptive paired loadstore optimization.” · 4aa5291f54 2016-02 “Refactor the paired load/store code …” · 789975e350 2016-06 “Jit: FIFO optimization improvements” • Also seen in Dolphin (dolphin-271): `JitArm64::IntializeSpeculativeConstants()` checks each block input GPR whose compile-time value looks like a gather-pipe or MMIO address (`IsOptimizableGatherPipeWrite`, `0xCC000000`). For each one it emits `CMP` against that value, branching to far code that recompiles without speculation, and then calls `gpr.SetImmediate(i, value)`. Addresses that fail are recorded in `noSpeculativeConstantsAddresses`. This is a port of an existing Jit64 feature. dbf5dca11c 2021-08 “JitArm64: FIFO optimization improvements”
 
 ### dolphin-158 — Narrow the slow path to exactly the inputs that need it
 Lens: branching-fast-paths · Source: Dolphin
@@ -927,8 +911,8 @@ Lens: jit-interpreters · Source: Dolphin · Also: PCSX2
 Principle: If data arrives in one of many layouts selected by a descriptor, compile a straight-line decoder for each descriptor seen and cache it. The per-record loop then has no format dispatch, no function-pointer calls, and every offset is a constant.
 Why it is faster: —
 Applies elsewhere: generated parsers in protobuf and Cap'n Proto, JIT-compiled regexes, serializer codegen (simdjson-style or `System.Text.Json` source generators), and pixel-format converters in graphics drivers.
-Watch out: —
-Seen in Dolphin: `VertexLoaderX64` replaced the old chain of `WriteCall(PosMtx_Write)`-style function pointers. For each vertex format it emits code. `GetVertexAddr` handles index8/index16 with `MOVZX`+`ROR`, then `IMUL` by the array stride, and branches out for skipped (index −1) positions. `ReadVertex` runs a `MOVD/MOVQ/MOVDQU` sized to the attribute, then `PSHUFB`, then `PSRAD`, `CVTDQ2PS` and `MULPS`, all with constant source and destination offsets. e82e9f97f5 2015-01 “VertexLoader: add new JIT” • Also seen in PCSX2 (pcsx2-071): VIF "unpack" commands expand packed data into VU memory under many combinations of type, mask, mode and cycle settings. `dVifUnpack` builds an `nVifBlock` key from `{num, upkType, mode, scl, cl, wl, mask}`, looks it up in a `HashBucket<_hSize = 0x4000>`, and compiles a new SSE routine on a miss. The routines use fixed register roles such as `xmmRow` and `xmmCol0..3`. a5272f8dc 2009-12 “Wrote a vif 'unpack' packet recompiler…” · b27b89b16 2009-12 “newVif: I'm a terrible person…”
+Watch out: An earlier version emitted only calls to the stages, with the vertex loop inside the generated code. Generated loaders are cached by format, and a dirty bit limits lookups to format changes.
+Seen in Dolphin: `VertexLoaderX64` replaced the old chain of `WriteCall(PosMtx_Write)`-style function pointers. For each vertex format it emits code. `GetVertexAddr` handles index8/index16 with `MOVZX`+`ROR`, then `IMUL` by the array stride, and branches out for skipped (index −1) positions. `ReadVertex` runs a `MOVD/MOVQ/MOVDQU` sized to the attribute, then `PSHUFB`, then `PSRAD`, `CVTDQ2PS` and `MULPS`, all with constant source and destination offsets. e82e9f97f5 2015-01 “VertexLoader: add new JIT” • Also seen in PCSX2 (pcsx2-071): VIF "unpack" commands expand packed data into VU memory under many combinations of type, mask, mode and cycle settings. `dVifUnpack` builds an `nVifBlock` key from `{num, upkType, mode, scl, cl, wl, mask}`, looks it up in a `HashBucket<_hSize = 0x4000>`, and compiles a new SSE routine on a miss. The routines use fixed register roles such as `xmmRow` and `xmmCol0..3`. a5272f8dc 2009-12 “Wrote a vif 'unpack' packet recompiler…” · b27b89b16 2009-12 “newVif: I'm a terrible person…” • Also seen in Dolphin (dolphin-033): `VertexLoader::CompileVertexTranslator` used to fill `m_PipelineStages[]`, and `RunVertices` looped over it per vertex. It now emits `CALL`s into executable memory (`m_compiledCode`). The next commit moved the vertex loop into the generated code (`SUB loop_counter; J_CC(CC_NZ, loop_start)`). It also emits the `tcIndex`/`colIndex`/`s_texmtxwrite` resets only when the vertex format actually has texcoords, colors or matrix indices. 5c58227702 2008-11 “Optimize vertex loader with a mini JIT” · 72af432491 2008-11 “Put the vertex loop inside the JITted code in the vertex loader.” • Also seen in Dolphin (dolphin-337): `VertexLoaderX64` emits `PSHUFB(coords, MPIC(&shuffle_lut[format][count_in - 1]))`, then `CVTDQ2PS` and `MULPS` with a `scale_factors[32]` table. Loaders are cached in `s_vertex_loader_map` by `VertexLoaderUID`, and a `BitSet8 attr_dirty` per VAT group means a lookup happens only after the format registers change. current code: `Source/Core/VideoCommon/VertexLoaderX64.cpp`, `VertexLoaderManager.cpp`
 
 ### dolphin-162 — Table-driven byte shuffles for byte-swap and widening in one step
 Lens: simd · Source: Dolphin · Also: ares
@@ -1602,14 +1586,6 @@ Applies elsewhere: GraphQL/DataLoader batching; protobuf's omission of default f
 Watch out: —
 Seen in Dolphin: `BluetoothEmuDevice::Update` now builds an array of `WiimoteDataBatchEntry` and calls `NetPlay_GetWiimoteData(std::span)` once, instead of once per Wii Remote. `SerializeDesiredState` writes one header byte with has_buttons, has_accel, has_camera and has_motion_plus flags plus a 4-bit extension ID, followed only by the fields that are present. a1563f2def 2022-09 “Netplay: Implement batching for Wiimotes.” · e137f7f878 2022-09 “WiimoteEmu: Rewrite serialization of DesiredWiimoteState to optimize for network bandwidth.” • Also seen in Flycast (flycast-167): `Boxart::getBoxart` used to start one `std::async` scrape per game. It now appends to `toFetch`. `fetchBoxart()` starts at most one `fetching` future, which takes `std::min(toFetch.size(), (size_t)10)` entries, calls `scraper->scrape(boxart)` on the vector, and reinserts the entries if an exception is thrown. The TheGamesDB client also gained a blackout period after errors. 5f5a74803 2022-06 “boxart: batch uid searches. Bios image. More arcade rom name changes”
 
-### dolphin-271 — Specialize code on a guessed constant, guarded by a cheap runtime check
-Lens: jit-interpreters · Source: Dolphin
-Principle: If a value is almost always the same but can't be proven constant, generate code that assumes it is, and put one compare at entry that falls back to generic code on a mismatch. Every operation downstream gets the constant-folded fast path, and the guard costs one compare and branch.
-Why it is faster: —
-Applies elsewhere: JS engines' type-feedback specialization with deopt guards; PGO-based devirtualization with a type check; branch-on-common-case in hand-tuned parsers.
-Watch out: —
-Seen in Dolphin: `JitArm64::IntializeSpeculativeConstants()` checks each block input GPR whose compile-time value looks like a gather-pipe or MMIO address (`IsOptimizableGatherPipeWrite`, `0xCC000000`). For each one it emits `CMP` against that value, branching to far code that recompiles without speculation, and then calls `gpr.SetImmediate(i, value)`. Addresses that fail are recorded in `noSpeculativeConstantsAddresses`. This is a port of an existing Jit64 feature. dbf5dca11c 2021-08 “JitArm64: FIFO optimization improvements”
-
 ### dolphin-273 — Remove dimensions from the specialization key to cut variant count
 Lens: gpu-rendering · Source: Dolphin
 Principle: Each field in a compiled-variant cache key multiplies the number of variants to compile and keep. If a field can be handled at runtime inside the variant, or a code path is unused for a given input, drop it from the key or normalize it to one value. You compile fewer, more widely shared variants and stutter less.
@@ -1977,14 +1953,6 @@ Why it is faster: —
 Applies elsewhere: glibc IFUNC and `memcpy` dispatch, and sampled ETags or perceptual hashes for big assets.
 Watch out: —
 Seen in Dolphin: `s_texture_hash_func` starts as `SetHash64Function`, which picks `GetHash64_SSE42_CRC32`, `GetHash64_ARMv8_CRC32` or `GetMurmurHash3`. The CRC variants run four independent `_mm_crc32_u64`/`__crc32d` chains, with a step of `len/8/samples`. The texture cache passes `textureCacheSafetyColorSampleSize` as `samples`. current code: `Source/Core/Common/Hash.cpp`, `Source/Core/VideoCommon/TextureCacheBase.cpp`
-
-### dolphin-337 — JIT-compile format converters, using byte-shuffle lookup tables
-Lens: jit-interpreters · Source: Dolphin
-Principle: When input layouts come from a large combinatorial format space that changes rarely, generate a straight-line converter per layout. Inside it, use a byte-shuffle instruction driven by a precomputed mask table, followed by a convert and a scale multiply, so a whole attribute is reordered and converted in a few instructions.
-Why it is faster: —
-Applies elsewhere: SQL engines JIT-compiling row decoders, and network stacks generating parsers per protocol version.
-Watch out: —
-Seen in Dolphin: `VertexLoaderX64` emits `PSHUFB(coords, MPIC(&shuffle_lut[format][count_in - 1]))`, then `CVTDQ2PS` and `MULPS` with a `scale_factors[32]` table. Loaders are cached in `s_vertex_loader_map` by `VertexLoaderUID`, and a `BitSet8 attr_dirty` per VAT group means a lookup happens only after the format registers change. current code: `Source/Core/VideoCommon/VertexLoaderX64.cpp`, `VertexLoaderManager.cpp`
 
 ### dolphin-339 — Template the decoder on its callback so handlers inline
 Lens: compiler-build · Source: Dolphin

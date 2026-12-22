@@ -1,4 +1,4 @@
-# Lens: jit-interpreters (211 techniques)
+# Lens: jit-interpreters (207 techniques)
 
 Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches.
 
@@ -22,7 +22,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-008 | Instrument once, then recompile with what you observed | A static compiler must emit checks for every case an instruction might hit, but at run time each site usually sees only one case.
 - dolphin-010 | Natively compile whatever tops the profile | A fast path with fallbacks is only as fast as its most common fallback.
 - dolphin-011 | Peephole away moves and saves the code doesn't need | Generic emitter helpers often produce a copy into a scratch register followed by a copy out, a zero-extend between registers of the same width, or a push/pop of a register that holds nothing live. (also: melonDS)
-- dolphin-033 | Generate a straight-line routine per data format | A generic decoder walks an array of function pointers for every record and re-checks the format each time.
 - dolphin-066 | Evict the register whose value is needed furthest in the future | Round-robin register allocation spills values that are about to be used again. (also: Flycast)
 - dolphin-067 | Algebraic simplification and constant folding in the IR builder | Apply rewrite rules when IR nodes are created: fold constants, merge chained immediates, and replace expensive operations with cheaper equivalent ones.
 - dolphin-069 | Inline short shared helpers into generated code | Calling a tiny shared routine from generated code costs argument moves into fixed registers, a call/return pair, and pressure on the return predictor.
@@ -54,7 +53,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-262 | Call hot helpers through a custom, minimal calling convention | The standard ABI forces the caller to save every caller-saved register it has in use. (also: Flycast)
 - dolphin-263 | Recognize a whole loop idiom and run it in bulk | A tight loop that applies the same operation to consecutive addresses pays its per-iteration cost (dispatch, checks, counters) N times.
 - dolphin-264 | Limit spill and flush sets to registers the instruction actually touches | "Flush everything not needed later" makes the generator scan, and sometimes emit stores for, registers this instruction never used.
-- dolphin-271 | Specialize code on a guessed constant, guarded by a cheap runtime check | If a value is almost always the same but can't be proven constant, generate code that assumes it is, and put one compare at entry that falls back to generic code on a mismatch.
 - dolphin-290 | Put only genuinely rare paths in the cold section | Splitting code into hot and cold areas keeps the instruction cache dense, but only if the cold side is really cold.
 - dolphin-295 | Specialise generated code on a compact "mode word" that is part of the cache key | When generated code depends on a few slow-changing runtime modes, pack them into one feature word. (also: ares)
 - dolphin-319 | Paired loads and early-issued loads in a hot dispatcher | In a tight lookup sequence, fetch adjacent fields with one paired load, and issue every load before the compare that first needs it, so memory latency overlaps with other work.
@@ -63,7 +61,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-328 | Specialise stores to compile-time-known addresses | When constant propagation proves the target address of a store, emit code for that specific destination, such as a direct RAM write or a bump-pointer append to a write-combining buffer, instead of the generic…
 - dolphin-333 | Specialise on known config at compile time, otherwise jump through a routine table | When a conversion is parameterised by a register that is usually constant, emit an inline specialised conversion when the value is known at compile time.
 - dolphin-334 | Describe handlers as data so a code generator can inline the simple ones | Instead of opaque callbacks, describe each device register as "constant", "direct pointer plus mask" or "complex function". (also: Flycast)
-- dolphin-337 | JIT-compile format converters, using byte-shuffle lookup tables | When input layouts come from a large combinatorial format space that changes rarely, generate a straight-line converter per layout.
 - duckstation-019 | Link translated blocks to skip the dispatcher | Going back to a central dispatcher after every block means a hash lookup and an indirect branch.
 - duckstation-021 | Keep guest state in host registers and write it back lazily | A naive translator loads guest registers from memory and stores them back for every instruction.
 - duckstation-022 | Emit three-operand forms to avoid extra moves | On ISAs that have `op dst, src1, src2`, copying the left operand into the destination first wastes an instruction.
@@ -110,7 +107,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-061 | Use immediate operands and set up a stack frame only when needed | Moving a constant into a scratch register before using it adds an instruction and a dependency; most ISAs take small immediates directly.
 - flycast-062 | Materialize flags with setcc instead of mov/mov/cmov | To turn a condition into 0 or 1, `setcc al; movzx reg, al` is shorter and needs no constant register, while `mov reg,0; mov tmp,1; cmovcc reg,tmp` needs three instructions and a temporary.
 - flycast-063 | Compile small fixed programs into straight-line native code | When a short program is run thousands of times per second and rarely changes, re-decoding its instruction fields on every pass wastes most of the time.
-- flycast-064 | Fuse recognized instruction idioms, with a way to turn fusion off | Some long instruction sequences always compute one simple thing, such as a bit-serial division loop.
 - flycast-095 | Give volatile entries their own cache area so they don't flush the stable ones | If a few entries are invalidated over and over, mixing them with long-lived entries forces frequent full flushes.
 - flycast-097 | Offer a cheaper validation level | Fully verifying a cached item can cost nearly as much as rebuilding it.
 - flycast-100 | Jump straight past trampoline blocks | If a branch target does nothing but jump elsewhere (an unconditional branch with a no-op delay slot), point the link at the final destination.

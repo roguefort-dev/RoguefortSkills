@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (75 cards)
+# Before/after examples for mgba cards (86 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -273,6 +273,34 @@ draw():
 // loses when entries are written more often than they are read
 ```
 
+## mgba-017 — Pre-offset base pointers and hoist invariants into locals
+
+### Generic form
+Before:
+```text
+function draw_line(s, y, out):
+    x = 0
+    while x < s.end:
+        i = s.vram[s.screen_base + y * 256 + x] & 15
+        out[x] = s.palette[s.palette_row * 16 + i]
+        x += 1
+```
+After:
+```text
+function draw_line(s, y, out):
+    end = s.end                              // stores to out can no longer force a reload
+    row = s.palette_row * 16
+    base = s.screen_base + y * 256
+    vram = s.vram
+    palette = s.palette
+    x = 0
+    while x < end:
+        out[x] = palette[row + (vram[base + x] & 15)]
+        x += 1
+// 1.0x in unchecked code, where an optimising compiler hoists all of this by itself
+// 1.7x with bounds checks, when the row is taken as a slice of 16 so that no index needs a check
+```
+
 ## mgba-018 — Rebuild lazily on read with a dirty flag, then cull early
 
 ### Generic form
@@ -354,6 +382,23 @@ m  = ((sa*wa + sb*wb) >> 4) & 0x07E0F81F    // one multiply-add blends all chann
 out = low16(m | (m >> 16))
 ```
 
+## mgba-022 — Own your bit layout: mask instead of extract, and shrink bulk records
+
+### Generic form
+Before:
+```text
+function is_flipped(map):                    // bit 10 of a 16-bit word
+    flip = (map >> 10) & 1
+    return flip == 1
+```
+After:
+```text
+function is_flipped(map):
+    return (map & 0x400) != 0
+// 1.0x for the test: compilers already turn the shift into a mask
+// 1.0x (baseline) to 3.9x (native vectors) for 4,096 bulk records whose 12 small fields took 1 byte each, not 4
+```
+
 ## mgba-027 — Gate periodic updates on liveness and use infinite-deadline sentinels
 
 ### Generic form
@@ -431,6 +476,38 @@ for i in 0..n:
     if i mod 16 == 15 or i == n-1:   // always signal after the last one
         signal(consumer)
 // the consumer drains everything published on each wake-up
+```
+
+## mgba-041 — Take the instrumented path only when instrumentation is on, and use arrays, not lists
+
+### Generic form
+Before:
+```text
+function run(cpu, n):
+    repeat n times:
+        p = cpu.breakpoints                  // linked list, walked before every instruction
+        while p != none:
+            if p.address == cpu.pc:
+                return "break"
+            p = p.next
+        step(cpu)
+    return "done"
+```
+After:
+```text
+function run(cpu, n):
+    if len(cpu.breakpoints) == 0:            // array of addresses
+        repeat n times:
+            step(cpu)
+        return "done"
+    repeat n times:
+        for a in cpu.breakpoints:
+            if a == cpu.pc:
+                return "break"
+        step(cpu)
+    return "done"
+// array instead of list: 1.1-1.2x for a set of 8, 2.5-3.9x for 200
+// without breakpoints the test per instruction is gone completely
 ```
 
 ## mgba-044 — Power-of-two range checks as masks; replicate bits by doubling
@@ -545,6 +622,27 @@ function row(map, tiles, x, n):
         out.append((tiles[map[x >> 3]] >> (4 * (x & 7))) & 15);  x += 1
     return out
 // 2.4x in a baseline x86-64 build, 6x with AVX-512
+```
+
+## mgba-075 — Cache a range-keyed dispatch decision behind a swappable fast path
+
+### Generic form
+Before:
+```text
+function fetch(cpu, a):
+    region = find_region(a)                  // full decode of the address map
+    return region.data[a - region.first]
+```
+After:
+```text
+function fetch(cpu, a):                      // cpu.region = {first: 0, last: 0, data: none} at reset
+    r = cpu.region
+    if a < r.first or a >= r.last:           // leaves the cached range
+        r = find_region(a)
+        cpu.region = r
+    return r.data[a - r.first]
+// 1.9x with one jump per 12 fetches
+// reset cpu.region when the memory map changes
 ```
 
 ## mgba-076 — Batch known no-op steps; fall back to fine stepping only near a deadline
@@ -816,6 +914,31 @@ else:
 // approximation: the two tiers differ slightly by design
 ```
 
+## mgba-101 — Give buffers advance-without-copy operations for zero-copy use
+
+### Generic form
+Before:
+```text
+function read_records(ring, wanted, handle):         // {bytes, head, tail}; every record has SIZE bytes
+    t = array(SIZE)
+    while ring.tail - ring.head >= SIZE:
+        at = ring.head % len(ring.bytes)     // len(bytes) is a multiple of SIZE: no record wraps
+        copy(t, 0, ring.bytes[at..at + SIZE])
+        ring.head += SIZE
+        if wanted(t[0]):
+            handle(t)
+```
+After:
+```text
+function read_records(ring, wanted, handle):
+    while ring.tail - ring.head >= SIZE:
+        at = ring.head % len(ring.bytes)
+        if wanted(ring.bytes[at]):
+            handle(ring.bytes[at..at + SIZE])        // a view into the ring
+        ring.head += SIZE                    // skipping costs nothing; frees the space after use
+// 1.6-2.2x for records of 4 KB of which 1 in 8 is wanted, the write included
+```
+
 ## mgba-102 — Diff in machine words and tune the block size to your change density
 
 ### Generic form
@@ -842,7 +965,49 @@ function f(old, new):                  // length a multiple of 32; compare the r
 // smaller blocks fit sparse changes better, larger ones need less bookkeeping: measure both
 ```
 
+## mgba-104 — Coalesce UI mutations into the paint pass; remove items in bulk or from the end
+
+### Generic form
+Before:
+```text
+function drop_oldest(lines, k):
+    repeat k times:
+        remove_at(lines, 0)                  // each call shifts the whole rest
+```
+After:
+```text
+function drop_oldest(lines, k):
+    n = len(lines) - k                       // k <= len(lines)
+    for i in 0..n:
+        lines[i] = lines[i + k]              // one shift for all of them
+    truncate(lines, n)
+// 15x for 50 of 100 entries of 32 bytes, 50x for 1,000 of 2,000
+// same cost for k = 1; a ring buffer avoids the shift altogether
+```
+
 ## mgba-106 — Reset state without reallocating resources that are still valid
+
+### Generic form
+Before:
+```text
+function reset(core):
+    free_all(core.buffers)
+    core.buffers = []
+    for n in SIZES:
+        append(core.buffers, array(n))       // zeroed memory from the allocator
+```
+After:
+```text
+function reset(core):
+    if len(core.buffers) == 0:               // first use
+        for n in SIZES:
+            append(core.buffers, array(n))
+        return
+    for b in core.buffers:
+        fill(b, 0)
+// 1.3-1.4x for 8 buffers of 16 KB; pointers to the buffers stay valid as well
+// keep only what has the same size and settings after the reset
+```
 
 ### liquid-dsp fa4b0e033 2011-10-06 · `src/filter/src/resamp2.c` · `RESAMP2(_recreate)`
 Signal: a reconfigure/reset function that unconditionally destroys the whole object and allocates a new one, even when the new parameters do not change any buffer sizes.
@@ -1280,6 +1445,33 @@ for each query x:                 // exact while x*d < 2^32
     r = x - q * d
 ```
 
+## mgba-160 — Cull on the CPU before paying per-draw overhead
+
+### Generic form
+Before:
+```text
+function draw_sprites(sprites, target):
+    cycles = 0
+    for s in sprites:
+        cycles += s.w
+        state = setup(s)                     // matrices, bindings
+        draw(target, s, state)               // clips every pixel away for a hidden sprite
+    return cycles
+```
+After:
+```text
+function draw_sprites(sprites, target):
+    cycles = 0
+    for s in sprites:
+        cycles += s.w                        // side effects stay in front of the test
+        if s.x < WIDTH and s.x + s.w > 0:
+            state = setup(s)
+            draw(target, s, state)
+    return cycles
+// 1.7-2x with 10% visible and a setup of 16 square roots; more if a draw has a driver call
+// 1.0x when everything is visible
+```
+
 ## mgba-168 — Grow hash tables geometrically; move keys during rehash
 
 ### Generic form
@@ -1404,6 +1596,26 @@ function is_blocked(mask, phase): return ((mask >> phase) & 1) != 0
 // pays only while the state changes far less often than it is asked for
 ```
 
+## mgba-182 — Compute config-derived flags at the coarsest granularity at which they can change
+
+### Generic form
+Before:
+```text
+function draw_line(window, layer, tiles, out):
+    for t in tiles:
+        flags = decode_window(window, layer)         // same answer for the complete segment
+        draw_tile(t, flags, out)
+```
+After:
+```text
+function draw_line(window, layer, tiles, out):       // window is constant during one call
+    flags = decode_window(window, layer)
+    for t in tiles:
+        draw_tile(t, flags, out)
+// 2.2-2.5x for 8-pixel tiles
+// no gain if the compiler inlines the decode and hoists it by itself
+```
+
 ## mgba-183 — Advance bit-serial recurrences k bits at a time with a 2^k table
 
 ### Generic form
@@ -1420,6 +1632,28 @@ After:
 # table[s] = the state after stepping s eight times, built once
 for b in data:
     crc = table[(crc xor b) & 255] xor (crc >> 8)
+```
+
+## mgba-185 — Update idle entities lazily, with only an overflow-prevention catch-up
+
+### Generic form
+Before:
+```text
+function update_all(channels, now):
+    for c in channels:
+        advance(c, now)                      // moves the phase by now - c.last
+```
+After:
+```text
+function update_all(channels, now):
+    for c in channels:
+        if c.playing or now - c.last > LIMIT:        // LIMIT: far below the wrap of the clock
+            advance(c, now)
+function start(c, now):
+    advance(c, now)                          // catch up before the state is used again
+    c.playing = true
+// 2.1x with 4 of 32 channels playing
+// call advance before any read of an idle channel
 ```
 
 ## mgba-187 — Hand over a whole block when your layout already matches the sink
@@ -1445,6 +1679,32 @@ function write(ring, data):                  // the caller checks len(data) <= f
 // 4 bytes: 0.35-0.5x of the inlined loop, so keep single pushes for tiny writes
 ```
 
+## mgba-188 — Guard optional observers once, at the top
+
+### Generic form
+Before:
+```text
+function end_frame(audio, observer):
+    n = mix(audio)
+    rate = compute_rate(audio)               // needed by the observer only
+    packed = pack(audio, n)                  // needed by the observer only
+    if observer != none:
+        observer.rate(rate)
+    if observer != none:
+        observer.data(packed)
+    return n
+```
+After:
+```text
+function end_frame(audio, observer):
+    n = mix(audio)
+    if observer != none:                     // one test in front of all observer work
+        observer.rate(compute_rate(audio))
+        observer.data(pack(audio, n))
+    return n
+// 2.2-2.8x per frame without an observer; no change with one
+```
+
 ## mgba-189 — Give queues skip and early-exit operations that only move indices
 
 ### Generic form
@@ -1461,6 +1721,25 @@ function skip(ring, n):                      // the caller checks n <= filled by
     ring.tail += n
 // constant time: 26x for 4 bytes, 40-46x for 64, 900x and more for 3,000
 // between threads, store the new tail with release order, as read() does
+```
+
+## mgba-190 — Make alignment fast-path checks exactly as strict as the access size
+
+### Generic form
+Before:
+```text
+function read16(buffer, p):
+    if (p & 3) == 0:                         // stricter than a 16-bit access needs
+        return load16(buffer, p)
+    return buffer[p] | (buffer[(p + 1) % len(buffer)] << 8)
+```
+After:
+```text
+function read16(buffer, p):                  // len(buffer) is even
+    if (p & 1) == 0:                         // half of the aligned reads used to miss this path
+        return load16(buffer, p)
+    return buffer[p] | (buffer[(p + 1) % len(buffer)] << 8)
+// 1.7-2.2x for a stream of aligned 16-bit reads
 ```
 
 ## mgba-197 — Put a tiny bloom-style bitset in front of a membership scan

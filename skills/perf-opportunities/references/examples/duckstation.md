@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (79 cards)
+# Before/after examples for duckstation cards (85 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -23,6 +23,36 @@ on read(area):
         copy dst[dirty] = src[dirty]
         dirty = empty
 // cheapest for clustered writes; two far-apart writes dirty everything between
+```
+
+## duckstation-010 — Process buffers where they lie instead of copying them first
+
+### Generic form
+Before:
+```text
+function feed(fifo, words):                  // a command: length of its arguments, then the arguments
+    for w in words:
+        append(fifo, w)                      // every word is copied first
+        if len(fifo) > fifo[0]:
+            execute(fifo[0..len(fifo)])
+            truncate(fifo, 0)
+```
+After:
+```text
+function feed(fifo, words):
+    i = 0
+    while i < len(words) and len(fifo) > 0:          // finish a command cut by the last block
+        append(fifo, words[i])
+        i += 1
+        if len(fifo) > fifo[0]:
+            execute(fifo[0..len(fifo)])
+            truncate(fifo, 0)
+    while i < len(words) and i + words[i] < len(words):
+        execute(words[i..i + words[i] + 1])          // a view into the producer's memory
+        i += words[i] + 1
+    extend(fifo, words[i..len(words)])               // incomplete tail
+// 6x for commands of 4 words
+// the producer's block must stay unchanged until feed returns
 ```
 
 ## duckstation-018 — Revalidate cached artefacts by content before throwing them away
@@ -280,6 +310,37 @@ lookup(key):                       # shift, two loads, no mask
   return load(root[key >> LEAF_BITS] + key * ENTRY)
 ```
 
+## duckstation-100 — Invalidate caches on rollback instead of discarding them
+
+### Generic form
+Before:
+```text
+function on_restore(blocks):
+    for pc in keys(blocks):
+        remove(blocks, pc)                   // every block is compiled again
+function get_block(blocks, ram, pc):
+    if not has(blocks, pc):
+        blocks[pc] = {src: ram[pc..pc + SIZE], code: compile(ram[pc..pc + SIZE])}
+    return blocks[pc].code
+```
+After:
+```text
+function on_restore(blocks):
+    for pc in keys(blocks):
+        blocks[pc].valid = false
+function get_block(blocks, ram, pc):
+    if has(blocks, pc):
+        b = blocks[pc]
+        if not b.valid:
+            b.valid = same(b.src, ram[pc..pc + SIZE])
+        if b.valid:
+            return b.code
+    blocks[pc] = {src: ram[pc..pc + SIZE], code: compile(ram[pc..pc + SIZE]), valid: true}
+    return blocks[pc].code
+// comparing 128 source bytes ran 18-21x faster than a very cheap compile, hashing them 5-7x
+// a real compiler costs far more; keeping the source needs SIZE extra bytes per block, a hash needs 8
+```
+
 ## duckstation-101 — Decode addresses with masks instead of a switch
 
 ### Generic form
@@ -356,6 +417,34 @@ function save(ring, frame, state):
 // restore must take the blob from the newest slot at or before the target that has one,
 // so keep one full copy from before the oldest slot
 // 5-6x with a 4 KB blob, over 2,000x with 1 MB, both unchanged; a tie (0.9-1.0x) when it changes every frame
+```
+
+## duckstation-126 — Size auxiliary output to what's displayed, not to the source resolution
+
+### Generic form
+Before:
+```text
+function thumbnail(scene, w, h, step):       // full size: w * step by h * step
+    full = array(w * step * h * step)
+    for y in 0..h * step:
+        for x in 0..w * step:
+            full[y * w * step + x] = render_pixel(scene, x, y)
+    out = array(w * h)
+    for y in 0..h:
+        for x in 0..w:
+            out[y * w + x] = full[y * step * w * step + x * step]
+    return out
+```
+After:
+```text
+function thumbnail(scene, w, h, step):
+    out = array(w * h)
+    for y in 0..h:
+        for x in 0..w:
+            out[y * w + x] = render_pixel(scene, x * step, y * step)
+    return out
+// 16x for step 4 (1024x768 shown at 256x192): the cost follows the target size
+// equal to point sampling; a filtered downscale of the full image looks smoother
 ```
 
 ## duckstation-130 — Dispatch through a two-level table of code pointers and link blocks directly
@@ -1377,6 +1466,36 @@ function size_of(t):
 // two 16-bit stores just before this load cannot be forwarded to it: a stall if t was only just written
 ```
 
+## duckstation-239 — Put fields that are used together next to each other
+
+### Generic form
+Before:
+```text
+record Device:                               // declared in the order the features were written
+    current_buffer: 8 bytes                  // hot, line 0
+    extension_flags: 120 bytes
+    dirty_flags: 8 bytes                     // hot, line 2
+    debug_names: 120 bytes
+    pipeline: 8 bytes                        // hot, line 4
+    limits: 120 bytes
+    layout: 8 bytes                          // hot, line 6
+    settings: 184 bytes
+```
+After:
+```text
+record Device, aligned to 64 bytes:
+    current_buffer: 8 bytes                  // everything one draw call reads: one line
+    dirty_flags: 8 bytes
+    pipeline: 8 bytes
+    layout: 8 bytes
+    extension_flags: 120 bytes               // cold data behind it
+    debug_names: 120 bytes
+    limits: 120 bytes
+    settings: 184 bytes
+// 2x for dependent accesses to 40,000 objects, 1.2x for 1,000, 1.0x when all lines are in the first-level cache
+// 0.9-1.3x when independent accesses let the CPU fetch the four lines at once
+```
+
 ## duckstation-242 — Store many small strings in one bump-allocated pool and refer to them by offset
 
 ### Generic form
@@ -1456,6 +1575,28 @@ function set_title(v):
 // compare exactly what layout() reads; a changed list behind the same pointer would be missed
 ```
 
+## duckstation-247 — Run speculative re-execution only when its input actually changed
+
+### Generic form
+Before:
+```text
+function poll(state, input):
+    state.input = clone(input)
+    state.output = replay(state.saved, input)        // redone on every poll
+    return state.output
+```
+After:
+```text
+function poll(state, input):
+    if state.output != none and same(state.input, input):
+        return state.output                  // the prediction made earlier still holds
+    state.input = clone(input)
+    state.output = replay(state.saved, input)
+    return state.output
+// saves every replay whose input did not change; one short compare is the whole cost
+// set state.output = none whenever state.saved changes
+```
+
 ## duckstation-260 — Defer startup work until first use, and make it thread-safe with call_once
 
 ### Generic form
@@ -1472,6 +1613,25 @@ component.open():
   ...
 # small tables: emit as constant data at build time
 # rare resources: create on first request and keep
+```
+
+## duckstation-267 — Invalidate only the parts that changed
+
+### Generic form
+Before:
+```text
+function on_titles_changed(view, rows):
+    for r in 0..len(rows):
+        for c in 0..COLUMNS:
+            view[r][c] = measure(rows[r][c])
+```
+After:
+```text
+function on_titles_changed(view, rows):
+    for r in 0..len(rows):
+        view[r][TITLE] = measure(rows[r][TITLE])     // only the column that changed
+// 6x with 6 columns: the work falls to the share that changed
+// the event must name everything it touched; use the full reset for changes of unknown extent
 ```
 
 ## duckstation-269 — Use a plain function pointer and inline payload for queued commands

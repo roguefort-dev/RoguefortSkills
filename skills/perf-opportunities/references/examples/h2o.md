@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (28 cards)
+# Before/after examples for h2o cards (30 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -257,6 +257,43 @@ function dispatch(table, batch):
             i += 1
 // 2.4-2.9x with runs of 8 items per connection, 4.3-4.8x with runs of 64
 // loses (0.65x) when neighbours never share a connection and the lookup is a cheap in-memory hash
+```
+
+## h2o-035 — Track in-flight items in an append-only chain of fixed-size blocks of tagged records
+
+### Generic form
+Before:
+```text
+function on_send(sent, packet, frames):
+    list = []
+    for f in frames:
+        append(list, new_object(f))          // one allocation per frame
+    sent[packet] = list                      // map: packet number -> its frames
+function on_acked(sent, packet, on_frame):
+    for f in sent[packet]:
+        on_frame(f)
+    remove(sent, packet)
+```
+After:
+```text
+function on_send(sent, packet, frames):      // sent: {blocks, position}; packets arrive in order
+    for f in frames:
+        n = len(sent.blocks)
+        if n == 0 or len(sent.blocks[n - 1]) == BLOCK:
+            append(sent.blocks, [])          // memory for BLOCK records at once
+            n += 1
+        append(sent.blocks[n - 1], {packet: packet, frame: f})
+function on_acked(sent, packet, on_frame):   // here: acknowledged in the order of sending
+    while len(sent.blocks) > 0 and sent.position < len(sent.blocks[0]):
+        r = sent.blocks[0][sent.position]
+        if r.packet != packet:
+            return
+        on_frame(r.frame)
+        sent.position += 1
+        if sent.position == BLOCK:
+            pop_front(sent.blocks)           // the complete block is free
+            sent.position = 0
+// 5.6x for 1,000 packets of 3 records; finding a packet in the middle is a linear walk
 ```
 
 ## h2o-039 — Borrow instead of copying: pass slices and shared references, and copy only when the source is about to change
@@ -780,4 +817,31 @@ pop():                               // mask != 0
     t = bucket[p].pop_front()
     if bucket[p] is empty: mask &= ~(1 << p)
     return t
+```
+
+## h2o-107 — Keep blocked items off the scheduler's scan path
+
+### Generic form
+Before:
+```text
+function send_round(streams):
+    for s in streams:
+        if s.window > 0:                     // most are blocked, and looked at in every round
+            send_some(s)
+```
+After:
+```text
+function send_round(active):                 // holds exactly the streams with window > 0
+    for i in reverse(0..len(active)):
+        s = active[i]
+        send_some(s)
+        if s.window == 0:
+            remove_at(active, i)             // O(1) with links inside the stream
+function on_window_update(active, s, n):
+    if s.window == 0 and n > 0:
+        append(active, s)
+    s.window += n
+// 21x per round with 20 of 1,000 streams able to send
+// every path that opens a window must do this, or the stream hangs forever
+// differs: the order follows the unblocking, not the stream number
 ```

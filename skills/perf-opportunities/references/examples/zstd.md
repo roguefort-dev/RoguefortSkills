@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (77 cards)
+# Before/after examples for zstd cards (82 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -448,6 +448,58 @@ for p in start ..= len(ref) - 4:             // empty when ref is shorter than 4
 // not the same table: slots whose only entries lay before start stay empty, so a few old matches are lost
 ```
 
+## zstd-027 — Reference or swap instead of copying
+
+### Generic form
+Before:
+```text
+function hand_over(producer, consumer):
+    copy(consumer.buffer, 0, producer.buffer[0..producer.used])
+    consumer.used = producer.used
+    producer.used = 0
+```
+After:
+```text
+function hand_over(producer, consumer):      // both buffers have the same capacity
+    b = consumer.buffer
+    consumer.buffer = producer.buffer        // swap the two pointers
+    producer.buffer = b
+    consumer.used = producer.used
+    producer.used = 0
+// 3x for 256 bytes, 700x for 128 KB
+// nobody else may hold a pointer to either buffer
+```
+
+## zstd-028 — Skip the secondary lookup when the primary already decided
+
+### Generic form
+Before:
+```text
+function find_match(recent, dictionary, data, i):
+    c = recent[key(data, i)]                 // small table, in cache
+    if c != none and matches(data, c, i):
+        return c
+    d = dictionary[key(data, i)]             // large table, usually a cache miss
+    if d != none and dictionary_matches(d, data, i):
+        return d
+    return none
+```
+After:
+```text
+function find_match(recent, dictionary, data, i):
+    c = recent[key(data, i)]
+    if c != none:
+        if matches(data, c, i):
+            return c
+        return none                          // a wrong candidate counts as the answer
+    d = dictionary[key(data, i)]
+    if d != none and dictionary_matches(d, data, i):
+        return d
+    return none
+// 2.3-4.5x on mostly random data with a 4 MB dictionary
+// differs: misses the dictionary matches behind a wrong candidate, so the output can get larger
+```
+
 ## zstd-029 — Decide partitions from cheap fingerprints, with effort tiers
 
 ### Generic form
@@ -466,6 +518,33 @@ num_recent += 1
 if num_recent >= 512 and block_size >= MIN_SIZE:
     if differs(recent, since_start): end_block()
     else: merge recent into since_start and clear it
+```
+
+## zstd-030 — Gate a speculative optimization on accumulated proof that it pays
+
+### Generic form
+Before:
+```text
+function encode_all(blocks, out):
+    for b in blocks:
+        append(out, try_split(b))            // tries many partitions, keeps the smallest result
+```
+After:
+```text
+function encode_all(blocks, out):
+    credit = 0
+    for b in blocks:
+        if credit > 3:
+            r = try_split(b)
+        else:
+            r = encode_plain(b)
+        if len(r) < len(b):
+            credit += len(b) - len(r)        // splitting may cost a few bytes, now we can afford them
+        else:
+            credit -= 1
+        append(out, r)
+// 4.6x on random blocks at the same size; 1.0x on compressible ones
+// differs: the first block is never split, which cost 970 of 128 KB in a 32-block test
 ```
 
 ## zstd-031 — Read answers from data you already have
@@ -828,6 +907,32 @@ save(dst, src):
   // tmp1 and tmp2 are never read from a saved copy
 ```
 
+## zstd-052 — Map several buffers into one monotonic index space
+
+### Generic form
+Before:
+```text
+function byte_at(dict, window, in_dict, i):  // both regions count from 0
+    if in_dict:
+        if i < dict.lowest:
+            return none
+        return dict.data[i]
+    if i < window.lowest or i >= len(window.data):
+        return none
+    return window.data[i]
+```
+After:
+```text
+function byte_at(dict, window, i):           // the window's indices continue after the dictionary's
+    if i < dict.lowest:
+        return none                          // one test for "too old", whatever the region
+    if i < len(dict.data):
+        return dict.data[i]
+    return window.data[i - len(dict.data)]
+// 1.5x for candidates from both regions in random order; the tables need no region flag either
+// window.lowest is 0 here: slide the window by raising one common lower limit, and rebase before overflow
+```
+
 ## zstd-053 — Power-of-two circular tables indexed by mask, grown on demand
 
 ### Generic form
@@ -902,6 +1007,32 @@ at start of each job:
 set(i):    table[i] = current
 is_set(i): return table[i] == current
 when current wraps around: zero(table) once
+```
+
+## zstd-057 — Keep construction minimal; initialise only what will be read
+
+### Generic form
+Before:
+```text
+function make_state():
+    s = malloc(size_of_state())
+    zero_all(s)                              // includes the 16 KB table
+    return s
+function build_table(s, entries):
+    copy(s.table, 0, entries)
+    s.n = len(entries)
+```
+After:
+```text
+function make_state():
+    s = malloc(size_of_state())
+    s.n = 0                                  // only what is read before it is written
+    return s
+function build_table(s, entries):            // always runs before a lookup; lookups stay below s.n
+    copy(s.table, 0, entries)
+    s.n = len(entries)
+// create, build and free: 2.0-2.3x with 16 entries, 1.3-1.5x when all 4,096 are written
+// prove it with a memory sanitizer: a missed field is read as garbage
 ```
 
 ## zstd-058 — Bypass internal staging buffers when the caller's buffers are good enough

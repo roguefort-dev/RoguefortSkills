@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (82 cards)
+# Before/after examples for haproxy cards (91 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -328,6 +328,39 @@ function total(slots):
 // differs when the end is missing: the first version took the last slot it had seen for the end
 ```
 
+## haproxy-018 — Keep timers and run queues in ordered intrusive trees
+
+### Generic form
+Before:
+```text
+function set_timer(timers, t, deadline):     // list in time order
+    if t.listed:
+        remove_item(timers, t)
+    i = 0
+    while i < len(timers) and timers[i].deadline <= deadline:
+        i += 1                               // walks over all earlier timers
+    t.deadline = deadline
+    t.listed = true
+    insert_at(timers, i, t)
+function first_timer(timers):
+    if len(timers) == 0:
+        return none
+    return timers[0]
+```
+After:
+```text
+function set_timer(timers, t, deadline):     // ordered tree, key (deadline, id)
+    if t.listed:
+        tree_remove(timers, t)
+    t.deadline = deadline
+    t.listed = true
+    tree_insert(timers, t)
+function first_timer(timers):
+    return tree_first(timers)
+// 9x per change with 2,000 timers, but 0.45x with 10: keep a list for a handful
+// keep the tree links inside the timer, so that setting one never allocates
+```
+
 ## haproxy-019 — Requeue timers lazily: treat the tree key as a lower bound
 
 ### Generic form
@@ -369,6 +402,81 @@ function on_frame():
         if next_row % 8 == 0 and now() - start >= 80 ms: break
     if next_row == height:
         upload(image); running = false
+```
+
+## haproxy-025 — Summarize "who has work" in per-thread or per-queue bits
+
+### Generic form
+Before:
+```text
+function next_queue(queues):
+    for i in 0..len(queues):                 // reads the header of every queue
+        if len(queues[i]) > 0:
+            return i
+    return -1
+```
+After:
+```text
+pending = 0                                  // bit i: queue i is not empty; at most 64 queues
+function push(queues, i, x):
+    append(queues[i], x)
+    pending = pending | (1 << i)
+function pop_from(queues, i):
+    x = pop_front(queues[i])
+    if len(queues[i]) == 0:
+        pending = pending xor (1 << i)
+    return x
+function next_queue(queues):
+    if pending == 0:
+        return -1                            // nothing to do: the thread may sleep
+    return lowest_bit(pending)
+// 6-7x with 64 queues of which one has work
+// shared by several threads, the word is a contended cache line: use a flag per thread then
+```
+
+## haproxy-032 — Make unused features cost nothing: one cheap test at the call site
+
+### Generic form
+Before:
+```text
+function on_chunk(stream, filters, chunk):
+    event = make_event(stream, chunk)        // built even when nobody listens
+    for f in filters:
+        if not f(event):
+            return 0
+    return forward(stream, chunk)
+```
+After:
+```text
+function on_chunk(stream, filters, chunk):
+    if stream.has_filters:                   // kept equal to "filters is not empty"
+        event = make_event(stream, chunk)
+        for f in filters:
+            if not f(event):
+                return 0
+    return forward(stream, chunk)
+// 5.4x per chunk when no filter is configured (2 ns to 0.4 ns); one predictable branch when one is
+// the flag must follow every change of the configuration at run time
+```
+
+## haproxy-033 — Re-run only what changed: gate re-evaluation on change flags
+
+### Generic form
+Before:
+```text
+function on_wakeup(conn):
+    conn.result = analyse(conn.buffer)       // also after a wakeup that changed nothing
+    return conn.result
+```
+After:
+```text
+function on_wakeup(conn):
+    if conn.changed or conn.result == none:  // the reader sets changed when it adds bytes
+        conn.changed = false
+        conn.result = analyse(conn.buffer)
+    return conn.result
+// 3.8x when 1 wakeup in 4 brings new data
+// every writer of the buffer must set the flag; when in doubt set it
 ```
 
 ## haproxy-034 — Test for "nothing to do" before calling the expensive routine
@@ -446,6 +554,39 @@ function pick(servers, free_count):          // free_count changes when a server
     return none
 // all servers full: 32x with 256 servers, 1.15x with 8
 // no gain when a slot is free (0.76x in one measured build)
+```
+
+## haproxy-039 — Give the common or trivial case its own minimal path
+
+### Generic form
+Before:
+```text
+function count_lines(text):
+    n = 0
+    fields = []
+    previous = " "
+    for i in 0..len(text):
+        c = text[i]
+        if c == "\n":
+            n += 1
+            fields = []
+            previous = " "
+        else:
+            if c != " " and previous == " ":
+                append(fields, i)            // field positions that a count never uses
+            previous = c
+    return n
+```
+After:
+```text
+function count_lines(text):                  // own loop for the "count only" mode
+    n = 0
+    for i in 0..len(text):
+        if text[i] == "\n":
+            n += 1
+    return n
+// 2x in a baseline x86-64 build, 14.6x when the loop may use wide vectors
+// the full parser stays for every other mode
 ```
 
 ## haproxy-042 — Pay once at ingest: index, canonicalize and parse a single time
@@ -668,6 +809,30 @@ struct Worker:
 // each step initialises what it reads
 ```
 
+## haproxy-052 — Use small fixed-size codes in place of strings and general containers
+
+### Generic form
+Before:
+```text
+function count_active(servers):              // server.state: text
+    n = 0
+    for s in servers:
+        if s.state == "running" or s.state == "backup" or s.state == "draining":
+            n += 1
+    return n
+```
+After:
+```text
+ACTIVE = 14                                  // bits 1, 2, 3 = running, backup, draining
+function count_active(servers):              // server.state: code 0..31, set once when parsed
+    n = 0
+    for s in servers:
+        n += (ACTIVE >> s.state) & 1
+    return n
+// 3.6x (baseline) to 9.9x (native vectors) for 1,000 states
+// a 64-bit mask holds at most 64 members
+```
+
 ## haproxy-053 — Represent time as one wrapping integer, not a multi-field struct
 
 ### Generic form
@@ -718,17 +883,48 @@ function count_ident(text):          // one 256-entry table: bit 0 alpha, bit 1 
 ### Generic form
 Before:
 ```text
-node.value = none                      // optional pointer to an expression
-node.value = allocate(expression)
-if node.value is not none:
-    visit(value at node.value)
+record Node:
+    left: pointer
+    right: pointer
+    key: pointer to a separate allocation    // one more cache miss on every level
+    key_length: 32 bits
 ```
 After:
 ```text
-node.value = EMPTY                     // embedded, kind = NO_KIND
-node.value = expression                // copied into the node
-if node.value.kind != NO_KIND:
-    visit(node.value)
+record Node:                                 // allocated with sizeof(Node) + key_length
+    left: pointer
+    right: pointer
+    key_length: 32 bits
+    key: bytes, stored right here
+// 1.9-2.3x per lookup in trees of 1,000 and 200,000 keys of 16 bytes; one allocation less per node
+// keep a pointer for large or rarely present children: every node pays for the space
+```
+
+## haproxy-056 — Keep queue and ring entries small: pass pointers, trim per-message metadata
+
+### Generic form
+Before:
+```text
+function push(ring, record):                 // slot: a complete record of 512 bytes
+    copy(ring.slots[ring.tail % SLOTS], 0, record)
+    ring.tail += 1
+function pop_record(ring):
+    r = ring.slots[ring.head % SLOTS]
+    ring.head += 1
+    return r
+```
+After:
+```text
+function push(ring, record):                 // slot: 8 bytes, and the record changes its owner
+    ring.slots[ring.tail % SLOTS] = record
+    ring.tail += 1
+function pop_record(ring):
+    r = ring.slots[ring.head % SLOTS]
+    ring.head += 1
+    return r
+// both: the caller checks tail - head < SLOTS first
+// 8-10x for records of 512 bytes, but 0.5-0.7x for 16-byte records: copy those
+// the producer must not touch the record after the push
 ```
 
 ## haproxy-059 — Typed free-list pools, with pools of similar size merged
@@ -1985,6 +2181,30 @@ function describe(x):
 // not when describe() can run again inside format_into(), or when a task may move to another thread halfway
 ```
 
+## haproxy-132 — Use per-thread PRNG streams where statistical randomness is enough
+
+### Generic form
+Before:
+```text
+state = 88172645                             // shared by all threads
+function next_random(thread):
+    lock(mutex)
+    state = advance(state)
+    v = state
+    unlock(mutex)
+    return v
+```
+After:
+```text
+function start_thread(thread, index):
+    thread.state = seed_for(index)           // different for every thread, never 0
+function next_random(thread):
+    thread.state = advance(thread.state)     // no lock, no shared cache line
+    return thread.state
+// 29-30x per number with 8 threads, 1.6x with one; compare and swap on a shared state only 1.0-1.5x
+// for load balancing and sampling only, never for keys or tokens
+```
+
 ## haproxy-133 — Read a thread-local or coarsened copy of a hot global
 
 ### Generic form
@@ -2024,6 +2244,32 @@ avg.compare_exchange(old, old - (old >> 6) + sample, relaxed)
 // a failure is ignored: another thread has just fed the average
 // 0.9-1.1x on 1 thread, 1.2x on 4, 1.5x on 12
 // samples get lost under contention; never for counts that must be exact
+```
+
+## haproxy-135 — Don't maintain shared counters or references nobody needs
+
+### Generic form
+Before:
+```text
+function set_variable(usage, limit, size):
+    old = atomic_add(usage, size)            // counted although nobody asks
+    if limit.value != 0 and old + size > limit.value:
+        atomic_add(usage, -size)
+        return false
+    return true
+```
+After:
+```text
+function set_variable(usage, limit, size):
+    if limit.value == 0:                     // the usual configuration
+        return true
+    old = atomic_add(usage, size)
+    if old + size > limit.value:
+        atomic_add(usage, -size)
+        return false
+    return true
+// 13-14x with 8 threads and no limit, 2x with one
+// a limit set at run time needs a recount first; free the same way: only when a limit is set
 ```
 
 ## haproxy-171 — Prune protocol bookkeeping as soon as the peer proves it is obsolete

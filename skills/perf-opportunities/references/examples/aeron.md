@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (34 cards)
+# Before/after examples for aeron cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -266,6 +266,31 @@ function send_all(messages, ring):
 // has_room must use an upper bound of the encoded size, or be asked again after encoding
 ```
 
+## aeron-024 — Stop consuming once the needed result or end-of-stream is seen
+
+### Generic form
+Before:
+```text
+function find_reply(queue, wanted):          // queue: messages in arrival order
+    result = none
+    while len(queue) > 0:
+        m = decode(pop_front(queue))         // the rest of the batch is decoded and lost
+        if m.id == wanted and result == none:
+            result = m
+    return result
+```
+After:
+```text
+function find_reply(queue, wanted):
+    while len(queue) > 0:
+        m = decode(pop_front(queue))
+        if m.id == wanted:
+            return m                         // later messages stay queued for the next poll
+    return none
+// 7x when the reply is the 9th of 64 messages, 2x at the middle, nothing when it is the last one
+// differs: the messages behind the reply stay in the queue; the transport must allow that
+```
+
 ## aeron-029 — Batch naturally: drain what is available, then publish progress or flush once
 
 ### Generic form
@@ -501,6 +526,28 @@ function add(x):
     unlock(m)
 // 4.3x for 4 items, 2.1x for 64, one thread
 // each change copies the whole array: only for lists that change rarely
+```
+
+## aeron-060 — In C and C++, never construct, copy or relocate what you may not need
+
+### Generic form
+Before:
+```text
+function buffer_for(map, key):
+    b = make_buffer(1024)                    // built before anyone knows whether it is needed
+    if not has(map, key):
+        map[key] = b
+    else:
+        free(b)
+    return map[key]
+```
+After:
+```text
+function buffer_for(map, key):
+    if not has(map, key):                    // or one call that takes a constructor function
+        map[key] = make_buffer(1024)
+    return map[key]
+// 5x for 1,000 calls with 20 different keys
 ```
 
 ## aeron-064 — Copy invariant values and OS query results into the hot object

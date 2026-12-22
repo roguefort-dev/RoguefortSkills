@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (59 cards)
+# Before/after examples for snes9x cards (60 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -416,18 +416,29 @@ function read16(p):
 ### Generic form
 Before:
 ```text
-function serve(path, begin, end):      // 0 <= begin <= end <= size
-    data = read_file(path)
-    return data[begin .. end]
+function read_block(file, wanted):           // file: {tag, size} headers, each followed by its data
+    blocks = {}
+    p = 0
+    while p < len(file):
+        size = file[p + 1]
+        blocks[file[p]] = file[p + 2..p + 2 + size]        // copies every block
+        p += 2 + size
+    if has(blocks, wanted):
+        return blocks[wanted]
+    return none
 ```
 After:
 ```text
-function serve(path, begin, end):      // 0 <= begin <= end <= size
-    file = open(path)
-    seek(file, begin)
-    part = read exactly end - begin bytes from file
-    close(file)
-    return part
+function read_block(file, wanted):
+    p = 0
+    while p < len(file):
+        size = file[p + 1]
+        if file[p] == wanted:
+            return file[p + 2..p + 2 + size]
+        p += 2 + size                        // step over the data
+    return none
+// 4x for the last 57 KB of a 320 KB file in memory; more if blocks are unpacked or read from disk
+// check size against the end of the file; tags are unique
 ```
 
 ## snes9x-070 — Load independent assets in parallel
@@ -1056,6 +1067,35 @@ function step(op):
     prefix = 0
 // 1.09-1.10x with a prefix before every fourth instruction, in random order
 // two prefix bits: four tables in a row, still one indexed call
+```
+
+## snes9x-146 — Patch the dispatch table when configuration changes
+
+### Generic form
+Before:
+```text
+function plot(cpu, x):
+    if cpu.high_depth:                       // decoded for each plotted pixel
+        return PLOT[2](cpu, x)
+    return PLOT[min(cpu.mode, 2)](cpu, x)
+function step(cpu, table, op, x):
+    return table[op](cpu, x)                 // table[PLOT_OP] = plot
+function write_mode(cpu, table, mode, high_depth):
+    cpu.mode = mode
+    cpu.high_depth = high_depth
+```
+After:
+```text
+function step(cpu, table, op, x):
+    return table[op](cpu, x)
+function write_mode(cpu, table, mode, high_depth):   // also called once at reset
+    cpu.mode = mode
+    cpu.high_depth = high_depth
+    k = min(mode, 2)
+    if high_depth:
+        k = 2
+    table[PLOT_OP] = PLOT[k]                 // the dispatch goes straight to the right routine
+// 0.95-1.2x with one saved predictable jump; pays when the decode is long
 ```
 
 ## snes9x-148 — Fixed-point trig from quantized angle tables

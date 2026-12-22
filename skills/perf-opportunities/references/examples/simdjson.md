@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (49 cards)
+# Before/after examples for simdjson cards (50 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -520,6 +520,45 @@ function encode(node, out):
     store32(out, at, len(out) - at - 4)      // now it is known
 // 30x for 16 bytes, 40x for 184 bytes at depth 4, 42x for 6 KB at depth 9
 // not possible once the first bytes have been sent; a variable-width length needs a fixed-width form
+```
+
+## simdjson-029 — Make in-memory tag values directly usable as the public type and as comparison constants
+
+### Generic form
+Before:
+```text
+function type_of(word):                      // 8-bit tag in the top byte
+    t = tag(word)
+    if t == "[":
+        return ARRAY
+    if t == "{":
+        return OBJECT
+    if t == "l":
+        return INTEGER
+    if t == "d":
+        return DOUBLE
+    return STRING
+function count_type(words, wanted):
+    n = 0
+    for w in words:
+        if type_of(w) == wanted:
+            n += 1
+    return n
+```
+After:
+```text
+ARRAY = "["                                  // the public constants are the stored tags
+OBJECT = "{"
+INTEGER = "l"
+DOUBLE = "d"
+STRING = "s"
+function count_type(words, wanted):
+    n = 0
+    for w in words:
+        if tag(w) == wanted:
+            n += 1
+    return n
+// 17.5x (baseline) to 62x (native vectors) against a translation behind a call and mixed tags
 ```
 
 ## simdjson-034 — Hand buffers over by move only when they are well filled; otherwise copy and keep the buffer

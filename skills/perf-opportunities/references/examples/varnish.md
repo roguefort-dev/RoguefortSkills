@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (33 cards)
+# Before/after examples for varnish cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -197,6 +197,30 @@ for r in stream:
 // needs the deciding field in the first record of each group; gains shrink as more groups are kept
 ```
 
+## varnish-023 — Skip writes that don't change state; track change coarsely
+
+### Generic form
+Before:
+```text
+function set_header(headers, name, value):
+    i = find(headers, name)                  // -1 if absent
+    if i >= 0:
+        remove_at(headers, i)
+    append(headers, {name: name, value: make_string(value)})
+```
+After:
+```text
+function set_header(headers, name, value):
+    i = find(headers, name)
+    if i >= 0:
+        if headers[i].value == value:
+            return                           // already as wanted
+        remove_at(headers, i)
+    append(headers, {name: name, value: make_string(value)})
+// 6.5x when the value is already set, 1.0x when it differs
+// differs: an unchanged header keeps its place in the list
+```
+
 ## varnish-025 — Lazy invalidation: append a rule with a generation, test on access
 
 ### Generic form
@@ -354,6 +378,35 @@ function find(block, name):
 // replacing a value means building a new block; check the lengths when the block comes from a file
 ```
 
+## varnish-048 — Encode rules as flat, persistable byte programs with embedded precompiled code
+
+### Generic form
+Before:
+```text
+function matches(rule, object):              // linked tests: {field, value, next}
+    t = rule
+    while t != none:
+        if object[t.field] != t.value:
+            return false
+        t = t.next
+    return true
+```
+After:
+```text
+function matches(program, at, object):       // [length, field, size, bytes.., field, size, bytes..]
+    end = at + program[at]
+    p = at + 1
+    while p < end:
+        size = program[p + 1]
+        if not same(object[program[p]], program[p + 2..p + 2 + size]):
+            return false
+        p += 2 + size
+    return true
+// loading 200 stored rules: 27-46 us for the linked form, 0.1 us for one copy of the bytes
+// matching itself ran at 0.94-0.98x
+// compiled code inside the rule needs a version stamp of the library that made it
+```
+
 ## varnish-049 — Store the length with constant strings
 
 ### Generic form
@@ -483,6 +536,32 @@ function receive(source):
     return chunks
 // 1.5-1.9x for 20,000 bytes, 1.1-2.5x for 1,000,000; the result is a list of chunks
 // 0.57x for 500 bytes: the first chunk is too large and gets trimmed
+```
+
+## varnish-071 — Bucket free extents by size and coalesce neighbours
+
+### Generic form
+Before:
+```text
+function take_extent(store, pages):          // store.free: one list in address order
+    for i in 0..len(store.free):
+        if store.free[i].pages >= pages:
+            return remove_at(store.free, i)
+    return none
+```
+After:
+```text
+function add_extent(store, e):               // buckets[k]: extents of k pages, the last: LAST or more
+    append(store.buckets[min(e.pages, LAST)], e)
+function take_extent(store, pages):          // pages >= 1
+    for k in min(pages, LAST)..=LAST:
+        b = store.buckets[k]
+        for i in reverse(0..len(b)):         // below LAST the first one always fits
+            if b[i].pages >= pages:
+                return remove_at(b, i)
+    return none
+// 127-138x when only the 1,990th extent of the list fits, 0.6-0.8x when one of the first does
+// on free, join neighbours first and file the joined extent under its new size
 ```
 
 ## varnish-082 — Compute derived values once and keep them on the owning object

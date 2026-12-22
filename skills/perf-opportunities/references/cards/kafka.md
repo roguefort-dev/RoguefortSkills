@@ -1,4 +1,4 @@
-# Kafka — technique cards (126)
+# Kafka — technique cards (125)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### kafka-NNN " kafka.md
 
@@ -264,7 +264,7 @@ Principle: If a background process decides what to do with a record (expire it, 
 Why it is faster: File-level metadata is coarse and changes for unrelated reasons. A low-traffic file may never look old enough, so the same data gets re-read on every pass and never reclaimed. A header flag plus a timestamp makes the decision local and exact, so later passes drop the record without rescanning or guessing. It costs one flag bit and reuses a field that was already there.
 Applies elsewhere: Data / databases: Store per-row expiry, or the tombstone GC grace period, in the row or SST metadata so compaction can act on it directly. • Web / backend: Put TTLs in cache-entry headers rather than relying on file timestamps on disk caches.
 Watch out: Stamping a header usually means rewriting the record once, and it needs a format version that has room for the flag.
-Seen in Kafka: 6c80643009 2021-09-16 KIP-534 adds `DELETE_HORIZON_FLAG_MASK = 0x40` and `deleteHorizonMs()` to `DefaultRecordBatch`. The cleaner stamps the tombstone delete horizon into the batch header on its first cleaning pass, instead of relying on segment mtime, which could keep tombstones forever on low-throughput logs. The mtime path stays for v0/v1 only.
+Seen in Kafka: 6c80643009 2021-09-16 KIP-534 adds `DELETE_HORIZON_FLAG_MASK = 0x40` and `deleteHorizonMs()` to `DefaultRecordBatch`. The cleaner stamps the tombstone delete horizon into the batch header on its first cleaning pass, instead of relying on segment mtime, which could keep tombstones forever on low-throughput logs. The mtime path stays for v0/v1 only. • Also seen in Kafka (kafka-141): 6c80643009 2021-09-16 KIP-534 adds `DELETE_HORIZON_FLAG_MASK = 0x40` and `deleteHorizonMs()` to `DefaultRecordBatch`; the mtime horizon stays only for legacy formats. • 7480345230 2026-05-08 The cleaner bounds empty-batch retention by `log.highWatermark()` instead of the round's upper bound, so fewer unnecessary empty batches are written.
 
 ### kafka-053 — Send stored bytes without copying them through the application, and keep that path when adding layers
 Lens: allocation · Source: Kafka
@@ -745,14 +745,6 @@ Why it is faster: Without a resume point, a segment with more keys than the dedu
 Applies elsewhere: Data / databases: Resumable index builds; chunked migrations that checkpoint a cursor. • Native / systems: Incremental GC that does bounded work per cycle.
 Watch out: Each pass rewrites the tail it did not finish again next time; a budget that is far too small causes repeated rewriting of the same data.
 Seen in Kafka: 6ed3e6b1cb 2016-08-22 KAFKA-3894 adds `OffsetMap.latestOffset`; `buildOffsetMapForSegment` starts at `segment.index.lookup(start).position`, reports `full`, and the clean ends at `latestOffset + 1`.
-
-### kafka-141 — Carry retention state inside the data, not in file metadata
-Lens: storage-engine · Source: Kafka
-Principle: Stamp expiry or delete-horizon information into the record header the first time it is processed, so later passes decide from the data itself, and bound empty placeholder writes by the true visibility limit.
-Why it is faster: Deciding expiry from a file's mtime fails on low-traffic logs whose files are rarely modified: tombstones then survive forever and are re-read by every pass. A per-batch horizon lets the cleaner drop them on the next pass without depending on filesystem timestamps. Retaining empty batches only where offsets must be preserved avoids writing useless batches.
-Applies elsewhere: Data / databases: Per-row expiry in LSM SST metadata; tombstone grace stored in record headers (Cassandra-style). • Web / backend: Put TTLs in cache-entry headers rather than relying on file timestamps.
-Watch out: Adding fields to a stored format needs a version bump and a fallback path for old data.
-Seen in Kafka: 6c80643009 2021-09-16 KIP-534 adds `DELETE_HORIZON_FLAG_MASK = 0x40` and `deleteHorizonMs()` to `DefaultRecordBatch`; the mtime horizon stays only for legacy formats. • 7480345230 2026-05-08 The cleaner bounds empty-batch retention by `log.highWatermark()` instead of the round's upper bound, so fewer unnecessary empty batches are written.
 
 ### kafka-142 — Tune embedded storage engines to the data's real role, and test that the tuning applies
 Lens: storage-engine · Source: Kafka

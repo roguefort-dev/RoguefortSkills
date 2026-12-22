@@ -1126,6 +1126,30 @@ After:
 
 ## curl-024 — Arm timers only when they change, can matter, and are not for yourself
 
+### Generic form
+Before:
+```text
+function update_deadline(tree, x, deadline): // called for every chunk of data
+    if x.deadline != none:
+        tree_remove(tree, x)
+    x.deadline = deadline
+    if deadline != none:
+        tree_insert(tree, x)
+```
+After:
+```text
+function update_deadline(tree, x, deadline):
+    if x.deadline == deadline:               // usually nothing has changed
+        return
+    if x.deadline != none:
+        tree_remove(tree, x)
+    x.deadline = deadline
+    if deadline != none:
+        tree_insert(tree, x)
+// 36-41x when 1 of 50 calls brings a new deadline
+// do not set one for the transfer that is running now: it looks at the clock itself before it returns
+```
+
 ### curl 296b246b9c 2010-09-14 · `lib/connect.c` · `Curl_is_connected`
 Signal: a connect-progress check that re-arms the owner's timer on every call, including after the work is already complete and with a zero value that wipes out any other pending deadlines, although the deadline was already set when the phase began
 Source: https://github.com/curl/curl/commit/296b246b9c (curl)
@@ -1285,6 +1309,26 @@ After:
 ```
 
 ## curl-026 — Report only changes in socket interest, combined per socket
+
+### Generic form
+Before:
+```text
+function before_poll(poller, sockets):
+    for s in sockets:                        // tells the kernel everything again in each round
+        register(poller, s.fd, s.want)
+```
+After:
+```text
+function on_touched(poller, s):              // only sockets that were worked on in this round
+    want = 0
+    for t in s.transfers:                    // several streams share one connection
+        want = want | t.want
+    if want != s.registered:                 // s.registered = 0 for a new socket
+        register(poller, s.fd, want)
+        s.registered = want
+// 130-180x with 10 of 1,000 sockets touched and no change, without counting the system calls saved
+// set registered to 0 when the socket closes: the next one may get the same number
+```
 
 ### curl 4c35574bb7 2019-01-08 · `lib/multi.c` · `singlesocket`
 Signal: a per-socket registration record that stores the readiness interest of only the last logical user to update it, so when several streams share a socket the event loop is told whatever the most recent one wanted and the entry is removed when any one of them stops using it
@@ -1711,6 +1755,35 @@ ulprev = ulnow;
 
 ## curl-030 — Mark tasks dirty instead of faking timers or events
 
+### Generic form
+Before:
+```text
+function wake(loop, id):
+    if not loop.armed[id]:
+        loop.armed[id] = true
+        tree_insert(loop.timers, 0, id)      // a timer that is due at once
+function run_ready(loop):
+    while tree_min(loop.timers) == 0:
+        id = tree_pop(loop.timers)
+        loop.armed[id] = false
+        run_task(id)
+```
+After:
+```text
+function wake(loop, id):                     // no check needed, twice does no harm
+    loop.dirty[id >> 5] = loop.dirty[id >> 5] | (1 << (id & 31))
+function run_ready(loop):
+    for w in 0..len(loop.dirty):
+        m = loop.dirty[w]
+        loop.dirty[w] = 0                    // tasks woken from here on run in the next round
+        while m != 0:
+            i = lowest_bit(m)
+            m = m & (m - 1)
+            run_task(w * 32 + i)
+// 45-48x for 200 wake-ups next to 500 real timers
+// poll with timeout 0 while a bit is set; never mark a paused task, or the loop spins
+```
+
 ### curl 24badd29f5 2025-09-02 · `lib/multi.c` · `state_performing`
 Signal: a task that has been deliberately parked on a timer (for rate limiting) is still marked as runnable in the "run again now" set, so the scheduler keeps waking it with a zero timeout only for it to find it must wait.
 Source: https://github.com/curl/curl/commit/24badd29f5 (curl)
@@ -2026,6 +2099,45 @@ endif()
 ```
 
 ## curl-048 — Drop per-node pointers no operation needs; store small indices or tags instead
+
+### Generic form
+Before:
+```text
+function unlink(slot, node):                 // node: {key, value, prev, next, list}, all pointers
+    if node.prev == none:
+        slot.head = node.next
+    else:
+        node.prev.next = node.next
+    if node.next == none:
+        slot.tail = node.prev
+    else:
+        node.next.prev = node.prev
+function remove_expired(slot):
+    n = slot.head
+    while n != none:
+        following = n.next
+        if n.value == EXPIRED:
+            unlink(slot, n)
+        n = following
+```
+After:
+```text
+function remove_expired(slot, nodes):        // node: {key, value, next}; next is a 32-bit index, -1 ends
+    previous = -1                            // the walk knows its predecessor, so no node stores it
+    n = slot.head
+    while n != -1:
+        following = nodes[n].next
+        if nodes[n].value == EXPIRED:
+            if previous == -1:
+                slot.head = following
+            else:
+                nodes[previous].next = following
+        else:
+            previous = n
+        n = following
+// a walk over nodes of 16 instead of 48 bytes ran 2.2-2.5x faster (1,000 and 200,000 nodes)
+// keep the back link where a node is removed by handle, without a walk
+```
 
 ### curl 069f9d066e 2025-02-16 · `lib/hash.c` · `Curl_hash_pick`
 Signal: hash table buckets are generic doubly linked lists with head, tail, destructor and size per bucket, and each entry embeds a node carrying back-pointers to its list and previous node, although lookups only ever walk forward.

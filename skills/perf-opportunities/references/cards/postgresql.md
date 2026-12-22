@@ -1,4 +1,4 @@
-# PostgreSQL — technique cards (134)
+# PostgreSQL — technique cards (133)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### postgresql-NNN " postgresql.md
 
@@ -224,7 +224,7 @@ Principle: When a schema change does not alter stored bytes (adding a column wit
 Why it is faster: A rewrite is O(table size) in I/O, WAL and locking time. Storing a "missing value" once and filling it in for old rows that lack the column makes the change O(1). Binary-coercible type changes need neither a rewrite nor an index rebuild.
 Applies elsewhere: Data / databases: Instant ADD COLUMN in online schema tools; lazy migrations in document stores that apply defaults on read. • Web / backend: Avro or Protobuf schema evolution with reader-side defaults. • Native / systems: Truncate a temp file in place instead of unlink plus create.
 Watch out: Read paths gain a branch for "missing" values, and all readers (including JIT-compiled ones) must know about it.
-Seen in PostgreSQL: cab9a0656c3 2009-08-23 TRUNCATE works in place for relations created or truncated in the same transaction, since rollback would discard the file anyway. • d31e2a495b6 2011-02-12 ALTER TYPE skips the table rewrite for binary-coercible changes such as varchar to text, and 367bc426a1c also skips the index rebuild. • 16828d5c027 2018-03-28 Fast `ADD COLUMN ... DEFAULT`: the default is stored in the catalog and supplied when reading old rows; a0b6ef29a51 extended it to domains with non-volatile constraints, validated once at ALTER time.
+Seen in PostgreSQL: cab9a0656c3 2009-08-23 TRUNCATE works in place for relations created or truncated in the same transaction, since rollback would discard the file anyway. • d31e2a495b6 2011-02-12 ALTER TYPE skips the table rewrite for binary-coercible changes such as varchar to text, and 367bc426a1c also skips the index rebuild. • 16828d5c027 2018-03-28 Fast `ADD COLUMN ... DEFAULT`: the default is stored in the catalog and supplied when reading old rows; a0b6ef29a51 extended it to domains with non-volatile constraints, validated once at ALTER time. • Also seen in PostgreSQL (postgresql-085): 16828d5c027 2018-03-28 `attmissingval`/`atthasmissing` in pg_attribute; `heap_attisnull` and deforming fill in missing values. f4f5845b318 2018-03-27 adapted JIT deforming to it. • a0b6ef29a51 2026-03-12 Extends fast defaults to domains with non-volatile constraints, evaluated once at ALTER time with soft error handling.
 
 ### postgresql-054 — Do not create auxiliary structures that cannot be used
 Lens: laziness · Source: PostgreSQL
@@ -279,7 +279,7 @@ Lens: memory-layout · Source: PostgreSQL · Also: Varnish
 Principle: When one struct is touched on every step of a hot loop, such as an interpreter instruction, keep it within one cache line. Move rare fields behind a pointer and enforce the limit with a compile-time assertion.
 Why it is faster: A struct that spills past 64 bytes makes many elements straddle two lines, which doubles misses for sequential walks. Rare fields behind an indirection cost one extra load only on the rare path. A static assertion stops later changes from slowly growing the struct back.
 Applies elsewhere: Native / systems: bytecode VM instruction structs; DPDK packet descriptors; `static_assert(sizeof(T) <= 64)` in CI. • Data / databases: per-row operator state in vectorized engines. • Embedded: DMA descriptor rings sized to the bus line.
-Watch out: only worth it for structs on the hottest path. Moving a field behind a pointer that turns out to be hot makes things worse.
+Watch out: only worth it for structs on the hottest path. Moving a field behind a pointer that turns out to be hot makes things worse. Measured: 0.96-1.02x for 20 steps in the first-level cache, 1.12-1.17x for 20,000.
 Seen in PostgreSQL: 141fd1b66ce 2017-10-13 The catcache rewrite reordered hot struct members onto one cache line, among other changes (about 3x faster lookups). • fe3caa14393 2022-07-06 `ExprEvalStep` had grown from 64 to 88 bytes. Removed `fn_addr` (reachable through fcinfo) and moved the hashed-SAOP fields into a side struct. • 78be04e4c67 2023-02-22 Added `StaticAssert(sizeof(ExprEvalStep) <= 64)`. • Also seen in Varnish (varnish-040): 496a4d6d1c 2011-05-17 Brought `struct storage` to 64 bytes. 0d276b43db 2011-06-20 changed `http.protover` from double to `uint8_t`. • ff05032e67 2013-10-28 Replaced `sockaddr_storage` with a compact `suckaddr`, saving 92 bytes. • a328ddd5e0 2013-12-03 Replaced the workspace's `const char *id` with `char id[4]` and stored the overflow flag as the case of the first letter, saving 8 bytes per workspace. 58687c69d6 2013-12-03 turned close-reason reporting into bits, saving about 50 bytes and putting `struct sess` under 256 bytes. • e920df6115 2016-02-10 "Get struct sess back down to 128 bytes": the transport pointer moved into the waiter message that carries the transition. b2b35a52ea 2016-02-02 narrowed `oc->flags` to `uint8_t`, which made room for a 16-bit attribute bitmap at no size cost. • 196e3965a9 2016-02-08 A 20-byte `struct exp` (a double plus 3 floats) caused alignment waste. Its fields were inlined and handled with `EXP_*` macros, and dadd87802e 2016-02-08 removed the struct.
 
 ### postgresql-068 — Compute addresses from layout instead of storing pointers
@@ -401,14 +401,6 @@ Why it is faster: Wide keys make index entries large and pages few per level. A 
 Applies elsewhere: Web / backend: URL or content dedup tables keyed by 64-bit hashes. • Data / databases: cuckoo-filter fingerprints; content-addressed indexes. • Embedded: hashed lookup tables for long string IDs in limited flash.
 Watch out: no range scans or ordering, and every hit needs a recheck against the real data.
 Seen in PostgreSQL: 4adc2f72a4c 2008-09-15 Hash indexes store only the hash code: "the gain in index compactness outweighs this when the indexed values are wide". Datatype comparisons run only on exact hash match, and pages are sorted by hash for binary search.
-
-### postgresql-085 — Let the record format supply missing trailing fields
-Lens: memory-layout · Source: PostgreSQL
-Principle: If each record says how many fields it physically contains, a new field with a constant default can be stored once in the schema and synthesized when old records are read, instead of rewriting every record.
-Why it is faster: Adding a column becomes O(1) metadata work instead of an O(table) rewrite with full write amplification. Readers pay one bounds check per decode. Validating the default once, at schema-change time, extends the trick to constrained types.
-Applies elsewhere: Web / backend: document stores that apply defaults on read during lazy migrations. • Data / databases: Avro or Protobuf schema evolution with defaults; instant ADD COLUMN. • Embedded: versioned config records that default new fields when an older version is read.
-Watch out: only constant (non-volatile) defaults qualify. Every decoder, including generated or JIT ones, must know the rule.
-Seen in PostgreSQL: 16828d5c027 2018-03-28 `attmissingval`/`atthasmissing` in pg_attribute; `heap_attisnull` and deforming fill in missing values. f4f5845b318 2018-03-27 adapted JIT deforming to it. • a0b6ef29a51 2026-03-12 Extends fast defaults to domains with non-volatile constraints, evaluated once at ALTER time with soft error handling.
 
 ### postgresql-086 — Shrink static lookup tables: narrower element types, sparse storage
 Lens: memory-layout · Source: PostgreSQL · Also: liquid-dsp, Opus, x264

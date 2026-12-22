@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (87 cards)
+# Before/after examples for duckdb cards (97 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -587,6 +587,36 @@ function parse_big(digits):
 // multiplying by 64-bit words in place of 8-bit ones: 5.6x at 128 bits, 33-35x at 2,048 bits
 ```
 
+## duckdb-025 — Read and carry only the columns that are still needed
+
+### Generic form
+Before:
+```text
+function filter_rows(columns, needed):       // keep rows with columns[0][i] < 1000
+    out = []
+    for c in columns:
+        append(out, [])
+    for i in 0..len(columns[0]):
+        if columns[0][i] < 1000:
+            for c in 0..len(columns):        // carries columns that nobody reads later
+                append(out[c], columns[c][i])
+    return out
+```
+After:
+```text
+function filter_rows(columns, needed):       // needed[c]: read by a later step
+    out = []
+    for c in columns:
+        append(out, [])
+    for i in 0..len(columns[0]):
+        if columns[0][i] < 1000:
+            for c in needed:
+                append(out[c], columns[c][i])
+    return out
+// 4.0-4.4x when 1 of 10 columns is needed later; the same saving returns in joins and sorts
+// the filter column itself is not carried unless it is listed in needed
+```
+
 ## duckdb-026 — Keep per-block min/max summaries and skip blocks that cannot match
 
 ### Generic form
@@ -601,6 +631,73 @@ for block in blocks:                     // min and max stored when the block is
     if block.max < lo or block.min > hi: continue
     for x in block: if lo <= x <= hi: emit(x)
 // needs data sorted or clustered on x; on random data nothing is skipped
+```
+
+## duckdb-027 — Rewrite predicates into forms that block-skipping can use
+
+### Generic form
+Before:
+```text
+function count_year(blocks, y):              // block: {rows, low, high}
+    n = 0
+    for b in blocks:
+        for t in b.rows:
+            if year_of(t) == y:              // no index or block statistics can use this
+                n += 1
+    return n
+```
+After:
+```text
+function count_year(blocks, y):
+    from = start_of_year(y)                  // year_of never decreases, so it maps to one range
+    to = start_of_year(y + 1)
+    n = 0
+    for b in blocks:
+        if b.high >= from and b.low < to:    // else skip the block unread
+            for t in b.rows:
+                if t >= from and t < to:
+                    n += 1
+    return n
+// 170-270x for one year out of 23 in data stored in time order
+// data in random order skips nothing; the cheaper test per row remains
+// compute the range in the time zone that year_of uses
+```
+
+## duckdb-030 — Pick the build side by size, and by what it lets you filter
+
+### Generic form
+Before:
+```text
+function join(left, right, emit):            // equal keys, right side always builds
+    table = {}
+    for r in right:
+        if not has(table, r.key):
+            table[r.key] = []
+        append(table[r.key], r)
+    for l in left:
+        if has(table, l.key):
+            for r in table[l.key]:
+                emit(l, r)
+```
+After:
+```text
+function join(left, right, emit):
+    swap = len(left) < len(right)            // estimates before the run, real counts if known
+    build = right
+    probe = left
+    if swap:
+        build = left
+        probe = right
+    table = make_table(build)                // key -> list of rows; stays in cache if small
+    for p in probe:
+        if has(table, p.key):
+            for b in table[p.key]:
+                if swap:
+                    emit(b, p)
+                else:
+                    emit(p, b)
+// 3.7-3.9x when the table is built on 200 instead of 100,000 rows
+// differs: other order of the results. Outer joins need the mirrored join type
 ```
 
 ## duckdb-031 — Pass runtime join filters sideways into the probe-side scan
@@ -662,6 +759,62 @@ for i in 0..n: offer(heap, key[i], i)
 for (key, id) in sorted(heap): emit(fetch_row(id))
 ```
 
+## duckdb-035 — Propagate value statistics to select cheaper kernels
+
+### Generic form
+Before:
+```text
+function total(values):
+    s = to_int128(0)
+    for v in values:
+        s = add_checked_128(s, v)            // could overflow, for all we know
+    return s
+```
+After:
+```text
+function total(values, statistics):          // {min, max} of the column, exact or too wide
+    m = max(abs(statistics.min), abs(statistics.max))
+    if len(values) == 0 or m <= floor(MAX_INT64 / len(values)):      // proof for the whole sum
+        s = 0                                // 64 bits, no checks: the loop can be vectorised
+        for v in values:
+            s += v
+        return to_int128(s)
+    s = to_int128(0)
+    for v in values:
+        s = add_checked_128(s, v)
+    return s
+// 5.0-5.2x for 100,000 values below 10,000
+// statistics that are too narrow give wrong sums without any error: update them on every write
+```
+
+## duckdb-036 — Prove predicates and subtrees trivial, then delete them
+
+### Generic form
+Before:
+```text
+function count_where_less(column, limit):
+    n = 0
+    for v in column.values:
+        if v < limit:
+            n += 1
+    return n
+```
+After:
+```text
+function count_where_less(column, limit):    // column: {values, min, max}, no nulls
+    if len(column.values) == 0 or column.min >= limit:
+        return 0                             // proved false: the data is not read
+    if column.max < limit:
+        return len(column.values)            // proved true: the filter is gone
+    n = 0
+    for v in column.values:
+        if v < limit:
+            n += 1
+    return n
+// 36-38 us saved per 100,000 values when a proof succeeds, two comparisons lost when not
+// the statistics must include changes that are not committed yet
+```
+
 ## duckdb-037 — Answer aggregates from metadata instead of data
 
 ### Generic form
@@ -678,6 +831,44 @@ for block in blocks:
     if block.min >= lo and block.max <= hi: count += block.rows      // no scan
     else: for x in block: if lo <= x <= hi: count += 1
 // the stored counts, min and max must be exact
+```
+
+## duckdb-038 — Compute shared subexpressions and subplans once
+
+### Generic form
+Before:
+```text
+function run(rows, expressions):             // evaluates each tree completely
+    out = []
+    for r in rows:
+        line = []
+        for e in expressions:
+            append(line, evaluate(e, r, []))
+        append(out, line)
+    return out
+```
+After:
+```text
+function share(e, list, seen):               // returns e with inner nodes replaced by slot numbers
+    if e.op == "column" or e.volatile:
+        return e                             // random() must run once per use
+    args = []
+    for a in e.args:
+        append(args, share(a, list, seen))
+    k = signature(e.op, args)                // equal text for equal trees
+    if not has(seen, k):
+        seen[k] = len(list)
+        append(list, {op: e.op, args: args})
+    return {op: "slot", index: seen[k]}
+function run(rows, expressions):
+    list = []
+    seen = {}
+    roots = []
+    for e in expressions:
+        append(roots, share(e, list, seen))
+    return evaluate_rows(rows, list, roots)  // per row: the list in order, then the roots
+// 2.0x for a string function used twice; planning costs one pass over the expressions
+// parts under a condition may be evaluated now although the condition is false: leave them out
 ```
 
 ## duckdb-039 — Rewrite aggregates algebraically into cheaper or shared primitives
@@ -709,6 +900,39 @@ for f in facts: partial[f.key] += f.value            // collapse before the join
 for (key, value) in partial:
     for d in matches(key): total[d.group] += value
 // no use when f.key is nearly unique
+```
+
+## duckdb-041 — Choose the physical algorithm from estimated sizes, using thresholds
+
+### Generic form
+Before:
+```text
+function count_matches(left, right):
+    table = make_hash_set(right)             // allocates, even for a handful of keys
+    n = 0
+    for k in left:
+        if has(table, k):
+            n += 1
+    return n
+```
+After:
+```text
+function count_matches(left, right):         // keys in right are unique
+    n = 0
+    if len(left) * len(right) <= SMALL:      // from a benchmark of the two loops
+        for k in left:
+            for r in right:
+                if r == k:
+                    n += 1
+        return n
+    table = make_hash_set(right)
+    for k in left:
+        if has(table, k):
+            n += 1
+    return n
+// nested loop, 4 x 4 keys: 19-24x against a general hash map, 5-6x against a flat table
+// 64 x 64 keys: still 3.6-7.7x against the general map, but 0.3-0.6x against the flat table
+// so the limit depends on the implementation: measure again when one of them changes
 ```
 
 ## duckdb-042 — Turn a large literal IN-list into a hash semi-join
@@ -758,6 +982,35 @@ After:
 sort the terms by cost
 filter(rows, k < 10 and name matches '%ab%cd%')
 // no gain when the cheap term keeps almost every row
+```
+
+## duckdb-046 — Exploit existing partitioning and clustering of the data
+
+### Generic form
+Before:
+```text
+function sums(keys, values, emit):           // equal keys are stored next to each other
+    table = {}
+    for i in 0..len(keys):
+        if not has(table, keys[i]):
+            table[keys[i]] = 0
+        table[keys[i]] += values[i]
+    for k in keys_of(table):
+        emit(k, table[k])
+```
+After:
+```text
+function sums(keys, values, emit):
+    i = 0
+    while i < len(keys):
+        k = keys[i]
+        s = 0
+        while i < len(keys) and keys[i] == k:
+            s += values[i]
+            i += 1
+        emit(k, s)                           // complete: nothing is kept in memory
+// 5.4x for 10,000 groups of 10 rows
+// only with a guarantee that a key never returns later, else the group is reported twice
 ```
 
 ## duckdb-047 — Fold constants and cast the constant, not the column
@@ -1329,6 +1582,35 @@ out = empty array with capacity reserved for input.count
 for x in input: out.append(f(x))              // one allocation, no copies
 ```
 
+## duckdb-083 — Allocate on first write; skip side structures nobody uses
+
+### Generic form
+Before:
+```text
+function make_partitions(n):
+    parts = []
+    repeat n times:
+        append(parts, {rows: array(CAPACITY), used: 0})      // full buffer for every partition
+    return parts
+function add(part, row):                     // used < CAPACITY
+    part.rows[part.used] = row
+    part.used += 1
+```
+After:
+```text
+function make_partitions(n):
+    parts = []
+    repeat n times:
+        append(parts, {rows: none, used: 0})
+    return parts
+function add(part, row):
+    if part.rows == none:                    // readers must accept none when used is 0
+        part.rows = array(CAPACITY)
+    part.rows[part.used] = row
+    part.used += 1
+// 18x when 4 of 64 partitions receive rows, 1.0x when all do
+```
+
 ## duckdb-084 — Build outputs at their final size, in their final place
 
 ### Generic form
@@ -1367,6 +1649,41 @@ function store(item):                        // len(item) <= BLOCK
     return ref
 // 4 KB blocks, build and read back: 13-46x for 40-byte items, 7-13x for 300, 2.7-3.8x for 1,500
 // a block can be freed only when its last item is gone: do not mix short and long lifetimes
+```
+
+## duckdb-089 — Make in-memory structures relocatable so they can spill (pointer swizzling)
+
+### Generic form
+Before:
+```text
+function spill(rows):                        // row: a separately allocated string
+    file = []
+    for r in rows:
+        append(file, len(r))                 // written item by item
+        extend(file, r)
+    return file
+function load(file):
+    rows = []
+    p = 0
+    while p < len(file):
+        append(rows, clone(file[p + 1..p + 1 + file[p]]))    // one allocation per row
+        p += 1 + file[p]
+    return rows
+```
+After:
+```text
+function spill(block):                       // {heap, rows}: row = {address, length} into heap
+    base = address_of(block.heap)
+    for r in block.rows:
+        r.address -= base                    // pointer -> offset
+    return {heap: clone(block.heap), rows: block.rows}       // two plain block writes
+function load(block):
+    base = address_of(block.heap)            // the heap may lie anywhere now
+    for r in block.rows:
+        r.address += base
+    return block
+// 31-34x for 2,000 strings of 20 to 80 bytes, written to and read from memory
+// every pointer field must be converted exactly once in each direction
 ```
 
 ## duckdb-093 — Cache per-distinct-value results next to the dictionary, keyed by dictionary identity

@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (100 cards)
+# Before/after examples for dolphin cards (109 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -22,6 +22,39 @@ function register(memory, saved, address, i):
     memory[address] = 0x80000000 | i
 // 10.6-10.9x against a hash map, for 20,000 entries spread over 4 MB
 // real contents must never look like a tag, and other readers must see through it
+```
+
+## dolphin-005 — Fuse a compare with the branch that consumes it
+
+### Generic form
+Before:
+```text
+function translate(program):                 // {op, a, b, target}; "branch" uses the flag of "compare"
+    out = []
+    for x in program:
+        append(out, x)                       // compare stores a flag, branch dispatches and loads it
+    return out
+```
+After:
+```text
+function translate(program, is_target):      // is_target[i]: some jump leads to instruction i
+    out = []
+    place = array(len(program))              // old index -> new index, to patch the targets
+    i = 0
+    while i < len(program):
+        x = program[i]
+        place[i] = len(out)
+        i += 1
+        if x.op == "compare" and i < len(program) and program[i].op == "branch" and not is_target[i]:
+            append(out, {op: "compare_branch", a: x.a, b: x.b, target: program[i].target})
+            i += 1                           // still sets the flag if someone else reads it later
+        else:
+            append(out, x)
+    for x in out:
+        if x.target >= 0:                    // -1: not a jump
+            x.target = place[x.target]
+    return out
+// 1.3x for a loop of 5 instructions in an interpreter
 ```
 
 ## dolphin-006 — Unpack bitfields into one byte per field
@@ -48,6 +81,42 @@ function whole(r):                   // only the rare whole-register access pack
     return w
 // 1.3-1.7x for a field write followed by a test
 // loses when the whole word is read after every write: 10-17x slower
+```
+
+## dolphin-007 — Lower to a compact IR, then drop dead values
+
+### Generic form
+Before:
+```text
+function translate(block):                   // {op, out, in1, in2}, straight line; -1 = no register
+    code = []
+    for x in block:
+        append(code, x)
+    return code
+```
+After:
+```text
+function translate(block):
+    live = array(REGISTERS, true)            // everything may be read after the block
+    keep = array(len(block), true)
+    for i in reverse(0..len(block)):
+        x = block[i]
+        if x.out >= 0 and not live[x.out] and not has_side_effect(x):
+            keep[i] = false                  // overwritten before anyone reads it
+        else:
+            if x.out >= 0:
+                live[x.out] = false
+            if x.in1 >= 0:
+                live[x.in1] = true
+            if x.in2 >= 0:
+                live[x.in2] = true
+    code = []
+    for i in 0..len(block):
+        if keep[i]:
+            append(code, block[i])
+    return code
+// 3.7-3.9x where 8 of 11 instructions computed values that nobody read
+// instructions that can fault count as side effects, or the state at the fault is wrong
 ```
 
 ## dolphin-014 — Run the work on the calling thread instead of handing it off
@@ -442,6 +511,38 @@ function remove(slots, i, count):            // move the last one into the gap
 // 0.22-0.94x with all used: a loop of known length vectorises, this one does not
 ```
 
+## dolphin-046 — Skip output you won't show, but still parse the stream
+
+### Generic form
+Before:
+```text
+function run(stream, regs, show):
+    i = 0
+    while i < len(stream):
+        c = stream[i]                        // {op, reg, value} or {op, payload}
+        if c.op == "set":
+            regs[c.reg] = c.value
+        else:
+            pixels = draw(decode(c.payload), regs)
+            if show:
+                present(pixels)
+        i += 1
+```
+After:
+```text
+function run(stream, regs, show):
+    i = 0
+    while i < len(stream):
+        c = stream[i]
+        if c.op == "set":
+            regs[c.reg] = c.value            // state must stay correct for the next shown frame
+        else if show:
+            present(draw(decode(c.payload), regs))
+        i += 1                               // hidden frame: step over the payload by its length
+// 8x (16-byte payloads) to 21x (256 bytes) for a hidden frame; shown frames cost the same
+// commands whose results the program can read back must still run
+```
+
 ## dolphin-047 — Test the common case first and let rare cases fall through
 
 ### Generic form
@@ -591,6 +692,34 @@ function evict(line):
     line.dirty = false
 // 1.4x for lines of 64 bytes, 10% of them written, 1.0x when all are written; more when a store is slow
 // every way to change the data must set dirty, or the change is lost
+```
+
+## dolphin-075 — Move per-execution decisions from the dispatcher to compile time
+
+### Generic form
+Before:
+```text
+function run(cpu, blocks, flags):
+    while cpu.cycles > 0:
+        b = blocks[cpu.pc]
+        cost = b.cost
+        if (flags[cpu.pc] & IDLE) != 0:      // looked up at each dispatch, though it never changes
+            cost = IDLE_COST
+        execute(cpu, b)
+        cpu.cycles -= cost
+```
+After:
+```text
+function compile(b, flags, pc):              // once per block; again if its flags change
+    if (flags[pc] & IDLE) != 0:
+        b.cost = IDLE_COST
+    return b
+function run(cpu, blocks):
+    while cpu.cycles > 0:
+        b = blocks[cpu.pc]
+        execute(cpu, b)
+        cpu.cycles -= b.cost
+// 1.03-1.04x with blocks of 3 instructions: one predictable load and branch less
 ```
 
 ## dolphin-077 — Materialize derived state only for consumers that read it
@@ -808,19 +937,29 @@ function converted(tex):
 ### Generic form
 Before:
 ```text
-function support_tree(options):
-    return parse(SUPPORT_SOURCE, options)     // every call
+cache = {}
+function get_program(state):
+    k = make_key([state.stages, state.alpha_mode, state.fog_mode, state.scale])
+    if not has(cache, k):
+        cache[k] = compile(state)
+    return cache[k]
 ```
 After:
 ```text
-function support_tree(options):
-    key = {minify: options.minify, target: options.target}
-    lock(mutex)
-    if key not in cache:
-        cache[key] = parse(SUPPORT_SOURCE, key)
-    tree = cache[key]
-    unlock(mutex)
-    return tree                               // treat as read-only
+cache = {}
+function get_program(state):
+    alpha = 0
+    fog = 0
+    if state.stages > 1:
+        alpha = state.alpha_mode             // the compiler reads this field only here
+    if state.stages > 2:
+        fog = state.fog_mode
+    k = make_key([state.stages, alpha, fog])         // scale is a run-time constant of the program
+    if not has(cache, k):
+        cache[k] = compile(state)
+    return cache[k]
+// 29-32x over 1,000 draws in which an unused field took 50 values, with a 0.8 us compile
+// a field that compile reads but the key lacks gives wrong programs: derive both from one description
 ```
 
 ## dolphin-116 — Put a bitset in front of an ordered-map range query
@@ -866,6 +1005,55 @@ function f(entries, a, b):             // a, b: unsigned 32-bit
     return m.get(a << 32 | b)
 // 2-3.7x at 16 entries, 13x at 1000, 20x+ at 1M
 // gives up ordered iteration and range queries on the first field
+```
+
+## dolphin-126 — Diff settings and invalidate only what each change affects
+
+### Generic form
+Before:
+```text
+function on_settings_changed(app, wanted):
+    app.settings = clone(wanted)
+    app.textures = {}                        // everything is rebuilt, whatever the change was
+    app.copies = {}
+```
+After:
+```text
+function on_settings_changed(app, wanted):
+    old = app.settings
+    if wanted.color_depth != old.color_depth or wanted.hi_res != old.hi_res:
+        app.textures = {}
+    if wanted.copy_scale != old.copy_scale:
+        app.copies = {}
+    app.settings = clone(wanted)
+// saves the whole rebuild (8 us per 64 KB texture) when an unrelated setting changes
+// each cache needs the full list of settings it depends on; a missing one leaves stale entries
+```
+
+## dolphin-127 — Reuse a cached resource that is a superset of the request
+
+### Generic form
+Before:
+```text
+function get(cache, key, levels):
+    if has(cache, key):
+        e = cache[key]
+        if len(e.levels) == levels:
+            return {entry: e, use: levels}
+    cache[key] = build(key, levels)
+    return {entry: cache[key], use: levels}
+```
+After:
+```text
+function get(cache, key, levels):
+    if has(cache, key):
+        e = cache[key]
+        if len(e.levels) >= levels:          // a longer chain serves a shorter request
+            return {entry: e, use: levels}   // the user clamps to the levels it asked for
+    cache[key] = build(key, levels)
+    return {entry: cache[key], use: levels}
+// requests alternating between 3 and 5 levels: 16 us per pair before, 2 ns after
+// only for attributes that can be restricted at use time
 ```
 
 ## dolphin-140 — Move containers through queues instead of copying them
@@ -1437,6 +1625,45 @@ while i + size(block) <= n:
 copy(dst + i, block, n - i)      # tail
 ```
 
+## dolphin-208 — Follow unconditional branches to build longer traces
+
+### Generic form
+Before:
+```text
+function translate(code, pc):                // a block ends at every jump
+    out = []
+    while true:
+        x = code[pc]
+        pc += 1
+        if x.op == "jump":
+            append(out, {op: "exit", to: x.to})      // back to the dispatcher
+            return out
+        append(out, x)
+        if x.op == "exit":
+            return out
+```
+After:
+```text
+function translate(code, pc):
+    out = []
+    followed = 0
+    while true:
+        x = code[pc]
+        pc += 1
+        if x.op == "jump":
+            followed += 1
+            if followed > MAX_FOLLOW:        // bounds the code growth, and ends loops
+                append(out, {op: "exit", to: x.to})
+                return out
+            pc = x.to                        // the target is known: go on there
+        else:
+            append(out, x)
+            if x.op == "exit":
+                return out
+// 1.4-1.5x for blocks of 3 instructions joined by jumps
+// the block now covers several address ranges: writes to any of them must invalidate it
+```
+
 ## dolphin-210 — Answer "which interval contains x" with an ordered map
 
 ### Generic form
@@ -1676,6 +1903,30 @@ After:
 ```text
 draw<Op>(dst, src, n, op: Op):               // the callable's own type is the parameter
     for i in 0..n: dst[i] = op(src[i])       // direct and inlinable
+```
+
+## dolphin-253 — Read settings once when they change, not on every hot-path call
+
+### Generic form
+Before:
+```text
+function tick(settings, cycles):
+    return cycles * parse_number(settings["core.speed"])       // lock, map lookup, parse
+function set(settings, key, text):
+    settings[key] = text
+```
+After:
+```text
+speed = 1                                    // set by calling refresh(settings) once at startup
+function tick(settings, cycles):
+    return cycles * speed
+function set(settings, key, text):
+    settings[key] = text
+    refresh(settings)                        // the change callback updates the plain variable
+function refresh(settings):
+    speed = parse_number(settings["core.speed"])
+// 40x per call against a locked map lookup plus parse (21 ns to 0.5 ns)
+// every way of changing the setting must run the callback
 ```
 
 ## dolphin-255 — Use liveness to skip computing results nobody reads
@@ -2151,6 +2402,28 @@ function add(owner, rec): tree.get_or_insert(owner, []).append(rec)
 function drop_owner(owner): tree.remove(owner)
 // 2.5-2.9x with 4 records per owner, 6.2x with 20, 1.0-1.1x with one
 // finding one record inside an owner is a scan of its list
+```
+
+## dolphin-312 — Pass the cheap handle, build the expensive object only on the slow path
+
+### Generic form
+Before:
+```text
+function load(regs, slot, bound):
+    d = describe(regs[slot])                 // decodes sizes, formats and mip levels
+    if bound[slot] != none:
+        return bound[slot]
+    bound[slot] = lookup(d)
+    return bound[slot]
+```
+After:
+```text
+function load(regs, slot, bound):
+    if bound[slot] != none:
+        return bound[slot]
+    bound[slot] = lookup(describe(regs[slot]))
+    return bound[slot]
+// 4-5x per call when the slot is already bound; same cost when it is not
 ```
 
 ## dolphin-315 — Process whole blocks straight from the input buffer

@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (39 cards)
+# Before/after examples for envoy cards (46 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -254,6 +254,33 @@ function largest(s, k):
 // every update pays; with 100 accounts and a query per 4000 updates it lost (0.6x)
 ```
 
+## envoy-028 — Avoid redundant validation and transformation
+
+### Generic form
+Before:
+```text
+function canonical(s):
+    out = array(len(s))                      // always allocates
+    for i in 0..len(s):
+        out[i] = to_lower(s[i])
+    return out
+```
+After:
+```text
+function canonical(s):
+    found = 0
+    for i in 0..len(s):                      // no early exit, so the scan can use vector instructions
+        found = found | is_upper(s[i])       // is_upper returns 0 or 1
+    if found == 0:
+        return s                             // the caller gets its own string back
+    out = array(len(s))
+    for i in 0..len(s):
+        out[i] = to_lower(s[i])
+    return out
+// 2.6x or more for canonical input of 22 to 400 bytes; 0.95x when a letter has to change
+// a scan that stops at the first capital ran at 0.2x for 400 canonical bytes
+```
+
 ## envoy-029 — Draw randomness or hashes only when the outcome depends on them
 
 ### Generic form
@@ -383,6 +410,142 @@ create(size):
   header.count = 1
   return base + 64                    // still 64-byte aligned
 header_of(data): return data - 64
+```
+
+## envoy-046 — Dictionary-encode repetitive hierarchical names as variable-length token IDs
+
+### Generic form
+Before:
+```text
+function make_name(parts):                   // "cluster.upstream.http.retry" per metric
+    return join(parts, ".")
+function same_name(a, b):
+    return a == b
+function name_text(name):
+    return name
+```
+After:
+```text
+ids = {}                                     // token -> id, shared by all names
+tokens = []                                  // id -> token
+function make_name(parts):                   // parts must not contain the separator
+    out = []
+    for t in parts:
+        if not has(ids, t):
+            ids[t] = len(tokens)
+            append(tokens, t)
+        v = ids[t]
+        while v >= 128:
+            append(out, 128 | (v & 127))     // variable length: one byte for the first 128 tokens
+            v = v >> 7
+        append(out, v)
+    return out
+function same_name(a, b):
+    return same(a, b)
+// 9.5x fewer bytes for 5,000 names of 5 tokens out of 200; hashing a name 1.7-2x faster
+// plain equality ran at 0.24x: strings of different length are told apart without reading them
+// turning a name back into text needs the table, often under a lock
+```
+
+## envoy-050 — Memoize into a sparse tagged map instead of a reserved field per possible value
+
+### Generic form
+Before:
+```text
+function make_info(cert):
+    return {cert: cert, cached: array(KINDS)}        // one reserved field per value; 0 = not computed
+function get(info, kind):
+    if info.cached[kind] == 0:
+        info.cached[kind] = compute(info.cert, kind)
+    return info.cached[kind]
+```
+After:
+```text
+function make_info(cert):
+    return {cert: cert, cached: []}
+function get(info, kind):
+    for e in info.cached:                    // holds what was asked for, usually 0 to 3 entries
+        if e.kind == kind:
+            return e.value
+    v = compute(info.cert, kind)
+    append(info.cached, {kind: kind, value: v})
+    return v
+// saves 650 of 690 bytes per object with 28 string fields; slower to use:
+// 0.87x for create, one value and drop; 0.45x per read with 3 entries
+```
+
+## envoy-053 — Hand buffer segments between owners instead of copying bytes
+
+### Generic form
+Before:
+```text
+function move_all(target, source):           // buffers: one contiguous byte array each
+    extend(target.bytes, source.bytes)
+    truncate(source.bytes, 0)
+```
+After:
+```text
+function move_all(target, source):           // buffers: lists of slices
+    for s in source.slices:
+        n = len(target.slices)
+        if n > 0 and len(s) < SMALL and len(target.slices[n - 1]) < SMALL:
+            extend(target.slices[n - 1], s)  // copying a few bytes beats a long chain
+        else:
+            append(target.slices, s)         // the slice changes its owner, no byte moves
+    truncate(source.slices, 0)
+// 8 slices through 3 stages, without joining: 73-105x at 16 KB each, 1.4-1.7x at 64 bytes
+// find SMALL with a benchmark of your own; readers must accept several slices
+```
+
+## envoy-060 — Mutate the destination in place instead of building a temporary and merging
+
+### Generic form
+Before:
+```text
+function add_address(headers, address):
+    t = clone(headers.forwarded)             // copy, modify, copy back
+    if len(t) > 0:
+        extend(t, SEPARATOR)
+    extend(t, address)
+    truncate(headers.forwarded, 0)
+    extend(headers.forwarded, t)
+```
+After:
+```text
+function add_address(headers, address):
+    if len(headers.forwarded) > 0:
+        extend(headers.forwarded, SEPARATOR)
+    extend(headers.forwarded, address)
+// 10x for four appended addresses
+// a step that can fail must be checked before the first change
+```
+
+## envoy-062 — Read through views: linearize in place and parse a view instead of copying out
+
+### Generic form
+Before:
+```text
+function peek_header(slices):                // the header has HEADER bytes
+    all = []
+    for s in slices:
+        extend(all, s)                       // copies the whole payload
+    if len(all) < HEADER:
+        return none
+    return parse(all[0..HEADER])
+```
+After:
+```text
+function peek_header(slices):
+    if len(slices) > 0 and len(slices[0]) >= HEADER:
+        return parse(slices[0][0..HEADER])   // a view, nothing copied
+    head = []
+    for s in slices:
+        extend(head, s[0..min(len(s), HEADER - len(head))])
+        if len(head) == HEADER:
+            return parse(head)
+    return none
+// 246-266x for 24 bytes in front of 32 KB; grows with the payload
+// the view dies with the buffer
 ```
 
 ## envoy-072 — Recycle instead of reallocating: scratch buffers, free lists and bounded pools
@@ -792,6 +955,31 @@ loop:
 // same decisions as the bucket in 100,000 requests at random times
 // all admitted: 1.0x on 1 thread, 4.5x on 4, 3x on 12; nearly all refused (a read only): 6x, 390x, 570x
 // relaxed is enough: the limiter guards no other data
+```
+
+## envoy-123 — Eliminate superlinear work from config ingestion
+
+### Generic form
+Before:
+```text
+function remove_all(list, unwanted):
+    i = 0
+    while i < len(list):
+        if unwanted(list[i]):
+            remove_at(list, i)               // moves everything behind it, for each match
+        else:
+            i += 1
+```
+After:
+```text
+function remove_all(list, unwanted):
+    kept = 0
+    for i in 0..len(list):
+        if not unwanted(list[i]):
+            list[kept] = list[i]             // each entry moves at most once
+            kept += 1
+    truncate(list, kept)
+// 49-56x for 10,000 entries of which 20% go, 2.4-2.6x for 100
 ```
 
 ## envoy-136 — Don't make per-operation system queries whose answer nobody uses

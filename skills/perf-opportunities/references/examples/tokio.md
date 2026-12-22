@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (20 cards)
+# Before/after examples for tokio cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -411,6 +411,48 @@ function count():                            // exact only while nobody writes
 // a table owned by one thread, no lock at all: 13-14x and 20-22x, where each key has a natural owner
 ```
 
+## tokio-084 — Epoch counter instead of pre-registration for "notify all"
+
+### Generic form
+Before:
+```text
+function make_wait(bell):                    // must see a ring that comes before the first poll
+    w = {done: false}
+    lock(bell)
+    append(bell.waiting, w)
+    unlock(bell)
+    return w
+function poll(bell, w):
+    return w.done
+function ring_all(bell):
+    lock(bell)
+    for w in bell.waiting:
+        w.done = true
+    bell.waiting = []
+    unlock(bell)
+```
+After:
+```text
+function make_wait(bell):
+    return {epoch: atomic_load(bell.epoch), listed: false, done: false}
+function poll(bell, w):
+    lock(bell)
+    if bell.epoch.v != w.epoch:              // a ring since make_wait
+        w.done = true
+    else if not w.listed:
+        w.listed = true
+        append(bell.waiting, w)              // for the wake-up only
+    unlock(bell)
+    return w.done
+function ring_all(bell):
+    lock(bell)
+    bell.epoch.v += 1
+    bell.waiting = []                        // wake each of them
+    unlock(bell)
+// 7.3-7.6x when 1 of 10 waits is really polled
+// a wait dropped while listed must leave the list; the counter may wrap: make it wide
+```
+
 ## tokio-085 — Block-linked MPSC queue: claim slots with one fetch_add, recycle blocks
 
 ### Generic form
@@ -451,4 +493,109 @@ if v != seen:
     show(s)
 // consumer looks after every 64 updates: 32x on 1 thread, 2.5-3x on 4, 3.7-4x on 12
 // intermediate values are lost: not for events or differences; memory stays constant
+```
+
+## tokio-104 — Register a timer only when someone actually waits on it
+
+### Generic form
+Before:
+```text
+function make_timeout(clock, duration):
+    t = {deadline: clock.now + duration, registered: true}
+    timer_insert(t)                          // lock and insert, although most operations finish first
+    return t
+function poll(clock, t):
+    return clock.now >= t.deadline
+function drop(t):
+    timer_remove(t)
+```
+After:
+```text
+function make_timeout(clock, duration):      // the deadline counts from here, not from the first poll
+    return {deadline: clock.now + duration, registered: false}
+function poll(clock, t):
+    if clock.now >= t.deadline:
+        return true
+    if not t.registered:                     // only now somebody really waits
+        t.registered = true
+        timer_insert(t)
+    return false
+function drop(t):
+    if t.registered:
+        timer_remove(t)
+// 26-28x when 1 of 50 operations has to wait
+```
+
+## tokio-106 — Reset an existing timer instead of dropping it and creating a new one
+
+### Generic form
+Before:
+```text
+function next_tick(state, now, period):
+    cancel_timer(state.timer)                // leave the wheel, free
+    state.timer = make_timer(now + period)   // allocate, initialise, enter the wheel
+```
+After:
+```text
+function next_tick(state, now, period):
+    if state.timer == none:                  // first use
+        state.timer = make_timer(now + period)
+        return
+    move_deadline(state.timer, now + period) // later: store it, the wheel moves the entry when it fires
+// 61x for the bookkeeping of 1,000 timeouts; an earlier deadline still has to move in the wheel
+// the timer may be firing at this moment: change it under the lock or with an atomic state
+```
+
+## tokio-110 — Quantize time to integer ticks at the API edge
+
+### Generic form
+Before:
+```text
+function add_timer(timers, deadline, t):     // nanoseconds, in a heap
+    heap_push(timers, deadline, t)
+function expire(timers, now, fire):
+    while heap_min(timers) <= now:           // a wake-up of its own for nearly every timer
+        fire(heap_pop(timers))
+```
+After:
+```text
+function to_tick(ns):
+    return ceil(ns / 1000000)                // round up: never too early
+function add_timer(wheel, deadline, t):      // {tick: 0, slots: SLOTS empty lists}
+    k = max(to_tick(deadline), wheel.tick + 1)       // less than SLOTS ticks ahead
+    append(wheel.slots[k % SLOTS], t)
+function expire(wheel, now, fire):
+    while wheel.tick < floor(now / 1000000):
+        wheel.tick += 1
+        s = wheel.slots[wheel.tick % SLOTS]
+        wheel.slots[wheel.tick % SLOTS] = []
+        for t in s:
+            fire(t)
+// 3.4-3.7x for 2,000 timers within 100 ms, and at most 100 wake-ups instead of nearly 2,000
+// differs: up to 1 ms late, and no order within one tick
+```
+
+## tokio-112 — When firing everything, walk occupied slots directly instead of simulating time
+
+### Generic form
+Before:
+```text
+function shut_down(wheel, fire):             // slots of level k cover 64^k ticks each
+    while wheel.count > 0:
+        for t in advance_one_tick(wheel):    // millions of empty ticks up to a far timer
+            wheel.count -= 1
+            fire(t)
+```
+After:
+```text
+function shut_down(wheel, fire):             // occupied[k]: bit s set if slot s of level k has entries
+    for k in 0..len(wheel.occupied):
+        for s in bits_of(wheel.occupied[k]):
+            for t in wheel.slots[k][s]:
+                fire(t)
+            wheel.slots[k][s] = []
+        wheel.occupied[k] = 0
+    wheel.count = 0
+// 3 timers, the last 245,760 ticks away: 10 ns instead of 307-334 us; grows with the distance
+// differs: not in time order, and entries fire before their time: report it as cancelled
 ```

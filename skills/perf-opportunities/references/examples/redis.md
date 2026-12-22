@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (93 cards)
+# Before/after examples for redis cards (101 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -809,6 +809,32 @@ for i in 0..n:
             emit(i)
 ```
 
+## redis-039 — Skip work that nobody observes and updates that change nothing
+
+### Generic form
+Before:
+```text
+function assign(index, item, score):
+    old = item.score
+    if old != none:
+        index_remove(index, old, item)
+    item.score = score
+    index_insert(index, score, item)
+```
+After:
+```text
+function assign(index, item, score):
+    old = item.score
+    if old == score:
+        return                               // the index already says so
+    if old != none:
+        index_remove(index, old, item)
+    item.score = score
+    index_insert(index, score, item)
+// 3-5x per no-op update of a 5,000-entry ordered set (even with a lookup to detect it)
+// check first who listens to updates: logs, replicas and notifications may count on the event
+```
+
 ## redis-040 — Operate on the native encoding; never decode just to re-encode or compare
 
 ### Generic form
@@ -1016,6 +1042,49 @@ function swap_databases(a, b):
 // whoever caches a pointer into the table (iterators, watchers, blocked clients) must be told
 ```
 
+## redis-053 — Propagate the cheapest equivalent form; patch rather than rebuild
+
+### Generic form
+Before:
+```text
+function rewrite_expire(argv, now):          // argv: name, key, seconds; arguments are shared objects
+    out = [make_string("PEXPIREAT"), make_string(argv[1]), make_string(absolute(argv[2], now))]
+    return out                               // the key is copied as well
+```
+After:
+```text
+PEXPIREAT = "PEXPIREAT"                      // one shared object
+function rewrite_expire(argv, now):
+    argv[2] = make_string(absolute(argv[2], now))
+    argv[0] = PEXPIREAT                      // the key stays where it is
+    return argv
+// 2.2x for a 3-argument command even with a copied vector of references
+// differs: patches the vector in place, so copy it first if the original is still needed
+```
+
+## redis-054 — Move rare-case checks onto the failure path
+
+### Generic form
+Before:
+```text
+function dispatch(name, table):
+    if name == "post" or name == "host:":    // attack check in front of every command
+        return "close"
+    if name not in table:
+        return "unknown"
+    return table[name]
+```
+After:
+```text
+function dispatch(name, table):
+    if name in table:                        // neither word is ever a command
+        return table[name]
+    if name == "post" or name == "host:":
+        return "close"
+    return "unknown"
+// 1.8x with a 1.4 ns lookup, only 1.03x with an ordinary hash map lookup of 12 ns
+```
+
 ## redis-055 — Reject on length before parsing
 
 ### Generic form
@@ -1193,6 +1262,37 @@ function get_text(o):
 // loses when values are mostly read back as text: 0.35x; texts such as 007 or +5 must stay text
 ```
 
+## redis-065 — Use variable-length length/type prefixes and spend spare tag bits on tiny values
+
+### Generic form
+Before:
+```text
+function put(out, item):
+    extend(out, fixed_bytes(len(item), 8))           // 8-byte length in front of each item
+    extend(out, item)
+function next_item(bytes, p):
+    n = read_fixed(bytes, p, 8)
+    return {first: p + 8, last: p + 8 + n}
+```
+After:
+```text
+function put(out, item):                     // len(item) < 16384
+    n = len(item)
+    if n < 64:
+        append(out, n)                       // 00xxxxxx: most lengths take one byte
+    else:
+        append(out, 64 | (n >> 8))           // 01xxxxxx plus one more byte
+        append(out, n & 255)
+    extend(out, item)
+function next_item(bytes, p):
+    if bytes[p] < 64:
+        return {first: p + 1, last: p + 1 + bytes[p]}
+    n = ((bytes[p] & 63) << 8) | bytes[p + 1]
+    return {first: p + 2, last: p + 2 + n}
+// 36% smaller for items of 0 to 19 bytes with a few longer ones; a walk over them costs the same
+// two free tag values (10, 11) can mark longer lengths or small integers without any payload
+```
+
 ## redis-067 — Share one immutable instance of hot small values (flyweight), but only values known to be hot
 
 ### Generic form
@@ -1359,6 +1459,34 @@ After:
 assign(out_lo, prefix, 0, max)      // reuses out_lo's storage
 assign(out_hi, out_lo)
 if more: append(out_lo, extra_lo); append(out_hi, extra_hi)
+```
+
+## redis-089 — Borrow, don't materialize: zero-allocation iterators and stack wrappers over existing bytes
+
+### Generic form
+Before:
+```text
+function find(list, target):                 // packed bytes: length, then the element
+    p = 0
+    while p < len(list):
+        e = clone(list[p + 1..p + 1 + list[p]])      // a string object per element
+        if same(e, target):
+            return p
+        p += 1 + list[p]
+    return -1
+```
+After:
+```text
+function find(list, target):
+    p = 0
+    while p < len(list):
+        n = list[p]
+        if n == len(target) and same(list[p + 1..p + 1 + n], target):       // compare in place
+            return p
+        p += 1 + n
+    return -1
+// 19-21x for a scan over 200 elements
+// any change to the list invalidates borrowed elements
 ```
 
 ## redis-090 — Update in place when the value is uniquely owned or keeps its encoded size
@@ -2073,6 +2201,63 @@ function read_total():
 // with two writers per slot counts are lost; the total is a moment's approximation
 ```
 
+## redis-145 — Hand work between threads in batches and wake the peer only when it is idle
+
+### Generic form
+Before:
+```text
+function hand_over(peer, own, item):
+    lock(peer)
+    append(peer.queue, item)
+    unlock(peer)
+    wake(peer)                               // a system call per item
+```
+After:
+```text
+function hand_over(peer, own, item):         // own.batch = [] at the start
+    append(own.batch, item)
+    if len(own.batch) >= 16:
+        flush(peer, own)
+function flush(peer, own):                   // also at the end of every loop round
+    if len(own.batch) == 0:
+        return
+    lock(peer)
+    extend(peer.queue, own.batch)
+    sleeping = peer.sleeping                 // the peer sets it under the lock, before it waits
+    peer.sleeping = false
+    unlock(peer)
+    truncate(own.batch, 0)
+    if sleeping:
+        wake(peer)
+// 8.8-8.9x for 20,000 items in batches of 16, a wake-up per batch
+// the peer must look at the queue again after setting the flag, or a wake-up gets lost
+```
+
+## redis-148 — Aggregate at the fan-in point instead of updating shared state from workers
+
+### Generic form
+Before:
+```text
+function run_worker(work, total):            // on several threads
+    for x in work:
+        process(x)
+        atomic_add(total, x.size)            // all threads fight for one cache line
+```
+After:
+```text
+function run_worker(work):
+    sum = 0
+    for x in work:
+        process(x)
+        sum += x.size
+    return sum                               // handed over with the result of the worker
+function join_workers(sums, total):          // on one thread, after all have finished
+    for s in sums:
+        total.value += s
+// 5.9-7.1x with 8 threads, 1.4x with one, when processing itself is nearly free
+// the total is out of date until the join
+```
+
 ## redis-153 — Buffer in user space so you make one syscall per block, not per field
 
 ### Generic form
@@ -2223,6 +2408,26 @@ After:
 save: for x in numbers: write the 8 bytes of x in little-endian order
 load: x[i] = the 8 bytes at i * 8
 // swap bytes only on big-endian hosts
+```
+
+## redis-186 — Pack many items into each logged or replicated command
+
+### Generic form
+Before:
+```text
+function log_list(log, key, items):
+    for x in items:
+        append(log, ["RPUSH", key, x])       // name and key repeated for each item
+```
+After:
+```text
+function log_list(log, key, items):
+    for i in 0..len(items) step BATCH:
+        c = ["RPUSH", key]
+        extend(c, items[i..min(i + BATCH, len(items))])
+        append(log, c)
+// 4.2-4.5x to write and replay 2,000 short items with BATCH = 64, and 17.7 KB instead of 64.9 KB
+// keep BATCH bounded: a huge command blocks the replica that runs it
 ```
 
 ## redis-187 — Save data in the order that makes loading cheapest, with sizes up front

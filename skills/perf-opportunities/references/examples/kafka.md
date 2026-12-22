@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (39 cards)
+# Before/after examples for kafka cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -429,6 +429,29 @@ function forward(message, new_offset, out):
 // passing through skips the checks that decoding made: verify a checksum if the sender is not trusted
 ```
 
+## kafka-027 — Skip no-op writes, empty items and repeated transitions; scope follow-up work to what changed
+
+### Generic form
+Before:
+```text
+function checkpoint(store, offsets):
+    for p in 0..len(offsets):
+        store[p] = serialize(p, offsets[p])
+```
+After:
+```text
+last = []                                    // value written last per partition
+function checkpoint(store, offsets):
+    while len(last) < len(offsets):
+        append(last, none)
+    for p in 0..len(offsets):
+        if offsets[p] != last[p]:
+            store[p] = serialize(p, offsets[p])
+            last[p] = offsets[p]
+// 40x when 10 of 1,000 entries moved
+// needs a single writer: another process changing the store makes "last" wrong
+```
+
 ## kafka-042 — Lease blocks of identifiers from a central allocator
 
 ### Generic form
@@ -497,6 +520,27 @@ read(in):
         v = v | ((b & 127) << shift)     // v and the shift are 64-bit
         if b < 128: return v
         shift = shift + 7        // fail if it exceeds 63
+```
+
+## kafka-047 — Store positions relative to a base, so inner data never changes and only a fixed header field is patched
+
+### Generic form
+Before:
+```text
+function assign_offsets(batch, base):
+    for i in 0..len(batch.records):
+        batch.records[i].offset = base + i   // touches, and may have to recompress, every record
+function offset_of(batch, i):
+    return batch.records[i].offset
+```
+After:
+```text
+function assign_offsets(batch, base):        // records[i].delta = i, written once by the producer
+    batch.base = base
+function offset_of(batch, i):
+    return batch.base + batch.records[i].delta
+// 56x or more for 500 plain records, far more when the block is compressed
+// reading ran at 0.7x (one addition per record)
 ```
 
 ## kafka-055 — Return views of collections instead of materializing unions, translations, sublists or defensive copies
@@ -890,6 +934,37 @@ function revert():
         else: table.set(key, old)
 // 20x for 10 changes in 20,000 entries, 0.4-0.5x when as many entries change as there are
 // readers of the old state need more: a version number in each old value
+```
+
+## kafka-128 — Route sub-requests only to the shard that owns each key
+
+### Generic form
+Before:
+```text
+function describe(shards, ids):
+    found = []
+    for s in shards:
+        for id in ids:                       // each shard looks for keys it cannot have
+            if has(s, id):
+                append(found, s[id])
+    return found
+```
+After:
+```text
+function describe(shards, ids):
+    parts = []
+    repeat len(shards) times:
+        append(parts, [])
+    for id in ids:
+        append(parts[id % len(shards)], id)  // the same rule that placed the key
+    found = []
+    for i in 0..len(shards):
+        for id in parts[i]:                  // skip the request when the part is empty
+            if has(shards[i], id):
+                append(found, shards[i][id])
+    return found
+// 5.6-5.9x for 64 keys and 16 shards
+// ownership can move meanwhile: "not mine" must lead to a retry
 ```
 
 ## kafka-132 — Navigate stored data by fixed-size headers and load bodies only when needed

@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (98 cards)
+# Before/after examples for sqlite cards (113 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -373,6 +373,121 @@ function f(b, e):
 // exponent bits costs as much as the products saved; it pays earlier with big numbers or matrices
 ```
 
+## sqlite-019 — Use order that already exists instead of sorting
+
+### Generic form
+Before:
+```text
+function first_rows(table, index, limit):    // order by amount, id
+    list = []
+    for id in 0..len(table):
+        append(list, {amount: table[id].amount, id: id})
+    sort_by_amount_and_id(list)              // reads and sorts everything
+    out = []
+    for e in list[0..min(limit, len(list))]:
+        append(out, table[e.id])
+    return out
+```
+After:
+```text
+function first_rows(table, index, limit):    // index: {amount, id}, kept in this order
+    out = []
+    for e in index:
+        if len(out) >= limit:
+            return out                       // the rest is never read
+        append(out, table[e.id])
+    return out
+// reading everything: 43x for 100,000 rows in memory; with limit 10 a few ns instead of 2 ms
+// from disk, a table read in index order needs one random access per row: sort then, unless limit is small
+```
+
+## sqlite-020 — Answer from the narrowest structure that has the data
+
+### Generic form
+Before:
+```text
+function sum_amount(index, table, from, to):         // index: {key, id}, sorted by key
+    s = 0
+    i = lower_bound(index, from)
+    while i < len(index) and index[i].key < to:
+        s += table[index[i].id].amount       // a random access per row
+        i += 1
+    return s
+```
+After:
+```text
+function sum_amount(index, table, from, to):         // index: {key, id, amount}
+    s = 0
+    i = lower_bound(index, from)
+    while i < len(index) and index[i].key < to:
+        s += index[i].amount                 // the table is not needed
+        i += 1
+    return s
+// 5.1-6.2x for 5,000 of 100,000 rows of 128 bytes in memory, more from disk
+// each added column makes the index larger and has to be updated with the table
+```
+
+## sqlite-021 — Push filters and limits toward the data source
+
+### Generic form
+Before:
+```text
+function run(orders, customers):             // where region = 7 and amount < 1000
+    by_id = {}
+    for c in customers:
+        by_id[c.id] = c
+    joined = []
+    for o in orders:
+        if has(by_id, o.customer):
+            append(joined, {region: by_id[o.customer].region, amount: o.amount})
+    out = []
+    for j in joined:
+        if j.region == 7 and j.amount < 1000:
+            append(out, j)
+    return out
+```
+After:
+```text
+function run(orders, customers):
+    by_id = {}
+    for c in customers:
+        if c.region == 7:                    // smaller hash table
+            by_id[c.id] = c
+    out = []
+    for o in orders:
+        if o.amount < 1000 and has(by_id, o.customer):       // no probe for rows that are lost anyway
+            append(out, {region: 7, amount: o.amount})
+    return out
+// 8.3-8.5x for 100,000 x 1,000 rows, filters that keep 10% and 2%
+// inner joins only: a filter on the optional side of an outer join gives another result
+```
+
+## sqlite-023 — Stream intermediate results instead of materializing them
+
+### Generic form
+Before:
+```text
+function run(rows, limit):                   // select .. from (subquery) limit ..
+    inner = []
+    for r in rows:
+        if r.amount < 5000:
+            append(inner, {key: r.key, value: r.amount * 3})
+    return inner[0..min(limit, len(inner))]
+```
+After:
+```text
+function run(rows, limit):
+    out = []
+    for r in rows:                           // the inner query runs only as far as rows are asked for
+        if len(out) >= limit:
+            return out
+        if r.amount < 5000:
+            append(out, {key: r.key, value: r.amount * 3})
+    return out
+// 1.5x when everything is read (100,000 rows), 10 ns instead of 0.4 ms with limit 10
+// a result that is read several times should be stored once
+```
+
 ## sqlite-025 — Build a transient index when it beats repeated scans
 
 ### Generic form
@@ -416,6 +531,34 @@ function plan_cost(outer_rows, inner_cost, outer_cost):
     return log_add(outer_rows + inner_cost, outer_cost)      // a product is a sum
 // 0.43x against doubles: the gain is 2 bytes per estimate, no overflow, the same plan on every machine
 // steps of 7%: closer costs compare as equal, so fix the order of ties
+```
+
+## sqlite-031 — Stop as soon as the answer is fixed
+
+### Generic form
+Before:
+```text
+function join3(a, b, c, emit):
+    for x in a:
+        for y in b:
+            if matches(x, y):
+                for z in c:                  // c is empty: all the work above is in vain
+                    if matches(y, z):
+                        emit(x, y, z)
+```
+After:
+```text
+function join3(a, b, c, emit):
+    if len(b) == 0 or len(c) == 0:           // an inner join with an empty side is empty
+        return
+    for x in a:
+        for y in b:
+            if matches(x, y):
+                for z in c:
+                    if matches(y, z):
+                        emit(x, y, z)
+// 62 us become 1-2 ns for 2,000 x 50 x 0 rows; two tests when no side is empty
+// a left join must still emit its left rows
 ```
 
 ## sqlite-032 — Evaluate cheap and selective work first; verify expensive terms on survivors
@@ -466,6 +609,70 @@ while i < n:
     emit(key[i])
     i = first position after i with key > key[i]     // binary or tree search
 // needs long runs: in memory it lost at 64 rows per value and won at 4096
+```
+
+## sqlite-035 — Answer OR with a union of index lookups
+
+### Generic form
+Before:
+```text
+function count_either(rows, by_key, by_amount, limit, amount):
+    n = 0
+    for r in rows:                           // two columns: no single index helps
+        if r.key < limit or r.amount == amount:
+            n += 1
+    return n
+```
+After:
+```text
+function count_either(rows, by_key, by_amount, limit, amount):
+    seen = array(len(rows), false)           // one bit per row
+    n = 0
+    for id in ids_below(by_key, limit):      // an index lookup per term
+        if not seen[id]:
+            seen[id] = true
+            n += 1
+    for id in ids_equal(by_amount, amount):
+        if not seen[id]:                     // both terms can be true for one row
+            seen[id] = true
+            n += 1
+    return n
+// 290-305x when 0.1% of 100,000 rows match; still 7-10x at 50% if only counting
+// if the rows themselves are fetched by id, a full scan wins for large shares
+```
+
+## sqlite-039 — Build persistent access paths for the query shapes you expect
+
+### Generic form
+Before:
+```text
+function documents_with_prefix(terms, prefixes, p):  // terms: sorted {word, documents}
+    list = []
+    i = lower_bound(terms, p)
+    while i < len(terms) and starts_with(terms[i].word, p):
+        extend(list, terms[i].documents)     // a list per matching word, to be merged
+        i += 1
+    return sorted_unique(list)
+```
+After:
+```text
+function build_prefixes(terms, length):      // for the prefix length that is queried
+    lists = {}
+    for t in terms:
+        if len(t.word) >= length:
+            k = t.word[0..length]
+            if not has(lists, k):
+                lists[k] = []
+            extend(lists[k], t.documents)
+    for k in keys_of(lists):
+        lists[k] = sorted_unique(lists[k])
+    return lists
+function documents_with_prefix(terms, prefixes, p):  // len(p) == length
+    if not has(prefixes, p):
+        return []
+    return prefixes[p]                       // one lookup
+// 174-179x for a prefix shared by 1,000 words of 20 documents each
+// a second copy of the lists to store and to update: build only the lengths that are used
 ```
 
 ## sqlite-040 — Create expensive resources on first real use
@@ -761,6 +968,64 @@ struct Object:          // 24 bytes
     kind: 8-bit         // 6 bytes left for later fields
 ```
 
+## sqlite-056 — Pack booleans into a flag word and size each field to its range
+
+### Generic form
+Before:
+```text
+function is_special(e):                      // one byte per flag
+    return e.is_view or e.is_temp or e.has_trigger or e.is_virtual or e.is_shadow
+```
+After:
+```text
+VIEW = 1
+TEMP = 2
+TRIGGER = 4
+VIRTUAL = 8
+SHADOW = 16
+SPECIAL = 31                                 // the five bits together
+function is_special(e):                      // one 16-bit word holds up to 16 flags
+    return (e.flags & SPECIAL) != 0
+// 2.3x (baseline) to 9.7x (native vectors) for 4,096 objects and five flags
+// one flag alone: 0.8-1.8x. Threads that write different flags lose updates: they share the word
+```
+
+## sqlite-058 — Use a flat, directly searchable representation instead of a pointer structure
+
+### Generic form
+Before:
+```text
+function open_page(bytes):                   // bytes[0] = n, then n sorted cell offsets, then cells
+    cells = []
+    for i in 0..bytes[0]:
+        append(cells, new_object(parse_cell(bytes, bytes[1 + i])))
+    return cells
+function find(cells, key):
+    i = lower_bound(cells, key)
+    if i < len(cells) and cells[i].key == key:
+        return cells[i].value
+    return none
+```
+After:
+```text
+function open_page(bytes):
+    return bytes                             // nothing to build
+function find(bytes, key):                   // cell at offset p: key, value
+    lo = 0
+    hi = bytes[0]
+    while lo < hi:
+        mid = floor((lo + hi) / 2)
+        if bytes[bytes[1 + mid]] < key:
+            lo = mid + 1
+        else:
+            hi = mid
+    if lo < bytes[0] and bytes[bytes[1 + lo]] == key:
+        return bytes[bytes[1 + lo] + 1]
+    return none
+// 800x for one lookup in a page of 200 cells, still 2.2x after 1,000 lookups
+// check offsets from outside before following them
+```
+
 ## sqlite-059 — Choose array-of-structs or struct-of-arrays by access pattern
 
 ### Generic form
@@ -776,6 +1041,30 @@ a = array of a;  b = array of b
 for i in 0..n:
     sum += a[i]                // every loaded byte is used
 // keep the record form when the fields are always read together
+```
+
+## sqlite-060 — Derive redundant state instead of storing it
+
+### Generic form
+Before:
+```text
+function push(list, x):                      // {data, n, capacity, bytes}, all kept in step
+    if list.n == list.capacity:
+        list.capacity = max(1, list.capacity * 2)
+        list.data = resized(list.data, list.capacity)
+    list.data[list.n] = x
+    list.n += 1
+    list.bytes = list.n * ITEM_SIZE
+```
+After:
+```text
+function push(list, x):                      // {data, n}
+    if (list.n & (list.n - 1)) == 0:         // 0 or a power of two: exactly then it is full
+        list.data = resized(list.data, max(1, list.n * 2))
+    list.data[list.n] = x
+    list.n += 1
+// two fields less per list; 1.0-1.2x per push
+// removing items breaks the rule: a list that shrank to a power of two is reallocated at the next push
 ```
 
 ## sqlite-061 — Use one bit per item when only membership matters
@@ -797,6 +1086,60 @@ function first_visit(seen, i):       // seen: one bit per item
     return true
 // 16 million items in random order: 1.7-2x over 32-bit entries, 1.0-1.3x over bytes, at 1/32 and 1/8 of the memory
 // loses with 4,096 items, where everything fits in the first cache level: 0.6-0.8x
+```
+
+## sqlite-062 — Store small values inline instead of in a side allocation
+
+### Generic form
+Before:
+```text
+function make_literal(text):
+    return {kind: "text", text: copy_string(text)}   // an allocation per literal
+function value_of(node):
+    return parse_integer(node.text)          // parsed again at every use
+```
+After:
+```text
+function make_literal(text):
+    if fits_int32(text):
+        return {kind: "int", value: parse_integer(text)}     // stored in the node itself
+    return {kind: "text", text: copy_string(text)}
+function value_of(node):
+    if node.kind == "int":
+        return node.value
+    return parse_integer(node.text)
+// 8x for literals that are built once and read three times
+```
+
+## sqlite-064 — Use alignment padding as scratch space
+
+### Generic form
+Before:
+```text
+function make_record(values, out):
+    n = 0
+    for v in values:
+        n += 1 + size_of_type(type_of(v.value))
+    reserve(out, n)
+    for v in values:
+        append(out, type_of(v.value))        // the same classification again
+    for v in values:
+        append_bytes(out, v.value, size_of_type(type_of(v.value)))
+```
+After:
+```text
+function make_record(values, out):           // v.scratch: 4 bytes that were alignment padding
+    n = 0
+    for v in values:
+        v.scratch = type_of(v.value)
+        n += 1 + size_of_type(v.scratch)
+    reserve(out, n)
+    for v in values:
+        append(out, v.scratch)
+    for v in values:
+        append_bytes(out, v.value, size_of_type(v.scratch))
+// 1.4x for a record of 16 integers
+// assert the size of the value struct, or a reordering makes the field cost memory
 ```
 
 ## sqlite-065 — Serve small, short-lived objects from a per-owner slab with a free list
@@ -2295,6 +2638,76 @@ for row in rows:
     if row.x < limit: emit(row)
 ```
 
+## sqlite-131 — Fold constants at compile time and specialize code for known literals
+
+### Generic form
+Before:
+```text
+function run(rows, limit, test):             // test: "false and x > 1000", as written in the query
+    out = []
+    for r in rows:
+        if evaluate(test, r):
+            if len(out) >= limit:
+                return out
+            append(out, r)
+    return out
+```
+After:
+```text
+function fold(e):                            // {op, a, b}; op "const" keeps its value in a
+    if e.op != "and":
+        return e
+    a = fold(e.a)
+    b = fold(e.b)
+    if is_false(a) or is_false(b):           // also when the other side would be null
+        return {op: "const", a: false, b: none}
+    return {op: "and", a: a, b: b}
+function run(rows, limit, test):
+    e = fold(test)
+    if is_false(e) or limit == 0:
+        return []                            // not one row is read
+    out = []
+    for r in rows:
+        if evaluate(e, r):
+            if len(out) >= limit:
+                return out
+            append(out, r)
+    return out
+// the scan disappears; the check costs nanoseconds per query
+// not in the ON clause of an outer join; e.b must not have side effects
+```
+
+## sqlite-134 — Keep hot opcodes simple: split variants, and lower rare cases into instruction sequences
+
+### Generic form
+Before:
+```text
+function copy_value(regs, x):                // one operation with options
+    v = regs[x.from]
+    if (x.options & CLEAR_SOURCE) != 0:
+        regs[x.from] = 0
+    if (x.options & TO_REAL) != 0:
+        v = to_real(v)
+    if (x.options & NEGATE) != 0:
+        v = -v
+    regs[x.to] = v
+```
+After:
+```text
+function lower(x):                           // once, when the program is generated
+    code = [{op: "copy", to: x.to, from: x.from}]
+    if (x.options & CLEAR_SOURCE) != 0:      // to != from; with to == from emit no copy at all
+        code = [{op: "move", to: x.to, from: x.from}]
+    if (x.options & TO_REAL) != 0:
+        append(code, {op: "to_real", to: x.to, from: x.to})
+    if (x.options & NEGATE) != 0:
+        append(code, {op: "negate", to: x.to, from: x.to})
+    return code
+function op_copy(regs, x):                   // the frequent case tests nothing
+    regs[x.to] = regs[x.from]
+// 1.4-1.6x for plain copies; the rare options cost one more dispatch each
+```
+
 ## sqlite-135 — Put a common-type fast path at the top of polymorphic opcodes
 
 ### Generic form
@@ -2327,6 +2740,31 @@ op LOAD_TEXT_NUMBER:
 op LOAD_NUMBER:
     reg[dst] = op.value                  // every later row
 // not safe when several threads run the same program
+```
+
+## sqlite-138 — Reuse decoded values in generated code, and remove the cache when it stops paying
+
+### Generic form
+Before:
+```text
+function visit(rows):                        // where c > 10 and c < 90: sum of c
+    s = 0
+    for r in rows:
+        if column(r, 5) > 10 and column(r, 5) < 90:  // walks over the fields in front each time
+            s += column(r, 5)
+    return s
+```
+After:
+```text
+function visit(rows):
+    s = 0
+    for r in rows:
+        c = column(r, 5)                     // decoded once, then a register
+        if c > 10 and c < 90:
+            s += c
+    return s
+// 2.3x for three uses of column 5 in rows with fields of variable length
+// a code generator must forget the register when it is overwritten or filled on one branch only
 ```
 
 ## sqlite-139 — Compile lazy operators to jumps, and evaluate the cheap operand first

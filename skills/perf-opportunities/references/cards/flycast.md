@@ -1,4 +1,4 @@
-# Flycast — technique cards (130)
+# Flycast — technique cards (129)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -15,8 +15,8 @@ Lens: jit-interpreters · Source: Flycast
 Principle: Code often spells out a high-level operation as a long fixed sequence of primitive steps. A 32-step software division loop is one example. Pattern-match the whole sequence at translation time and emit one native instruction or call in its place. Dozens of operations, and their intermediate flag updates, become one.
 Why it is faster: —
 Applies elsewhere: compilers that recognize popcount or memcpy loops and replace them with an intrinsic, SQL optimizers that turn a correlated subquery into a join, and bytecode VMs with superinstructions for common opcode pairs.
-Watch out: —
-Seen in Flycast: When the SH4 decoder (`dyna/decoder.cpp`) sees the opening division instruction, `MatchDiv32` scans ahead for 32 repetitions of `ROTCL Rn` / `DIV1 Rm,Rn` that use the same registers. On a match it emits a single `shop_div32u`/`shop_div32s` and a fix-up `shop_div32p2`. The commit cited here removed a `printf` that fired every time a match failed. 3b1c38ad5 2015-03 “sh4/driver: don't log on div32 missmatch” • Also seen in Flycast (flycast-212): `MatchDiv32` scans 32 `rotcl`/`div1` pairs that use consistent registers. If `match == 65`, the decoder emits `shop_div32u` or `shop_div32s` followed by `shop_div32p2`, which replaces the 64-instruction software division loop. current code: core/hw/sh4/dyna/decoder.cpp
+Watch out: A setting per game turns the fusion off, because it misses division by zero and other edge cases.
+Seen in Flycast: When the SH4 decoder (`dyna/decoder.cpp`) sees the opening division instruction, `MatchDiv32` scans ahead for 32 repetitions of `ROTCL Rn` / `DIV1 Rm,Rn` that use the same registers. On a match it emits a single `shop_div32u`/`shop_div32s` and a fix-up `shop_div32p2`. The commit cited here removed a `printf` that fired every time a match failed. 3b1c38ad5 2015-03 “sh4/driver: don't log on div32 missmatch” • Also seen in Flycast (flycast-212): `MatchDiv32` scans 32 `rotcl`/`div1` pairs that use consistent registers. If `match == 65`, the decoder emits `shop_div32u` or `shop_div32s` followed by `shop_div32p2`, which replaces the 64-instruction software division loop. current code: core/hw/sh4/dyna/decoder.cpp • Also seen in Flycast (flycast-064): The SH4 decoder's `MatchDiv32` in `core/hw/sh4/dyna/decoder.cpp` fuses the 32-step `div1` sequence. A new `settings.dynarec.DisableDivMatching`, auto-set for certain titles, returns `false` early because the match “doesn't handle division by zero and edge cases”. Later per-game entries follow the same pattern. 315205caa 2018-07 “Add setting to disable div32 matching (Pro Pinball Trilogy)”
 
 ### flycast-004 — Run cheap peephole passes over the IR before code generation
 Lens: jit-interpreters · Source: Flycast
@@ -321,14 +321,6 @@ Why it is faster: —
 Applies elsewhere: BPF packet-filter JITs, compiled regular expressions, and shader or audio-graph compilation in DAWs.
 Watch out: —
 Seen in Flycast: The AICA sound DSP runs a fixed 128-step microprogram. `DSPAssembler::Compile` (`core/hw/aica/dsp_arm64.cpp`) calls `DecodeInst` for each step at compile time and emits straight-line AArch64. Accumulators such as `ACC`, `B` and `MDEC_CT` live in fixed registers (w19–w29), and a stopped DSP compiles to four `Stp xzr` stores. The audio CPU, an ARM7, got an ARM64 dynarec in the same week. A follow-up stops compiling in the DSP interpreter whenever the DSP JIT is in use. 3a064cd06 2019-01 “DSP dynarec for arm64” · 9f3f13eef 2019-01 “aica arm dynarec for arm64” · 1501e2273 2019-01 “Don't enable the dsp interpreter if using the dynarec” • Also seen in Flycast (flycast-136): `core/hw/aica/dsp_x64.cpp` added an x64 JIT for the AICA DSP alongside the existing ARM64 one. The AICA ARM7 sound CPU got an x64 recompiler (`arm7_rec_x64.cpp`) that reads ARM registers with `dword[rip + &arm_Reg[...]]`, with simple LDM/STM handling added to it and to the ARM32 rec. 091c14c78 2020-02 “X64 dsp jit compiler” · 882e14f13 2020-02 “aica: x64 jit for arm” • Also seen in Flycast (flycast-158): The new `core/hw/aica/dsp_arm32.cpp` adds a `DSPAssembler` built on vixl. For each of the 128 steps it calls `DecodeInst(mpro, &op)` at compile time and emits only the loads, shifts and adds that this step's `op.XSEL`, `op.IRA`, `op.BSEL` and so on select. Accumulators stay in fixed registers (`ACC`=r5, `B`=r10). This brought the DSP JIT to 32-bit ARM, alongside the existing back ends. e5ca63db2 2021-08 “aica: arm32 dsp dynarec. Correct dsp level when dsp disabled”
-
-### flycast-064 — Fuse recognized instruction idioms, with a way to turn fusion off
-Lens: jit-interpreters · Source: Flycast
-Principle: Some long instruction sequences always compute one simple thing, such as a bit-serial division loop. Pattern-matching the whole sequence and emitting a single native operation removes dozens of instructions. Because the pattern can differ subtly at edge cases, keep a switch that disables the fusion where it breaks.
-Why it is faster: —
-Applies elsewhere: compilers recognizing popcount and rotate idioms, and database optimizers turning correlated subqueries into joins.
-Watch out: —
-Seen in Flycast: The SH4 decoder's `MatchDiv32` in `core/hw/sh4/dyna/decoder.cpp` fuses the 32-step `div1` sequence. A new `settings.dynarec.DisableDivMatching`, auto-set for certain titles, returns `false` early because the match “doesn't handle division by zero and edge cases”. Later per-game entries follow the same pattern. 315205caa 2018-07 “Add setting to disable div32 matching (Pro Pinball Trilogy)”
 
 ### flycast-066 — Copy fixed-size packets as aligned SIMD blocks, with an early exit for the common case
 Lens: memory-layout · Source: Flycast
@@ -975,7 +967,7 @@ Lens: memory-layout · Source: Flycast
 Principle: Base pointers aligned to 256 bytes leave their low bits free. Store either a handler index (when the pointer part is null) or a shift amount in those bits. One load then yields both whether the page is RAM and how to wrap the address. Mirroring becomes `addr <<= s; addr >>= s;`, which needs no separate mask table.
 Why it is faster: —
 Applies elsewhere: tagged pointers in Lisp and JS engines, pointer-plus-flag tricks in lock-free lists, NaN-boxing.
-Watch out: —
+Watch out: Measured: 0.86-1.06x per read through a table of 256 entries that stays in cache.
 Seen in Flycast: `memInfo_ptr[0x100]` covers the address space in 16 MB pages. `readt` does `uintptr_t iirf = (uintptr_t)memInfo_ptr[page]; void *ptr = (void *)(iirf & ~HANDLER_MAX);`. If `ptr` is non-null (marked `likely`), it shifts by `iirf & HANDLER_MAX` and dereferences. Otherwise it calls `RF32[id]`. `mapBlock` pre-biases each entry with `FindMask(mask) - (j & mask)` so mirrors share one pointer. current code: core/hw/mem/addrspace.cpp
 
 ### flycast-213 — Table-driven state machine with a "slow path" bit

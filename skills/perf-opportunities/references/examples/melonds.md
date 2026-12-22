@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (56 cards)
+# Before/after examples for melonds cards (62 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -513,6 +513,39 @@ function brighten(px, f):
 // each field needs as many free bits above it as the product adds (here 5)
 ```
 
+## melonds-046 — Cache a direct pointer for the common unambiguous mapping
+
+### Generic form
+Before:
+```text
+function read(banks, mapped, a):             // mapped[page]: bit set of banks visible there
+    v = 0
+    m = mapped[a >> 14]
+    for b in 0..7:
+        if ((m >> b) & 1) != 0:
+            v = v | banks[b][a & 0x1ffff]    // overlapping banks are combined
+    return v
+```
+After:
+```text
+direct = {}                                  // page -> bank, only for pages with exactly one
+function on_map_change(mapped, page):        // also run once for every page at startup
+    direct[page] = -1
+    if popcount(mapped[page]) == 1:
+        direct[page] = lowest_bit(mapped[page])
+function read(banks, mapped, a):
+    b = direct[a >> 14]
+    if b >= 0:
+        return banks[b][a & 0x1ffff]
+    v = 0
+    m = mapped[a >> 14]
+    for k in 0..7:
+        if ((m >> k) & 1) != 0:
+            v = v | banks[k][a & 0x1ffff]
+    return v
+// 3.3x per read when each page has one bank out of seven
+```
+
 ## melonds-047 — Store an index, resolve it at the last moment
 
 ### Generic form
@@ -753,6 +786,30 @@ function find(cache, map, key):              // cache: 128 sets of two [key, val
     return v
 // 2.1x with 90% of the lookups going to 64 keys, map of 131,072 keys with a strong hash
 // a tie (0.95-1.05x) for keys picked at random
+```
+
+## melonds-075 — Don't maintain state nobody observes; reconstruct it on demand
+
+### Generic form
+Before:
+```text
+function run(cpu, code, n):
+    repeat n times:
+        cpu.pc = execute(cpu, code[cpu.pc])
+        cpu.next = [code[cpu.pc], code[cpu.pc + 1]]        // read only by snapshots
+function snapshot(cpu, code):
+    return clone(cpu)
+```
+After:
+```text
+function run(cpu, code, n):
+    repeat n times:
+        cpu.pc = execute(cpu, code[cpu.pc])
+function snapshot(cpu, code):
+    cpu.next = [code[cpu.pc], code[cpu.pc + 1]]            // rebuilt from state that is kept anyway
+    return clone(cpu)
+// 0.98-1.13x for two loads and stores per step; the gain grows with the cost of the dropped fields
+// only valid if nothing changes the source (here: code) between the step and the snapshot
 ```
 
 ## melonds-076 — Specialize hot functions on a small compile-time parameter
@@ -1207,6 +1264,38 @@ function give(i): free = free | (1 << i)
 // guard both functions with one lock, or a compare-and-swap loop, when threads share the slots
 ```
 
+## melonds-144 — Diff a state snapshot to decide which stages to redo, and batch the unchanged spans
+
+### Generic form
+Before:
+```text
+function render(lines, out):                 // lines[y]: {palette, blend}
+    for y in 0..len(lines):
+        table = build_table(lines[y].palette)
+        compose(table, lines[y].blend, y, y + 1, out)
+```
+After:
+```text
+function render(lines, out):
+    if len(lines) == 0:
+        return
+    start = 0
+    current = lines[0]
+    table = build_table(current.palette)
+    for y in 1..len(lines):
+        d_palette = lines[y].palette xor current.palette
+        d_blend = lines[y].blend xor current.blend
+        if (d_palette | d_blend) != 0:
+            compose(table, current.blend, start, y, out)   // one call for all unchanged lines
+            start = y
+            if d_palette != 0:
+                table = build_table(lines[y].palette)      // redo only the stage that depends on it
+            current = lines[y]
+    compose(table, current.blend, start, len(lines), out)
+// 1.1-1.4x with 256-entry tables and a change every 32 lines; more if a compose call has a fixed cost
+// 1.0x when the state changes on every line
+```
+
 ## melonds-145 — Upload only the dirty sub-ranges of a GPU texture
 
 ### Generic form
@@ -1267,6 +1356,30 @@ else:
     table[(address >> ALIGN_BITS) & MASK] = (address << 32) | code
 ```
 
+## melonds-165 — Per-page cost tables and a cached region pointer for instruction fetch
+
+### Generic form
+Before:
+```text
+function fetch(cpu, a):
+    region = classify(a)                     // several range tests per instruction
+    cpu.cycles += region.cost
+    return region.data[a & region.mask]
+```
+After:
+```text
+function fetch(cpu, a):                      // cpu.page = -1 at reset and after a mapping change
+    if (a >> 12) != cpu.page:
+        region = classify(a)                 // region and cost are the same within 4 KB
+        cpu.page = a >> 12
+        cpu.data = region.data
+        cpu.mask = region.mask
+        cpu.cost = region.cost
+    cpu.cycles += cpu.cost
+    return cpu.data[a & cpu.mask]
+// 1.5-2.5x with one jump per 12 fetches
+```
+
 ## melonds-166 — Bitmask-guarded event scheduler with a coalescing margin
 
 ### Generic form
@@ -1287,6 +1400,29 @@ while now < end:
     for each set bit i in active_mask:
         if time[i] == now: fire(i)
 // for a small fixed set of events; loses when events come every few ticks
+```
+
+## melonds-168 — Skip regenerating output when every input is unchanged
+
+### Generic form
+Before:
+```text
+function frame(r, polygons, textures_dirty):
+    clear(r.target)
+    draw_all(r.target, polygons)
+    return r.target
+```
+After:
+```text
+function frame(r, polygons, textures_dirty):         // r.last = none before the first frame
+    if not textures_dirty and r.last != none and same(r.last, polygons):
+        return r.target                      // the old picture is still right
+    r.last = clone(polygons)
+    clear(r.target)
+    draw_all(r.target, polygons)
+    return r.target
+// 700x or more for 500 polygons when nothing changed; the compare costs under 0.5% when it fails
+// include every input in the test, also memory the draw reads, and let nothing else write the target
 ```
 
 ## melonds-169 — Incremental fixed-point edge stepping and a linear fast path for perspective interpolation
@@ -1355,4 +1491,30 @@ for each output sample:
     if pos == loop_start: saved = state        // state before the first looped sample
     out = decode(state, data[pos]);  pos += 1
 // no gain when the loop starts at or near the beginning
+```
+
+## melonds-174 — Burst-prefetch source data into a small per-stream FIFO
+
+### Generic form
+Before:
+```text
+function next_sample(ch):
+    v = bus_read(ch.start + ch.pos - ch.pos % 4)     // full memory dispatch for each byte
+    ch.pos += 1
+    return (v >> (((ch.pos - 1) % 4) * 8)) & 255
+```
+After:
+```text
+function next_sample(ch):                    // ch.fifo: 8 words, ch.filled = 0 at the start
+    w = floor(ch.pos / 4)
+    if w >= ch.filled:
+        for k in 0..4:                       // one burst of 16 bytes
+            ch.fifo[ch.filled % 8] = bus_read(ch.start + ch.filled * 4)
+            ch.filled += 1
+    v = ch.fifo[w % 8]
+    ch.pos += 1
+    return (v >> (((ch.pos - 1) % 4) * 8)) & 255
+// 1.7-1.9x for 8-bit samples
+// differs: reads up to 16 bytes ahead, so clip the burst at the end of the sample
+// and expect older data when the source is written during playback
 ```

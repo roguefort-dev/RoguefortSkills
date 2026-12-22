@@ -1,0 +1,76 @@
+[
+ {
+  "dup": "duckdb-024",
+  "canonical": "sqlite-021",
+  "why": "Both push filters below joins, toward the scan",
+  "note": "DuckDB first pulls filters up, which exposes transitive filters for the other side of a join."
+ },
+ {
+  "dup": "sqlite-024",
+  "canonical": "duckdb-038",
+  "why": "Both evaluate a repeated subquery or expression once",
+  "note": "SQLite finds reusable IN subqueries by signature, after an 8-bit Bloom filter has ruled out most searches."
+ },
+ {
+  "dup": "kafka-141",
+  "canonical": "kafka-052",
+  "why": "Same commit: delete horizon stored in the batch header"
+ },
+ {
+  "dup": "ppsspp-281",
+  "canonical": "ppsspp-168",
+  "why": "Both skip hashing for textures whose state is known",
+  "note": "Refreshing a matching entry instead of adding another cut a list scanned per texture from 53,000 entries to 18."
+ },
+ {
+  "dup": "ppsspp-177",
+  "canonical": "mgba-063",
+  "why": "Both postpone filling a view until it is shown"
+ },
+ {
+  "dup": "dolphin-033",
+  "canonical": "dolphin-161",
+  "why": "Both generate vertex decoder code per vertex format",
+  "note": "An earlier version emitted only calls to the stages, with the vertex loop inside the generated code."
+ },
+ {
+  "dup": "dolphin-337",
+  "canonical": "dolphin-161",
+  "why": "Same VertexLoaderX64 code generator, one decoder per format",
+  "note": "Generated loaders are cached by format, and a dirty bit limits lookups to format changes."
+ },
+ {
+  "dup": "flycast-064",
+  "canonical": "flycast-003",
+  "why": "Same MatchDiv32 idiom fusion in the SH4 decoder",
+  "note": "A setting per game turns the fusion off, because it misses division by zero and other edge cases."
+ },
+ {
+  "dup": "dolphin-271",
+  "canonical": "dolphin-157",
+  "why": "Both speculate on a value, guard it, recompile on failure",
+  "note": "Addresses whose guess failed are recorded, so the next compilation does not speculate there."
+ },
+ {
+  "dup": "duckstation-256",
+  "canonical": "ppsspp-144",
+  "why": "Both rebuild a derived object only when its inputs change"
+ },
+ {
+  "dup": "dolphin-136",
+  "canonical": "duckstation-012",
+  "why": "Both avoid reading back from write-combined vertex buffers",
+  "note": "Without a copy in normal memory, decoding the few source vertices again also avoids the read."
+ },
+ {
+  "dup": "postgresql-085",
+  "canonical": "postgresql-053",
+  "why": "Same commits: default for a missing column stored in metadata"
+ },
+ {
+  "dup": "duckstation-227",
+  "canonical": "pcsx2-079",
+  "why": "Both replace pointers to hot state by static objects",
+  "note": "Constant initialisation places the object in the data segment and removes the start-up guard."
+ }
+]

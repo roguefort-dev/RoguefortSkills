@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (34 cards)
+# Before/after examples for ares cards (35 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -417,6 +417,29 @@ function kernel(d, groups, m):
             d[base + m + j] = d[base + j] - t
             d[base + j] = d[base + j] + t
 kernel(d, groups, m)
+```
+
+## ares-091 — Move per-step invariant maintenance to the writers
+
+### Generic form
+Before:
+```text
+function step(cpu, x):
+    execute(cpu, x)
+    cpu.r[0] = 0                             // register 0 is always 0: repaired after everything
+```
+After:
+```text
+function translate(x):                       // once per instruction
+    if x.out == 0 and not has_side_effect(x):
+        return {op: "nop", out: 0, a: 0, b: 0}
+    if x.out == 0:
+        x.out = SCRATCH                      // a register that no program can name
+    return x
+function step(cpu, x):
+    execute(cpu, x)
+// 0.97-0.98x in an interpreter: one store to a cached line is free there
+// pays in generated code, where the store disappears together with the useless operation
 ```
 
 ## ares-096 — Compute small calendar facts arithmetically

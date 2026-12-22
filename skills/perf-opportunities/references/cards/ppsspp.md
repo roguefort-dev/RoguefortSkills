@@ -1,4 +1,4 @@
-# PPSSPP — technique cards (229)
+# PPSSPP — technique cards (227)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ppsspp-NNN " ppsspp.md
 
@@ -783,7 +783,7 @@ Lens: jit-interpreters · Source: PPSSPP
 Principle: A load from the same address you just stored to can be replaced by a register move of the stored value. That removes a memory round trip and turns a store→load chain into a cheap copy.
 Why it is faster: —
 Applies elsewhere: compiler mem2reg and store-to-load forwarding, or a Redux middleware returning the just-written value without re-reading the store.
-Watch out: —
+Watch out: Measured: 0.95-1.04x in an interpreter whose loads hit the cache.
 Seen in PPSSPP: An IR pass in `IRPassSimplify.cpp` remembers the previous instruction. On `Load32` at the same `src1`/`src2` as a preceding `Store32` or `StoreFloat`, it rewrites the load to `IROp::Mov` or `IROp::FMovToGPR` from the stored register, or drops it if the register is the same. a450a79f52 2016-05 “jit-ir: Optimize loads to transfers if possible.”
 
 ### ppsspp-128 — Constant and copy propagation over a linear IR
@@ -891,12 +891,12 @@ Watch out: —
 Seen in PPSSPP: `WindowsHost::NotifySymbolMapUpdated` switched from `SendMessage(mainWindow_, WM_USER + 1, …)` to `PostMessage`. Boot no longer waits on the UI thread for every symbol-map update. 4443c060ce 2017-05 “Slightly speed up booting when there are symbols to load.”
 
 ### ppsspp-144 — Rebuild derived objects only when their inputs changed
-Lens: laziness · Source: PPSSPP · Also: Snes9x
+Lens: laziness · Source: PPSSPP · Also: Snes9x, DuckStation
 Principle: UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. Compare the inputs (language ID, list contents, path) with what was used last time and return early when they match.
 Why it is faster: —
 Applies elsewhere: React's `useMemo`, Make-style timestamp checks, and reusing an open DB connection when the DSN hasn't changed.
 Watch out: —
-Seen in PPSSPP: The Windows menu code keeps `menuLanguageID` and `menuShaderInfo`. `CreateShadersSubmenu` returns early when `std::equal` shows the post-shader list is unchanged, and post-shader info is reloaded only when a menu actually opens. `GameInfo::GetFileLoader` reconstructs the loader only `if (filePath_ != gamePath)`. 6642bf3170 2017-04 “Windows: Make UI update significantly cheaper.” · 4fa529db50 2015-06 “Potentially reuse a cached file loader.” • Also seen in Snes9x (snes9x-056): `COpenGL::SetShaders` on win32 recompiled the Cg/GLSL shader chain every time it was called. It now keeps `currentShaderFile[MAX_PATH]` and returns early when `lstrcmp(file, currentShaderFile) == 0`. 47dce096 2019-02 “win32: only reload shader if filename changes”
+Seen in PPSSPP: The Windows menu code keeps `menuLanguageID` and `menuShaderInfo`. `CreateShadersSubmenu` returns early when `std::equal` shows the post-shader list is unchanged, and post-shader info is reloaded only when a menu actually opens. `GameInfo::GetFileLoader` reconstructs the loader only `if (filePath_ != gamePath)`. 6642bf3170 2017-04 “Windows: Make UI update significantly cheaper.” · 4fa529db50 2015-06 “Potentially reuse a cached file loader.” • Also seen in Snes9x (snes9x-056): `COpenGL::SetShaders` on win32 recompiled the Cg/GLSL shader chain every time it was called. It now keeps `currentShaderFile[MAX_PATH]` and returns early when `lstrcmp(file, currentShaderFile) == 0`. 47dce096 2019-02 “win32: only reload shader if filename changes” • Also seen in DuckStation (duckstation-256): The ReShade GLSL post-processing shader recompiled its pipeline on every resize. It now returns early `if (m_output_format == format)`. The slang loader asks SPIRV-Cross for the active interface variables and remaps unused textures out of range, so they are never bound. a49d0b665 2025-10 “PostProcessing/GLSL: Skip recompile on target size change” · fbc99916f 2025-11 “PostProcessing/Slang: Remap and skip binding unused textures”
 
 ### ppsspp-145 — Move tiny hot methods into the header so they inline
 Lens: compiler-build · Source: PPSSPP · Also: simdjson, ares, Opus, Mesen2, curl
@@ -1047,8 +1047,8 @@ Lens: laziness · Source: PPSSPP
 Principle: Change detection costs real work. Data known to be immutable can skip the check. Data known to change every time, such as video frames, can be assumed changed without hashing it.
 Why it is faster: —
 Applies elsewhere: immutable fingerprinted assets served without revalidation; skipping diffing for a stream known to be live.
-Watch out: —
-Seen in PPSSPP: Textures at kernel addresses (the built-in PPGe font) are marked `STATUS_RELIABLE` and never hashed again (`Memory::IsKernelAddress`). In lazy texture-cache mode, video textures skip hashing completely: the stored hash is scrambled so it can't match by accident, and the function returns "changed". 3e3a40da8c 2020-09 “Mark the PPGe font texture as reliable to avoid hashing it.” · 2d9719ed26 2021-09 “TexCache: Avoid hashing videos at all in lazy mode.”
+Watch out: Refreshing a matching entry instead of adding another cut a list scanned per texture from 53,000 entries to 18.
+Seen in PPSSPP: Textures at kernel addresses (the built-in PPGe font) are marked `STATUS_RELIABLE` and never hashed again (`Memory::IsKernelAddress`). In lazy texture-cache mode, video textures skip hashing completely: the stored hash is scrambled so it can't match by accident, and the function returns "changed". 3e3a40da8c 2020-09 “Mark the PPGe font texture as reliable to avoid hashing it.” · 2d9719ed26 2021-09 “TexCache: Avoid hashing videos at all in lazy mode.” • Also seen in PPSSPP (ppsspp-281): For video textures, `skipHash = isVideo && !(replacer_.Enabled() && replacer_.AllowVideo())` skips `ComputeTextureHash` and the secondary-cache lookup. `NotifyWriteFormattedFromMemory` now refreshes a matching `videos_` entry instead of pushing a new one. Tekken 6 went from about 53,000 entries to 18, and `IsVideo()` scans that list for every texture. 14bfd332dc 2026-09 “Stop stacking duplicate video entries, and stop hashing video textures”
 
 ### ppsspp-169 — Generate repeating integer patterns with vector adds
 Lens: simd · Source: PPSSPP · Also: DuckStation
@@ -1097,14 +1097,6 @@ Why it is faster: —
 Applies elsewhere: EAFP style in Python; `fstat` on an open fd instead of `stat` on its path; conditional GET instead of HEAD then GET.
 Watch out: —
 Seen in PPSSPP: `SavedataParam::LoadSFO` now calls `ReadEntireFile` directly and returns a bool, dropping the separate `GetFileInfo(sfoPath).exists` check. `MetaFileSystem::ReadEntireFile` gets the size with `SeekFile(END)`/`GetSeekPos` on the open handle instead of a path-based `GetFileInfo`. 36079b86d0 2021-09 “Optimize away a couple of existence checks” · 8e2b73b05f 2021-09 “Optimize MetaFileSystem::ReadEntireFile”
-
-### ppsspp-177 — Defer populating hidden UI
-Lens: laziness · Source: PPSSPP
-Principle: Filling a large widget nobody can see wastes startup time. Set a dirty flag while the widget is hidden and populate it the first time it is shown.
-Why it is faster: —
-Applies elsewhere: lazy tab content in web apps, virtualized lists, IDE panels that index only when opened.
-Watch out: —
-Seen in PPSSPP: `CDisasm::NotifyMapLoaded` used to fill the Win32 function listbox with every symbol at game start. It now sets `deferredSymbolFill_` when the window is hidden, and `CDisasm::Show(true)` fills it on first display. 84b36d6e61 2020-09 “Speed up game start under Windows by not filling the symbol listbox until the disasm window is opened.”
 
 ### ppsspp-178 — A coarse index into a sorted linked structure
 Lens: algorithms · Source: PPSSPP
@@ -1745,14 +1737,6 @@ Why it is faster: —
 Applies elsewhere: dead-store elimination, no-op syscall short-circuits in sandboxes, skipping cache busts on GET requests.
 Watch out: —
 Seen in PPSSPP: The IR frontend sent unknown `cache` ops to the interpreter one at a time. Now everything except `func == 8` (icache invalidate) compiles to nothing, and a Media Engine flush loop benchmark went from 15.9 s to 1.0 s. Separately, CwCheat read operations stopped calling `InvalidateICache`. c5d2adb303 2026-10 “IR: Compile data cache ops to nothing” · b6fde72f52 2025-01 “CwCheat: Avoid instruction cache invalidations on reads. Not needed.”
-
-### ppsspp-281 — Don't hash what you know changes every time, and dedupe linear-scan lists
-Lens: laziness · Source: PPSSPP
-Principle: Change detection on data that is new by definition wastes work and pollutes secondary caches. Skip it. Also keep any list that is scanned linearly free of duplicates, by refreshing an existing entry instead of appending a new one.
-Why it is faster: —
-Applies elsewhere: skipping ETag computation for streaming responses, not memoizing per-request random values, upserting rather than appending into small registries.
-Watch out: —
-Seen in PPSSPP: For video textures, `skipHash = isVideo && !(replacer_.Enabled() && replacer_.AllowVideo())` skips `ComputeTextureHash` and the secondary-cache lookup. `NotifyWriteFormattedFromMemory` now refreshes a matching `videos_` entry instead of pushing a new one. Tekken 6 went from about 53,000 entries to 18, and `IsVideo()` scans that list for every texture. 14bfd332dc 2026-09 “Stop stacking duplicate video entries, and stop hashing video textures”
 
 ### ppsspp-282 — Threaded dispatch with computed goto
 Lens: branching-fast-paths · Source: PPSSPP · Also: LuaJIT

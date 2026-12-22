@@ -1,10 +1,9 @@
-# Lens: query-planning (60 techniques)
+# Lens: query-planning (58 techniques)
 
 Cost-based choice of execution strategy, predicate handling, plan rewrites.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- duckdb-024 | Push filters as close to the data as possible, and derive new ones | Move predicates through joins, aggregates, DISTINCT, set operations, unnest and windows down to the scan.
 - duckdb-025 | Read and carry only the columns that are still needed | Remove unreferenced columns at the scan, and drop columns from intermediates as soon as no later operator uses them. (also: SQLite)
 - duckdb-026 | Keep per-block min/max summaries and skip blocks that cannot match | Record cheap statistics (min, max, null and all-null information) per file, row group, segment and page. (also: Pebble)
 - duckdb-027 | Rewrite predicates into forms that block-skipping can use | Turn predicates that statistics cannot check (IN-lists, ORs, inequalities, functions of columns) into conservative range or set filters on bare columns.
@@ -18,7 +17,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-035 | Propagate value statistics to select cheaper kernels | Carry min/max, null presence, maximum length and an ASCII-only flag through the plan.
 - duckdb-036 | Prove predicates and subtrees trivial, then delete them | Use statistics and plan structure to prove filters always true (remove them) or always false (replace the subtree with an empty result), and propagate emptiness upward.
 - duckdb-037 | Answer aggregates from metadata instead of data | If block metadata already holds exact counts, min or max, combine the metadata. (also: Filament)
-- duckdb-038 | Compute shared subexpressions and subplans once | Detect repeated expressions, aggregates, filter predicates and whole plan subtrees.
+- duckdb-038 | Compute shared subexpressions and subplans once | Detect repeated expressions, aggregates, filter predicates and whole plan subtrees. (also: SQLite)
 - duckdb-039 | Rewrite aggregates algebraically into cheaper or shared primitives | Decompose composite aggregates into shared base aggregates (`SUM(x+C) = SUM(x) + C*COUNT(x)`, `AVG = SUM/COUNT`).
 - duckdb-040 | Aggregate early: push partial aggregation below joins, and derive coarse groupings from fine ones | Pre-aggregate by (group keys plus join keys) below a join, then combine partial states above it.
 - duckdb-041 | Choose the physical algorithm from estimated sizes, using thresholds | The same logical operation has several implementations whose costs cross over: index lookup versus hash join, nested loop versus sort-based range join, filtered aggregates versus GROUP BY with LIST, heap…
@@ -46,10 +45,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-044 | Overlap remote latency by issuing independent requests concurrently | When children are remote, start all independent requests up front, do local work while they are in flight, and block only on the specific result needed next; commit or abort on many servers in parallel.
 - sqlite-019 | Use order that already exists instead of sorting | If rows already arrive in the required order (from an index, from an earlier GROUP BY, from a subquery, from a loop that yields one row), skip the sort. (also: PostgreSQL)
 - sqlite-020 | Answer from the narrowest structure that has the data | If every column a query needs is in an index, never touch the table (covering or index-only scan).
-- sqlite-021 | Push filters and limits toward the data source | Apply each predicate at the earliest point where its inputs are available: inside subqueries, before materialization, in outer loops instead of inner loops, before aggregation, and in the storage or… (also: PostgreSQL)
+- sqlite-021 | Push filters and limits toward the data source | Apply each predicate at the earliest point where its inputs are available: inside subqueries, before materialization, in outer loops instead of inner loops, before aggregation, and in the storage or… (also: PostgreSQL, DuckDB)
 - sqlite-022 | Rewrite predicates into forms an index can use | Turn constructs an index cannot serve into equivalent ones it can: OR chains into IN, a prefix LIKE into a range, BETWEEN and IS NULL into index ranges, DISTINCT into GROUP BY, `x=A OR x>A` into `x>=A`,…
 - sqlite-023 | Stream intermediate results instead of materializing them | Run producer and consumer as coroutines so rows flow one at a time, with no temporary table.
-- sqlite-024 | Compute a shared sub-result once and reuse it | If the same view, subquery, CTE or expression is used in several places, evaluate it once and share the result through a duplicate cursor, a subroutine, or a signature-keyed lookup.
 - sqlite-025 | Build a transient index when it beats repeated scans | If an inner loop would scan a table once per outer row, build a temporary index once and probe it.
 - sqlite-026 | Drive choices with measured statistics and a calibrated cost model | Estimate selectivity from sampled data (histograms, per-column stats) instead of fixed guesses. (also: PostgreSQL)
 - sqlite-027 | Do cost arithmetic in small log-scale integers | Represent costs and row counts as small integers proportional to their logarithm.

@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (47 cards)
+# Before/after examples for postgresql cards (62 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -225,6 +225,65 @@ while i + m <= len(h):
 // pays for long needles, or a common first byte
 ```
 
+## postgresql-025 — Prune partitions with structured bound lookups, at plan time and again at run time
+
+### Generic form
+Before:
+```text
+function partition_for(partitions, key):     // {from, to}, no overlap
+    found = -1
+    for i in 0..len(partitions):
+        if not contradicts(partitions[i], key):      // a proof per partition
+            found = i
+    return found
+```
+After:
+```text
+function partition_for(bounds, key):         // sorted; partition i holds bounds[i]..bounds[i + 1]
+    lo = 0
+    hi = len(bounds)
+    while lo < hi:                           // number of bounds <= key
+        mid = floor((lo + hi) / 2)
+        if bounds[mid] <= key:
+            lo = mid + 1
+        else:
+            hi = mid
+    if lo == 0 or lo == len(bounds):
+        return -1                            // outside; here the default partition would come in
+    return lo - 1
+// 12-45x for 1,000 partitions, 2.0-2.6x for 8
+// also at run time, for keys that are only known then; null keys need a rule of their own
+```
+
+## postgresql-027 — Split aggregation into partial and combine steps, and divide work by partition
+
+### Generic form
+Before:
+```text
+function sums(orders, region_of, regions):   // sum of amount per region
+    out = array(regions)
+    for o in orders:
+        if has(region_of, o.customer):       // a probe per row
+            out[region_of[o.customer]] += o.amount
+    return out
+```
+After:
+```text
+function sums(orders, region_of, regions):
+    partial = {}                             // first per customer
+    for o in orders:
+        if not has(partial, o.customer):
+            partial[o.customer] = 0
+        partial[o.customer] += o.amount
+    out = array(regions)
+    for c in keys_of(partial):               // then a probe per customer
+        if has(region_of, c):
+            out[region_of[c]] += partial[c]
+    return out
+// 1.6-2.0x for 100,000 rows of 1,000 customers, first step with an array instead of a map
+// loses when most customers have one row. Averages: carry sum and count, not the average
+```
+
 ## postgresql-029 — Use monotonicity and ranges to stop early
 
 ### Generic form
@@ -310,6 +369,85 @@ function fetch(ids, emit):
 // index order and duplicates are lost: sort again if the query wants them
 ```
 
+## postgresql-053 — Change schemas in metadata instead of rewriting data
+
+### Generic form
+Before:
+```text
+function add_column(table, value):
+    for r in 0..len(table.rows):
+        row = array(table.columns + 1)       // every row is written again
+        copy(row, 0, table.rows[r])
+        row[table.columns] = value
+        table.rows[r] = row
+    table.columns += 1
+function read(table, r, c):
+    return table.rows[r][c]
+```
+After:
+```text
+function add_column(table, value):           // value must be a constant
+    table.missing[table.columns] = value   // one entry in the schema
+    table.columns += 1
+function read(table, r, c):
+    row = table.rows[r]
+    if c < len(row):
+        return row[c]
+    return table.missing[c]                  // the row is older than the column
+// adding a column to 10,000 rows: 360 us before, 4 ns after
+// reading the new column ran at 0.6-1.4x because of the length test
+```
+
+## postgresql-057 — Drop work the consumer will discard, at the source
+
+### Generic form
+Before:
+```text
+function publish(changes, consumer):
+    queue = []
+    for c in changes:
+        append(queue, clone(c))              // buffered and sent, then thrown away
+    for c in queue:
+        if c.table in consumer.tables:
+            apply(consumer, c)
+```
+After:
+```text
+function publish(changes, consumer):
+    queue = []
+    for c in changes:
+        if c.table in consumer.tables:       // the consumer's rule, applied before the copy
+            append(queue, clone(c))
+    for c in queue:
+        apply(consumer, c)
+// 3.3-6x when the consumer keeps 1 record in 4
+// each consumer needs its own filter
+```
+
+## postgresql-058 — Use the cheapest check and semantics the data's provenance allows
+
+### Generic form
+Before:
+```text
+function append_number(out, digits):         // digits: made by our own number formatter
+    append(out, QUOTE)
+    for c in digits:
+        if needs_escape(c):
+            extend(out, escape(c))
+        else:
+            append(out, c)
+    append(out, QUOTE)
+```
+After:
+```text
+function append_number(out, digits):
+    append(out, QUOTE)
+    extend(out, digits)                      // digits, sign, point and exponent never need escapes
+    append(out, QUOTE)
+// 1.9-2.1x per value of 13 to 17 characters
+// trust the producer, not the content: text from outside keeps the full check
+```
+
 ## postgresql-060 — Replace one query per object with one query for all objects
 
 ### Generic form
@@ -347,6 +485,28 @@ coefs = build_filter_vectors(params)       # once: kept in context
 for frame in frames:
     value = evaluate(compiled, variables)
     apply(coefs)
+```
+
+## postgresql-067 — Give the hottest struct a hard size budget
+
+### Generic form
+Before:
+```text
+record Step:                                 // 88 bytes: most steps lie on two cache lines
+    opcode: 32 bits
+    target: 32 bits
+    arguments: 7 words
+    rare_details: 3 words                    // read by few opcodes
+```
+After:
+```text
+record Step, aligned to 64 bytes:
+    opcode: 32 bits
+    target: 32 bits
+    arguments: 6 words
+    details: pointer to rare_details         // one more load, only in the rare opcodes
+assert size_of(Step) == 64                   // at compile time, so that it stays that way
+// 1.1-1.2x for a walk over 20,000 steps, 1.0x for 20 steps that sit in the first-level cache
 ```
 
 ## postgresql-068 — Compute addresses from layout instead of storing pointers
@@ -392,6 +552,81 @@ function read_fields(row, count):    // one walk
 // no gain, or 0.63x, when only one field near the end is wanted and the rest are extracted too
 ```
 
+## postgresql-073 — Pack big in-memory lists: shared data, offsets, chunks
+
+### Generic form
+Before:
+```text
+function build(events, table):
+    list = []
+    for e in events:
+        append(list, new_object({page: e.page, slot: e.slot, value: e.value, table: table}))
+    return list                              // a pointer plus an allocation of 40 bytes or more each
+function visit_all(list, visit):
+    for t in list:
+        visit(t.table, t.page, t.slot, t.value)
+```
+After:
+```text
+function build(events, table):
+    list = {table: table, items: []}         // shared data once; reserve len(events) items up front
+    for e in events:
+        append(list.items, {value: e.value, page: e.page, slot: e.slot})     // 12 bytes, stored inline
+    return list
+function visit_all(list, visit):
+    for t in list.items:
+        visit(list.table, t.page, t.slot, t.value)
+// 18-21x to build and scan 100,000 items
+```
+
+## postgresql-076 — Keep a working representation separate from the stored one
+
+### Generic form
+Before:
+```text
+function total(values):                      // packed decimals: base-10000 digits, lowest first
+    t = []
+    for v in values:
+        t = add_packed(t, v)                 // a new packed number on each step
+    return t
+```
+After:
+```text
+function total(values):
+    t = 0                                    // 128-bit integer; check that the sum cannot overflow
+    for v in values:
+        x = 0
+        for i in reverse(0..len(v)):
+            x = x * 10000 + v[i]
+        t += x
+    return pack(t)                           // back to the stored form once
+// 17-20x for 1,000 values, 1.9x for one
+```
+
+## postgresql-077 — Run hot operations directly on the stored form
+
+### Generic form
+Before:
+```text
+function less(a, b):                         // packed decimals: base-10000 digits, lowest first
+    x = strip_zeros(to_text(a))              // allocates and formats two strings
+    y = strip_zeros(to_text(b))
+    if len(x) != len(y):
+        return len(x) < len(y)
+    return x < y
+```
+After:
+```text
+function less(a, b):                         // no leading zero digits are stored
+    if len(a) != len(b):
+        return len(a) < len(b)
+    for i in reverse(0..len(a)):
+        if a[i] != b[i]:
+            return a[i] < b[i]
+    return false
+// 620x or more per comparison; both sides positive integers here, so handle sign and scale first
+```
+
 ## postgresql-079 — Pack composite values into one machine integer
 
 ### Generic form
@@ -435,6 +670,43 @@ function set_state(s, i, v):         // read-modify-write of a shared byte
     s.bits[i >> 2] = (s.bits[i >> 2] & ~(3 << k)) | (v << k)
 // a quarter of the memory, and counting one state over all items is 9-10x faster (word-wide popcount)
 // loses for single items: reads 0.56-0.65x in cache and 0.87x at 64 million items, writes 0.40-0.65x
+```
+
+## postgresql-083 — Spend a few header bytes on a "is there work here?" hint
+
+### Generic form
+Before:
+```text
+function prune(page, oldest):                // items: 0 = live, else the time it died
+    n = 0
+    for i in 0..len(page.items):             // usually finds nothing
+        if page.items[i] != 0 and page.items[i] < oldest:
+            page.items[i] = REMOVED
+            n += 1
+    return n
+function kill(page, i, now):
+    page.items[i] = now
+```
+After:
+```text
+function prune(page, oldest):                // page.hint: earliest death on the page, NEVER if none
+    if page.hint >= oldest:
+        return 0
+    n = 0
+    page.hint = NEVER
+    for i in 0..len(page.items):
+        t = page.items[i]
+        if t != 0 and t != REMOVED:
+            if t < oldest:
+                page.items[i] = REMOVED
+                n += 1
+            else:
+                page.hint = min(page.hint, t)
+    return n
+function kill(page, i, now):
+    page.items[i] = now
+    page.hint = min(page.hint, now)
+// 10-17x when 5% of the pages have dead items; REMOVED is larger than any time
 ```
 
 ## postgresql-084 — Store a fixed-size fingerprint instead of a wide key
@@ -578,6 +850,39 @@ function release(p):
     if header(b).live == 0 and header(b).closed: free_block(b)
 // first in, first out lifetimes: 10x with 50 live, 2.4-2.6x with 5,000
 // one long-lived object keeps its whole block; the open block is freed at shutdown
+```
+
+## postgresql-095 — Make arenas cheap to create, reset and recycle
+
+### Generic form
+Before:
+```text
+function begin_cycle(arena):
+    arena.blocks = [malloc(BLOCK)]           // even for cycles that allocate nothing
+    arena.used = 0
+function end_cycle(arena):
+    for b in arena.blocks:
+        free(b)
+    arena.blocks = []
+```
+After:
+```text
+function arena_allocate(arena, size):        // {blocks: [], used: 0, clean: true}; size <= BLOCK
+    if len(arena.blocks) == 0 or arena.used + size > BLOCK:
+        append(arena.blocks, malloc(BLOCK))
+        arena.used = 0
+    arena.clean = false
+    at = arena.used
+    arena.used += size
+    return {block: arena.blocks[len(arena.blocks) - 1], at: at}
+function end_cycle(arena):
+    if arena.clean:                          // the common case is one test
+        return
+    while len(arena.blocks) > 1:
+        free(pop(arena.blocks))
+    arena.used = 0                           // the first block stays warm
+    arena.clean = true
+// 72-81x when 3 of 4 cycles use no memory
 ```
 
 ## postgresql-103 — Resolve once per query or call site, reuse for every row
@@ -920,6 +1225,30 @@ invoke(self, a, b, c):
 type of target: (a, b, c, storage)      # small values by value
 ```
 
+## postgresql-152 — Answer from private or cached state before touching shared state
+
+### Generic form
+Before:
+```text
+function is_finished(shared, own, id):
+    read_lock(shared)
+    f = id < shared.finished                 // only ever grows
+    unlock(shared)
+    return f
+```
+After:
+```text
+function is_finished(shared, own, id):       // own.finished = 0 at the start of each thread
+    if id < own.finished:                    // true once, true forever
+        return true
+    read_lock(shared)
+    own.finished = shared.finished
+    unlock(shared)
+    return id < own.finished
+// 23-24x with 8 threads when old ids are asked for, 2.4-2.6x with one
+// no gain when the questions are about the newest ids: each of them refreshes the copy
+```
+
 ## postgresql-153 — Use change counters: lock-free readers and reuse of unchanged results
 
 ### Generic form
@@ -975,6 +1304,34 @@ After:
 delay(n):
     low = 128 us * 2^min(n / 8, 4)                     # 128 us .. 2 ms
     return low + random(0, low)                        # below 4 ms
+```
+
+## postgresql-163 — Do more work per lock acquisition, sized by observed contention
+
+### Generic form
+Before:
+```text
+function next_id(shared, own):
+    lock(shared)
+    v = shared.next
+    shared.next += 1
+    unlock(shared)
+    return v
+```
+After:
+```text
+function next_id(shared, own):               // own.next = own.end = 0 at the start of each thread
+    if own.next == own.end:
+        lock(shared)
+        n = BATCH + BATCH * shared.waiters   // more when others are queueing
+        own.next = shared.next
+        own.end = own.next + n
+        shared.next = own.end
+        unlock(shared)
+    own.next += 1
+    return own.next - 1
+// 31x with 8 threads and a fixed batch of 32, 2.3x with one
+// ids are unique but no longer in time order; those left when a thread ends are lost
 ```
 
 ## postgresql-169 — Avoid dependent loads: compute addresses and keep chased fields in locals
@@ -1070,6 +1427,34 @@ on miss:                                     // under the eviction lock
 // hit rate on a skewed load as good as LRU (59.5% against 58.8%); 0.8x on 1 thread with 40% misses
 ```
 
+## postgresql-198 — Log fewer, denser records: deltas, deduplicated plans, one record per page operation
+
+### Generic form
+Before:
+```text
+function log_update(log, old, value):        // old and value have the same length
+    append(log, {first: 0, bytes: clone(value), check: checksum(value)})
+function replay(old, r):
+    return r.bytes
+```
+After:
+```text
+function log_update(log, old, value):
+    a = 0
+    while a < len(value) and old[a] == value[a]:
+        a += 1
+    b = len(value)
+    while b > a and old[b - 1] == value[b - 1]:
+        b -= 1
+    append(log, {first: a, bytes: clone(value[a..b]), check: checksum(value[a..b])})
+function replay(old, r):
+    out = clone(old)
+    copy(out, r.first, r.bytes)
+    return out
+// 3.5-4.3x for 6 changed bytes in rows of 200, with a bitwise checksum: 6 bytes logged, not 200
+// replay needs the old version; log the full row where that may be missing
+```
+
 ## postgresql-199 — Shrink full-page images: drop the hole, then compress with a fast codec
 
 ### Generic form
@@ -1123,4 +1508,32 @@ function change(p, row, value):
     p.all_visible = false                    // before the change can be seen, and logged with it
     write(p, row, value)
 // 67-74x with 99% clean pages of 100 rows, 1.0x when no bit is set
+```
+
+## postgresql-208 — Skip maintenance phases that provably have nothing, or too little, to do
+
+### Generic form
+Before:
+```text
+function finish_vacuum(table):
+    for index in table.indexes:
+        n = 0
+        for i in 0..len(index):              // full scan of every index
+            if has(table.dead, index[i]):
+                index[i] = REMOVED
+                n += 1
+    table.dead = {}
+```
+After:
+```text
+function finish_vacuum(table):
+    if table.dead_count == 0:                // no index can hold a pointer to a dead row
+        return
+    for index in table.indexes:
+        for i in 0..len(index):
+            if has(table.dead, index[i]):
+                index[i] = REMOVED
+    table.dead = {}
+// saves 41-48 us for 3 indexes of 50,000 entries, 1.0x as soon as one row is dead
+// skipping a few dead rows too needs a limit on age or number that forces the scan later
 ```

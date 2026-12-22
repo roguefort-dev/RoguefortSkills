@@ -847,7 +847,7 @@ Lens: laziness · Source: Snes9x
 Principle: If an operation's behaviour depends on a configuration register, install the specialized implementation into the dispatch table when the register is written. The handler never re-reads the configuration.
 Why it is faster: —
 Applies elsewhere: hot-swapping a logger implementation on config reload; installing an optimized `memcpy` into a function pointer at CPU-feature detection time.
-Watch out: —
+Watch out: Measured: 0.95-1.20x, depending on the data and the build.
 Seen in Snes9x: `fx_readRegisterSpace()` picks `GSU.pfPlot = fx_PlotTable[GSU.vMode]` and `GSU.pfRpix = fx_PlotTable[GSU.vMode + 5]` for the colour depth. It writes them into `fx_OpcodeTable[0x04c]`, `[0x14c]`, `[0x24c]` and `[0x34c]`, so PLOT dispatches straight to `fx_plot_2bit`/`4bit`/`8bit`. current code: fxemu.cpp (fx_readRegisterSpace), fxinst.cpp (fx_PlotTable)
 
 ### snes9x-148 — Fixed-point trig from quantized angle tables

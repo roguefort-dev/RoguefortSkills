@@ -295,7 +295,7 @@ Lens: concurrency · Source: PCSX2
 Principle: If a producer outruns its consumer, it should sleep. But waking it for every freed slot means a context switch per item. Have the producer record how much room it needs. The consumer counts down and signals once, when that much is free. For very short waits, spinning is cheaper than a sleep/wake round trip.
 Why it is faster: —
 Applies elsewhere: a bounded queue with a low-water-mark wakeup; a network send path that unblocks a writer once the socket buffer has drained a set number of bytes, not on every ACK.
-Watch out: —
+Watch out: Measured: 1.07x in time, although the producer slept 46 instead of 376-488 times.
 Seen in PCSX2: In the MTGS ring buffer, the EE (producer) thread sets `m_SignalRingPosition` to the amount it needs and `m_SignalRingEnable`, then waits on `m_sem_OnRingReset`. The GS thread does `AtomicExchangeSub(m_SignalRingPosition, ringposinc)` and posts the semaphore once the count reaches zero. In `RestartRingbuffer`, if the shortfall is ≤ 0x80 quadwords, the EE just `SpinWait()`s instead of sleeping. 2f99d8c51 2009-11 “MTGS Optimization! Implemented EEcore thread sleeping and signaling…” · b288e82b9 2009-11 “Couple more MTGS sync fixes, and some final optimizations.”
 
 ### pcsx2-051 — Tune how far a pipelined producer may run ahead
@@ -475,12 +475,12 @@ Watch out: —
 Seen in PCSX2: The gzip savestate writer now calls `gzsetparams(m_gzfp, Z_BEST_SPEED, Z_FILTERED)` and `gzbuffer(m_gzfp, 0x100000)`, a 1 MB buffer. This fixed heavy NTFS fragmentation and was also "a small speedup". Loading uses the same 1 MB buffer. f2c11e23a 2010-03 “Tweaks to the savestate system that fix some heavy file fragmentation on NTFS in windows…”
 
 ### pcsx2-079 — Place fixed-size memory at static addresses the compiler can see
-Lens: memory-layout · Source: PCSX2
+Lens: memory-layout · Source: PCSX2 · Also: DuckStation
 Principle: Reaching emulated or pooled memory through separately allocated global pointers costs an extra load per access. It also hides sizes and aliasing from the optimizer. Put fixed-size regions in one struct at a static or once-set address, and bind hardware views as references to fixed offsets. Addresses then become constants, and templates can work out buffer sizes for themselves.
 Why it is faster: —
 Applies elsewhere: embedded firmware mapping peripherals as `volatile` structs at fixed addresses; a game engine's single static arena for subsystem state; replacing many `malloc`'d globals with one aligned struct.
-Watch out: —
-Seen in PCSX2: The EE's `psM`/`psR`/`psS`/`psH` pointers were merged into one `eeMem` struct (`eeMem->HW[0xD000]` and so on), described as "improves compiler optimization … allows templated code to deduce the size of memory buffers automatically." The IOP got the same treatment: `psxM/psxH` became `iopMem`/`iopHw`, and DMA registers became `static dma_mbc& hw_dma0 = (dma_mbc&) iopHw[0x1080];` in place of pointer-deref macros. a8e406523 2010-08 “Improved EE/VTLB memory management: Removes various psM/psR/psS/psH pointers…” · 36d150358 2010-09 “Converted IOP to use a static/global hardware register allocation…”
+Watch out: Constant initialisation places the object in the data segment and removes the start-up guard.
+Seen in PCSX2: The EE's `psM`/`psR`/`psS`/`psH` pointers were merged into one `eeMem` struct (`eeMem->HW[0xD000]` and so on), described as "improves compiler optimization … allows templated code to deduce the size of memory buffers automatically." The IOP got the same treatment: `psxM/psxH` became `iopMem`/`iopHw`, and DMA registers became `static dma_mbc& hw_dma0 = (dma_mbc&) iopHw[0x1080];` in place of pointer-deref macros. a8e406523 2010-08 “Improved EE/VTLB memory management: Removes various psM/psR/psS/psH pointers…” · 36d150358 2010-09 “Converted IOP to use a static/global hardware register allocation…” • Also seen in DuckStation (duckstation-227): `std::unique_ptr<GPU> g_gpu` became `ALIGN_TO_CACHE_LINE GPU g_gpu`, and `g_gpu->` became `g_gpu.` throughout the bus, DMA, timers and rasterizer. The CPU's `State g_state` is now `constinit` with default member initializers, so it is constant-initialized in `.data`/`.bss`. 26db661a0 2024-12 “GPU: Remove global indirection” · e08dda0a0 2025-01 “CPU: Declare state with constinit”
 
 ### pcsx2-080 — Use whole bytes and words instead of bitfields for hot fields
 Lens: memory-layout · Source: PCSX2
