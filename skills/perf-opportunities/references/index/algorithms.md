@@ -1,4 +1,4 @@
-# Lens: algorithms (689 techniques)
+# Lens: algorithms (696 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -252,6 +252,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-003 | Reduce an awkward size to a convenient one through convolution | When a fast algorithm exists only for nice sizes, rewrite the awkward case in terms of a nice one. (also: FFTW)
 - kfr-004 | Update a sliding sum incrementally and resynchronise it regularly | A moving window sum changes by the entering value minus the leaving value. (also: SoundTouch)
 - kfr-005 | Build overlapping windows from shared subtotals | If several window lengths are evaluated at a fixed hop, reduce each hop to one subtotal and keep the subtotals in small rings.
+- libdeflate-001 | Start each block from the previous solution, weighted by similarity | Begin an iterative optimisation with a mix of the last block's final model and a default model.
+- libdeflate-004 | Counting-sort the small keys and compare-sort only the large ones | If most keys are small and a few are huge, use one counter per small value and let the last bucket catch everything else.
+- libdeflate-005 | Compute tree depths with one reverse array scan and limit them on the way | If every parent sits at a higher index than its children, scan the array backwards: each parent's depth is ready before it is needed.
+- libdeflate-007 | Skip the prefix already known to match during an ordered search | In a search over sorted strings, remember how many characters the key shares with the nearest smaller and nearest larger entries seen so far.
+- libdeflate-009 | Sample the first few kilobytes to choose parameters | Look at a short prefix of the input, compute one simple statistic and map it to a tuning parameter through a small table.
+- libdeflate-010 | Map effort levels to different algorithms, not only different limits | An algorithm has a useful range. Beyond it, more depth gives little, and a simpler method with larger limits, or a stronger method with smaller ones, is the better deal. Measure the trade-off curve and place…
+- libdeflate-012 | Offer a whole-buffer interface with a size bound instead of a stream | If callers hold the complete input in memory, process it in one call.
 - libuv-002 | Pick the priority structure that makes the hottest query O(1) | If one query ("what is the earliest deadline?") runs every iteration and inserts and removes are rarer, choose the structure that makes that query constant time.
 - libuv-003 | Replace linear lists with intrusive balanced trees for keyed lookups | A keyed lookup on a linked list is O(n).
 - libuv-004 | Hash with chunked buckets whose first chunk is static, and size it to what is touched | For a map keyed by mostly sequential integers, hash with a cheap modulo and store each bucket as a linked list of small arrays.
@@ -277,7 +284,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-001 | Copy a repeating pattern by doubling the already-written span | To repeat a pattern over a long range, copy everything written so far instead of one period at a time.
 - lz4-002 | Hash a little more than the minimum key length when wide registers make it free | An index keyed on the shortest acceptable match returns many poor candidates.
 - lz4-004 | Try the successor of the previous hit before a full lookup | Repeated content tends to continue. After a hit, the most likely location of the next one is right after it, so test that place directly, and only search when it fails. (also: zlib-ng)
-- lz4-005 | Reject candidates by first checking the position that would make them better | When looking for the longest match, a candidate only helps if it also agrees just beyond the current best length. (also: zlib-ng)
+- lz4-005 | Reject candidates by first checking the position that would make them better | When looking for the longest match, a candidate only helps if it also agrees just beyond the current best length. (also: zlib-ng, libdeflate)
 - lz4-006 | Stop the search when the result can no longer improve, and test that only when it changes | If the quality of a result has a known maximum, reaching it ends the search.
 - lz4-007 | Treat a run of identical items as one candidate and jump over it | Long runs create one nearly identical candidate per position.
 - lz4-008 | Search through the rarest feature of the target, not its first one | A match must contain every feature of the target, so any one of them can drive the enumeration. (also: zlib-ng)
@@ -309,7 +316,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memchr-004 | Track how much a prefilter skips and turn it off when it stops paying | A prefilter is a bet that candidates are rare.
 - memchr-005 | Split the pattern at a critical position to get linear search with constant memory | Compare the right part of the pattern first, then the left.
 - memchr-006 | Skip a whole window when its last element cannot be in the pattern | Summarise the pattern as a 64-bit set indexed by the low six bits of each byte.
-- memchr-007 | Use the algorithm with the cheapest set-up when the input is tiny | Choose by input size before building anything.
+- memchr-007 | Use the algorithm with the cheapest set-up when the input is tiny | Choose by input size before building anything. (also: libdeflate)
 - memchr-008 | Compare windows by a rolling hash whose base is two | Keep a hash of the current window and update it as the window moves: remove the outgoing element, double, add the incoming one.
 - memchr-009 | Run a pattern automaton as bits in one integer | Give every pattern position one bit. A 256-entry table holds, for each byte, the positions where it does not fit. Each text byte then updates all partial matches at once with one OR and one shift.
 - mesen2-025 | Hash map lookup behind a coarse bitmap filter | A linear scan of a rule list on every memory access grows with the number of rules.
@@ -672,7 +679,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-011 | Compute a parameter guess from statistics and search only next to it | The gain and offset that map one signal to another can be estimated from mean and variance.
 - x264-012 | Probe the far end of a range first and keep the result for the loop | If the current setting gives an empty result, nearby settings probably do so too.
 - xxhash-001 | Find duplicates by filtering first and storing only the suspects | When unique items vastly outnumber duplicates and the sequence can be generated again, run it twice.
-- zlibng-004 | Replace a heap by sorted input plus a queue when new items appear in rising order | In a merge process where every new item is at least as large as the ones before it, new items form a sorted queue by themselves.
+- zlibng-004 | Replace a heap by sorted input plus a queue when new items appear in rising order | In a merge process where every new item is at least as large as the ones before it, new items form a sorted queue by themselves. (also: libdeflate)
 - zlibng-005 | Use the order in which nodes were created instead of recording a visiting order | If every parent is created after its children, a loop over the indexes from last to first visits parents before children.
 - zlibng-006 | Compute the size of each output form from counts, then produce only the best one | When several encodings are possible, their exact sizes often follow from a histogram and the code lengths.
 - zstd-001 | Replace search with a single-probe hash index | To find an earlier occurrence of the data at the cursor, hash a fixed-width prefix into a table that remembers only the last position per slot.
@@ -684,8 +691,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-008 | Bias the producer toward output that is cheap to consume | When data is produced once and consumed many times, add the consumer's cost to the producer's objective. (also: LZ4)
 - zstd-009 | Hoist invariant cost terms and price incrementally | In a scoring function called millions of times, factor out terms that don't change, compute them once per batch or outer iteration, and extend partial sums instead of recomputing them. (also: x264)
 - zstd-010 | Start adaptive statistics from good priors, or from a throwaway first pass | An adaptive model that starts flat makes poor early decisions, and on small inputs it never converges.
-- zstd-011 | Bound search effort with data-driven parameter tables | Cap worst-case work explicitly (candidates per position, table sizes, window) and keep the caps in tables indexed by effort level and input size class, so tuning is data rather than code. (also: zlib-ng)
-- zstd-012 | Use several indexes at different key lengths | A long-key index gives few, high-quality candidates; a short-key index catches what the long one misses. (also: LZ4)
+- zstd-011 | Bound search effort with data-driven parameter tables | Cap worst-case work explicitly (candidates per position, table sizes, window) and keep the caps in tables indexed by effort level and input size class, so tuning is data rather than code. (also: zlib-ng, libdeflate)
+- zstd-012 | Use several indexes at different key lengths | A long-key index gives few, high-quality candidates; a short-key index catches what the long one misses. (also: LZ4, libdeflate)
 - zstd-013 | Estimate once, then partition proportionally | Re-running a cost estimator after every added element is quadratic.
 - zstd-015 | Hash chains in a window-sized ring, inserted lazily | Keep a head table (hash to latest position) plus a `next[pos & mask]` chain array the size of the window, so old entries are overwritten for free.
 - zstd-016 | Fixed-size bucket rows filtered by small fingerprints | Instead of following a pointer chain (one dependent miss per candidate), keep each bucket's candidates in a fixed-size row with a parallel array of 1-byte fingerprints.

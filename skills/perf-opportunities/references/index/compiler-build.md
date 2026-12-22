@@ -1,4 +1,4 @@
-# Lens: compiler-build (228 techniques)
+# Lens: compiler-build (232 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -24,7 +24,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-134 | Resolve argument moves as a parallel copy | When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other.
 - cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size…
 - dav1d-040 | Delete fast paths that real data never takes | Specialised branches cost code size, instruction cache and test effort even when they are not taken.
-- dav1d-041 | Let the compiler discard fallbacks the build target can never use | With run-time dispatch, the portable version of each function is normally kept alive by its first assignment. (also: zlib-ng)
+- dav1d-041 | Let the compiler discard fallbacks the build target can never use | With run-time dispatch, the portable version of each function is normally kept alive by its first assignment. (also: zlib-ng, libdeflate)
 - dav1d-043 | Let variants jump into one shared ending | If several variants of a routine differ only at the start, have them branch to a common epilogue instead of each carrying a copy.
 - dolphin-024 | Specialize generated code and leave out identity operations | When you generate source code from configuration, emitting the general formula and hoping the downstream compiler simplifies it is a missed opportunity.
 - dolphin-038 | Replace a virtual stream reader with an inline pointer bump | A virtual `Read8()`/`Read32()` interface costs an indirect call per field and blocks inlining.
@@ -79,7 +79,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-020 | Generate straight-line kernels and simplify them symbolically | Write a small program that evaluates the algorithm on symbols, builds an expression graph, simplifies it and prints code.
 - fftw-021 | Order straight-line code by cutting its dependency graph in halves | For long blocks without branches, split the dependency graph into an input half and an output half, order each half recursively and emit one after the other.
 - fftw-022 | Stop a compiler rewrite that makes generated code slower | If the compiler turns a kernel into something slower, block that one rewrite. (also: meshoptimizer)
-- filament-033 | Move rare paths out of line and stop unrolling loops that do not matter | Mark initialisation, error reporting and slow paths as separate non-inlined functions, and disable unrolling and vectorisation for loops with few iterations.
+- filament-033 | Move rare paths out of line and stop unrolling loops that do not matter | Mark initialisation, error reporting and slow paths as separate non-inlined functions, and disable unrolling and vectorisation for loops with few iterations. (also: libdeflate)
 - filament-034 | Forward typed functions to one implementation per size | Functions that only copy bytes behave the same for all types of equal size.
 - filament-035 | Put a hot loop in a function whose parameters promise no overlap | Compilers often honour no-alias promises only on function parameters.
 - flycast-007 | Use the ABI that passes floats in FP registers | On soft-float ABIs every float argument and return value moves between FPU and integer registers at each call.
@@ -104,6 +104,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil)
 - jpegturbo-049 | Determine the word size in the build system and verify that the fast path is compiled in | Code paths chosen by preprocessor macros fall back silently if a macro is missing on a platform.
 - kfr-033 | Search for the shortest instruction sequence at build time | When a fixed transformation must be composed of a small set of cheap primitives, let a build-time search find the minimum chain.
+- libdeflate-052 | Move the hot loop into its own function that is never inlined | Put the performance-critical loop in a separate function that receives only what it needs, and pass rarely used state through a small context struct.
+- libdeflate-057 | Switch off size-saving compiler passes for hot files | A new compiler version may enable passes that share repeated instruction sequences between functions.
+- libdeflate-058 | Make sure small fixed-size copies compile to single instructions | The portable way to read an unaligned word is a fixed-size memory copy.
+- libdeflate-059 | Call a helper with constants so the compiler computes the result | If a value depends on a choice among a few constants, call the calculation inside each branch with that constant.
 - liquiddsp-052 | Make the build select hand-vectorized kernel sources per target ISA | When a project ships hand-vectorized implementations of a kernel, the build system must choose the variant matching the target (including every target name that has the ISA, and the widest available) instead…
 - liquiddsp-053 | Detect SIMD support at configure time with header and compile tests | Probe the toolchain at configure time, by checking intrinsic headers or compiling a small intrinsic test program, and enable the vectorized code paths automatically when the test passes, rather than… (also: speexdsp)
 - liquiddsp-055 | Enable instruction sets per source file when dispatching at runtime | When a binary contains kernels for several ISAs selected at runtime, enable each extension only in the file that implements it, using a target pragma or attribute, instead of adding every ISA flag to the…

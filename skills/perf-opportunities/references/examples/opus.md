@@ -4301,6 +4301,26 @@ if ( delay_stack_alloc ) {
 
 ## opus-108 — Size per-instance state to the configuration actually used
 
+### Generic form
+Before:
+```text
+state = {
+    hash_table,
+    links,            # sized for the most demanding mode
+    sequence_store,
+}
+allocate(size_of(state))
+```
+After:
+```text
+state = {
+    sequence_store,
+    hash_table,
+    links,            # last: only the used part is allocated
+}
+allocate(offset_of(state.links) + link_size(mode) * num_links)
+```
+
 ### Opus 4b59c08a 2025-11-13 · `src/opus_encoder.c` · `opus_encoder_init`
 Signal: a fixed worst-case-sized array in the middle of a heap-allocated state struct whose used length depends on a runtime parameter such as channel count.
 Source: https://github.com/xiph/opus/commit/4b59c08a (BSD-3-Clause)

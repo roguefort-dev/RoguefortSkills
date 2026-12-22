@@ -1,4 +1,4 @@
-# Lens: memory-layout (488 techniques)
+# Lens: memory-layout (491 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -193,6 +193,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-043 | Handle a circular buffer as at most two linear runs | Any span in a ring buffer consists of one run up to the end and one from the start.
 - kfr-044 | Follow permutation cycles with a small bitmap to transpose in place | A rectangular matrix can be permuted in place by walking each cycle and moving elements along it.
 - kfr-045 | Store two-dimensional data in one flat block | Replace an array of separately allocated rows by one contiguous array with a shape.
+- libdeflate-068 | Store the next few nodes in each linked-list link | When a list is walked far more often than it is changed, let each node hold the next several nodes packed in one word.
+- libdeflate-070 | Use small inline buckets instead of chains when you check few candidates | If only one or two candidates per key will ever be examined, store them directly in the hash slot.
+- libdeflate-071 | Use the start of a large table instead of a separate small one | When a small lookup table equals the first part of a bigger one, build only the bigger one and point both users at it.
 - libuv-020 | Store booleans as bits in one flags word, and overlap bits whose meanings are mutually exclusive | Represent each boolean state as a bit in a shared flags integer; when the word fills up, let bits that only apply to one subtype reuse the same positions across subtypes.
 - libuv-024 | Lay out your public buffer type to be binary-identical to the OS structure | Define the library's buffer or descriptor type with exactly the field order and types of the native scatter/gather struct on each platform, so arrays can be handed to the kernel without conversion.
 - libuv-025 | Remove an index table whose mapping is always the identity | If an indirection array maps slot i to entry i, fill it once at setup or eliminate it entirely, instead of rewriting or reading through it on every operation.
@@ -451,7 +454,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-056 | Pack booleans into a flag word and size each field to its range | Store related booleans as bits of one integer, use the narrowest integer type that holds the field's real range, and group flags that are copied together so one assignment moves them. (also: curl, DuckStation)
 - sqlite-057 | Encode each stored value in the fewest bytes, and omit what can be inferred | Offer enough size classes that each value uses the smallest width that holds it, store sorted IDs as deltas, and leave out bytes the reader can reconstruct (terminators, counts, trailing defaults).
 - sqlite-058 | Use a flat, directly searchable representation instead of a pointer structure | Store data in a compact contiguous encoding that can be searched and edited in place, such as a sorted offset array inside a page or a binary document format, instead of building a linked or pointer-rich…
-- sqlite-059 | Choose array-of-structs or struct-of-arrays by access pattern | When an array's elements mix wide and narrow fields, split it into parallel arrays to eliminate per-element padding. (also: FFmpeg, dav1d)
+- sqlite-059 | Choose array-of-structs or struct-of-arrays by access pattern | When an array's elements mix wide and narrow fields, split it into parallel arrays to eliminate per-element padding. (also: FFmpeg, dav1d, libdeflate)
 - sqlite-060 | Derive redundant state instead of storing it | A field that can be computed from other fields has to be kept in sync on every write. (also: libuv, curl, Tokio, mGBA)
 - sqlite-061 | Use one bit per item when only membership matters | If a per-item array only records "seen" or "not seen", store a bitmap instead of a counter or pointer per item.
 - sqlite-062 | Store small values inline instead of in a side allocation | If a value fits in fields the object already has, encode it there (an integer in the node's value slot, a 64-bit constant split across two 32-bit operands) instead of pointing to a separately allocated copy… (also: simdjson)

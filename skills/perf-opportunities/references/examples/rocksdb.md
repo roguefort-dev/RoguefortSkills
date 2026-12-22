@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (48 cards)
+# Before/after examples for rocksdb cards (49 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -763,6 +763,21 @@ while i < count:
     buffer = read_at(start, end - start)
     for k in i..j: use buffer[wanted[k].offset - start ..][.. wanted[k].length]
     i = j
+```
+
+## rocksdb-144 — Tell the kernel how you will access a file, through the mechanism that actually serves the reads
+
+### Generic form
+Before:
+```text
+file = open(path)
+read all of file
+```
+After:
+```text
+file = open(path, sequential)              # where the flag exists
+advise(file, whole file, sequential)       # elsewhere; errors are ignored
+read all of file
 ```
 
 ## rocksdb-158 — Hold the lock only to snapshot or publish state; do I/O and heavy work outside it

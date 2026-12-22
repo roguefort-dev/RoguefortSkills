@@ -1310,5 +1310,17 @@
  "rocksdb-185": {
   "before": "onEvent():\n    logVerbose(\"event\", loop)\n    if firstInLoop(): startTime = clockNow()\n    handle()",
   "after": "onEvent():                                   # inlined\n    if measuring and loop != measuredLoop: recordStart()  # outlined\n    handle()"
+ },
+ "zstd-029": {
+  "before": "# fixed blocks, whatever the data looks like\nif items_in_block == 16384: end_block()",
+  "after": "# by design block boundaries now follow the data\nif is_literal: kind = ((value >> 5) & 6) | (value & 1)\nelse: kind = 8 + (length >= 9)\nrecent[kind] += 1\nnum_recent += 1\nif num_recent >= 512 and block_size >= MIN_SIZE:\n    if differs(recent, since_start): end_block()\n    else: merge recent into since_start and clear it"
+ },
+ "opus-108": {
+  "before": "state = {\n    hash_table,\n    links,            # sized for the most demanding mode\n    sequence_store,\n}\nallocate(size_of(state))",
+  "after": "state = {\n    sequence_store,\n    hash_table,\n    links,            # last: only the used part is allocated\n}\nallocate(offset_of(state.links) + link_size(mode) * num_links)"
+ },
+ "rocksdb-144": {
+  "before": "file = open(path)\nread all of file",
+  "after": "file = open(path, sequential)              # where the flag exists\nadvise(file, whole file, sequential)       # elsewhere; errors are ignored\nread all of file"
  }
 }

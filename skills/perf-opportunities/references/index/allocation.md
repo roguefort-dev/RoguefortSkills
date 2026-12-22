@@ -1,4 +1,4 @@
-# Lens: allocation (395 techniques)
+# Lens: allocation (396 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -152,6 +152,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-062 | Unregister completed or obsolete work from every index that references it | An item reachable from several registries (watch keys, timer wheels, snapshot lists, version histories) stays alive until every reference is gone.
 - kafka-063 | Never allocate from a declared size until you have checked it, and bound memory in bytes | Lengths, element counts and claimed decompressed sizes read from input are untrusted.
 - kfr-047 | Make allocation bookkeeping optional and leave it off by default | Headers, reference counts and statistics attached to each allocation cost every user, though few need them.
+- libdeflate-072 | Compute the exact worst-case size offline and allocate it once | When a structure has a provable maximum size, work it out ahead of time and embed a fixed array of that size.
 - libuv-029 | Allocate I/O buffers only when data is known to be ready, and let the consumer supply them | Ask the consumer for a buffer through a callback right before a read that will succeed; on completion-based APIs, wait for readiness with a zero-byte operation instead of posting a full buffer per idle…
 - libuv-030 | Borrow the caller's memory for synchronous calls; copy only when the operation outlives the call | When the same request type serves synchronous and asynchronous calls, keep pointers to the caller's arguments in the synchronous case and copy only for asynchronous execution.
 - libuv-032 | Read small system data into a stack buffer with raw calls instead of allocating library layers | For small, bounded inputs (pseudo-files, kernel records), read once into a stack buffer and parse in place, rather than going through stdio or heavyweight libraries that allocate and buffer.
@@ -248,7 +249,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-065 | Give a third-party library one preallocated block for its internal mallocs | When a library makes several predictable allocations, install a custom allocator that carves them from one block.
 - nginx-067 | Remove redundant allocations and cap allocation triggered by untrusted input | Remove allocations that only duplicate data already available.
 - opus-104 | Order processing stages so scratch-buffer lifetimes do not overlap | With a stack or bump allocator, run the memory-hungry stage before allocating buffers only later stages need, and allocate each buffer just before first use. (also: speexdsp)
-- opus-108 | Size per-instance state to the configuration actually used | When an object embeds state for alternative engines or a worst-case buffer, let the configuration exclude unused engines and put the variable-size buffer at the end of the struct, then allocate only the…
+- opus-108 | Size per-instance state to the configuration actually used | When an object embeds state for alternative engines or a worst-case buffer, let the configuration exclude unused engines and put the variable-size buffer at the end of the struct, then allocate only the… (also: libdeflate)
 - opus-110 | Size scratch arrays from runtime or generated dimensions, not fixed maxima | Replace large local arrays dimensioned by compile-time maximums with allocations sized from the actual frame or model dimensions, through a macro that can map to the stack or a pseudo-stack, or with maxima…
 - opus-113 | Run the per-channel chain one channel at a time through small scratch | When each channel goes through the same independent sequence of steps, run the full sequence per channel using a one-channel scratch buffer instead of materialising all channels at each step.
 - pcsx2-013 | Remove arbitrary capacity caps that force full flushes | A fixed limit on cache entries, when hitting it means "throw everything away", causes periodic stalls well before memory actually runs out.

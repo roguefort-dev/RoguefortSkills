@@ -1,4 +1,4 @@
-# Lens: lookup-tables (125 techniques)
+# Lens: lookup-tables (128 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -28,7 +28,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-278 | Replace a register-select switch with a table of (pointer, mask) pairs | When each case of a switch just reads or writes a different variable, and maybe applies a mask, put that variable's address and its mask in a constexpr table indexed by the selector.
 - duckstation-279 | Put per-opcode metadata next to the handler pointer in a constexpr table | If every handler starts by checking "do I have enough input yet?" against a per-opcode constant, store that constant in the dispatch table beside the function pointer.
 - duckstation-339 | Two-level page tables of function pointers for address-keyed dispatch | Look up "what code runs at address X" or "which handler serves address X" with a two-level table: top bits select a table, low bits select a slot.
-- ffmpeg-067 | Precompute the encoder's symbol-to-code mapping, escapes and trailing bits included | On the encoding side, index a table by the symbol tuple (run, level, last) and get back the finished bit pattern and its length, including sign or offset bits and any escape form.
+- ffmpeg-067 | Precompute the encoder's symbol-to-code mapping, escapes and trailing bits included | On the encoding side, index a table by the symbol tuple (run, level, last) and get back the finished bit pattern and its length, including sign or offset bits and any escape form. (also: libdeflate)
 - ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264, libjpeg-turbo)
 - ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
 - ffmpeg-070 | Index the lookup table directly by the natural input and size it to the reachable range | Choose the table's domain so the hot path does a plain index with no scaling, clamp or sign handling, and derive its size from the parameters at setup.
@@ -53,7 +53,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jpegturbo-021 | Clamp with a padded lookup table and mask the index so it can never leave the table | Precompute the clamped result for every value that valid input can produce, including the overshoot on both sides and any constant offset.
 - jpegturbo-022 | Turn a fixed linear combination of bytes into table lookups with the rounding folded in | If each input has at most a few hundred values and is multiplied by constant weights, tabulate the products in fixed point.
 - jpegturbo-023 | Store table entries already multiplied by their stride so that the index is a plain sum | When a combined index is formed as a * stride_a + b * stride_b + c, and a, b, c come from tables, store the products in the tables.
-- liquiddsp-026 | Replace bit-at-a-time loops with byte-indexed lookup tables | Operations such as finding the highest set bit or reversing bit order can be done one byte at a time through a 256-entry table and then reassembled.
+- libdeflate-021 | Resolve two short symbols with one table lookup | If two complete codes often fit inside the index bits, store both results in the entry.
+- libdeflate-022 | Build a replicated lookup table by doubling it | A prefix-indexed table repeats short codes at a regular stride.
+- libdeflate-025 | Fold a two-range lookup into one table with a computed shift | If a mapping repeats its pattern at a coarser scale, use one small table for both ranges.
+- liquiddsp-026 | Replace bit-at-a-time loops with byte-indexed lookup tables | Operations such as finding the highest set bit or reversing bit order can be done one byte at a time through a 256-entry table and then reassembled. (also: libdeflate)
 - liquiddsp-027 | Count bits or parity only over the bytes a narrow value can occupy | When an operand is known to fit in 12, 16 or 24 bits, compute its population count or parity with only the byte-table lookups those bits need, inline, instead of calling a generic full-word popcount function…
 - liquiddsp-028 | Precompute transform twiddle factors into a table at plan time | The complex exponentials used in a direct DFT or a small transform depend only on the size and the index product, so compute them once when the plan is created and index the table (for example by (i*k) mod N)… (also: Opus)
 - liquiddsp-031 | Store precomputed syndromes of candidate error patterns in a table | When a decoder tests each single-bit error position by building the error pattern and computing its syndrome, store all those syndromes in a constant table and compare the received syndrome against it,…
@@ -128,4 +131,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-034 | Fold a flag into the state index so that one table drives everything | Two small fields that are always used and updated together should be one number.
 - x264-035 | Look up a whole group of codes with one table index | If a short bit pattern fully determines a sequence of output codes, precompute their concatenation and total length.
 - x264-036 | Replace log2 and exp2 by a bit scan and small tables | The integer part of a base-2 logarithm is the position of the top bit.
-- zlibng-014 | Use a small first-level table for the likely keys and enlarge it only when the data pays for it | Short codes are the frequent ones. A first-level table indexed by few bits resolves them in one step, and a second level catches the rare long keys. Choose the first-level size from the statistics of the…
+- zlibng-014 | Use a small first-level table for the likely keys and enlarge it only when the data pays for it | Short codes are the frequent ones. A first-level table indexed by few bits resolves them in one step, and a second level catches the rare long keys. Choose the first-level size from the statistics of the… (also: libdeflate)

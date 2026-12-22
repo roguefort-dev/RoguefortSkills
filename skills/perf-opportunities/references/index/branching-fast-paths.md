@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (202 techniques)
+# Lens: branching-fast-paths (209 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -78,7 +78,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-026 | Swap exceptional values for an ordinary sentinel, count them, and restore them at the end | If a few special values, such as NaN, would need extra checks in the hot loop, replace them in a pre-pass with a normal value that ends up in a known place, and remember only how many there were.
 - highway-027 | Issue two independent lookups unconditionally when skipping the second would create a dependency | If the second of two lookups can be computed without the result of the first, do both and OR the results.
 - highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf)
-- highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng)
+- highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng, libdeflate)
 - highway-031 | Let callers declare what they know about the input and drop the special cases | Offer compile-time flags for facts such as "no subnormals", "non-negative", "at least one vector" or "padded to a full vector".
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
 - jpegturbo-025 | Derive magnitude and one's-complement form from the sign mask | Shift a signed value right by its width minus one to get a mask that is all ones for negative numbers and zero otherwise.
@@ -88,6 +88,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-018 | Use index symmetry to give every iteration the same work | An involutive permutation usually needs a three-way test: swap, already swapped, or fixed point.
 - kfr-019 | Select coefficients per lane and run one polynomial for all cases | When a function uses a different formula per input region but all formulas have the same shape, choose the coefficients by mask and evaluate once.
 - kfr-021 | Sort small fixed sets with min/max networks | For a small constant number of elements, use a fixed sequence of compare-exchange steps made of min and max.
+- libdeflate-028 | Test the common case first and guard all rare cases with one shared flag | Give every unusual entry a common "exceptional" bit, set when the table is built.
+- libdeflate-030 | Split the loop where a safety check becomes always true | Some checks can only fail near the start, for example "does this back-reference point before the buffer" when the distance has a maximum.
+- libdeflate-031 | Fill unused table slots with valid entries so the loop needs no error test | Map impossible or unused keys to some legitimate entry when the table is built.
+- libdeflate-032 | Track a running minimum with conditional selects | If it is hard to predict whether a candidate beats the best so far, compute the comparison and select the new values without branching.
+- libdeflate-033 | Test for the minimum useful run with one word compare | If only runs of at least four count, compare four bytes at once with a word filled with the first byte.
+- libdeflate-035 | Write separate loops for finding the first hit and for improving it | A search has two phases with different tests: get any hit, then beat it.
+- libdeflate-036 | Skip alignment and set-up work for short input | Preparation such as aligning a pointer costs the same for every call but pays back per byte.
 - lz4-028 | Peel the first iteration out of a loop that usually runs once | When a loop most often ends at its first test, write that first step as straight code with its own branch, and keep the loop for the rest.
 - lz4-029 | Select between two memory regions with a conditional move | When an index falls unpredictably into one of two regions, compute the base address with a data selection and do one load, instead of branching to two copies of the code. (also: zlib-ng)
 - lz4-030 | Skip a validity check on the path whose own condition already implies it | A fast path often tests something stricter than the general validity rule.
@@ -195,7 +202,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - wgn-004 | Rank a few values by counting pairwise comparisons instead of sorting them | For a handful of items, item k's rank is the number of others it exceeds. (also: FastNoiseLite)
 - wgn-005 | Get the opposite mask and the sign from values already computed | Two complementary conditions need one comparison: the other mask is one minus the first.
 - wgn-006 | Find the two smallest values with lane-wise min and max instead of a sort | To extract the smallest and second-smallest of several vectors, take lane-wise minima and maxima to discard values that cannot be either, then finish with a few swaps within the last vector.
-- x264-038 | Carry the winner's index in the low bits of the cost | Shift each cost left and add a small tag that identifies its candidate.
+- x264-038 | Carry the winner's index in the low bits of the cost | Shift each cost left and add a small tag that identifies its candidate. (also: libdeflate)
 - x264-041 | Decide the data-dependent case once, outside the loop over states | If the case depends on the input element and not on the state, test it before looping over states.
 - x264-042 | Mark invalid entries so that a sign test detects them | Bias valid scores to stay non-negative and give impossible states a value with the top bit set.
 - x264-044 | Treat zero displacement as its own fast path | In predictive data the most common displacement is zero.

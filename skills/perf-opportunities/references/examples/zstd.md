@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (56 cards)
+# Before/after examples for zstd cards (57 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -381,6 +381,26 @@ else:
 for i in first..len:
     insert(index, pos + i)
 # by design: fewer entries, lookups may find other positions
+```
+
+## zstd-029 — Decide partitions from cheap fingerprints, with effort tiers
+
+### Generic form
+Before:
+```text
+# fixed blocks, whatever the data looks like
+if items_in_block == 16384: end_block()
+```
+After:
+```text
+# by design block boundaries now follow the data
+if is_literal: kind = ((value >> 5) & 6) | (value & 1)
+else: kind = 8 + (length >= 9)
+recent[kind] += 1
+num_recent += 1
+if num_recent >= 512 and block_size >= MIN_SIZE:
+    if differs(recent, since_start): end_block()
+    else: merge recent into since_start and clear it
 ```
 
 ## zstd-032 — Skip derived work that low-effort modes don't benefit from

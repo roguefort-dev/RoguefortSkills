@@ -1,4 +1,4 @@
-# Lens: caching (241 techniques)
+# Lens: caching (243 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -79,6 +79,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-013 | Pick the algorithm split by whether the job fits in cache | A tunable recursive split has one best value while the data fits in cache and another once it does not.
 - kfr-014 | Swap symmetric tiles through registers for large index permutations | Bit reversal and transposition pair element (i, j) with (j, i).
 - kfr-015 | Traverse subproblems depth-first so they shrink into cache | A divide-and-conquer algorithm can finish one subproblem completely before touching the next instead of sweeping level by level. (also: PFFFT)
+- libdeflate-016 | Skip rebuilding derived tables that are already loaded | If a mode uses fixed tables, build them the first time and set a flag.
+- libdeflate-018 | Reorder steps so one computed statistic serves them all | Look for steps that scan the same data for the same counts.
 - libuv-040 | Resolve optional entry points and load heavyweight libraries once, then keep them | Look up dynamically loaded functions (`GetProcAddress`, `dlsym`, framework bundles) once, under a once-guard, store the pointers, and keep the libraries loaded for the process lifetime.
 - lz4-022 | Record resume points at a minimum spacing while reading, to make backward seeks cheap | A stream that can only be decoded forwards still has places where decoding can restart.
 - memcached-056 | Use a segmented LRU with lazy, flag-based promotion | Split the recency list into segments (hot, warm, cold).
@@ -241,7 +243,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-031 | Memoise pairwise costs by distance while planning over a window | A planner that compares many arrangements asks for the cost of the same item pairs again and again.
 - xxhash-004 | Let callers supply expanded key material and skip per-call derivation | If a small parameter expands into a table at every call, offer an entry point that takes the prepared table.
 - zstd-065 | Prepare shared state once, then reference it or snapshot-copy it per job | Do expensive preparation (indexing reference data, building tables) once into an immutable object. (also: LZ4)
-- zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg, zlib-ng)
+- zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg, zlib-ng, libdeflate)
 - zstd-069 | Ship a pre-trained shared context for small messages | Train reference content and statistics from samples offline, and preload them on both sides so the first bytes of every small message already have history and good model parameters.
 - zstd-071 | Cache only the derived data, not the whole object that produced it | A reusable prepared object should hold only the tables and state its consumers read, not an embedded working context with buffers it never uses.
 - zstd-072 | Track validity per cached component, not with one global flag | When a cache holds several independent artifacts, keep a validity state for each, so invalidating one leaves the others reusable and a copy can skip the ones that are not live. (also: Filament)

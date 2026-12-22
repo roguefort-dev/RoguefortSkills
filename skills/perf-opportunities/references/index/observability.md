@@ -1,4 +1,4 @@
-# Lens: observability (169 techniques)
+# Lens: observability (170 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -74,6 +74,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-179 | Instrument the performance mechanisms you add | When you add a buffer cache, a batching linger, an admission limit or a slow background step, expose its effect (effective linger, flush rate, blocked time, cache size, discards, duration) as a metric or log.
 - kfr-060 | Make generic fallbacks report themselves in a diagnostic build | Code with specialised versions and a slow generic version silently uses the latter when nothing matches.
 - kfr-061 | Build optional per-stage timers into a staged pipeline | Where a pipeline is a list of stage objects, let each accumulate its own time if a build option is set. (also: libjpeg-turbo)
+- libdeflate-086 | Let tests switch CPU features off to reach every variant | In test builds, read a list of features to disable and apply it to the detected set.
 - memcached-145 | Log by writing compact binary records into per-thread buffers drained by a background formatter | Workers append small fixed-shape binary records to their own ring buffer.
 - memcached-147 | Fan out by rendering once and copying into a buffer per consumer | For several filtered consumers, render each record once into scratch space and memcpy it into a private buffer for each matching consumer.
 - memcached-148 | Maintain statistics incrementally instead of scanning on demand | Update a histogram on insert and remove while tracking is enabled, so queries cost O(buckets) rather than a full scan under locks.

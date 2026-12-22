@@ -139,12 +139,12 @@ Watch out: The mode is per thread, so worker threads need it too. Code relying o
 Seen in KFR: ec3a264 2025-10-10 Added a scope guard that sets the flush modes on x86 and 64-bit ARM and restores the prior register value at the end.
 
 ### kfr-024 — Advance a derived index from its previous value instead of recomputing it
-Lens: cpu-microopt · Source: KFR
+Lens: cpu-microopt · Source: KFR · Also: libdeflate
 Principle: When a loop needs a function of the counter, such as its bit-reversed value, look for an update rule from one value to the next. Bit reversal is an increment whose carry travels from the top bit downward.
 Why it is faster: The carry position can be read from the count of trailing zeros or leading zeros, so an update costs a few integer operations. It avoids a lookup table that competes for cache and has a size limit, and avoids a multi-step bit swap on CPUs with no reversal instruction.
 Applies elsewhere: Web / backend: Maintain a rolling hash or page offset rather than deriving it from the row number. • Native / systems: Gray codes, Morton order and multi-dimensional strides. • Audio / DSP / graphics: Bit-reversed buffers and low-discrepancy sample sequences. • Embedded: Saves a table in flash; many DSPs offer the same step as an addressing mode.
 Watch out: The update creates a loop-carried dependency and prevents random entry into the loop. If the CPU has a native bit-reverse instruction, that is simpler; measure both.
-Seen in KFR: cd942ff 2026-06-30 Steps the reversed tile index with a leading-zero count and two masks. • 291c14f 2026-07-10 Wraps the same idea in a small generator that flips the affected top bits with one XOR.
+Seen in KFR: cd942ff 2026-06-30 Steps the reversed tile index with a leading-zero count and two masks. • 291c14f 2026-07-10 Wraps the same idea in a small generator that flips the affected top bits with one XOR. • Also seen in libdeflate (libdeflate-046): 1a3f34eab9 2018-12-25 Replaced the bit-by-bit loop that advances to the next bit-reversed codeword. • a64bd1e830 2018-12-27 Kept the bit scan when the table builder was restructured around doubling.
 
 ### kfr-026 — Transform the threshold once instead of every element
 Lens: cpu-microopt · Source: KFR

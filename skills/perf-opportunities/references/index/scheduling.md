@@ -1,4 +1,4 @@
-# Lens: scheduling (156 techniques)
+# Lens: scheduling (157 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -76,6 +76,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-031 | Sleep until the moment work becomes possible, instead of polling or re-waking | Compute when a limit lifts, a pacing credit refills or a retry is likely to succeed, and arm a timer for that moment; drop periodic wakeups whose reason is gone. (also: H2O, curl)
 - highway-106 | Create one thread pool per group of cores that share a cache | Read the topology from the operating system: packages, clusters with a common last-level cache, cores, hyperthreads.
 - kfr-050 | Split a long computation into steps the caller can spread over time | If a computation consists of stages with clear intermediate states, expose start and step functions besides the complete call.
+- libdeflate-074 | Give look-ahead work a fraction of the normal effort | When you already hold a good result and only check whether waiting would be better, reduce the search budget for that check.
 - libuv-010 | Report synchronous completions through a pending phase, not on the caller's stack | When an async operation finishes immediately, queue its completion for a dedicated "pending" phase of the loop instead of invoking the callback inline.
 - libuv-011 | Order loop phases deliberately and do each one once per turn | Decide once where each class of work runs in an iteration (I/O, then special watchers, then timers) and avoid running a phase twice per turn.
 - libuv-012 | Expose the loop's wait handle and timeout so another loop can drive it | Hand out the single kernel object the loop waits on (epoll/kqueue/port fd) plus the computed next timeout.

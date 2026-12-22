@@ -1,4 +1,4 @@
-# Lens: laziness (414 techniques)
+# Lens: laziness (416 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -142,6 +142,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-029 | Remove redundant pipeline stages: duplicate shuffles and double serialization | Rewrite a dataflow so each expensive stage (repartition, changelog copy, serialize/deserialize) happens once; reuse an existing source where it already serves the purpose.
 - kfr-007 | Touch only the range where the operation is not trivial | A gain curve or mask is often exactly 1 in one region and 0 in another.
 - kfr-009 | Build the whole expression first, then evaluate it in one pass | Represent element-wise operations as lightweight descriptions and run them only on assignment.
+- libdeflate-013 | End an iterative refinement when its input repeats | If each pass depends only on a model derived from the previous result, an unchanged model means the next pass gives the same result.
+- libdeflate-014 | Stop optimising when a pass gains less than it is worth | Set a maximum number of passes and a minimum gain per pass.
 - libuv-016 | Defer cleanup until it matters, but not when stale state can resurface | On stop, clear only the cheap userspace record and skip the kernel deregistration.
 - libuv-017 | Ask only for the data you will use | When an API can return optional outputs (peer address, extra metadata), pass NULL or pick the narrowest variant, so the provider never computes or copies them.
 - libuv-018 | Stream results in caller-sized batches instead of materializing everything | Instead of an API that reads, allocates and sorts every result before returning, offer an iterator that fills a caller-provided array of N entries per call.
@@ -393,7 +395,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-027 | Short-circuit once the outcome is decided | Once an error or terminal decision is reached, latch it and make every later step return immediately, instead of running the rest of a chain or method.
 - varnish-029 | Set up eagerly for the overwhelmingly likely next step | When the next step is almost certain, prepare for it unconditionally at the start and remove the check-and-setup branch from the common path.
 - varnish-030 | Delete checks, features and optimizations that no longer pay | Re-measure hot-path checks, counters, fast paths and speculative features; remove those whose cost (parsing, locking, struct size, code complexity) exceeds their benefit, especially after the platform changes. (also: jemalloc)
-- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf, Folly)
+- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf, Folly, libdeflate)
 - x264-013 | Carry the best score from one candidate set into the next and quit early | When the same problem is solved against several references, a cheap first stage predicts how good each one can become.
 - x264-014 | Filter equal, zero and out-of-range candidates before scoring | Predicted candidates often coincide with each other or with a position that was scored already.
 - x264-015 | Subtract the cost shared by a row from the threshold, and skip the row if nothing is left | When all candidates in a group share one cost term, take that term off the running threshold before scanning the group.
@@ -410,7 +412,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-026 | Index only the part of the reference data the index can hold | If reference data is much larger than the index can remember, older entries get evicted anyway.
 - zstd-027 | Reference or swap instead of copying | When data already sits in a buffer that outlives the operation, point at it rather than duplicating it.
 - zstd-028 | Skip the secondary lookup when the primary already decided | If a primary candidate existed but mismatched, or already gave an optimal result, don't consult the secondary source; move on.
-- zstd-029 | Decide partitions from cheap fingerprints, with effort tiers | Before expensive per-unit work, decide where to cut the data using cheap statistics: histograms of hashed byte pairs per chunk, compared by L1 distance.
+- zstd-029 | Decide partitions from cheap fingerprints, with effort tiers | Before expensive per-unit work, decide where to cut the data using cheap statistics: histograms of hashed byte pairs per chunk, compared by L1 distance. (also: libdeflate)
 - zstd-030 | Gate a speculative optimization on accumulated proof that it pays | An optimization that can make results worse should run only after a credit counter shows it has been paying.
 - zstd-031 | Read answers from data you already have | If a summary or handle already exists (a histogram, a `stat` result, an open descriptor), derive the answer from it instead of recomputing per element or re-querying the system.
 - zstd-032 | Skip derived work that low-effort modes don't benefit from | Some derived computations only improve quality at high effort. (also: Opus)
